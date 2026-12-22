@@ -25,16 +25,16 @@ export const anthropicMessages: Adapter = {
       }),
     },
   ],
-  body: ({ model, told, tools, history, most }) => ({
+  body: ({ model, told, tools, history }) => ({
     model,
     ...(told === "" ? {} : { system: told }),
     messages: history,
     ...(tools.length === 0
       ? {}
       : { tools: tools.map((tool) => ({ name: tool.name, description: tool.does, input_schema: shapeOf(tool) })) }),
-    max_tokens: most,
     stream: false,
   }),
+  limits: ["max_tokens"],
   extras: {},
   read(given) {
     if (isFields(given.error)) return { error: given.error };

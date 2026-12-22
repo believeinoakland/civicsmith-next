@@ -30,7 +30,7 @@ function testerOver(image: Image) {
       },
     },
     now: () => Date.now(),
-    forgetIn: async () => {},
+    tendIn: async () => {},
   });
   const settings = {
     test: () => ({ fetch: (request: Request) => answerFor(holder, request) }),
@@ -80,6 +80,16 @@ test("told that it will be stopped, the image ends its test in the time it has, 
   const state = await finished(tester);
   assert.ok(state?.state === "failed", JSON.stringify(state));
   assert.equal(state.because, "interrupted");
+
+  // One whose test is over waits to be asked what it found, and is ended by who asked.
+  const quick = await startImage(provider("openai-responses"), 60_000);
+  t.after(() => quick.stop());
+  const other = testerOver(quick);
+  await other.start(given);
+  while ((await fetch(`${quick.address}/read`)).headers.get("x-state") === "running") await pause(10);
+  quick.program.kill("SIGTERM");
+  await pause(100);
+  assert.equal((await finished(other))?.state, "found");
 
   const idle = await startImage(ai, 60_000);
   t.after(() => idle.stop());

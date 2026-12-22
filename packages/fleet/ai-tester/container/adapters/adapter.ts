@@ -26,8 +26,6 @@ export type Asking = {
   readonly told: string;
   readonly tools: readonly Tool[];
   readonly history: readonly JsonValue[];
-  /** The most tokens it may write. */
-  readonly most: number;
 };
 
 export type Adapter = {
@@ -37,6 +35,8 @@ export type Adapter = {
   /** What is sent, as it stands in a conversation. */
   readonly said: (messages: readonly Message[]) => readonly JsonValue[];
   readonly body: (asking: Asking) => Json;
+  /** The names the field goes by that says the most tokens it may write, in the order they are tried. */
+  readonly limits: readonly [string, ...string[]];
   /** Fields that serve the model where they are taken; they are left out once a request was refused with them. */
   readonly extras: Json;
   /** An answer, an error that came in the place of one, or `null` for what is neither. */

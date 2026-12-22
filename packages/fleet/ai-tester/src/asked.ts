@@ -10,7 +10,7 @@ import type {
   TestAsked,
   TestMalformed,
 } from "../contract.ts";
-import { TEST_ADAPTERS } from "./adapters.ts";
+import { type AdapterName, SETTINGS, TEST_ADAPTERS } from "./adapters.ts";
 import { isCount, isFields, isTestId, isText } from "./wire.ts";
 
 const isNamed = (v: unknown): v is string => isText(v) && v.trim() !== "" && v.length <= 500;
@@ -75,9 +75,15 @@ export function addressOf(given: string): URL | null {
   return protocol === "https:" && isName && username === "" && password === "" && hash === "" ? url : null;
 }
 
-/** Whether the prices say what is sent and what is written from the first token, all in one currency. */
+/** All that a price may be for: what a test uses, and a search of the provider's own, which it never asks for. */
+const METERED = ["input", "output", "cache_read", "cache_write", "cache_write_long", "search"];
+
+/** Whether the prices say what is sent and what is written from the first token, all in one currency, and nothing that a
+ *  call could not be weighed by. */
 function areEnough({ prices }: AiTested, { currency }: Money): boolean {
-  if (!prices.known || prices.value.some(({ price }) => price.currency !== currency)) return false;
+  if (!prices.known) return false;
+  if (prices.value.some(({ price, metered }) => price.currency !== currency || !METERED.includes(metered)))
+    return false;
   return ["input", "output"].every((metered) =>
     prices.value.some((line) => line.metered === metered && line.aboveInput === null),
   );
@@ -90,6 +96,9 @@ export function readAsked(
   | { readonly ok: false; readonly code: TestMalformed | AdapterUnknown | AddressRefused | PricesUnstated } {
   if (!isWellFormed(value)) return { ok: false, code: "test_malformed" };
   if (!TEST_ADAPTERS.some(({ name }) => name === value.ai.adapter)) return { ok: false, code: "adapter_unknown" };
+  const taken = SETTINGS[value.ai.adapter as AdapterName];
+  if (Object.keys(value.own?.settings ?? {}).some((name) => !taken.includes(name)))
+    return { ok: false, code: "test_malformed" };
   const address = addressOf(value.ai.address);
   if (address === null) return { ok: false, code: "address_refused" };
   if (!areEnough(value.ai, value.ceiling)) return { ok: false, code: "prices_unstated" };

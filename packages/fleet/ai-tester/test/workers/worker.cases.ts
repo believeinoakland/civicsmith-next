@@ -48,13 +48,15 @@ function machine() {
 }
 
 /** The Worker's own entry, over a namespace whose every object is `holder`. */
-function over(holder: Holder, env: Omit<Env, "TESTS"> = {}) {
+const over = (holder: Holder, env: Omit<Env, "TESTS"> = {}) => entry((request) => answerFor(holder, request), env);
+
+function entry(object: (request: Request) => Promise<Response>, env: Omit<Env, "TESTS"> = {}) {
   const names: string[] = [];
   const TESTS = {
     idFromName: (name: string) => name,
     get: (name: string) => {
       names.push(name);
-      return { fetch: (request: Request) => answerFor(holder, request) };
+      return { fetch: object };
     },
   } as unknown as NonNullable<Env["TESTS"]>;
   const fetch = async (url: string, init: RequestInit) =>
@@ -65,7 +67,7 @@ function over(holder: Holder, env: Omit<Env, "TESTS"> = {}) {
 }
 
 const holderOf = (state: DurableObjectState, as: Machine, now = { ms: 0 }) =>
-  new Holder({ storage: state.storage, machine: as, now: () => now.ms, forgetIn: async () => {} });
+  new Holder({ storage: state.storage, machine: as, now: () => now.ms, tendIn: async () => {} });
 
 export const Cases = casesObject({
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
@@ -103,6 +105,7 @@ export const Cases = casesObject({
         day: "2026-12-22",
         endedEarly: null,
         spent: NOTHING_SPENT,
+        disclosure: null,
         sealed,
         unsealed: null,
         holds: {},
@@ -115,7 +118,8 @@ export const Cases = casesObject({
       assert.ok(read?.state === "found");
       assert.equal(read.found.sealed, sealed);
 
-      await holderOf(state, as).forget();
+      const late = { ms: 30 * 24 * 60 * 60_000 };
+      await holderOf(state, as, late).tend();
       assert.equal((await state.storage.list()).size, 0);
       assert.equal(await over(holderOf(state, as)).tester.read("AITEST-1"), null);
     },
@@ -134,9 +138,72 @@ export const Cases = casesObject({
       state: "failed",
       because: "tester_lost",
       spent: { ...NOTHING_SPENT, money: [] },
+      disclosure: null,
     });
     assert.equal(made.runs, false);
   },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "the class looks at its test with nobody asking, ends the container with it, and forgets it when its time comes":
+    async (state) => {
+      const box = { runs: false, says: { state: "none" } as Said, paths: [] as string[] };
+      const container = {
+        get running() {
+          return box.runs;
+        },
+        start: () => {
+          box.runs = true;
+        },
+        monitor: () => new Promise(() => {}),
+        destroy: async () => {
+          box.runs = false;
+        },
+        interceptAllOutboundHttp: async () => {},
+        interceptOutboundHttps: async () => {},
+        getTcpPort: () => ({
+          fetch: async (url: string) => {
+            const { hostname, pathname } = new URL(url);
+            if (hostname === "container") box.paths.push(pathname);
+            return answers(box.says);
+          },
+        }),
+      };
+      Object.defineProperty(state, "container", { value: container });
+      Object.defineProperty(state, "exports", { value: { ContainerProxy: () => ({}) } });
+      const object = new AiTest(state as never, {});
+      const { tester } = entry((request) => object.fetch(request));
+      assert.deepEqual(await tester.start(given), { ok: true, value: true });
+      assert.deepEqual(box.paths, ["/read", "/start"]);
+      box.says = { state: "running", partsDone: [], spent: NOTHING_SPENT, disclosure: null };
+      await object.onActivityExpired();
+      assert.equal(box.runs, true);
+      box.says = { state: "failed", because: "key_refused", spent: NOTHING_SPENT, disclosure: null };
+      await object.onActivityExpired();
+      assert.deepEqual([box.runs, box.paths.length], [false, 4]);
+      assert.deepEqual(await tester.read("AITEST-1"), box.says);
+
+      // The platform's class keeps its calls in a table, and makes those due when its alarm comes.
+      const calls = () => [...state.storage.sql.exec("SELECT callback, time FROM container_schedules ORDER BY time")];
+      const day = 24 * 60 * 60;
+      const now = Date.now() / 1000;
+      assert.deepEqual(
+        calls().map(({ callback, time }) => [callback, Math.round((Number(time) - now) / day)]),
+        [
+          ["tend", 1],
+          ["tend", 30],
+        ],
+      );
+      const real = Date.now;
+      Date.now = () => real() + 31 * day * 1000;
+      try {
+        await object.alarm();
+      } finally {
+        Date.now = real;
+      }
+      assert.deepEqual(calls(), []);
+      assert.equal(JSON.stringify([...(await state.storage.list())]).includes("provider.example"), false);
+      assert.equal(await tester.read("AITEST-1"), null);
+    },
 
   // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
   "a request out of the container goes on as it came, and a redirect goes back to it": async () => {

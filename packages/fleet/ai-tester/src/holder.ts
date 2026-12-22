@@ -6,7 +6,7 @@ import { ANSWERED_BY, type Given, NOTHING_SPENT, PATHS, type Said, STATE, TESTER
 /** The container, as the class that runs it reaches it. */
 export type Machine = {
   readonly running: () => boolean;
-  /** Lets the container reach these hosts and no other, from before it starts. */
+  /** Lets the container reach these hosts and no other, from before it starts. They are kept until others are given. */
   readonly allow: (hosts: readonly string[]) => Promise<void>;
   /** Asks the container's program, starting the container where it does not run. */
   readonly ask: (path: string, init?: { readonly method: string; readonly body: string }) => Promise<Response>;
@@ -17,8 +17,8 @@ export type HolderDeps = {
   readonly storage: Pick<DurableObjectStorage, "get" | "put" | "delete">;
   readonly machine: Machine;
   readonly now: () => number;
-  /** Has `forget` called that many seconds from now. */
-  readonly forgetIn: (seconds: number) => Promise<void>;
+  /** Has `tend` called that many seconds from now. */
+  readonly tendIn: (seconds: number) => Promise<void>;
 };
 
 /** What is kept of a test: when its container last answered, and what it said, the text of a `Said`, in as many pieces
@@ -31,17 +31,25 @@ const PIECE = 900_000;
 /** How long a container that runs may go without answering before it is given up. */
 const SILENT_MS = 15 * 60_000;
 const KEEP_SECONDS = 30 * 24 * 60 * 60;
+/** Longer than any test runs. */
+const OVER_SECONDS = 25 * 60 * 60;
 
 const FAILED_AS = (because: "stopped" | "tester_lost", said: Said): Said => ({
   state: "failed",
   because,
   spent: said.state === "running" ? said.spent : NOTHING_SPENT,
+  disclosure: said.state === "running" ? said.disclosure : null,
 });
-const START: Said = { state: "running", partsDone: [], spent: NOTHING_SPENT };
+const START: Said = { state: "running", partsDone: [], spent: NOTHING_SPENT, disclosure: null };
+const isOurs = (answer: Response): boolean => answer.headers.get(ANSWERED_BY) === TESTER;
+
+type Asked = { readonly path: string; readonly init?: { readonly method: string; readonly body: string } };
 
 export class Holder {
   readonly #deps: HolderDeps;
-  #starting = false;
+  /** The container is being brought up, and has no test yet. */
+  #isStarting = false;
+  #handing: Promise<boolean> = Promise.resolve(false);
 
   constructor(deps: HolderDeps) {
     this.#deps = deps;
@@ -66,43 +74,70 @@ export class Holder {
   async #end(text: string): Promise<void> {
     await this.#keep(text, true);
     await this.#deps.machine.destroy();
-    await this.#deps.forgetIn(KEEP_SECONDS);
+    await this.#deps.tendIn(KEEP_SECONDS);
   }
 
-  /** Starts the test, and answers whether it was. */
+  /** Starts the test, and answers whether it was. One stopped before it began was started all the same. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   async start(given: Given, hosts: readonly string[]): Promise<boolean> {
-    const { machine } = this.#deps;
+    const { machine, tendIn } = this.#deps;
     if ((await this.#kept()) !== null) return true;
-    this.#starting = true;
+    this.#isStarting = true;
+    let isHanded = false;
     try {
-      await this.#keep(JSON.stringify(START), false);
+      // Written as one, so that a test is never kept with nothing to end it.
+      await Promise.all([this.#keep(JSON.stringify(START), false), tendIn(OVER_SECONDS)]);
       await machine.allow(hosts);
-      const answer = await machine.ask(PATHS.start, { method: "POST", body: JSON.stringify(given) });
-      await answer.body?.cancel();
-      if (answer.headers.get(ANSWERED_BY) === TESTER && answer.ok) return true;
+      // The container is up before it is given the key, which one that was stopped meanwhile never gets.
+      const up = await machine.ask(PATHS.read);
+      await up.body?.cancel();
+      if (isOurs(up) && (await this.#kept())?.over === false) {
+        this.#handing = this.#hand(given);
+        this.#isStarting = false;
+        isHanded = await this.#handing;
+      }
     } catch {
-      // Answered below, as a container that did not take the test.
+      // Answered below, as a container that did not come up.
     } finally {
-      this.#starting = false;
+      this.#isStarting = false;
     }
-    await this.forget();
+    const isStopped = (await this.#kept())?.over === true;
+    if (isHanded && !isStopped) return true;
     await machine.destroy();
+    if (isStopped) return true;
+    await this.#forget();
     return false;
+  }
+
+  /** Hands the container its test, and answers `false` only where it did not take it: where its answer was lost it may
+   *  have, which the next look tells. */
+  async #hand(given: Given): Promise<boolean> {
+    try {
+      const answer = await this.#deps.machine.ask(PATHS.start, { method: "POST", body: JSON.stringify(given) });
+      await answer.body?.cancel();
+      return answer.ok || !isOurs(answer);
+    } catch {
+      return true;
+    }
   }
 
   /** Asks the container how far it is and keeps what it says. Answers whether the test still runs. */
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-  async look(): Promise<boolean> {
-    if (this.#starting) return true;
+  look(): Promise<boolean> {
+    return this.#ask({ path: PATHS.read });
+  }
+
+  async #ask({ path, init }: Asked): Promise<boolean> {
+    if (this.#isStarting) return true;
+    await this.#handing;
     const kept = await this.#kept();
     if (kept === null || kept.over) return false;
     const { machine, now } = this.#deps;
     // Asking one that does not run would start another, with no test in it.
     if (machine.running()) {
       try {
-        const answer = await machine.ask(PATHS.read);
-        const state = answer.headers.get(ANSWERED_BY) === TESTER ? answer.headers.get(STATE) : null;
+        const answer = await machine.ask(path, init);
+        const state = isOurs(answer) ? answer.headers.get(STATE) : null;
         const text = await answer.text();
         // Another look, or a stop, may have ended it meanwhile.
         if ((await this.#kept())?.over !== false) return false;
@@ -137,13 +172,29 @@ export class Holder {
   }
 
   async stop(): Promise<void> {
-    // What it spent is asked first, since nobody can say it afterwards.
-    if (await this.look()) await this.#give("stopped");
+    // The container ends the test itself, since it alone can say what that spent. One that does not answer is given up.
+    const isOn = await this.#ask({ path: PATHS.stop, init: { method: "POST", body: "" } });
+    if (isOn) await this.#give("stopped");
   }
 
-  async forget(): Promise<void> {
+  /** Ends a test whose container was lost with nobody asking, and forgets one kept for as long as it is to be. */
+  async tend(): Promise<void> {
     const kept = await this.#kept();
     if (kept === null) return;
+    const { now, tendIn } = this.#deps;
+    if (!kept.over) {
+      if (await this.look()) await tendIn(OVER_SECONDS);
+      return;
+    }
+    const left = Math.ceil((kept.heard - now()) / 1000) + KEEP_SECONDS;
+    if (left > 0) await tendIn(left);
+    else await this.#forget();
+  }
+
+  async #forget(): Promise<void> {
+    const kept = await this.#kept();
+    if (kept === null) return;
+    await this.#deps.machine.allow([]);
     await this.#deps.storage.delete([KEPT, ...Array.from({ length: kept.pieces }, (_, n) => piece(n))]);
   }
 }

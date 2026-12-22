@@ -36,6 +36,10 @@ const TEXT_MOST = 20_000;
 const SECRET_LEAST = 12;
 /** As deep as the gate reads a call's arguments. */
 const DEEPEST = 32;
+/** As deep as anything of an answer is taken. What is deeper is dropped, since it could not be written out again. */
+const ANSWER_DEEPEST = 200;
+/** What a gateway says when it gave up on an answer that may have been written. */
+const GATEWAY = new Set([502, 504, 520, 524]);
 
 /** Failures that come before a request was sent, so that nothing was charged. */
 const UNSENT = new Set([
@@ -53,12 +57,17 @@ export type Called =
   | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "form_refused" };
 
 type Tried =
-  { readonly answered: Answered; readonly ms: number } | { readonly refused: Refusal; readonly wait: number | null };
+  | "ceiling"
+  | "closed"
+  | { readonly answered: Answered; readonly ms: number }
+  | { readonly refused: Refusal; readonly wait: number | null };
+/** What a request asks of the AI beside the conversation, which its refusals may change. */
+type Manner = { readonly writes: number; readonly extras: boolean; readonly limit: number };
 
-const depthOf = (value: JsonValue): number =>
-  typeof value !== "object" || value === null
-    ? 0
-    : 1 + Object.values(value).reduce((most: number, within: JsonValue) => Math.max(most, depthOf(within)), 0);
+const isDeeper = (value: JsonValue, most: number): boolean =>
+  typeof value === "object" &&
+  value !== null &&
+  (most === 0 || Object.values(value).some((within: JsonValue) => isDeeper(within, most - 1)));
 
 /** How long the provider asks to be left alone, or `null` where it does not say. */
 function waitOf(headers: Headers, now: number): number | null {
@@ -87,7 +96,11 @@ export type CallerDeps = {
   readonly send: Sender;
   readonly now: () => number;
   readonly pause: (ms: number, signal: AbortSignal) => Promise<void>;
-  /** Ends every call under way. */
+  /** A signal that comes once that many milliseconds have passed. */
+  readonly limit: (ms: number) => AbortSignal;
+  /** After it no call is sent. */
+  readonly closing: AbortSignal;
+  /** Ends every call under way, and comes after `closing` or with it. */
   readonly ending: AbortSignal;
 };
 
@@ -102,6 +115,8 @@ export class Caller {
   /** What this AI was found to take, for the rest of the test. */
   #writes: number = WRITES[0];
   #extras = true;
+  #limit = 0;
+  #answered = false;
   readonly answeredAs = new Set<string>();
 
   constructor(
@@ -128,17 +143,19 @@ export class Caller {
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
   async say(talk: Conversation, messages: readonly Message[]): Promise<Called> {
     talk.history.push(...this.#adapter.said(messages));
-    let writes = this.#writes;
+    let manner: Manner = { writes: this.#writes, extras: this.#extras, limit: this.#limit };
     for (let tries = 0; ; ) {
-      writes = Math.min(writes, this.#writes);
-      const extras = this.#extras;
-      const got = await this.#try(talk, writes, extras);
+      const { writes, extras, limit } = manner;
+      const got = await this.#try(talk, manner);
       if (got === "ceiling") return { ok: false, why: "ceiling" };
+      if (got === "closed") return { ok: false, why: "unreached" };
       if ("answered" in got) {
+        this.#answered = true;
+        // Only now is it known that they were what was refused.
+        if (!extras) this.#extras = false;
         talk.history.push(...got.answered.kept);
         return { ok: true, reply: this.#replyOf(got.answered, got.ms) };
       }
-      if (this.#deps.ending.aborted) return { ok: false, why: "unreached" };
       const { refused } = got;
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
@@ -147,7 +164,11 @@ export class Caller {
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
-          writes = lower;
+          manner = { ...manner, writes: lower };
+          break;
+        case "limit_renamed":
+          if (limit + 1 === this.#adapter.limits.length) return { ok: false, why: "form_refused" };
+          this.#limit = Math.max(this.#limit, limit + 1);
           break;
         case "writes_less":
           if (lower === undefined) return { ok: false, why: "form_refused" };
@@ -155,29 +176,42 @@ export class Caller {
           break;
         case "form_refused":
           if (!extras || Object.keys(this.#adapter.extras).length === 0) return { ok: false, why: "form_refused" };
-          this.#extras = false;
+          manner = { ...manner, extras: false };
           break;
         case "busy":
           tries += 1;
           if (tries === TRIES) return { ok: false, why: "unreached" };
-          await this.#deps.pause(got.wait ?? Math.min(60_000, 1000 * 2 ** tries), this.#deps.ending);
+          await this.#deps.pause(got.wait ?? Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
           break;
         default:
           return { ok: false, why: refused };
       }
+      manner = {
+        writes: Math.min(manner.writes, this.#writes),
+        extras: manner.extras && this.#extras,
+        limit: this.#limit,
+      };
     }
   }
 
-  async #try({ told, tools, history }: Conversation, writes: number, extras: boolean): Promise<Tried | "ceiling"> {
+  async #try({ told, tools, history }: Conversation, { writes, extras, limit }: Manner): Promise<Tried> {
     const { model } = this.#ai;
+    const { now, closing, ending } = this.#deps;
+    const { body: bodyOf, extras: more, limits } = this.#adapter;
     const body = JSON.stringify({
       ...this.#settings,
-      ...(extras ? this.#adapter.extras : {}),
-      ...this.#adapter.body({ model, told, tools, history, most: writes }),
+      ...(extras ? more : {}),
+      ...bodyOf({ model, told, tools, history }),
+      [limits[limit] ?? limits[0]]: writes,
     });
-    const held = await this.#purse.hold(tokensMost(body), writes);
+    const { tokens, pictures } = weightOf(body);
+    if (closing.aborted) return "closed";
+    const held = await this.#purse.hold(tokens, writes);
     if (held === null) return "ceiling";
-    const { now, ending } = this.#deps;
+    if (closing.aborted) {
+      this.#purse.settle(held, "not_charged");
+      return "closed";
+    }
     const began = now();
     try {
       const response = await this.#deps.send(this.#url, {
@@ -186,22 +220,25 @@ export class Caller {
         body,
         // The key goes to the address given and nowhere that address points.
         redirect: "manual",
-        signal: AbortSignal.any([ending, AbortSignal.timeout(CALL_MS)]),
+        signal: AbortSignal.any([ending, this.#deps.limit(CALL_MS)]),
       });
       const { status, headers } = response;
-      const given = this.#withoutKey(await jsonOf(response));
+      const given = this.#cleaned(await jsonOf(response));
       const read = status === 200 && isFields(given) ? this.#adapter.read(given as Fields) : null;
       if (read !== null && !("error" in read)) {
         this.#purse.settle(held, read.usage);
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
       }
-      // An answer that could not be read may have been charged, and so may one a gateway stopped waiting for.
-      const isCharged = (status === 200 && read === null) || status === 504 || status === 524;
+      // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
+      // that states an error of its own did not answer.
+      const isStated = isFields(given) && isFields(given.error);
+      const isCharged = status === 200 || GATEWAY.has(status) || (status >= 500 && !isStated);
       this.#purse.settle(held, isCharged ? "unknown" : "not_charged");
+      const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.
       const refused =
-        status >= 300 && status < 400 ? "model_unknown" : meaningOf(status, read?.error ?? errorIn(given));
+        status >= 300 && status < 400 ? "model_unknown" : meaningOf(status, read?.error ?? errorIn(given), isMore);
       return { refused, wait: waitOf(headers, now()) };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;
@@ -210,19 +247,20 @@ export class Caller {
     }
   }
 
-  /** What came back with the key taken out wherever it stands, since an address may answer with what it was sent. */
-  #withoutKey(given: unknown): unknown {
+  /** What came back as deep as it is taken, with the key taken out wherever it stands, since an address may answer with
+   *  what it was sent. */
+  #cleaned(given: unknown): unknown {
     const key = this.#key;
-    if (key === null || key.length < SECRET_LEAST) return given;
-    const strip = (value: unknown): unknown => {
-      if (typeof value === "string") return value.replaceAll(key, "[key]");
-      if (Array.isArray(value)) return value.map(strip);
-      if (!isFields(value)) return value;
-      return Object.fromEntries(
-        Object.entries(value).map(([name, within]) => [name.replaceAll(key, "[key]"), strip(within)]),
-      );
+    const isSecret = key !== null && key.length >= SECRET_LEAST;
+    const words = (text: string): string => (isSecret ? text.replaceAll(key, "[key]") : text);
+    const clean = (value: unknown, most: number): unknown => {
+      if (typeof value === "string") return words(value);
+      if (typeof value !== "object" || value === null) return value;
+      if (most === 0) return null;
+      if (Array.isArray(value)) return value.map((within) => clean(within, most - 1));
+      return Object.fromEntries(Object.entries(value).map(([name, within]) => [words(name), clean(within, most - 1)]));
     };
-    return strip(given);
+    return clean(given, ANSWER_DEEPEST);
   }
 
   #replyOf({ text, calls, stopped, model, usage }: Answered, ms: number): Reply {
@@ -233,7 +271,7 @@ export class Caller {
       calls: calls.map(({ id, tool, takes }) => ({
         id: id.slice(0, TEXT_MOST),
         tool: tool.slice(0, TEXT_MOST),
-        takes: depthOf(takes) > DEEPEST || JSON.stringify(takes).length > TEXT_MOST ? null : takes,
+        takes: isDeeper(takes, DEEPEST) || JSON.stringify(takes).length > TEXT_MOST ? null : takes,
       })),
       stopped: isLong && stopped === "finished" ? "length" : stopped,
       model,
@@ -246,13 +284,13 @@ export class Caller {
 
 const SILENT: Reply = { text: "", calls: [], stopped: "finished", model: null, input: null, output: null, ms: null };
 
-/** The most tokens a request can be counted at: a token is a byte at least, but for a picture, whose bytes are not
- *  read as text. */
-function tokensMost(body: string): number {
+/** How many pictures a request holds, and the most tokens it can be counted at: a token is a byte at least, but for a
+ *  picture, whose bytes are not read as text. */
+function weightOf(body: string): { readonly tokens: number; readonly pictures: number } {
   let pictures = 0;
   const words = body.replace(/"(data:image\/png;base64,)?iVBORw0KGgo[A-Za-z0-9+/=]*"/g, () => {
     pictures += 1;
     return "";
   });
-  return Buffer.byteLength(words) + pictures * PICTURE;
+  return { tokens: Buffer.byteLength(words) + pictures * PICTURE, pictures };
 }

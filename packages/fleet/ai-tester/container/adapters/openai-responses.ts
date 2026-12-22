@@ -27,7 +27,7 @@ export const openaiResponses: Adapter = {
       ...(content.length === 0 ? [] : [{ role: "user", content }]),
     ];
   },
-  body: ({ model, told, tools, history, most }) => ({
+  body: ({ model, told, tools, history }) => ({
     model,
     ...(told === "" ? {} : { instructions: told }),
     input: history,
@@ -42,10 +42,10 @@ export const openaiResponses: Adapter = {
             strict: true,
           })),
         }),
-    max_output_tokens: most,
     store: false,
     stream: false,
   }),
+  limits: ["max_output_tokens"],
   extras: { include: ["reasoning.encrypted_content"] },
   read(given) {
     if (isFields(given.error)) return { error: given.error };

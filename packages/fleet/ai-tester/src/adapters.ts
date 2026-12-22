@@ -7,3 +7,24 @@ export const TEST_ADAPTERS = Object.freeze([
 ] as const satisfies readonly TestAdapter[]);
 
 export type AdapterName = (typeof TEST_ADAPTERS)[number]["name"];
+
+/** The settings an own run may add, in each adapter's form: those known to change nothing of what a call may cost at
+ *  most, and those the test itself always sets, which change nothing. */
+export const SETTINGS: { readonly [N in AdapterName]: readonly string[] } = {
+  "openai-responses": [
+    ...["model", "stream", "store"],
+    ...["reasoning", "text", "temperature", "top_p", "parallel_tool_calls", "tool_choice", "truncation"],
+    ...["metadata", "user", "safety_identifier", "prompt_cache_key"],
+  ],
+  "openai-chat": [
+    ...["model", "stream"],
+    ...["reasoning", "reasoning_effort", "verbosity", "thinking", "enable_thinking", "chat_template_kwargs"],
+    ...["temperature", "top_p", "top_k", "min_p", "seed", "stop", "logit_bias"],
+    ...["presence_penalty", "frequency_penalty", "repetition_penalty", "parallel_tool_calls", "tool_choice"],
+    ...["metadata", "user", "safety_identifier", "prompt_cache_key"],
+  ],
+  "anthropic-messages": [
+    ...["model", "stream"],
+    ...["thinking", "output_config", "temperature", "top_p", "top_k", "stop_sequences", "tool_choice", "metadata"],
+  ],
+};

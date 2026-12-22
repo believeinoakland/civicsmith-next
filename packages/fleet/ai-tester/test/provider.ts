@@ -64,7 +64,7 @@ const HEARS: { readonly [N in AdapterName]: (body: Loose) => Omit<Heard, "url" |
       results: items(body.messages).filter(({ role }) => role === "tool").length,
       pictures: parts.filter(({ type }) => type === "image_url").length,
       tools: items(body.tools).map((tool) => tool.function.name),
-      most: body.max_tokens,
+      most: body.max_tokens ?? body.max_completion_tokens,
     };
   },
   "anthropic-messages": (body) => {

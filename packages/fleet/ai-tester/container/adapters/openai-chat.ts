@@ -35,7 +35,7 @@ export const openaiChat: Adapter = {
         : [{ role: "user", content: parts.length === words.length ? words.join("\n\n") : parts }]),
     ];
   },
-  body: ({ model, told, tools, history, most }) => ({
+  body: ({ model, told, tools, history }) => ({
     model,
     messages: [...(told === "" ? [] : [{ role: "system", content: told }]), ...history],
     ...(tools.length === 0
@@ -46,9 +46,10 @@ export const openaiChat: Adapter = {
             function: { name: tool.name, description: tool.does, parameters: shapeOf(tool) },
           })),
         }),
-    max_tokens: most,
     stream: false,
   }),
+  // The models that reason refuse the older name, and older servers the newer.
+  limits: ["max_tokens", "max_completion_tokens"],
   extras: {},
   read(given) {
     if (isFields(given.error)) return { error: given.error };

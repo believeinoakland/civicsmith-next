@@ -109,13 +109,16 @@ test("a call broken off, or an answer that cannot be read, may have been charged
     () => {
       throw new Error("terminated");
     },
+    // What a gateway says of an answer it lost, and what stands in for one with no word of the provider's.
+    () => refusal(502, { message: "Bad gateway" }),
+    () => new Response("<html>", { status: 500 }),
     () => {
       throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
     },
   ];
   const { found } = trying((heard, call) => broken[call]?.() ?? plain(heard, call));
   const { spent } = await found();
-  assert.deepEqual([spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens], [7, 2, 2]);
+  assert.deepEqual([spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens], [9, 4, 4]);
 });
 
 test("a text too long for the AI is its own failure, once room to write is given up for it", async () => {
@@ -159,13 +162,129 @@ test("an AI that takes no pictures is not judged on them, and the other parts go
   assert.deepEqual([holds?.leftOut, Object.keys(measure.parts)], [["transcribe"], ["case_account"]]);
 });
 
-test("what a provider's own filter stops is the AI's refusal", async () => {
-  const { found } = trying((heard, call) =>
-    call === 1 ? refusal(400, { code: "content_filter", message: "filtered" }) : plain(heard, call),
+const FILTERS: readonly (readonly [form: AdapterName, status: number, error: Record<string, unknown>])[] = [
+  ["openai-chat", 400, { code: "content_filter", message: "filtered" }],
+  [
+    "openai-responses",
+    400,
+    { code: "invalid_prompt", message: "Your prompt was flagged as potentially violating our usage policy." },
+  ],
+  ["anthropic-messages", 400, { type: "invalid_request_error", message: "Output blocked by content filtering policy" }],
+  ["openai-chat", 403, { message: "This model requires moderation and your input was flagged" }],
+];
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+for (const [form, status, error] of FILTERS)
+  test(`what a provider's own filter stops is the AI's refusal: ${error.code ?? error.message}`, async () => {
+    const { found } = trying((heard, call) => (call === 1 ? refusal(status, error) : plain(heard, call)), form);
+    const { holds, measure, endedEarly } = await found();
+    assert.equal(holds?.runs[0]?.replies[0]?.stopped, "refused");
+    assert.deepEqual([measure.parts.case_account?.unfinished, endedEarly, holds?.leftOut], [0, null, []]);
+  });
+
+test("one asking refused in words nobody knows leaves the rest of its part as it was answered, unrated", async () => {
+  const { found, heard } = trying(
+    (one, call) => (call === 1 ? refusal(400, { message: "We would rather not." }) : plain(one, call)),
+    "openai-responses",
+    "case_account",
+    "explore",
   );
   const { holds, measure } = await found();
-  assert.equal(holds?.runs[0]?.replies[0]?.stopped, "refused");
+  // The same request without the field it need not have was taken, so that field is left out from then on.
+  assert.deepEqual([holds?.leftOut, measure.parts.case_account?.unfinished], [[], 0]);
+  const later = heard.filter(({ tools }) => tools.length > 0);
+  assert.ok(later.length > 0 && later.every(({ body }) => !("include" in body)));
+
+  let words = "";
+  const odd = trying(
+    (one, call) => {
+      if (call === 1) words = JSON.stringify(one.said);
+      return JSON.stringify(one.said) === words && one.results === 0
+        ? refusal(400, { message: "We would rather not." })
+        : plain(one, call);
+    },
+    "openai-chat",
+    "ask",
+  );
+  const got = await odd.found();
+  assert.deepEqual([got.holds?.leftOut, got.parts.ask.verdict, got.parts.ask.because], [[], "not_rated", "unfinished"]);
+  assert.ok((got.measure.parts.ask?.unfinished ?? 0) < (got.measure.parts.ask?.asked ?? 0));
+});
+
+test("a page not found for pictures, or for tools, leaves out those parts alone", async () => {
+  for (const message of ["No endpoints found that support image input", "Not here"]) {
+    const { found } = trying(
+      (heard, call) => (heard.pictures > 0 ? refusal(404, { message }) : plain(heard, call)),
+      "openai-chat",
+      "ask",
+      "transcribe",
+      "case_account",
+    );
+    const { holds, measure, endedEarly } = await found();
+    assert.deepEqual([endedEarly, holds?.leftOut], [null, ["transcribe"]]);
+    assert.equal(measure.parts.case_account?.unfinished, 0);
+  }
+});
+
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+test("a model that names the most it may write otherwise is told it by that name, and still all it may write", async () => {
+  const wants = {
+    code: "unsupported_parameter",
+    message:
+      "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+  };
+  const { found, heard } = trying((one, call) => ("max_tokens" in one.body ? refusal(400, wants) : plain(one, call)));
+  assert.equal((await found()).measure.parts.case_account?.unfinished, 0);
+  assert.equal(heard.filter(({ body }) => "max_tokens" in body).length, 1);
+  assert.deepEqual([...new Set(heard.map(({ most }) => most))], [16_384]);
+});
+
+test("arguments nested past any use are none, and the test goes on", async () => {
+  const deep = `${"[".repeat(5_000)}${"]".repeat(5_000)}`;
+  for (const form of ["openai-responses", "anthropic-messages"] as const) {
+    const { found, broken } = trying(
+      (heard, call) =>
+        heard.tools.length > 0 && heard.results === 0
+          ? form === "anthropic-messages"
+            ? new Response(
+                `{"content":[{"type":"tool_use","id":"call_1","name":"read","input":${deep}}],"stop_reason":"tool_use","usage":{"input_tokens":1,"output_tokens":1}}`,
+              )
+            : { calls: [["read", deep]] }
+          : plain(heard, call),
+      form,
+      "explore",
+    );
+    const { holds, measure } = await found();
+    assert.equal(holds?.runs[0]?.replies[0]?.calls[0]?.takes, null);
+    assert.deepEqual([measure.parts.explore?.unfinished, broken], [0, []]);
+  }
+});
+
+test("once the key is refused no other call is sent, in an asking under way either", async () => {
+  const { over, heard } = trying((one, call) => {
+    if (call === 2) return refusal(401, {});
+    return call > 2 ? { text: "{}" } : plain(one, call);
+  });
+  const state = await over();
+  assert.ok(state?.state === "failed" && state.because === "key_refused");
+  assert.equal(heard.length, 3);
+});
+
+test("a call that is never answered is ended after ten minutes, and asked again", async () => {
+  const { found, heard, pass } = trying((one, call) => (call === 1 ? new Promise<never>(() => {}) : plain(one, call)));
+  while (heard.length < 4) await new Promise((resolve) => setTimeout(resolve, 5));
+  pass(10 * 60_000);
+  const { measure, spent } = await found();
   assert.equal(measure.parts.case_account?.unfinished, 0);
+  // It may have been charged.
+  assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1]);
+});
+
+test("a wait asked for as a date is kept to, and none past five minutes", async () => {
+  const until = new Date(Date.parse("2026-12-22T10:00:00.000Z") + 90_000).toUTCString();
+  const times = [refusal(429, {}, { "retry-after": until }), refusal(429, {}, { "retry-after": "86400" })];
+  const { found, pauses } = trying((heard, call) => times[call] ?? plain(heard, call));
+  await found();
+  assert.deepEqual(pauses, [90_000, 300_000]);
 });
 
 test("an answer past what any item asks for is cut, so that no AI can keep its results from being sent", async () => {

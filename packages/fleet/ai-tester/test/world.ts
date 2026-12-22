@@ -4,7 +4,7 @@
 import { randomBytes } from "node:crypto";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
-import { runTest } from "../container/run.ts";
+import { type Running, runTest } from "../container/run.ts";
 import { type AiTester, aiTester, type TestAsked, type TestFound, type TestState } from "../contract.ts";
 import { answerFor, handle } from "../src/handler.ts";
 import { Holder } from "../src/holder.ts";
@@ -55,10 +55,17 @@ export type World = {
   readonly allowed: string[][];
   readonly pauses: number[];
   readonly stored: Map<string, unknown>;
+  /** Lets that much time go by, in which every limit that falls comes. */
   readonly pass: (ms: number) => void;
+  readonly now: () => number;
+  /** Has the platform call what is due, as its alarm would. */
+  readonly alarm: () => Promise<void>;
+  /** The failures of the container's own program. */
+  readonly broken: unknown[];
   /** Loses the container, as the platform may at any instant. */
   readonly lose: () => void;
   readonly interrupt: () => void;
+  readonly isUp: () => boolean;
 };
 
 export function world(
@@ -69,9 +76,24 @@ export function world(
     readonly container?: boolean;
     /** What the container's program answers in place of its own. */
     readonly answers?: () => Response;
+    /** Holds the container's start, as long as this is not settled. */
+    readonly comesUp?: Promise<void>;
+    /** Whether the answer to a request the tester did take is lost on its way back. */
+    readonly isLost?: (path: string) => boolean;
+    /** In place of the stand-in pause. */
+    readonly pause?: () => Promise<void>;
   } = {},
 ): World {
   let now = Date.parse("2026-12-22T10:00:00.000Z");
+  let limits: { at: number; over: AbortController }[] = [];
+  const pass = (ms: number): void => {
+    now += ms;
+    const due = limits.filter(({ at }) => at <= now);
+    limits = limits.filter(({ at }) => at > now);
+    for (const { over } of due) over.abort(new Error("the time is up"));
+  };
+  let calls: { at: number; holder: Holder }[] = [];
+  const broken: unknown[] = [];
   const reached: string[] = [];
   const allowed: string[][] = [];
   const pauses: number[] = [];
@@ -80,7 +102,7 @@ export function world(
     given.service ??
     (async () => Response.json({ ok: true, value: { challenge: "1.challenge", expires: "2027-01-21T10:00:00.000Z" } }));
   const holders = new Map<string, Holder>();
-  let machines: { interrupted: AbortController; said: (() => Said) | null }[] = [];
+  let machines: { interrupted: AbortController; test: Running | null }[] = [];
   let over: Promise<unknown> = Promise.resolve();
 
   const start = ({ asked: test, service: at, sealTo }: Given, machine: (typeof machines)[number]): void => {
@@ -94,22 +116,26 @@ export function world(
         now: () => now,
         pause: async (ms) => {
           pauses.push(ms);
-          now += ms;
+          await given.pause?.();
+          pass(ms);
         },
+        limit: (ms) => {
+          const over = new AbortController();
+          limits.push({ at: now + ms, over });
+          return over.signal;
+        },
+        broke: (failure) => broken.push(failure),
         random: (bytes) => randomBytes(bytes),
         image: "image-7",
         interrupted: machine.interrupted.signal,
       },
     );
-    let last: Said | null = null;
-    machine.said = () => last ?? running.said();
-    over = running.over.then((came) => {
-      last = came;
-    });
+    machine.test = running;
+    over = running.over;
   };
   const holderFor = (id: string): Holder => {
     let machine: (typeof machines)[number] | null = null;
-    const holder = new Holder({
+    const holder: Holder = new Holder({
       storage: {
         get: async (key: string) => stored.get(`${id}/${key}`),
         put: async (all: Record<string, unknown>) => {
@@ -122,15 +148,18 @@ export function world(
         allow: async (hosts) => void allowed.push([...hosts]),
         ask: async (path, init) => {
           if (machine === null || !machines.includes(machine)) {
-            machine = { interrupted: new AbortController(), said: null };
+            machine = { interrupted: new AbortController(), test: null };
             machines.push(machine);
+            await given.comesUp;
           }
           if (given.answers !== undefined) return given.answers();
           if (path === PATHS.start) {
             start(JSON.parse(init?.body ?? "") as Given, machine);
             return new Response("{}", { headers: { [ANSWERED_BY]: TESTER } });
           }
-          const said: Said = machine.said?.() ?? { state: "none" };
+          const { test: running } = machine;
+          const said: Said =
+            (path === PATHS.stop ? await running?.stop() : running?.said()) ?? ({ state: "none" } as const);
           return new Response(JSON.stringify(said), { headers: { [ANSWERED_BY]: TESTER, [STATE]: said.state } });
         },
         destroy: async () => {
@@ -138,7 +167,7 @@ export function world(
         },
       },
       now: () => now,
-      forgetIn: async () => {},
+      tendIn: async (seconds) => void calls.push({ at: now + seconds * 1000, holder }),
     });
     return holder;
   };
@@ -156,7 +185,13 @@ export function world(
     resultsKey: given.resultsKey,
     build: "build-3",
   };
-  const tester = aiTester({ fetch: (url, init) => handle(settings, new Request(url, init)) });
+  const tester = aiTester({
+    async fetch(url, init) {
+      const answer = await handle(settings, new Request(url, init));
+      if (given.isLost?.(new URL(url).pathname)) throw new Error("the connection was lost");
+      return answer;
+    },
+  });
   const ended = async (test = "AITEST-1") => {
     await over;
     return tester.read(test);
@@ -173,12 +208,18 @@ export function world(
     allowed,
     pauses,
     stored,
-    pass: (ms) => {
-      now += ms;
+    pass,
+    now: () => now,
+    async alarm() {
+      const due = calls.filter(({ at }) => at <= now);
+      calls = calls.filter(({ at }) => at > now);
+      for (const { holder } of due) await holder.tend();
     },
+    broken,
     lose: () => {
       machines = [];
     },
+    isUp: () => machines.length > 0,
     interrupt: () => {
       for (const { interrupted } of machines) interrupted.abort();
     },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aiTester, type Started, type TestAsked } from "../contract.ts";
-import { provider } from "./provider.ts";
+import { provider, refusal } from "./provider.ts";
 import { asked, PRICES, small, world } from "./world.ts";
 
 const given = asked("openai-chat");
@@ -25,6 +25,17 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
     priced({ known: true, value: [input, { ...output, aboveInput: 9 }] }),
   ],
   ["another currency's ceiling", "prices_unstated", { ...given, ceiling: { amount: "5", currency: "EUR" } }],
+  [
+    "a price of what no call is weighed by",
+    "prices_unstated",
+    priced({ known: true, value: [input, output, { ...input, metered: "request" }] }),
+  ],
+  ["a setting that multiplies what is written", "test_malformed", { ...given, own: small({ settings: { n: 8 } }) }],
+  [
+    "a setting that lifts the most written",
+    "test_malformed",
+    { ...given, own: small({ settings: { max_completion_tokens: 99_999 } }) },
+  ],
   ["a ceiling of nothing", "test_malformed", { ...given, ceiling: { amount: "0.00", currency: "USD" } }],
   ["no part", "test_malformed", { ...given, parts: [] }],
   ["a part twice", "test_malformed", { ...given, parts: ["ask", "ask"] }],
@@ -66,7 +77,7 @@ test("what is no answer of the tester's is not taken for one", async () => {
   const found = { state: "found", found: { parts: {}, sealed: null } };
   assert.deepEqual(await says(found, "ai-tester").read("AITEST-1"), { state: "unreachable" });
   assert.deepEqual(await says({ state: "none" }, null).read("AITEST-1"), { state: "unreachable" });
-  assert.deepEqual(await says({ ok: true }, null).start(given), { ok: false, code: "tester_unavailable" });
+  assert.deepEqual(await says({ ok: true }, null).start(given), { ok: false, code: "start_unknown" });
   assert.equal(await says({ build: 7 }, "ai-tester").version(), null);
 });
 
@@ -97,7 +108,8 @@ test("a running test says how far it is, and started again it is the same one", 
   assert.equal(ai.heard.length, calls);
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "running");
-  assert.deepEqual([state.partsDone, state.spent.calls], [[], 3]);
+  // Three were answered, and two are under way, whose cost nobody knows yet.
+  assert.deepEqual([state.partsDone, state.spent.calls, state.spent.callsWithoutMoney], [[], 5, 2]);
   go();
   await found();
   assert.equal((await tester.read("AITEST-1"))?.state, "found");
@@ -111,7 +123,9 @@ test("a stopped test ends with what it had spent, and one that ended keeps what 
   assert.equal(await tester.stop("AITEST-1"), true);
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "failed");
-  assert.deepEqual([state.because, state.spent.calls], ["stopped", 3]);
+  // The two that were under way may have been charged.
+  assert.equal(ai.heard.length, 5);
+  assert.deepEqual([state.because, state.spent.calls, state.spent.callsWithoutMoney], ["stopped", 5, 2]);
 
   const done = world(provider("openai-chat"));
   await done.tester.start({ ...given, own: small() });
@@ -131,34 +145,143 @@ test("a test whose container is lost is over, with what it was last known to hav
   lose();
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "failed");
-  assert.deepEqual([state.because, state.spent.calls], ["tester_lost", 3]);
+  assert.deepEqual([state.because, state.spent.calls, state.spent.callsWithoutMoney], ["tester_lost", 5, 2]);
   assert.equal(allowed.length, 1, "no other container is started for it");
 });
 
 test("where the platform is about to stop the container, the test ends with what it has", async () => {
-  const { ai } = held();
+  const none = held();
+  const early = world(none.ai);
+  await early.tester.start({ ...given, own: small() });
+  await settled();
+  early.interrupt();
+  const state = await early.over();
+  // Neither asking had run to its end.
+  assert.ok(state?.state === "failed");
+  assert.equal(state.because, "interrupted");
+
+  // One part is done, and the next is under way.
+  const ai = provider("openai-chat", (_, call) => (call < 5 ? { text: "{}" } : new Promise<never>(() => {})));
   const { tester, found, interrupt } = world(ai);
-  await tester.start({ ...given, own: small() });
+  await tester.start({ ...given, parts: ["case_account", "extract"], own: small() });
   await settled();
   interrupt();
-  const done = await found().catch((error: Error) => error.message);
-  // Neither asking had run to its end.
-  assert.match(String(done), /"because":"interrupted"/);
+  const { endedEarly, measure, parts } = await found();
+  assert.equal(endedEarly, "interrupted");
+  assert.equal(measure.parts.case_account?.unfinished, 0);
+  assert.deepEqual([parts.extract.verdict, parts.extract.because], ["not_rated", "unfinished"]);
 });
 
-test("a test that has run for a day ends there", async () => {
-  const slow: { pass: (ms: number) => void } = { pass: () => {} };
+test("a test runs for a day at most, whatever is under way then", async () => {
+  const time: { pass: (ms: number) => void } = { pass: () => {} };
+  let calls = 0;
+  // Busy for as long as it may be before it is given up, and slow each time, all through one part's askings.
   const made = world(
-    provider("openai-chat", () => {
-      slow.pass(3 * 60 * 60_000);
-      return { text: "{}" };
+    provider("openai-chat", (_, call) => {
+      if (call < 5) return { text: "{}" };
+      time.pass(2 * 60_000);
+      calls += 1;
+      return calls % 8 === 0 ? { text: "{}" } : refusal(429, {}, { "retry-after": "300" });
     }),
   );
-  slow.pass = made.pass;
-  await made.tester.start({ ...given, parts: ["case_account", "extract", "ask"], own: small() });
+  time.pass = made.pass;
+  const began = made.now();
+  await made.tester.start({ ...given, parts: ["case_account", "ask"], own: small({ each: 10 }) });
   const { endedEarly, measure } = await made.found();
   assert.equal(endedEarly, "out_of_time");
-  assert.deepEqual([(measure.parts.ask?.unfinished ?? 0) > 0, measure.parts.extract], [true, undefined]);
+  assert.ok((measure.parts.ask?.unfinished ?? 0) > 0);
+  // Not a call later than the one that the day ended in.
+  assert.ok(made.now() - began <= 24 * 60 * 60_000 + 4 * 5 * 60_000, String((made.now() - began) / 3_600_000));
+});
+
+test("a test stopped while its container starts never has the key, and stays stopped", async () => {
+  for (const comes of [true, false]) {
+    let up = (): void => {};
+    const comesUp = new Promise<void>((resolve, reject) => {
+      up = comes ? resolve : () => reject(new Error("no instance"));
+    });
+    const ai = provider("openai-chat");
+    const { tester, reached, isUp } = world(ai, { comesUp });
+    const started = tester.start({ ...given, own: small() });
+    await settled();
+    assert.equal(await tester.stop("AITEST-1"), true);
+    up();
+    assert.deepEqual(await started, { ok: true, value: true });
+    await settled();
+    const state = await tester.read("AITEST-1");
+    assert.ok(state?.state === "failed");
+    assert.deepEqual([state.because, state.spent.calls, reached, isUp()], ["stopped", 0, [], false]);
+  }
+});
+
+test("a start whose answer is lost is asked after, and said to be unknown where that is lost too", async () => {
+  const first = world(provider("openai-chat"), { isLost: (path) => path === "/start" });
+  assert.deepEqual(await first.tester.start({ ...given, own: small() }), { ok: true, value: true });
+  assert.equal((await first.over())?.state, "found");
+
+  const both = world(provider("openai-chat"), { isLost: () => true });
+  assert.deepEqual(await both.tester.start({ ...given, own: small() }), { ok: false, code: "start_unknown" });
+
+  const never = world(provider("openai-chat"), {
+    answers: () => new Response("", { status: 500 }),
+    isLost: (path) => path === "/start",
+  });
+  assert.deepEqual(await never.tester.start(given), { ok: false, code: "tester_unavailable" });
+});
+
+test("what a test found is kept for 30 days, and then it and the hosts it reached are forgotten", async () => {
+  const day = 24 * 60 * 60_000;
+  const { tester, over, pass, alarm, stored, allowed } = world(provider("openai-chat"));
+  await tester.start({ ...given, own: small() });
+  assert.equal((await over())?.state, "found");
+  for (const days of [2, 27.9]) {
+    pass(days * day);
+    await alarm();
+    assert.equal((await tester.read("AITEST-1"))?.state, "found");
+  }
+  pass(day);
+  await alarm();
+  assert.equal(await tester.read("AITEST-1"), null);
+  assert.deepEqual([stored.size, allowed.at(-1)], [0, []]);
+});
+
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+test("a test whose container is lost with nobody asking is ended, and forgotten in its turn", async () => {
+  const day = 24 * 60 * 60_000;
+  const { ai } = held();
+  const { tester, lose, pass, alarm, stored } = world(ai);
+  await tester.start({ ...given, own: small() });
+  await settled();
+  lose();
+  pass(2 * day);
+  await alarm();
+  pass(29 * day);
+  await alarm();
+  assert.equal((await tester.read("AITEST-1"))?.state, "failed");
+  pass(2 * day);
+  await alarm();
+  assert.equal(stored.size, 0);
+});
+
+test("a failure of the program's own ends every asking, and all that was sent is counted", async () => {
+  const ai = provider("openai-chat", (_, call) =>
+    call < 3 ? { text: "{}" } : call === 3 ? refusal(503, {}) : new Promise<never>(() => {}),
+  );
+  const { tester, over, broken } = world(ai, {
+    pause: async () => {
+      throw new Error("a fault");
+    },
+  });
+  await tester.start({ ...given, parts: ["ask"], own: small() });
+  const state = await over();
+  assert.ok(state?.state === "failed");
+  assert.equal(state.because, "tester_lost");
+  // All were charged, or may have been, but the one refused.
+  assert.equal(state.spent.calls, ai.heard.length - 1);
+  assert.equal(broken.length, 1);
+  const { length } = ai.heard;
+  await settled();
+  assert.equal(ai.heard.length, length);
 });
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered

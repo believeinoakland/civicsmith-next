@@ -9,6 +9,7 @@ import {
   FAILED,
   type Fields,
   isCount,
+  isDisclosure,
   isFields,
   isTestId,
   isText,
@@ -19,6 +20,7 @@ import {
 type Refused = Extract<Started, { readonly ok: false }>["code"];
 const REFUSED: { readonly [C in Refused]: true } = {
   tester_unavailable: true,
+  start_unknown: true,
   adapter_unknown: true,
   address_refused: true,
   prices_unstated: true,
@@ -61,6 +63,7 @@ const isFound = (v: unknown): v is TestFound =>
   isText(v.day) &&
   (v.endedEarly === null || isIn(ENDED_EARLY, v.endedEarly)) &&
   isSpent(v.spent) &&
+  isDisclosure(v.disclosure) &&
   (v.sealed === null ? isIn(UNSEALED, v.unsealed) : isText(v.sealed) && v.unsealed === null) &&
   (v.holds === null || isFields(v.holds));
 
@@ -70,9 +73,10 @@ function isState(v: unknown): v is TestState {
     return (
       Array.isArray(v.partsDone) &&
       v.partsDone.every((part) => (AI_PARTS as readonly unknown[]).includes(part)) &&
-      isSpent(v.spent)
+      isSpent(v.spent) &&
+      isDisclosure(v.disclosure)
     );
-  if (v.state === "failed") return isIn(FAILED, v.because) && isSpent(v.spent);
+  if (v.state === "failed") return isIn(FAILED, v.because) && isSpent(v.spent) && isDisclosure(v.disclosure);
   return v.state === "found" && isFound(v.found);
 }
 
@@ -86,20 +90,25 @@ export function aiTester(binding: TesterBinding | null): AiTester {
       return null;
     }
   }
+  async function read(test: string): Promise<TestState | null> {
+    // An id in another form was never a test's.
+    if (!isTestId(test)) return null;
+    const answer = await ask(PATHS.read, "POST", { test });
+    if (isFields(answer) && answer.state === "none") return null;
+    return isState(answer) ? answer : { state: "unreachable" };
+  }
   return Object.freeze({
     start: async (test) => {
+      if (binding === null) return { ok: false, code: "tester_unavailable" };
       const answer = await ask(PATHS.start, "POST", test);
       if (isFields(answer) && answer.ok === true) return { ok: true, value: true };
-      const code = isFields(answer) && isIn(REFUSED, answer.code) ? (answer.code as Refused) : "tester_unavailable";
-      return { ok: false, code };
+      if (isFields(answer) && isIn(REFUSED, answer.code)) return { ok: false, code: answer.code as Refused };
+      // The request may have come through, and only its answer been lost.
+      const state = await read(test?.test);
+      if (state === null) return { ok: false, code: "tester_unavailable" };
+      return state.state === "unreachable" ? { ok: false, code: "start_unknown" } : { ok: true, value: true };
     },
-    read: async (test) => {
-      // An id in another form was never a test's.
-      if (!isTestId(test)) return null;
-      const answer = await ask(PATHS.read, "POST", { test });
-      if (isFields(answer) && answer.state === "none") return null;
-      return isState(answer) ? answer : { state: "unreachable" };
-    },
+    read,
     stop: async (test) => {
       if (!isTestId(test)) return true;
       const answer = await ask(PATHS.stop, "POST", { test });

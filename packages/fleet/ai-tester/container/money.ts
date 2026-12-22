@@ -145,10 +145,17 @@ export class Purse {
     };
   }
 
+  /** What is spent. A call under way may be charged, and what it uses is not known yet. */
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   totals(): UseTotals {
-    const { calls, callsWithoutMoney } = this.#totals;
-    const money = calls === callsWithoutMoney ? [] : [{ amount: plain(this.#spent), currency: this.#currency }];
-    return { ...this.#totals, money };
+    const { calls, tokens, callsWithoutTokens, callsWithoutMoney } = this.#totals;
+    const underWay = this.#held.size;
+    return {
+      calls: calls + underWay,
+      tokens,
+      callsWithoutTokens: callsWithoutTokens + underWay,
+      money: calls === callsWithoutMoney ? [] : [{ amount: plain(this.#spent), currency: this.#currency }],
+      callsWithoutMoney: callsWithoutMoney + underWay,
+    };
   }
 }

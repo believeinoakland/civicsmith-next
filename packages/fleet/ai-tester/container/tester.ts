@@ -7,41 +7,31 @@ import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isSealKey, readAsked, serviceOf } from "../src/asked.ts";
 import { ANSWERED_BY, type Given, isFields, isText, PATHS, type Said, STATE, TESTER } from "../src/wire.ts";
-import { runTest } from "./run.ts";
+import { type Running, runTest } from "./run.ts";
 
 /** How long after the platform's signal it stops the container, less the time to have the results fetched. */
 const LEFT_MS = 12 * 60_000;
 const ASKED_MOST_BYTES = 1024 * 1024;
 
 const interrupted = new AbortController();
-let test: { readonly id: string; readonly said: () => Said } | null = null;
+let test: (Running & { readonly id: string }) | null = null;
 
 function start({ asked, service, sealTo }: Given): void {
-  const { said, over } = runTest(
+  const running = runTest(
     { asked, service, sealTo },
     {
       send: (url, init) => fetch(url, init),
       now: () => Date.now(),
       pause: (ms, signal) => sleep(ms, undefined, { signal }).catch(() => {}),
+      limit: (ms) => AbortSignal.timeout(ms),
       random: (bytes) => randomBytes(bytes),
       image: process.env.BUILD || null,
       interrupted: interrupted.signal,
+      broke: (failure) => console.error(JSON.stringify({ code: "test-failed", error: (failure as Error)?.name })),
     },
   );
-  let last: Said | null = null;
-  test = { id: asked.test, said: () => last ?? said() };
-  over.then(
-    (came) => {
-      last = came;
-    },
-    (failure: unknown) => {
-      console.error(JSON.stringify({ code: "test-failed", error: (failure as Error)?.name }));
-      const now = said();
-      last = { state: "failed", because: "tester_lost", spent: now.state === "running" ? now.spent : NONE };
-    },
-  );
+  test = { id: asked.test, ...running };
 }
-const NONE = { calls: 0, tokens: 0, callsWithoutTokens: 0, money: [], callsWithoutMoney: 0 };
 
 async function givenIn(req: IncomingMessage): Promise<Given | null> {
   const pieces: Buffer[] = [];
@@ -79,8 +69,8 @@ const server = createServer((req, res) => {
       if (test === null) start(given);
       return answer(res, 200, { ok: true });
     }
-    if (req.url !== PATHS.read) return answer(res, 404, { ok: false });
-    const said: Said = test === null ? { state: "none" } : test.said();
+    if (req.url !== PATHS.read && req.url !== PATHS.stop) return answer(res, 404, { ok: false });
+    const said: Said = test === null ? { state: "none" } : await (req.url === PATHS.stop ? test.stop() : test.said());
     return answer(res, 200, said, { [STATE]: said.state });
   })().catch(() => res.destroy());
 });
@@ -90,8 +80,9 @@ server.listen(Number(process.env.PORT), () => {
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // The platform gives this signal a quarter of an hour before it stops the container. A test goes on for as much of that as
-// leaves time for what it found to be fetched, since it cannot be taken up again without the key.
+// leaves time for what it found to be fetched, since it cannot be taken up again without the key. The program stays until
+// then: once its last word was fetched, the Worker ends the container.
 process.on("SIGTERM", () => {
-  if (test === null || test.said().state !== "running") process.exit(0);
+  if (test === null) process.exit(0);
   setTimeout(() => interrupted.abort(), Number(process.env.LEFT_MS) || LEFT_MS);
 });

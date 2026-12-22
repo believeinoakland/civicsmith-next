@@ -1,6 +1,6 @@
 // What the client, the Worker and the container's program agree on. The three may be of different builds.
 
-import type { EndedEarly, TestAsked, TestFailed, TestState, UseTotals } from "../contract.ts";
+import type { Disclosure, EndedEarly, TestAsked, TestFailed, TestState, UseTotals } from "../contract.ts";
 
 export const TESTER = "ai-tester";
 /** On every answer of ours, so that one the platform gives in our place is told apart. */
@@ -29,6 +29,8 @@ export type Fields = { readonly [name: string]: unknown };
 export const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== null && !Array.isArray(v);
 export const isText = (v: unknown): v is string => typeof v === "string";
 export const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+export const isDisclosure = (v: unknown): v is Disclosure | null =>
+  v === null || (isFields(v) && isText(v.said) && (v.replied === null || isText(v.replied)));
 export const isTestId = (v: unknown): v is string => isText(v) && /^[\w-]{1,128}$/.test(v);
 
 export const ENDED_EARLY: { readonly [C in EndedEarly]: true } = {

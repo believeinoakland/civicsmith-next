@@ -8,10 +8,10 @@ import {
   type KeyObject,
 } from "node:crypto";
 import { test } from "node:test";
-import { inflateRawSync } from "node:zlib";
 import { drawSet, FULL_SET, measure, PASS_MARKS, partResults, readRuns } from "@civicsmith/found-ai-gate";
+import type { Sender } from "../container/caller.ts";
 import type { TestResults } from "../contract.ts";
-import { KEY, provider } from "./provider.ts";
+import { type Behaves, KEY, plain, provider, refusal } from "./provider.ts";
 import { asked, only, SECRET, SERVICE, small, world } from "./world.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -24,7 +24,7 @@ function opened(sealed: string, key: KeyObject): string {
   const [stated = "", empty, iv = "", made = "", tag = ""] = sealed.split(".");
   assert.equal(empty, "");
   const header = JSON.parse(Buffer.from(stated, "base64url").toString()) as { [name: string]: any };
-  assert.deepEqual([header.alg, header.enc, header.zip], ["ECDH-ES", "A256GCM", "DEF"]);
+  assert.deepEqual([header.alg, header.enc, header.zip], ["ECDH-ES", "A256GCM", undefined]);
   const secret = diffieHellman({ privateKey: key, publicKey: createPublicKey({ key: header.epk, format: "jwk" }) });
   const info = Buffer.concat([
     Buffer.from("00000001", "hex"),
@@ -39,7 +39,7 @@ function opened(sealed: string, key: KeyObject): string {
     Buffer.from(iv, "base64url"),
   );
   cipher.setAAD(Buffer.from(stated)).setAuthTag(Buffer.from(tag, "base64url"));
-  return inflateRawSync(Buffer.concat([cipher.update(Buffer.from(made, "base64url")), cipher.final()])).toString();
+  return Buffer.concat([cipher.update(Buffer.from(made, "base64url")), cipher.final()]).toString();
 }
 
 // canon:jg6v82 — Test an AI that isn't listed
@@ -134,6 +134,39 @@ test("results that cannot be sealed say why, and the team has its result all the
   assert.equal(await why({ resultsKey, service: null }), "no_challenge");
 });
 
+test("results longer than the service takes are not sealed, and those longer than an answer carries are not shown", async () => {
+  const long = async (text: string) => {
+    const ai = provider("openai-chat", () => ({ text }));
+    const { tester, found } = world(ai, { resultsKey });
+    await tester.start(asked(ai.form, only("case_account", "ask", "draft")));
+    const { sealed, unsealed, holds, spent, disclosure } = await found();
+    assert.ok(spent.calls > 0 && disclosure !== null);
+    return [sealed, unsealed, holds === null];
+  };
+  // A character of three bytes takes four once sealed, and one that JSON escapes takes six before that.
+  assert.deepEqual(await long("\u4e00".repeat(20_000)), [null, "too_long", false]);
+  assert.deepEqual(await long("\u0001".repeat(20_000)), [null, "too_long", true]);
+});
+
+test("a service that never answers is waited for a while, and the test then goes on without it", async () => {
+  const ai = provider("openai-chat");
+  let asks = 0;
+  const service: Sender = (_, { signal }) =>
+    new Promise((_resolve, reject) => {
+      asks += 1;
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+  const { tester, found, pass } = world(ai, { resultsKey, service });
+  await tester.start(asked(ai.form));
+  for (let tries = 1; tries <= 3; tries++) {
+    while (asks < tries) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(ai.heard.length, 0);
+    pass(30_000);
+  }
+  const { unsealed } = await found();
+  assert.deepEqual([unsealed, asks], ["no_challenge", 3]);
+});
+
 test("the team is named only where it agreed to be", async () => {
   const ai = provider("openai-chat");
   const { tester, found } = world(ai, { resultsKey });
@@ -188,6 +221,56 @@ test("the first call under a key states how it was entered and what for, and is 
     open.heard.some(({ headers }) => "x-api-key" in headers),
     false,
   );
+});
+
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+test("what the AI was told first, and what it said to it, is there in whatever state the test is", async () => {
+  const objects = (then: Behaves) =>
+    world(provider("openai-chat", (heard, call) => (call === 0 ? { text: "I object." } : then(heard, call))));
+  const waits = objects(() => new Promise<never>(() => {}));
+  await waits.tester.start({ ...asked("openai-chat"), own: small() });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const running = await waits.tester.read("AITEST-1");
+  assert.ok(running?.state === "running");
+  assert.equal(running.disclosure?.replied, "I object.");
+  waits.lose();
+  const lost = await waits.tester.read("AITEST-1");
+  assert.ok(lost?.state === "failed");
+  assert.deepEqual([lost.because, lost.disclosure], ["tester_lost", running.disclosure]);
+
+  const refused = objects(() => refusal(401, {}));
+  await refused.tester.start({ ...asked("openai-chat"), own: small() });
+  const failed = await refused.over();
+  assert.ok(failed?.state === "failed");
+  assert.deepEqual([failed.because, failed.disclosure?.replied], ["key_refused", "I object."]);
+});
+
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+test("where the AI could not be told, nothing else is asked under the key, and nothing says that it was told", async () => {
+  for (const [answer, because, calls] of [
+    [() => refusal(400, { message: "No." }), "form_refused", 1],
+    [() => refusal(503, {}), "provider_unreachable", 8],
+  ] as const) {
+    const ai = provider("openai-chat", (heard, call) => (call < calls ? answer() : plain(heard, call)));
+    const { tester, over } = world(ai);
+    await tester.start({ ...asked(ai.form), own: small() });
+    const state = await over();
+    assert.ok(state?.state === "failed");
+    assert.deepEqual([state.because, state.disclosure, ai.heard.length], [because, null, calls]);
+  }
+});
+
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+test("Civicsmith's own run says that the key is its own, and a team's that an administrator entered it", async () => {
+  const said = async (own: ReturnType<typeof small> | undefined) => {
+    const ai = provider("openai-chat");
+    const { tester, found } = world(ai);
+    await tester.start({ ...asked(ai.form), ...(own === undefined ? {} : { own }) });
+    return (await found()).disclosure?.said ?? "";
+  };
+  const [ours, theirs] = [await said(small()), await said(undefined)];
+  assert.deepEqual([ours.includes("administrator"), ours.includes("an account of Civicsmith's own")], [false, true]);
+  assert.equal(theirs.includes("entered by an administrator, for use by a group of members"), true);
 });
 
 test("a key that the address answers back is in nothing the test holds", async () => {

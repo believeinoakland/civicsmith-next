@@ -43,6 +43,7 @@ test("a ceiling below the first call's most asks nothing and spends nothing", as
     state: "failed",
     because: "ceiling",
     spent: { calls: 0, tokens: 0, callsWithoutTokens: 0, money: [], callsWithoutMoney: 0 },
+    disclosure: null,
   });
   assert.equal(charged.calls, 0);
 });

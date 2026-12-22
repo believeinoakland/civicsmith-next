@@ -1,12 +1,9 @@
 // Seals the results to the one key that opens them: a JWE in its compact form, by RFC 7516, 7518 and 8037.
 
 import { subtle, type webcrypto } from "node:crypto";
-import { promisify } from "node:util";
-import { deflateRaw } from "node:zlib";
 
 const ALGORITHM = "A256GCM";
 const base64url = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
-const deflated = promisify(deflateRaw);
 
 /** A text's bytes, after their length in four. */
 function counted(text: string): Buffer {
@@ -41,13 +38,12 @@ export async function seal(text: string, to: string, random: (bytes: number) => 
     enc: ALGORITHM,
     kid: base64url(new Uint8Array(thumb)),
     epk: { kty: their.kty, crv: their.crv, x },
-    zip: "DEF",
   };
   const stated = base64url(Buffer.from(JSON.stringify(header)));
   const key = await subtle.importKey("raw", await agreed(secret), "AES-GCM", false, ["encrypt"]);
   const iv = new Uint8Array(random(12));
   const made = new Uint8Array(
-    await subtle.encrypt({ name: "AES-GCM", iv, additionalData: Buffer.from(stated) }, key, await deflated(text)),
+    await subtle.encrypt({ name: "AES-GCM", iv, additionalData: Buffer.from(stated) }, key, Buffer.from(text)),
   );
   // There is no key within it to open, so the second part is empty.
   return [stated, "", base64url(iv), base64url(made.subarray(0, -16)), base64url(made.subarray(-16))].join(".");

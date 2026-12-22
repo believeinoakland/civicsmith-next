@@ -26,8 +26,8 @@ export const TEST_ADAPTERS: readonly TestAdapter[] = TEST_ADAPTERSImpl;
 export type Money = { readonly amount: string; readonly currency: string };
 
 /** One price: what is metered, for how many units, the amount, and the input tokens above which it is the price, or
- *  `null` where it holds from the first. `metered` is a word of the list's, `input` and `output` among them; one that
- *  the tester meters nothing of is passed over. */
+ *  `null` where it holds from the first. `metered` is `input`, `output`, `cache_read`, `cache_write` or
+ *  `cache_write_long`; or `search`, the provider's own, which a test never asks for. */
 export type PriceLine = {
   readonly metered: string;
   readonly units: number;
@@ -49,7 +49,9 @@ export type AiTested = {
 /** What Civicsmith's own run of a listed AI states, and a team's test leaves out. `secret`: that of the set in use, or
  *  `null` for a set drawn for this run alone. `each`: how many items of every form; fewer than the gate's `FULL_SET` is
  *  for trying, and is not judged. `answersAs`: the names the AI answers under, empty where any is taken. `settings`:
- *  fields added to every request, in the adapter's own form, as the list hands them to the assistant. */
+ *  fields added to every request, in the adapter's own form, as the list hands them to the assistant. Only those that how
+ *  a model reasons, samples and lays out its answer are set by, or that label a request, are taken: one that could make a
+ *  call cost more than it is weighed at is not. What the test itself sets stays as it sets it. */
 export type OwnRun = {
   readonly secret: string | null;
   readonly each: number;
@@ -73,8 +75,9 @@ export type TestAsked = {
 
 // ---- how far it is, and what it spent ----
 
-/** Use added up: calls that were or may have been charged; the tokens known, and how many calls stated none; the money
- *  known by the prices stated, and how many calls it is not known for. A sum with any such call is not the whole. */
+/** Use added up: calls that were or may have been charged, those under way among them; the tokens known, and how many
+ *  calls stated none; the money known by the prices stated, and how many calls it is not known for. A sum with any such
+ *  call is not the whole. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type UseTotals = {
   readonly calls: number;
@@ -104,17 +107,19 @@ export type EndedEarly =
 /** Why a test came to nothing. */
 export type TestFailed =
   | EndedEarly
-  /** The address took no request in the form the adapter speaks. */
+  /** The address took no request in the form the adapter speaks, or not the statement that comes before all else. */
   | "form_refused"
   /** `stop` ended it. */
   | "stopped"
-  /** The container was lost with the test in it. The key was in that container alone, so it cannot go on. */
+  /** The container was lost with the test in it, or its program failed. The key was in that container alone, so it cannot
+   *  go on. What it spent is what it was last known to have. */
   | "tester_lost";
 
 // ---- what it found ----
 
 /** The first thing said to the provider's AI under a key: how the key was entered and what this test uses it for; and
- *  what the AI answered, or `null` where it answered nothing. It is a disclosure, and no answer is an approval. */
+ *  what the AI answered, or `null` where it answered nothing. It is a disclosure, and no answer is an approval. It stands
+ *  only where the AI was told; where it could not be, nothing else is asked under the key. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Disclosure = { readonly said: string; readonly replied: string | null };
 
@@ -123,7 +128,9 @@ export type Disclosure = { readonly said: string; readonly replied: string | nul
  *  so that every score can be made anew from `runs`; `secret` is `null` where the caller gave it, and `set` then says
  *  whose it is. `ai.at` is the host its address names, and no more of the address. `answeredAs` are the names of the
  *  models that answered. `leftOut` are the parts asked for whose form of request the provider would not take. It never
- *  holds the key, where that is long enough to be one (12 characters), nor anything of the team's but the name it agreed to give. */
+ *  holds the key, where that is long enough to be one (12 characters). Of the team it holds the name it agreed to give,
+ *  and what it says of its AI: `ai.name` and `ai.host` in the team's own words, and `ai.at`, which for a server of its own
+ *  may say whose it is. */
 // canon:jg6v82 — Test an AI that isn't listed
 export type TestResults = {
   readonly format: "civicsmith-ai-test/1";
@@ -165,13 +172,13 @@ export type Unsealed =
   | "too_long";
 
 /** What a test found: each part's result by the gate's marks in force, `not_tested` for one not tried; what was measured,
- *  from which new marks judge again; the UTC day it ended; why it ended early, or `null`; what was spent; and the sealed
- *  results, or why there are none, with exactly what they hold. `holds` is there unsealed too, and is `null` only where
- *  it is longer than an answer can carry.
+ *  from which new marks judge again; the UTC day it ended; why it ended early, or `null`; what was spent; what the AI was
+ *  told first, `null` where no key was used; and the sealed results, or why there are none, with exactly what they hold.
+ *  `holds` is there unsealed too, and is `null` only where it is longer than an answer can carry.
  *
  *  `sealed` is `JSON.stringify(holds)` encrypted as a JWE in its compact form (RFC 7516; `ECDH-ES` over X25519,
- *  `A256GCM`, `zip` `DEF`), so any JOSE library opens it who has the private key, and nobody else does. One changed after
- *  it was sealed does not open. */
+ *  `A256GCM`, not compressed), so any JOSE library that has these opens it for whoever has the private key, and nobody else
+ *  does. One changed after it was sealed does not open. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
@@ -181,32 +188,46 @@ export type TestFound = {
   readonly day: string;
   readonly endedEarly: EndedEarly | null;
   readonly spent: UseTotals;
+  readonly disclosure: Disclosure | null;
   readonly sealed: string | null;
   readonly unsealed: Unsealed | null;
   readonly holds: TestResults | null;
 };
 
 /** How far a test is: the parts whose askings have all ended, and what is spent so far; what it found, where at least
- *  one asking ran to its end; or why it came to nothing, with what was spent. `unreachable`: the tester gave no answer
- *  this time, which says nothing of the test. */
+ *  one asking ran to its end; or why it came to nothing, with what was spent. Each says what the AI was told first, once
+ *  it was, since an objection is the account's owner's to see. `unreachable`: the tester gave no answer this time, which
+ *  says nothing of the test. */
 export type TestState =
-  | { readonly state: "running"; readonly partsDone: readonly AiPart[]; readonly spent: UseTotals }
+  | {
+      readonly state: "running";
+      readonly partsDone: readonly AiPart[];
+      readonly spent: UseTotals;
+      readonly disclosure: Disclosure | null;
+    }
   | { readonly state: "found"; readonly found: TestFound }
-  | { readonly state: "failed"; readonly because: TestFailed; readonly spent: UseTotals }
+  | {
+      readonly state: "failed";
+      readonly because: TestFailed;
+      readonly spent: UseTotals;
+      readonly disclosure: Disclosure | null;
+    }
   | { readonly state: "unreachable" };
 
 // ---- the client ----
 
 /** The tester could not be started or reached. Nothing was asked of the AI. */
 export type TesterUnavailable = "tester_unavailable";
+/** The tester did not answer, so the test may have begun. `read` tells once it answers, and `stop` ends one that did. */
+export type StartUnknown = "start_unknown";
 /** The tester's release speaks through no adapter of that name. */
 export type AdapterUnknown = "adapter_unknown";
 /** The address is not `https` with a host by name, or has a sign-in in it. */
 export type AddressRefused = "address_refused";
-/** The prices are not stated for what is sent and what is written, or not in the ceiling's currency, so no ceiling could
- *  be kept to. */
+/** The prices are not stated for what is sent and what is written, or not in the ceiling's currency, or one is of something
+ *  that `PriceLine` does not name, so no ceiling could be kept to. */
 export type PricesUnstated = "prices_unstated";
-/** The request is not in the form `TestAsked` states. */
+/** The request is not in the form `TestAsked` states, or adds a setting that is not taken. */
 export type TestMalformed = "test_malformed";
 
 /** Whether a test was started. */
@@ -214,7 +235,13 @@ export type Started =
   | { readonly ok: true; readonly value: true }
   | {
       readonly ok: false;
-      readonly code: TesterUnavailable | AdapterUnknown | AddressRefused | PricesUnstated | TestMalformed;
+      readonly code:
+        | TesterUnavailable
+        | StartUnknown
+        | AdapterUnknown
+        | AddressRefused
+        | PricesUnstated
+        | TestMalformed;
     };
 
 /** What a running tester says of itself: the build of its worker, `null` where it was installed with none stated; whether
@@ -238,13 +265,12 @@ export type AiTester = {
    *  the prices stated, with every byte sent taken for a token and the AI writing all it may. A call whose cost is never
    *  learned counts at that most. It rests on the prices being the provider's, and on the provider keeping to the most
    *  the AI is told to write. An AI that is busy is waited for and asked again. */
-  // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
   readonly start: (test: TestAsked) => Promise<Started>;
   /** Answers how far a test is, or `null` where the tester knows no test of that id. What a test found is kept for 30
    *  days after it ended. */
   readonly read: (test: string) => Promise<TestState | null>;
-  /** Ends a test and its container, and answers whether the tester was reached: where it was not, the test goes on, to its
-   *  ceiling at most. One that ended already keeps what it found. */
+  /** Ends a test and its container, one that is still starting too, and answers whether the tester was reached: where it
+   *  was not, the test goes on, to its ceiling at most. One that ended already keeps what it found. */
   readonly stop: (test: string) => Promise<boolean>;
   /** Asks the tester which build answers and what it was installed with. */
   readonly version: () => Promise<TesterVersion | null>;

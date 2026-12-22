@@ -22,7 +22,6 @@ export interface Env {
 /** A test and its container, which has no way out but to the hosts it was allowed. The platform ends the container's
  *  TLS here, so each request passes in the clear with the key in it: it is sent on as it came, and nothing of it is read,
  *  kept or logged. */
-// canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
 export class AiTest extends Container<Env> {
   override defaultPort = 8080;
   /** How often a test is looked at with nobody asking. */
@@ -39,8 +38,8 @@ export class AiTest extends Container<Env> {
       destroy: () => this.#end(),
     },
     now: () => Date.now(),
-    forgetIn: async (seconds) => {
-      await this.schedule(seconds, "forget");
+    tendIn: async (seconds) => {
+      await this.schedule(seconds, "tend");
     },
   });
 
@@ -57,8 +56,9 @@ export class AiTest extends Container<Env> {
     if (!(await this.#holder.look())) await this.#end();
   }
 
-  forget(): Promise<void> {
-    return this.#holder.forget();
+  /** Called when `tendIn` has it so. */
+  tend(): Promise<void> {
+    return this.#holder.tend();
   }
 }
 // A redirect goes back to the container, whose next request is judged as this one was: none carries the key elsewhere.
