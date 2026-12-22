@@ -125,6 +125,7 @@ import {
   withdrawEventRelation as withdrawEventRelationImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
+import { dateGiven as dateGivenImpl } from "./src/events.ts";
 import {
   datedFactOf as datedFactOfImpl,
   dueDate as dueDateImpl,
@@ -1061,6 +1062,13 @@ export const eventOf: (
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = eventOfImpl;
 
+/** Takes an event as a read gave it, and answers the when it gives to what is dated by it: a norm's bound, a post's, an
+ *  amount's, what a duty is matched to. It gives none (`null`) while it is put off and its new day not known, and once
+ *  canceled, since the day it holds is one it did not happen on; what it dated then has no date until a member says
+ *  otherwise, and another event never stands in for it. Every package that dates something by an event asks this. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
  *  its document. Read by the packages that show where an event's day comes from. */
@@ -1097,7 +1105,8 @@ export const eventsListed: (
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
 /** Inclusive local days, in the jurisdiction's zone, each `null` at an open end; or, asked apart since they lie in no
- *  days, the events with no date the call may see. */
+ *  days, the events the call may see that give no date (`dateGiven`): with none, put off, or canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type EventWindow = { readonly from: string | null; readonly to: string | null } | { readonly undated: true };
@@ -1110,10 +1119,10 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  the events concerning the entity: those it takes part in through a participant the call may see, or that an
  *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
- *  when may lie in the days, and one with no when only where neither end is given, or where those with none are asked:
- *  the cut then falls within the window, and one whose start is open or unknown is answered before it, so a caller
- *  reads past it by a later window, from the day the last one answered begins. Read by `substrate/organisations`'
- *  party reader, which looks for a contract's signatories in its signing events. */
+ *  when may lie in the days, and one with no when only where neither end is given; where those that give no date are
+ *  asked, whatever day they hold: the cut then falls within the window, and one whose start is open or unknown is
+ *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. Read by
+ *  `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1281,7 +1290,9 @@ export type StageUndetermined =
   "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
 
 /** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
- *  the call may not see left out as if it were not placed; its state, which is present, not yet due, overdue (on the
+ *  the call may not see left out as if it were not placed; whether more stand in it, of those the call may see, than it
+ *  holds (`over`), which comes of a member placing one where they could not see another and is for whoever sees both to
+ *  settle; its state, which is present, not yet due, overdue (on the
  *  local day, from the event's own date, a question and never a violation), missing while a later stage is present,
  *  skipped with its exception document (once one is recorded, whether or not a later stage is present), owed nothing
  *  because the event it follows did not happen, or undetermined (with why, a code) where no date settles it; its due
@@ -1303,6 +1314,7 @@ export type StageUndetermined =
 export type StageReading = {
   readonly stage: string;
   readonly placed: readonly Id<string>[];
+  readonly over: boolean;
   readonly state:
     | "present"
     | "not_yet_due"
@@ -1348,7 +1360,8 @@ export type Instance = {
 
 /** The stage is not one of the definition's. */
 export type StageUnknown = "stage_unknown";
-/** The stage holds its most already. */
+/** The stage holds its most already, of the items the caller may see. */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export type StageFull = "stage_full";
 
 /** The document placed is not released for use; the detail names it. */
@@ -1356,7 +1369,10 @@ export type StageFull = "stage_full";
 export type DocumentNotInUse = "document_not_in_use";
 
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
- *  member's act. An entity of a kind the definition does not follow is an argument not of its type. */
+ *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
+ *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
+ *  over (`StageReading`). */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:1t7tht — An instance is assembled by following one entity
 export const placeInStage: Op<
   { readonly progression: string; readonly entity: string; readonly stage: string; readonly item: string },

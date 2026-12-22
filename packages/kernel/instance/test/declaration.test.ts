@@ -10,9 +10,11 @@ import {
   producingTeam,
   profiles,
   recordTeam,
+  setTeamDefaultBar,
   setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
+  teamDefaultBar,
   teamDescription,
   teamFiscalYear,
   teamZone,
@@ -51,8 +53,8 @@ test("the producing team, the team's zone, its fiscal year and who it says it is
   }
 });
 
-test("the profiles and the report are looks every class but the stranger's may ask", () => {
-  for (const description of [describeOp(profiles), describeOp(instanceReport)]) {
+test("the profiles, the default bar and the report are looks every class but the stranger's may ask", () => {
+  for (const description of [describeOp(profiles), describeOp(teamDefaultBar), describeOp(instanceReport)]) {
     assert.equal(description.nature, "look", description.name);
     assert.deepEqual(
       sorted(description.classes),
@@ -63,13 +65,14 @@ test("the profiles and the report are looks every class but the stranger's may a
 });
 
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
-test("recording the team, choosing profiles, and setting the zone, the fiscal year or who the team is are authored acts of a signed-in session alone", () => {
+test("recording the team, choosing profiles, and setting the zone, the fiscal year, the default bar or who the team is are authored acts of a signed-in session alone", () => {
   for (const description of [
     describeOp(recordTeam),
     describeOp(chooseProfiles),
     describeOp(setTeamZone),
     describeOp(setTeamFiscalYear),
     describeOp(setTeamDescription),
+    describeOp(setTeamDefaultBar),
   ]) {
     assert.equal(description.nature, "authored", description.name);
     assert.deepEqual(description.classes, ["interface"], description.name);
@@ -89,12 +92,13 @@ test("recording the team, internal and with no way back, is published at the ter
 });
 
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-test("choosing profiles and setting the zone, the fiscal year or who the team is, whose rungs no entry assigns, are published as reasoned", () => {
+test("choosing profiles and setting the zone, the fiscal year, the default bar or who the team is, whose rungs no entry assigns, are published as reasoned", () => {
   for (const description of [
     describeOp(chooseProfiles),
     describeOp(setTeamZone),
     describeOp(setTeamFiscalYear),
     describeOp(setTeamDescription),
+    describeOp(setTeamDefaultBar),
   ])
     assert.equal(description.weight?.rung, "reasoned", description.name);
 });

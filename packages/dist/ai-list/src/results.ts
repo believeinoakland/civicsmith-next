@@ -1,7 +1,7 @@
 // What teams send and what is found in it: challenges, sealed results, counts, and the results recorded.
 import { type AiPart, readMeasure } from "@civicsmith/found-ai-gate";
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { parseSha256, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, parseSha256, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AiId, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
@@ -10,7 +10,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { SEALED_MAX } from "./routes.ts";
 import { byPart, bytesOf, day, digest, list, misshapen, orNull, type Reader, record, said, whole } from "./shapes.ts";
 import { DAY_MS, dayOf, HOUR_MS, instantOf, json, type Maker, type ServiceState } from "./state.ts";
-import { COUNT, FACT, MARKING, RESULT, SEALED, USED } from "./tables.ts";
+import { COUNT, FACT, MARKING, NAME_CHECK, RESULT, SEALED, USED } from "./tables.ts";
 import { NOT_TESTED } from "./verdicts.ts";
 
 const hexOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -340,6 +340,41 @@ export function withdrawName(
   return accept(null);
 }
 
+/** The most names one look answers. */
+const NAMES_MAX = 100;
+
+// canon:npzxaq — Results other teams sent
+export const claimedNames = (state: ServiceState): readonly C.NameClaimed[] =>
+  state
+    .rows(
+      sql`SELECT r.source, r.team, r.ai, r.name, r.day, n.checked_by, n.at FROM ${RESULT} AS r LEFT JOIN ${NAME_CHECK} AS n ON n.receipt = r.source AND n.team = r.team WHERE r.kind = ${"team"} AND r.team IS NOT NULL ORDER BY n.at IS NOT NULL, r.day DESC, r.recorded DESC, r.source`,
+    )
+    .filter((row) => counts(state, row.day as Day))
+    .slice(0, NAMES_MAX)
+    .map((row) => ({
+      receipt: must(parseSha256(row.source), "a receipt"),
+      team: String(row.team),
+      ai: row.ai as AiId,
+      name: String(row.name),
+      day: row.day as Day,
+      checked: row.at === null ? null : { by: row.checked_by as "bob", at: row.at as Instant },
+    }));
+
+// canon:npzxaq — Results other teams sent
+export function checkName(
+  state: ServiceState,
+  maker: Maker,
+  { receipt, team }: { readonly receipt: Sha256Hex; readonly team: string },
+): Outcome<null, C.ReceiptUnknown | C.NameDiffers> {
+  const held = state.row(sql`SELECT team FROM ${RESULT} WHERE kind = ${"team"} AND source = ${receipt}`);
+  if (held === null) return refuse("receipt_unknown");
+  if (held.team !== team) return refuse("name_differs");
+  // The first check of a name on a result stands.
+  if (state.row(sql`SELECT 1 FROM ${NAME_CHECK} WHERE receipt = ${receipt} AND team = ${team}`) === null)
+    state.write(maker, (put) => put.add(NAME_CHECK, { receipt, team, checked_by: maker, at: state.now() }));
+  return accept(null);
+}
+
 type Found = Pick<C.ResultGiven, "answeredAs" | "measure" | "jobs" | "typical">;
 /** A result as recorded. */
 export type Test = Found &
@@ -349,7 +384,9 @@ export type Test = Found &
     readonly ai: AiId;
     readonly name: string;
     readonly day: Day;
+    /** The name the team asked to be shown under, and whether it was checked with that team. */
     readonly team: string | null;
+    readonly isNameChecked: boolean;
   };
 
 const testOf = (row: Row): Test =>
@@ -363,6 +400,7 @@ const testOf = (row: Row): Test =>
     model: row.model,
     day: row.day,
     team: row.team,
+    isNameChecked: Number(row.name_checked) === 1,
     ...json<Found>(row.found),
   }) as Test;
 
@@ -370,7 +408,7 @@ const testOf = (row: Row): Test =>
 const testsOf = (state: ServiceState, ai: C.AiFacts, kind: Test["kind"]): readonly Test[] =>
   state
     .rows(
-      sql`SELECT * FROM ${RESULT} WHERE ai = ${ai.ai} AND kind = ${kind} ORDER BY day DESC, recorded DESC, source DESC`,
+      sql`SELECT r.*, EXISTS (SELECT 1 FROM ${NAME_CHECK} AS n WHERE n.receipt = r.source AND n.team = r.team) AS name_checked FROM ${RESULT} AS r WHERE ai = ${ai.ai} AND kind = ${kind} ORDER BY day DESC, recorded DESC, source DESC`,
     )
     .map(testOf)
     .filter((test) => isSame(test, ai));
@@ -387,7 +425,7 @@ const counts = (state: ServiceState, tested: Day): boolean => state.today() < en
 export const countingTests = (state: ServiceState): readonly Test[] =>
   state
     .rows(
-      sql`SELECT * FROM ${RESULT} WHERE day > ${dayOf(state.nowMs() - 190 * DAY_MS)} ORDER BY day DESC, recorded DESC, source DESC`,
+      sql`SELECT r.*, EXISTS (SELECT 1 FROM ${NAME_CHECK} AS n WHERE n.receipt = r.source AND n.team = r.team) AS name_checked FROM ${RESULT} AS r WHERE day > ${dayOf(state.nowMs() - 190 * DAY_MS)} ORDER BY day DESC, recorded DESC, source DESC`,
     )
     .map(testOf)
     .filter((test) => counts(state, test.day));

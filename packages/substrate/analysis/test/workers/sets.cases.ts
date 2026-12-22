@@ -299,7 +299,7 @@ export const Cases = casesObject({
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "an act put off is frozen with no date, since its new day is not known": async (s) => {
+  "an act put off or canceled is frozen with no date, since it did not happen on the day held": async (s) => {
     const w = await world(s);
     const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
     const dates = async () => {
@@ -311,8 +311,10 @@ export const Cases = casesObject({
     const [off, kept] = events;
     assert.ok(before.get(off?.id ?? "") && before.get(kept?.id ?? ""));
     const said = { testimony: { basis: "The notice says so.", date: null } };
-    await wrote(w, setStatus, { event: off?.id, status: "postponed", attestation: said });
-    const after = await dates();
-    assert.deepEqual([after.get(off?.id ?? ""), after.get(kept?.id ?? "")], [null, before.get(kept?.id ?? "")]);
+    for (const status of ["postponed", "canceled"]) {
+      await wrote(w, setStatus, { event: off?.id, status, attestation: said });
+      const after = await dates();
+      assert.deepEqual([after.get(off?.id ?? ""), after.get(kept?.id ?? "")], [null, before.get(kept?.id ?? "")]);
+    }
   },
 });

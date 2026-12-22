@@ -390,6 +390,9 @@ const resultAt = (spot: Spot): C.SharedResult => ({
   })),
   tests: itemsAt(field(spot, "tests")).map((test) => ({
     by: nullOr(field(test, "by"), (held) => textAt(held, ID_MAX)),
+    // A list made before names were checked doesn't say.
+    nameUnchecked:
+      isObject(test.value) && test.value.nameUnchecked !== undefined && flagAt(field(test, "nameUnchecked")),
     day: dayAt(field(test, "day")),
     grade: textAt(field(test, "grade"), ID_MAX),
   })),

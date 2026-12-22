@@ -31,6 +31,7 @@ import {
   eventIdOf,
   eventsWithin,
   eventView,
+  givesNoDate,
   isEventKind,
   linkedEvents,
   placeOf,
@@ -210,8 +211,8 @@ export async function eventsForRun(
 /** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
  *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds asked,
  *  each as the call may see it, in the order of their whens (undated last), the limit's first, and whether more were
- *  cut; in a window, those whose when may lie in its days, or those with none. Every candidate is placed in time, its
- *  attestations and when, so the order is exact; only the limit's first are read in full. */
+ *  cut; in a window, those whose when may lie in its days, or those that give no date. Every candidate is placed in
+ *  time, its attestations and when, so the order is exact; only the limit's first are read in full. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export function eventsConcerningRun(
@@ -233,7 +234,7 @@ export function eventsConcerningRun(
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
   const placed = placedInOrder(state, ctx, linkedEvents(state, ctx, held, kinds, null)).filter((event) =>
-    undated ? event.when === null : within(event.when, range, zone),
+    undated ? givesNoDate(state, ctx, event.id, event.when) : within(event.when, range, zone),
   );
   return accept({
     events: viewsOf(

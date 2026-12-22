@@ -67,6 +67,8 @@ export function listActs(reach: ServiceReach, credential: string): ListActs {
     takeSealed: act("takeSealed"),
     recordResult: act("recordResult"),
     discardSealed: act("discardSealed"),
+    claimedNames: act("claimedNames"),
+    checkName: act("checkName"),
     withdrawName: act("withdrawName"),
     sharedCounts: act("sharedCounts"),
     state: act("state"),

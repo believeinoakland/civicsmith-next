@@ -70,6 +70,13 @@ const ACTS: { readonly [N in keyof ListActs]: Act } = {
     results.recordResult(state, maker, given, (ai) => fits(state, ai)),
   ),
   discardSealed: changes(receipt, ({ state, maker }, given) => results.discardSealed(state, maker, given)),
+  claimedNames: looks(nothing, ({ state }) => accept(results.claimedNames(state))),
+  // canon:npzxaq — Results other teams sent
+  checkName: changes(
+    record<{ receipt: ReturnType<typeof digest>; team: string }>({ receipt: digest, team: said }),
+    ({ state, maker }, given) => results.checkName(state, maker, given),
+    true,
+  ),
   withdrawName: changes(receipt, ({ state, maker }, given) => results.withdrawName(state, maker, given)),
   sharedCounts: looks(record<{ from: Day; to: Day }>({ from: day, to: day }), ({ state }, given) =>
     accept(results.sharedCounts(state, given)),

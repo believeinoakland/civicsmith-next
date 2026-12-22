@@ -160,7 +160,7 @@ export const Cases = casesObject({
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-  "a payment put off dates no amount: apart from the schedule's rows, and nowhere in the money lane, until its new day is known":
+  "a payment put off or canceled dates no amount: apart from the schedule's rows, and nowhere in the money lane, until its day is known":
     async (s) => {
       const w = await world(s);
       const doc = document(w);
@@ -179,8 +179,13 @@ export const Cases = casesObject({
         ]);
       assert.deepEqual([due(), placed()], [[["2026-07-01"], []], [[id, "2026-07-01"]]]);
       const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
-      await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said(null) });
-      assert.deepEqual([due(), placed()], [[[], [{ fact: id, why: "event_put_off" }]], [[id, null]]]);
+      for (const [status, why] of [
+        ["canceled", "event_canceled"],
+        ["postponed", "event_put_off"],
+      ]) {
+        await wrote(w, setStatus, { event: july.id, status, attestation: said(null) });
+        assert.deepEqual([due(), placed()], [[[], [{ fact: id, why }]], [[id, null]]]);
+      }
       const moved = await wrote(w, setStatus, {
         event: july.id,
         status: "rescheduled",
@@ -193,7 +198,9 @@ export const Cases = casesObject({
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-  "a payment put off leaves its amount undated, never dated by another event the fact concerns": async (s) => {
+  "a payment put off or canceled leaves its amount undated, never dated by another event the fact concerns": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = document(w);
     const bond = await entity(w, "contract", "2026 bonds");
@@ -210,8 +217,10 @@ export const Cases = casesObject({
     ];
     assert.deepEqual(read(), [["2026-07-01"], [[id, "2026-07-01"]]]);
     const said = { testimony: { basis: "The notice says so.", date: null } };
-    await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said });
-    assert.deepEqual(read(), [[], [[id, null]]]);
+    for (const status of ["postponed", "canceled"]) {
+      await wrote(w, setStatus, { event: july.id, status, attestation: said });
+      assert.deepEqual(read(), [[], [[id, null]]], status);
+    }
   },
 
   // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default

@@ -33,6 +33,8 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
+  registerHoldCheck,
 } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
@@ -162,6 +164,8 @@ export type World = {
   /** How the passage judge answers for a document: not released for use, or not one whose passage it finds inside;
    *  every other passage it finds inside. */
   readonly judged: Map<string, "held" | "outside" | "untold">;
+  /** Purges the whole store, no hold standing. */
+  purgeWhole(): Promise<void>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -173,11 +177,13 @@ export async function world(
   options: { readonly passageJudge?: boolean } = {},
 ): Promise<World> {
   const clock = testClock();
+  const storeName = value(parseStoreName("harbor-team"));
   const store = value(
-    openStore(state.storage, value(parseStoreName("harbor-team")), clock, {
+    openStore(state.storage, storeName, clock, {
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
+  value(registerHoldCheck(store, async () => false));
   const own = value(bindPackage(store, ENTITIES_PACKAGE));
   const ops = createOps<never, never>(clock);
   value(
@@ -243,6 +249,9 @@ export async function world(
     documents,
     hidden,
     judged,
+    async purgeWhole() {
+      value(await purge(store, storeName, { form: "whole" }));
+    },
     setJurisdiction(j) {
       current = j;
     },

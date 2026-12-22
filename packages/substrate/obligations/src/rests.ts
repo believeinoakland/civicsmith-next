@@ -18,7 +18,7 @@ import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
- *  it was put off, the one that says so (each `null` where there was none). */
+ *  it was put off or canceled, the one that says so (each `null` where there was none). */
 export type DatedBy = {
   readonly event: EventId;
   readonly governing: AttestationId | null;
@@ -68,11 +68,11 @@ const statusSeen = (event: Event, status: AttestationId | null): boolean =>
 export const datedBy = (event: Event): DatedBy => ({
   event: event.id,
   governing: event.attestations.find((one) => one.governs)?.id ?? null,
-  putOffBy: event.putOff ? event.statusBy : null,
+  putOffBy: event.putOff || event.status === "canceled" ? event.statusBy : null,
 });
 
 /** Whether the call sees what an event was read to date by: the event, and the attestations its day and its being put
- *  off come from. */
+ *  off or canceled come from. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function datedSeen(state: ObligationsState, ctx: CallContext, dated: DatedBy): boolean {
   const event = eventOf(state.time, ctx, dated.event);

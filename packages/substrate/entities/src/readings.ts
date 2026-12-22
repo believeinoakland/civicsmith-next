@@ -2,7 +2,18 @@
 // a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
-import { ALIAS, CHANGE, DISPUTE, ENTITY, IDENTIFIER, REFERENCE, RELATION, RESOLUTION, STALE } from "./tables.ts";
+import {
+  ALIAS,
+  CHANGE,
+  DISPUTE,
+  ENTITY,
+  IDENTIFIER,
+  LAST_POSITION,
+  REFERENCE,
+  RELATION,
+  RESOLUTION,
+  STALE,
+} from "./tables.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const ENTITIES_READINGS: OwnerReadings = Object.freeze({
@@ -17,6 +28,7 @@ export const ENTITIES_READINGS: OwnerReadings = Object.freeze({
     [RESOLUTION.name]: SAYS_NOTHING,
     [DISPUTE.name]: SAYS_NOTHING,
     [CHANGE.name]: SAYS_NOTHING,
+    [LAST_POSITION.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

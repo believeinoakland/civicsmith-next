@@ -39,6 +39,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  BAR_REASON_MAX,
   chooseProfiles,
   type GivenDescription,
   INSTANCE_PACKAGE,
@@ -49,6 +50,7 @@ import {
   type PartsProbe,
   profiles,
   recordTeam,
+  setTeamDefaultBar,
   setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
@@ -57,6 +59,7 @@ import {
   TEAM_FOCUSES_MAX,
   TEAM_KINDS,
   TEAM_PURPOSE_MAX,
+  teamDefaultBarReader,
   teamDescriptionReader,
   teamFiscalYearReader,
   teamReader,
@@ -153,7 +156,7 @@ function world(state: DurableObjectState, report: readonly PartReport[] = PROBED
     probes += 1;
     return report;
   };
-  const root = value(startInstance(own, hold, probe));
+  const root = value(startInstance(own, hold, probe, { now: () => NOW }));
   return { store, root, ops, desk, probes: () => probes };
 }
 
@@ -271,6 +274,7 @@ export const Cases = casesObject({
         ["choose_profiles", { profiles: ["nowhere-profile", "nowhere-profile"] }],
         ["set_team_zone", { zone: "Mars/Olympus_Mons" }],
         ["set_team_fiscal_year", { fiscalYear: { start: "13-45", namedBy: "middle" } }],
+        ["set_team_default_bar", { bar: { capture: "D", connection: null }, reason: "" }],
       ] as const;
       for (const [op, args] of sent)
         assert.deepEqual(await ask(w, op, "session-bob", args), { ok: false, code: "not_an_administrator" }, op);
@@ -686,6 +690,7 @@ export const Cases = casesObject({
       assert.deepEqual(await ask(w, "team_fiscal_year", "scheduler"), { ok: true, value: { fiscalYear: null } });
       assert.equal(teamFiscalYearReader(w.root)(), null);
       assert.equal(teamDescriptionReader(w.root)(), null);
+      assert.equal(teamDefaultBarReader(w.root)(), null);
       assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
       assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
       assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "America/Los_Angeles" } });
@@ -873,8 +878,70 @@ export const Cases = casesObject({
     });
   },
 
+  // canon:pzvntd — Declare the evidence bar for a project; set the team's default
+  // canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
+  "an administrator sets the team's default bar with a reason, changes it and withdraws it, and the newest stands":
+    async (state) => {
+      const w = world(state);
+      const read = teamDefaultBarReader(w.root);
+      const standard = async (credential = "session-bob") => value(await ask(w, "team_default_bar", credential));
+      assert.deepEqual([await standard(), read()], [{ standard: null }, null]);
+      const set = async (bar: unknown, reason = "What the clinic files on.") =>
+        ask(w, "set_team_default_bar", "session-ann", { bar, reason });
+      const first = { capture: "B", connection: null };
+      const kept = { standard: { bar: first, by: "ann", at: AT, reason: "What the clinic files on." } };
+      assert.deepEqual(await set(first), { ok: true, value: { written: kept, by: "ann", at: AT } });
+      for (const credential of ["session-bob", "assistant", "scheduler", "operator"])
+        assert.deepEqual(await standard(credential), kept, credential);
+      assert.deepEqual(read(), first);
+      assert.equal((await ask(w, "team_default_bar")).ok, false, "a stranger is not told it");
+      assert.equal((await set({ capture: null, connection: "D" }, "Every tie, for now.")).ok, true);
+      assert.deepEqual(
+        [read(), teamDefaultBarReader(world(state).root)()],
+        Array(2).fill({ capture: null, connection: "D" }),
+      );
+      assert.equal((await set(null, "Each project says for itself.")).ok, true);
+      assert.deepEqual([await standard(), read()], [{ standard: null }, null]);
+    },
+
+  // canon:pzvntd — Declare the evidence bar for a project; set the team's default
+  "a default bar from anyone but an administrator's session, of no letter, or with no reason to keep, is refused and changes nothing":
+    async (state) => {
+      const w = world(state);
+      const good = { bar: { capture: "A", connection: "B" }, reason: "The standard we publish at." };
+      assert.equal((await ask(w, "set_team_default_bar", "session-ann", good)).ok, true);
+      for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
+        assert.equal((await ask(w, "set_team_default_bar", credential, good)).ok, false, credential);
+      const refusals: readonly (readonly [unknown, string])[] = [
+        [{ ...good, reason: undefined }, "arguments_malformed"],
+        [{ ...good, bar: { capture: 1, connection: null } }, "arguments_malformed"],
+        [{ ...good, bar: { capture: "A" } }, "arguments_malformed"],
+        [{ ...good, bar: { capture: null, connection: null } }, "bar_malformed"],
+        [{ ...good, bar: { capture: "D", connection: "A" } }, "bar_malformed"],
+        [{ ...good, bar: { capture: "A", connection: "E" } }, "bar_malformed"],
+        [{ ...good, reason: " " }, "reason_malformed"],
+        [{ ...good, reason: "half of a pair \ud83d" }, "reason_malformed"],
+        [{ bar: null, reason: "" }, "reason_malformed"],
+        [{ ...good, reason: "a".repeat(BAR_REASON_MAX + 1) }, "reason_malformed"],
+      ];
+      for (const [args, code] of refusals)
+        assert.deepEqual(await ask(w, "set_team_default_bar", "session-ann", args), { ok: false, code });
+      const ann = await context(w, "session-ann");
+      assert.deepEqual(await call(w.desk, ann, setTeamDefaultBar, { ...good, reason: "" }), {
+        ok: false,
+        code: "reason_malformed",
+      });
+      assert.deepEqual(teamDefaultBarReader(w.root)(), good.bar);
+      assert.equal(
+        (await ask(w, "set_team_default_bar", "session-ann", { ...good, reason: "\u{1f600}".repeat(BAR_REASON_MAX) }))
+          .ok,
+        true,
+        "a character of two units counts once",
+      );
+    },
+
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
-  "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year, nor who it is":
+  "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year, nor who it is, nor its default bar":
     async (state) => {
       const w = world(state);
       installInstance(w.root, [FIRST]);
@@ -885,6 +952,8 @@ export const Cases = casesObject({
         true,
       );
       assert.equal((await ask(w, "set_team_description", "session-ann", { description: RIDERS })).ok, true);
+      const bar = { capture: "B", connection: "C" };
+      assert.equal((await ask(w, "set_team_default_bar", "session-ann", { bar, reason: "Ours." })).ok, true);
       value(registerHoldCheck(w.store, async () => false));
       value(await purge(w.store, STORE_NAME, { form: "whole" }));
       assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
@@ -895,6 +964,7 @@ export const Cases = casesObject({
         value: { fiscalYear: { start: "07-01", namedBy: "end" } },
       });
       assert.equal(teamDescriptionReader(w.root)()?.purpose, RIDERS.purpose);
+      assert.deepEqual(teamDefaultBarReader(w.root)(), bar);
     },
 
   "starting twice on one ops hold is refused, as is starting on another package's hold": (state) => {
@@ -913,9 +983,9 @@ export const Cases = casesObject({
       }),
     );
     const probe: PartsProbe = async () => [];
-    assert.deepEqual(startInstance(own, other, probe), { ok: false, code: "op_not_owned" });
+    assert.deepEqual(startInstance(own, other, probe, { now: () => NOW }), { ok: false, code: "op_not_owned" });
     const hold = value(bindOpsPackage(ops, INSTANCE_PACKAGE));
-    value(startInstance(own, hold, probe));
-    assert.deepEqual(startInstance(own, hold, probe), { ok: false, code: "op_name_taken" });
+    value(startInstance(own, hold, probe, { now: () => NOW }));
+    assert.deepEqual(startInstance(own, hold, probe, { now: () => NOW }), { ok: false, code: "op_name_taken" });
   },
 });

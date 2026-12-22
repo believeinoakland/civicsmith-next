@@ -227,7 +227,7 @@ export const Cases = casesObject({
             name: "A model at home",
             parts: ai({ ai: LARGE }).parts,
             jobs: [],
-            tests: [{ by: null, day: from<never>("2026-12-01"), grade: "B" }],
+            tests: [{ by: null, nameUnchecked: true, day: from<never>("2026-12-01"), grade: "B" }],
           },
         ],
       };

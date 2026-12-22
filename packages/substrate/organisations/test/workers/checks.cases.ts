@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { addParticipant, type Event, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type CheckCut,
   type CheckNoticed,
   checkResults,
   declareTie,
@@ -55,6 +56,27 @@ async function gated(w: World, condition: Record<string, unknown>): Promise<stri
 /** What the checks noticed, as the context given reads it. */
 const noticed = async (w: World, ctx = w.ctx.ann, project: string = PROJECT_A) =>
   (await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx)).items;
+
+/** Whose facts the checks say that they did not read to their end, as the context given reads it. */
+const cuts = async (w: World, ctx = w.ctx.ann, project: string = PROJECT_A) =>
+  (
+    await looked<unknown, Page<CheckNoticed> & { readonly cut: readonly CheckCut[] }, string>(
+      w,
+      checkResults,
+      { project, after: null, limit: 1 },
+      ctx,
+    )
+  ).cut;
+
+/** Relates the entity to so many firms by lines of the kind that anyone may see. */
+async function many(w: World, from: string, count: number, kind = "holds"): Promise<void> {
+  const capacity = kind === "holds" ? {} : { kind, capacity: null };
+  for (let n = 0; n < count; n += 1) {
+    // Each is its own request in production; a timer lets the object commit what it has written.
+    if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    await line(w, from, await entity(w, "institution", `Firm ${n}`), { ...capacity, valid: days(null, null) });
+  }
+}
 
 /** A participant's arguments, stated by the event's first attestation. */
 const taking = (held: Event, person: string, role: string) => ({
@@ -286,6 +308,78 @@ export const Cases = casesObject({
       ).items.map((one) => one.counted);
     assert.deepEqual(await counted(w.ctx.ann, PROJECT_A), [2]);
     assert.deepEqual(await counted(w.ctx.bo, PROJECT_B), [1], "a post only a document Bo may not see states");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:m3nb22 — A count is a disclosure
+  "a check says of whom it did not read every fact, to whoever may see that there are more": async (s) => {
+    const w = await world(s);
+    const [pat, town] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Town of Harbor")];
+    const holds = { line: "holds", sector: null };
+    const check = await gated(w, { from: holds, to: { eventRole: "voted" }, join: null, order: null, hops: 0 });
+    await many(w, pat, 499);
+    await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+    await fireOnce(w);
+    assert.deepEqual(await cuts(w), [], "500 are read whole");
+    const basis = { passage: onPage(document(w, true)) };
+    await line(w, pat, town, { valid: days("2021-01-01", null), basis });
+    await fireOnce(w);
+    assert.deepEqual(await cuts(w), [{ check, version: 1, of: [pat] }]);
+    assert.deepEqual(await cuts(w, w.ctx.bo, PROJECT_B), [], "Bo sees 500, and is not told that there is one more");
+    w.contributors.add("ann");
+    await wrote(w, switchCheck, { check, project: PROJECT_A, on: false });
+    assert.deepEqual(await cuts(w), []);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a cut read that only what a reader may not see led to is not told to them, and one a second way led to is": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const names = ["Pat Lee", "Kim Ray", "Xan Moss"];
+    const [pat, kim, xan] = await Promise.all(names.map((name) => entity(w, "person", name)));
+    const town = await entity(w, "body", "Town of Harbor");
+    const [from, to] = [
+      { line: "holds", sector: null },
+      { line: "belongs_to", sector: null },
+    ];
+    const check = await gated(w, { from, to, join: null, order: null, hops: 1 });
+    await many(w, xan as string, 501, "belongs_to");
+    const related = { kind: "related_to", capacity: null, valid: days(null, null) };
+    const hidden = () => ({ basis: { passage: onPage(document(w, true)) } });
+    await line(w, pat as string, town, { valid: days("2018-01-01", null) });
+    await line(w, kim as string, town, { valid: days("2018-01-01", null), ...hidden() });
+    await fireOnce(w);
+    assert.deepEqual([await cuts(w), await cuts(w, w.ctx.bo, PROJECT_B)], [[], []], "nothing leads to Xan");
+    const named = [{ check, version: 1, of: [xan] }];
+    // Pat's post is public and her tie is not; Kim's tie is public and his post is not.
+    await line(w, pat as string, xan as string, { ...related, ...hidden() });
+    await line(w, kim as string, xan as string, related);
+    await fireOnce(w);
+    assert.deepEqual([await cuts(w), await cuts(w, w.ctx.bo, PROJECT_B)], [named, []]);
+    await line(w, pat as string, xan as string, related);
+    await fireOnce(w);
+    assert.deepEqual(await cuts(w, w.ctx.bo, PROJECT_B), named);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what a pass did not read is told once it ends, and until then as the last one left it": async (s) => {
+    const w = await world(s);
+    const people = await Promise.all(["Pat Lee", "Kim Ray"].map((name) => entity(w, "person", name)));
+    const holds = { line: "holds", sector: null };
+    const check = await gated(w, { from: holds, to: holds, join: null, order: null, hops: 0 });
+    const [first = "", second = ""] = [...people].sort();
+    await many(w, first, 501);
+    await line(w, second, await entity(w, "body", "Town of Harbor"), { valid: days(null, null) });
+    const named = [{ check, version: 1, of: [first] }];
+    w.clock.tick = 400;
+    await fireOnce(w);
+    w.clock.tick = 0;
+    assert.deepEqual(await cuts(w), [], "no pass has ended");
+    w.clock.advance(1000);
+    await fireOnce(w);
+    assert.deepEqual(await cuts(w), named);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

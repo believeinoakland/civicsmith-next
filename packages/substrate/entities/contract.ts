@@ -727,7 +727,9 @@ export const mentionAt: (
   reference: Reference,
 ) => Resolution | null = mentionAtImpl;
 
-/** A position in the feed of entities whose resolutions changed. Made only by `resolutionsChangedAfter`. */
+/** A position in the feed of entities whose resolutions changed. Made only by `resolutionsChangedAfter`. Positions only
+ *  increase, and are no count: what lies between two of them tells nothing of how many changes were made. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions

@@ -164,7 +164,34 @@ export const Cases = casesObject({
       const governs = told.attestations.at(-1)?.id;
       await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
       assert.deepEqual(count(w, asked(board)), [1, 1, 0]);
+      const harbor = await entity(w, "body", "Harbor Board");
+      const moved = await event(w, "meeting", "2027-02-01", [], "postponed");
+      await place(w, harbor, "meeting", moved.id);
+      assert.deepEqual(count(w, asked(harbor)), [0, 1, 1], "put off from a day to come, it may have been held since");
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "minutes whose publication was put off or canceled did not appear on the day it holds, on time or late": async (
+    s,
+  ) => {
+    const w = await world(s);
+    await flow(w);
+    const council = await entity(w, "body", "Harbor Council");
+    for (const [published, bears] of [
+      ["2026-02-10", "against"],
+      ["2026-06-10", "out"],
+    ] as const) {
+      const meeting = await event(w, "meeting", "2026-02-01");
+      const minutes = await event(w, "publication", published, [meeting.id]);
+      await place(w, council, "meeting", meeting.id);
+      await place(w, council, "minutes", minutes.id);
+      assert.equal(cases(w, asked(council))[meeting.id], bears);
+      for (const status of ["postponed", "canceled"]) {
+        await wrote(w, setStatus, { event: minutes.id, status, attestation: testimony("The notice says so.") });
+        assert.equal(cases(w, asked(council))[meeting.id], "undetermined", `${published} ${status}`);
+      }
+    }
+  },
 
   // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document

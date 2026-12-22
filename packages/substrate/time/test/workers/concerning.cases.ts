@@ -26,6 +26,7 @@ import {
   holdEvent,
   mergeEvents,
   readEvent,
+  setStatus,
   splitEvent,
   TIME_PACKAGE,
 } from "../../contract.ts";
@@ -39,6 +40,7 @@ import {
   event,
   refusedWith,
   testClock,
+  testimony,
   value,
   world,
   wrote,
@@ -277,6 +279,17 @@ export const Cases = casesObject({
       value(undated).events.map((one) => one.id),
       [held.undated],
       "those with no date are read apart",
+    );
+    // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+    for (const [name, status] of [
+      ["january", "postponed"],
+      ["march", "canceled"],
+    ] as const)
+      await wrote(w, setStatus, { event: held[name], status, attestation: testimony("The notice says so.") });
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, council, null, 10, { undated: true })).events.map((one) => one.id),
+      [held.january, held.march, held.undated],
+      "and so are those that hold a day they did not happen on",
     );
     for (const window of [
       { from: "2026-02-31", to: null },

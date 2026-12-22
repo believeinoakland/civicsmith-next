@@ -96,7 +96,8 @@ export type Waits =
   | "other_key"
   /** They are of a format this release does not read. */
   | "other_format"
-  /** They were made at another version of the gate, whose items and scoring this release does not have. */
+  /** They were made at another version of the gate, whose sets this release's does not say that it still scores
+   *  (`found/ai-gate`'s `SETS_SCORED`). */
   | "other_version"
   /** Scoring them was begun, and has not come to an end. After three tries they are left until the next release. */
   | "not_finished"
@@ -220,7 +221,8 @@ export type ScorerActs = {
   readonly state: () => Acted<ScorerState>;
   /** Opens and scores sealed results that wait, those not taken up before first. Each is scored anew from the answers it
    *  holds, on the set its secret draws, and recorded only where that bears out what it says of them: the set, every figure
-   *  measured and the names that answered. The figures recorded are the scorer's own. What else it says, as the verdicts
+   *  measured, where they were made at this release's version of the gate, and the names that answered. The figures
+   *  recorded are the scorer's own. What else it says, as the verdicts
    *  and what was spent, is held to its form alone and goes no further. What can never count is discarded, and what this release can't read waits. One that keeps failing holds
    *  no other up. It proves that results agree with themselves, and never that an AI gave the answers: whoever has the
    *  public half of the key could have written them.
@@ -233,8 +235,9 @@ export type ScorerActs = {
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   readonly scoreWaiting: () => Acted<Scored, ResultsKeyAbsent | ResultsKeyMalformed | ListUnavailable>;
-  /** Scores sealed results once more, waiting or recorded, as after the scorer was corrected. What is found now takes the
-   *  place of what was; where this release can't read them, what was recorded stands. */
+  /** Scores sealed results once more, waiting or recorded, as after the scorer was corrected or the gate has a new
+   *  version: one that still scores the sets of the version they were made at has them join its own. What is found now
+   *  takes the place of what was; where this release can't read them, what was recorded stands. */
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   readonly scoreAgain: (sealed: {
     readonly receipt: Sha256Hex;

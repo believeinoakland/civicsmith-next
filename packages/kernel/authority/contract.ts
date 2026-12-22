@@ -77,6 +77,7 @@ import {
   withdrawRequest as withdrawRequestImpl,
   withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
+import { registerStakeWatcher as registerStakeWatcherImpl, stakeReader as stakeReaderImpl } from "./src/marks.ts";
 import {
   registerConfidentialReader as registerConfidentialReaderImpl,
   registerPauseReader as registerPauseReaderImpl,
@@ -578,6 +579,40 @@ export type OwnMatterReader = (project: Id<string>) => boolean;
  *  owns questions. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 export const ownMatterReader: (root: AuthorityRoot) => OwnMatterReader = ownMatterReaderImpl;
+
+/** The team's stake in a project's matter as it is declared now, `null` for none beyond its usual one, and the instant
+ *  it was last declared or cleared, `null` where it never was. Who declared it is `projectMarks`' to say, to whoever
+ *  sees the project. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type StakeDeclared = { readonly stake: Stake | null; readonly since: Instant | null };
+
+/** Answers a project's stake, or `null` when the id names no project. It asks no caller and judges no sight: whoever
+ *  holds it shows a stake beside what the project has published, or tells it to a caller who sees the project, and to
+ *  nobody else. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type StakeReader = (project: Id<string>) => StakeDeclared | null;
+
+/** Takes authority's hold, and returns the reader of the stake a project declares. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export const stakeReader: (root: AuthorityRoot) => StakeReader = stakeReaderImpl;
+
+/** Told of a project whose stake was just declared or cleared, once that is committed; the stake is read from
+ *  `StakeReader`. */
+export type StakeWatcher = (project: Id<string>) => Promise<void>;
+
+/** A watcher of stakes is already registered. */
+export type StakeWatcherRegistered = "stake_watcher_registered";
+
+/** Takes authority's hold and the watcher of stakes, and registers it; there is one, filled by the package that shows
+ *  the public what a project that has published declares. The act that declares a stake waits for it, and stands
+ *  whatever comes of it: a word that fails is not sent again, so the watcher also compares `since` in its own time. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export const registerStakeWatcher: (
+  root: AuthorityRoot,
+  watcher: StakeWatcher,
+) => Outcome<true, StakeWatcherRegistered> = registerStakeWatcherImpl;
 
 // ---- what pauses when a member is deactivated ----
 

@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
@@ -117,11 +117,11 @@ export class NormsState {
   }
 
   /** The event's when as the call may read it: `null` where it is not answered to the call, where nothing states one,
-   *  and while the event is put off, since the day it then holds is the one it did not happen on. */
+   *  and where time says that the event gives none, being put off or canceled. */
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   whenOf(ctx: CallContext, event: unknown): AsJson<DateTime> | null {
     const read = eventOf(this.given.time, ctx, event);
-    return read.ok && !read.value.putOff ? read.value.when : null;
+    return read.ok ? dateGiven(read.value) : null;
   }
 
   /** The norm's row where the core holds it and the call may see its bundle; `null` otherwise, for an unseen restricted

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import type { TestResults } from "@civicsmith/fleet-ai-tester";
-import { FULL_SET } from "@civicsmith/found-ai-gate";
+import { drawSet, FULL_SET, GATE_VERSION, redrawSet } from "@civicsmith/found-ai-gate";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { scorerActs } from "../../contract.ts";
+import { scored } from "../../src/score.ts";
 import {
   type Bench,
   bench,
@@ -167,6 +168,36 @@ export const Cases = casesObject({
       assert.deepEqual(await came(made), [`discarded ${code}`]);
     }
   },
+
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  "a result on a set of an older version the gate still scores is scored anew, whatever figures it states, and held to that version":
+    () => {
+      const older = {
+        sets: [GATE_VERSION, "0"],
+        // The stand-in for a version that changed the scoring alone: it draws the items of this one.
+        redraw: ((version, ...drawn) =>
+          version === "0" ? drawSet(...drawn) : redrawSet(version, ...drawn)) satisfies typeof redrawSet,
+      };
+      const now = results();
+      const stated = { ...results({ answers: null }).measure, version: "0" };
+      const then = { ...now, gate: "0", measure: stated };
+      const read = (held: unknown, by?: typeof older) => {
+        const found = scored(held, [], "2026-12-22", by);
+        return found.ok ? [found.scoring.set.gate, found.scoring.measure] : found.code;
+      };
+      assert.notDeepEqual(stated.parts, now.measure.parts);
+      assert.deepEqual(
+        read(then, older),
+        ["0", now.measure],
+        "at this version's scoring, so that it joins its results",
+      );
+      assert.equal(read(then), "other_version", "the gate names no older one");
+      assert.equal(read({ ...then, measure: now.measure }, older), "results_untrue", "figures of another version");
+      assert.equal(read({ ...then, set: `${now.set}0` }, older), "results_untrue", "not the set of its secret");
+      assert.deepEqual(read(now, older), [GATE_VERSION, now.measure]);
+      const untrue = { ...now, measure: { ...stated, version: GATE_VERSION } };
+      assert.equal(read(untrue, older), "results_untrue", "this version's figures are found again, and must agree");
+    },
 
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   "what this release can't read waits, is not opened again by it, and is tried by the next": async (state) => {

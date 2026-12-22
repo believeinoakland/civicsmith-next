@@ -20,7 +20,13 @@ import { readMeasure as readMeasureImpl } from "./src/measured.ts";
 import { ABILITIES as ABILITIESImpl, AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
 import { readRuns as readRunsImpl } from "./src/runs.ts";
 import { scoreItem as scoreItemImpl } from "./src/score.ts";
-import { drawSet as drawSetImpl, FULL_SET as FULL_SETImpl, GATE_VERSION as GATE_VERSIONImpl } from "./src/set.ts";
+import {
+  drawSet as drawSetImpl,
+  FULL_SET as FULL_SETImpl,
+  GATE_VERSION as GATE_VERSIONImpl,
+  redrawSet as redrawSetImpl,
+  SETS_SCORED as SETS_SCOREDImpl,
+} from "./src/set.ts";
 import { sizeOf as sizeOfImpl } from "./src/size.ts";
 import { partResultsApart as partResultsApartImpl, partResults as partResultsImpl } from "./src/verdict.ts";
 import { nextTurn as nextTurnImpl } from "./src/walk.ts";
@@ -96,6 +102,12 @@ export const PART_NEEDS: { readonly [P in AiPart]: { readonly [A in Ability]?: "
 /** The version of the items and the scoring together: it changes whenever a set would be drawn, or a reply scored,
  *  otherwise. Results of two versions are never joined or compared. */
 export const GATE_VERSION: string = GATE_VERSIONImpl;
+
+/** The versions whose sets this version scores: its own, and each earlier one it says it still scores, whose sets it
+ *  draws again item for item. A result made on one of those joins this version's once it is scored again here; a result
+ *  made at any other version joins none of them. */
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+export const SETS_SCORED: readonly string[] = SETS_SCOREDImpl;
 
 /** How many items of every form a full set holds. A part is judged only on a full set: a smaller one is for trying.
  *  With ten trials, none of them failed, an interval's low end is 72%: a mark by the low end above that needs an ability
@@ -239,6 +251,18 @@ export const drawSet: (
   | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid } = drawSetImpl;
 
+/** Takes one of the versions of `SETS_SCORED` and what `drawSet` takes, and draws again the set that version drew of
+ *  them, by the same name, with its answers; or refuses. */
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+export const redrawSet: (
+  version: string,
+  secret: string,
+  each: number,
+  sha256: (text: string) => string,
+) =>
+  | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
+  | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid | VersionOther } = redrawSetImpl;
+
 /** What asking these items will take at least and at most, before any is asked: calls; characters sent, each call sending
  *  what the AI is told, its tools and the conversation so far again; and pictures sent. The least is an AI that ends each
  *  asking at its first reply. The most is one that takes every turn and has all its tools can show at the first. What the
@@ -351,8 +375,9 @@ export type PartMeasure = {
   };
 };
 
-/** What a test measured: at which version, on whose items, and each part tried. `partial` where the answers were not held
- *  for every item of the parts tried, so of some only what needs none was scored; it is never judged. */
+/** What a test measured: at which version it was scored, on whose items, and each part tried. `partial` where the
+ *  answers were not held for every item of the parts tried, so of some only what needs none was scored; it is never
+ *  judged. */
 export type Measure = {
   readonly version: string;
   readonly source: ItemSet["source"];
@@ -366,7 +391,7 @@ export type AnswersOfAnotherSet = "answers_of_another_set";
 export type RunUnknown = "run_unknown";
 /** The same asking is there twice. */
 export type RunTwice = "run_twice";
-/** The set was drawn at another version than this one scores. */
+/** The set was drawn at a version `SETS_SCORED` does not name. */
 export type VersionOther = "version_other";
 
 /** Takes a set, its answers or `null`, the askings, and the names the AI under test answers as (empty where any is
