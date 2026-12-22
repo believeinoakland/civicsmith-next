@@ -548,8 +548,8 @@ export type LineEnd = { readonly entity: EntityId } | { readonly member: Actor }
 export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
- *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), a missing end "not
- *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
+ *  the common form, a bound being a date or the event that bounds it (an appointment, a departure; at no moment while
+ *  that event is put off), a missing end "not stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
  *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
  *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
 // canon:8b4704 — Line

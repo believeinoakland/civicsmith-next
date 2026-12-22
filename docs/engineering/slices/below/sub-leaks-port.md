@@ -27,7 +27,7 @@ A position naming a row the caller may not see is refused as one never made. Rea
 ## 2. Notice `n50npqtb2` (`0sqc31`)
 Norms reads an event's day in one place, `NormsState.whenOf`, which answers none while the event is put off. The in-force read, a relation's effective date, an override's end, an adoption's start and the search all go through it, and the answer is undetermined (`eventUndated`, `date_undetermined`). An event put off is also refused as an adopting act. The three tests fail on the old code. The notice can be closed.
 
-**Same reading in other packages, not changed:** `judgments/src/standing.ts` (`eventDay`), `organisations/src/validity.ts`, `money/src/checks.ts` and `handle.ts`, `analysis/src/sets.ts`, `obligations/src/powers.ts` and `occurrences.ts` (`factDate`, a match's event). Judgments and organisations matter most: a stay's end and a post's bounds.
+**Same reading in other packages.** Changed at the landing: `judgments/src/standing.ts` (a treatment's start, a stay's end) and `organisations/src/validity.ts` (a post's bounds, and the order an interest check reads from events). Not changed: `money/src/checks.ts` and `handle.ts`, `analysis/src/sets.ts`, `obligations/src/powers.ts` and `occurrences.ts` (`factDate`, a match's event). In those a day is shown or sorted by, and what to show in its place is each package's to say.
 
 ## 3. Ids still counted
 *Rule:* an id must be opaque where any caller may be refused the thing it names. Where only parts of it are withheld, the counter tells nothing.
@@ -85,3 +85,16 @@ From the blind check (`sub-leaks-verify.md`). Eleven findings: eleven fixed, non
 **Tradeoffs:** in V2, a reader who saw an item only through a second attestation of the same day starts again if that day is later corrected. In V4, a caller who may see the adopting event but not its date is answered undetermined, as an adoption they recorded would be refused.
 
 **Tests:** the changed packages' tests were run once and passed, but for one obligations case (1,000 events held in one object), which hit the platform's storage timeout with load near 30 on four cores. Its fixture now yields every 20 events, as money's does; that file then passed alone with load at 22, and nothing else was rerun.
+
+## Landing
+Main merged in with no conflict; no package was changed by both sides. The whole tree type-checks (86 of 86).
+
+**Changed here:** `judgments` and `organisations` read an event put off as stating no day (`0sqc31`, notices `n15ahxjhc` and `n2eb9m914`). One test added to each. Contract changes are doc comments only: judgments `TreatmentRead`, organisations `Line`. Only the three case files that cover the change were run: judgments `standing` (14), organisations `lines` (14) and `checks` (9), all passing. The interest check's reading of an event put off has no test of its own. The new tests were not run on the code before the change.
+
+**Left listed, since each changes another package's contract or tables:** `kernel/provenance` `receiptsAt` and `awaitingDetermination` (a key held in a new table, and positions its tests pin); the opaque `GUD` id in `slice/guides`; the feeds of part 1; the readings of part 2 not changed; both questions.
+
+No question here is only Bob's, so there is no `FOR-BOB-sub-leaks.md`.
+
+## Decisions, as text for a harvest map §6 item
+
+> **What tells of a hidden row, and events put off** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/below/sub-leaks-port.md`). (a) *A position in a list a caller reads is what the row says of itself or its own key, never its number* (`m3nb22`, `8vc2p7`). *Tradeoff:* where a result is no longer raised, the reader starts again. (b) *What the overdue scan raised is named by an id drawn at random,* since one made from its content would let a caller test a guess at a hidden day. *Tradeoff:* one more column, and rows raised before get an id at the scan's next run. (c) *An id is opaque where any caller may be refused the thing it names; where only parts of it are withheld, it stays counted* (`dcw5xt`). Attestations, relations, recurrences and connections became opaque, and their earlier ids still read; `ENT`, `REL`, `CTR`, `MSR`, `THEME` and `CHK` stay counted. *Tradeoff:* if one of those is ever limited to a project, its id must change first. (d) *A count of what was compared is made at each read, as the caller sees it.* *Tradeoff:* each page reads more. (e) *An event put off states no day for a norm, an adoption, a court's treatment, a stay's end or a post's bounds* (`0sqc31`): the answer is undetermined until its new day is held. *Tradeoff:* an adoption with a stated start is undetermined too, from that start, while its vote is put off.
