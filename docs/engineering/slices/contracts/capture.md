@@ -56,7 +56,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 24. * Limiting a file the record already holds openly is refused, and the member is told which document it is. Recording the arrival there would show the team who gave it. A file inside a limited archive that is held openly is named in the archive's own list and recorded nowhere else.
 25. * Two members who bring in the same confidential file have two documents of it, each with its own giver, projects and right to open it. Neither is told of the other unless they may see it. The same holds of one member who limits it to other projects a second time, or brings it in for the whole team.
 26. Opening an archive opens every file cut from it. One of its files may be opened alone, which tells the team the archive's name and giver; the member is shown that first.
-27. While the member who brought it in is still on the team, nobody else can open it, an owner or an administrator included.
+27. Nobody but the member who brought it in can open it, an owner or an administrator included, and once they have left nobody can (item 357 (c)). Handing it to another member of its projects first (`zfxwwe`) is not built yet.
 28. A document whose bytes the team came to hold openly in the meantime is opened all the same (`72kdx3`), and the later of the two then stands under the earlier.
 29. A redacted copy of limited material is opened to the team only by whoever could open the material.
 30. A posted copy can be matched with a paper in hand only if Civicsmith fetched it, and it is open to the team: one a member only says was posted cannot corroborate.

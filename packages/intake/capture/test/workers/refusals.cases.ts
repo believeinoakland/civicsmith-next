@@ -4,16 +4,13 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { hasFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  approveRedaction,
   archiveEntries,
   beginUpload,
   CAPTURE_LIMITS,
   captureUnder,
   finishUpload,
   type NotCaptured,
-  openToTeam,
   putUploadPart,
-  redactDocument,
   reviewForRelease,
 } from "../../contract.ts";
 import { type Put, zip } from "./archives.ts";
@@ -137,33 +134,8 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a limit to what is no project is refused, and who may open is not guessed while projects cannot be read": async (
-    state,
-    env,
-  ) => {
-    const copy = {
-      bytes: bytesOf("clean"),
-      mediaType: "text/plain",
-      leftOut: [],
-      unsought: [],
-      stillShown: [],
-      unread: [],
-    };
-    const w = await world(state, env, { redactor: async () => ({ ok: true, value: copy }) });
-    const { document } = value(await w.bring("bo", "for one project", { limitedTo: [TIPS] }));
-    const removals = [{ place: { at: "page", page: 0 }, class: "home_address", reason: "private" }] as const;
-    const made = { made: "here", shownElsewhere: "refuse" } as const;
-    const { redaction } = await w.done("ann", redactDocument, { document, removals, copy: made });
-    w.here.gone.add("bo");
-    const { get } = w.here.projects;
-    w.here.projects.get = () => {
-      throw new Error("the projects cannot be read");
-    };
-    const [one] = await w.done("ann", openToTeam, { documents: [document], reason: "it may be read" });
-    refusedWith(one?.outcome ?? {}, "projects_unreadable");
-    const approving = { redaction, copyTo: "team", reason: "it is clean" } as const;
-    refusedWith(await w.ask("ann", approveRedaction, approving), "projects_unreadable");
-    w.here.projects.get = get;
+  "a limit to what is no project is refused": async (state, env) => {
+    const w = await world(state, env);
     // One who sees every project is told of what is none; anyone else, only that they do not see it.
     const upload = await w.uploaded("eve", bytesOf("in confidence"), { limitedTo: [TIPS] });
     w.here.projects.delete(TIPS);

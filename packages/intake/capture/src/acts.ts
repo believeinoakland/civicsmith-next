@@ -570,32 +570,17 @@ const hostOf = (address: string): string => /^[a-z]+:\/\/([^/?#:]+)/i.exec(addre
 
 // ---- what was limited to named projects ----
 
-/** Whether a member may open a limited document: who brought it in, while they are active; and once they have left, an
- *  owner of one of its projects. */
+/** Whether a member may open a limited document: who brought it in, and nobody else, once they have left too. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const releaseJudge =
   (state: CaptureState): ReleaseJudge =>
-  (ctx, bundle, restrictedTo) => {
-    const row = documentRow(state, bundle);
-    if (row === null) return false;
-    const receiver = String(row.brought_by) as Actor;
-    const active = state.given.activeMember(receiver);
-    if (active === true) return receiver === ctx.caller;
-    return active === false && restrictedTo.some((project) => isOwner(state, project, ctx.caller));
-  };
+  (ctx, bundle) =>
+    documentRow(state, bundle)?.brought_by === ctx.caller;
 
-const isOwner = (state: CaptureState, project: Id<string>, member: Actor): boolean =>
-  state.given.owners(project)?.owners.includes(member) === true;
-
-/** Whether the call may open a document, or that its projects cannot be read. */
-function mayOpen(state: CaptureState, ctx: CallContext, document: string): boolean | "projects_unreadable" {
+/** Whether the call may open a document. */
+function mayOpen(state: CaptureState, ctx: CallContext, document: string): boolean {
   const limits = limitedTo(state, document);
-  if (limits === null) return false;
-  try {
-    return releaseJudge(state)(ctx, document as Id<string>, limits);
-  } catch {
-    return "projects_unreadable";
-  }
+  return limits !== null && releaseJudge(state)(ctx, document as Id<string>, limits);
 }
 
 /** The limited documents that the files of an archive are held as, at any depth. */
@@ -616,16 +601,14 @@ export function openEach(
   reason: string,
 ): readonly ItemOutcome<
   { readonly opened: readonly InformationId[] },
-  DocumentUnknown | NotLimited | NotTheReceiver | "projects_unreadable"
+  DocumentUnknown | NotLimited | NotTheReceiver
 >[] {
   return documents.map((document) => {
     const item = idOf(document);
     if (!sees(state, ctx, document)) return { item, outcome: refuse("document_unknown") };
     if (limitedTo(state, document) === null) return { item, outcome: refuse("not_limited") };
-    const may = mayOpen(state, ctx, document);
-    if (may === "projects_unreadable") return { item, outcome: refuse(may) };
-    if (!may) return { item, outcome: refuse("not_the_receiver") };
-    const each = [document, ...insideOf(state, document)].filter((one) => mayOpen(state, ctx, one) === true);
+    if (!mayOpen(state, ctx, document)) return { item, outcome: refuse("not_the_receiver") };
+    const each = [document, ...insideOf(state, document)].filter((one) => mayOpen(state, ctx, one));
     const opened = state.write(ctx.caller, (tx) => each.map((one) => openOne(state, tx, ctx, one, reason)));
     return { item, outcome: accept({ opened }) };
   });
@@ -709,7 +692,7 @@ export function limitedDocuments(
           limitedTo: view.restrictedTo,
           receivedBy: String(row.brought_by) as Actor,
           at: String(row.entered) as Instant,
-          mayOpen: mayOpen(state, ctx, document) === true,
+          mayOpen: mayOpen(state, ctx, document),
           tells: tellsOf(state, row),
         };
       },

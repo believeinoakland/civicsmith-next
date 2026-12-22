@@ -1327,23 +1327,19 @@ export const limitedDocuments: Op<
 
 /** The document is open to the team. */
 export type NotLimited = "not_limited";
-/** The member who brought it in is active and is not the caller; or has left, and the caller owns none of the
- *  projects it is limited to; or which it is cannot be told. */
+/** The caller is not the member who brought it in. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type NotTheReceiver = "not_the_receiver";
 
 /** Takes documents and a reason, and opens each to the whole team, an archive with every limited document that a file
  *  of it is held as, answering each by itself. It is opened too where the record holds the same bytes open elsewhere:
  *  both documents stand, and the later repeats the earlier (`digestsOf`). It is never limited again. Admitted to the
- *  member who brought it in, in their session; or, once they have left the team, to an owner of one of its
- *  projects. */
+ *  member who brought it in, in their session, and to nobody else: once they have left, the members of its projects
+ *  still read it and nobody opens it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const openToTeam: Op<
   { readonly documents: readonly string[]; readonly reason: string },
-  readonly ItemOutcome<
-    { readonly opened: readonly InformationId[] },
-    DocumentUnknown | NotLimited | NotTheReceiver | ProjectsUnreadable
-  >[],
+  readonly ItemOutcome<{ readonly opened: readonly InformationId[] }, DocumentUnknown | NotLimited | NotTheReceiver>[],
   ArgumentsMalformed | NotASession | WordsMalformed,
   "authored"
 > = openToTeamImpl;
@@ -2546,7 +2542,6 @@ export const approveRedaction: Op<
   | RedactionApproved
   | CopyNotInUse
   | NotTheReceiver
-  | ProjectsUnreadable
   | HeldOpenly
   | FilesUnavailable
   | WordsMalformed,

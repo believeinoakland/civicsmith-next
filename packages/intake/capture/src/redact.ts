@@ -262,14 +262,7 @@ async function copyGiven(
   return accept({ file, mediaType: stated.mediaType, told: null, upload, holder: null });
 }
 
-type ApproveCode =
-  | RedactionUnknown
-  | RedactionApproved
-  | CopyNotInUse
-  | NotTheReceiver
-  | "projects_unreadable"
-  | HeldOpenly
-  | FilesUnavailable;
+type ApproveCode = RedactionUnknown | RedactionApproved | CopyNotInUse | NotTheReceiver | HeldOpenly | FilesUnavailable;
 
 /** Approves a copy: it is a document of its own at the original's letter and weighing, opened where it is an archive,
  *  and the original stays as it is. One that is to stay limited is refused where the team holds the same bytes openly. */
@@ -295,11 +288,7 @@ export async function approve(
   const source = seenRow(state, ctx, document) as Row;
   const limits = limitedTo(state, document);
   if (copyTo === "team" && limits !== null) {
-    try {
-      if (!releaseJudge(state)(ctx, document as Id<string>, limits)) return refuse("not_the_receiver");
-    } catch {
-      return refuse("projects_unreadable");
-    }
+    if (!releaseJudge(state)(ctx, document as Id<string>, limits)) return refuse("not_the_receiver");
   }
   const bytes = Number(row.bytes);
   const mediaType = textOrNull(row.media_type);

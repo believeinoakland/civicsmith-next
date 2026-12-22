@@ -257,10 +257,7 @@ export const Cases = casesObject({
     refusedWith(await w.bring("ann", LETTER, { limitedTo: [TIPS] }), "held_openly", { items: [open.document] });
   },
 
-  "a limited file is opened by who brought it in, and once they have left by an owner of its project": async (
-    state,
-    env,
-  ) => {
+  "a limited file is opened by who brought it in alone, and once they have left by nobody": async (state, env) => {
     const w = await world(state, env);
     const arrival = { ...GIVEN, where: { custody: "from the clerk's own hand" } };
     const document = await documentOf(w.bring("bo", LETTER, { limitedTo: [TIPS], arrival }));
@@ -273,9 +270,13 @@ export const Cases = casesObject({
     refusedWith(await w.ask("bo", openToTeam, { documents: [document], reason: " " }), "words_malformed");
     const [listed] = (await w.done("ann", limitedDocuments, { after: null, limit: 5 })).items;
     assert.deepEqual(listed?.tells, ["giver", "receiver", "custody", "name", "releases"]);
+    // Ann owns the project; she reads the file still, and may not open it.
     w.here.gone.add("bo");
-    assert.deepEqual(await codes("ann"), ["opened"]);
-    assert.deepEqual(await codes("ann"), ["not_limited"]);
+    assert.deepEqual(await codes("ann"), ["not_the_receiver"]);
+    assert.deepEqual((await w.heldBy("ann", document)).limitedTo, [TIPS]);
+    w.here.gone.delete("bo");
+    assert.deepEqual(await codes("bo"), ["opened"]);
+    assert.deepEqual(await codes("bo"), ["not_limited"]);
     assert.equal((await w.heldBy("cy", document)).limitedTo, null);
   },
 
