@@ -905,13 +905,15 @@ export declare const TERM_MAX: 200;
 /** The phrase is blank, longer than `TERM_MAX`, holds no letter or digit, or is missing where `term` is asked. */
 export type TermMalformed = "term_malformed";
 
-/** A record that already cites the passage found or a part of it: the lane, its id and type, and who recorded it. */
+/** A record that already cites the passage found or a part of it: the lane, its id and type, and who recorded it,
+ *  `null` where the call may see the record and not who that was, as where it was drawn for a hidden project. */
 // canon:r36beb — "Find in this", and browse
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type RecordedTold = {
   readonly lane: DimensionLane;
   readonly record: Id<string>;
   readonly type: ObjectTypeName;
-  readonly by: Actor;
+  readonly by: Actor | null;
 };
 
 /** What was read at a match, by its kind. `people`: the entity, the name of its that was met, and whether a reference

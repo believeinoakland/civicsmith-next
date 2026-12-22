@@ -1,8 +1,8 @@
-# For Bob: content, and monitoring and sweeps
+# For Bob: content, monitoring and sweeps, finding, following, and questions
 
-22 December 2026. Two more contracts are written. *Content* says how a part of a document is marked, typed, cited and attested, and in what copies photos and members' documents travel in a case. *Operations* covers watched addresses, named requests and sweeps. No code is written yet, so everything here is easy to change.
+22 December 2026. Five more contracts are written. *Content* says how a part of a document is marked, typed, cited and attested, and in what copies photos and members' documents travel in a case. *Operations* covers watched addresses, named requests and sweeps. *Find* covers a search of everything held, browsing it, and finding a kind of thing in chosen documents. *Following* covers following a public body, a register, a dataset or a policy portal, and what members are told. *Inquiry* covers questions: what is cited for them, how strong the answer is, and concluding. No code is written yet, so everything here is easy to change.
 
-**What you need to do.** Answer one question. It has not been put in the viewer yet: the coordinating session does that. Everything else a member would meet was settled by your rulings or decided by the session, and is listed with its cost in `content.md` (points 1 to 33) and `operations.md` (points 1 to 35).
+**What you need to do.** Answer one question. It has not been put in the viewer yet: the coordinating session does that. Everything else a member would meet was settled by your rulings or decided by the session, and is listed with its cost in `content.md` (points 1 to 33), `operations.md` (points 1 to 35), `find.md` (1 to 33), `following.md` (1 to 36) and `inquiry.md` (1 to 50).
 
 Three questions you already have in the viewer also touch *operations*, and nothing is added to them: who takes over a sweep (`qwt7vb1b2`), sites with only `http` (`qepzek48a`), and files no scanner can clear (`qt5nee3gx`).
 
