@@ -26,6 +26,8 @@ import type {
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type {
   BundleType,
+  DocumentNotInUse,
+  PassagesUnreadable,
   ProjectsUnreadable,
   RecordHold,
   ReleaseNotOwner,
@@ -89,10 +91,12 @@ import {
   whomItBinds as whomItBindsImpl,
   withdrawFact as withdrawFactImpl,
 } from "./src/declare.ts";
+import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import { inForce as inForceImpl, inForceResolver as inForceResolverImpl } from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { normOf as normOfImpl, normsOfKinds as normsOfKindsImpl, portionOf as portionOfImpl } from "./src/reads.ts";
 import {
+  judgeCited as judgeCitedImpl,
   openNorms as openNormsImpl,
   registerLayer as registerLayerImpl,
   relationsAt as relationsAtImpl,
@@ -153,9 +157,9 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, NormsProposal> = NORMS_WORK_KI
 export type Norms = Branded<object, "Norms">;
 
 /** What the core is given at startup: its store handle; its holds on ops, the record (with `NORM_BUNDLE` declared), the
- *  dimension registry and work (bound with `NORMS_WORK_KIND`); the handle of `kernel/provenance`, whose receipts give a capture's
- *  retrieval days (`recordKnownThrough`, `VersionBasis`); the handles of entities and time; the jurisdiction reader;
- *  and the clock. */
+ *  dimension registry and work (bound with `NORMS_WORK_KIND`); the handle of `kernel/provenance`, whose receipts give a
+ *  capture's retrieval days (`recordKnownThrough`, `VersionBasis`); the handles of entities and time; the jurisdiction
+ *  reader; and the clock. */
 export type NormsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -169,24 +173,26 @@ export type NormsStart = {
   readonly clock: Clock;
 };
 
-/** A registration with a kernel package or with time was refused; the detail names which (`kernel`) and carries its code
- *  (`kernelCode`). */
+/** A registration with a kernel package or with time was refused; the detail names which (`kernel`) and carries its
+ *  code (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what the core is given; registers the norm bundle's checks with the record (a norm bundle is written only by
- *  the core's own acts, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row
- *  kind with the record (a fact is held to a call only while the call may see its norms and the document its passage
- *  lies in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on,
- *  the norm it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees
- *  them all, and the core keeps it from one that may not read the norm's text or see its proposal), and its in-force
- *  read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op below; and returns the handle,
- *  open for the layers' kinds, or refuses. Called once, at startup, before the layers start. The dimension is
- *  registered later, by `openNorms`, once every layer has registered. */
+ *  the core's own acts, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row kind
+ *  with the record (a fact is held to a call only while the call may see its norms and the document its passage lies
+ *  in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on, the norm
+ *  it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees them all, and
+ *  the core keeps it from one that may not read the norm's text or see its proposal), the reader of the project a norm
+ *  names as its focus, which is none (a policy kept to confidential material's sight is limited to its projects, not
+ *  about one), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op
+ *  below; and returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers
+ *  start. The dimension is registered later, by `openNorms`, once every layer has registered. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const startNorms: (
   start: NormsStart,
 ) => Outcome<
@@ -349,11 +355,12 @@ export type RelationEndJudged = {
 
 /** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
  *  relation's with its two ends' kinds, details and held texts, each as the call may read it, so a detail that repeats
- *  an end's can be refused where it differs, and one resting on an end's text where it lies outside it), and answers the detail to hold (normalized; `null` for none), or refuses with
- *  the layer's own code. A norm's, a force's and a relation's validator may answer it as a `NamedDetail`, naming the
- *  passages (and, but for a force's, the events) it holds. A validator not given takes no detail: anything but `null`
- *  is refused `detail_not_taken`. The core holds what the validator answers, as one value, and never reads into it
- *  but to withhold the parts it was told name passages or events. */
+ *  an end's can be refused where it differs, and one resting on an end's text where it lies outside it), and answers
+ *  the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A norm's, a force's and a
+ *  relation's validator may answer it as a `NamedDetail`, naming the passages (and, but for a force's, the events) it
+ *  holds. A validator not given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what
+ *  the validator answers, as one value, and never reads into it but to withhold the parts it was told name passages or
+ *  events. */
 export type DetailValidators = {
   readonly norm?: (ctx: CallContext, judged: DeclarationJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
   readonly force?: (ctx: CallContext, judged: ForceJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
@@ -405,15 +412,35 @@ export const registerLayer: (
 
 /** Takes the handle; registers the one norms dimension with `kernel/dimension` (the norm bundle type, every claimed
  *  role as `law_<role>`, each with a hub bound of 1,000, every layer's own kinds, all graded on the connection scale,
- *  and the one `neighbours` read); closes registration; and returns the kinds' names, or refuses. Called once by the
- *  composition root, after every layer has started and before the first call is served. A role no layer claimed is
- *  not registered and cannot be written. */
+ *  the one `neighbours` read, and the one answer to a search, below); closes registration; and returns the kinds'
+ *  names, or refuses. Called once by the composition root, after every layer has started and before the first call is
+ *  served. A role no layer claimed is not registered and cannot be written.
+ *
+ *  What a search may ask, of the norms of every layer at once: `kind` (the kinds registered), `held` and `copy` (their
+ *  words, a copy declared undetermined being so), `citation` and `issuer` (its name as written, or its entity's label),
+ *  `instrument` (its key), `starts` and `ends` (the period's bounds, days in their own zones), and `declared` (the
+ *  instant); every one may order an answer, a norm with no value last. Words are matched against the citation, the
+ *  issuer and the member's reason; a layer's own detail is not searched. A norm concerns its issuer and each body a
+ *  standing adoption, imposition or benchmark declaration names; it rests on the passages its declaration and its
+ *  detail name. In days, it holds where the in-force read answers in force on any of them, and is out where it answers
+ *  not in force on all. An undetermined instrument, a bound not stated or not dated, and a day compared where the
+ *  profiles state no zone, are undetermined, save that a bound not stated holds no value.
+ *
+ *  A norm resting on anything the call may not see (a passage, an event, or a text kept inside the team) is left out
+ *  whole and never counted, though `readNorm` answers it with that withheld. One look reads at most `FIND_SCAN_MAX`
+ *  norms the call may see, in id order. What is recorded at a passage is answered from the norm's own passages and
+ *  those of its portions and standing facts, each as the norm, with who recorded that passage. */
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const openNorms: (
   norms: Norms,
 ) => Outcome<readonly RelationshipKindName[], RegistrationRefused | KindsClosed, { readonly kernelCode?: string }> =
   openNormsImpl;
+
+/** The most norms one look of a search reads, counting only those the call may see. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export const FIND_SCAN_MAX: 1000 = FIND_SCAN_MAXImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave each claimed role. */
 export const roleKinds: (norms: Norms) => Readonly<Partial<Record<RelationRole, RelationshipKindName>>> = roleKindsImpl;
@@ -472,6 +499,16 @@ export type EntityUnknown = "entity_unknown";
 export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
+/** The passage lies outside its document: the record's passage reader says that the document does not hold it. */
+export type PassageOutsideDocument = "passage_outside_document";
+/** Why a passage newly cited is refused though the call sees its document: the document is not released for use; the
+ *  passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
+ *  here that takes a passage asks the record of each one it names, its detail's included, once everything else about it
+ *  is judged; the refusal of an unseen document comes first, in that act's own code. A fact already held is never
+ *  refused or withheld for this. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
 /** The caller is not a member acting in their own session: a machine never declares, adopts, confirms or records. */
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export type NotAMember = "not_a_member";
@@ -484,6 +521,26 @@ export type DetailNotTaken = "detail_not_taken";
 export type FactUnknown = "fact_unknown";
 /** The fact is already withdrawn. */
 export type FactWithdrawn = "fact_withdrawn";
+
+// ---- a passage whose place could not be told ----
+
+/** The passages a fact cites whose place in their document could not be told when it was recorded (the document's text
+ *  not yet read, say): cited all the same, and never read as lying outside. Empty where each was found inside. It is
+ *  what was known then, not judged again at a read; and, as in every read, one the call may not read is left out. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export type PlaceUndetermined = readonly CitedPassage[];
+
+/** Takes a layer's hold, the call's context and passages the layer's own act cites beside the core's, and judges each
+ *  as the core's acts do: seen by the call, its document in use, and lying inside it. Answers those whose place cannot
+ *  be told, for the layer to hold and state, or the first refusal. It waits, so what the layer judged before it is
+ *  judged again before the write. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export const judgeCited: (
+  hold: LayerHold,
+  ctx: CallContext,
+  passages: readonly CitedPassage[],
+) => Promise<Outcome<PlaceUndetermined, PassageUnknown | CitationRefused>> = judgeCitedImpl;
 
 // ---- a target, the one shape every layer's detail carries it in ----
 
@@ -603,16 +660,21 @@ export type VersionBasis =
   | { readonly enactment: CitedPassage | { readonly event: EventId } }
   | { readonly captures: readonly [CitedPassage, CitedPassage] };
 
-/** A passage of the norm's text as read now: the passage, its document's standing in the record, and whether a newer
- *  capture of that document holds the passage, so a changed text is seen and nothing is moved. It is `null` while none is
- *  newer, when the address's history was not read or the passage reader cannot tell, and in the synchronous reads for the
- *  layers, `normOf`, `normsOfKinds` and the ops' pages of norms, which cannot ask; `readNorm` asks. A newer capture is a
- *  later document of the same address, never a later revision of the document cited (`kernel/record`'s `NewerDocument`);
- *  whether it holds the passage is the passage reader's judgment, the one that answers a passage's sight. */
+/** A passage of the norm's text as read now: the passage, its document's standing in the record, whether a newer
+ *  capture of that document is held, and whether it holds the passage, so a changed text is seen and nothing is moved.
+ *  `newerCapture` is `none` only where the address's history was read and the call may see no later capture; `unread`
+ *  where it was not read, and in the synchronous reads for the layers, `normOf`, `normsOfKinds` and the ops' pages of
+ *  norms, which cannot ask; `readNorm` asks. `newerCaptureHolds` is `null` but where one is held, and there too when
+ *  the passage reader cannot tell or that capture is not released for use. A newer capture is a later document of the
+ *  same address, never a later revision of the document cited (`kernel/record`'s `NewerDocument`); whether it holds the
+ *  passage is the passage reader's judgment, the one that answers a passage's sight. All this is answered of a passage
+ *  whose own document was withdrawn from use as of any other. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+// canon:pr6j14 — "No newer version" is said only where the version history was read
 export type PassageStanding = {
   readonly passage: CitedPassage;
   readonly standing: string;
+  readonly newerCapture: "held" | "none" | "unread";
   readonly newerCaptureHolds: boolean | null;
 };
 
@@ -622,15 +684,16 @@ export type PassageStanding = {
 export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
 
 /** A norm as the core holds it and every read answers it: its id; kind; citation as written; issuer; the source its
- *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it
- *  supersedes and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared it, when, and why the team holds its
- *  government to it, in their words; the proposal it was adopted from (`null` to a viewer who may not fully see the
- *  project it was made for); the inquiry it was declared from (`null`, and
- *  withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its
- *  layer validated it, each part naming a passage the call may not see withheld (`NamedDetail`); and its text's
- *  passages as read now. What rests on a passage or an event the call may not see is
- *  answered as if not held: such a passage of the copy is left out, a current-through date or a basis resting on one is
- *  `null`, and a period's bound resting on one is not stated; the in-force read reads the period, copy and basis so. */
+ *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it supersedes
+ *  and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared
+ *  it, when, and why the team holds its government to it, in their words; the proposal it was adopted from (`null` to a
+ *  viewer who may not fully see the project it was made for); the inquiry it was declared from (`null`, and withheld as
+ *  absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its layer
+ *  validated it, each part naming a passage the call may not see withheld (`NamedDetail`); its text's passages as read
+ *  now; and those it was declared on whose place could not be told, its detail's included. What rests on a passage or
+ *  an event the call may not see is answered as if not held: such a passage of the copy is left out, a current-through
+ *  date or a basis resting on one is `null`, and a period's bound resting on one is not stated; the in-force read reads
+ *  the period, copy and basis so. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -657,6 +720,7 @@ export type Norm = {
   readonly notPublic: NotPublic;
   readonly detail: JsonValue;
   readonly passages: readonly PassageStanding[];
+  readonly placeUndetermined: PlaceUndetermined;
 };
 
 /** The supersession named is refused: the norm superseded is unknown, already superseded (by any norm, one the caller
@@ -671,9 +735,9 @@ export type PeriodInverted = "period_inverted";
 export type InquiryUnseen = "inquiry_unseen";
 /** A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text,
  *  citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or
- *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the norm's restriction
- *  (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential material
- *  team-wide by declaring or attaching it; or the record refused the restriction. An op's refusal carries no
+ *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the norm's
+ *  restriction (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential
+ *  material team-wide by declaring or attaching it; or the record refused the restriction. An op's refusal carries no
  *  detail. */
 export type RestrictionRefused = "restriction_refused";
 
@@ -716,6 +780,7 @@ export const declareNorm: Op<
   | EntityUnknown
   | EventUnknown
   | PassageUnknown
+  | CitationRefused
   | HeldMalformed
   | PeriodInverted
   | SupersessionRefused
@@ -728,8 +793,8 @@ export const declareNorm: Op<
 
 // ---- portions ----
 
-/** A portion of a norm as held: its id, its path, the passage it points at, and what it requires, each a quoted
- *  passage of the norm's held text. */
+/** A portion of a norm as held: its id, its path, the passage it points at, what it requires, each a quoted passage of
+ *  the norm's held text, those of them whose place could not be told, the member who held it, and the instant. */
 // canon:xhmky6 — Portion, of an instrument
 // canon:z0gcss — Requirement, of a norm
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -738,6 +803,9 @@ export type HeldPortion = {
   readonly path: PortionPath;
   readonly passage: CitedPassage;
   readonly requires: readonly CitedPassage[];
+  readonly placeUndetermined: PlaceUndetermined;
+  readonly by: Actor;
+  readonly at: Instant;
 };
 
 /** The norm's text is not held: it is cited or not found. */
@@ -765,6 +833,7 @@ export const holdPortion: Op<
   | NotAMember
   | NormUnknown
   | PassageUnknown
+  | CitationRefused
   | TextNotHeld
   | PortionNotInText
   | PortionHeld
@@ -779,9 +848,10 @@ export const holdPortion: Op<
 // canon:efsctg — Force, of a provision
 export type Force = "requires" | "recommends" | "allows" | "mandatory" | "discretionary";
 
-/** A confirmed force on one provision: its id, the portion's path, the force, the passage of the provision's own
- *  words it cites, its kind's detail (for a discretionary policy provision, who holds the discretion and its
- *  criteria; each part naming a passage the call may not see withheld, `NamedDetail`), the proposal it confirms or `null`, the member, the instant, the reason, and its withdrawal or `null`. */
+/** A confirmed force on one provision: its id, the portion's path, the force, the passage of the provision's own words
+ *  it cites, its kind's detail (for a discretionary policy provision, who holds the discretion and its criteria; each
+ *  part naming a passage the call may not see withheld, `NamedDetail`), the proposal it confirms or `null`, the member,
+ *  the instant, the reason, its passages whose place could not be told, and its withdrawal or `null`. */
 // canon:kmy17w — Force is held per provision, never as one flag for a whole document
 // canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
 export type ProvisionForce = {
@@ -794,6 +864,7 @@ export type ProvisionForce = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -827,6 +898,7 @@ export const recordForce: Op<
   | NotAMember
   | NormUnknown
   | PassageUnknown
+  | CitationRefused
   | TextNotHeld
   | PortionUnknown
   | PortionNotInText
@@ -861,6 +933,7 @@ export type Relation = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -878,7 +951,8 @@ export type RelationUncited = "relation_uncited";
 export type EffectiveMissing = "effective_missing";
 
 /** What a layer, or the core for its own act, writes as a relation: its relationship kind, its two ends, the passage
- *  that makes it, the effective date or event (temporal kinds), the detail, the reason, and the proposal it takes up. */
+ *  that makes it, the effective date or event (temporal kinds), the detail, the reason, and the proposal it takes up.
+ *  */
 export type RelationWrite = {
   readonly kind: RelationshipKindName;
   readonly from: { readonly norm: NormId; readonly path: PortionPath | null };
@@ -893,7 +967,8 @@ export type RelationWrite = {
 /** Takes a layer's hold, the call's context and a relation, and writes it in the core's relation table as the
  *  caller's act, or refuses: the kind must be one the hold's layer claimed or added; the core checks the ends' kinds,
  *  the citation, the effective date, the detail through the layer's validator (and the passages and events it names),
- *  and that the caller is a member. A relation of a claimed role is written only so. */
+ *  that the caller is a member, and last, with the record, each passage cited, which it waits for. A relation of a
+ *  claimed role is written only so. */
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
@@ -901,22 +976,25 @@ export const writeRelation: (
   hold: LayerHold,
   ctx: CallContext,
   relation: RelationWrite,
-) => Outcome<
-  Relation,
-  | NotAMember
-  | NormUnknown
-  | PortionUnknown
-  | RelationKindUnregistered
-  | RelationEndsRefused
-  | RelationSelf
-  | RelationUncited
-  | EffectiveMissing
-  | EventUnknown
-  | DateMalformed
-  | TextMalformed
-  | DetailRefused
-  | DetailNotTaken,
-  { readonly end?: "from" | "to"; readonly layerCode?: string }
+) => Promise<
+  Outcome<
+    Relation,
+    | NotAMember
+    | NormUnknown
+    | PortionUnknown
+    | RelationKindUnregistered
+    | RelationEndsRefused
+    | RelationSelf
+    | RelationUncited
+    | CitationRefused
+    | EffectiveMissing
+    | EventUnknown
+    | DateMalformed
+    | TextMalformed
+    | DetailRefused
+    | DetailNotTaken,
+    { readonly end?: "from" | "to"; readonly layerCode?: string }
+  >
 > = writeRelationImpl;
 
 /** The set asked is not one the core holds or a layer added. */
@@ -964,6 +1042,7 @@ export type Override = {
   readonly author: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -972,7 +1051,7 @@ export type KindNotTheLayers = "kind_not_the_layers";
 
 /** Takes a layer's hold, the call's context and an override, and writes it as the caller's act, or refuses. Only a
  *  layer whose kind the overriding norm is writes it (policies'); the in-force read applies it whatever the kind, to a
- *  caller who may see the overriding norm alone (`NormUnknown`). */
+ *  caller who may see the overriding norm alone (`NormUnknown`). It waits for the record's judgment of the passage. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export const writeOverride: (
   hold: LayerHold,
@@ -984,16 +1063,19 @@ export const writeOverride: (
     readonly cites: CitedPassage;
     readonly reason: string;
   },
-) => Outcome<
-  Override,
-  | NotAMember
-  | NormUnknown
-  | PortionUnknown
-  | KindNotTheLayers
-  | RelationSelf
-  | RelationUncited
-  | EventUnknown
-  | TextMalformed
+) => Promise<
+  Outcome<
+    Override,
+    | NotAMember
+    | NormUnknown
+    | PortionUnknown
+    | KindNotTheLayers
+    | RelationSelf
+    | RelationUncited
+    | CitationRefused
+    | EventUnknown
+    | TextMalformed
+  >
 > = writeOverrideImpl;
 
 // ---- releasing a restricted norm ----
@@ -1037,6 +1119,7 @@ export type Adoption = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -1069,6 +1152,7 @@ export const recordAdoption: Op<
   | EntityUnknown
   | EventUnknown
   | PassageUnknown
+  | CitationRefused
   | AdoptingActRefused
   | DetailRefused
   | DetailNotTaken,
@@ -1089,6 +1173,7 @@ export type Imposition = {
   readonly author: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -1116,6 +1201,7 @@ export const recordImposition: Op<
   | PortionUnknown
   | PortionNotInText
   | PassageUnknown
+  | CitationRefused
   | NotAnImposer,
   "authored"
 > = recordImpositionImpl;
@@ -1243,6 +1329,7 @@ export type KnownThrough = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly withdrawn: Withdrawal | null;
 };
 
@@ -1265,6 +1352,7 @@ export const recordKnownThrough: Op<
   | NotAMember
   | NormUnknown
   | PassageUnknown
+  | CitationRefused
   | TextNotHeld
   | ThroughPastRetrieval
   | RestrictionRefused,
@@ -1430,7 +1518,8 @@ export type NormsProposal =
     };
 
 /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
- *  it, whether it is machine work, when, and what it was adopted as (`null` while open). */
+ *  it, whether it is machine work, when, its passages whose place could not be told, and what it was adopted as (`null`
+ *  while open). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
@@ -1439,13 +1528,15 @@ export type HeldProposal = {
   readonly by: Actor;
   readonly machine: boolean;
   readonly at: Instant;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly adoptedAs: Id<string> | null;
 };
 
 /** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
  *  whether of the same request or of none; the same sent twice is held twice. A relation's detail is judged by the
  *  claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a passage it names
- *  the caller may not see refused `passage_unknown`, and the passages and events it names held as the proposal's own. */
+ *  the caller may not see refused `passage_unknown`, and the passages and events it names held as the proposal's own.
+ *  */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
@@ -1455,6 +1546,7 @@ export const proposeToNorms: Op<
   | TextMalformed
   | NormUnknown
   | PassageUnknown
+  | CitationRefused
   | KindUnregistered
   | RelationKindUnregistered
   | DetailRefused
@@ -1492,6 +1584,7 @@ export const acceptNormsProposal: Op<
   | EntityUnknown
   | EventUnknown
   | PassageUnknown
+  | CitationRefused
   | HeldMalformed
   | PeriodInverted
   | SupersessionRefused

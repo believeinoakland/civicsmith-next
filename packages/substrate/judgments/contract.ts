@@ -27,6 +27,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   Claimed,
   DateMalformed,
   DetailNotTaken,
@@ -222,12 +223,14 @@ export const judgmentDetail: (
 
 /** A proceeding's facet as read: the proceeding's entity; its forum, an organisation; its number as the forum writes
  *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
- *  passage, or `null`; its label, composed on each read from the forum's current label (organisations'), the number
- *  and the description, and never stored; and who recorded it and when. A caption may also be added as the entity's
- *  alias. */
+ *  passage, or `null`; whether that passage's place in its document could not be told when it was recorded (the core's
+ *  `PlaceUndetermined`; `false` where no caption is answered); its label, composed on each read from the forum's
+ *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. A
+ *  caption may also be added as the entity's alias. */
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type ProceedingFacet = {
   readonly proceeding: EntityId;
   readonly forum: EntityId;
@@ -235,6 +238,7 @@ export type ProceedingFacet = {
   readonly kind: string;
   readonly description: string;
   readonly caption: CitedPassage | null;
+  readonly captionPlaceUndetermined: boolean;
   readonly label: string;
   readonly by: Actor;
   readonly at: Instant;
@@ -279,6 +283,7 @@ export const registerProceeding: Op<
   | ForumNotAnOrganisation
   | ProceedingKindUnknown
   | PassageUnknown
+  | CitationRefused
   | ProceedingHeld,
   "authored"
 > = registerProceedingImpl;
@@ -303,6 +308,7 @@ export const correctProceeding: Op<
   | ForumNotAnOrganisation
   | ProceedingKindUnknown
   | PassageUnknown
+  | CitationRefused
   | ProceedingAbsent,
   "authored"
 > = correctProceedingImpl;
@@ -403,6 +409,7 @@ export const linkJudgment: Op<
   | RelationEndsRefused
   | RelationSelf
   | RelationUncited
+  | CitationRefused
   | DetailRefused
   | DetailNotTaken,
   "authored"
@@ -486,6 +493,7 @@ export const recordTreatment: Op<
   | RelationEndsRefused
   | RelationSelf
   | RelationUncited
+  | CitationRefused
   | DetailRefused
   | DetailNotTaken,
   "authored"
@@ -502,11 +510,11 @@ export const judgmentKinds: (judgments: Judgments) => {
 /** Why a standing answer is what it is. Not standing: a treatment of `ENDING_TREATMENTS` effective on or before the
  *  date; a stay in effect on the date; or, for a portion asked, a modification of that portion effective on or before
  *  the date. Standing: an affirmance effective on or before the date, with nothing that ends or stays it and no
- *  rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or affirmance is held, so the
- *  later history is not read; a treatment that would decide rests on a later judgment whose start is not stated, or
- *  on an event with no date; a stay began on or before the date and its end is not stated; or a rehearing granted on
- *  or before the date has no outcome held, an affirmance or an ending treatment effective on or after it and on or
- *  before the date (a stay, a modification or another rehearing granted is none). */
+ *  rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or affirmance is held, so
+ *  the later history is not read; a treatment that would decide rests on a later judgment whose start is not stated, or
+ *  on an event with no date; a stay began on or before the date and its end is not stated; or a rehearing granted on or
+ *  before the date has no outcome held, an affirmance or an ending treatment effective on or after it and on or before
+ *  the date (a stay, a modification or another rehearing granted is none). */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingReason =

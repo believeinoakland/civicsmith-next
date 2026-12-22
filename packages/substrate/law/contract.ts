@@ -19,6 +19,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   Claimed,
   DateMalformed,
   DetailNotTaken,
@@ -92,8 +93,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes law's ops hold, the core's handle and the jurisdiction reader; registers with the core law's kinds and roles
  *  and its detail validators (a law's force is requires, recommends or allows, with no detail, its refusals a
- *  `LawForceRefusal`; a law takes no norm, relation or adoption detail); provides every op below; and returns the handle, or refuses. Called once, at startup, after
- *  `startNorms` and before `openNorms`. */
+ *  `LawForceRefusal`; a law takes no norm, relation or adoption detail); provides every op below; and returns the
+ *  handle, or refuses. Called once, at startup, after `startNorms` and before `openNorms`. */
 export const startLaw: (
   ops: PackageOps,
   norms: Norms,
@@ -137,6 +138,7 @@ export const relateLaw: Op<
   | RelationEndsRefused
   | RelationSelf
   | RelationUncited
+  | CitationRefused
   | EffectiveMissing,
   "authored"
 > = relateLawImpl;
