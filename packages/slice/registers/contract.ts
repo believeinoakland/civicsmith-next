@@ -244,8 +244,9 @@ export type Figure =
 export type RegisterKind =
   "campaign_finance" | "economic_interests" | "lobbyists" | "licenses" | "company_officers" | "other";
 
-/** Who may read a register: anyone; or only whoever has an account there, or pays. One not open is never read by this
- *  program: it is brought in from a file the member obtained (`ImportFrom`). */
+/** Who may read a register: anyone; or only whoever has an account there, or pays. Nothing here asks the source of one
+ *  not open: a member captures its file, signed in, or gives it, and it is brought in from that document
+ *  (`ImportFrom`). */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:7zxj55 — No background process uses a paid account of the team's, and a paid officeholder feed is never a dependency
 export type RegisterAccess = "open" | "account" | "fee";
@@ -348,7 +349,7 @@ export declare const registers: Op<
 /** The source could not be asked, or gave nothing that could be read: the detail carries `intake/fetch`'s code, or
  *  `no_rows` where what came holds no rows. */
 export type SourceUnread = "source_unread";
-/** The register is behind an account or a fee, so this program asks its source nothing. */
+/** The register is behind an account or a fee, so its source is asked nothing here. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export type ActRequired = "act_required";
 
@@ -1511,7 +1512,7 @@ export declare const rowsNamed: (
   registers: Registers,
   ctx: CallContext,
   rows: readonly RowId[],
-) => readonly (RegisterRow | null)[];
+) => Promise<readonly (RegisterRow | null)[]>;
 
 /** Takes the handle, and returns whether a document may be in an export: `false` for a kept file of a register of which
  *  no list is exported (`UseLimit.noList`), whose place in the export states its register, filter, source and
