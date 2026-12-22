@@ -37,7 +37,7 @@ Your task: ${p.task || `write ${p.name}'s implementation to its contract, as the
 5. If the contract proves wrong (a promise that cannot be kept, a missing item, a type that cannot be implemented), change it minimally and list each change with its reason and the packages whose contracts or code use the item (grep packages/*/*/contract.ts and src): the coordinator raises the contract notice to its users. A requirement unclear or contradicted in the canon: list it in the report as a question with its entry key, which kind it is (technical, or one for Bob), and your recommendation; do not raise it yourself; follow the recommendation meanwhile. Technical choices the canon leaves open: decide them and list each with its tradeoff.
 6. Finish as the tests rule above says. Commit on the branch (message ends with: ${args.trailer}).
 7. Write a short report (under 70 lines) to ${p.wt}/${p.docs}/${p.short}-port.md: what was done, tests kept/dropped/added with counts, contract changes with their users, notices taken (ids), decisions, questions. Commit it.
-Return a summary of at most 15 lines.`
+Return at most 5 lines: the full account is in your report.`
 
 const verify = (p) => `${common(p)}
 Your task: verify ${p.name} blind${p.task ? ' (the change just made to it: see `git log origin/main..HEAD` and its diff)' : ''}. You are read-only for code: do not edit any file except your report. You are not told how the builder reasoned; judge the code only against the sources.
@@ -49,7 +49,7 @@ Return the same findings in the schema.`
 const fix = (p, findings) => `${common(p)}
 Your task: fix ${p.name} from the blind verifier's findings, listed below and in ${p.wt}/${p.docs}/${p.short}-verify.md.
 For each finding, check it against the sources yourself. Fix it if real (with a test that would have caught it), or reject it with a reason grounded in the canon or contract. Never weaken an assertion. A contract change: minimal, listed with its reason and the packages whose contracts use the changed item (grep packages/*/*/contract.ts). Run the tests that cover what you changed, as the tests rule above says. Append a "Fixes" section to ${p.wt}/${p.docs}/${p.short}-port.md: each finding id, fixed or rejected, one line why. Commit everything, including the verify report (message ends with: ${args.trailer}).
-Return at most 15 lines: counts fixed and rejected, every contract change with the packages that use it, any question for the coordinator, and the final test count.
+Return at most 8 short lines: counts fixed and rejected, contract changes, and only the questions the coordinator must decide. The rest goes in the report.
 
 Findings:
 ${JSON.stringify(findings, null, 1)}`
@@ -70,6 +70,7 @@ const results = await pipeline(
   (prev, p) => agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS })
     .then((v) => ({ ...prev, findings: v ? v.findings : [] })),
   (prev, p) => agent(fix(p, prev.findings), { ...opts, label: `fix ${p.short}`, phase: 'Fix' })
-    .then((r) => ({ name: p.name, port: prev.port, findings: prev.findings.map((f) => `${f.id} ${f.severity}: ${f.what}`.slice(0, 200)), fix: r })),
+    // The coordinating session reads this result whole, so it is short: the full reports are in the unit's docs folder.
+    .then((r) => ({ name: p.name, branch: p.branch, findings: prev.findings.length, fix: String(r).slice(0, 900) })),
 )
 return results
