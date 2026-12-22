@@ -6,4 +6,6 @@ workersSuite(new URL("./workers/derive.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/evidenced.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/themes.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/citing.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/search.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/start.cases.ts", import.meta.url));

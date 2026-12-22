@@ -39,7 +39,7 @@ function afterCursor(
 
 /** The documents a connection rests on: those its passages lie in, and the documents at its ends where its kind is
  *  read from them. */
-function citesOf(connection: Connection): Id<string>[] {
+export function citesOf(connection: Connection): Id<string>[] {
   const documents = connection.cites.map((cited) => cited.document as Id<string>);
   if (connection.kind === "mentioned_together" || connection.kind === "shared_identifier")
     documents.push(connection.from, connection.to);

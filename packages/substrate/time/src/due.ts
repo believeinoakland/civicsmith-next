@@ -24,14 +24,23 @@ import {
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { walk } from "@civicsmith/substrate-traverse";
-import type { DeadlinesRead, DueAsk, EventId, LiveDeadline, LocalFact, LocalFactPath, RuleDue } from "../contract.ts";
+import type {
+  DeadlinesRead,
+  DueAsk,
+  EventId,
+  LiveDeadline,
+  LocalFact,
+  LocalFactPath,
+  RuleDue,
+  Venue,
+} from "../contract.ts";
 import { readDate } from "./dates.ts";
 import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
 import { limitOk } from "./event-reads.ts";
 import { entityHeld, eventIdOf, eventView, standing } from "./events.ts";
 import { factIn, factReader, localFactOf, localToday, partsOf, pathOf, yearDueOn } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { asJson, isObject, keysAre, memberText, passage } from "./shapes.ts";
+import { asJson, isObject, keysAre, memberText, NAME_MAX, passage } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -54,6 +63,15 @@ function officeNamed(state: TimeState, ctx: CallContext, entity: Id<string>): Of
   if (byRole !== undefined) return String(byRole.role);
   const byBody = list.filter((c) => typeof c.body === "string" && names.has(c.body.trim().toLowerCase()));
   return byBody.length === 1 ? String(byBody[0]?.role) : null;
+}
+
+/** What the active profiles hold of the venue of the action kind named: the venue, only its kind, or neither. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+function venueHeld(state: TimeState, { venue }: Venue): "venue" | "kind" | "none" {
+  const kinds = state.jurisdiction().view.action_kinds;
+  const kind = (Array.isArray(kinds) ? kinds : []).find((one) => isObject(one) && one.kind === venue);
+  if (!isObject(kind)) return "none";
+  return isObject(kind.venue) ? "venue" : "kind";
 }
 
 /** The office whose calendar governs, as of the instant the date counted from begins: the office's own, where the
@@ -151,7 +169,7 @@ export function dueDateRun(
   ctx: CallContext,
   ask: DueAsk,
   seen: ((path: LocalFactPath) => void) | null = null,
-): Outcome<DueAnswer, "rule_unknown" | "event_unknown" | "entity_unknown" | "when_stale"> {
+): Outcome<DueAnswer, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
   const factOf = factReader(state, seen);
   const jurisdiction = state.jurisdiction();
   if (ask.basis === "rule") {
@@ -165,7 +183,12 @@ export function dueDateRun(
       anchor = held.when;
     } else anchor = ask.anchor.at;
     let office: Office | null = null;
-    if (ask.office !== null) {
+    if (ask.office !== null && typeof ask.office === "object") {
+      const held = venueHeld(state, ask.office);
+      if (held === "none") return refuse("venue_unknown");
+      office = { venue: ask.office.venue };
+      if (held === "kind") return accept(officeUndetermined([office], anchor));
+    } else if (ask.office !== null) {
       if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
       const governing = governingOffice(state, ctx, ask.office, instantOf(state, anchor));
       if (governing !== null && typeof governing === "object" && "undetermined" in governing)
@@ -196,6 +219,14 @@ function leadOf(value: unknown): Lead | null {
   return json === undefined || typeof value.amount !== "number" ? null : (json as unknown as Lead);
 }
 
+/** The office a rule is counted at, from outside: an entity's id, a venue, or `null`; `undefined` where it is none. */
+function officeAsked(value: unknown): EntityId | Venue | null | undefined {
+  if (value === null || typeof value === "string") return value as EntityId | null;
+  if (!isObject(value) || !keysAre(value, ["venue"])) return undefined;
+  const venue = memberText(value.venue, NAME_MAX);
+  return venue === null ? undefined : { venue };
+}
+
 /** What a due date is counted from, from outside, or the code it is refused with. */
 export function dueAskOf(
   state: TimeState,
@@ -206,8 +237,8 @@ export function dueAskOf(
   if (value.basis === "rule" && keysAre(value, ["basis", "rule", "anchor", "office"])) {
     const anchor = value.anchor;
     if (typeof value.rule !== "string" || !isObject(anchor)) return "arguments_malformed";
-    if (value.office !== null && typeof value.office !== "string") return "arguments_malformed";
-    const office = value.office as EntityId | null;
+    const office = officeAsked(value.office);
+    if (office === undefined) return "arguments_malformed";
     if (keysAre(anchor, ["event"])) {
       const event = eventIdOf(anchor.event);
       return event === null ? "arguments_malformed" : { basis: "rule", rule: value.rule, anchor: { event }, office };
@@ -246,7 +277,13 @@ export async function proposeDeadlineRun(
 ): Promise<
   Outcome<
     JsonValue,
-    "arguments_malformed" | "rule_unknown" | "event_unknown" | "entity_unknown" | "date_malformed" | "when_stale",
+    | "arguments_malformed"
+    | "rule_unknown"
+    | "event_unknown"
+    | "entity_unknown"
+    | "venue_unknown"
+    | "date_malformed"
+    | "when_stale",
     OffendingItems
   >
 > {

@@ -48,8 +48,11 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
+  readPassage,
+  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   type AlarmHost,
@@ -80,12 +83,14 @@ import {
   type Entities,
   type EntityId,
   type Reference,
+  registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
 import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/substrate-traverse";
 import {
   type OriginReader,
   registerHypothesisTest,
+  registerTextReader,
   startTies,
   THEME_PLACEMENT_WORK,
   TIES_PACKAGE,
@@ -192,7 +197,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 const EVERY: Sight = { projects: "all", skeleton: [], administers: true };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "assistant" | "operator", CallContext>>;
+export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "assistant" | "operator" | "scheduler", CallContext>>;
 
 /** The capturing package's documents: bundles of one type, team-wide in the corpus scope, which ties' own hold, in the
  *  meaning scope, reads with their edges. */
@@ -254,6 +259,13 @@ export type World = {
   readonly origins: Map<string, string>;
   /** The ids the hypothesis test answers true for. */
   readonly hypotheses: Set<string>;
+  /** The documents held out of use, of those holding their captured bytes. */
+  readonly outOfUse: Set<string>;
+  /** How the passage reader answers for a document whose passages it does not find inside. */
+  readonly passages: Map<string, "outside" | "untold">;
+  /** The captured texts the text reader has read, by document, and the documents it was asked of. */
+  readonly texts: Map<string, string>;
+  readonly read: string[];
   readonly captures: { readonly store: PackageStore; readonly hold: RecordHold };
   /** A project package's handle and its hold, opened on project A. */
   readonly working: { readonly store: PackageStore; readonly hold: RecordHold };
@@ -263,11 +275,15 @@ export type World = {
   readonly start: TiesStart;
 };
 
-/** Binds every package as the composition root would, starts entities, traverse and ties, fills ties' hypothesis
- *  test (unless asked not to), and starts the scheduler. */
+/** Binds every package as the composition root would, starts entities, traverse and ties, fills ties' hypothesis test
+ *  and text reader and the record's passage reader (each unless asked not to), and starts the scheduler. */
 export async function world(
   state: DurableObjectState,
-  options: { readonly hypothesisTest?: boolean } = {},
+  options: {
+    readonly hypothesisTest?: boolean;
+    readonly textReader?: boolean;
+    readonly passageReader?: boolean;
+  } = {},
 ): Promise<World> {
   const clock = testClock();
   const store = value(
@@ -283,6 +299,20 @@ export async function world(
       project === PROJECT_A ? { owners: [actor("ann")] } : project === PROJECT_B ? { owners: [actor("bo")] } : null,
     ),
   );
+  const outOfUse = new Set<string>();
+  const passages: World["passages"] = new Map();
+  value(
+    registerUseReader(record, (document) =>
+      outOfUse.has(document) ? { use: "held", code: "scan_pending" as never } : { use: "released" },
+    ),
+  );
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(record, ({ document }) => {
+        const answer = passages.get(document);
+        return answer === "outside" ? false : answer === "untold" ? null : true;
+      }),
+    );
   const captures = {
     store: value(bindPackage(store, CAPTURES)),
     hold: value(bindRecordPackage(record, stores.corpus, CAPTURES, [CAPTURE_TYPE])),
@@ -318,6 +348,17 @@ export async function world(
       jurisdiction,
       (ctx, document) => heldAndVisible(captures.hold, ctx, document).ok,
       clock,
+    ),
+  );
+  value(
+    registerPassageJudge(
+      entities,
+      (ctx, { document, extent }) =>
+        readPassage(captures.hold, ctx, { document: document as Id<string>, extent: extent as never }, null),
+      (ctx, document) => {
+        const found = heldAndVisible(captures.hold, ctx, document);
+        return found.ok && found.value.held === "bundle" && found.value.inUse;
+      },
     ),
   );
   const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
@@ -371,6 +412,15 @@ export async function world(
   const ties = value(startTies(start));
   const hypotheses = new Set<string>();
   if (options.hypothesisTest !== false) value(registerHypothesisTest(ties, (given) => hypotheses.has(given)));
+  const texts = new Map<string, string>();
+  const read: string[] = [];
+  if (options.textReader !== false)
+    value(
+      registerTextReader(ties, async (_ctx, document, written) => {
+        read.push(document);
+        return texts.get(document)?.includes(written) ?? null;
+      }),
+    );
   await startScheduler(scheduler);
   const caller = value(
     bindOpsPackage(ops, {
@@ -387,6 +437,7 @@ export async function world(
     ada: value(await admitCaller(ops, "ada")),
     assistant: value(await admitCaller(ops, "assistant")),
     operator: value(await admitCaller(ops, "operator")),
+    scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
     clock,
@@ -403,6 +454,10 @@ export async function world(
     requests,
     origins,
     hypotheses,
+    outOfUse,
+    passages,
+    texts,
+    read,
     captures,
     working,
     meaning: stores.meaning,

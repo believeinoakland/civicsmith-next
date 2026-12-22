@@ -1,6 +1,6 @@
-// Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds and read with
-// `kernel/dimension`, the overdue scan and the rebuild of stale whens with `kernel/scheduler`, every op provided, and
-// its handle made.
+// Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds, its read and
+// what it answers to a search with `kernel/dimension`, the overdue scan and the rebuild of stale whens with
+// `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -59,6 +59,7 @@ import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun } from ".
 import { whenRebuild } from "./rebuild.ts";
 import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
 import { overdueScan } from "./scan.ts";
+import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
 type Run<T extends JsonValue, C extends string> = (
@@ -85,7 +86,7 @@ export function startTime(
   const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
   const registered = registerDimension(state.dimension, {
-    recordTypes: [],
+    recordTypes: RECORD_TYPES,
     relationshipKinds: [
       ...D.ROLES.map((role) => `event_${role}`),
       "event_concerns",
@@ -93,6 +94,7 @@ export function startTime(
       "placed_in_stage",
     ].map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" as const })),
     neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask),
+    find: searchOf(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const names = registered.value;

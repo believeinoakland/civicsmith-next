@@ -11,6 +11,7 @@ import type {
   ConnectionKind,
   ConnectionSelf,
   ConnectionUnknown,
+  DocumentNotInUse,
   EndUnknown,
   HypothesesUnreadable,
   HypothesisCited,
@@ -18,6 +19,7 @@ import type {
   NotTheAuthor,
   TextMalformed,
 } from "../contract.ts";
+import { notInUse } from "./citing.ts";
 import { connectionOf, heldWith, linksWith, standingConnection, testimony, writeConnection } from "./connections.ts";
 import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "./declare.ts";
 import { derivationCut } from "./derive.ts";
@@ -47,7 +49,14 @@ export async function assertRun(
   args: AssertArgs,
 ): Answer<
   Connection,
-  ArgumentsMalformed | NotAMember | EndUnknown | ConnectionSelf | TextMalformed | HypothesisCited | HypothesesUnreadable
+  | ArgumentsMalformed
+  | NotAMember
+  | EndUnknown
+  | DocumentNotInUse
+  | ConnectionSelf
+  | TextMalformed
+  | HypothesisCited
+  | HypothesesUnreadable
 > {
   if (args.nature !== "referential" && args.nature !== "temporal") return refuse("arguments_malformed");
   if (ctx.class !== "interface") return refuse("not_a_member");
@@ -57,6 +66,8 @@ export async function assertRun(
   const unseen = [args.from, args.to].filter((end) => !state.sees(ctx, end, memo));
   if (unseen.length > 0) return refuse("end_unknown");
   if (args.from === args.to) return refuse("connection_self");
+  const outOfUse = notInUse(state, ctx, [args.from, args.to]);
+  if (outOfUse !== null) return outOfUse;
   const basis = memberText(args.basis, PROSE_MAX);
   if (basis === null) return refuse("text_malformed");
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
@@ -79,6 +90,7 @@ export async function assertRun(
       grade: testimony(ctx.caller),
       basis,
       pairKey,
+      recordedBy: ctx.caller,
       at,
     });
     const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);

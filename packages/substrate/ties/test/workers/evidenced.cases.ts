@@ -14,6 +14,7 @@ import {
   judgeFileMembership,
   judgeSharedIdentifier,
   recordFileMemberships,
+  registerTextReader,
   stepSourcesOf,
   systemRules,
   withdrawStepSource,
@@ -183,14 +184,61 @@ export const Cases = casesObject({
     refusedWith(await judge(blank, "C99999", b, "C99999"), "value_not_captured", [blank, b]);
     refusedWith(await judge(a, "C12345", blank, "C12345"), "value_not_captured", [blank]);
     refusedWith(await judge(a, "c 12345", b, "c 12345"), "value_not_captured", [a]);
-    // One whose captured original no use reader has released, though its text beside it holds the value.
-    const held = capture(w, { text: "Contract C12345", original: true });
-    w.origins.set(held, "city-clerk");
-    refusedWith(await judge(held, "C12345", a, "C12345"), "value_not_captured", [held]);
     const person = await entity(w, "Pat Lee");
     refusedWith(await judge(a, "C12345", person, "C12345"), "value_not_captured", [person]);
     assert.deepEqual(value(await act(w, connectionsOf, { of: b, after: null, limit: 10 })).items, []);
     assert.equal(value(await judge(a, "C12345", b, "c 12345")).written.connection?.grade.letter, "B");
+  },
+
+  // canon:3sxgpd — The document's own bytes are the record's word on what it is
+  // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
+  "a value is looked for in a captured file through the text reader alone, and is told apart from one unread": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const scanned = capture(w, { text: "Noted beside it: C12345.", original: true });
+    const typed = capture(w, { text: "Project c 12345 is late." });
+    w.origins.set(scanned, "city-clerk");
+    w.origins.set(typed, "county-assessor");
+    refusedWith(await shared(w, scanned, typed), "text_unread", [scanned]);
+    w.texts.set(scanned, "Contract C54321 was let in March.");
+    refusedWith(await shared(w, scanned, typed), "value_not_captured", [scanned]);
+    w.texts.set(scanned, "Contract C12345 was let in March.");
+    const connection = value(await shared(w, scanned, typed)).written.connection;
+    assert.deepEqual([connection?.from, connection?.to, connection?.grade], [scanned, typed, B]);
+    assert.deepEqual(w.read, [scanned, scanned, scanned]);
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document's text is not read while it is out of use, nor its value found if its use is withdrawn meanwhile": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const [a, b] = [capture(w, { original: true }), capture(w, { original: true })];
+    for (const document of [a, b]) w.texts.set(document, "C12345 and c 12345");
+    w.outOfUse.add(b);
+    refusedWith(await shared(w, a, b), "document_not_in_use", [b]);
+    assert.deepEqual(w.read, []);
+    w.outOfUse.clear();
+    const judging = shared(w, a, b);
+    w.outOfUse.add(a);
+    refusedWith(await judging, "document_not_in_use", [a]);
+    assert.deepEqual(value(await act(w, connectionsOf, { of: a, after: null, limit: 10 })).items, []);
+  },
+
+  "with no text reader registered a captured file is refused by name, and a document holding none is read": async (
+    state,
+  ) => {
+    const w = await world(state, { textReader: false });
+    const scanned = capture(w, { text: "C12345", original: true });
+    const [a, b] = holdingBoth(w);
+    assert.ok(a !== undefined && b !== undefined);
+    refusedWith(await shared(w, scanned, b), "texts_unreadable", [scanned]);
+    value(await shared(w, a, b));
+    refusedWith(
+      registerTextReader(w.ties, async () => true),
+      "slot_closed",
+    );
   },
 
   // canon:r5ex3z — Grade is improvable
@@ -408,6 +456,19 @@ export const Cases = casesObject({
       [["source_link", agenda, item, { scale: "connection", letter: "A" }]],
     );
     assert.deepEqual(read.member, []);
+  },
+
+  "the scheduler records memberships in the background, and judges none": async (state) => {
+    const w = await world(state);
+    const [item, file] = [capture(w), capture(w)];
+    const [held] = value(
+      await act(w, recordFileMemberships, { memberships: [{ item, file, basis: onPage(file) }] }, w.ctx.scheduler),
+    ).written;
+    assert.deepEqual([held?.kind, held?.inferred], ["file_member", true]);
+    refusedWith(
+      await act(w, judgeFileMembership, { connection: held?.id, verdict: "confirmed", reason: "x" }, w.ctx.scheduler),
+      "class_refused",
+    );
   },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred

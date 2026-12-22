@@ -60,6 +60,80 @@ function liveDeadline(time: Parameters<typeof registerLiveDeadlines>[0], anchor:
 }
 
 export const Cases = casesObject({
+  // canon:kn3k7s — What the team itself owes a venue is held as the team's own deadlines, distinct from a body's duties
+  // canon:7m3k4f — Dates are computed in the office's local day
+  "a rule asked at a venue is counted on the venue's own calendar and hours, and an office's or none on its own":
+    async (s) => {
+      const w = await world(s);
+      const { basis } = HARBOR.time_zone;
+      const venue = {
+        name: "Superior Court e-filing",
+        how: "court",
+        hours: {
+          weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "08:00", close: "16:00" })),
+          status: "researched",
+          basis,
+        },
+        basis,
+      };
+      w.setJurisdiction(
+        jurisdiction({
+          ...HARBOR,
+          action_kinds: [
+            ...HARBOR.action_kinds,
+            { kind: "court_filing", label: "a court filing", tier: 2, laws: [], venue, basis },
+          ],
+          holidays: [
+            ...HARBOR.holidays,
+            {
+              year: 2026,
+              offices: [{ venue: "court_filing" }],
+              days: [{ date: "2026-12-28", name: "Court holiday" }],
+              status: "researched",
+              basis,
+            },
+          ],
+          deadlines: [
+            ...HARBOR.deadlines,
+            { ...HARBOR.deadlines[1], rule: "reply_brief", starts: "known", due_at: "close_of_business" },
+          ],
+        }),
+      );
+      const ask = (office: unknown) => ({
+        basis: "rule",
+        rule: "reply_brief",
+        anchor: { at: { value: "2026-12-18", precision: "day", zone: "America/Los_Angeles" } },
+        office,
+      });
+      const due = async (office: unknown) =>
+        dueOf(value(await act(w, proposeDeadline, { ask: ask(office) })) as unknown as DueAnswer);
+      const zone = "America/Los_Angeles";
+      assert.deepEqual(await due(null), { value: "2026-12-28", precision: "day", zone });
+      assert.deepEqual(await due({ venue: "court_filing" }), { value: "2026-12-29T16:00", precision: "minute", zone });
+      assert.deepEqual(
+        dueOf(value(dueDate(w.time, w.ctx.ann, ask({ venue: "court_filing" }) as never))),
+        await due({ venue: "court_filing" }),
+      );
+      refusedWith(await act(w, proposeDeadline, { ask: ask({ venue: "seance" }) }), "venue_unknown");
+      refusedWith(await act(w, proposeDeadline, { ask: ask({ venue: " " }) }), "arguments_malformed");
+      refusedWith(await act(w, proposeDeadline, { ask: ask({ court: "court_filing" }) }), "arguments_malformed");
+    },
+
+  // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+  "a rule asked at a kind of action whose venue the profiles do not state is undetermined, never counted as elsewhere":
+    async (s) => {
+      const w = await world(s);
+      const answer = value(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "minutes_due",
+          anchor: { at: { value: "2026-12-01", precision: "day", zone: "America/Los_Angeles" } },
+          office: { venue: "records_request" },
+        }),
+      );
+      assert.ok("undetermined" in answer && answer.basisKind === "rule");
+    },
+
   // canon:f1g411 — Every due date carries its basis kind from the start
   // canon:fgdedr — Only a rule may be called a deadline the law sets
   // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes

@@ -41,7 +41,9 @@ import {
   ENTITIES_PACKAGE,
   type Entities,
   type EntityId,
+  type PassageJudge,
   type Reference,
+  registerPassageJudge,
   startEntities,
 } from "../../contract.ts";
 
@@ -151,13 +153,19 @@ export type World = {
   /** The documents the sight answers held; every other is unknown, and `hidden` ones held but unseen by `bo`. */
   readonly documents: Set<string>;
   readonly hidden: Set<string>;
+  /** How the passage judge answers for a document: not released for use, or not one whose passage it finds inside;
+   *  every other passage it finds inside. */
+  readonly judged: Map<string, "held" | "outside" | "untold">;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
 
 /** Binds every package as the composition root would and starts entities. Documents `DOC-2026-0001` to
- *  `DOC-2026-0009` are held and seen. */
-export async function world(state: DurableObjectState): Promise<World> {
+ *  `DOC-2026-0009` are held and seen, and the passage judge is registered unless asked otherwise. */
+export async function world(
+  state: DurableObjectState,
+  options: { readonly passageJudge?: boolean } = {},
+): Promise<World> {
   const clock = testClock();
   const store = value(
     openStore(state.storage, value(parseStoreName("harbor-team")), clock, {
@@ -200,6 +208,14 @@ export async function world(state: DurableObjectState): Promise<World> {
       clock,
     ),
   );
+  const judged: World["judged"] = new Map();
+  const judge: PassageJudge = async (_ctx, { document }) => {
+    const answer = judged.get(document);
+    if (answer === "held") return { ok: false, code: "document_not_in_use" };
+    return { ok: true, value: { holds: answer === "outside" ? false : answer === "untold" ? null : true } };
+  };
+  if (options.passageJudge !== false)
+    value(registerPassageJudge(entities, judge, (_ctx, document) => judged.get(document) !== "held"));
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
@@ -216,6 +232,7 @@ export async function world(state: DurableObjectState): Promise<World> {
     ctx,
     documents,
     hidden,
+    judged,
     setJurisdiction(j) {
       current = j;
     },

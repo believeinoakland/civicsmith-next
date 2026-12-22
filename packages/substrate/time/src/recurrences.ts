@@ -4,14 +4,15 @@ import { bounds, type DateTime, expandRecurrence, localDay } from "@civicsmith/f
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import type { ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
+import { mayCite } from "./citing.ts";
 import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence } from "./declare.ts";
-import { inTransaction, isMember } from "./event-acts.ts";
-import { entityHeld, eventView, hypothesisFence, linkedEvents, nextSeq } from "./events.ts";
+import { inTransaction } from "./event-acts.ts";
+import { entityHeld, eventView, hypothesisFence, isMember, linkedEvents, nextSeq } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
+import { isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
 
@@ -54,6 +55,7 @@ function recurrenceOf(row: Readonly<Record<string, unknown>>): Recurrence {
     from: json<Recurrence["from"]>(row.origin),
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
+    ...uncheckedOf(row),
   };
 }
 
@@ -73,12 +75,16 @@ export async function holdRecurrenceRun(
   | "recurrence_malformed"
   | "fact_unknown"
   | "passage_unknown"
+  | CitationRefused
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
   const args = parseHoldRecurrence(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const { from } = args.value;
+  const judged = await mayCite(state, ctx, [isObject(from) ? passage(from.observed) : null]);
+  if (!judged.ok) return judged;
   const body = entityHeld(state, ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
   const { rule, start, zone } = args.value;
@@ -92,7 +98,6 @@ export async function holdRecurrenceRun(
     to: { value: day, precision: "day", zone },
   });
   if ("refused" in expanded || "undetermined" in expanded) return refuse("recurrence_malformed");
-  const from = args.value.from;
   let origin: Recurrence["from"];
   if (isObject(from) && keysAre(from, ["profile"]) && typeof from.profile === "string") {
     if (!profileHolds(state, from.profile)) return refuse("fact_unknown");
@@ -110,7 +115,7 @@ export async function holdRecurrenceRun(
     const id = `rec-${seq}`;
     runIn(
       tx,
-      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${judged.value[0] === true ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
     );
     const [row] = runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE id = ${id}`);
     return accept(recurrenceOf(row ?? {}));
