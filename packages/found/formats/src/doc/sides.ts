@@ -135,7 +135,9 @@ async function headersOf(
 ): Promise<{ readonly headers: readonly Side[]; readonly separators: readonly Side[] }> {
   const text = placesOf(await streams.table(fib, "headerTexts"), 0);
   const ends = placesOf(sections, 12);
-  const all = ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers);
+  // One whose headers stand among the body's paragraphs has no table of them.
+  const { former } = fib;
+  const all = former?.headers == null ? ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers) : [];
   const sides: Side[] = [];
   const separators: Side[] = [];
   const separator = (range: Range | undefined, which: number): void => {
@@ -155,7 +157,6 @@ async function headersOf(
       anchor: section + 1 < ends.count ? ends.cp(section + 1) - 1 : null,
     });
   };
-  const { former } = fib;
   if (former?.headers != null) {
     const met = { header: 0, footer: 0 };
     for (const { kind, anchor, from, to } of former.headers)

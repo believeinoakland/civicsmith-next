@@ -164,7 +164,7 @@ function lookIn(b: Uint8Array, numbers: Numbers, windows2: boolean): Uint8Array 
 }
 
 /** The kinds of table read, and where each file states it: the places of the tables' offsets and lengths, which follow
- * one another from a place of each form's own. Null for what a form has not. */
+ * one another from a place of each form's own. */
 type Places = { readonly from: number; readonly tables: { readonly [T in TableName]?: number } };
 const COMMON = { styles: 1, footnoteMarks: 2, footnoteTexts: 3 } as const;
 const WINDOWS = {
@@ -277,7 +277,8 @@ function entriesIn(page: Uint8Array, of: "runs" | "paragraphs", numbers: Numbers
       const look = page.subarray(at + 1, Math.min(page.length - 1, at + 1 + (page[at] ?? 0)));
       return { from, to, value: lookIn(look, numbers, form === "windows2") };
     }
-    const length = small ? (page[at] ?? 0) + 1 : 2 * (page[at] ?? 0) + 1;
+    // The length is in bytes after it; or, but on the small pages, in pairs of bytes with itself among them.
+    const length = small ? (page[at] ?? 0) + 1 : 2 * (page[at] ?? 0);
     const list = page.subarray(at + 1, Math.min(page.length - 1, at + length));
     return { from, to, value: joined([[list[0] ?? 0, 0], changed(list.subarray(small ? 3 : 7), numbers)]) };
   });
@@ -312,7 +313,8 @@ export const readFormerWord =
         : { offset: numbers.long(head, from + 6 * n), length: numbers.short(head, from + 6 * n + 4) };
     };
     const fib = numbers.big ? macintosh(head, numbers, form, at) : windows(head, form, at);
-    const given = await tablesIn(streams, fib, head, numbers, form);
+    // One under a password states that at its head, and the rest of it says nothing.
+    const given = fib.encrypted ? {} : await tablesIn(streams, fib, head, numbers, form);
     const texts = given.associations === undefined ? [] : textsOf(given.associations, fib);
     return {
       fib: { ...fib, at: (name) => ({ offset: at(name).offset, length: (given[name] ?? NONE).length }) },
@@ -391,8 +393,8 @@ function macintosh(head: Uint8Array, numbers: Numbers, form: Form, at: Fib["at"]
   };
 }
 
-/** The tables of the names of a Macintosh's fields, and of their places. */
-const UNOPENED = [6];
+/** Which of a Macintosh's tables says where its comments are marked. */
+const MARKED_COMMENTS = 6;
 
 type Given = { [T in TableName]?: Uint8Array };
 
@@ -474,12 +476,8 @@ async function tablesIn(streams: Streams, fib: Fib, head: Uint8Array, numbers: N
     if (read.length > standard) return stop({ ok: false, code: "over-limit", key, limit: standard, size: read.length });
     given.pieces = read;
   } else if (fib.at("pieces").length > 0) return stop(malformed(MAIN_STREAM));
-  // The Macintosh keeps the words of its comments among its tables, and what other programs made; neither is opened.
-  if (
-    numbers.big &&
-    form !== "macintosh3" &&
-    UNOPENED.some((n) => numbers.short(head, PLACES[form].from + 6 * n + 4) > 6)
-  )
+  // The Macintosh keeps the words of its comments in a form of their own, which no one has told whole.
+  if (form === "macintosh4" && numbers.short(head, PLACES[form].from + 6 * MARKED_COMMENTS + 4) > 6)
     streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   return given;
 }

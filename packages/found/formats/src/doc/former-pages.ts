@@ -342,13 +342,14 @@ async function notesIn(
   return { notes, bodyEnd };
 }
 
-// The places of the summary's texts among those it lists.
+// Where the summary's texts begin, after a list of where each is, and the places among them of those read.
+const SUMMARY_AT = 20;
 const TITLE = 0;
 const AUTHOR = 1;
 const VERSION = 5;
 const SUMMARY_BYTES = 4096;
 
-/** What a file of DOS states of itself: a list of where each text is, and the texts, each ended by a zero. */
+/** What a file of DOS states of itself, in texts each ended by a zero. */
 // canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
 async function summaryOf(
   streams: Streams,
@@ -357,16 +358,19 @@ async function summaryOf(
   codePage: number,
 ): Promise<DocumentProperties | null> {
   const [from, to] = [page * PAGE, Math.min(after * PAGE, streams.main.size, page * PAGE + SUMMARY_BYTES)];
-  if (page === 0 || to <= from + 20) return null;
+  if (page === 0 || to <= from + SUMMARY_AT) return null;
   const b = await streams.range(streams.main, from, to - from);
   // It may hold what the program left there by chance; where it is one, its first number is small.
   if (!(b instanceof Uint8Array) || ((b[0] ?? 0) | ((b[1] ?? 0) << 8)) >= PAGE) return null;
   const decoder = codePageDecoder(codePage);
-  const text = (n: number): string | null => {
-    const at = (b[2 * n] ?? 0) | ((b[2 * n + 1] ?? 0) << 8);
+  const texts: string[] = [];
+  for (let at = SUMMARY_AT; texts.length <= VERSION; ) {
     const end = b.indexOf(0, at);
-    return at < 18 || end < 0 ? null : decoder.decode(b.subarray(at, end)) || null;
-  };
+    if (end < 0) return null;
+    texts.push(decoder.decode(b.subarray(at, end)));
+    at = end + 1;
+  }
+  const text = (n: number): string | null => texts[n] || null;
   return {
     creator: text(AUTHOR),
     lastModifiedBy: null,

@@ -1,7 +1,8 @@
 // The texts of a workbook stream. BIFF8 writes UTF-16, or its low bytes alone where every character fits one (MS-XLS
 // 2.5.294); BIFF5 writes bytes in the workbook's code page. A shared string may be cut by a record's end anywhere.
 
-import { encodingOfCodePage } from "../ole/text.ts";
+import { DOS_PAGES } from "../ole/dos-pages.ts";
+import { codePageDecoder, encodingOfCodePage } from "../ole/text.ts";
 import { type Decoder, decoder } from "../platform.ts";
 import type { Former } from "./older.ts";
 import { u16, u32 } from "./records.ts";
@@ -41,8 +42,9 @@ export class Texts {
     this.biff8 = biff8;
     this.former = former;
     this.codePage = codePage;
-    const encoding = biff8 ? null : encodingOfCodePage(OWN_PAGES[codePage] ?? codePage);
-    this.page = encoding === null ? null : decoder(encoding, true);
+    const page = OWN_PAGES[codePage] ?? codePage;
+    const encoding = biff8 ? null : encodingOfCodePage(page);
+    this.page = encoding === null ? null : DOS_PAGES.has(page) ? codePageDecoder(page) : decoder(encoding, true);
   }
   /** Bytes of the code page. ASCII is the same in every one of them. */
   bytes(b: Uint8Array): string | null {
