@@ -1396,6 +1396,9 @@ importers:
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../projects
+      '@civicsmith/slice-standing':
+        specifier: workspace:*
+        version: link:../standing
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -2811,6 +2814,52 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/standing:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../find
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../following
     devDependencies:
       '@types/node':
         specifier: ^22

@@ -272,6 +272,9 @@
       "path": "packages/slice/projects/test"
     },
     {
+      "path": "packages/slice/standing/test"
+    },
+    {
       "path": "packages/slice/assistant/test"
       },
       {

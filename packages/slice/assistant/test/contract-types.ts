@@ -21,8 +21,10 @@ import type { registerTranslator } from "@civicsmith/slice-content";
 import type { registerMeasured } from "@civicsmith/slice-contradiction";
 import type { registerRulesCheck } from "@civicsmith/slice-guides";
 import type { registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
+import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
 import type {
+  AnswerGiven,
   AnswerJudged,
   assistantDesk,
   assistantGate,
@@ -41,6 +43,7 @@ import type {
   runSeen,
   runsUnderLens,
   Signal,
+  standingReading,
   stopRun,
   transcriber,
   translator,
@@ -67,6 +70,7 @@ export type Slots = [
   Yes<Takes<Slot<typeof registerWorkProducts, 2>, ReturnType<typeof runsUnderLens>>>,
   Yes<Takes<Slot<typeof registerMeasured, 1>, ReturnType<typeof measuredAtJudging>>>,
   Yes<Takes<Slot<typeof registerFalseAlarms, 1>, ReturnType<typeof measuredFalseAlarms>>>,
+  Yes<Takes<Slot<typeof registerStandingReader, 1>, ReturnType<typeof standingReading>>>,
   Yes<Takes<Slot<typeof registerRulesCheck, 1>, typeof guideRules>>,
   Yes<Takes<Slot<typeof registerAssistantGate, 1>, ReturnType<typeof assistantGate>>>,
   Yes<Takes<Route, ReturnType<typeof assistantRoute>>>,
@@ -108,6 +112,8 @@ export type Fences = [
   No<Extract<"asked" | "bounds" | "cost" | "moves", keyof RunShown> extends never ? false : true>,
   // canon:7z23py — Transcripts are internal notes, never in the record
   No<"before" extends KeysOfEach<AnswerJudged["asked"]> ? true : false>,
+  No<"before" extends KeysOfEach<AnswerGiven["asked"]> ? true : false>,
+  Yes<Same<OpsAnswering<"mark">, "runProgress">>,
   // canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
   Yes<Same<OpsAnswering<"bearer">, never>>,
   // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
