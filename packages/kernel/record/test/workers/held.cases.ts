@@ -603,6 +603,16 @@ export const Cases = casesObject({
       [{ ok: true }, nothing],
       [{ ok: true, within: "undetermined" }, nothing],
       [{ ok: false }, nothing],
+      [{ ok: false, code: "content_unread" }, nothing],
+      [{ ok: false, code: "toString" }, nothing],
+      [{ ok: false, code: "extent_outside" }, nothing],
+      [{ ok: false, code: "extent_outside", field: "page", value: 12 }, nothing],
+      [{ ok: false, code: "extent_outside", field: "page", value: 12, figure: "9" }, nothing],
+      [{ ok: false, code: "extent_wrong_container", kind: "pdf-page", container: null }, nothing],
+      [{ ok: false, code: "extent_field_invalid", field: "page", fault: "because" }, nothing],
+      [{ ...OUTSIDE, ok: true }, nothing],
+      [{ ...UNTOLD, level: "moon" }, nothing],
+      [{ ...UNTOLD, why: "because" }, nothing],
     ] as const) {
       answers.set(asked9, answer);
       assert.deepEqual(
@@ -621,6 +631,22 @@ export const Cases = casesObject({
     answers.set(asked9, OUTSIDE);
     const outside = value(await readPassage(w.notes, w.ctx.ann, at(9), first.version));
     assert.deepEqual([outside.holds, outside.bounds], [false, OUTSIDE], "refused by name, with the figure");
+    const refusals: readonly ExtentBounds[] = [
+      { ok: false, code: "extent_outside", field: "sheet", value: "Budget", figure: null },
+      { ok: false, code: "extent_wrong_container", kind: "pdf-page", container: "word-processing" },
+      { ok: false, code: "extent_not_a_container" },
+      { ok: false, code: "extent_no_image_painted", page: 3 },
+      { ok: false, code: "extent_unreadable" },
+      { ok: false, code: "extent_unproduced", kind: "node" },
+      { ok: false, code: "extent_field_invalid", field: "at.para", fault: "not_whole" },
+      { ok: false, code: "extent_not_user_space", space: "image" },
+      { ok: false, code: "extent_ref_missing" },
+    ];
+    for (const refusal of refusals) {
+      answers.set(asked9, { ...refusal, passage: "what the reader read" });
+      const read = value(await readPassage(w.notes, w.ctx.ann, at(9), first.version));
+      assert.deepEqual([read.holds, read.bounds], [false, refusal], "each refusal of the grammar, its own fields only");
+    }
     const branch = value(
       inTx(w.notesStore, (tx) =>
         promote(w.notes, tx, w.ctx.ann, {

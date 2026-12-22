@@ -66,3 +66,22 @@ No question is open, for Bob or on the canon.
 ## For others
 - **Money, organisations, contracts, norms, ties, time, entities, obligations, analysis:** give `outside: bounds` and `heldFor` in refusals, and the level and reason in marks. The comments that say neither is told (`contracts`, `money`, `norms`, `organisations`) then go. Entities' `PassageJudge` must carry `bounds`; analysis' `reader_cannot_tell` gives way to it.
 - **`BELOW.md`:** the rows of `kernel/store` and `kernel/record` under "Left, in no unit yet" are done; it was left unedited, since other units work on it. The dimensions' half of the second row is not.
+
+## Fixes
+From the blind verification (`record-verify.md`): 5 fixed, none rejected.
+
+| Finding | Result | Why |
+|---|---|---|
+| V1 | fixed, by a true form and a stated limit | The withheld form is now `{ directed: "withheld" }`, which claims nothing untrue of a request's or a run's fetch. That a fetch was signed in must be shown (`drdgpk`), so beside the scheduler's class it still tells that a run made it. The contract now says so, and that which run, and so whose project, stays withheld, which is what `5cnh6y` asks. |
+| V2 | fixed | A whole number is found whether it is given as a number or a bigint, in the key or in the question. The assertion of the miss is reversed. A number and a text of its digits stay two values, and the contract says so. |
+| V3 | fixed | `src/bounds.ts` in the record takes only `ExtentBounds`' own codes, levels and reasons, each with its fields. Anything else is undetermined, and fields of no shape are dropped. Its lists are typed by the grammar's unions, so a new code or level stops the build until it is added. |
+| V4 | fixed | Two cases: the whole restriction of live, revised, released and deleted bundles' versions; and a project's, a capture's and a mechanical version read by id, type, project, instant, writer, capture and body. The code was right already. |
+| V5 | fixed | The line in provenance's `CLAUDE.md` takes in the run's signed-in fetch. |
+
+**Contract changes.**
+- provenance: `UnderStandingIntent` (`"standing_intent"`) is now `ActWithheld` (`"withheld"`), in `FetchSeen` and in the exported receipt's row. No other package's contract, code or tests name it. `BELOW.md` and older reports still say "under standing intent".
+- store: `tombstonesFor`'s comment says what counts as the same value. Used by `kernel/record`, whose keys are text.
+
+**Limit left.** A key column's text and number (`"9"` and `9`) can remove the same row and are not found by each other. The contract states it.
+
+**Tests.** The three packages' tests passed once after the change; provenance's dependents type-check.

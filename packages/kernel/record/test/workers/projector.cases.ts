@@ -53,6 +53,7 @@ import {
   id,
   inline,
   inTx,
+  large,
   PROJECT_A,
   PROJECT_B,
   pkg,
@@ -238,6 +239,91 @@ export const Cases = casesObject({
         "its document",
       );
     },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a version is read with its bundle's whole restriction as it stands now, a deleted bundle's too": async (s) => {
+    const { w, projector } = await projected(s);
+    value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+    const restrictedTo = [PROJECT_A, PROJECT_B];
+    const restricted = () => value(writeNote(w, { restrictedTo, ctx: w.ctx.operator })) as Promoted;
+    const [kept, released] = [restricted(), restricted()];
+    const revised = value(writeNote(w, { target: { bundle: kept.bundle, base: kept.version } })) as Promoted;
+    const limits = () =>
+      [kept, revised, released].map(
+        ({ bundle, version }) => value(projectedVersion(projector, CORPUS, bundle, version)).restrictedTo,
+      );
+    assert.deepEqual(limits(), [restrictedTo, restrictedTo, restrictedTo]);
+    value(
+      inTx(w.notesStore, (tx) =>
+        releaseRestriction(w.notes, tx, w.ctx.ann, { bundle: released.bundle, reason: "It was published." }),
+      ),
+    );
+    assert.deepEqual(limits(), [restrictedTo, restrictedTo, null], "released since the version was written");
+    for (const { bundle, version } of [revised, released]) {
+      value(
+        inTx(w.notesStore, (tx) =>
+          deleteBundle(w.notes, tx, w.ctx.ann, { bundle, base: version, reason: "A duplicate." }),
+        ),
+      );
+    }
+    assert.deepEqual(limits(), [restrictedTo, restrictedTo, null], "deleted, each as it stood");
+  },
+
+  // canon:3sxgpd — The document's own bytes are the record's word on what it is
+  // canon:4pjs1g — Mechanical writer
+  "a version is read whole: a project's, a capture's, and a mechanical write's": async (s) => {
+    const { w, projector } = await projected(s);
+    const retitle = value(declareMechanicalOperation(w.notes, "retitle", ["title"]));
+    const files = [large("scan.pdf", "a scan")];
+    const note = value(writeNote(w, { files, capture: "scan.pdf" })) as Promoted;
+    const text = value(readFile(w.notes, w.ctx.ann, note.bundle, "bundle.md")).text;
+    const byMachine: Writer = { writer: "mechanical", operation: retitle };
+    w.clock.advance(60_000);
+    const renamed = value(
+      inTx(w.notesStore, (tx) =>
+        promote(w.notes, tx, w.ctx.ann, {
+          target: { bundle: note.bundle, base: note.version },
+          writer: byMachine,
+          files: [inline("bundle.md", text.replace("A note", "A renamed note"))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    const kase = caseOf(w);
+    const body = "## Question\nWhy is the sky blue?\n";
+    const read = (place: ProjectorPlace, { bundle, version }: Promoted) => {
+      const view = value(projectedVersion(projector, place, bundle, version));
+      return [view.id, view.type, view.project, view.version, view.at, view.writer, view.capture, view.body];
+    };
+    const authored: Writer = { writer: "authored" };
+    const [first, then] = ["2026-12-21T09:30:00.250Z", "2026-12-21T09:31:00.250Z"];
+    assert.deepEqual(read(CORPUS, note), [note.bundle, "note", null, note.version, first, authored, "scan.pdf", body]);
+    assert.deepEqual(read(CORPUS, renamed), [
+      note.bundle,
+      "note",
+      null,
+      renamed.version,
+      then,
+      byMachine,
+      "scan.pdf",
+      body,
+    ]);
+    assert.deepEqual(read({ project: PROJECT_A }, kase), [
+      kase.bundle,
+      "case",
+      PROJECT_A,
+      kase.version,
+      then,
+      authored,
+      null,
+      body,
+    ]);
+    refusedWith(
+      projectedVersion(projector, { project: PROJECT_B }, kase.bundle, kase.version),
+      "bundle_unknown",
+      "another project's",
+    );
+  },
 
   // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
   // canon:4pjs1g — Mechanical writer

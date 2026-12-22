@@ -24,6 +24,7 @@ import type {
   UsesUnreadable,
   VersionKey,
 } from "../contract.ts";
+import { boundsIn } from "./bounds.ts";
 import { Hold, Kernel, sameKind } from "./kernel.ts";
 import { newerDocuments } from "./newer.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -40,7 +41,6 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { heldFor } from "./use.ts";
-import { isLowerWords } from "./words.ts";
 import { readReach, readReaches, writerReader } from "./write.ts";
 
 // canon:aj9ta0 — Every edge's target resolves
@@ -136,26 +136,6 @@ export function heldAndVisible(
 function capturedIn(version: VersionRow): LargeFile | null {
   const file = version.files.find((one) => one.path === version.capture);
   return file !== undefined && file.held === "large" ? file : null;
-}
-
-// What an answer that is none is read as: the record holds no fact of the document, its kind included, so the passage
-// can be neither placed in it nor refused.
-// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-const NOTHING_HELD: ExtentBounds = Object.freeze({
-  ok: true,
-  within: "undetermined",
-  level: "container_kind",
-  why: "not_held",
-});
-
-// The bounds a reader answered, or `NOTHING_HELD` for any answer not of their shape.
-function boundsIn(answer: unknown): ExtentBounds {
-  if (typeof answer !== "object" || answer === null) return NOTHING_HELD;
-  const { ok, code, within, level, why } = answer as Readonly<Record<string, unknown>>;
-  const refused = ok === false && isLowerWords(code);
-  const undetermined = within === "undetermined" && isLowerWords(level) && isLowerWords(why);
-  const read = refused || (ok === true && (within === "inside" || undetermined));
-  return read ? Object.freeze({ ...(answer as ExtentBounds) }) : NOTHING_HELD;
 }
 
 /** Whether bounds say that the version holds the passage; `null` when they cannot tell. */

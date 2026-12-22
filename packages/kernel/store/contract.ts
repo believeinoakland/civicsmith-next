@@ -785,6 +785,8 @@ export const tombstones: (
  *  so a bundle's key finds the expungings of all its rows and of single ones, and a single row's key finds its own and
  *  any that took it with others of its bundle. An expunging whose key names no column of the one given may have reached
  *  the same rows, which nothing left of them can tell, and is not returned. The key is formed as `expunge` takes one.
+ *  A whole number is one value, given as a number or as a bigint; a number and a text that writes it are two values
+ *  here, though `expunge` may match a row by either.
  *  Only the table's own tombstones are read, however many the scope holds. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const tombstonesFor: (

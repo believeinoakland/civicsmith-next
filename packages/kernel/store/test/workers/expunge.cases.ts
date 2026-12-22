@@ -288,10 +288,25 @@ export const Cases = casesObject({
     assert.deepEqual(tombstones(handle, 0, 1).tombstones[0]?.key, { digest, size: 9n });
     const found = (key: Row) => value(tombstonesFor(handle, blobs, key, 0, 10)).tombstones.length;
     assert.deepEqual(
-      [found({ digest }), found({ digest, size: 9n }), found({ size: 9 }), found({ digest: new Uint8Array([0]) })],
-      [1, 1, 0, 0],
+      [found({ digest }), found({ digest, size: 9n }), found({ digest: new Uint8Array([0]) })],
+      [1, 1, 0],
       "and are found by the same values",
     );
+    value(transact(handle, attribution(), (tx) => run(tx, sql`INSERT INTO ${blobs} VALUES (${digest}, ${7})`)));
+    value(await expungeIn(handle, blobs, { size: 7 }));
+    for (const [size, times] of [
+      [9n, 1],
+      [9, 1],
+      [7, 1],
+      [7n, 1],
+      [8, 0],
+      [8n, 0],
+      [9.5, 0],
+      ["9", 0],
+      [null, 0],
+    ] as const) {
+      assert.equal(found({ size }), times, `a whole number is one value, a number or a bigint: ${typeof size} ${size}`);
+    }
   },
 
   "a project's tombstones are listed through that project's handle": async (state) => {

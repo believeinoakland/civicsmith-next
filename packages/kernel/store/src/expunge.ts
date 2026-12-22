@@ -199,8 +199,16 @@ type Whose = {
   readonly within?: { readonly owner: PackageName; readonly table: TableName; readonly key: Row };
 };
 
+// The texts a stored key may hold a value as: its own, and for a whole number also that of the other type it may have
+// been given in, since `expunge` removes the same row by either.
+function keyTexts(value: SqlValue): readonly [string, string] {
+  const own = canonicalJson(keyValueJson(value));
+  if (typeof value === "bigint") return [own, canonicalJson(Number(value))];
+  return [own, Number.isSafeInteger(value) ? canonicalJson(keyValueJson(BigInt(value as number))) : own];
+}
+
 // The condition that a tombstone is one of those, and what it binds. A stored key's text is canonical, so a value's own
-// text is compared, which tells a number from its digits and a missing column from one that is null.
+// text is compared, which tells a number from a text of its digits and a missing column from one that is null.
 function conditionOf({ project, within }: Whose): {
   readonly text: string;
   readonly bound: readonly (string | null)[];
@@ -208,15 +216,10 @@ function conditionOf({ project, within }: Whose): {
   if (within === undefined) return { text: " AND project IS ?", bound: [project] };
   const held = Object.keys(within.key).map((column) => `key_json -> '$.${column}'`);
   const common = held.map((one) => `${one} IS NOT NULL`).join(" OR ");
-  const agree = held.map((one) => `(${one} IS NULL OR ${one} = ?)`).join(" AND ");
+  const agree = held.map((one) => `(${one} IS NULL OR ${one} IN (?, ?))`).join(" AND ");
   return {
     text: ` AND project IS ? AND owner = ? AND table_name = ? AND (${common}) AND ${agree}`,
-    bound: [
-      project,
-      within.owner,
-      within.table,
-      ...Object.values(within.key).map((value) => canonicalJson(keyValueJson(value))),
-    ],
+    bound: [project, within.owner, within.table, ...Object.values(within.key).flatMap(keyTexts)],
   };
 }
 

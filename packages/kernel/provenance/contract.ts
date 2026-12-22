@@ -147,10 +147,12 @@ export type DirectingActKind = DirectedByRequest | DirectedBySweep | DirectedByF
 export type DirectingAct = { readonly directed: "act"; readonly kind: DirectingActKind; readonly act: Id<string> };
 /** No such act directed the fetch: the member it was made for asked for it there and then, in this very call. */
 export type DirectedByNone = { readonly directed: "none" };
-/** An act directed the fetch, and the caller may not see which, nor of what kind: the fetch was made under standing
- *  intent. */
+/** An act directed the fetch, and the caller may not see which. This form names neither the act nor its kind, and is
+ *  the same for every kind. The receipt's other facts stand beside it, and may tell the kind: a fetch signed in and
+ *  recorded in a call of the scheduler's class can only be a run's, since that it was signed in is never withheld.
+ *  Which act it was, and so whose project, is then still withheld. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export type UnderStandingIntent = { readonly directed: "standing_intent" };
+export type ActWithheld = { readonly directed: "withheld" };
 
 /** Answers whether the call may see the act of that id, read when asked. It answers `false` for an act it does not
  *  hold and for one it cannot read. */
@@ -202,7 +204,7 @@ export type Fetch = {
 
 /** A fetch as the caller may see it: what directed it is answered only to a caller who may see that act. */
 export type FetchSeen = Omit<Fetch, "directedBy"> & {
-  readonly directedBy: DirectingAct | DirectedByNone | UnderStandingIntent;
+  readonly directedBy: DirectingAct | DirectedByNone | ActWithheld;
 };
 
 // ---- where received material came from ----

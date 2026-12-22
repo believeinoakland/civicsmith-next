@@ -35,7 +35,7 @@ import {
 const PAGE = "https://clerk.example.gov/minutes.pdf";
 const HOST = "clerk.example.gov";
 const KINDS: readonly DirectingActKind[] = ["request", "sweep", "follow", "run"];
-const WITHHELD = { directed: "standing_intent" };
+const WITHHELD = { directed: "withheld" };
 
 const actOf = (kind: DirectingActKind): DirectingAct => ({ directed: "act", kind, act: id(`${kind}-1`) });
 
@@ -336,6 +336,8 @@ export const Cases = casesObject({
           [byRun.by, byRun.fetch],
           ["scheduler", { ...fetchOf(PAGE), signedInAs, directedBy: WITHHELD }],
         );
+        const told = JSON.stringify(receiptsOf(w.provenance, bo, digest("minutes")));
+        assert.ok(!told.includes("run-1") && !told.includes("standing"), "neither which run, nor what is untrue of it");
         refusedWith(record(w.ctx.assistant, actOf("run")), "assistant_capture");
         const unnamed = direct(PAGE, HOST, { signedInAs, directedBy: actOf("run"), onBehalfOf: "scheduler" as never });
         refusedWith(receive(w, digest("minutes"), held.document, unnamed, scheduler), "observation_malformed");

@@ -89,7 +89,7 @@ export const Cases = casesObject({
       ]) {
         assert.ok(!leaving.includes(word), word);
       }
-      for (const told of ["stated", "unnamed_sender", "member_attestation", "standing_intent"])
+      for (const told of ["stated", "unnamed_sender", "member_attestation", 'directed\\":\\"withheld'])
         assert.ok(leaving.includes(told), told);
       for (const { receipt } of held) {
         assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, receipt.capture), [receipt]);
