@@ -39,6 +39,7 @@ import {
 import {
   addConcerns,
   attestationOfEventSeen,
+  dayGivenBy,
   deriveWhen,
   entityHeld,
   eventView,
@@ -362,7 +363,9 @@ function setStatusNow(
   if (fence !== null) return fence;
   const status = args.value.status;
   const done = inTransaction(state, ctx, (tx) => {
-    holdStated(state, tx, ctx, event, attestOnce(state, tx, ctx, event, attestation, unchecked), { status });
+    const before = dayGivenBy(state, tx, event);
+    const stating = attestOnce(state, tx, ctx, event, attestation, unchecked);
+    holdStated(state, tx, ctx, event, stating, { status }, before);
     return accept(true);
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
@@ -670,7 +673,7 @@ export async function splitEventRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${STATED} (event, part, value, attestation, author, made_at) SELECT ${id}, part, value, attestation, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
+      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
     );
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);

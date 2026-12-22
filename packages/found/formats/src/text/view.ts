@@ -3,14 +3,17 @@
 
 import type { TextKind } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { DocumentRefusal, TextEncodingRead, Unread } from "../../contract.ts";
+import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { type Decoder, decoder } from "../platform.ts";
 import type { TextFile } from "../reader.ts";
 import { unread, utf8Length } from "../units.ts";
-import { decodeWindow, encodingOf, wholeCharacters } from "../windows.ts";
+import { decodeWindow, encodingOf, type FirstDecoded, wholeCharacters } from "../windows.ts";
 
 /** The most of a file read at once. */
 export const WINDOW: number = readBounds.reading.window_bytes.standard;
+
+// What of a file is judged by itself for its encoding, the same as the container's decoder judges.
+export const PART = 65_536;
 
 // The share of characters put for bytes the encoding cannot read, above which the text is said to be read in part.
 const PARTLY = 0.005;
@@ -49,12 +52,14 @@ export class TextView {
   readonly start: number;
   /** The bytes of a unit. */
   readonly width: 1 | 2;
+  /** The parts of the first window that say another encoding, as `disagreeing` tells them. */
+  readonly headDisagrees: readonly number[] | null;
   private readonly file: TextFile;
   // Whether all read so far is ASCII, with nothing to say what the rest is.
   private open: boolean;
   private using: Decoder | null = null;
 
-  private constructor(file: TextFile, read: TextEncodingRead) {
+  private constructor(file: TextFile, read: FirstDecoded) {
     const { first } = file;
     this.file = file;
     this.encoding = read.encoding;
@@ -70,6 +75,7 @@ export class TextView {
     const marked = (read.encoding === "utf-8" || this.width === 2) && mark.every((b, i) => first[i] === b);
     this.start = marked ? mark.length / this.width : 0;
     this.open = read.assumed && read.encoding === "utf-8" && file.size > first.length && !HIGH.test(this.head);
+    this.headDisagrees = this.width === 2 ? null : disagreeingIn(first, 0, this.encoding, file.size);
   }
 
   /** The view of a file, or the refusal of an encoding not decoded. */
@@ -86,6 +92,27 @@ export class TextView {
   settle(encoding: string): void {
     this.encoding = encoding;
     this.open = false;
+  }
+
+  /** The parts of the file whose own bytes say another encoding than the one it is read in, each by the byte it begins
+   * at: those that end after the byte `from` and by the byte `to`. Parts are counted from the file's start, so pieces
+   * that ask one after another tell each part once, however the text is cut. None where nothing told the encoding yet,
+   * for all is ASCII; null in UTF-16, judged by no part; undefined when the source did not give the bytes. */
+  // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  async disagreeing(from: number, to: number): Promise<readonly number[] | null | undefined> {
+    if (this.width === 2) return null;
+    if (this.known === null) return [];
+    const found: number[] = [];
+    const { file, bytes: size, encoding } = this;
+    const whole = to >= size ? size : Math.floor(to / PART) * PART;
+    for (let at = Math.floor(from / PART) * PART; at < whole; at += WINDOW) {
+      await file.breathe();
+      const end = Math.min(at + WINDOW, whole);
+      const bytes = end <= file.first.length ? file.first.subarray(at, end) : await file.read(at, end - at);
+      if (bytes === null) return undefined;
+      found.push(...disagreeingIn(bytes, at, encoding, size));
+    }
+    return found;
   }
 
   /** Gives the host its turn. */
@@ -181,6 +208,37 @@ export class TextView {
     this.settle("ok" in read || read.encoding !== "utf-8" ? "windows-1252" : "utf-8");
     return true;
   }
+}
+
+function isAscii(bytes: Uint8Array): boolean {
+  for (const b of bytes) if (b >= 0x80) return false;
+  return true;
+}
+
+/** The parts among bytes that stand at `start`, where a part begins, in a file of `size` bytes, that say another
+ * encoding than `encoding`. Which 8-bit encoding is not told by bytes, so a part says that it is UTF-8, with every
+ * character whole and one beyond ASCII among them, or that it is not. ASCII says neither. */
+function disagreeingIn(bytes: Uint8Array, start: number, encoding: string, size: number): readonly number[] {
+  const found: number[] = [];
+  const strict = decoder("utf-8", true);
+  for (let from = 0; from < bytes.length; from += PART) {
+    const at = start + from;
+    let own = bytes.subarray(from, from + PART);
+    // What a cut left of a character at either end says nothing here.
+    let cut = 0;
+    if (at > 0) while (cut < 3 && ((own[cut] ?? 0) & 0xc0) === 0x80) cut++;
+    own = own.subarray(cut);
+    if (at + cut + own.length < size) own = own.subarray(0, wholeCharacters(own, "utf-8"));
+    if (isAscii(own)) continue;
+    let isUtf8 = true;
+    try {
+      strict?.decode(own);
+    } catch {
+      isUtf8 = false;
+    }
+    if (isUtf8 !== (encoding === "utf-8")) found.push(at);
+  }
+  return found;
 }
 
 /** The bytes at `at` that a decoder of UTF-8 reads as one character, and whether they are one or stand for one

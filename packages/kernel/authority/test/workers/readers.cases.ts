@@ -16,6 +16,7 @@ import {
   hiddenReader,
   inviteToProject,
   joinedReader,
+  materialForAi,
   memberContributesReader,
   type ProjectId,
   positionReader,
@@ -88,6 +89,28 @@ export const Cases = casesObject({
         assert.deepEqual([fence(run, open), fence(run, hidden)], ["fenced", "fenced"]);
       }
     },
+
+  // canon:50n2r8 — Keep-away binds every account
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "material may go to an AI unless the team, or any project it belongs to, keeps it away, or that cannot be read":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const may = materialForAi(w.root);
+      assert.equal(value(may([hidden, open])), true);
+      w.limit.away = { team: false, projects: [open] };
+      refusedWith(may([hidden, open]), "material_kept_away");
+      refusedWith(may([open]), "material_kept_away");
+      assert.equal(value(may([hidden])), true);
+      assert.equal(value(may([])), true, "what the whole team sees follows the team's setting");
+      w.limit.away = { team: true, projects: [] };
+      refusedWith(may([]), "team_kept_away");
+      w.limit.away = null;
+      refusedWith(may([]), "keep_away_unreadable");
+    },
+
+  "until what is kept from AI has a reader, no material may go to one": (state) => {
+    refusedWith(materialForAi(world(state, { keepAway: false }).root)([]), "keep_away_unready");
+  },
 
   // canon:8xk4ea — Ownership is a set of joined participants
   // canon:vabm8t — The rescue needs every owner inactive, never just one

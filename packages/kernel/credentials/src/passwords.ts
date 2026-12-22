@@ -24,11 +24,12 @@ import { handleOf } from "./args.ts";
 import { type Credentials, DAY, exec, type Session } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
+import { STRANGER } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
 import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
 import { settle } from "./tally.ts";
-import { admit, claim, releaseNow } from "./window.ts";
+import { admit, claim, FOUNDER_CLAIM, releaseNow } from "./window.ts";
 
 /** The fewest characters a password kept may have. */
 // canon:xg0af9 — A password has at least 12 characters
@@ -132,6 +133,21 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
       const confirmed = await confirmOwn(cr, ctx, presented);
       if (confirmed.ok) return accept(true);
       return refuse(confirmed.code === "password_wrong" ? "password_unconfirmed" : confirmed.code);
+    },
+    // A wrong one-time password is refused with no derivation, so a paused claim spends none.
+    // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
+    claiming: (ctx) => {
+      const claimed = claim(cr, ctx, FOUNDER_CLAIM);
+      if (claimed.paused) return refuse("sign_in_paused");
+      return accept({
+        accepted: () => {
+          cr.write(STRANGER, (tx) => {
+            admit(cr, tx, claimed, true);
+            return accept(true);
+          });
+        },
+        unjudged: () => releaseNow(cr, claimed),
+      });
     },
   };
 }

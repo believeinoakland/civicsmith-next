@@ -172,7 +172,7 @@ function eventWhen(
   if (typeof view === "string") return view;
   if (view.status === "canceled")
     return { settled: { nothingOwed: "event_canceled", basisKind, lawSet: basisKind === "rule" } };
-  if (view.status === "postponed") return { settled: anchorPostponed(basisKind) };
+  if (view.putOff) return { settled: anchorPostponed(basisKind) };
   if (view.when === null) return { settled: anchorUndetermined(basisKind, basisKind === "rule") };
   return { when: view.when as When };
 }

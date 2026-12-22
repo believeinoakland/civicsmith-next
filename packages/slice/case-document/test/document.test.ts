@@ -140,7 +140,8 @@ test("facts that are none, or lack a field, or have one of another type or one n
     "chain[0].legs[8].accepted.recreated",
     "chain[0].grounds[0].assertedBy",
     "chain[0].falsifier.acceptedAt",
-    "materials[2].custody[0].at",
+    "materials[0].custody[0].at",
+    "materials[2].custody[0].day",
     "materials[3].travels.pixels",
     "calculations[0].settings.calendar.years",
     "calculations[1].results.steps[1].apart[0].side",
@@ -336,8 +337,8 @@ test("a grading fact that is missing or not of its type is refused, so the metho
 
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-test("a withheld source with an address, and a signature beside a member not credited by name, are refused", () => {
-  type Doc = { materials: (Facts & { attestations: Facts[] })[] };
+test("a withheld source with an address or the time of anything its document states, and a signature beside a member not credited by name, are refused", () => {
+  type Doc = { materials: (Facts & { attestations: Facts[]; custody: Facts[]; source: Facts })[] };
   assert.equal(
     malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, { origin: "https://a.example" })),
     "materials[2].origin",
@@ -346,6 +347,40 @@ test("a withheld source with an address, and a signature beside a member not cre
     malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, { archivedCopy: "x" })),
     "materials[2].archivedCopy",
   );
+  // canon:bas156 — Published case
+  assert.equal(
+    malformedAt((facts: Doc) => Object.assign(facts.materials[2]?.custody[0] as Facts, { at: null })),
+    "materials[2].custody[0].at",
+  );
+  for (const place of [0, 1, 2, 3]) {
+    const attested = (day: object) => (facts: Doc) => {
+      const { day: _, ...rest } = facts.materials[2]?.attestations[place] as Facts;
+      (facts.materials[2] as Doc["materials"][0]).attestations[place] = { ...rest, ...day };
+    };
+    assert.equal(malformedAt(attested({ at: instant() })), `materials[2].attestations[${place}].day`);
+    assert.equal(malformedAt(attested({ day: instant() })), `materials[2].attestations[${place}].day`);
+    assert.equal(
+      malformedAt(attested({ day: "2024-04-10", at: instant() })),
+      `materials[2].attestations[${place}].at`,
+      "beside its day, the instant is refused",
+    );
+  }
+  const undetermined = { undetermined: true, basis: "No name is on it" };
+  for (const [when, at] of [
+    [{ asOf: instant() }, "day"],
+    [{ day: "2024-04-10", asOf: instant() }, "asOf"],
+  ] as const)
+    assert.equal(
+      malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, { author: { ...undetermined, ...when } })),
+      `materials[2].author.${at}`,
+    );
+  for (const day of ["2024-04-09T10:00:00Z", "2024-04-31"])
+    assert.equal(
+      malformedAt((facts: Doc) =>
+        Object.assign(facts.materials[2]?.source as Facts, { receipts: [{ fingerprint: "0".repeat(64), day }] }),
+      ),
+      "materials[2].source.receipts[0].day",
+    );
   for (const credit of [{ level: "team" }, { level: "cover", name: "Heron" }])
     assert.equal(
       malformedAt((facts: Doc) => Object.assign(facts.materials[5]?.attestations[0] as Facts, { credit })),

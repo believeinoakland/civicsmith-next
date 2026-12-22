@@ -70,6 +70,7 @@ export const encodingRead = (charset: number, codePage: number): TextEncodingRea
   encoding: encodingOfCodePage(codePage) ?? codePageDecoder(codePage).encoding,
   assumed: charset !== MACINTOSH && pageOfCharset(charset) === null,
   replaced: 0,
+  disagree: null,
 });
 
 /** Whether a code page writes some characters in two bytes. */

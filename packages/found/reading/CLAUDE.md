@@ -29,6 +29,7 @@ The caller is `intake/acquisition`. It asks whether a capture may be read before
 - `tiers.ts`: which pages need the PDF worker or a page worker, and how their answers are merged. `ocr.ts`: a page's lines made text. `chain.ts`: the text chain, a held chain taken apart page by page. `units.ts`: pages as units. `completeness.ts`: what a reading left unread. `provenance.ts`: how a reading differs from the one before. `platform.ts`: the text digest.
 - Which formats are read by pages is asked of `found/formats`' `formatRows`; no rule lists formats.
 - A caller merges only pages it asked for, and gives `composeChain` only pages that hold a glyph.
+- A page whose pictures could not be listed is marked `images-undetermined`: by `found/formats-pdf`, or here for an encrypted document, of whose pictures the PDF worker says nothing. The mark is of no character, so it never calls a worker, and the reading is then partial.
 - The PDF worker leaves what it cannot decode out of its text, so `mergePdfWorker` weighs its count (`undetermined`) beside the marks in the text, and the machine marks it on the pages the worker gave. A count it cannot tell is no smaller count.
 
 ## The machine

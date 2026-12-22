@@ -67,6 +67,15 @@ export const traitsOf = (name: string): NameTraits => ({
 
 // ---- attributes ----
 
+// The address of a picture whose bytes stand in the page, which no server gives as a document of its own. One a pixel
+// wide and high holds a place for another or counts a visit, and shows nothing: a GIF and a PNG say their size first.
+const PIXEL = "gif;base64,R0lGOD(?:lh|dh)AQABA|png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+const PICTURE = new RegExp(`(?:=\\s*["']?|url\\(\\s*(?:["']|&quot;)?|,)\\s*data:image/(?!${PIXEL})`, "i");
+
+/** Whether a tag holds a picture's own bytes. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export const holdsPicture = (attributes: string): boolean => PICTURE.test(attributes);
+
 const patterns: Readonly<Record<"role" | "class" | "id" | "aria-modal" | "href", RegExp>> = (() => {
   const of = (name: string): RegExp => new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
   return { role: of("role"), class: of("class"), id: of("id"), "aria-modal": of("aria-modal"), href: of("href") };

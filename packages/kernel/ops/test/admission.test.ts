@@ -115,10 +115,29 @@ test("a package is bound once; a second binding of its name is refused", () => {
 });
 
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-test("a sight whose skeleton shares a project with what it sees, or that sees every project, is a defect and throws", async () => {
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+test("a sight carries the projects kept from its caller, frozen, and none where it is given none", async () => {
+  const [seen, kept] = [id("PRJ-2026-0001"), id("PRJ-2026-0002")];
+  const under = async (keptAway: readonly (typeof seen)[]) => {
+    const ops = createOps<ResolverCode, ProducerCode>(testClock());
+    value(registerClassResolver(ops, resolve));
+    const sight = { projects: [seen], skeleton: [], administers: false, keptAway };
+    value(registerSightProducer(ops, () => ({ ok: true, value: sight })));
+    return value(await admitCaller(ops, "session-ann")).sight;
+  };
+  const sight = await under([kept]);
+  assert.deepEqual(sight, { projects: [seen], skeleton: [], administers: false, keptAway: [kept] });
+  assert.ok(Object.isFrozen(sight.keptAway));
+  assert.deepEqual(await under([]), { projects: [seen], skeleton: [], administers: false });
+});
+
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+test("a sight whose skeleton or whose kept-away projects share one with what it sees, or that sees every project, is a defect and throws", async () => {
   for (const sight of [
     { projects: "all", skeleton: [id("PRJ-2026-0001")], administers: false },
     { projects: [id("PRJ-2026-0001"), id("PRJ-2026-0002")], skeleton: [id("PRJ-2026-0002")], administers: false },
+    { projects: "all", skeleton: [], administers: false, keptAway: [id("PRJ-2026-0001")] },
+    { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false, keptAway: [id("PRJ-2026-0001")] },
   ] as const) {
     const ops = createOps<ResolverCode, ProducerCode>(testClock());
     value(registerClassResolver(ops, resolve));

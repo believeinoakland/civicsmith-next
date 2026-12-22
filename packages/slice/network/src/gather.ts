@@ -1,5 +1,5 @@
 // What a week's lines are: read from the changes of that week and the versions they wrote, then given to projects by
-// the focus each team-wide record names.
+// the focus of each team-wide record.
 import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
 import {
   type Change,
@@ -74,7 +74,7 @@ export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean
           if (record === feed.project) continue;
           change(
             tx,
-            sql`INSERT OR IGNORE INTO ${GATHERED} (week, place, source, record, kind, project) SELECT ${week}, ${feed.name}, ${source}, ${record}, ${kind}, ${feed.project} WHERE NOT EXISTS (SELECT 1 FROM ${PURGED} WHERE bundle = ${record})`,
+            sql`INSERT OR IGNORE INTO ${GATHERED} (week, place, source, record, kind, projects) SELECT ${week}, ${feed.name}, ${source}, ${record}, ${kind}, ${feed.project === null ? null : JSON.stringify([feed.project])} WHERE NOT EXISTS (SELECT 1 FROM ${PURGED} WHERE bundle = ${record})`,
           );
         }
         if (one.change === "deleted")
@@ -87,8 +87,8 @@ export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean
   }
 }
 
-/** Whether a team-wide record was written again since the week ended, so that the focus it names now may be another
- *  than it named then. */
+/** Whether a team-wide record was written again since the week ended, so that its focus now may be another than it
+ *  was then. */
 function writtenSince(kernel: Kernel, place: string, source: Id<string>, gone: boolean, week: SealWeek): boolean {
   if (gone) return false;
   const live = projectedBundle(kernel.start.projector, feedNamed(place).place, source);
@@ -96,37 +96,37 @@ function writtenSince(kernel: Kernel, place: string, source: Id<string>, gone: b
 }
 
 /** Asks the focus of each team-wide record of the week that has not said it, keeps what is answered, and returns
- *  whether an owner could not say now. What names no project held is dropped, as are the lines naming the project. */
+ *  whether an owner could not say now. What belongs to no project held is dropped, and no line of a project names it. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 export function askFocus(kernel: Kernel, week: SealWeek, projects: ReadonlySet<Id<string>>): boolean {
   let unsaid = false;
-  const said: { readonly source: Id<string>; readonly project: Id<string> | null }[] = [];
+  const said: { readonly source: Id<string>; readonly projects: readonly Id<string>[] }[] = [];
   for (const row of kernel.rows(
-    sql`SELECT source, place, max(gone) AS gone FROM ${GATHERED} WHERE week = ${week} AND project IS NULL GROUP BY source, place ORDER BY source`,
+    sql`SELECT source, place, max(gone) AS gone FROM ${GATHERED} WHERE week = ${week} AND projects IS NULL GROUP BY source, place ORDER BY source`,
   )) {
     const source = text(row, "source") as Id<string>;
     if (writtenSince(kernel, text(row, "place"), source, whole(row, "gone") === 1, week)) {
-      said.push({ source, project: null });
+      said.push({ source, projects: [] });
       continue;
     }
     const focus = focusOf(kernel.start.record, source);
-    if (focus.ok) said.push({ source, project: focus.value });
+    if (focus.ok) said.push({ source, projects: focus.value });
     else if (focus.code === "focus_unknown") unsaid = true;
     // An owner that registered no reader answers no later asking either, so its record is not waited for; it stays
     // among those whose focus was not said.
-    else if (focus.code === "bundle_unknown") said.push({ source, project: null });
+    else if (focus.code === "bundle_unknown") said.push({ source, projects: [] });
   }
   if (said.length > 0)
     kernel.write((tx) => {
-      for (const { source, project } of said)
+      for (const { source, projects: named } of said) {
+        // A record that is the project itself is its name, its settings or its members, which is not work.
+        const counted = JSON.stringify(named.filter((project) => project !== source && projects.has(project)));
         change(
           tx,
-          // A record that is the project itself is its name, its settings or its members, which is not work.
-          project === null || project === source || !projects.has(project)
-            ? sql`DELETE FROM ${GATHERED} WHERE week = ${week} AND source = ${source}`
-            : sql`UPDATE ${GATHERED} SET project = ${project} WHERE week = ${week} AND source = ${source}`,
+          sql`UPDATE ${GATHERED} SET projects = (SELECT json_group_array(value) FROM json_each(${counted}) WHERE value <> record) WHERE week = ${week} AND source = ${source}`,
         );
-      change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week} AND record = project`);
+      }
+      change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week} AND projects = '[]'`);
     });
   return unsaid;
 }

@@ -157,6 +157,8 @@ A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\
 - \`author\` is \`{named}\`, \`{undetermined: true, asOf, basis}\` or withheld as above; \`source\` is \`{named, basis}\`, \`{named, basis: "already_public", citation}\` or withheld.
 - \`attestations\` is a list by who vouches: \`{by: "member", at, credit, signed}\`, \`signed\` being \`{statement, signature}\` or null; \`{by: "timestamp", authority, at, token}\`; \`{by: "archive", locator, at}\`; \`{by: "project", at}\`; or \`{by: "team"}\`.
 
+**Where the source is withheld,** the case tells of when by the day alone, written \`YYYY-MM-DD\`, by UTC. \`source\` is \`{withheld: true, reason, receipts}\`, \`receipts\` being a list of \`{fingerprint, day}\`: the receipt of each time the source handed the document to the team, and the day it came in; it is empty for a source who came another way. \`origin\` and \`archivedCopy\` are null. \`custody\` is a list of \`{who, did, day}\`, \`day\` being null where the time is not known. Each attestation has \`day\` where it would have \`at\`, and so does an undetermined \`author\`, where it would have \`asOf\`.
+
 **A photo's copy is verified by its picture.** \`pixels\` is the digest of these bytes: the text \`civicsmith-pixels/1\`, a newline, the width, \`x\`, the height, and a newline, then the picture's samples. The picture is upright, as a JPEG's own orientation has it, and as it is stored for a PNG. Its samples are red, green and blue, 8 bits each, rows from the top; a gray picture has each value three times. The file's own digest, \`copy\`, only informs: the same picture in another file is not a difference, and a checker says that the bytes are others.
 
 ### A calculation
@@ -240,7 +242,7 @@ For each finding of the chain a checker answers one of three things. **Recreated
    - \`original_listed\`: the original, or the text, of something that does not travel whole is listed, or a workbook as it was supplied.
 3. **Signatures** hold, as section 6 says.
 4. **Passages** are where they are said to be, and each address is the passage's own.
-5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated. \`openssl ts -verify -token_in\` checks that its authority signed it.
+5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated, or falls on the day stated where the source is withheld. \`openssl ts -verify -token_in\` checks that its authority signed it.
 6. **Calculations** made again give what is stated. One that the case itself says \`differs\` is said to differ, and is no fault of the findings on it.
 7. **Grades.** Each finding's strength, worked out by section 12 from the facts of the chain, is the one stated.
 8. **The publication checks** of section 11 find nothing.

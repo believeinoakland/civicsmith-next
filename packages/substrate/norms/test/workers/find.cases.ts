@@ -467,7 +467,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(recordedAtIn(w.reader, w.ctx.assistant, OWNER, at)).items, []);
   },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   "each field orders an answer either way, a norm with no value last, ties by id, and its pages meet end to end":
     async (s) => {
       const w = await world(s);
