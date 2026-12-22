@@ -116,6 +116,21 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/fleet/keyholder:
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/fleet/ocr-worker:
     dependencies:
       '@civicsmith/found-formats-pdf':
@@ -158,6 +173,21 @@ importers:
       unpdf:
         specifier: 1.8.0
         version: 1.8.0
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/fleet/provider-programs:
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -1103,6 +1133,12 @@ importers:
 
   packages/slice/ai-accounts:
     dependencies:
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../../fleet/keyholder
+      '@civicsmith/fleet-provider-programs':
+        specifier: workspace:*
+        version: link:../../fleet/provider-programs
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc

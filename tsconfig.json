@@ -185,6 +185,12 @@
       "path": "packages/fleet/file-scanner/test"
     },
     {
+      "path": "packages/fleet/keyholder/test"
+    },
+    {
+      "path": "packages/fleet/provider-programs/test"
+    },
+    {
       "path": "packages/fleet/ai-tester/test"
     },
     {

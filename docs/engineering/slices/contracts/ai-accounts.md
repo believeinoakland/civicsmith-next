@@ -2,6 +2,8 @@
 
 Written 22 December 2026 (harvest map §6 items 200-202, 309, 311, 313; survey F §2.1, §3, §5). Contract only, type-checked; no test was run. "Old" is the read-only repository; "the lane" is its `lane/ai-design` branch, whose drafts are not rulings except where Bob's words are quoted there.
 
+**Changed the same day by harvest map §6 items 332 to 335 and 344** (`../port/ai-routes-port.md`, which holds over this page): how an account connects and what it presents (choices 2 and 21, and everything here about a sign-in's token), whether work goes on past a limit (choices 5 and 6), a member's own ranking, and the key typed for a test (choice 15).
+
 ## Choices, with tradeoffs
 
 1. **One account shape** for the team, a project and a member, over any plan. The old code had four, all Anthropic's.

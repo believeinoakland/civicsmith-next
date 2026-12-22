@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "@kilocode/cli": "^7.10.0"
+  }
+}

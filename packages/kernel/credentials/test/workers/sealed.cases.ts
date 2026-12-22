@@ -158,7 +158,7 @@ export const Cases = casesObject({
     assert.equal(await revealed(w, hold, ann, entry.id), SECRET, "nothing of it was touched");
   },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   "a member's own secret opens only for that member: their session, or an AI credential minted for them": async (
     state,
   ) => {
@@ -322,7 +322,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:xx89t3 — Every authored act is attributed
   "a member's own secret is replaced in their assistant's call or the scheduler's, and stays theirs under the same id":
     async (state) => {
@@ -354,7 +354,7 @@ export const Cases = casesObject({
       assert.ok(!rows.includes(String(before?.sealed)), "nothing is kept of the one replaced");
     },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   "a secret is replaced only by the package and in the calls that may open it": async (state) => {
     const { w, fay, ann, hold, entry } = await kept(state);
     const other = keeper(w, SAFETY);

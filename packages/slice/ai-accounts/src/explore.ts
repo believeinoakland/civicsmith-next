@@ -26,7 +26,7 @@ type ExploreCode = C.ChooseCode | C.AccountAbsent | C.NotAnswered | C.NotThisAcc
 const askerFor = (held: Account): Actor | null => (held.owner.kind === "member" ? held.owner.member : null);
 
 /** Whether an account may explore a question at all, whatever its owner set. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 function mayExplore({ owner }: Account, asker: Actor | null, project: ProjectId | null): boolean {
   if (owner.kind === "team") return true;
   return owner.kind === "member" ? asker === owner.member : project === owner.project;

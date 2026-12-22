@@ -1,23 +1,27 @@
-// What a call leaves behind: counted once and filled in later, an account stopped, another model's answer, a token
-// traded, a credential refused, and a connection tested.
+// What a call goes out with and leaves behind: counted once and filled in later, an account stopped, another model's
+// answer, what an account's AI is told first, a credential refused, an empty credit, and a connection tested.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AiAccount,
+  agreeToRecipient,
   aiAttention,
-  beginSignIn,
+  aiChanges,
   clearStop,
-  finishSignIn,
+  confirmKeyEntered,
   keepFromAi,
+  markAttentionSeen,
   myAi,
   type OwnerGiven,
+  openingStatement,
   ownersAi,
   reconnectAccount,
   removeAccount,
   shareCounts,
   switchAccount,
 } from "../../contract.ts";
-import { dollars, from, KEYS, LARGE, NORTH, SEAT, SMALL, withAi, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
+import { at, DAY, HOUR, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -25,16 +29,15 @@ const choose = (w: World) => w.choose(w.fay, w.asked("fay"));
 const credential = async (w: World, hold: Parameters<World["seam"]["credential"]>[1], who: unknown = w.fay) =>
   w.seam.credential(await w.admit(who), hold);
 
-/** An account by sign-in, on, whose token ends in eight hours. */
-async function seat(w: World, session: string) {
-  const { signIn } = await w.done(session, beginSignIn, {
-    for: { owner: OWN, plan: SEAT, name: "Seat" },
-    password: PASSWORD,
-    told: [NORTH],
-  });
-  const { account } = await w.done(session, finishSignIn, { signIn, code: "c" });
-  return w.done(session, switchAccount, { account, on: true });
+/** Connects an account again by a key. */
+async function anew(w: World, { account }: Pick<AiAccount, "account">, session = w.fay) {
+  const given = { way: "key" } as const;
+  const args = { account, password: PASSWORD, given, limitsTold: LIMITS };
+  const { account: due } = await w.done(session, reconnectAccount, args);
+  w.keys.set(due.keyDue as string, "new");
+  return w.done(session, confirmKeyEntered, { account });
 }
+const mine = async (w: World) => (await w.look(w.fay, myAi, { project: null })).accounts[0];
 
 export const Cases = casesObject({
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
@@ -180,127 +183,175 @@ export const Cases = casesObject({
       const { account } = await w.account(w.fay, OWN);
       const { hold } = value(await choose(w));
       const old = value(await choose(w)).hold;
-      value(w.seam.trouble(hold, { what: "credential_refused" }));
+      const { connecting } = value(await credential(w, old));
+      value(w.trouble(hold, { what: "credential_refused" }));
       refusedWith(await choose(w), "not_connected");
       refusedWith(await credential(w, hold), "not_connected");
       refusedWith(await w.act(w.fay, switchAccount, { account, on: true }), "not_connected");
       const told = await w.look(w.fay, aiAttention, {});
       assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
-      await w.done(w.fay, reconnectAccount, { account, password: PASSWORD, given: { way: "key", key: "new" } });
-      value(w.seam.trouble(old, { what: "credential_refused" }));
+      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const { account: due } = await w.done(w.fay, reconnectAccount, again);
+      w.keys.set(due.keyDue as string, "new");
+      refusedWith(await choose(w), "not_connected");
+      await w.done(w.fay, confirmKeyEntered, { account });
+      value(w.seam.trouble(old, connecting, { what: "credential_refused" }));
       value(await choose(w));
     },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-  "a token about to end is traded once for the next, though two calls want it at the same time, in the assistant's call too":
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an account's AI is told first whom it was connected for, in each call until one is reported to have carried it, and anew once connected again":
     async (state) => {
       const w = await world(state);
       const ann = await w.member("ann");
-      await seat(w, ann);
-      w.pass(7 * HOUR + 50 * MINUTE);
-      const again = await w.signedIn("ann");
-      const run = await w.assistant(again);
-      const { hold } = value(await w.choose(again, w.asked("ann")));
-      const opened = async (who: unknown) => {
-        const presents = value(await credential(w, hold, who));
-        return presents.by === "secret" ? presents.secret.reveal() : presents.by;
-      };
-      assert.equal(await opened(run), `${PLANTED}-token-1`);
+      const own = await w.account(ann, OWN);
+      const { hold } = value(await w.choose(ann, w.asked("ann")));
+      const opening = async () => value(await credential(w, hold, ann)).opening;
+      const statement = { for: "one_member", statement: openingStatement("one_member") } as const;
+      assert.deepEqual([await opening(), await opening()], [statement, statement]);
+      // A call that went out without it leaves it to be said.
+      value(w.seam.count(w.made(hold)));
+      assert.deepEqual(await opening(), statement);
+      const sent = at(w.now());
+      const call = w.made(hold, { opening: { reply: null, objected: false } });
+      value(w.seam.count(call));
+      assert.equal(await opening(), null);
+      const mine = async () => (await w.look(ann, myAi, { project: null })).accounts[0]?.opening;
+      assert.deepEqual(await mine(), { ...statement, sent, reply: null, objected: false });
+      // A later report of the call fills in what its AI said to it, and the first to say so stands.
+      value(w.seam.count({ ...call, opening: { reply: "Understood.", objected: false } }));
+      value(w.seam.count(w.made(hold, { opening: { reply: "Again.", objected: false } })));
+      assert.deepEqual(await mine(), { ...statement, sent, reply: "Understood.", objected: false });
+      assert.deepEqual(await w.look(ann, aiAttention, {}), []);
+      const { changes } = await w.look(ann, aiChanges, { of: OWN, after: null, limit: 1 });
       assert.deepEqual(
-        w.provider.heard.filter((said) => said.startsWith("renew")),
-        [],
+        [changes[0]?.what, changes[0]?.account, changes[0]?.set],
+        ["opening_sent", own.account, { for: "one_member", objected: false }],
       );
-      w.pass(6 * MINUTE);
-      w.provider.gives = { gives: "token", token: "second", ends: at(w.now() + 8 * HOUR) };
-      const both = await Promise.all([opened(run), opened(run)]);
-      assert.deepEqual(
-        w.provider.heard.filter((said) => said.startsWith("renew")),
-        [`renew ${PLANTED}-token-1`],
-      );
-      assert.ok(both.every((token) => token === "second" || token === `${PLANTED}-token-1`));
-      assert.equal(await opened(run), "second");
+
+      const given = { way: "key" } as const;
+      await w.done(ann, reconnectAccount, { account: own.account, password: PASSWORD, given, limitsTold: LIMITS });
+      const [due] = (await w.look(ann, myAi, { project: null })).accounts;
+      w.keys.set(due?.keyDue as string, "new");
+      await w.done(ann, confirmKeyEntered, { account: own.account });
+      assert.deepEqual([await mine(), await opening()], [null, statement]);
     },
 
-  "a token the provider will not trade ends the connection, and one it cannot be asked about serves while it lasts":
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "a group's account says it is a group's, names nobody, and one that nothing was given to connect says nothing":
     async (state) => {
       const w = await world(state);
-      await seat(w, w.fay);
-      await w.later(8 * HOUR - 2 * MINUTE);
-      const { hold } = value(await choose(w));
-      w.provider.gives = "provider_unavailable";
-      value(await credential(w, hold));
-      w.pass(3 * MINUTE);
-      refusedWith(await credential(w, hold), "provider_unavailable");
-      w.provider.gives = "sign_in_refused_by_provider";
-      refusedWith(await credential(w, hold), "not_connected");
-      refusedWith(await choose(w), "not_connected");
-      assert.equal((await w.look(w.fay, myAi, { project: null })).accounts[0]?.connection, "refused");
+      const ann = await w.member("ann");
+      const project = await w.project(ann, "The Harbor");
+      const accounts = [
+        [ann, await w.account(ann, { kind: "project", project })],
+        [w.fay, await w.account(w.fay, TEAM)],
+      ] as const;
+      for (const [who, { account }] of accounts) {
+        const { hold } = value(await w.seam.chooseToTest(await w.admit(who), account));
+        const { opening } = value(await credential(w, hold, who));
+        assert.deepEqual(opening, { for: "group_of_members", statement: openingStatement("group_of_members") });
+      }
+      for (const whom of ["one_member", "group_of_members"] as const)
+        for (const name of ["ann", "fay", "Harbor", "oakland"]) assert.ok(!openingStatement(whom).includes(name), name);
+      // Every use an account may pay for is said: asked for, unasked, exploring, and with nobody present.
+      for (const whom of ["one_member", "group_of_members"] as const)
+        for (const use of [/work they ask for/, /suggest things they did not ask for/, /explore questions/, /while/])
+          assert.match(openingStatement(whom), use);
+      assert.notEqual(openingStatement("one_member"), openingStatement("group_of_members"));
+      const none = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
+      const built = await w.account(w.fay, TEAM, none);
+      const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), built.account));
+      assert.deepEqual(value(await credential(w, hold)), {
+        presents: { by: "built_in" },
+        connecting: 1,
+        opening: null,
+      });
     },
 
-  "a token traded for a key has the key go to the gateway's store, and the token destroyed": async (state) => {
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an AI's objection is told once to the account's owners, with its words, and use goes on": async (state) => {
     const w = await world(state);
-    await seat(w, w.fay);
-    await w.later(8 * HOUR);
+    const ann = await w.member("ann");
+    const { account } = await w.account(w.fay, TEAM);
     const { hold } = value(await choose(w));
-    w.provider.gives = { gives: "key", key: "sold-by-key" };
-    const presents = value(await credential(w, hold));
-    assert.equal(presents.by === "gateway" && w.keys.get(presents.place), "sold-by-key");
-    assert.deepEqual(w.sealed(), []);
-    // The step that presents the key now is believed of it.
-    value(w.seam.trouble(hold, { what: "credential_refused" }));
-    refusedWith(await choose(w), "not_connected");
-  },
-
-  "a step told of the token before is not believed of the key it was traded for": async (state) => {
-    const w = await world(state);
-    await seat(w, w.fay);
-    const old = value(await choose(w)).hold;
-    value(await credential(w, old));
-    w.pass(29 * MINUTE);
-    await w.later(8 * HOUR - 40 * MINUTE);
-    const before = value(await choose(w)).hold;
-    const { hold } = value(await choose(w));
-    w.pass(9 * MINUTE);
-    w.provider.gives = { gives: "key", key: "sold-by-key" };
-    assert.equal(value(await credential(w, hold)).by, "gateway");
-    value(w.seam.trouble(before, { what: "credential_refused" }));
+    const reply = "This use may not be allowed.";
+    value(w.seam.count(w.made(hold, { opening: { reply, objected: true } })));
+    const [told, ...rest] = await w.look(w.fay, aiAttention, {});
+    assert.ok(told?.about === "objection");
+    assert.deepEqual([told.account, told.opening.reply, told.opening.objected, rest], [account, reply, true, []]);
+    assert.deepEqual(await w.look(ann, aiAttention, {}), []);
+    value(await credential(w, hold));
     value(await choose(w));
+    await w.done(w.fay, markAttentionSeen, { items: [told.item] });
+    assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+    const [held] = (await w.look(w.fay, ownersAi, { of: { kind: "team" } })).accounts;
+    assert.equal(held !== undefined && "opening" in held && held.opening?.reply, reply);
   },
 
-  "with the seal key gone from the copy, a step on a sealed token and a sign-in under way are both told so": async (
+  "a long reply is kept as far as it goes, and the call counts": async (state) => {
+    const w = await world(state);
+    await w.account(w.fay, OWN);
+    const { hold } = value(await choose(w));
+    value(w.seam.count(w.made(hold, { opening: { reply: "y".repeat(10_001), objected: false } })));
+    const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    assert.equal(held?.opening?.reply?.length, 10_000);
+  },
+
+  "an account with no credit left serves nothing, however long it waits, until its owner's test is answered": async (
     state,
   ) => {
     const w = await world(state);
-    await seat(w, w.fay);
+    const { account } = await w.account(w.fay, OWN);
     const { hold } = value(await choose(w));
-    const { signIn } = await w.done(w.fay, beginSignIn, {
-      for: { owner: OWN, plan: SEAT, name: "Another" },
-      password: PASSWORD,
-      told: [],
-    });
-    const again = await world(state, { sealKey: undefined, session: w.fay });
-    refusedWith(await credential(again, hold), "seal_key_missing");
-    refusedWith(await again.act(again.fay, finishSignIn, { signIn, code: "c" }), "seal_key_missing");
-  },
-
-  "a sealed token that will not open says so, and does not have its owner connect again": async (state) => {
-    const w = await world(state);
-    await seat(w, w.fay);
-    const { hold } = value(await choose(w));
-    w.spoil("sealed");
-    refusedWith(await credential(w, hold), "secret_unreadable");
+    value(w.trouble(hold, { what: "no_credit" }));
+    const since = at(w.now());
+    assert.equal(refusedWith(await choose(w), "no_credit").account, account);
+    assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "no_credit", account, since }]);
+    await w.later(3 * DAY);
+    refusedWith(await choose(w), "no_credit");
+    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts[0]?.health, { state: "no_credit", since });
+    const test = async () => value(await w.seam.chooseToTest(await w.admit(w.fay), account)).hold;
+    value(w.seam.count(w.made(await test(), { ended: "failed" })));
+    refusedWith(await choose(w), "no_credit");
+    value(w.seam.count(w.made(await test())));
+    value(await choose(w));
     assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+    // With another account to go on with, the work does not wait.
+    const second = await w.account(w.fay, OWN, { name: "Second" });
+    value(w.trouble(value(await choose(w)).hold, { what: "no_credit" }));
+    const next = value(await choose(w));
+    assert.deepEqual([next.account, next.movedFrom], [second.account, { account, why: "no_credit" }]);
   },
 
-  "a reference that no longer opens says so": async (state) => {
-    const reach = { references: async () => (gone ? ({ ok: false, code: "reference_unreachable" } as const) : there) };
-    let gone = false;
-    const there = { ok: true, value: { reveal: () => "s" } } as const;
-    const w = await world(state, { reach });
-    await w.account(w.fay, OWN, { given: { way: "reference", reference: { store: "vault", name: "k" } } });
-    const { hold } = value(await choose(w));
-    gone = true;
-    refusedWith(await credential(w, hold), "reference_unreachable");
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "each member goes by one name with a provider, drawn at random and another with another, and work of no one's by none":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      await w.account(w.fay, TEAM);
+      await w.done(ann, agreeToRecipient, NORTH);
+      const name = async (session: string, who: string) => value(await w.choose(session, w.asked(who))).endUser;
+      const [anns, again, fays] = [await name(ann, "ann"), await name(ann, "ann"), await name(w.fay, "fay")];
+      assert.ok(anns !== null && /^user-[0-9a-f]{32}$/.test(anns));
+      assert.equal(again, anns);
+      assert.notEqual(fays, anns);
+      await w.account(ann, OWN, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] });
+      assert.notEqual(await name(ann, "ann"), anns);
+      assert.equal(value(await w.choose(w.scheduler, w.asked("ann", { for: "team" }))).endUser, null);
+    },
+
+  "an answer cut short counts as a call that worked, and as neither an error nor a refusal": async (state) => {
+    const w = await world(state);
+    const { account } = await w.account(w.fay, TEAM);
+    await w.done(w.fay, shareCounts, { on: true });
+    const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), account));
+    value(w.seam.count(w.made(hold, { ended: "cut_short" })));
+    const [held] = (await w.look(w.fay, ownersAi, { of: { kind: "team" } })).accounts;
+    assert.deepEqual(held !== undefined && "tested" in held && held.tested, { at: at(w.now()), worked: true });
+    await w.fire(DAY);
+    const counts = [{ ai: LARGE, day: "2026-12-22", calls: 1, errors: 0, refusals: 0, otherModel: 0 }];
+    assert.deepEqual(w.sent, [{ what: "counts", counts }]);
   },
 
   // canon:7gsw18 — Connect an AI
@@ -336,5 +387,98 @@ export const Cases = casesObject({
       refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), waiting.account), "not_connected");
       const { account } = await w.account(w.fay, OWN);
       refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), account), "no_ai_offered");
+    },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "what comes of a call is taken of the connecting it presented, though its step asked again after the account was connected again":
+    async (state) => {
+      const w = await world(state);
+      const made = await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const old = value(await credential(w, hold)).connecting;
+      await anew(w, made);
+      const now = value(await credential(w, hold));
+      assert.ok(now.connecting > old && now.opening !== null);
+      for (const what of ["credential_refused", "no_credit", "down"] as const)
+        value(w.seam.trouble(hold, old, { what }));
+      value(w.seam.trouble(hold, old, { what: "limit", until: null }));
+      assert.deepEqual([(await mine(w))?.connection, (await mine(w))?.health], ["held", { state: "answering" }]);
+      // Said to the AI of the old key, the statement is still to be said to the new one's.
+      const opening = { reply: "Understood.", objected: false };
+      value(w.seam.count(w.made(hold, { connecting: old, opening })));
+      assert.deepEqual([value(await credential(w, hold)).opening, (await mine(w))?.opening], [now.opening, null]);
+      value(w.seam.trouble(hold, now.connecting, { what: "no_credit" }));
+      // An answer the old key had says nothing of the new one's credit.
+      value(w.seam.count(w.made(hold, { connecting: old })));
+      assert.equal((await mine(w))?.health.state, "no_credit");
+      value(w.seam.trouble(hold, now.connecting, { what: "credential_refused" }));
+      assert.equal((await mine(w))?.connection, "refused");
+      refusedWith(w.seam.count(w.made(hold, { connecting: now.connecting + 1 })), "arguments_malformed");
+      assert.throws(() => w.seam.trouble(hold, -1, { what: "down" }), TypeError);
+    },
+
+  // canon:7gsw18 — Connect an AI
+  "a connection's test is of what the account presented then: connected again, it was not tested": async (state) => {
+    const w = await world(state);
+    const made = await w.account(w.fay, OWN);
+    const test = async () => value(await w.seam.chooseToTest(await w.admit(w.fay), made.account)).hold;
+    value(w.seam.count(w.made(await test())));
+    assert.equal((await mine(w))?.tested?.worked, true);
+    const late = await test();
+    const { connecting } = value(await credential(w, late));
+    await anew(w, made);
+    assert.equal((await mine(w))?.tested, null);
+    value(w.seam.count(w.made(late, { connecting })));
+    assert.equal((await mine(w))?.tested, null);
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "of calls that each carried the statement, an objection is shown with its own words, whichever is reported first":
+    async (state) => {
+      const w = await world(state);
+      await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const said = (reply: string | null, objected: boolean) => ({ opening: { reply, objected } });
+      const first = w.made(hold, said("Understood.", false));
+      value(w.seam.count(first));
+      assert.equal((await mine(w))?.opening?.reply, "Understood.");
+      w.pass(1);
+      const second = w.made(hold, said(null, true));
+      value(w.seam.count(second));
+      const told = async () => {
+        const [one] = await w.look(w.fay, aiAttention, {});
+        return one?.about === "objection" ? [one.opening.reply, one.opening.sent] : null;
+      };
+      assert.deepEqual(await told(), [null, second.at]);
+      value(w.seam.count({ ...second, ...said("I object to this.", true) }));
+      value(w.seam.count(w.made(hold, said("Fine by me.", false))));
+      assert.deepEqual(await told(), ["I object to this.", second.at]);
+    },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an objection waits to be seen though its account was connected again or removed, before it was reported or after":
+    async (state) => {
+      const w = await world(state);
+      const made = await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const objects = async (reply: string) => {
+        const { connecting } = value(await credential(w, hold));
+        return () => value(w.seam.count(w.made(hold, { connecting, opening: { reply, objected: true } })));
+      };
+      const told = async () =>
+        (await w.look(w.fay, aiAttention, {})).map((one) => one.about === "objection" && one.opening.reply);
+      (await objects("Before."))();
+      await anew(w, made);
+      assert.deepEqual(await told(), ["Before."]);
+      const late = await objects("After.");
+      await anew(w, made);
+      late();
+      const gone = await objects("Gone.");
+      await w.done(w.fay, removeAccount, { account: made.account });
+      gone();
+      assert.deepEqual((await told()).sort(), ["After.", "Before.", "Gone."]);
+      const items = (await w.look(w.fay, aiAttention, {})).flatMap((one) => ("item" in one ? [one.item] : []));
+      await w.done(w.fay, markAttentionSeen, { items });
+      assert.deepEqual(await told(), []);
     },
 });

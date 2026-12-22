@@ -1,0 +1,34 @@
+// The image's entry: the program host for the one program the image holds.
+
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { rootCertificates } from "node:tls";
+import { HOST_PORT } from "../src/wire.ts";
+import { adapters } from "./adapters.mts";
+import { createHost } from "./host.mts";
+
+/** The authority the platform answers a container's requests with, there from the container's start. */
+const PLATFORM_CA = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
+const TRUSTED = "/run/trusted.crt";
+
+const program = process.env.PROGRAM ?? "";
+const adapter = adapters[program];
+if (adapter === undefined) throw new Error("the image states no program there is an adapter for");
+
+if (existsSync(PLATFORM_CA)) {
+  writeFileSync(TRUSTED, [...rootCertificates, readFileSync(PLATFORM_CA, "utf8")].join("\n"), { mode: 0o644 });
+}
+
+createHost({
+  program,
+  adapter,
+  runs: {
+    bin: "/opt/program/bin",
+    // Made in the Dockerfile. The host stays root, whose memory and environment this user cannot read.
+    user: { uid: 10_001, gid: 10_001 },
+    ca: existsSync(TRUSTED) ? TRUSTED : null,
+  },
+  homes: "/home/program",
+}).listen(HOST_PORT);
+
+// Nothing here outlives the container: it ends at once when asked to.
+process.once("SIGTERM", () => process.exit(0));
