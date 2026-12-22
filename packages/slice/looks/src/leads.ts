@@ -26,16 +26,14 @@ import { answerOnLead, writeRow } from "./log.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { pageOf, positionUnder, under } from "./reads.ts";
 import { leadLookRow, lookOf, looksAt } from "./rows.ts";
-import { keyOf, msOf, pageLimit, resultOf, saidWithin, textOrNull } from "./shapes.ts";
+import { leadKey, msOf, pageLimit, resultOf, saidWithin, textOrNull } from "./shapes.ts";
+import { carryShared, isShared } from "./shared.ts";
 import { Viewer } from "./sight.ts";
 import { add, type LooksState } from "./state.ts";
 import { LEAD, LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_SHARE, LEAD_WORDS, SHARE_REASON } from "./tables.ts";
 
 /** How many rows a page reads at a time. */
 const BATCH = 100;
-
-/** The key every look on a lead has as its subject's. */
-export const leadKey = (lead: string): string => keyOf({ kind: "lead", lead } as { readonly kind: string });
 
 /** The looks on a lead the call may see, latest first. */
 export const looksOn = (viewer: Viewer, lead: string): Generator<Look> =>
@@ -151,6 +149,7 @@ export async function shareLeadRun(
     if (shared === undefined) {
       add(tx, LEAD_SHARE, { lead, project, at: state.now() });
       add(tx, SHARE_REASON, { lead, project, reason });
+      carryShared(tx, lead);
     }
     return accept(true);
   });
@@ -227,6 +226,7 @@ export async function recordLeadLookRun(
       const { id } = writeRow(state, tx, LEAD_LOOK, looker, look, leadKey(lead));
       add(tx, LEAD_LOOK_WORDS, { look: id, words: given.words });
       answerOnLead(tx, leadKey(lead), look.state, { id, at: look.at, ms: look.ms });
+      if (isShared(tx, lead)) carryShared(tx, lead);
       return accept(id);
     }),
     "recording a look on a lead",

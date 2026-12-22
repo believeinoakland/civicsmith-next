@@ -47,6 +47,10 @@ export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SH
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 export const LEAD_LOOK = table("lead_look", "append-only", { key: ["id"], exportClass: "never" }, created(LOG_SHAPE));
 
+/** The looks on each lead shared with a project, once more, for an export to take. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD_LOOK = table("shared_lead_look", "append-only", { key: ["id"] }, created(LOG_SHAPE));
+
 /** Beside each look at a subject: how many routine revisits repeated it and when the latest was made, and where it
  *  stands among its level's looks: the instant it was last made (`latest_ms`); the order in which rows and revisits were
  *  recorded (`place`), which a revisit moves; and the row's own place in that order (`written`), which nothing moves,
@@ -77,12 +81,25 @@ export const LOOK_WORDS = table(
   ]),
 );
 
+const LOOKER_WORDS_SHAPE: Migration["statements"] = (t) => [
+  sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`,
+];
+
 /** What the looker wrote of a look on a lead, by the look; none once expunged. */
 export const LEAD_LOOK_WORDS = table(
   "lead_look_words",
   "append-only",
   { key: ["look"], exportClass: "never" },
-  created((t) => [sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`]),
+  created(LOOKER_WORDS_SHAPE),
+);
+
+/** The same words of the looks on each lead shared with a project, for an export to take. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD_LOOK_WORDS = table(
+  "shared_lead_look_words",
+  "append-only",
+  { key: ["look"] },
+  created(LOOKER_WORDS_SHAPE),
 );
 
 /** Each message a package handed a look over under: the digest of who looked and of the look without its words, the row
@@ -135,6 +152,15 @@ export const LEAD_ANSWERED = table(
   created(ANSWERED_SHAPE),
 );
 
+/** The same of the looks on each lead shared with a project, for an export to take. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD_ANSWERED = table(
+  "shared_lead_answered",
+  "append-only",
+  { key: ["earlier"] },
+  created(ANSWERED_SHAPE),
+);
+
 /** The last position the feed of answered looks gave, over both tables. No purge clears it and it leaves with an
  *  export, so that a reader's own position never runs ahead of the feed. */
 export const FEED_PLACE = table(
@@ -144,32 +170,47 @@ export const FEED_PLACE = table(
   created((t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
+const LEAD_SHAPE: Migration["statements"] = (t) => [
+  sql`CREATE TABLE ${t} (id TEXT NOT NULL, author TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
+];
+
 /** Each lead: who wrote it and when. */
 // canon:na9nn6 — Lead, as somewhere to look
 // canon:cntv9f — A lead is readable by its author and those it was shared with
-export const LEAD = table(
-  "lead",
-  "append-only",
-  { key: ["id"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, author TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
-  ]),
-);
+export const LEAD = table("lead", "append-only", { key: ["id"], exportClass: "never" }, created(LEAD_SHAPE));
+
+/** Each lead shared with a project, once more, for an export to take. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD = table("shared_lead", "append-only", { key: ["id"] }, created(LEAD_SHAPE));
+
+const LEAD_WORDS_SHAPE: Migration["statements"] = (t) => [
+  sql`CREATE TABLE ${t} (lead TEXT NOT NULL, words TEXT NOT NULL, locator TEXT)`,
+];
 
 /** A lead's words and locator; none once expunged. */
 export const LEAD_WORDS = table(
   "lead_words",
   "append-only",
   { key: ["lead"], exportClass: "never" },
-  created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, words TEXT NOT NULL, locator TEXT)`]),
+  created(LEAD_WORDS_SHAPE),
+);
+
+/** The words and locator of each lead shared with a project, once more, for an export to take. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD_WORDS = table(
+  "shared_lead_words",
+  "append-only",
+  { key: ["lead"] },
+  created(LEAD_WORDS_SHAPE),
 );
 
 /** Each project a lead was shared with, and when. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const LEAD_SHARE = table(
   "lead_share",
   "append-only",
-  { key: ["lead", "project"], exportClass: "never" },
+  { key: ["lead", "project"] },
   created((t) => [
     sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
@@ -177,14 +218,25 @@ export const LEAD_SHARE = table(
 );
 
 /** The reason a project was told of a lead; none once expunged. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const SHARE_REASON = table(
   "share_reason",
   "append-only",
-  { key: ["lead", "project"], exportClass: "never" },
+  { key: ["lead", "project"] },
   created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, reason TEXT NOT NULL)`]),
 );
 
+// An export takes tables in this order while work goes on, so a shared lead stands before its words and its looks, and
+// each look before what is said of it: a lead carried is carried with its words, and what is carried of one shared too
+// late to be carried itself is passed over when the copy is put back.
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  SHARED_LEAD,
+  SHARED_LEAD_WORDS,
+  LEAD_SHARE,
+  SHARE_REASON,
+  SHARED_LEAD_LOOK,
+  SHARED_LEAD_LOOK_WORDS,
+  SHARED_LEAD_ANSWERED,
   LOOK,
   LEAD_LOOK,
   SEEN,
@@ -198,6 +250,4 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FEED_PLACE,
   LEAD,
   LEAD_WORDS,
-  LEAD_SHARE,
-  SHARE_REASON,
 ]);

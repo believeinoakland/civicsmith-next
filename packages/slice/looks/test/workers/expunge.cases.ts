@@ -163,6 +163,7 @@ export const Cases = casesObject({
         ["look_words", { look: looks[0] }, false],
         ["look_words", { look: derived }, false],
         ["lead_look_words", { look: told }, false],
+        ["shared_lead_look_words", { look: told }, false],
         ["look_words", { look: looks[1] }, false],
       ]);
     },
@@ -276,6 +277,7 @@ export const Cases = casesObject({
     assert.deepEqual(expungings(w), [
       ["lead_words", { lead }, true],
       ["share_reason", { lead, project: TIPS }, true],
+      ["shared_lead_words", { lead }, true],
       ["look_words", { look: other }, true],
       ["look_words", { look }, true],
     ]);
