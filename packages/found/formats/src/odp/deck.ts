@@ -251,7 +251,7 @@ export class Deck extends Walk {
     }
     const { notes } = slide;
     if (name === "office:annotation") {
-      if (slide.asked) this.gathered.spend(3, 0);
+      if (slide.asked) this.gathered.object();
       const comment = new Piece("comment", this.part, null, unsigned());
       comment.passing = !slide.asked;
       if (slide.asked) slide.comments.push(comment);

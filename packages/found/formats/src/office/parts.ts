@@ -109,7 +109,7 @@ export class Gathered {
   spare: (() => boolean) | null = null;
   private objects = 0;
   private chars = 0;
-  private readonly share: number;
+  protected readonly share: number;
   /** One that holds a `share`th of what may be held at once, for what is read a stretch at a time beside more. */
   constructor(share = 1) {
     this.share = share;

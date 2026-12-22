@@ -28,24 +28,34 @@ const fails = <R>(read: R | DocumentRefusal): read is DocumentRefusal =>
  * hold too much. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
-export async function stretchFrom<R>(
+export function stretchFrom<R>(
   from: number,
   ask: (to: number, gathered: Gathered) => Promise<Stretched<R>>,
+  most?: number,
+) {
+  return stretchBy(from, ask, (share) => new Gathered(share), most);
+}
+
+/** The same, counted in what `gather` makes for a share of what may be held. */
+export async function stretchBy<R, G extends Gathered>(
+  from: number,
+  ask: (to: number, gathered: G) => Promise<Stretched<R>>,
+  gather: (share: number) => G,
   most = Number.POSITIVE_INFINITY,
 ): Promise<{ readonly ok: true; readonly read: R; readonly next: number | null } | DocumentRefusal> {
-  const asked = async (to: number, gathered: Gathered): Promise<Asked<R>> => {
+  const asked = async (to: number, gathered: G): Promise<Asked<R>> => {
     const { read, reached, total } = await ask(to, gathered);
     if (gathered.refusal !== null) return { is: "over", refusal: gathered.refusal, reached, total };
     return fails(read) ? { is: "refused", refusal: read } : { is: "read", read, total };
   };
   const end = Number.POSITIVE_INFINITY;
   if (from === 0 && most === end) {
-    const all = await asked(end, new Gathered());
+    const all = await asked(end, gather(1));
     if (all.is === "read") return { ok: true, read: all.read, next: null };
     if (all.is === "refused") return all.refusal;
   }
   for (let to = most; to > from; ) {
-    const some = await asked(to, new Gathered(SHARE));
+    const some = await asked(to, gather(SHARE));
     if (some.is === "read") return { ok: true, read: some.read, next: to > some.total ? null : to };
     if (some.is === "refused") return some.refusal;
     // One over by what stands before the end already found, or before the stretch, is cut in half; and where the whole
@@ -54,10 +64,10 @@ export async function stretchFrom<R>(
     const half = from + Math.floor((Math.min(to, Math.max(from, total)) - from) / 2);
     to = reached < to ? Math.max(reached, half) : half;
   }
-  const one = await asked(from + 1, new Gathered());
+  const one = await asked(from + 1, gather(1));
   if (one.is !== "read") return one.refusal;
   if (from + 1 < one.total) return { ok: true, read: one.read, next: from + 1 };
   // What stands after the last is placed at the last, and is of its stretch.
-  const last = await asked(end, new Gathered());
+  const last = await asked(end, gather(1));
   return last.is === "read" ? { ok: true, read: last.read, next: null } : last.refusal;
 }

@@ -2,11 +2,12 @@
 // Worker has.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type * as C from "../contract.ts";
+import * as C from "../contract.ts";
 import * as D from "./support/doc.ts";
 import { DOCX_MAIN, opc } from "./support/files.ts";
 import { odf } from "./support/odf.ts";
-import { type Many, manyWithin } from "./support/small-heap.ts";
+import { type Many, manyWithin, readWithin } from "./support/small-heap.ts";
+import { ods, REL, rels, sheet, sst, xlsx } from "./support/zip.ts";
 
 const readMany = async (bytes: Uint8Array, format: C.DocumentFormat, unanchored = 0): Promise<Many> => {
   const came = await manyWithin(128, { bytes, format });
@@ -132,4 +133,76 @@ test("an OpenDocument deck of more notes, comments and links than are held at on
   assert.deepEqual(kinds, { "text-box": COUNT, "speaker-note": COUNT, comment: COUNT });
   assert.deepEqual([beside.items.links, beside.items.envelope], [COUNT, 2 * COUNT]);
   assert.equal(beside.end.facts.slides, COUNT);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a workbook of more shared strings than are held at once is read whole, each row with its own", async () => {
+  const COUNT = 70_000;
+  const long = "The clerk read the item into the record. ".repeat(30);
+  const said = (n: number): string => `${n} ${long}`;
+  const rows = times(COUNT, (n) => `<row r="${n + 1}"><c r="A${n + 1}" t="s"><v>${COUNT - 1 - n}</v></c></row>`);
+  const bytes = xlsx({
+    sheets: [{ name: "S", xml: sheet(rows) }],
+    sharedStrings: sst(Array.from({ length: COUNT }, (_, n) => said(n))),
+  });
+  const came = await readWithin(128, { bytes, format: "xlsx" });
+  assert.ok("units" in came, JSON.stringify(came));
+  const chars = Array.from({ length: COUNT }, (_, n) => said(n).length).reduce((a, b) => a + b, 0);
+  // Each row is a line, and a line break stands between two of one unit.
+  assert.deepEqual([came.chars, came.row], [chars + COUNT - came.units, COUNT]);
+
+  const doc = await C.openDocument(bytes, "xlsx");
+  assert.ok(doc.ok);
+  let at = 0;
+  for (let cursor: C.UnitsCursor | null = null; ; ) {
+    const piece: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor);
+    assert.ok(piece.ok);
+    for (const { text } of piece.units)
+      for (const line of text.split("\n")) if (line !== said(COUNT - 1 - at++)) assert.fail(`row ${at}`);
+    if (piece.next === null) break;
+    cursor = piece.next;
+  }
+  assert.equal(at, COUNT);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a workbook of more links and notes than are held at once is read whole, in either format", async () => {
+  const COUNT = 140_000;
+  const main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const link = (n: number): string => `<hyperlink ref="A${n + 1}" location="S!B${n + 1}"/>`;
+  const note = (n: number): string => `<comment ref="B${n + 1}"><text><t>noted ${n}</t></text></comment>`;
+  const excel = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet('<row r="1"><c r="A1"><v>1</v></c></row>', "", `<hyperlinks>${times(COUNT, link)}</hyperlinks>`),
+        rels: rels([{ id: "c", type: `${REL}/comments`, target: "../comments1.xml" }]),
+      },
+    ],
+    extra: [
+      {
+        name: "xl/comments1.xml",
+        data: `<comments ${main}><commentList>${times(COUNT, note)}</commentList></comments>`,
+      },
+    ],
+  });
+  const opened = "<office:annotation><text:p>";
+  const rows = times(
+    COUNT,
+    (n) =>
+      `<table:table-row><table:table-cell><text:p><text:a xlink:href="#S.B${n + 1}">1</text:a></text:p>${opened}noted ${n}</text:p></office:annotation></table:table-cell></table:table-row>`,
+  );
+  const open = ods(`<table:table table:name="S">${rows}</table:table>`);
+  for (const [format, bytes] of [
+    ["xlsx", excel],
+    ["ods", open],
+  ] as const) {
+    const { kinds, beside } = await readMany(bytes, format);
+    assert.equal(kinds["cell-note"], COUNT, format);
+    assert.deepEqual([beside.items.links, beside.items.envelope], [COUNT, COUNT], format);
+    assert.deepEqual([...(beside.end.facts.sheets?.keys() ?? [])], ["S"]);
+  }
 });

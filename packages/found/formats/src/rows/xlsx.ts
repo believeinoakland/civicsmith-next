@@ -8,6 +8,7 @@ import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, DocumentRefusal, DocumentStructure, EnvelopeRead, Unread } from "../../contract.ts";
 import { cellName, corner, GRID_COLUMNS, GRID_ROWS, range } from "../address.ts";
+import { type CursorState, isCount } from "../cursor.ts";
 import { activeParts } from "../office/active.ts";
 import { draws, graphicParts, readGraphic } from "../office/graphics.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
@@ -23,9 +24,11 @@ import {
   scanPart,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
+import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
-import { type Element, PartPlaces, refused, rowsPlace, unread } from "../units.ts";
+import type { StructureStretch } from "../structure.ts";
+import { addTo, type Element, PartPlaces, refused, rowsPlace, unread } from "../units.ts";
 import {
   bookReader,
   type RawCell,
@@ -39,7 +42,19 @@ import {
 import { type Attr, attr } from "../xml.ts";
 import { type DrawnAt, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, symbolsOf, Taken } from "./held.ts";
+import {
+  Hand,
+  kept,
+  lostPart,
+  PagedStrings,
+  type RowsWalked,
+  refusesPart,
+  rowSections,
+  StringTable,
+  scanSide,
+  symbolsOf,
+  Taken,
+} from "./held.ts";
 import { lenient } from "./lenient.ts";
 import { placeOfReference, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
@@ -63,6 +78,8 @@ function notOpened(file: OfficeFile, relationships: Relationships): readonly str
   return partNames(file).filter((part) => NOT_OPENED.test(part) || named.has(sameName(part)));
 }
 
+const EVERY = { from: 0, to: Number.POSITIVE_INFINITY };
+
 type NamedPlace = DocumentStructure["named"][number];
 
 const HYPERLINK = /\/hyperlink$/;
@@ -70,9 +87,23 @@ const HYPERLINK = /\/hyperlink$/;
 /** A link as a sheet's markup states it. */
 type SheetLink = { readonly ref: string | null; readonly id: string | null; readonly location: string | null };
 
+/** Which of a sheet's links a walk keeps, by their number, from `from` up to `to` and without it; `ids` are its
+ * relationships', and `progress` counts the links as they pass. A sheet, as what stands beside its cells, may hold more than can be kept at once, and is then read again
+ * for each stretch. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+type Reach = {
+  readonly from: number;
+  readonly to: number;
+  readonly ids: ReadonlySet<string>;
+  readonly progress: { items: number };
+};
+
 /** What a walk of a sheet told, beyond its blocks; `lost` is why the sheet could not be read, and then the blocks given
  * are not its rows. */
 type Walked = {
+  /** How many links it makes, and the relationships they make them by. */
+  readonly linkCount: number;
+  readonly ids: ReadonlySet<string>;
   readonly lost: DocumentRefusal | null;
   readonly used: string | null;
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
@@ -133,16 +164,19 @@ class RowOfCells {
 
 const NO_SUPPORT: XlsxSupport = { shared: null, dateStyle: () => false, date1904: false };
 
-/** Walks a sheet's part, giving its blocks to `take` as each is whole; a sheet that could not be read says why. */
+/** Walks a sheet's part, giving its blocks to `take` as each is whole, and telling `ended` of each row after the block it
+ * closed; a sheet that could not be read says why. */
 async function walkSheet(
   file: OfficeFile,
   sheet: XlsxSheet,
   support: XlsxSupport,
   taken: Taken,
-  wants: { readonly take?: (block: Block) => void; readonly links?: boolean },
+  wants: { readonly take?: (block: Block) => void; readonly ended?: () => void; readonly links?: Reach },
 ): Promise<Walked | DocumentRefusal> {
   const unreadable = (lost: DocumentRefusal, part: string): Walked => ({
     lost,
+    linkCount: 0,
+    ids: new Set(),
     used: null,
     headers: [],
     links: [],
@@ -158,6 +192,8 @@ async function walkSheet(
   const rows = wants.take === undefined ? null : new RowBlocks(name, sheet.state !== "visible", taken);
   const headers: { kind: "header" | "footer"; text: string }[] = [];
   const links: SheetLink[] = [];
+  const ids = new Set<string>();
+  let linkCount = 0;
   let misplaced = 0;
   let rowNo = 0;
   let row: RowOfCells | null = null;
@@ -170,6 +206,7 @@ async function walkSheet(
     used.column = Math.max(used.column, cells.at(-1)?.column ?? 0);
     const closed = rows?.add(rowNo, cells) ?? null;
     if (closed !== null) wants.take?.(closed);
+    wants.ended?.();
     misplaced += row.misplaced;
     row = null;
   };
@@ -191,8 +228,15 @@ async function walkSheet(
     },
     endRow,
     other(local, attrs) {
-      if (local !== "hyperlink" || wants.links !== true) return;
-      const link = { ref: attr(attrs, "ref"), id: relationshipId(attrs), location: attr(attrs, "location") };
+      if (local !== "hyperlink" || wants.links === undefined) return;
+      const own = (text: string | null): string | null => (text === null ? null : kept(text));
+      const id = own(relationshipId(attrs));
+      const { from, to, ids: known, progress } = wants.links;
+      if (id !== null && known.has(id)) ids.add(id);
+      const n = linkCount++;
+      progress.items = linkCount;
+      if (n < from || n >= to) return;
+      const link = { ref: own(attr(attrs, "ref")), id, location: own(attr(attrs, "location")) };
       taken.keep(link.ref, link.id, link.location);
       links.push(link);
     },
@@ -239,7 +283,7 @@ async function walkSheet(
   if (last !== null) wants.take?.(last);
   if (taken.refusal !== null) return taken.refusal;
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
-  return { lost: null, used: usedRange(used), headers, links, unread: notes };
+  return { lost: null, used: usedRange(used), headers, links, linkCount, ids, unread: notes };
 }
 
 const HEADER = /^(?:odd|even|first)(?:Header|Footer)$/;
@@ -287,20 +331,52 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
   for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
 
-  let shared: StringTable | null = null;
-  if (hasPart(file, stringsPart)) {
-    const taken = new Taken();
-    const strings = new StringTable(taken);
+  /** Gives each shared string to `add`, and answers whether they could be read. */
+  const eachString = (
+    add: (text: string) => void,
+    taken: Taken,
+    into: Unread[],
+  ): Promise<boolean | DocumentRefusal> => {
     const hand = new Hand(taken);
     const take = (text: string): void => {
       hand.empty();
-      strings.add(text);
+      add(text);
     };
     const reader = lenient(richTextReader("si", take, (chars) => hand.add(chars)));
-    const read = await scanSide(file, stringsPart, reader, opening, taken);
-    if (typeof read !== "boolean") return read;
-    if (read) shared = strings.end();
-    if (taken.refusal !== null) return taken.refusal;
+    return scanSide(file, stringsPart, reader, into, taken);
+  };
+  /** The strings, all of them held; null for a part that could not be read; `over` where they are more than are held. */
+  const allStrings = async (): Promise<StringTable | DocumentRefusal | "over" | null> => {
+    const taken = new Taken();
+    const strings = new StringTable(taken);
+    const notes: Unread[] = [];
+    const read = await eachString((text) => strings.add(text), taken, notes);
+    if (taken.refusal !== null) return "over";
+    opening.push(...notes);
+    return typeof read !== "boolean" ? read : read ? strings.end() : null;
+  };
+  /** The sizes of the strings, whose texts are read as they are needed. */
+  const pagedStrings = async (): Promise<PagedStrings | DocumentRefusal | null> => {
+    const taken = new Taken();
+    const strings = new PagedStrings(taken);
+    const read = await eachString((text) => strings.add(text), taken, opening);
+    return typeof read !== "boolean" ? read : read ? strings : null;
+  };
+  let shared: StringTable | PagedStrings | null = null;
+  let paged: Parameters<typeof rowSections>[2] = null;
+  if (hasPart(file, stringsPart)) {
+    const all = await allStrings();
+    const strings = all === "over" ? await pagedStrings() : all;
+    if (strings !== null && isRefusal(strings)) return strings;
+    shared = strings;
+    if (strings instanceof PagedStrings)
+      paged = {
+        strings,
+        fill: async () => {
+          const read = await eachString(strings.filling(), new Taken(), []);
+          return typeof read === "boolean" ? null : read;
+        },
+      };
   }
   const formats = stylesReader();
   let dateStyle: XlsxSupport["dateStyle"] = () => false;
@@ -322,8 +398,9 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const rowsOf = (sheet: XlsxSheet): Section[] => {
     const { part } = sheet;
     const sizes = part === null ? { markup: 0, bytes: 0 } : sizesOf(file, part);
-    return rowSections({ name: part, ...sizes }, async (taken, take) => {
-      const walked = await walkSheet(file, sheet, support, taken, { take });
+    const walk = async (taken: Taken, take: (block: Block) => void): Promise<RowsWalked | DocumentRefusal> => {
+      const ended = (): void => paged?.strings.rowEnds();
+      const walked = await walkSheet(file, sheet, support, taken, { take, ended });
       if (isRefusal(walked)) return walked;
       if (walked.lost !== null) {
         const none = await noneRead();
@@ -331,7 +408,9 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       } else someRead = true;
       headers.set(sheet, walked.headers);
       return { unread: walked.unread, lost: walked.lost !== null };
-    });
+    };
+    const strings = shared === null ? 0 : declaredBytes(file, stringsPart);
+    return rowSections({ name: part, ...sizes, strings }, walk, paged);
   };
   // Whether a sheet of the workbook could be read.
   let someRead = false;
@@ -353,51 +432,123 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     const { comments, drawings } = beside[index] ?? { comments: [], drawings: [] };
     return {
       bytes: [...comments, ...drawings].reduce((n, part) => n + bytesInFile(file, part), 0),
-      async read() {
-        const notes: Unread[] = [];
-        const elements: Element[] = [];
-        const places = new PartPlaces();
-        const taken = new Taken();
-        const hidden = sheet.state !== "visible";
-        for (const part of comments) {
-          const found = await commentsOf(file, sheet.name, part, notes, taken);
-          if ("ok" in found) return found;
-          for (const n of found.comments)
-            elements.push({
-              kind: "cell-note",
-              place: places.place(part, n.at === null ? `${sheet.name} note` : n.at.ref),
-              text: n.text,
-              hidden,
-              anchor: n.at,
-            });
+      async read(_, stretch) {
+        const from = stretch ?? 0;
+        if (!isCount(from)) return refused("cursor-differs");
+        const read = await stretchBy<BesideRead, Taken>(
+          from,
+          async (to, taken) => {
+            const progress = { items: 0 };
+            const read = await besideIn(sheet, comments, drawings, { from, to, progress, taken });
+            return { read, reached: Math.max(0, progress.items - 1), total: "ok" in read ? 0 : progress.items };
+          },
+          (share) => new Taken(0, share),
+        );
+        if (!read.ok) return read;
+        const { next } = read;
+        const { found, notes } = read.read;
+        const named = new Map(found.map(({ part, name }) => [`${part}\u0000${name}`, 0]));
+        if (from > 0 && named.size > 0) {
+          // How many of each name the stretches before gave.
+          const passes = (part: string, name: string): void => {
+            const count = named.get(`${part}\u0000${name}`);
+            if (count !== undefined) named.set(`${part}\u0000${name}`, count + 1);
+          };
+          const progress = { items: 0 };
+          const asked = { from, to: from, progress, taken: new Taken(), passes };
+          const before = await besideIn(sheet, comments, drawings, asked);
+          if ("ok" in before) return before;
         }
-        for (const part of drawings) {
-          const shapes = shapesReader(taken, (kind, text, at) => {
-            taken.keep(text);
+        const places = new PartPlaces();
+        for (const [key, count] of named) {
+          const [part = "", name = ""] = key.split("\u0000");
+          places.begins(part, name, count);
+        }
+        const elements = found.map(
+          ({ element, part, name }): Element => ({
+            ...element,
+            place: places.place(part, name),
+          }),
+        );
+        if (next === null) {
+          if (!headers.has(sheet)) {
+            const walked = await walkSheet(file, sheet, NO_SUPPORT, new Taken(), {});
+            if (isRefusal(walked)) return walked;
+            headers.set(sheet, walked.headers);
+          }
+          const hidden = sheet.state !== "visible";
+          for (const { kind, text } of headers.get(sheet) ?? [])
             elements.push({
               kind,
-              place: places.place(part, `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`),
+              place: places.place(sheet.part ?? sheet.name, `${sheet.name} ${kind}`),
               text,
-              hidden: hidden || at.hidden,
-              anchor: cellAt(sheet, at),
+              hidden,
             });
-          });
-          const from = elements.length;
-          const read = await scanSide(file, part, shapes, notes, taken);
-          if (typeof read !== "boolean") return read;
-          if (!read) elements.length = from;
         }
-        if (!headers.has(sheet)) {
-          const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, {});
-          if (isRefusal(walked)) return walked;
-          headers.set(sheet, walked.headers);
-        }
-        for (const { kind, text } of headers.get(sheet) ?? [])
-          elements.push({ kind, place: places.place(sheet.part ?? sheet.name, `${sheet.name} ${kind}`), text, hidden });
-        notes.push(...symbolsOf(sheet.part, elements));
-        return { ok: true, elements, unread: notes };
+        // What of a part was not read is told with the first stretch.
+        const unread = [...(from === 0 ? notes : []), ...symbolsOf(sheet.part, elements)];
+        return { ok: true, elements, unread, ...(next === null ? {} : { next }) };
       },
     };
+  };
+
+  /** What stands beside a sheet's rows, from an item on and before another, each with the part and the name its place is
+   * made of; `passes` is told of those before. */
+  type BesideRead = {
+    readonly found: readonly {
+      readonly element: Omit<Element, "place">;
+      readonly part: string;
+      readonly name: string;
+    }[];
+    readonly notes: readonly Unread[];
+  };
+  const besideIn = async (
+    sheet: XlsxSheet,
+    comments: readonly string[],
+    drawings: readonly string[],
+    asked: {
+      readonly from: number;
+      readonly to: number;
+      readonly progress: { items: number };
+      readonly taken: Taken;
+      readonly passes?: (part: string, name: string) => void;
+    },
+  ): Promise<BesideRead | DocumentRefusal> => {
+    const { from, to, progress, taken, passes } = asked;
+    const notes: Unread[] = [];
+    const found: BesideRead["found"][number][] = [];
+    const hidden = sheet.state !== "visible";
+    /** Whether the item of this name, the next, is asked for. */
+    const asks = (part: string, name: string): boolean => {
+      const n = progress.items++;
+      if (n < from) passes?.(part, name);
+      return n >= from && n < to;
+    };
+    const noteName = ({ at }: SheetNote): string => at?.ref ?? `${sheet.name} note`;
+    for (const part of comments) {
+      const read = await commentsOf(file, sheet.name, part, notes, taken, (note) => asks(part, noteName(note)));
+      if ("ok" in read) return read;
+      for (const note of read.comments)
+        found.push({
+          element: { kind: "cell-note", text: note.text, hidden, anchor: note.at },
+          part,
+          name: noteName(note),
+        });
+    }
+    for (const part of drawings) {
+      const shapes = shapesReader(taken, (kind, text, at) => {
+        const name = `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`;
+        if (!asks(part, name)) return;
+        taken.keep(text);
+        const element = { kind, text, hidden: hidden || at.hidden, anchor: cellAt(sheet, at) };
+        found.push({ element, part, name });
+      });
+      const before = found.length;
+      const read = await scanSide(file, part, shapes, notes, taken);
+      if (typeof read !== "boolean") return read;
+      if (!read) found.length = before;
+    }
+    return { found, notes };
   };
 
   type Drawn = { readonly sheet: XlsxSheet; readonly at: DrawnAt };
@@ -462,45 +613,128 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   // ---- what it holds beside its text ----
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
-  const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
+  const named: NamedPlace[] = [];
+  const defined = new Set<string>();
+  for (const n of book.names) {
+    defined.add(n.name.toLowerCase());
+    const place = placeOfReference(n.refersTo, names);
+    if (place !== null && place !== "absent") named.push({ name: n.name, place });
+  }
+  // The relationships of each sheet by their ids, the first of each.
+  const byId = sheets.map(({ part }) => {
+    const all = new Map<string, Relationship>();
+    for (const r of relationships.of.get(part ?? "") ?? []) if (r.id !== null && !all.has(r.id)) all.set(r.id, r);
+    return all;
+  });
+
+  /** A sheet's links and notes from an item on and before another, the links first; what else of the sheet is told once.
+   * The links are as the sheet states them, since a table or a name one goes to may stand on a later sheet. */
+  type SheetHolds = {
+    readonly walked: Walked;
+    readonly notes: readonly EnvelopeRead[];
+    readonly unread: readonly Unread[];
+  };
+  const sheetIn = async (
+    i: number,
+    { from, to, progress, taken }: { from: number; to: number; progress: { items: number }; taken: Taken },
+  ): Promise<SheetHolds | DocumentRefusal> => {
+    const sheet = sheets[i] as XlsxSheet;
+    const ids = new Set(byId[i]?.keys());
+    const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, { links: { from, to, ids, progress } });
+    if (isRefusal(walked)) return walked;
+    const unread: Unread[] = [];
+    const notes: EnvelopeRead[] = [];
+    for (const part of beside[i]?.comments ?? []) {
+      const first = progress.items;
+      const read = await commentsOf(file, sheet.name, part, unread, taken, () => {
+        const n = progress.items++;
+        return n >= from && n < to;
+      });
+      if ("ok" in read) return read;
+      const before = Math.max(0, from - first);
+      for (const [n, note] of read.comments.entries()) notes.push(noteOfEnvelope(note, sheet.name, part, before + n));
+    }
+    return { walked, notes, unread };
+  };
+  const linksIn = (i: number, { links }: Walked, known: ReadonlySet<string>): readonly DocumentLink[] =>
+    links.map((link) =>
+      linkOf(sheets[i]?.name ?? "", link, (link.id === null ? null : byId[i]?.get(link.id)) ?? null, names, known),
+    );
+  /** The tables of every sheet, what of them was not read, and every name a link may go to. */
+  const tablesNamed = async (taken: Taken) => {
+    const tables: NamedPlace[] = [];
+    const unread: Unread[] = [];
+    const known = new Set(defined);
+    for (const sheet of sheets) {
+      const parts = sheet.part === null ? [] : related(sheet.part, /\/table$/);
+      const read = await tablesOf(file, sheet, parts, names, unread, taken);
+      if ("ok" in read) return read;
+      for (const t of read.tables) {
+        known.add(t.name.toLowerCase());
+        tables.push(t);
+      }
+    }
+    return { tables, unread, known };
+  };
+
+  /** All of it at once where it can be held; else the links and the notes of each sheet, a stretch of them at a time, and
+   * then what is told of the whole. `stretch` is null, or a sheet's number and the item of it a stretch begins with. */
+  const structure = async (stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
     const missing: Unread[] = [...linksUnread(relationships)];
     if (properties.unread !== null) missing.push(properties.unread);
-    const taken = new Taken();
     const facts = new Map<string, SheetFacts>();
     const links: DocumentLink[] = [];
     const envelope: EnvelopeRead[] = [];
-    const named: NamedPlace[] = [];
-    const defined = new Set<string>();
-    for (const n of book.names) {
-      defined.add(n.name.toLowerCase());
-      const place = placeOfReference(n.refersTo, names);
-      if (place !== null && place !== "absent") named.push({ name: n.name, place });
-    }
     const linked = new Set<string>();
-    const made: { readonly sheet: XlsxSheet; readonly link: SheetLink }[] = [];
-    for (const [i, sheet] of sheets.entries()) {
-      const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, { links: true });
-      if (isRefusal(walked)) return walked;
-      facts.set(sheet.name, { formatRows: GRID_ROWS, formatColumns: GRID_COLUMNS, usedRange: walked.used });
-      missing.push(...walked.unread);
-      for (const link of walked.links) made.push({ sheet, link });
-      const tables = await tablesOf(
-        file,
-        sheet,
-        sheet.part === null ? [] : related(sheet.part, /\/table$/),
-        names,
-        missing,
-        taken,
+    const taken = new Taken();
+    const tables = await tablesNamed(taken);
+    if ("ok" in tables) return tables;
+    missing.push(...tables.unread);
+    const takes = (i: number, { walked, notes, unread }: SheetHolds): void => {
+      const { name } = sheets[i] as XlsxSheet;
+      facts.set(name, { formatRows: GRID_ROWS, formatColumns: GRID_COLUMNS, usedRange: walked.used });
+      for (const id of walked.ids) linked.add(`${sheets[i]?.part}\u0000${id}`);
+      missing.push(...walked.unread, ...unread);
+      addTo(links, linksIn(i, walked, tables.known));
+      addTo(envelope, notes);
+    };
+    const [at, from] = stretch === null ? [0, 0] : Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
+    if (!isCount(at) || at > sheets.length || !isCount(from)) return refused("cursor-differs");
+    let many = stretch !== null;
+    for (let i = 0; i < sheets.length && !many; i++) {
+      const read = await sheetIn(i, { ...EVERY, progress: { items: 0 }, taken });
+      if (!("ok" in read)) takes(i, read);
+      else if (taken.refusal === null) return read;
+      else many = true;
+    }
+    if (many && at < sheets.length) {
+      const read = await stretchBy<SheetHolds, Taken>(
+        from,
+        async (to, taken) => {
+          const progress = { items: 0 };
+          const read = await sheetIn(at, { from, to, progress, taken });
+          return { read, reached: Math.max(0, progress.items - 1), total: "ok" in read ? 0 : progress.items };
+        },
+        (share) => new Taken(0, share),
       );
-      if ("ok" in tables) return tables;
-      for (const t of tables.tables) {
-        defined.add(t.name.toLowerCase());
-        named.push(t);
-      }
-      for (const part of beside[i]?.comments ?? []) {
-        const found = await commentsOf(file, sheet.name, part, missing, taken);
-        if ("ok" in found) return found;
-        for (const [n, note] of found.comments.entries()) envelope.push(noteOfEnvelope(note, sheet.name, part, n));
+      if (!read.ok) return read;
+      const { walked, notes, unread } = read.read;
+      return {
+        ok: true,
+        lists: {
+          links: linksIn(at, walked, tables.known),
+          envelope: notes,
+          unread: from === 0 ? [...walked.unread, ...unread] : [],
+        },
+        next: read.next === null ? [at + 1, 0] : [at, read.next],
+      };
+    }
+    if (many) {
+      // The sheets are told of by their stretches; what each is judged by, and which links it makes, is of the whole.
+      for (const i of sheets.keys()) {
+        const read = await sheetIn(i, { from: 0, to: 0, progress: { items: 0 }, taken: new Taken() });
+        if ("ok" in read) return read;
+        takes(i, { ...read, walked: { ...read.walked, unread: [] }, unread: [] });
       }
     }
     for (const part of graphics) {
@@ -508,18 +742,10 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       if (!read.ok) return read;
       missing.push(...read.unread);
     }
-    // A table or a name may stand on a later sheet than the link to it, so the links are resolved last.
-    for (const { sheet, link } of made) {
-      const relationship = (relationships.of.get(sheet.part ?? "") ?? []).find(
-        (r) => link.id !== null && r.id === link.id,
-      );
-      if (relationship !== undefined) linked.add(`${sheet.part}\u0000${relationship.id}`);
-      links.push(linkOf(sheet.name, link, relationship ?? null, names, defined));
-    }
     for (const [from, list] of relationships.of)
       for (const r of list)
         if (HYPERLINK.test(r.type ?? "") && !linked.has(`${from}\u0000${r.id}`))
-          links.push(r.external ? outsideLink(r.target, null) : insideLink(r.target, null, null, names, defined));
+          links.push(r.external ? outsideLink(r.target, null) : insideLink(r.target, null, null, names, tables.known));
     const active = await activeParts(file, relationships, "xl/");
     if (!active.ok) return active;
     const embedded = await embeddedLinks(
@@ -534,7 +760,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       ok: true,
       facts: sheetFacts(facts, file, images),
       tables: [],
-      named,
+      named: [...named, ...tables.tables],
       images,
       imagesWhy: why,
       links: [...links, ...embedded.links],
@@ -564,16 +790,18 @@ const sizesOf = (file: OfficeFile, part: string) => ({
   bytes: bytesInFile(file, part),
 });
 
-/** The notes on a sheet's cells, those of a part that could not be read stated. */
+/** The notes on a sheet's cells, those of them `asks` answers to; a part that could not be read is stated. */
 async function commentsOf(
   file: OfficeFile,
   sheet: string,
   part: string,
   notes: Unread[],
   taken: Taken,
+  asks: (note: SheetNote) => boolean = () => true,
 ): Promise<{ readonly comments: readonly SheetNote[] } | DocumentRefusal> {
   const found: SheetNote[] = [];
   const reader = notesReader(sheet, taken, (note) => {
+    if (!asks(note)) return;
     taken.keep(note.text);
     found.push(note);
   });
