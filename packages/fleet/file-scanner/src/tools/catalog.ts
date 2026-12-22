@@ -414,11 +414,12 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       "wildfire-results",
       NOT_STATED,
     ),
-    // Its maker keeps malicious files for 10 years, but the page that says so states neither why nor who else has them.
+    // Its maker keeps malicious files for 10 years, but no page of its own read says whether it shares them, or why it keeps them.
     license: "wildfire-subscription",
     sources: [
       "https://docs.paloaltonetworks.com/wildfire/u-v/wildfire-whats-new/latest-wildfire-cloud-features/standalone-wildfire-api-subscription",
       "https://docs.paloaltonetworks.com/wildfire/u-v/wildfire-whats-new/latest-wildfire-cloud-features/updated-wildfire-retention-period",
+      "https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/datasheets/wildfire/wildfire-privacy-datasheet.pdf",
     ],
   },
   "cloudflare-intel": {

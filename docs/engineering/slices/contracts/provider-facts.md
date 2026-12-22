@@ -40,7 +40,17 @@ A question for Bob, the built-in AI's first limit, rests on these.
 | A provider it does not know | A custom provider: "any AI provider that has an HTTPS API endpoint"; its best practices say "Store provider API keys securely using BYOK" | [custom providers](https://developers.cloudflare.com/ai-gateway/configuration/custom-providers/) | **was unconfirmed**: yes, the store can hold such a key |
 | **How many gateways** | "Gateways free plan: 10 per account"; "Gateways paid plan: 20 per account" | [limits](https://developers.cloudflare.com/ai-gateway/reference/limits/) | **new, and it matters**: see below |
 
-**The number of gateways.** The contract makes a key place "one gateway to a connecting of an account", because the binding reads only the default key. With 20 gateways in a paid account, no more than about 20 provider keys can be connected in a whole team, members' and projects' together, and a key entered again briefly takes a second. One way out is on the pages: several keys in one gateway under names of their own, called through the providers' own endpoints with `cf-aig-byok-alias` and not through the binding. The other is a form to ask for a higher limit. This is a technical choice for whoever fills `KeyStore`; no type in the contract changes, since a `KeyPlace` is opaque.
+**The number of gateways.** The contract makes a key place "one gateway to a connecting of an account", because the binding reads only the default key. With 20 gateways in a paid account, no more than about 20 provider keys could be connected in a whole team, members' and projects' together, and a key entered again briefly takes a second.
+
+**Recommendation for `slice/ai-accounts`: one gateway for the whole team, and one named key in it for each connecting.** A `KeyPlace` is the key's alias, not a gateway. No type in the contract changes; what fills `KeyStore`, and the calls `fleet/agent` makes, do.
+
+1. **The place.** Each connecting gets a new random alias, never `default`, which stays empty for every provider. `put` makes the secret `{gateway_id}_{provider_slug}_{alias}` with the scope `ai_gateway`, then the gateway's provider entry of the same alias; `remove` takes both away. So a key entered again still has a place of its own.
+2. **The call.** Always the provider's own endpoint on the gateway (`env.AI.gateway(id).getUrl(provider)`), with `cf-aig-byok-alias` naming the place and no provider credential of ours. **Never `env.AI.run()` for an outside AI**: on that path the alias is not consulted and credits pay. The built-in AI is called through the binding as before.
+3. **No paying by credits.** `byok_only` on for the gateway, and `cf-aig-no-wholesale: true` on every call as well. With `default` empty, a call that loses its alias is refused (error 2044), not charged to another account.
+4. **Costs and limits apart.** Civicsmith keeps both itself, by account, as the contract already has it: the room held before each step, and each call reported with its account. The gateway's own spend policies are not used: their windows are fixed to UTC and their costs are estimates. Each call carries the hold's id in `cf-aig-metadata`, an opaque id and never a name, so the gateway's log entry can be matched to its account within its 7 days. Content stays out of the log by `cf-aig-collect-log-payload: false`.
+5. **The new ceiling is 100 keys.** "Customers who create a secrets store in the open beta can have up to 100 secrets per account", and one store per account ([secrets](https://developers.cloudflare.com/secrets-store/manage-secrets/)), shared with anything else the team keeps there. At the ceiling, connecting by key refuses and says so (`key_refused`); no account already connected is touched. Sign-ins and references do not use the store.
+
+*Tradeoffs:* one gateway's settings and limits serve every account, and the calls follow each provider's own form where the binding would have offered one. *To prove on a real account before relying on it, since no page says so outright:* that a named key works for a custom provider as for a listed one, and that a call naming an alias that does not exist is refused rather than served by `default`.
 
 ## Anthropic
 
@@ -66,11 +76,43 @@ As the contract has it. New: hosted products are named among the uses it is best
 
 **What differs.** `zdr: true` alone does not exclude every host that keeps data. "If you haven't chosen, self-serve accounts allow Safety Retention", under which prompts may be kept, "whether flagged or not", to prevent abuse. The member must choose "ZDR only" in their own OpenRouter settings, and most Google models then become unavailable. OpenRouter also screens every request for child sexual abuse material, and what is flagged may be kept for human review. The member may set the key's spending limit and its expiry as they authorize it, so a key may lapse by itself.
 
+## OpenAI: a member's ChatGPT plan
+
+Read on 22 December 2026, once `learn.chatgpt.com` was allowed. **A hosted application may use a member's plan only if OpenAI approves it.** Codex's own sign-in is not the way.
+
+| Fact | Its words | Page |
+|---|---|---|
+| Codex's sign-in, for others' applications | "App-server authentication has never been permitted for commercial or hosted services. We launched Sign in with ChatGPT to support these use cases" | [app server](https://learn.chatgpt.com/docs/app-server) |
+| The way that is offered | Sign in with ChatGPT: "eligible ChatGPT Go, Plus, Pro, and Business subscribers can also choose to use their ChatGPT plan for AI requests." The developers' pages name Plus and Pro only | [for members](https://learn.chatgpt.com/docs/sign-in-with-chatgpt); [for developers](https://developers.openai.com/siwc) |
+| Who may offer it | "ChatGPT plan usage is available to all open-source partners and selected private clients." "If you're interested in offering it in a paid or remotely hosted app, complete the interest form" | [quickstart](https://developers.openai.com/siwc/quickstart); [plan usage](https://developers.openai.com/siwc/token-sharing-open-source) |
+| Open source, on a machine the user runs elsewhere | "A `127.0.0.1` callback reaches the computer running the browser, not the remote VM. Complete OAuth locally", then move the credentials over | [self-hosted VMs](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) |
+| The tokens | "Access tokens are valid for one hour"; "Refresh tokens are valid for 30 days. Each successful refresh returns a replacement" | [tokens](https://developers.openai.com/siwc/token-sharing-open-source/token-reference) |
+| Limits | It draws on the plan's own allowance; the member may cap an application at a share of their week, and a Business administrator must allow it | for members |
+| What a call may not have | Among others `temperature`, `max_output_tokens`, file search and hosted tools; `store: false` and `stream: true` are required | [preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) |
+| By key | "OpenAI bills API key usage through your OpenAI Platform account at standard API rates." | [sign-in](https://learn.chatgpt.com/docs/auth) |
+
+**What it means.** The contract's note, that Codex's app server "offers a sign-in by code", is true and does not help: that sign-in is not permitted to a hosted service. Civicsmith needs OpenAI's approval, asked for on its [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/), which **only Bob can send**. The open-source route does not plainly cover a team's copy: it answers at an address on the member's own computer, and whether a copy in a team's own hosting account is "remotely hosted" is OpenAI's to say. Until then a member connects OpenAI by key. No sentence was found limiting what the key may be used in. A token renewed every hour and replaced each time needs the exchange of secrets asked of `kernel/credentials`. `max_output_tokens` being refused, a step's room in tokens cannot be enforced in the call on this route.
+
+## Google: the Gemini API's terms
+
+Read on 22 December 2026 at [aistudio.google.com/docs/terms](https://aistudio.google.com/docs/terms), where the old address now leads.
+
+| Fact | Its words |
+|---|---|
+| Unpaid use | "Google uses the content you submit to the Services and any generated responses to provide, improve, and develop Google products"; "human reviewers may read, annotate, and process your API input and output"; "Do not submit sensitive, confidential, or personal information" |
+| Paid use | "Google doesn't use your prompts […] or responses to improve our products"; it logs them "for a limited period of time, solely for detecting and preventing violations" |
+| What counts as paid | "only when accessing the API through a Cloud Project associated with an active billing account" |
+| Europe | "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom." |
+| Age | Not for use "as part of a website, application, or other service […] that is directed towards or is likely to be accessed by individuals under the age of 18" |
+| For whom | "for developers building with Google AI models for professional or business purposes, not for consumer use" |
+
+**A hosted application using a person's sign-in: these terms do not speak of it**, neither allowing nor forbidding it. Google's [OAuth page](https://aistudio.google.com/docs/oauth) shows signing in to this API through a Google Cloud project, not through a consumer Gemini plan. The rule against other software using the Gemini CLI's sign-in is in that program's own terms, on `github.com`, which could not be read here: it stays a search summary. So a member connects Google by key.
+
+**What differs.** The contract's note on unpaid and paid use stands. New: whether a key is paid depends on its project's billing, which the key does not show, so the member must be asked; and the age and Europe clauses.
+
 ## Still not confirmed
 
-- **OpenAI.** `developers.openai.com/codex/auth` and `/codex/app-server` now redirect to `learn.chatgpt.com`, which this environment does not allow. Not read: signing in with a ChatGPT plan or a key, sign-in by code, and whether a hosted application may use a member's plan. All stay search summaries.
-- **Google.** `ai.google.dev/gemini-api/terms` now redirects to `aistudio.google.com`, not allowed either; the Gemini CLI terms on `github.com` were refused here. Not read: what unpaid use allows Google, and use of the CLI's sign-in by other software. Both stay search summaries.
+- **OpenAI:** whether it would approve Civicsmith, on what terms, and whether a team's own copy counts as hosted.
+- **Google:** the Gemini CLI's terms.
 - **Who was charged, in the gateway's log.** The log can be filtered by `wholesale` and `authentication`, which look like it, but no page read says what they mean, and the example answer has neither. How soon an entry appears is not stated.
 - **Not looked at:** which providers sell a subscription by key, and those plans' terms; xAI, Mistral and others.
-
-To finish: allow `learn.chatgpt.com` and `aistudio.google.com` in the environment.
