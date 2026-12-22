@@ -411,9 +411,15 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -457,6 +463,24 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../traverse
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8

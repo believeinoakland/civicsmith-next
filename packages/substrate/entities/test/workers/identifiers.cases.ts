@@ -151,6 +151,18 @@ export const Cases = casesObject({
     refusedWith(await act(w, withdrawIdentifier, base), "identifier_absent");
   },
 
+  "the scheduler's class reads who holds an identifier, for analysis' background writes of a table's rows": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const e = await entity(w, "fund", "Sewer Fund");
+    value(await act(w, addIdentifier, { entity: e, space: "fund", value: "2310", valid: null, basis: null }));
+    assert.deepEqual(
+      value(await act(w, entityByIdentifier, { space: "fund", value: "2310", at: "2026-06-01" }, w.ctx.scheduler)),
+      { found: "entity", entity: e },
+    );
+  },
+
   // canon:wwwc20 — A "no" always says which kind it is
   "an identifier read on a date answers the entity holding it, none, or undetermined where a period cannot settle the date":
     async (s) => {

@@ -133,9 +133,10 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "assistant", CallContext>>;
+export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "scheduler", CallContext>>;
 
 /** Everything a case starts from. */
 export type World = {
@@ -201,6 +202,7 @@ export async function world(state: DurableObjectState): Promise<World> {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
     assistant: value(await admitCaller(ops, "assistant")),
+    scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
     clock,

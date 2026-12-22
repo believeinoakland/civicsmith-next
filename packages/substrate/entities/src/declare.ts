@@ -1,7 +1,14 @@
 // What entities declares: its package and id kinds, its closed lists, and its ops with the parsers their arguments
 // enter by from outside. A parser checks only each argument's type; what each holds is judged by the op itself.
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op, type RungOrGround } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type Op,
+  type RungOrGround,
+} from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
   type PackageDeclaration,
@@ -163,11 +170,12 @@ function authoredOp<A, T extends JsonValue, C extends string>(
 function lookOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, C, LookNature> {
   const op = declareOp<A, "one", T, C, LookNature>({
     owner: PACKAGE_NAME,
     name,
-    classes: ["interface", "assistant"],
+    classes,
     applies: "one",
     target: null,
     dryRun: false,
@@ -356,13 +364,15 @@ export const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], 
   parseByAlias,
 );
 
+// The scheduler's class is admitted as well: `substrate/analysis` writes a member's requested rows of a table in the
+// background, through money's act, which resolves each row's parties here.
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
   IdentifierFound,
   ArgumentsMalformed | SpaceUnknown,
   "look"
-> = lookOp("entity_by_identifier", parseByIdentifier);
+> = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);
 
 export const resolutionsFor: Op<
   { readonly document: string },

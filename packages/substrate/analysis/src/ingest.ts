@@ -1,0 +1,364 @@
+// Money facts from tables: a member adopts a binding of a table's columns to money's fields and asks for rows to be
+// written; the consumer `analysis-money-ingest` writes them in the background through money's own act, in pages, and
+// keeps every row's outcome; and the resolver money's slot is filled with.
+import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { append, type Row, sql } from "@civicsmith/kernel-store";
+import type { Page } from "@civicsmith/substrate-entities";
+import {
+  type AdoptedBinding,
+  type BindingResolver,
+  type BoundRow,
+  type RowWritten,
+  STAGE_FAMILIES,
+  writeFactsFromTable,
+} from "@civicsmith/substrate-money";
+import type { BindingKey, Column, ColumnRole, IngestKey, MoneyBinding, MoneyIngest, TableKey } from "../contract.ts";
+import { rowsOf, tableRow, tableSeen } from "./datasets.ts";
+import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { isObject, json, memberText, seqAfter, text, wholeIn } from "./shapes.ts";
+import { type AnalysisState, isMember, runIn } from "./state.ts";
+import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The rows one call of money's act takes. */
+const ROWS_PER_CALL = 500;
+/** The calls of money's act one firing makes, across every pending ingest. */
+const CALLS_PER_FIRING = 4;
+/** The consumer's phase: after the facts it reads are written, before the detectors that read them. */
+const PHASE = 30;
+
+/** Each money role a binding takes: the column role a column bound to it must be declared with, and whether one value
+ *  may stand for every row. */
+const ROLES: Readonly<Record<string, { readonly column: ColumnRole; readonly value: boolean }>> = {
+  amount: { column: "amount", value: false },
+  payer: { column: "payer", value: false },
+  payee: { column: "payee", value: false },
+  payer_fund: { column: "fund", value: false },
+  payee_fund: { column: "fund", value: false },
+  period: { column: "period", value: true },
+  kind: { column: "kind", value: true },
+  phase: { column: "phase", value: true },
+  stage: { column: "stage", value: true },
+  basis: { column: "basis", value: true },
+  currency: { column: "currency", value: true },
+};
+
+/** The roles every binding names. */
+const REQUIRED = ["amount", "payer", "payee", "kind", "phase", "basis", "currency", "period"] as const;
+
+const PHASES: readonly string[] = ["proposed", "adopted", "adjusted", "actual"];
+const BASES: readonly string[] = ["budgetary", "cash", "modified_accrual", "accrual", "undetermined"];
+
+/** Whether money reads a value given for every row of a role. */
+function valueRead(role: string, value: string): boolean {
+  switch (role) {
+    case "kind":
+      return value in STAGE_FAMILIES;
+    case "stage":
+      return Object.values(STAGE_FAMILIES).some((stages) => (stages as readonly string[]).includes(value));
+    case "phase":
+      return PHASES.includes(value);
+    case "basis":
+      return BASES.includes(value);
+    case "currency":
+      return /^[A-Z]{3}$/.test(value);
+    default:
+      return value.trim().length > 0;
+  }
+}
+
+type Roles = Readonly<Record<string, { readonly column: string } | { readonly value: string }>>;
+
+/** The roles from outside over a table's columns, or the role refused. */
+// canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+function rolesOf(value: unknown, cols: readonly Column[]): Roles | { readonly refused: string } {
+  if (!isObject(value)) return { refused: "roles" };
+  const out: Record<string, { readonly column: string } | { readonly value: string }> = {};
+  for (const [role, given] of Object.entries(value)) {
+    const rule = ROLES[role];
+    if (rule === undefined || !isObject(given) || Object.keys(given).length !== 1) return { refused: role };
+    if (typeof given.column === "string") {
+      const column = cols.find((one) => one.name === given.column);
+      if (column === undefined || column.role !== rule.column) return { refused: role };
+      out[role] = { column: given.column };
+    } else if (typeof given.value === "string" && rule.value && valueRead(role, given.value)) {
+      out[role] = { value: given.value };
+    } else return { refused: role };
+  }
+  const missing = REQUIRED.find((role) => out[role] === undefined);
+  return missing === undefined ? out : { refused: missing };
+}
+
+/** A binding held, when the call may see its table. */
+function bindingRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key}`);
+  if (row === undefined) return null;
+  return tableRow(state, ctx, text(row.data_table)) === null ? null : row;
+}
+
+const bindingOf = (row: Row): MoneyBinding => ({
+  key: text(row.key) as BindingKey,
+  table: text(row.data_table) as TableKey,
+  roles: json<Roles>(row.roles),
+  by: text(row.author) as MoneyBinding["by"],
+  at: text(row.made_at) as Instant,
+});
+
+/** Adopts a binding, as the member's act; the same roles again answer the binding held. */
+export async function adoptBindingRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  MoneyBinding,
+  "arguments_malformed" | "not_a_member" | "table_unknown" | "binding_roles_refused" | "hypotheses_unreadable"
+> {
+  const args = parseAdoptBinding(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  if (state.hypothesis === null) return refuse("hypotheses_unreadable");
+  const table = tableRow(state, ctx, args.value.table);
+  if (table === null) return refuse("table_unknown");
+  const roles = rolesOf(args.value.roles, json<readonly Column[]>(table.columns));
+  if ("refused" in roles) return refuse("binding_roles_refused", { role: roles.refused });
+  const key = sha256(canonicalJson({ table: text(table.key), roles: roles as unknown as JsonValue }));
+  const [held] = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key}`);
+  if (held !== undefined) return accept(bindingOf(held));
+  state.write(ctx, (tx) =>
+    must(
+      append(tx, MONEY_BINDING, {
+        key,
+        data_table: text(table.key),
+        roles: canonicalJson(roles as unknown as JsonValue),
+        author: ctx.caller,
+        made_at: state.now(),
+      }),
+      "a binding",
+    ),
+  );
+  const [made] = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key}`);
+  if (made === undefined) throw new TypeError("analysis: an adopted binding was not held");
+  return accept(bindingOf(made));
+}
+
+/** Records the member's request to write money facts from a binding's rows; the consumer writes them. */
+// canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export async function writeMoneyRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly ingest: IngestKey },
+  "arguments_malformed" | "not_a_member" | "binding_unknown" | "reason_missing" | "text_malformed"
+> {
+  const parsed = parseWriteMoney(given);
+  if (!parsed.ok) return parsed;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const binding = bindingRow(state, ctx, parsed.value.binding);
+  if (binding === null) return refuse("binding_unknown");
+  const asked = parsed.value.rows;
+  let reason: string | null = null;
+  const held = rowsOf(state, text(binding.data_table)).map((row) => row.row);
+  if (asked === null) {
+    if (parsed.value.reason === null) return refuse("reason_missing");
+    reason = memberText(parsed.value.reason);
+    if (reason === null) return refuse("text_malformed");
+  } else {
+    const rows = new Set(held);
+    if (new Set(asked).size !== asked.length || asked.some((row) => !rows.has(row)))
+      return refuse("arguments_malformed");
+  }
+  const at = state.now();
+  const key = sha256(
+    canonicalJson({ binding: text(binding.key), rows: asked as JsonValue, by: ctx.caller, at }),
+  ) as IngestKey;
+  const total = asked === null ? held.length : asked.length;
+  state.write(ctx, (tx) =>
+    runIn(
+      tx,
+      sql`INSERT INTO ${INGEST} (key, binding, rows, reason, author, made_at, next, total, done) VALUES (${key}, ${text(binding.key)}, ${asked === null ? null : JSON.stringify(asked)}, ${reason}, ${ctx.caller}, ${at}, ${0}, ${total}, ${total === 0 ? 1 : 0})`,
+    ),
+  );
+  await arm(state.scheduler);
+  return accept({ ingest: key });
+}
+
+/** Answers an ingest with a page of its rows' outcomes. */
+export async function readIngestRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<MoneyIngest, "arguments_malformed" | "ingest_unknown" | "position_malformed"> {
+  const args = parseReadIngest(given);
+  if (!args.ok) return args;
+  const limit = wholeIn(args.value.limit, 1, ROWS_PER_CALL);
+  if (limit === null) return refuse("arguments_malformed");
+  const after = seqAfter(args.value.after);
+  if (after === null) return refuse("position_malformed");
+  const [row] = state.rows(sql`SELECT * FROM ${INGEST} WHERE key = ${args.value.ingest}`);
+  if (row === undefined || bindingRow(state, ctx, text(row.binding)) === null) return refuse("ingest_unknown");
+  const page = state.rows(
+    sql`SELECT seq, outcome FROM ${INGEST_OUTCOME} WHERE ingest = ${text(row.key)} AND seq >= ${after} ORDER BY seq LIMIT ${limit + 1}`,
+  );
+  const outcomes: Page<RowWritten> = {
+    items: page.slice(0, limit).map((one) => json<RowWritten>(one.outcome)),
+    next: page.length > limit ? String(after + limit) : null,
+  };
+  return accept({
+    key: text(row.key) as IngestKey,
+    binding: text(row.binding) as BindingKey,
+    rows: row.rows === null ? null : json<readonly number[]>(row.rows),
+    reason: row.reason === null ? null : text(row.reason),
+    by: text(row.author) as MoneyIngest["by"],
+    at: text(row.made_at) as Instant,
+    outcomes,
+    done: Number(row.done) === 1,
+  });
+}
+
+// ---- the consumer ----
+
+/** One row read into what money's act takes, under the binding's roles: each field as written in the row, or the one
+ *  value the binding gives every row; a party's and a fund's identifier space from the column's way of resolving, a
+ *  crosswalk read through to its other end and that end's space. An empty cell gives no field. */
+// canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+function boundRow(
+  state: AnalysisState,
+  roles: Roles,
+  cols: readonly Column[],
+  row: { readonly row: number; readonly cells: readonly (string | null)[] },
+): BoundRow {
+  const fields: Record<string, string> = {};
+  const name: Record<string, string> = { payer_fund: "payerFund", payee_fund: "payeeFund" };
+  for (const [role, given] of Object.entries(roles)) {
+    const field = name[role] ?? role;
+    if ("value" in given) {
+      fields[field] = given.value;
+      continue;
+    }
+    const index = cols.findIndex((one) => one.name === given.column);
+    const column = cols[index];
+    const cell = row.cells[index];
+    if (column === undefined || cell === null || cell === undefined || cell.trim() === "") continue;
+    const through = crossed(state, column, cell);
+    if (through === null) continue;
+    fields[field] = through.value;
+    if (through.space !== null) fields[`${field}Space`] = through.space;
+  }
+  return { row: String(row.row), fields };
+}
+
+/** A party's value and the space it resolves in: through the column's space, or through its captured crosswalk to the
+ *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+function crossed(
+  state: AnalysisState,
+  column: Column,
+  value: string,
+): { readonly value: string; readonly space: string | null } | null {
+  const resolves = column.resolves;
+  if (resolves === null) return { value, space: null };
+  if ("space" in resolves) return { value, space: resolves.space };
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${resolves.crosswalk}`);
+  if (walk === undefined) return null;
+  const cols = json<readonly Column[]>(walk.columns);
+  const from = cols.findIndex((one) => one.role === "crosswalk_from");
+  const to = cols.findIndex((one) => one.role === "crosswalk_to");
+  const partner = rowsOf(state, resolves.crosswalk).find((row) => row.cells[from]?.trim() === value.trim());
+  const end = cols[to];
+  const found = partner?.cells[to];
+  if (found === null || found === undefined || end === undefined) return null;
+  return { value: found, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
+}
+
+/** The consumer that writes the rows of members' requested ingests through money's act, a page of rows a call, a few
+ *  calls a firing, in the order asked; each outcome is kept as money answered it, a row already written listed with its
+ *  held fact. It runs while any ingest has rows not yet tried. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+export function ingestConsumer(state: AnalysisState): ConsumerSpec {
+  const pending = (now: Instant) =>
+    state.rows(sql`SELECT 1 AS pending FROM ${INGEST} WHERE done = 0 LIMIT 1`).length > 0 ? now : null;
+  return {
+    name: "analysis-money-ingest",
+    phase: must(parsePhase(PHASE), "the ingest's phase"),
+    wake: pending,
+    due: pending,
+    run: async (ctx) => {
+      let calls = 0;
+      while (calls < CALLS_PER_FIRING) {
+        const [ingest] = state.rows(sql`SELECT * FROM ${INGEST} WHERE done = 0 ORDER BY seq LIMIT 1`);
+        if (ingest === undefined) break;
+        await ingestPage(state, ctx, ingest);
+        calls++;
+      }
+      return { endedRows: calls > 0 };
+    },
+    holdsItself: false,
+  };
+}
+
+/** Tries the next page of an ingest's rows and keeps each outcome; a call money refuses whole is kept as each row's
+ *  refusal, with money's code. The page and its outcomes are written together, so a repeated firing tries no row
+ *  twice. */
+async function ingestPage(state: AnalysisState, ctx: CallContext, ingest: Row): Promise<void> {
+  const [binding] = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${text(ingest.binding)}`);
+  const key = text(ingest.key);
+  const next = Number(ingest.next);
+  const total = Number(ingest.total);
+  if (binding === undefined) throw new TypeError("analysis: an ingest names no held binding");
+  const table = text(binding.data_table);
+  const [held] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${table}`);
+  const cols = json<readonly Column[]>(held?.columns ?? "[]");
+  const all = rowsOf(state, table);
+  const asked = ingest.rows === null ? all.map((row) => row.row) : json<readonly number[]>(ingest.rows);
+  const page = asked.slice(next, next + ROWS_PER_CALL);
+  const byNumber = new Map(all.map((row) => [row.row, row]));
+  const roles = json<Roles>(binding.roles);
+  const rows = page.flatMap((number) => {
+    const row = byNumber.get(number);
+    return row === undefined ? [] : [boundRow(state, roles, cols, row)];
+  });
+  const written = await call(state.ops, ctx, writeFactsFromTable, { table, binding: text(binding.key), rows });
+  const outcomes: readonly RowWritten[] = written.ok
+    ? (written.value.written as readonly RowWritten[])
+    : rows.map((row) => ({ row: row.row, refused: "binding_refused", detail: written.code }));
+  const [last] = state.rows(sql`SELECT COUNT(*) AS n FROM ${INGEST_OUTCOME} WHERE ingest = ${key}`);
+  const start = Number(last?.n ?? 0);
+  state.write(ctx, (tx) => {
+    for (const [i, outcome] of outcomes.entries())
+      must(
+        append(tx, INGEST_OUTCOME, { ingest: key, seq: start + i, outcome: JSON.stringify(outcome) }),
+        "an ingest's outcome",
+      );
+    const moved = next + page.length;
+    runIn(tx, sql`UPDATE ${INGEST} SET next = ${moved}, done = ${moved >= total ? 1 : 0} WHERE key = ${key}`);
+  });
+}
+
+// ---- what money's slot is filled with ----
+
+/** The resolver money's `registerBindingResolver` is filled with: the binding of that key adopted for that table, when
+ *  the call may see the table, or `null`. */
+// canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+export function bindingResolver(state: AnalysisState): BindingResolver {
+  return (ctx, table, binding): Outcome<AdoptedBinding | null, ForeignCode> => {
+    const [row] = state
+      .serve()
+      .rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${binding} AND data_table = ${table}`);
+    if (row === undefined) return accept(null);
+    const [held] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${table}`);
+    if (held === undefined || !tableSeen(state, ctx, held)) return accept(null);
+    return accept({
+      binding: text(row.key) as BindingKey,
+      table: text(row.data_table) as TableKey,
+      adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],
+      at: text(row.made_at) as Instant,
+    });
+  };
+}

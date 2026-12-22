@@ -1,0 +1,544 @@
+// Tables: a member declares one from a capture, read to its end through `found/formats`, held as canonical bytes with
+// its schema and declared header and keyed by their fingerprint; reads of a table and of which version is valid on a
+// date; and how a table's sight and rows are read by the rest of analysis.
+import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
+import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
+import { type CellsExtent, readCells } from "@civicsmith/found-formats";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { Grade } from "@civicsmith/kernel-dimension";
+import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { append, type Row, sql } from "@civicsmith/kernel-store";
+import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { eventOf } from "@civicsmith/substrate-time";
+import type {
+  CellUndetermined,
+  CellWhy,
+  Column,
+  ColumnRole,
+  SourceExtent,
+  Table,
+  TableKey,
+  TableRow,
+  ValidOn,
+  Vintage,
+} from "../contract.ts";
+import { focusAllowed, focusSeen } from "./acts.ts";
+import { COLUMN_ROLES, oneOf, parseDeclareTable, parseReadTable, parseValidOn, RESOLVED_ROLES } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { utf8 } from "./platform.ts";
+import {
+  asJson,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  NAME_MAX,
+  seqAfter,
+  shaKey,
+  text,
+  textOrNull,
+  wholeIn,
+} from "./shapes.ts";
+import { type AnalysisState, isMember, runIn } from "./state.ts";
+import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** How many undetermined cells a table lists by place; the count is always whole. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export const UNDETERMINED_LISTED = 200;
+
+/** The most rows one page answers. */
+const PAGE_MAX = 500;
+
+// ---- reading what is given ----
+
+/** An extent from outside, or `null`. */
+export function sourceExtent(value: unknown): SourceExtent | null {
+  if (!isObject(value)) return null;
+  if (keysAre(value, ["whole"]) && (value.whole === "file" || value.whole === "export")) return { whole: value.whole };
+  if (keysAre(value, ["sheet", "range"]) && typeof value.sheet === "string" && value.sheet.length > 0)
+    if (value.range === null || (typeof value.range === "string" && value.range.length > 0))
+      return { sheet: value.sheet, range: value.range };
+  return null;
+}
+
+/** The extent as `found/formats` reads it: a delimited file or a portal's export read whole, or a sheet's range. */
+const cellsExtent = (extent: SourceExtent): CellsExtent =>
+  "whole" in extent ? { whole: "delimited" } : { sheet: extent.sheet, range: extent.range };
+
+/** A declared header from outside: distinct names, each non-blank and within its limit, or `null`. */
+function header(names: readonly string[]): readonly string[] | null {
+  if (names.length === 0) return null;
+  const trimmed = names.map((name) => name.trim());
+  if (trimmed.some((name) => name.length === 0 || name.length > NAME_MAX)) return null;
+  return new Set(trimmed).size === trimmed.length ? trimmed : null;
+}
+
+type Judged<T> = T | { readonly refused: "schema_refused" | "vocabulary_unknown"; readonly detail: string };
+
+/** The columns from outside over the declared header: one per name, in its order, each of a field type and a role of
+ *  their lists, a role declared once, a role naming an entity saying how it resolves (an identifier space, or a held
+ *  crosswalk the call sees, a table with both crosswalk roles) and no other role saying so, a crosswalk declared by
+ *  both its ends, and an amount never a percentage. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+// canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
+function columns(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: readonly unknown[],
+  names: readonly string[],
+): Judged<readonly Column[]> {
+  if (given.length !== names.length) return { refused: "schema_refused", detail: "columns" };
+  const out: Column[] = [];
+  const roles = new Set<string>();
+  for (const [i, one] of given.entries()) {
+    if (!isObject(one) || !keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure"]))
+      return { refused: "schema_refused", detail: `columns[${i}]` };
+    if (typeof one.name !== "string" || one.name.trim() !== names[i])
+      return { refused: "schema_refused", detail: `columns[${i}].name` };
+    if (!oneOf<FieldType>(fieldTypes, one.type)) return { refused: "vocabulary_unknown", detail: "field_types" };
+    if (one.role !== null && !oneOf(COLUMN_ROLES, one.role))
+      return { refused: "vocabulary_unknown", detail: "column_roles" };
+    const role = one.role as ColumnRole | null;
+    if (role !== null && roles.has(role)) return { refused: "schema_refused", detail: `columns[${i}].role` };
+    if (role !== null) roles.add(role);
+    if (typeof one.combinedMeasure !== "boolean" || !(one.unit === null || typeof one.unit === "string"))
+      return { refused: "schema_refused", detail: `columns[${i}]` };
+    const unit = one.unit === null ? null : one.unit.trim();
+    if (unit !== null && (unit.length === 0 || unit.length > NAME_MAX))
+      return { refused: "schema_refused", detail: `columns[${i}].unit` };
+    if (role === "amount" && (unit === "percent" || unit === "%"))
+      return { refused: "schema_refused", detail: `columns[${i}].unit` };
+    const resolves = resolvesOf(state, ctx, one.resolves);
+    if (resolves === undefined) return { refused: "schema_refused", detail: `columns[${i}].resolves` };
+    const named = role !== null && RESOLVED_ROLES.includes(role);
+    // A crosswalk's far end may name the space its values are identifiers in, so a join read through it resolves.
+    const farEnd = role === "crosswalk_to" && (resolves === null || "space" in resolves);
+    if (!farEnd && named !== (resolves !== null))
+      return { refused: "schema_refused", detail: `columns[${i}].resolves` };
+    out.push({ name: names[i] as string, type: one.type, role, resolves, unit, combinedMeasure: one.combinedMeasure });
+  }
+  if (roles.has("crosswalk_from") !== roles.has("crosswalk_to"))
+    return { refused: "schema_refused", detail: "crosswalk" };
+  return out;
+}
+
+/** How a column resolves, from outside: `null` for none, `undefined` where it is not a space or a crosswalk the call
+ *  sees. */
+function resolvesOf(state: AnalysisState, ctx: CallContext, value: unknown): Column["resolves"] | undefined {
+  if (value === null) return null;
+  if (!isObject(value)) return undefined;
+  if (keysAre(value, ["space"]) && typeof value.space === "string" && /^[a-z0-9_.-]{1,64}$/.test(value.space))
+    return { space: value.space };
+  if (keysAre(value, ["crosswalk"])) {
+    const key = shaKey(value.crosswalk);
+    const held = key === null ? null : tableRow(state, ctx, key);
+    if (held === null) return undefined;
+    const roles = json<readonly Column[]>(held.columns).map((column) => column.role);
+    if (!roles.includes("crosswalk_from") || !roles.includes("crosswalk_to")) return undefined;
+    return { crosswalk: key as TableKey };
+  }
+  return undefined;
+}
+
+/** A vintage from outside: `null` for none, `undefined` where it is not a key and a validity civil time reads. */
+export function vintageOf(value: unknown): Vintage | null | undefined {
+  if (value === null) return null;
+  if (!isObject(value) || !keysAre(value, ["key", "valid"])) return undefined;
+  if (typeof value.key !== "string" || value.key.trim().length === 0 || value.key.length > NAME_MAX) return undefined;
+  const valid = asJson(value.valid);
+  if (!isObject(valid) || !isObject(valid.valid)) return undefined;
+  const probe = validAt(valid as unknown as Validity, { value: "2000-01-01", precision: "day", zone: "UTC" });
+  if (typeof probe === "object" && "refused" in probe) return undefined;
+  return { key: value.key.trim(), valid: valid as unknown as AsJson<Validity> };
+}
+
+// ---- cells ----
+
+/** Whether a figure's text is one two locales would read differently: a single group of three digits after one
+ *  separator, which one locale reads as thousands and another as a decimal fraction. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+const localeAmbiguous = (cell: string): boolean =>
+  /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
+
+/** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
+ *  undetermined. */
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+function cellWhy(type: FieldType, cell: string | null): CellWhy | null {
+  if (cell === null || cell.trim() === "") return null;
+  const v = cell.trim();
+  switch (type) {
+    case "string":
+      return null;
+    case "boolean":
+      return v === "true" || v === "false" ? null : "type_mismatch";
+    case "date":
+      return isCalendarDate(v) ? null : "type_mismatch";
+    case "datetime":
+      return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z?$/.test(v) && isCalendarDate(v.slice(0, 10))
+        ? null
+        : "type_mismatch";
+    default: {
+      if (localeAmbiguous(v)) return "locale_ambiguous";
+      const figure = parseFigure(v);
+      if (!figure.ok) return "type_mismatch";
+      if (type === "integer" && (figure.precision === "range" || /\.\d*[1-9]/.test(figure.value)))
+        return "type_mismatch";
+      return null;
+    }
+  }
+}
+
+/** One field of a CSV line, quoted only where RFC 4180 needs it. */
+const csvField = (cell: string | null): string =>
+  cell === null ? "" : /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+
+/** The canonical bytes of a table: the canonical JSON of its columns and declared header, then its header and each
+ *  row as RFC 4180 lines ended CRLF, in UTF-8. One table has one fingerprint whatever delimiter the source used, and a
+ *  table's types are part of what it is. */
+// canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
+export function canonicalBytes(
+  cols: readonly Column[],
+  names: readonly string[],
+  rows: readonly (readonly (string | null)[])[],
+): Uint8Array {
+  const lines = [
+    canonicalJson({ columns: cols as unknown as JsonValue, header: names as unknown as JsonValue }),
+    names.map(csvField).join(","),
+    ...rows.map((row) => row.map(csvField).join(",")),
+  ];
+  return utf8(`${lines.join("\r\n")}\r\n`);
+}
+
+type Built = {
+  readonly rows: readonly (readonly (string | null)[])[];
+  readonly rowNumbers: readonly number[];
+  readonly undetermined: readonly CellUndetermined[];
+  readonly count: number;
+};
+
+/** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header;
+ *  each row as wide as the header, a cell beyond it refusing the schema; a cell `found/formats` could not read, or one
+ *  not of its column's type, listed undetermined; a typed boolean in its lower-case form. */
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+function build(
+  cols: readonly Column[],
+  names: readonly string[],
+  read: Awaited<ReturnType<typeof readCells>> & { readonly ok: true },
+): Built | null {
+  const width = names.length;
+  const unreadable = new Set(read.undetermined.map((cell) => `${cell.row}:${cell.column}`));
+  const booleans = new Set(read.typed.filter((cell) => cell.kind === "boolean").map((c) => `${c.row}:${c.column}`));
+  const rows: (string | null)[][] = [];
+  const numbers: number[] = [];
+  const undetermined: CellUndetermined[] = [];
+  let count = 0;
+  for (const [i, given] of read.rows.entries()) {
+    const number = read.rowNumbers[i] as number;
+    if (i === 0 && given.length >= width && names.every((name, k) => (given[k] ?? "").trim() === name)) {
+      if (given.slice(width).every((cell) => cell === null || cell.trim() === "")) continue;
+    }
+    if (given.slice(width).some((cell) => cell !== null && cell.trim() !== "")) return null;
+    const row: (string | null)[] = [];
+    for (let k = 0; k < width; k++) {
+      const place = `${number}:${read.firstColumn + k}`;
+      let cell = given[k] ?? null;
+      if (cell !== null && booleans.has(place)) cell = cell.toLowerCase();
+      const column = cols[k] as Column;
+      const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell);
+      if (why !== null) {
+        count++;
+        if (undetermined.length < UNDETERMINED_LISTED) undetermined.push({ row: number, column: column.name, why });
+      }
+      row.push(cell === null || cell === "" ? null : cell);
+    }
+    rows.push(row);
+    numbers.push(number);
+  }
+  return { rows, rowNumbers: numbers, undetermined, count };
+}
+
+// ---- held tables ----
+
+/** The held table of a key, when the call may see it: a captured table follows its document's sight, a frozen table of
+ *  uses every event it rests on. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export function tableRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
+  if (row === undefined) return null;
+  return tableSeen(state, ctx, row) ? row : null;
+}
+
+/** Whether the call may see a held table. */
+export function tableSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
+  if (row.document !== null) return state.sees(ctx, text(row.document));
+  const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
+  return events.every((event) => eventOf(state.time, ctx, event).ok);
+}
+
+/** A held table as the call reads it. */
+export function tableOf(ctx: CallContext, row: Row): Table {
+  const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
+  return {
+    key: text(row.key) as TableKey,
+    capture: text(row.capture) as Table["capture"],
+    extent: json<SourceExtent>(row.extent),
+    columns: json<readonly Column[]>(row.columns),
+    header: json<readonly string[]>(row.header),
+    rows: Number(row.rows),
+    bytes: Number(row.bytes),
+    undetermined: {
+      count: Number(row.undetermined_count),
+      listed: json<readonly CellUndetermined[]>(row.undetermined),
+    },
+    vintage,
+    supersededBy: textOrNull(row.superseded_by) as TableKey | null,
+    focus: focusSeen(ctx, row.focus),
+    by: text(row.author) as Table["by"],
+    at: text(row.made_at) as Instant,
+  };
+}
+
+/** A table's rows in their order: the row number and the cells, and the entities its roster columns resolved to. */
+export function rowsOf(
+  state: AnalysisState,
+  key: string,
+): readonly {
+  readonly row: number;
+  readonly cells: readonly (string | null)[];
+  readonly resolved: Readonly<Record<string, string>>;
+}[] {
+  return state
+    .rows(sql`SELECT row, cells, resolved FROM ${TABLE_ROW} WHERE data_table = ${key} ORDER BY seq`)
+    .map((one) => ({
+      row: Number(one.row),
+      cells: json<readonly (string | null)[]>(one.cells),
+      resolved: one.resolved === null ? {} : json<Record<string, string>>(one.resolved),
+    }));
+}
+
+/** A held table's grade as an input: its capture's grade, capped by the reading of its cells, a single machine
+ *  reading, at C; a frozen table of uses takes its weakest row's. */
+// canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+export function tableGrade(row: Row): { readonly grade: Grade; readonly capped: boolean } {
+  const grade = json<Grade>(row.grade);
+  if (row.document === null) return { grade, capped: false };
+  if (grade.scale === "capture" && (grade.letter === "A" || grade.letter === "B"))
+    return { grade: { scale: "capture", letter: "C" }, capped: true };
+  return { grade, capped: false };
+}
+
+// ---- the ops ----
+
+/** Declares a table from a capture, as the member's act. */
+// canon:sma7zs — A table is declared by a member from a captured source, never by a machine
+// canon:skqqds — The raw file of a table is never changed
+// canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
+export async function declareTableRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Table,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "capture_unknown"
+  | "vocabulary_unknown"
+  | "schema_refused"
+  | "date_malformed"
+  | "table_over"
+  | "port_refused"
+  | "focus_refused"
+  | "hypotheses_unreadable"
+> {
+  const args = parseDeclareTable(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  if (state.hypothesis === null) return refuse("hypotheses_unreadable");
+  const capture = shaKey(args.value.capture);
+  const extent = sourceExtent(args.value.extent);
+  if (capture === null || extent === null) return refuse("arguments_malformed");
+  return declareFrom(state, ctx, {
+    capture,
+    extent,
+    columns: args.value.columns,
+    header: args.value.header,
+    vintage: args.value.vintage,
+    focus: args.value.focus,
+  });
+}
+
+/** Declares a table from what is given, already parsed: the act `declareTable` and an adopted proposal perform. */
+export async function declareFrom(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: {
+    readonly capture: string;
+    readonly extent: SourceExtent;
+    readonly columns: readonly unknown[];
+    readonly header: readonly string[];
+    readonly vintage: unknown;
+    readonly focus: string | null;
+  },
+) {
+  const names = header(given.header);
+  if (names === null) return refuse("schema_refused", { detail: "header" });
+  const cols = columns(state, ctx, given.columns, names);
+  if ("refused" in cols) return refuse(cols.refused, { detail: cols.detail });
+  const vintage = vintageOf(given.vintage);
+  if (vintage === undefined) return refuse("date_malformed");
+  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(ctx, given.focus)))
+    return refuse("focus_refused");
+  const bound = "whole" in given.extent ? boundOf("table", "bytes") : boundOf("workbook", "bytes");
+  const captured = await state.captures(ctx, given.capture as never, bound);
+  if (!captured.ok) return refuse("capture_unknown");
+  const read = await readCells(captured.value.bytes, cellsExtent(given.extent));
+  if (!read.ok) {
+    if (read.code === "over-limit") return refuse("table_over", { size: read.size, bound: read.limit });
+    return refuse("port_refused", { portCode: read.code });
+  }
+  // A file whose delimiter could not be told is read as one column; it is never taken as the declared columns.
+  if (read.dialect !== null && read.dialect.delimiter === null && names.length > 1)
+    return refuse("port_refused", { portCode: read.dialect.delimiterUndetermined });
+  const built = build(cols, names, read);
+  if (built === null) return refuse("schema_refused", { detail: "width" });
+  const cells = built.rows.length * names.length;
+  const cellsBound = boundOf("table", "cells");
+  if (cells > cellsBound) return refuse("table_over", { size: cells, bound: cellsBound });
+  const bytes = canonicalBytes(cols, names, built.rows);
+  const bytesBound = boundOf("table", "bytes");
+  if (bytes.byteLength > bytesBound) return refuse("table_over", { size: bytes.byteLength, bound: bytesBound });
+  const key = sha256(bytes);
+  const [held] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
+  if (held !== undefined) return accept(tableOf(ctx, held));
+  const resolved = await resolveRosters(state, ctx, cols, built, vintage);
+  const now = state.now();
+  state.write(ctx, (tx) => {
+    if (vintage !== null) {
+      const same = state
+        .rows(sql`SELECT key, vintage FROM ${DATA_TABLE} WHERE vintage_key = ${vintage.key} AND superseded_by IS NULL`)
+        .filter(
+          (one) =>
+            canonicalJson(json<Vintage>(one.vintage).valid as unknown as JsonValue) ===
+            canonicalJson(vintage.valid as unknown as JsonValue),
+        );
+      for (const one of same)
+        runIn(tx, sql`UPDATE ${DATA_TABLE} SET superseded_by = ${key} WHERE key = ${text(one.key)}`);
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${given.capture}, ${canonicalJson(given.extent as unknown as JsonValue)}, ${captured.value.document}, ${JSON.stringify(captured.value.grade)}, ${JSON.stringify(cols)}, ${JSON.stringify(names)}, ${built.rows.length}, ${bytes.byteLength}, ${built.count}, ${JSON.stringify(built.undetermined)}, ${vintage?.key ?? null}, ${vintage === null ? null : JSON.stringify(vintage)}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+    );
+    for (const [seq, row] of built.rows.entries())
+      must(
+        append(tx, TABLE_ROW, {
+          data_table: key,
+          seq,
+          row: built.rowNumbers[seq] as number,
+          cells: JSON.stringify(row),
+          resolved: resolved[seq] === undefined ? null : JSON.stringify(resolved[seq]),
+        }),
+        "a table's row",
+      );
+  });
+  const [made] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
+  if (made === undefined) throw new TypeError("analysis: a declared table was not held");
+  return accept(tableOf(ctx, made));
+}
+
+/** The entities a roster's organisation and person columns name, each value resolved once through the identifier
+ *  space its column resolves through, on the vintage's first day or today; a value resolved through a crosswalk, or
+ *  through no entity, is left unresolved. */
+// canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
+async function resolveRosters(
+  state: AnalysisState,
+  ctx: CallContext,
+  cols: readonly Column[],
+  built: Built,
+  vintage: Vintage | null,
+): Promise<Record<number, Record<string, string>>> {
+  const out: Record<number, Record<string, string>> = {};
+  const roster = cols
+    .map((column, index) => ({ column, index }))
+    .filter(({ column }) => column.role === "roster_organisation" || column.role === "roster_person");
+  if (roster.length === 0) return out;
+  const from = vintage === null ? null : (vintage.valid as unknown as Validity).valid.from;
+  const at = typeof from === "string" && isCalendarDate(from) ? from : state.now().slice(0, 10);
+  const memo = new Map<string, string | null>();
+  for (const [seq, row] of built.rows.entries())
+    for (const { column, index } of roster) {
+      const value = row[index];
+      if (value === null || value === undefined || column.resolves === null || !("space" in column.resolves)) continue;
+      const space = column.resolves.space;
+      const memoKey = `${space}\u0000${value}`;
+      if (!memo.has(memoKey)) {
+        const found = await call(state.ops, ctx, entityByIdentifier, { space, value: value.trim(), at });
+        memo.set(memoKey, found.ok && found.value.found === "entity" ? found.value.entity : null);
+      }
+      const entity = memo.get(memoKey);
+      if (entity !== null && entity !== undefined) out[seq] = { ...(out[seq] ?? {}), [column.role as string]: entity };
+    }
+  return out;
+}
+
+/** Answers a table with a page of its rows. */
+export async function readTableRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly table: Table; readonly rows: Page<TableRow> },
+  "arguments_malformed" | "table_unknown" | "position_malformed"
+> {
+  const args = parseReadTable(given);
+  if (!args.ok) return args;
+  const limit = wholeIn(args.value.limit, 1, PAGE_MAX);
+  if (limit === null) return refuse("arguments_malformed");
+  const after = seqAfter(args.value.after);
+  if (after === null) return refuse("position_malformed");
+  const row = tableRow(state, ctx, args.value.table);
+  if (row === null) return refuse("table_unknown");
+  const page = state.rows(
+    sql`SELECT seq, row, cells FROM ${TABLE_ROW} WHERE data_table = ${text(row.key)} AND seq >= ${after} ORDER BY seq LIMIT ${limit + 1}`,
+  );
+  const items = page.slice(0, limit).map((one) => ({
+    row: Number(one.row),
+    cells: json<readonly (string | null)[]>(one.cells),
+  }));
+  const next = page.length > limit ? String(after + limit) : null;
+  return accept({ table: tableOf(ctx, row), rows: { items, next } });
+}
+
+/** Answers which version of a dataset is valid on a date, among those the call may see. */
+// canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
+export async function tableValidOnRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ValidOn, "arguments_malformed" | "date_malformed"> {
+  const args = parseValidOn(given);
+  if (!args.ok) return args;
+  if (!isCalendarDate(args.value.at)) return refuse("date_malformed");
+  return accept(validOn(state, ctx, args.value.vintage, args.value.at));
+}
+
+/** Which held version of a dataset the call may see is valid on a day. */
+export function validOn(state: AnalysisState, ctx: CallContext, key: string, at: string): ValidOn {
+  const held = state
+    .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage_key = ${key} ORDER BY key`)
+    .filter((row) => tableSeen(state, ctx, row));
+  const read = held.map((row) => text(row.key) as TableKey);
+  const day = { value: at, precision: "day" as const, zone: state.zone() };
+  const answers = held.map((row) => validAt(json<Vintage>(row.vintage).valid as unknown as Validity, day));
+  const inside = held.filter((_, i) => answers[i] === "in");
+  const open = answers.some((answer) => answer !== "in" && answer !== "out");
+  if (open) return { undetermined: "vintage_open", tables: read };
+  if (inside.length > 1) return { undetermined: "several_settle", tables: read };
+  const [one] = inside;
+  if (one === undefined) return { undetermined: "none_settles", tables: read };
+  return { table: text(one.key) as TableKey };
+}
