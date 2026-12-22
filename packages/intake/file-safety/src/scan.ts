@@ -138,6 +138,12 @@ export async function scan(state: SafetyState, ctx: CallContext, until: number):
 
 const scanName = (mark: string): string => `scan ${mark}`;
 
+/** Whether a scan of the file goes on here now, begun by the weekly work. */
+export function isBeingScanned(state: SafetyState, { document, file }: FileRow): boolean {
+  const claim = state.row(sql`SELECT claim FROM ${FILE} WHERE document = ${document} AND file = ${file}`)?.claim;
+  return claim !== null && claim !== undefined && state.isGoing(scanName(String(claim)));
+}
+
 type Batch = { readonly mark: string; readonly files: readonly FileRow[] };
 
 /** Claims the files next to be scanned: those never scanned first, then those that have waited longest. */

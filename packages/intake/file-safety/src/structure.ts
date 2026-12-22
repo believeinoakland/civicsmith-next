@@ -78,8 +78,13 @@ function watched(source: RangeSource): { readonly source: RangeSource; failed():
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 export async function structureOf(given: RangeSource, mediaType: string | null): Promise<Structure | Unavailable> {
   const { source, failed } = watched(given);
-  const seen = await lookAt(source, mediaType);
-  return failed() ? "unavailable" : seen;
+  try {
+    const seen = await lookAt(source, mediaType);
+    return failed() ? "unavailable" : seen;
+  } catch {
+    // A file that brings a reader down is one that could not be read, and keeps no other file from its scan.
+    return failed() ? "unavailable" : found("unread", "reader-failed");
+  }
 }
 
 async function lookAt(source: RangeSource, mediaType: string | null): Promise<Structure> {

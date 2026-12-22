@@ -1,6 +1,6 @@
 # `intake/file-safety`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/file-safety.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/file-safety.md`, and what the code decided in `docs/engineering/slices/port/file-safety-port.md`.
 
 ## Keys this package implements
 
@@ -25,8 +25,17 @@ Six rules a change must keep. The answer whether a file is in use is never store
 
 Outside tools are reached only through `fleet/file-scanner`, which never learns of a member, a document or a file's name. A file goes only to tools its asker was shown, still on when it is sent. The hourly counts go to log tools alone: no screen is given them.
 
-Export classes: notes, and holds with their releases, are exported; what is waiting, the views and copies, the tools, their use and the hourly counts, never.
+Export classes (`FILE_SAFETY_READINGS`): notes, and holds with their releases, are exported; what is waiting, the views and copies, the tools, their use and the hourly counts, never.
+
+## The spine
+
+- `src/judge.ts` is the one place that says whether a file is in use (`judged`), from its notes and holds. Every write that could change that goes through `changing`, which flags what cites the document and then tells the feed. `src/notes.ts` writes a note, with the hold it places and those it ends, and carries findings; `src/holds.ts` is the members' acts.
+- `src/scan.ts` is `file-scan`. A file's structure is looked at before the scanner is asked, so that one that needs a password is never in use for a moment. `src/deeper.ts`, `copy.ts`, `view.ts`, `addresses.ts` and `lists.ts` are the other work; `consumers.ts` says when each is due.
+- Work is claimed by moving its due time past the longest it may take (`src/claims.ts`), and is waited for with `SafetyState.within`. What outlasts its wait goes on under its name and is joined, never begun again; if the object ends, the claim expires.
+- A file reaches an outside tool through `sendTo` in `src/tools.ts` alone, which asks again after its last wait whether the tool is on, has budget and may have the document.
+- `src/structure.ts` says what in a file could act; `src/grade.ts` makes the grade of that, its source and its holds. `src/kinds.ts` says what a view of each kind of file is made from.
+- The tests are `test/workers/`, over the real `intake/capture` and kernel with a scanner of the cases' own (`scanner.ts`). Their clock (`time.ts`) ends a wait once nothing else has been going on for a few milliseconds.
 
 ## Dependencies
 
-`fleet/file-scanner` (its client and its types); `intake/capture` (the files taken in, the files as they are, an archive's entries, who could open a limited document); `intake/fetch` (the type of the reader of active members); `kernel/grammar`, `store`, `ops`, `record`, `provenance` (receipts, for the threat grade), `scheduler`, `credentials` (sealed keys of tools), `notice` (the kinds of item it raises), `authority`, `dimension`; `found/formats`, `formats-container`, `formats-pdf` (a file's structure and what in it could act), `images` (a picture drawn again), `runtime-limits`. No third-party dependency.
+`fleet/file-scanner` (its client and its types); `intake/capture` (the files taken in, the files as they are, an archive's entries, who could open a limited document); `intake/fetch` (the type of the reader of active members); `kernel/grammar`, `store`, `ops`, `record`, `provenance` (receipts, for the threat grade), `scheduler`, `credentials` (sealed keys of tools), `notice` (the kinds of item it raises), `authority`, `dimension`; `found/formats`, `formats-container`, `formats-pdf` (a file's structure and what in it could act), `images` (a picture drawn again), `runtime-limits`. No third-party dependency. The tests also start `slice/looks`, which capture is given.

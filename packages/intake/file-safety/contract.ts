@@ -469,7 +469,7 @@ export const readForUse: (
 /** Takes the handle, the call's context, a document and one of its files, and returns the file as a worker of the fleet
  *  is told of one: its key, size and digest; or refuses. It is for one call to a worker, made at once. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 export const objectForUse: (
   safety: FileSafety,
   ctx: CallContext,

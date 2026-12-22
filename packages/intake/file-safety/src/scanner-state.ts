@@ -11,7 +11,7 @@ import type {
   SignaturesRecent,
   SignaturesUnderWay,
 } from "../contract.ts";
-import { fileOf, sees } from "./files.ts";
+import { arriving, fileOf, sees } from "./files.ts";
 import { HELD_WHYS, judged } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { SafetyState } from "./state.ts";
@@ -24,7 +24,8 @@ export async function scannerState(state: SafetyState, ctx: CallContext): Promis
   const waiting: Instant[] = [];
   const held = new Map<HeldWhy, number>();
   // canon:m3nb22 — A count is a disclosure
-  for (const row of state.rows(sql`SELECT * FROM ${FILE} ORDER BY file_no`).map(fileOf)) {
+  const files = state.rows(sql`SELECT * FROM ${FILE} ORDER BY file_no`).map(fileOf);
+  for (const row of [...files, ...arriving(state)]) {
     if (!sees(state, ctx, row.document)) continue;
     const { why } = judged(state, row);
     if (why === "awaiting_scan") waiting.push(row.arrived as Instant);

@@ -28,7 +28,7 @@ import { shown } from "./hold-rows.ts";
 import { type Judged, judged, useFrom } from "./judge.ts";
 import { latestNote, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
-import { settle } from "./scan.ts";
+import { isBeingScanned, settle } from "./scan.ts";
 import { runIn, type SafetyState } from "./state.ts";
 import { FILE } from "./tables.ts";
 import { CLAIM_MS, OPENING_MS, WEEK } from "./values.ts";
@@ -117,6 +117,7 @@ export async function openOriginal(
   if (opens.opens === "after_warnings" && !opens.confirm.every((warning) => confirmed.includes(warning)))
     return refuse("warnings_unconfirmed");
   if (!isFresh(state, of)) {
+    if (isBeingScanned(state, row)) return refuse("scan_pending");
     const scanned = await state.within(`opening ${row.document} ${row.file}`, OPENING_MS, () =>
       scanNow(state, ctx, row),
     );
@@ -146,7 +147,7 @@ export async function openOriginal(
 }
 
 /** Scans a file with the team's own scanner alone, before its original opens. The claim is the weekly scan's own, so
- *  the two never ask at once, and the note that is left is as any other's. */
+ *  that one asks nothing meanwhile, and the note that is left is as any other's. */
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 async function scanNow(state: SafetyState, ctx: CallContext, row: FileRow): Promise<void> {
   const mark = state.drawn("claim");

@@ -1,5 +1,6 @@
 // Whether a file may be used: from its arrival to its scan, what keeps it out, what withdraws it, and what is told then.
 import assert from "node:assert/strict";
+import { partsOf } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -362,5 +363,30 @@ export const Cases = casesObject({
     };
     await w.settle();
     assert.deepEqual(order, [sha256("a new file"), sha256("an old file")]);
+  },
+
+  // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  "a part of a page is judged by itself: held for its own finding, while the page it came with is in use": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const picture = "https://records.example.gov/logo.png";
+    w.net.on(picture, { headers: { "content-type": "image/png" }, body: "not a real picture" });
+    w.scanner.say("clamav", "not a real picture", foundAs("Win.Test"));
+    const page = `<!doctype html><html><body><img src="${picture}">The minutes</body></html>`;
+    const document = await w.fetched("ann", "https://records.example.gov/page", page, "text/html");
+    await w.settle();
+    assert.equal(await w.why(document), null);
+    const part = await w.use("ann", document, sha256("not a real picture"));
+    assert.equal(part.use === "held" && part.why, "scan_hold");
+    const { items } = await w.done("ann", partsOf, { document, after: null, limit: 10 });
+    assert.deepEqual(
+      items.map(({ heldFrom }) => heldFrom),
+      ["scan_hold"],
+    );
+    assert.deepEqual(await w.flagged(), []);
+    const { threat } = await w.shown("ann", document, sha256("not a real picture"));
+    assert.ok(threat.threat === "high" && !threat.reasons.includes("not_fetched"), "it was fetched with its page");
   },
 });

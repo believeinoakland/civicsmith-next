@@ -282,6 +282,20 @@ export const Cases = casesObject({
     value(await open(w, document));
   },
 
+  "an original asked for while its weekly scan goes on waits for that scan, and asks for no other": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document } = await graded(w, "a.txt", "the minutes", "text/plain");
+    w.scanner.answers.scan = () => new Promise(() => undefined);
+    await w.pass(WEEK);
+    w.clock.advance(MINUTE);
+    const asked = w.scanner.called("scan").length;
+    refusedWith(await open(w, document), "scan_pending");
+    assert.equal(w.scanner.called("scan").length, asked);
+  },
+
   // canon:a6888d — When the original of a file opens
   // canon:7e07pa — A deeper check
   "a high file whose deeper check ended clean within the day opens in one step": async (state, env) => {

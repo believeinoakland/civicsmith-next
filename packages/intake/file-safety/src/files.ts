@@ -81,7 +81,7 @@ export function rowOf(state: SafetyState, document: string, file: string | null)
 }
 
 /** The files that arrived since the last run, which are told of as waiting though no run has taken them up. */
-function* arriving(state: SafetyState): Generator<FileRow> {
+export function* arriving(state: SafetyState): Generator<FileRow> {
   for (let after = state.mark(ARRIVALS); ; ) {
     const { files, next } = filesArrived(state.given.capturing, after as Parameters<typeof filesArrived>[1], 200);
     yield* files.map(arrivedAs);
