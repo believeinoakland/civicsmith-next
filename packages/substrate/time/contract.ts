@@ -36,7 +36,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -1485,15 +1485,18 @@ export type TimeProposal =
     }
   | { readonly deadline: { readonly rule: string; readonly anchor: EventId; readonly office: EntityId | null } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToTime: Op<
   Proposed<TimeProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | EventUnknown | EntityUnknown | PassageUnknown,
   "propose"
 > = proposeToTimeImpl;
+
+/** No proposal of that id is held, or it is already taken up. */
+export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
  *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
@@ -1511,6 +1514,7 @@ export const acceptTimeProposal: Op<
   | DateMalformed
   | HypothesisCited
   | PartUnknown
+  | ProposalUnknown
   | ForeignCode,
   "authored"
 > = acceptTimeProposalImpl;

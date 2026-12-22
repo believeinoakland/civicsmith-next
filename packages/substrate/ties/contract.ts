@@ -28,7 +28,7 @@ import type {
 import type { EdgeKind, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -553,7 +553,8 @@ export type Theme = {
 
 /** A placement in a theme: its target (a document, or a passage of one), whether it is membership (a member's act,
  *  graded as any connection is, walked as `theme_member`) or a hunch (a machine's proposal, ungraded, shown apart and
- *  never membership, walked only as `theme_hunch`), the handle of whoever placed or proposed it, its note, and when. */
+ *  never membership, walked only as `theme_hunch`), the handle of whoever placed or proposed it, its note, when, and
+ *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there). */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type Placement = {
@@ -564,6 +565,7 @@ export type Placement = {
   readonly byHandle: string;
   readonly note: string | null;
   readonly at: Instant;
+  readonly proposal: WorkProposalId | null;
 };
 
 /** No theme has that id. */
@@ -605,8 +607,9 @@ export type ThemeAsk = { readonly theme: string };
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
 
-/** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target, apart
- *  from membership, which a proposal never changes. */
+/** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
+ *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
+ *  already, it is answered as it is and nothing more is held. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
@@ -615,7 +618,7 @@ export const proposeForTheme: Op<
   "propose"
 > = proposeForThemeImpl;
 
-/** No proposal is held for the request named. */
+/** No proposal of that id is held. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places it as the member's act, the uptake kept. */

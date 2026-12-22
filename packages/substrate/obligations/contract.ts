@@ -27,7 +27,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind, WorkRequestIdMalformed } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ClauseRef, Period as ContractPeriod, Contracts } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -1137,18 +1137,19 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides; a source still a proposal in the norms is held only as a proposal here, and its uptake takes the norm
- *  that proposal was adopted as, or is refused while it is still a proposal. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. A source
+ *  still a proposal in the norms is held only as a proposal here, and its uptake takes the norm that proposal was
+ *  adopted as, or is refused while it is still a proposal. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | PassageUnknown | NormUnknown | ClauseUnknown | EntityUnknown,
   "propose"
 > = proposeToObligationsImpl;
 
-/** No proposal is held for the request, or it is already decided. */
+/** No proposal of that id is held, or it is already taken up. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation
@@ -1160,7 +1161,6 @@ export const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
   { readonly obligation: ObligationId },
   | ArgumentsMalformed
-  | WorkRequestIdMalformed
   | ProposalUnknown
   | TextMalformed
   | NotAMember

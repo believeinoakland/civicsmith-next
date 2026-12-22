@@ -40,7 +40,7 @@ import type {
   Proposed,
   WorkHold,
   WorkKind,
-  WorkRequestIdMalformed,
+  WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type {
   AsJson,
@@ -1537,18 +1537,19 @@ export type AnalysisProposal =
  *  material is not what they brought or chose. */
 export type SuggestionsOff = "suggestions_off";
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides; only for a member who switched suggestions on, and only from material they brought or chose. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. Only for a
+ *  member who switched suggestions on, and only from material they brought or chose. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | SuggestionsOff | TableUnknown | CaptureUnknown | WorkbookUnknown,
   "propose"
 > = proposeToAnalysisImpl;
 
-/** No proposal is held for the request, or it is already decided. */
+/** No proposal of that id is held, or it is already taken up. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
@@ -1561,7 +1562,6 @@ export const acceptAnalysisProposal: Op<
   Acceptance<AnalysisProposal>,
   { readonly made: CalculationId | TableKey | null },
   | ArgumentsMalformed
-  | WorkRequestIdMalformed
   | OwnWordsRequired
   | ProposalUnknown
   | NotAMember

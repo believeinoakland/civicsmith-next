@@ -39,7 +39,14 @@ import type {
   PackageName,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  OwnWordsRequired,
+  Proposed,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { ContractInstrument } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -67,7 +74,6 @@ import {
   NORMS_WORK_KIND as NORMS_WORK_KINDImpl,
   normsIn as normsInImpl,
   PASSAGES_MAX as PASSAGES_MAXImpl,
-  PROPOSAL_ID as PROPOSAL_IDImpl,
   proposals as proposalsImpl,
   proposeToNorms as proposeToNormsImpl,
   RELATION_ROLES as RELATION_ROLESImpl,
@@ -110,12 +116,9 @@ export const NORM_ID: IdKind<"STD"> = NORM_IDImpl;
 /** A norm's id: the record's id of its bundle. Each norm is one version of its instrument. */
 export type NormId = Id<"STD">;
 
-/** A proposal's id kind: prefix `STDP`, sequential, the old record's form. A proposal is a row, never a bundle. */
+/** A proposal's id, in `kernel/work`'s form. A proposal is a row, never a bundle. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
-export const PROPOSAL_ID: IdKind<"STDP"> = PROPOSAL_IDImpl;
-
-/** A proposal's id. */
-export type ProposalId = Id<"STDP">;
+export type ProposalId = WorkProposalId;
 
 /** The id kind of a fact the core holds about norms as a row (a portion, a force, a relation, an adoption, an
  *  imposition, a benchmark declaration, a known-through record, an override): prefix `NRF`, opaque. */
@@ -1431,17 +1434,10 @@ export type HeldProposal = {
   readonly adoptedAs: Id<string> | null;
 };
 
-/** The request already holds a proposal that another caller made, or one the caller may not see; it is left
- *  unchanged. */
-// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
-// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-export type RequestTaken = "request_taken";
-
-/** Takes a proposal arriving through `kernel/work`, and stores it apart under its request. A relation's detail is
- *  judged by the claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a
- *  passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
- *  the proposal's own. Proposing again under the same request replaces the open proposal only when the caller made it
- *  and may still see it; one taken up is never replaced. */
+/** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
+ *  whether of the same request or of none. A relation's detail is judged by the claiming layer's validator as
+ *  `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a passage it names the caller may not see refused
+ *  `passage_unknown`, and the passages and events it names held as the proposal's own. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
@@ -1454,8 +1450,7 @@ export const proposeToNorms: Op<
   | KindUnregistered
   | RelationKindUnregistered
   | DetailRefused
-  | DetailNotTaken
-  | RequestTaken,
+  | DetailNotTaken,
   "propose"
 > = proposeToNormsImpl;
 

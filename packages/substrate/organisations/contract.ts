@@ -32,7 +32,7 @@ import type {
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -1516,18 +1516,19 @@ export type OrganisationsProposal =
     }
   | { readonly match: { readonly a: EntityId; readonly candidate: Candidate } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides. Members' ties, source links and a hidden project's rows are never in what the assistant reads. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. Members'
+ *  ties, source links and a hidden project's rows are never in what the assistant reads. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const proposeToOrganisations: Op<
   Proposed<OrganisationsProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | EntityRefused | PassageUnknown,
   "propose"
 > = proposeToOrganisationsImpl;
 
-/** No proposal is held for the request, or it is already decided. */
+/** No proposal of that id is held, or it is already taken up. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
