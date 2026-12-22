@@ -36,13 +36,16 @@ export type Former = {
   section(list: Uint8Array): Uint8Array;
   /** Whether nothing says which header each piece of the headers' text is where their number is not the one stated. */
   readonly unsureHeaders: boolean;
-  /** The text of characters whose codes mean something else than Word 6's do, one for one. */
-  shown(text: string): string;
+  /** The text of characters whose codes mean something else than Word 6's do, one for one; `special` for those of a run
+   * that says it is of marks. */
+  shown(text: string, special: boolean): string;
   /** The headers and footers, where they stand among the body's paragraphs. */
   readonly headers: readonly StandingHeader[] | null;
   readonly properties: DocumentProperties | null;
   /** Whether a picture in the text is in a form that is not read. */
   readonly foreignPictures: boolean;
+  /** Whether a picture's mark stands for one in any run, with nothing that says where the picture is. */
+  readonly barePictures: boolean;
 };
 
 /** Which program wrote a file, by its first bytes. */

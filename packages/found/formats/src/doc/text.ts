@@ -96,6 +96,9 @@ const plain = (): Run => ({
 
 const viewOf = (b: Uint8Array): DataView => new DataView(b.buffer, b.byteOffset, b.byteLength);
 
+/** The mark of a picture. */
+export const PICTURE = 0x01;
+
 /** The most characters read at once. */
 const WINDOW = 32_768;
 
@@ -382,6 +385,16 @@ export class DocText {
       if (text !== null) words = text.slice(i, next);
       else {
         let style: number | null = null;
+        if (this.fib.former?.barePictures) {
+          // The mark of a picture is made a run of its own.
+          const mark = bytes.subarray(i * unit, next * unit).indexOf(PICTURE);
+          if (mark > 0) next = i + mark;
+          else if (mark === 0) {
+            next = i + 1;
+            run.special = true;
+            run.picture = 0;
+          }
+        }
         // A paragraph's style may name the font of its runs, so a run is then read a paragraph at a time.
         if (this.charsets.length > 0) {
           const from = offset + i * unit;
@@ -389,7 +402,7 @@ export class DocText {
           style = (await this.paragraphAt(cp + i)).style;
         }
         words = this.decoded(run, style, bytes.subarray(i * unit, next * unit), last || next < count);
-        if (this.fib.former !== null) words = this.fib.former.shown(words);
+        if (this.fib.former !== null) words = this.fib.former.shown(words, run.special);
         this.characters += words.length;
         for (let k = words.indexOf("\ufffd"); k >= 0; k = words.indexOf("\ufffd", k + 1)) this.replaced++;
       }

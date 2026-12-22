@@ -1,11 +1,10 @@
 // Word's files from before Word 6: Word for Windows 1 and 2, for the Macintosh 1, 3, 4 and 5, and for DOS. The files are
-// written here (`support/older-doc.ts`); LibreOffice reads what it writes to the same text, tables and fields of
-// Word for Windows aside, and the reader was also checked by hand against a file of Word 2's own form, Apache POI's `word2.doc`.
+// written here (`support/older-doc.ts`); none is one that Word itself saved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import * as C from "../contract.ts";
-import { cat, noise } from "./support/files.ts";
+import { cat, noise, served } from "./support/files.ts";
 import {
   type Kind,
   order,
@@ -328,6 +327,33 @@ test("the encoding is the one the file states, or the system's of its machine, s
   assert.equal((await read(greek)).units[0]?.text, "á α");
 });
 
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("the number of a country, where Word 1 has it, is read as no language", async () => {
+  // The United States, Spain, Italy and Norway; as languages 1 would be Arabic and 34 Ukrainian.
+  for (const language of [1, 34, 39, 47]) {
+    const r = await read(word("windows1", { body: [p("caf\xe9\r\n")], language }));
+    assert.deepEqual(
+      [r.units[0]?.text, r.head.encoding?.encoding, r.head.encoding?.assumed],
+      ["café", "windows-1252", true],
+      String(language),
+    );
+  }
+  assert.equal((await read(word("windows1", { body: [p("\xcc\r\n")], language: 0x419 }))).units[0]?.text, "М");
+});
+
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+test("the characters of a font of DOS's own set, whose code page is in no file, are not guessed", async () => {
+  const bytes = word("windows2", {
+    fonts: [
+      { name: "Tms Rmn", charset: 0 },
+      { name: "Terminal", charset: 255 },
+    ],
+    body: [{ runs: [{ text: "\xe9 " }, { text: "ab\x82\x9b", look: [0, 0, 2, 0, 1, 0] }, { text: "\r\n" }] }],
+  });
+  const r = await read(bytes);
+  assert.deepEqual([r.units[0]?.text, codes(r.unread)], ["é ab\ufffd\ufffd", ["part-partly-decoded 2"]]);
+});
+
 test("what Word for Windows says of itself beside the text is told", async () => {
   for (const kind of WINDOWS) {
     const settings = cat(
@@ -423,8 +449,14 @@ test("a file under a password, or damaged at its head, is refused with why", asy
   });
   const locked = word("windows2", { ...full("windows2"), flags: 0x100 });
   assert.deepEqual(await C.openDocument(locked, "doc"), part("part-unreadable", "member-encrypted"));
+  // Word 1's own form has no such flag.
+  assert.deepEqual(
+    told(await read(word("windows1", { ...full("windows1"), flags: 0x100 }))),
+    told(await read(word("windows1", full("windows1")))),
+  );
   const good = word("windows2", full("windows2"));
-  assert.deepEqual(await C.openDocument(good.subarray(0, 40), "doc"), part("part-malformed"));
+  for (const cut of [40, 0x54, 0x100, 0x145])
+    assert.deepEqual(await C.openDocument(good.subarray(0, cut), "doc"), part("part-malformed"), String(cut));
   // One whose pieces are none cannot be put in order.
   const pieces = word("windows2", { body: [p("ab\r\n")], pieces: [{ from: 0, to: 4 }] });
   const { u16 } = order(false);
@@ -546,6 +578,113 @@ test("the characters of DOS are those of the code page stated, or of the first o
   assert.deepEqual([words, why], ["\ufffd\ufffd\ufffd\ufffd\ufffd \ufffd", ["part-partly-decoded 6"]]);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a code of DOS that is not known to be a mark or a sign is shown as unread, and the program's marks as nothing", async () => {
+  const body = [
+    {
+      runs: [
+        { text: "See \x15 12\x0f\x143" },
+        { text: "\x01\x02\x03\x07\x08\x09", look: SPECIAL_LOOK.dos },
+        { text: " so\x1fft.\r\n" },
+      ],
+    },
+  ];
+  const r = await read(paged("dos", { body }));
+  assert.deepEqual([lines(r), codes(r.unread)], [["body ¶1: See \ufffd 12—\ufffd3 soft."], ["part-partly-decoded 2"]]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a picture of the first Word for the Macintosh is stated where its mark is, whatever the mark's run", async () => {
+  const mark = "\x01";
+  for (const look of [undefined, SPECIAL_LOOK.macintosh1]) {
+    const pictured = { text: `${mark}${mark}`, ...(look === undefined ? {} : { look }) };
+    const bytes = paged("macintosh1", {
+      body: [{ runs: [{ text: "None\r" }] }, { runs: [{ text: "See (it) " }, pictured, { text: " (here)\r" }] }],
+    });
+    const r = await read(bytes);
+    assert.deepEqual(
+      [lines(r), codes(r.unread)],
+      [["body ¶1: None", "body ¶2: See (it)  (here)"], ["picture-unread ¶2"]],
+    );
+    const beside = await structureOf(bytes);
+    assert.deepEqual([beside.images, beside.imagesWhy?.code], [null, "media-part-unreadable"]);
+  }
+});
+
+test("a header of odd pages and the one of even pages after it are two", async () => {
+  for (const form of ["dos", "macintosh1"] as const) {
+    const end = form === "dos" ? "\r\n" : "\r";
+    const at = (text: string, bits: number): PagedGiven => ({
+      runs: [{ text: `${text}${end}` }],
+      record: running(form, bits),
+    });
+    const body = [at("Odd", 2), at("and more", 2), at("Even", 4), { runs: [{ text: `Words${end}` }] }];
+    assert.deepEqual(
+      lines(await read(paged(form, { body }))),
+      ["body ¶1: Words", "header header 1: Odd\nand more", "header header 2: Even"],
+      form,
+    );
+  }
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a file of DOS or of the first Macintosh Word that lost its properties or its notes says so", async () => {
+  for (const form of ["dos", "macintosh1"] as const) {
+    const whole = paged(form, pages(form));
+    const v = new DataView(whole.buffer);
+    const [paragraphs = 0, notes = 0] = [18, 20].map((at) => 128 * v.getUint16(at, form === "dos"));
+    // Before its first page of properties, before that of its paragraphs, and before the table of its notes.
+    for (const cut of [Math.ceil(v.getUint32(14, form === "dos") / 128) * 128, paragraphs, notes]) {
+      const r = await read(whole.slice(0, cut));
+      assert.ok(codes(r.unread).includes("part-malformed"), `${form} ${cut}`);
+      assert.ok(r.units.some((u) => u.text === "Last"));
+    }
+    // A page that says it has more entries than it can hold is one page lost, and not the document.
+    const many = whole.slice();
+    many[paragraphs + 127] = 32;
+    assert.ok(codes((await read(many)).unread).includes("part-malformed"), form);
+  }
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("paragraphs said to lie over one another are not each read as the whole text", async () => {
+  for (const form of ["dos", "macintosh1"] as const) {
+    const end = form === "dos" ? "\r\n" : "\r";
+    const body = Array.from({ length: 6 }, (_, i) => ({
+      runs: [{ text: `n${i}${end}` }],
+      record: running(form, ON_ALL_PAGES).slice(0, i === 0 ? 17 : 0),
+    }));
+    const bytes = paged(form, { body });
+    const v = new DataView(bytes.buffer);
+    const little = form === "dos";
+    const page = 128 * v.getUint16(18, little);
+    const [all, header] = [v.getUint32(14, little), v.getUint16(page + 8, little)];
+    // Every other entry goes back to the beginning, and each is a header.
+    for (let i = 0; i < 5; i++) {
+      v.setUint32(page + 4 + 6 * i, i % 2 === 0 ? all : 129, little);
+      v.setUint16(page + 8 + 6 * i, header, little);
+    }
+    const r = await read(bytes);
+    assert.deepEqual(
+      [r.units.map((u) => u.text), codes(r.unread)],
+      [["n0", "n1", "n2", "n3", "n4", "n5"], ["part-malformed"]],
+    );
+  }
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("a file of DOS is opened by few requests, however many its pages and its notes", async () => {
+  const mark = { text: "\x05", look: SPECIAL_LOOK.dos };
+  const body = Array.from({ length: 1000 }, (_, i) => ({ runs: [{ text: `${i % 10}` }, mark, { text: "\r\n" }] }));
+  const notes = body.map((_, i) => ({
+    mark: 4 * i + 1,
+    text: [{ runs: [mark, { text: "n\r\n" }], record: styled(39) }],
+  }));
+  const source = served(paged("dos", { body, notes }));
+  await opened(source, "doc");
+  assert.ok(source.asked.length < 20, String(source.asked.length));
+});
+
 test("a file of DOS saved in haste is refused, since no one has told that form", async () => {
   const bytes = paged("dos", { ...pages("dos"), status: 2 });
   assert.deepEqual(await C.openDocument(bytes, "doc"), { ok: false, code: "format-differs", detail: "legacy-word" });
@@ -588,14 +727,18 @@ test("no damage makes a reader fail otherwise than by a refusal or a stated gap,
       for (let i = 0; i < 4; i++)
         bytes[7 + next(i % 2 === 0 ? 0x170 : bytes.length - 7)] = [0, 1, 0x7f, 0xff][next(4)] ?? 0;
       const doc = await C.openDocument(bytes, "doc");
+      const sound = (answer: { readonly ok: true } | C.DocumentRefusal): void =>
+        assert.ok(answer.ok || answer.code !== "reader-failed", `file ${n}, damage ${k}`);
+      sound(doc);
       if (!doc.ok) continue;
       let cursor: C.UnitsCursor | null = null;
       let pieces = 0;
       do {
         const piece: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor);
+        sound(piece);
         cursor = piece.ok ? piece.next : null;
         assert.ok(++pieces < 50, `file ${n}, damage ${k}`);
       } while (cursor !== null);
-      await doc.structure();
+      sound(await doc.structure());
     }
 });

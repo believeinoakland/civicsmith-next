@@ -27,11 +27,15 @@ export function encodingOfCodePage(codePage: number): string | null {
   return LABELS.get(codePage) ?? (DOS_PAGES.has(codePage) ? `ibm${codePage}` : null);
 }
 
+/** The number Windows gives the code page of DOS that a machine is set to, whichever that is. */
+export const MACHINE_PAGE = 1;
+
 /** Whether a code page that is not decoded writes the characters of ASCII as ASCII does: those of DOS, of the
  * Macintosh, Korean's Johab and ASCII itself. */
 const holdsAscii = (codePage: number): boolean =>
   (codePage >= 437 && codePage <= 869 && codePage !== 500) ||
   (codePage > 10000 && codePage <= 10082) ||
+  codePage === MACHINE_PAGE ||
   codePage === 1361 ||
   codePage === 20127;
 

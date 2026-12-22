@@ -378,6 +378,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
+    encoding: book.encoding,
     sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideSection)],
     unread: opening,
     structure,

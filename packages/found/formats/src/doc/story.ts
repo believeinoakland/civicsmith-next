@@ -17,7 +17,7 @@ import { MAIN_STREAM } from "./names.ts";
 import { stop } from "./stop.ts";
 import type { DocStyles } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
-import type { DocText, Run, Stretch } from "./text.ts";
+import { type DocText, PICTURE, type Run, type Stretch } from "./text.ts";
 
 /** A paragraph: its words, its cell, and what its properties say. */
 export type Paragraph = KeptParagraph<Cell, Said>;
@@ -112,8 +112,8 @@ type OpenField = {
   shown: boolean;
 };
 
-// Marks, by their numbers. The first four are such in a run that says it is special, and else show nothing.
-const PICTURE = 0x01;
+// Marks, by their numbers. A picture's, a drawing's and a symbol's are such in a run that says it is special, and else
+// show nothing.
 const DRAWING = 0x08;
 const SYMBOL = 0x28;
 const CELL_END = 0x07;

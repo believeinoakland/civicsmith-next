@@ -470,7 +470,7 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
   /** A file declared as Word's that is too damaged to look into, or, when it is opened, one of Word for DOS saved by its
-   * fast save, whose form is described nowhere. */
+   * fast save, whose form is described nowhere, or one from before Word 6 whose head has the number of no Word known. */
   | "legacy-word"
   /** A file declared as Excel's that is too damaged to look into, or that begins as none of Excel's do. */
   | "legacy-excel"
@@ -825,8 +825,9 @@ export type TextEncodingRead = {
  * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
  * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
  * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` from
- * before Word 97, whose text has one code page, assumed where the file gives only its language or its machine, and which
- * a run's own font may set aside); and `head`, the
+ * before Word 97, whose text has one code page, assumed where the file gives only its language, its country or its
+ * machine, and which a run's own font may set aside; and an `xls` from before Excel 97, assumed where the file states no
+ * code page, and which a sheet of Excel 4 may state anew for itself); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -883,8 +884,9 @@ export interface OpenedDocument {
  *   and one that is encrypted is refused as a part that is. One from before Word 6 (Word for Windows 1 and 2, for the
  *   Macintosh 1 and 3 to 5, and for DOS) is no compound file and is named as if it were one of the single stream
  *   `WordDocument`. Of those, a DOS or a first Macintosh file gives its headers and footers as `header 1` and `footer 1`,
- *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what a
- *   Macintosh prints for a page's number or a date is in no file; whether the first Macintosh Word hid a word is not
+ *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
+ *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
+ *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word hid a word is not
  *   told; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the

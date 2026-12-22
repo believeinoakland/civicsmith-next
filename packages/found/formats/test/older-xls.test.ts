@@ -1,6 +1,5 @@
 // Excel's files from before 5: a sheet alone in a file of its own, and Excel 4's workbooks. The files are written here
-// (`support/older-xls.ts`); the reader was also checked by hand against files Excel itself wrote, OpenOffice's test
-// documents for Excel 2, 3 and 4, in which each formula stands beside its text.
+// (`support/older-xls.ts`); none is one that Excel itself saved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -383,6 +382,46 @@ test("each sheet of a workbook of Excel 4 is read by its own name, styles and li
     ["33000", "9", "9", "1990-05-07", "1990-05-07", "0"],
   );
   assert.deepEqual((await structureOf(bytes, "xls")).active, [{ kind: "macro-sheet", part: "Workbook/Auto" }]);
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("a name like those the program makes that is no single reference is not spelled out in every formula", async () => {
+  const w = records(4);
+  const mention = (n: number): Uint8Array => cat([0x23], u16(n), new Uint8Array(8));
+  const sum = (count: number, of: Uint8Array): Uint8Array =>
+    cat(...Array.from({ length: count }, (_, i) => (i === 0 ? of : cat(of, [3]))));
+  const over = (what: readonly Uint8Array[], tokens: Uint8Array): Uint8Array =>
+    sheet(4, ...what, w.formula(0, 0, tokens, 9), w.num(1, 0, 1));
+  // Spelled out, each mention of the second is hundreds of the first, which is thousands of numbers.
+  const long = w.name("\u0001A", sum(4000, cat([0x1e], u16(1))));
+  const names = [w.name("\u0001A1", [0x24, 0, 0, 0]), long, w.name("\u0001B", sum(400, mention(2)))];
+  assert.deepEqual(
+    (await book(over(names, mention(1)))).formulas.map((f) => f.formula),
+    ["$A$1"],
+  );
+  for (const tokens of [mention(2), sum(400, mention(3))]) {
+    const { undetermined } = await book(over(names, tokens));
+    assert.deepEqual(undetermined, [{ sheet: NAME, row: 1, column: 1, code: "formula-unreadable" }]);
+  }
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("the encoding of an old sheet's texts is told, and that it is assumed where the file states none", async () => {
+  for (const v of VERSIONS) {
+    const w = records(v);
+    const label = w.label(0, 0, "caf\xe9");
+    const encodingOf = async (bytes: Uint8Array) => (await opened(bytes, "xls")).head.encoding;
+    const told = (encoding: string, assumed: boolean) => ({ encoding, assumed, replaced: 0, disagree: null });
+    assert.deepEqual(await encodingOf(cat(w.bof(), label, X.EOF)), told("windows-1252", true));
+    const page = (n: number): Uint8Array => cat(w.bof(), rec(0x0042, u16(n)), label, X.EOF);
+    assert.deepEqual(await encodingOf(page(1252)), told("windows-1252", false));
+    assert.deepEqual(await encodingOf(page(0x8000)), told("macintosh", false));
+    assert.deepEqual(await encodingOf(page(850)), told("ibm850", false));
+  }
+  for (const biff5 of [true, false]) {
+    const { head } = await opened(X.stream({ biff5, sheets: [{ name: "S", records: [X.num(0, 0, 3)] }] }), "xls");
+    assert.equal(head.encoding === null, !biff5);
+  }
 });
 
 test("another program's data and a file named by no mark are links out of a sheet", async () => {

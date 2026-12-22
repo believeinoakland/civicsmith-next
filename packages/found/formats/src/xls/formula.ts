@@ -81,8 +81,10 @@ class Unspelled extends Error {}
 // A formula a program writes is of 8,192 characters at most. Names and shared formulas let a few bytes stand for many.
 const MAX_CHARS = 65_536;
 
-/** How deep the names a program made may name one another; none it made does. */
-const MAX_NESTED = 2;
+/** The most bytes of tokens in a name a program made. It is one reference, of some twenty bytes, and names no other such
+ * name. A formula names one in a few bytes, so without these two bounds a small sheet would take work without end. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+const MAX_MADE = 64;
 const NONE = new Uint8Array(0);
 
 /** Reads the tokens of one formula. */
@@ -105,10 +107,11 @@ class Speller {
   private opening = "";
   private closing = "";
 
-  private readonly nested: number;
+  /** Whether these are the tokens of a name a program made. */
+  private readonly inMade: boolean;
 
-  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope, nested = 0) {
-    this.nested = nested;
+  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope, inMade = false) {
+    this.inMade = inMade;
     this.b = tokens;
     this.extra = extra;
     this.base = base;
@@ -246,10 +249,11 @@ class Speller {
         const index = this.short();
         this.take(this.biff8 ? 2 : this.former === null ? 12 : this.former === 2 ? 5 : 8);
         const made = this.former === null ? null : this.scope.made(this.link, index);
-        if (made !== null && this.nested < MAX_NESTED) {
+        if (made !== null) {
+          if (this.inMade || made.tokens.length > MAX_MADE) throw new Unspelled();
           // A cell in it is told from the one the formula stands in.
           const { base, scope, link } = this;
-          const named = new Speller(made.tokens, NONE, base, scope, this.nested + 1).spell();
+          const named = new Speller(made.tokens, NONE, base, scope, true).spell();
           return this.push(`${link === null ? "" : this.linked()}${made.relative ? named.replaceAll("$", "") : named}`);
         }
         return this.push(this.link === null ? this.scope.name(index) : this.scope.linkedName5(this.link, index));

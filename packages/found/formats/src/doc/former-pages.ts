@@ -36,14 +36,24 @@ const MACINTOSH_PAGE = 10000;
 /** A range of the file's text that is of one kind. */
 type Part = { readonly from: number; readonly to: number };
 
-/** A text of DOS: a line ends with two marks, of which the second is the paragraph's end; and the marks the program puts
- * for a page's number, a date or a note's mark show nothing that is in the file. */
+/** The controls of a text of DOS: a line ends with two marks, of which the second is the paragraph's end, and a soft
+ * hyphen shows nothing. */
 const DOS_MARKS: ReadonlyMap<string, string> = new Map([
+  ["\0", "\0"],
   ["\n", "\r"],
+  ["\r", "\0"],
   ["\u000f", "\u2014"],
+  ["\u001f", "\0"],
 ]);
 const DOS_MARKED = /[\u0000-\u0008\n\r\u000f-\u001f]/g;
-const shownInDos = (text: string): string => text.replace(DOS_MARKED, (mark) => DOS_MARKS.get(mark) ?? "\0");
+/** In a run of marks, those the program puts for a page's number, a date, a time, a note or a number of a sequence, which
+ * show nothing that is in the file. */
+const DOS_SPECIAL = /[\u0001-\u0005\u0007-\u0009]/g;
+// Every other code there is one that DOS's code pages show as a sign, § and ¶ among them, and that no reader of these
+// files knows Word to have kept as that sign.
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+const shownInDos = (text: string, special: boolean): string =>
+  (special ? text.replace(DOS_SPECIAL, "\0") : text).replace(DOS_MARKED, (mark) => DOS_MARKS.get(mark) ?? "\ufffd");
 const MACINTOSH_MARKED = /[\u0002-\u0008\u000e-\u001f]/g;
 const shownOnMacintosh = (text: string): string => text.replace(MACINTOSH_MARKED, "\0");
 
@@ -65,17 +75,19 @@ export const readFormerPages: FormerReader = async (streams, head) => {
 
   const paragraphs = await pagesFrom(streams, paragraphsAt, notesAt, end, big);
   const ends: number[] = [];
-  const standing: (Part & { readonly kind: "header" | "footer" })[] = [];
+  const standing: (Part & { readonly where: number })[] = [];
   for (const { page } of paragraphs)
-    for (const { from, to, value } of entriesIn(page, big)) {
-      if (to <= from || from < TEXT_AT || to > end) continue;
+    for (const { from, to: stated, value } of entriesIn(page, big)) {
+      if (from >= end) break;
+      // The last may be said to end after the text does.
+      const to = Math.min(stated, end);
       ends.push(to);
       const where = value === null ? 0 : headerBits(value, big);
       if ((where & 0xe) === 0) continue;
-      const kind = (where & 1) !== 0 ? "footer" : "header";
       const last = standing.at(-1);
-      if (last?.to === from && last.kind === kind) standing[standing.length - 1] = { ...last, to };
-      else standing.push({ from, to, kind });
+      // Those of the same pages are paragraphs of one; one of odd pages and one of even stand apart.
+      if (last?.to === from && last.where === where) standing[standing.length - 1] = { ...last, to };
+      else standing.push({ from, to, where });
     }
 
   // ---- its notes ----
@@ -169,7 +181,7 @@ export const readFormerPages: FormerReader = async (streams, head) => {
   const headers = inBody.map((h): StandingHeader => {
     const range = { from: header, to: header + h.to - h.from };
     header = range.to;
-    return { ...range, kind: h.kind, anchor: inText.to > 0 ? placeOf(h.to) : null };
+    return { ...range, kind: (h.where & 1) !== 0 ? "footer" : "header", anchor: inText.to > 0 ? placeOf(h.to) : null };
   });
   const none = (from: number) => ({ from, to: from });
   const at6: Fib["at"] = (name) => ({ offset: 0, length: tables.get(name)?.length ?? 0 });
@@ -211,7 +223,9 @@ export const readFormerPages: FormerReader = async (streams, head) => {
     shown: big ? shownOnMacintosh : shownInDos,
     headers,
     properties: big ? null : await summaryOf(streams, v.getUint16(28, true), v.getUint16(106, true), codePage),
-    foreignPictures: false,
+    // Where the first Macintosh Word's pictures are, no one has told.
+    foreignPictures: big,
+    barePictures: big,
   };
 };
 
@@ -224,11 +238,33 @@ const encodingOf = (codePage: number, assumed: boolean): TextEncodingRead => ({
   disagree: null,
 });
 
+/** Small parts of the file asked for in the order they stand in, which the source is asked for a window at a time. */
+class Ahead {
+  private readonly streams: Streams;
+  private from = 0;
+  private window: Uint8Array = EMPTY;
+  constructor(streams: Streams) {
+    this.streams = streams;
+  }
+  /** The bytes at a place, as many of them as the file has; null where they could not be read. */
+  async read(offset: number, length: number): Promise<Uint8Array | null> {
+    if (offset < this.from || offset + length > this.from + this.window.length) {
+      const read = await this.streams.range(this.streams.main, offset, Math.max(length, WINDOW));
+      if (!(read instanceof Uint8Array)) return null;
+      this.from = offset;
+      this.window = read;
+    }
+    return this.window.subarray(offset - this.from, offset - this.from + length);
+  }
+}
+const WINDOW = 64 * 1024;
+
 /** A page of properties, the place its first entry begins at, and its number. */
 type PageAt = { readonly page: Uint8Array; readonly first: number; readonly number: number };
 
-/** The pages of properties from a place in the file on, each beginning where the one before it ends, up to the text's
- * end; `to` is where what is stated to stand after them begins. */
+/** The pages of properties from a place in the file on, each beginning where the one before it ends, and each of its
+ * entries too, up to the text's end; `to` is where what is stated to stand after them begins. Text that no page is of,
+ * where the file does not state that it has none, is stated. */
 async function pagesFrom(
   streams: Streams,
   from: number,
@@ -238,22 +274,19 @@ async function pagesFrom(
 ): Promise<readonly PageAt[]> {
   const pages: PageAt[] = [];
   const last = Math.min(streams.main.size, to > from ? to : Number.POSITIVE_INFINITY);
+  const ahead = new Ahead(streams);
   let reached = TEXT_AT;
   for (let at = from; at >= PAGE && at + PAGE <= last && reached < textEnd; at += PAGE) {
-    const page = await streams.range(streams.main, at, PAGE);
-    if (!(page instanceof Uint8Array)) break;
-    const v = new DataView(page.buffer, page.byteOffset, page.byteLength);
-    const count = page[PAGE - 1] ?? 0;
-    const [first, end] = [v.getUint32(0, !big), v.getUint32(6 * (Math.max(1, count) - 1) + 4, !big)];
-    if (count === 0 || 4 + 6 * count > PAGE - 1 || first !== reached || end <= first) {
-      streams.broken(MAIN_STREAM);
-      break;
-    }
-    pages.push({ page, first, number: at / PAGE });
-    reached = end;
+    const page = await ahead.read(at, PAGE);
+    if (page === null || page.length < PAGE) break;
+    const entries = entriesIn(page, big);
+    if (entries[0]?.from !== reached || entries.some(({ from, to }) => to <= from)) break;
+    pages.push({ page, first: reached, number: at / PAGE });
+    reached = entries.at(-1)?.to ?? reached;
     if (pages.length % 64 === 0) await streams.breathe();
   }
-  if (reached < textEnd && pages.length > 0 && from !== to) streams.broken(MAIN_STREAM);
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (reached < textEnd && (from !== to || from < PAGE)) streams.broken(MAIN_STREAM);
   return pages;
 }
 
@@ -304,8 +337,11 @@ type Note = Part & { readonly mark: number; readonly comment: boolean };
 
 const COMMENT_MARK = 4;
 
+/** The most bytes a table of notes takes, whose count is of two. */
+const NOTES_BYTES = 4 + 8 * 0xffff;
+
 /** The notes: for each the place of its mark and that of its text, and then one that ends the last. Where they begin the
- * body ends. */
+ * body ends. A table that is not there whole is stated, since what it does not tell apart is read as the body's. */
 async function notesIn(
   streams: Streams,
   { at, to }: { readonly at: number; readonly to: number },
@@ -313,15 +349,24 @@ async function notesIn(
   big: boolean,
 ): Promise<{ readonly notes: readonly Note[]; readonly bodyEnd: number }> {
   const none = { notes: [], bodyEnd: end };
-  if (at < PAGE || to <= at) return none;
-  const head = await streams.range(streams.main, at, Math.min(to, streams.main.size) - at);
-  if (!(head instanceof Uint8Array) || head.length < 4) return none;
+  if (at === 0 || to === at) return none;
+  const length = Math.min(to, streams.main.size) - at;
+  const head = length < 4 ? null : await streams.range(streams.main, at, Math.min(length, NOTES_BYTES));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (!(head instanceof Uint8Array) || head.length < 4) {
+    streams.broken(MAIN_STREAM);
+    return none;
+  }
   const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
-  const count = Math.min(v.getUint16(0, !big), Math.floor((head.length - 4) / 8));
-  const all = Array.from({ length: count }, (_, i) => ({
+  const stated = v.getUint16(0, !big);
+  const count = Math.min(stated, Math.floor((head.length - 4) / 8));
+  const listed = Array.from({ length: count }, (_, i) => ({
     mark: TEXT_AT + v.getUint32(4 + 8 * i, !big),
     text: TEXT_AT + v.getUint32(8 + 8 * i, !big),
-  })).filter(({ text }) => text >= TEXT_AT && text <= end);
+  }));
+  const all = listed.filter(({ text }) => text <= end);
+  // The one that ends the last may lead nowhere.
+  if (count < stated || listed.slice(0, -1).some(({ text }) => text > end)) streams.broken(MAIN_STREAM);
   all.sort((a, b) => a.text - b.text);
   const bodyEnd = all[0]?.text ?? end;
   const notes: Note[] = [];
@@ -336,10 +381,14 @@ async function notesIn(
       );
       continue;
     }
-    const byte = await streams.range(streams.main, mark, 1);
-    notes.push({ from: text, to: next, mark, comment: byte instanceof Uint8Array && byte[0] === COMMENT_MARK });
+    notes.push({ from: text, to: next, mark, comment: false });
   }
-  return { notes, bodyEnd };
+  // Their marks are read in the order they stand in, whatever the notes' is.
+  const ahead = new Ahead(streams);
+  const comments = new Set<number>();
+  for (const mark of notes.map((n) => n.mark).sort((a, b) => a - b))
+    if ((await ahead.read(mark, 1))?.[0] === COMMENT_MARK) comments.add(mark);
+  return { notes: notes.map((n) => ({ ...n, comment: comments.has(n.mark) })), bodyEnd };
 }
 
 // Where the summary's texts begin, after a list of where each is, and the places among them of those read.

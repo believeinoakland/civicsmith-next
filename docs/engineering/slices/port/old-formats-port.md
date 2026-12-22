@@ -58,10 +58,40 @@ Each was opened. Microsoft published none of the Word forms.
 1. **Old files are turned into the next form, not read by readers of their own.** *Tradeoff:* what the next form has no place for is dropped, against a second reader of every part.
 2. **A sheet alone in its file is named `Sheet1`.** The file holds no name, and a file's own name is no evidence (`3tzrdt`). *Tradeoff:* a citation shows a name the member never saw.
 3. **A row or column of no height or width in Excel 2 is hidden**, where LibreOffice shows such a row. *Tradeoff:* stated as hidden rather than missed.
-4. **The code page is assumed, and stated as assumed**, where a DOS file states none (437) and for a Macintosh (Roman). *Tradeoff:* wrong letters in a file from elsewhere, though marked.
+4. **The code page is assumed, and stated as assumed**, where a DOS file states none (437), an Excel file none (windows-1252) and for a Macintosh (Roman). *Tradeoff:* wrong letters in a file from elsewhere, though marked.
 5. **Word 2's flag of a deletion is the third**, as LibreOffice and Word 6 have it; antiword says the fourth. *Tradeoff:* if wrong, deleted words show as text.
 6. **A Word for DOS file's two dates are not told**, since readers differ on which is which.
 7. **A date format an old Excel wrote in another language is not told as a date**; the number is given.
 8. **A stream of Word or Excel with no compound file is read whatever its version.** *Tradeoff:* none seen.
 
 No question for Bob.
+
+## Fixes
+
+After the blind verifier's findings (`old-formats-verify.md`), each checked against the sources named: 16 fixed, 1 rejected.
+
+| Finding | Answer | Why |
+|---|---|---|
+| V1 | fixed | A number under 999 is a country's and names no code page: windows-1252, assumed, as LibreOffice's `GetFIBCharset`. |
+| V2 | fixed | A font of set 255 has the machine's own DOS page, which is in no file: only ASCII is read and the rest is U+FFFD and counted, as before. |
+| V3 | fixed | A name Excel made is one reference: one of more than 64 bytes of tokens, or that names another such name, is `formula-unreadable`. |
+| V4 | fixed | Each entry of a page must end after the one before it; a page where one does not is damaged, and stated. |
+| V5 | fixed | Text that no page of properties covers is stated `part-malformed`, unless the head says the file has no such pages. |
+| V6 | fixed | A table of notes that is past the end, cut or unread is stated `part-malformed`. Its notes still stand in the body: nothing else tells them apart for certain. |
+| V7 | fixed | The count is checked before any entry is read; the page is lost, not the document. |
+| V8 | fixed | A Word 2 head that ends before 0x146 is refused as `part-malformed`; such a file holds no text. |
+| V9 | fixed | The mark 1 of the first Macintosh Word is a picture in any run: `picture-unread` in place, and the images are null. |
+| V10 | fixed | Such a code is U+FFFD in place, counted by `part-partly-decoded`; the program's marks are passed over in a run of marks alone. § and ¶ are not guessed. |
+| V11 | fixed | The head's `encoding` is told for an `xls` from before Excel 97, assumed where the file states no code page. `readCells` and `readWorkbook` have no field for it. |
+| V12 | fixed | Headers of different pages are two. libmwaw parts them by these bits; libwps, which the finding names, joins them. |
+| V13 | fixed | Pages and notes' marks are read 64 KB at a time. The limit of a structural part is not added: the table's count is of two bytes, so no more than 512 KB of it is now read. |
+| V14 | fixed | Both statements of the contract now match the code. |
+| V15 | fixed | The damage test refuses `reader-failed` of the opening, the pieces and the structure; each case named has a test. |
+| V16 | rejected, reason written | LibreOffice 4.0's `w1struct.hxx` describes Word 1's own head and has that bit, and the place of Word 2's key, unused. The code now says that it is followed and not antiword, and a test holds it. |
+| V17 | fixed | The process is gone from both tests' comments, and the comment on the character set is true again. |
+
+Also fixed: a last paragraph said to end after the text does was dropped, and its header with it; it now ends where the text does (libwps notes that such files exist).
+
+Contract, comments only: `UnreadFormat` (`legacy-word`), `DocumentHead` (`encoding`) and `openDocument`. Used by the contracts of `found/reading` and `intake/acquisition`: no change there.
+
+Tests: 10 added, one made stricter. `found/formats` has 568, all pass; it type-checks, and Biome is clean.

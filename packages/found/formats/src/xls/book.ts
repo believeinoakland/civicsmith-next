@@ -3,7 +3,7 @@
 // among its own records, so each is then read as a workbook of its own, within the file's.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { DefinedName, DocumentRefusal, PartRefused } from "../../contract.ts";
+import type { DefinedName, DocumentRefusal, PartRefused, TextEncodingRead } from "../../contract.ts";
 import { roomOf, StringTable, Taken } from "../rows/held.ts";
 import { BUILTIN_DATE_FORMATS, formatKind } from "../xlsx.ts";
 import { type Cipher, cipherOf } from "./cipher.ts";
@@ -34,6 +34,8 @@ export type Book = {
   readonly stream: Stream;
   readonly cipher: Cipher | null;
   readonly texts: Texts;
+  /** How those texts are decoded, assumed where the file states no code page; null for a later file's, which are UTF-16. */
+  readonly encoding: TextEncodingRead | null;
   /** Every sheet, modules included: a formula names one by its place among them. */
   readonly sheets: readonly XlsSheet[];
   readonly date1904: boolean;
@@ -175,6 +177,8 @@ async function gatherIn(
   const records = new Records(stream, at.from, at.end, cipher, former === null ? null : new Older(former, 0));
   const biff8 = version === 8;
   let texts = new Texts(biff8, under?.texts.codePage ?? 1252, former);
+  // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  let assumed = under?.encoding?.assumed ?? true;
   let hidden = false;
   let date1904 = under?.date1904 ?? false;
   let encrypted = false;
@@ -211,6 +215,7 @@ async function gatherIn(
           return encrypted ? false : undefined;
         case ID.codePage:
           texts = new Texts(biff8, u16(data, 0), former);
+          assumed = false;
           return;
         case ID.window1:
           // Before Excel 5 a sheet is hidden as its window is.
@@ -324,6 +329,7 @@ async function gatherIn(
     stream,
     cipher: records.cipher,
     texts,
+    encoding: biff8 ? null : { encoding: texts.encoding, assumed, replaced: 0, disagree: null },
     sheets,
     date1904,
     shared,

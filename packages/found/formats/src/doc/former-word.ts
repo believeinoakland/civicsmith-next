@@ -327,13 +327,18 @@ export const readFormerWord =
       headers: null,
       properties: numbers.big ? null : propertiesOf(texts, await streams.table(fib, "settings")),
       foreignPictures: numbers.big,
+      barePictures: false,
     };
   };
 
 const NONE = new Uint8Array(0);
 
+/** Where the first pages of Word 2's properties are told, the last numbers of its head that are read. */
+const PAGES_AT = 0x13e;
+
 /** The head of a Word for Windows: Word 6's own, up to where its tables' places begin. */
 function windows(head: Uint8Array, form: Form, at: Fib["at"]): Fib {
+  if (form === "windows2" && head.length < PAGES_AT + 8) return stop(malformed(MAIN_STREAM));
   const six = head.slice();
   // Word 6's number, for what of the head is the same.
   six.set(two(101), 2);
@@ -343,11 +348,13 @@ function windows(head: Uint8Array, form: Form, at: Fib["at"]): Fib {
   const end = fib.stories.comments.to;
   const pages = (n: number): PageRun => {
     const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
-    return { first: v.getUint16(0x13e + n, true), count: v.getUint16(0x142 + n, true) };
+    return { first: v.getUint16(PAGES_AT + n, true), count: v.getUint16(PAGES_AT + 4 + n, true) };
   };
   return {
     ...fib,
     at,
+    // antiword takes the flag for a password's in Word 1 too. LibreOffice 4.0's w1struct.hxx, which describes Word 1's own
+    // head, has that bit and where Word 2 keeps its key unused, and is followed.
     encrypted: form === "windows2" && fib.encrypted,
     extended: false,
     stories: {

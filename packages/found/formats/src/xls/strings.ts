@@ -37,12 +37,15 @@ export class Texts {
   readonly codePage: number;
   /** The Excel before 5 whose tokens the formulas are of, null for a later one. */
   readonly former: Former | null;
+  /** The name of the encoding of BIFF5's texts. */
+  readonly encoding: string;
   private readonly page: Decoder | null;
   constructor(biff8: boolean, codePage: number, former: Former | null = null) {
     this.biff8 = biff8;
     this.former = former;
     this.codePage = codePage;
     const page = OWN_PAGES[codePage] ?? codePage;
+    this.encoding = codePageDecoder(page).encoding;
     const encoding = biff8 ? null : encodingOfCodePage(page);
     this.page = encoding === null ? null : DOS_PAGES.has(page) ? codePageDecoder(page) : decoder(encoding, true);
   }
