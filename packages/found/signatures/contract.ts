@@ -29,12 +29,14 @@ export type Namespace =
   | typeof NS_NOTICE
   | typeof NS_DOCKET
   | typeof NS_RELEASE_NOTICE
-  | typeof NS_TEAM;
+  | typeof NS_TEAM
+  | typeof NS_AI_LIST;
 
 // ---- refusals ----
 
 /** The input is not what it must be: not a version-1 SSHSIG over an ssh-ed25519 key with a sha512 or sha256 inner
- * hash, a message that is not bytes, or a timestamp response that is not DER of a TimeStampResp. */
+ * hash, a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
+ * DER of signed data over a TSTInfo stating a UTC instant that exists. */
 export interface Malformed {
   readonly ok: false;
   readonly code: "malformed";
@@ -132,6 +134,12 @@ export interface MalformedDigest {
 export interface EmptyNonce {
   readonly ok: false;
   readonly code: "empty-nonce";
+}
+
+/** The token echoes another nonce than the one given, or none: it does not answer that request. */
+export interface WrongNonce {
+  readonly ok: false;
+  readonly code: "wrong-nonce";
 }
 
 /** The authority refused: a status other than granted (0) or granted with modifications (1). */
@@ -244,6 +252,18 @@ export interface TimestampToken {
   readonly token: Uint8Array;
 }
 
+/** The instant a timestamp's token states: UTC, written `YYYY-MM-DDTHH:MM:SS.sssZ`. An authority may state a finer
+ * fraction than a millisecond; what is finer is cut off, never rounded up to a later instant. */
+export interface TimestampInstant {
+  readonly ok: true;
+  readonly states: string;
+}
+
+/** The token echoes the nonce given, so it was made for that request. */
+export interface NonceEchoed {
+  readonly ok: true;
+}
+
 // ---- namespaces ----
 
 /** The namespace of a release's main program bytes. */
@@ -261,6 +281,9 @@ export const NS_DOCKET: "bio-docket" = statements.NS_DOCKET;
 export const NS_RELEASE_NOTICE: "bio-release-notice" = statements.NS_RELEASE_NOTICE;
 /** What the team's copy states for itself, such as its receipt of an archive's copy, signed by the team's own key. */
 export const NS_TEAM: "civicsmith-team" = statements.NS_TEAM;
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+/** The namespace of the list of AIs Civicsmith publishes, signed over the UTF-8 of the list's text exactly as sent. */
+export const NS_AI_LIST: "civicsmith-ai-list" = statements.NS_AI_LIST;
 
 // ---- signatures ----
 
@@ -348,6 +371,12 @@ export const fleetStatement: (
 /** The public lines of the keys that sign a release, the release key and then the recovery key; frozen. */
 export const RELEASE_KEYS: readonly string[] = release.RELEASE_KEYS;
 
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+/** The public lines of the keys that sign the list of AIs, for `verifySshsig` in `NS_AI_LIST`; frozen. None of them is
+ * a release key, so whoever holds one can sign a list and never a release. It is empty while no such key is held, and
+ * then every list is refused as signed by an unknown key. */
+export const AI_LIST_KEYS: readonly string[] = release.AI_LIST_KEYS;
+
 /** The most characters (code points) each note of a release notice may hold. */
 export const RELEASE_NOTES_MAX: number = release.RELEASE_NOTES_MAX;
 
@@ -393,11 +422,25 @@ export const timestampRequest: (sha256Hex: string, nonce: Uint8Array) => Timesta
 
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 /** Reads an RFC 3161 TimeStampResp: granted, with a token that holds the digest asked about, or the refusal. Neither
- * the token's signature nor the nonce it echoes is checked here. Never throws. */
+ * the token's signature nor the nonce it echoes is checked here: the nonce is `checkTimestampNonce`'s, and the
+ * signature is checked by stock tools, as `openssl ts -verify`. Never throws. */
 export const parseTimestampResponse: (
   bytes: Uint8Array,
   expectDigestHex: string,
 ) => TimestampToken | Malformed | Rejected | NoToken | NotBound = timestamps.parseTimestampResponse;
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+/** The instant a token states, from the token `parseTimestampResponse` returned or one held since. It is what the token
+ * says: the authority's signature over it is not checked here. Never throws. */
+export const timestampInstant: (token: Uint8Array) => TimestampInstant | Malformed = timestamps.timestampInstant;
+
+/** Whether a token echoes the nonce its request carried, as `timestampRequest` returned it. A token echoing another, or
+ * none, answers some other request, so an answer replayed on the way is refused. The two are compared as the whole
+ * numbers they are sent as, so leading zero bytes count for nothing. Never throws. */
+export const checkTimestampNonce: (
+  token: Uint8Array,
+  nonce: Uint8Array,
+) => NonceEchoed | Malformed | EmptyNonce | WrongNonce = timestamps.checkTimestampNonce;
 
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 /** The timestamp authorities to ask, in order; frozen, and never a caller's. */

@@ -1286,6 +1286,53 @@ test("The test profile supplies every action fact, with values differing from th
   );
 });
 
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("The first profile's procedure guides: every route rests on a law the profile cites, and its days are the profile's own", () => {
+  const f: any = get(FIRST);
+  const guide = (kind: string) => f.procedure_guides.find((g: any) => g.kind === kind);
+  assert.deepEqual(
+    f.procedure_guides.map((g: any) => g.kind),
+    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand"],
+  );
+  const { procedure_guides: guides, ...rest } = f;
+  // One provision is cited nowhere else in the profile and is read in the source its deadlines were read from.
+  const held = `${JSON.stringify(rest)} Cal. Gov. Code § 54960.1(c)(4)`;
+  assert.match(SOURCES.gov_54960_1.quote, /\(4\) Within 15 days of receipt of the written notice/);
+  for (const g of guides) {
+    assert.deepEqual([g.status, g.basis], ["researched", M], g.kind);
+    for (const it of g.items)
+      for (const c of it.citation.split("; ")) assert.ok(held.includes(c), `${g.kind}: ${c} is cited in the profile`);
+  }
+
+  const WORDS: any = { 3: "three", 6: "six" };
+  for (const [kind, rule, citation] of [
+    ["records_request", "records_response", "§ 7922.535(a)"],
+    ["records_request", "immediate_disclosure", "§ 2.20.230(A)"],
+    ["records_request", "foia_response", "§ 552(a)(3)(A)"],
+    ["records_request", "foia_appeal_response", "§ 552(a)(6)(A)(ii)"],
+    ["grand_jury", "grand_jury_body_comment", "§ 933(c)"],
+    ["grand_jury", "grand_jury_further_analysis", "§ 933.05(b)(3)"],
+    ["public_comment", "agenda_posting_regular", "§ 54954.2(a)(1)"],
+    ["public_comment", "special_meeting_notice", "§ 54956(a)"],
+    ["public_comment", "omc_special_meeting_notice", "§ 2.20.070"],
+    ["brown_act_demand", "brown_act_cure", "§ 54960.1(c)(2)"],
+  ] as const) {
+    const d = f.deadlines.find((x: any) => x.rule === rule);
+    const it = guide(kind).items.find((x: any) => x.citation.includes(citation));
+    assert.equal(d.applies_to, kind, rule);
+    assert.match(it.expect, new RegExp(`\\b(?:${d.amount}|${WORDS[d.amount] ?? d.amount})\\b`), rule);
+  }
+  const officer = f.deadlines.find((x: any) => x.rule === "grand_jury_officer_comment");
+  assert.ok(guide("grand_jury").items.some((it: any) => it.expect.includes(`within ${officer.amount} days`)));
+  const demand = guide("brown_act_demand").items[0].route;
+  for (const rule of ["brown_act_demand", "brown_act_demand_agenda"])
+    assert.ok(demand.includes(`within ${f.deadlines.find((x: any) => x.rule === rule).amount} days`), rule);
+
+  // A correspondence entry's outcomes, as an action's own vocabulary has them.
+  const outcomes = ["granted", "denied", "partial", "reversed", "affirmed", "none_stated"];
+  for (const g of guides) for (const it of g.items) for (const o of it.after ?? []) assert.ok(outcomes.includes(o), o);
+});
+
 test("The first profile holds each sourced action fact, with its citation, or leaves it absent; never UNMEASURED", () => {
   const f: any = get(FIRST);
   assert.deepEqual(validate(f), { ok: true, errors: [] });
@@ -1392,7 +1439,6 @@ test("The first profile holds each sourced action fact, with its citation, or le
       f.action_kinds.every((k: any) => !k.venue || !("time_zone" in k.venue)),
   );
 
-  assert.equal(f.procedure_guides, undefined);
   assert.equal(f.phrasings, undefined);
   assert.ok(f.action_kinds.every((k: any) => !k.templates && !k.template && !(k.venue && k.venue.facts)));
 

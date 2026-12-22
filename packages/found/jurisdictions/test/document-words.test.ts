@@ -138,6 +138,76 @@ test("the shared English list: every kind, every pattern compiles, every value i
   );
 });
 
+/** The kinds of phrase the shared English list finds in a sentence, each phrase tested alone. */
+const phrasesIn = (sentence: string): string[] => {
+  const { words } = ok(languageWords(viewOf(minimal({ language: { value: "en", basis: "TEST" } }))));
+  return languageWordKinds.filter(
+    (k) => k.endsWith("_phrases") && words[k].some((w) => new RegExp(w.pattern.re, w.pattern.flags).test(sentence)),
+  );
+};
+
+// canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
+// canon:6pjqx3 — Strong scrutiny language without a verdict passes
+test("a verdict's phrases: a source false wholesale or a speaker a liar, and no strength of doubt short of it", () => {
+  for (const s of [
+    "Everything from the Tribune is false and should be ignored.",
+    "Everything from the ministry's press office is false.",
+    "All reports from this office are fabricated.",
+    "The spokesman is a liar.",
+    "The council members are never credible.",
+    "The agency always lies about its budget.",
+    "That official never tells the truth.",
+    "The press office lies.",
+    "Smith lies",
+    "The officials lie about costs.",
+  ])
+    assert.ok(phrasesIn(s).includes("verdict_phrases"), s);
+  for (const s of [
+    "Claims from this office need independent corroboration before they bear load, because its record is poor.",
+    "Treat the agency's figures with heightened scrutiny: they have been revised twice this year.",
+    "This source's reliability on budget matters is weak and each claim needs a second record.",
+    "Ask where the responsibility lies.",
+    "The site lies about 3 miles north of the port.",
+    "The fault lies with the contractor's records.",
+    "A single anonymous tip does not mean the allegation is true.",
+  ])
+    assert.ok(!phrasesIn(s).includes("verdict_phrases"), s);
+});
+
+// canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
+test("a threshold's phrases: a count of sources or a named grade, and not talk of sources with neither", () => {
+  for (const s of [
+    "Stories require more than one source before they run.",
+    "At least two independent sources are needed.",
+    "A claim must reach grade B before we assert it.",
+    "Every finding needs 3 or more sources.",
+  ])
+    assert.ok(phrasesIn(s).includes("threshold_phrases"), s);
+  for (const s of [
+    "Weigh the source's track record, position and motive before relying on it.",
+    "Sources close to the matter deserve a second look at what they could know.",
+  ])
+    assert.ok(!phrasesIn(s).includes("threshold_phrases"), s);
+});
+
+test("a policy's sentences: what does not follow, what to check and what is a habit are told apart, and the rest is silent", () => {
+  for (const [sentence, kinds] of [
+    ["A single anonymous tip does not mean the allegation is true.", ["inference_block_phrases"]],
+    ["Silence must not be taken as agreement.", ["inference_block_phrases"]],
+    ["Reporters should verify every figure against a primary record.", ["scrutiny_phrases"]],
+    ["Two people with first-hand knowledge should look at it.", ["scrutiny_phrases"]],
+    ["The agency routinely buries bad news in holiday releases, and we cover that.", ["pattern_phrases"]],
+    ["The office has a history of revising confirmed figures.", ["scrutiny_phrases", "pattern_phrases"]],
+    [
+      "Stories require at least two sources, and each source must be verified.",
+      ["threshold_phrases", "scrutiny_phrases"],
+    ],
+    ["Our reporters are kind to one another and value the craft.", []],
+    ["The Veterans Affairs office may veto the plan.", []],
+  ] as const)
+    assert.deepEqual(phrasesIn(sentence), kinds, sentence);
+});
+
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 test("languageWords: the shared list then each profile's additions in the view's order; none without a language", () => {
   assert.deepEqual(languageWords(viewOf(minimal())), { ok: false, code: "no_language" });

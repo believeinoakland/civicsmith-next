@@ -5,10 +5,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import * as contract from "../contract.ts";
 import {
+  AI_LIST_KEYS,
   caseRatifyStatement,
   docketStatement,
   fleetStatement,
   type Namespace,
+  NS_AI_LIST,
   NS_DOCKET,
   NS_FLEET,
   NS_NOTICE,
@@ -105,6 +107,23 @@ test("a signature by a key not on the release keys is unknown-key, for a release
     assert.equal((await verifySshsig(sig, m, ns, [KEYGEN.pub])).ok, true, ns);
     assert.deepEqual(await verifySshsig(sig, m, ns, RELEASE_KEYS), { ok: false, code: "unknown-key", key: KEYGEN_KEY });
   }
+});
+
+// ---- the list of AIs ----
+
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+test("a list of AIs is taken from no key until one is held: neither a release key nor any other signs one", async () => {
+  assert.deepEqual([...AI_LIST_KEYS], []);
+  assert.ok(Object.isFrozen(AI_LIST_KEYS));
+  assert.throws(() => (AI_LIST_KEYS as string[]).push(KEY.line));
+  const list = enc("the list");
+  const sig = await sign(KEY, NS_AI_LIST, list);
+  assert.deepEqual(await verifySshsig(sig, list, NS_AI_LIST, AI_LIST_KEYS), {
+    ok: false,
+    code: "unknown-key",
+    key: KEY.keyB64,
+  });
+  assert.equal((await verifySshsig(sig, list, NS_AI_LIST, [KEY.line])).ok, true, "control: the key given is held");
 });
 
 // ---- the statement ----

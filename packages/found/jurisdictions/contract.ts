@@ -426,12 +426,20 @@ export const documentWordUses = lists.documentWordUses;
 export type DocumentWordKey = keyof typeof documentWordUses;
 
 /** The kinds of word in a language's shared list: the words of the language itself (month and weekday names, number
- *  words, function words, unit, scale and street words, currency signs), never a place's. */
+ *  words, function words, unit, scale and street words, currency signs), never a place's. Five are phrases, by which a
+ *  sentence about sources is read: it states a verdict on a source or speaker (`verdict_phrases`), sets how much
+ *  support is enough (`threshold_phrases`), says what does not follow (`inference_block_phrases`), asks that something
+ *  be checked (`scrutiny_phrases`) or claims a habit (`pattern_phrases`). A phrase found says the plain form is there
+ *  and nothing of what was meant; none found says nothing. One sentence may hold several kinds, and which counts first
+ *  is the reader's to say. */
+// canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
+// canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
 export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
 
-/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone); for
+/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone), or for
+ *  the kinds of phrase one tested alone against a sentence, with its own word boundaries and flags; for
  *  the kinds that carry one, its value: a month's or weekday's number (Monday 1), a number word's value, the unit a
  *  time word is (`minutes`, `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is
  *  (`and`, `or`), or the part of a date a blank stands for (`any`, `day`, `month`, `year`); and its basis: the shared

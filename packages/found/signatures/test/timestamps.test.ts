@@ -10,13 +10,16 @@ import {
   ARCHIVE_SERVICE,
   type ArchiveAnswer,
   archiveLocatorFrom,
+  checkTimestampNonce,
   parseTimestampResponse,
   TSA_ACCEPT,
   TSA_CONTENT_TYPE,
   TSA_ENDPOINTS,
+  timestampInstant,
   timestampRequest,
 } from "../contract.ts";
-import { loose, NO_OPENSSL, scratchDir, u8 } from "./helpers.ts";
+import { TOKEN } from "./fixtures.ts";
+import { enc, loose, NO_OPENSSL, scratchDir, u8 } from "./helpers.ts";
 
 const DIR = scratchDir("found-signatures-tsa-");
 
@@ -150,8 +153,8 @@ const DIGEST = createHash("sha256").update("the capture").digest("hex");
 const fakeToken = (digestHex: string): Uint8Array =>
   tlv(0x30, u8(tlv(0x06, new Uint8Array([0x2a, 0x86])), tlv(0x04, Buffer.from(digestHex, "hex"))));
 
-/** A real reply from a throwaway authority made with openssl. */
-function opensslReply(dataText: string): Uint8Array {
+/** A real reply from a throwaway authority made with openssl, with the request it answers and the time openssl reads in it. */
+function opensslReply(dataText: string): { reply: Uint8Array; query: Uint8Array; stated: string } {
   const d = mkdtempSync(join(DIR, "tsa-"));
   writeFileSync(
     join(d, "tsa.cnf"),
@@ -201,14 +204,23 @@ function opensslReply(dataText: string): Uint8Array {
   ]);
   run(["ts", "-query", "-data", "data", "-sha256", "-cert", "-out", "q.tsq"]);
   run(["ts", "-reply", "-config", "tsa.cnf", "-section", "t", "-queryfile", "q.tsq", "-out", "r.tsr"]);
-  return new Uint8Array(readFileSync(join(d, "r.tsr")));
+  const text = execFileSync("openssl", ["ts", "-reply", "-in", "r.tsr", "-text"], {
+    cwd: d,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return {
+    reply: new Uint8Array(readFileSync(join(d, "r.tsr"))),
+    query: new Uint8Array(readFileSync(join(d, "q.tsq"))),
+    stated: /^Time stamp: (.+)$/m.exec(text)?.[1] ?? "",
+  };
 }
 
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 test("a real granted reply is bound to its digest, and the token returned is the token's own DER", {
   skip: NO_OPENSSL,
 }, () => {
-  const reply = opensslReply("the capture");
+  const { reply, query, stated } = opensslReply("the capture");
   const r = parseTimestampResponse(reply, DIGEST);
   assert.ok(r.ok);
   assert.equal(r.status, 0);
@@ -222,6 +234,126 @@ test("a real granted reply is bound to its digest, and the token returned is the
   );
   const other = parseTimestampResponse(reply, createHash("sha256").update("another capture").digest("hex"));
   assert.deepEqual(other, { ok: false, code: "not-bound", status: 0 });
+  // This token carries its authority's certificate, whose own dates and numbers are not read for the token's.
+  assert.deepEqual(timestampInstant(r.token), { ok: true, states: new Date(stated).toISOString() });
+  assert.deepEqual(checkTimestampNonce(r.token, nonceOf(query)), { ok: true });
+});
+
+/** A token built field by field, as RFC 3161 lays a TSTInfo in signed data. */
+const oid = (...b: number[]): Uint8Array => tlv(0x06, new Uint8Array(b));
+const SIGNED_DATA = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02);
+const TST_INFO = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x10, 0x01, 0x04);
+const int = (...b: number[]): Uint8Array => tlv(0x02, new Uint8Array(b));
+const tstInfo = (genTime: Uint8Array, ...optional: Uint8Array[]): Uint8Array =>
+  tlv(0x30, u8(int(1), oid(0x2a), tlv(0x30, new Uint8Array(0)), int(5), genTime, ...optional));
+const signedOver = (info: Uint8Array, outer = SIGNED_DATA, inner = TST_INFO): Uint8Array =>
+  tlv(
+    0x30,
+    u8(
+      outer,
+      tlv(0xa0, tlv(0x30, u8(int(3), tlv(0x31, new Uint8Array(0)), tlv(0x30, u8(inner, tlv(0xa0, tlv(0x04, info))))))),
+    ),
+  );
+const time = (s: string, tag = 0x18): Uint8Array => tlv(tag, enc(s));
+const NOON = time("20261222120000Z");
+const MALFORMED = { ok: false, code: "malformed" };
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a token's instant is read in UTC to the millisecond, a finer fraction cut off and never rounded up", () => {
+  assert.deepEqual(timestampInstant(TOKEN.der), { ok: true, states: "2026-12-22T06:25:48.414Z" });
+  for (const [stated, states] of [
+    ["20261222120000Z", "2026-12-22T12:00:00.000Z"],
+    ["20261222120000.5Z", "2026-12-22T12:00:00.500Z"],
+    ["20261222235959.9999999Z", "2026-12-22T23:59:59.999Z"],
+    ["20280229000000Z", "2028-02-29T00:00:00.000Z"],
+  ] as const) {
+    assert.deepEqual(timestampInstant(signedOver(tstInfo(time(stated)))), { ok: true, states }, stated);
+  }
+});
+
+test("a time that is not a UTC instant that exists is refused, never mended", () => {
+  for (const stated of [
+    "",
+    "202612221200Z",
+    "20261222120000",
+    "20261222120000+0100",
+    "20261222120000,5Z",
+    "20261222120000.Z",
+    "20270229120000Z",
+    "20261322120000Z",
+    "20261222240000Z",
+    "20261222126000Z",
+    "20261222120060Z",
+    "20261222120000Z ",
+  ]) {
+    assert.deepEqual(timestampInstant(signedOver(tstInfo(time(stated)))), MALFORMED, stated);
+  }
+  assert.deepEqual(timestampInstant(signedOver(tstInfo(time("261222120000Z", 0x17)))), MALFORMED, "a UTCTime");
+});
+
+test("a nonce is checked against the one the token echoes, as a number; another, a negative one or none is refused", () => {
+  const nonce = Buffer.from(TOKEN.nonce, "hex");
+  const wrong = { ok: false, code: "wrong-nonce" };
+  assert.deepEqual(checkTimestampNonce(TOKEN.der, nonce), { ok: true });
+  assert.deepEqual(checkTimestampNonce(TOKEN.der, new Uint8Array([0, 0, ...nonce])), { ok: true });
+  assert.deepEqual(checkTimestampNonce(TOKEN.der, nonce.subarray(1)), wrong);
+  assert.deepEqual(checkTimestampNonce(TOKEN.der, new Uint8Array(8).fill(3)), wrong);
+
+  // What this package's own request carries is what an authority echoes.
+  for (const mine of [
+    [0x80, 1],
+    [0, 0, 0x12, 3],
+    [0, 0],
+  ]) {
+    const asked = derOf(timestampRequest(DIGEST, new Uint8Array(mine)));
+    const echoed = asked.slice(2 + 3 + 51, asked.length - 3);
+    const token = signedOver(tstInfo(NOON, echoed));
+    assert.deepEqual(checkTimestampNonce(token, new Uint8Array(mine)), { ok: true }, String(mine));
+    assert.deepEqual(checkTimestampNonce(token, new Uint8Array([7])), wrong, String(mine));
+  }
+  assert.deepEqual(checkTimestampNonce(signedOver(tstInfo(NOON, int(0x80, 1))), new Uint8Array([0x80, 1])), wrong);
+
+  // None echoed: the accuracy and the serial number are not taken for it.
+  const none = signedOver(tstInfo(NOON, tlv(0x30, int(9))));
+  for (const n of [5, 9]) assert.deepEqual(checkTimestampNonce(none, new Uint8Array([n])), wrong);
+
+  for (const n of [new Uint8Array(0), loose<Uint8Array>(undefined), loose<Uint8Array>([1, 2])]) {
+    assert.deepEqual(checkTimestampNonce(TOKEN.der, n), { ok: false, code: "empty-nonce" });
+  }
+});
+
+test("bytes that are not one token over a TSTInfo state no instant and echo no nonce, and nothing throws", () => {
+  const info = tstInfo(NOON, int(7));
+  const whole = signedOver(info);
+  const control = [timestampInstant(whole).ok, checkTimestampNonce(whole, new Uint8Array([7])).ok];
+  assert.deepEqual(control, [true, true]);
+  const bad: unknown[] = [
+    undefined,
+    null,
+    "token",
+    {},
+    [],
+    new Uint8Array(0),
+    fakeToken(DIGEST),
+    resp(0, whole),
+    info,
+    u8(whole, new Uint8Array([0])),
+    whole.slice(0, -1),
+    signedOver(info, TST_INFO),
+    signedOver(info, SIGNED_DATA, SIGNED_DATA),
+    signedOver(tlv(0x30, u8(int(1), NOON))),
+    signedOver(u8(info, info)),
+  ];
+  for (let n = 0; n < TOKEN.der.length; n += 7) bad.push(TOKEN.der.subarray(0, n));
+  for (const b of bad) {
+    assert.deepEqual(timestampInstant(loose(b)), MALFORMED);
+    assert.deepEqual(checkTimestampNonce(loose(b), new Uint8Array([7])), MALFORMED);
+  }
+  for (let at = 0; at < TOKEN.der.length; at++) {
+    const flipped = Uint8Array.from(TOKEN.der);
+    flipped[at] = (flipped[at] ?? 0) ^ 0xff;
+    assert.doesNotThrow(() => [timestampInstant(flipped), checkTimestampNonce(flipped, new Uint8Array([7]))]);
+  }
 });
 
 test("status 0 and 1 carrying a token that holds the digest are granted, the token returned", () => {
