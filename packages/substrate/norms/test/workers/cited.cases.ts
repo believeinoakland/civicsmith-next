@@ -22,6 +22,7 @@ import {
   recordImposition,
   recordKnownThrough,
   relationsOf,
+  releaseNorm,
   roleKinds,
   writeOverride,
   writeRelation,
@@ -412,10 +413,15 @@ export const Cases = casesObject({
   },
 
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-  "a norm names no project as its focus, one kept to a project's sight included": async (s) => {
-    const w = await world(s);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const fenced = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
-    for (const n of [await norm(w), fenced]) assert.equal(value(focusOf(w.start.record, n.id as Id<string>)), null);
-  },
+  "a hold on a project covers a policy captured from its confidential material, released since or not, and no other norm":
+    async (s) => {
+      const w = await world(s);
+      const belongs = (n: { readonly id: string }) => value(focusOf(w.start.record, n.id as Id<string>));
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const fenced = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
+      assert.deepEqual(belongs(fenced), [PROJECT_A]);
+      assert.deepEqual(belongs(await norm(w)), []);
+      value(releaseNorm(w.layers.policies, w.ctx.ada, { norm: fenced.id, reason: "The order was published." }));
+      assert.deepEqual(belongs(fenced), [PROJECT_A], "it was captured from that project's material all the same");
+    },
 });

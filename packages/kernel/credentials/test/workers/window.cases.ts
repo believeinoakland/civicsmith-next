@@ -1,14 +1,14 @@
 // The pause after too many refused attempts, through the door as a request from outside arrives: ten refused attempts
-// on one account, or from one caller, in any ten minutes pause the next; signing in, recovery and using a reset link
-// share the counts.
+// on one account, or from one caller, in any ten minutes pause the next; signing in, recovery, using a reset link
+// and the founder's claim share the counts.
 import assert from "node:assert/strict";
-import { deactivateMember } from "@civicsmith/kernel-authority";
+import { deactivateMember, installClaim } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { issueRecoveryCodes, issueResetLink, signIn } from "../../contract.ts";
-import { ATTEMPTS } from "../../src/tables.ts";
-import { actor, derivations, OTHER_PASSWORD, PASSWORD, world } from "./support.ts";
+import { ATTEMPT_COUNTS, ATTEMPTS } from "../../src/tables.ts";
+import { actor, derivations, ONE_TIME, OTHER_PASSWORD, PASSWORD, value, world } from "./support.ts";
 
 const WRONG = "wrong password entirely";
 const MINUTE = 60_000;
@@ -135,6 +135,39 @@ export const Cases = casesObject({
     );
     assert.equal(await signingIn(w, "ann", PASSWORD, address(32)), "sign_in_paused");
     assert.equal(await signingIn(w, "fay", PASSWORD, address(33)), "accepted");
+  },
+
+  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
+  "ten wrong claims pause the founder's, from any caller, for ten minutes, and count with a caller's sign-ins": async (
+    state,
+  ) => {
+    const w = world(state);
+    value(installClaim(w.authority.root, ONE_TIME));
+    const claiming = (oneTime: string, source: string, password = PASSWORD) =>
+      through(w, "claim", { oneTime, handle: "fay", password }, source);
+    for (let n = 1; n <= 9; n++) assert.equal(await claiming(WRONG, address(1)), "claim_unusable");
+    assert.equal(w.counted(), 18, "each under the claim and the caller");
+    assert.equal(await claiming(ONE_TIME, address(2), "short"), "password_weak");
+    assert.equal(w.counted(), 18, "the one-time password was right");
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(1)), "sign_in_refused");
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(1)), "sign_in_paused", "the caller's tenth");
+    assert.equal(await claiming(WRONG, address(2)), "claim_unusable");
+    const paused = await derivations(() => claiming(ONE_TIME, address(3)));
+    assert.deepEqual(paused, { answer: "sign_in_paused", made: 0 }, "the claim's tenth");
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(3)), "sign_in_refused", "no account but the claim's");
+    w.clock.advance(10 * MINUTE);
+    assert.equal(await claiming(ONE_TIME, address(3)), "accepted");
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(3)), "accepted");
+    const tally = w.rows(sql`SELECT kind, sum(count) AS n FROM ${ATTEMPT_COUNTS} GROUP BY kind ORDER BY kind`);
+    assert.deepEqual(
+      tally.map((row) => [row.kind, Number(row.n)]),
+      [
+        ["rate", 2],
+        ["signin", 12],
+        ["through", 2],
+      ],
+      "the claim, and the sign-in, each accepted within an hour of its pause",
+    );
   },
 
   "unknown reset links count for their caller alone": async (state) => {
