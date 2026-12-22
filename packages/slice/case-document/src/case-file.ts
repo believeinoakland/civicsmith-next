@@ -194,10 +194,11 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
       if (carried === true) need({ is: "calculation_input", sha256: input }, input);
     if (calculation.recipe === null)
       need({ is: "workbook", sha256: calculation.workbook.copy }, calculation.workbook.copy);
-    // Readings tell the identifiers of the tables they were made for, so they stay out with any of those.
+    // Readings tell the identifiers of the tables they were made for, so they stay out with any of those, whatever is
+    // stated of them.
     else if (inputs.every(({ carried }) => carried === true))
       for (const { sha256: readings } of calculation.settings.identifiers)
-        need({ is: "calculation_input", sha256: readings }, readings);
+        if (readings !== null) need({ is: "calculation_input", sha256: readings }, readings);
   }
   return needed;
 }

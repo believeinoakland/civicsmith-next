@@ -14,7 +14,7 @@ import {
   writeCalculationInput,
   writeCaseDocument,
 } from "../contract.ts";
-import { calculation, caseOf, digest, input, RENTS, RENTS_FILE, resultsOf, SHARE } from "./support.ts";
+import { calculation, caseOf, digest, input, LEASE, RENTS, RENTS_FILE, resultsOf, SHARE } from "./support.ts";
 
 const AMOUNT: Figure = { value: "4200000", sign: "+", precision: "rounded", currency: "USD", asRead: "$4.2 million" };
 const inputOf = (text: string): TableInput | Figure => {
@@ -79,8 +79,8 @@ function again(one: RecipeCalculation, files: readonly string[]) {
   const [stated] = read.value.calculations;
   assert.ok(stated?.recipe);
   const held = new Map<Sha256Hex, string>(files.map((text) => [sha256(text), text]));
-  const file = (of: Sha256Hex) => {
-    const text = held.get(of);
+  const file = (of: Sha256Hex | null) => {
+    const text = of === null ? undefined : held.get(of);
     return text === undefined ? null : inputOf(text);
   };
   const bindings = Object.fromEntries(
@@ -127,7 +127,12 @@ test("a threshold is an input like any other, and a comparison is stated as one"
   const one = calculation({
     recipe: compare,
     inputs: ["paid", "threshold"].map((name, place) =>
-      input({ name, is: "figure", sha256: digest(files[place] as string) }),
+      input({
+        name,
+        is: "figure",
+        figure: [AMOUNT, threshold][place] as Figure,
+        sha256: digest(files[place] as string),
+      }),
     ),
     results: resultsOf(compare, { paid: AMOUNT, threshold }),
   });
@@ -163,12 +168,6 @@ const PROFILE = {
   },
   conflicts: [],
 } as unknown as Jurisdiction;
-const everyWeekend = (year: number): string[] => {
-  const days: string[] = [];
-  for (const day = new Date(Date.UTC(year, 0, 1)); day.getUTCFullYear() === year; day.setUTCDate(day.getUTCDate() + 1))
-    if ([0, 6].includes(day.getUTCDay())) days.push(day.toISOString().slice(0, 10));
-  return days;
-};
 
 // canon:fp4kz9 — What the case file holds
 test("business days are counted from the closed days the case states as from the calendar they came from, and not over a year it does not state", () => {
@@ -177,7 +176,7 @@ test("business days are counted from the closed days the case states as from the
     recipe: COUNTED,
     inputs: [input({ name: "requests", sha256: digest(file) })],
     settings: {
-      calendar: { office: "clerk", years: [{ year: 2024, closed: [...everyWeekend(2024), "2024-07-04"] }] },
+      calendar: { office: "clerk", weekend: ["sat", "sun"], years: [{ year: 2024, closed: ["2024-07-04"] }] },
       identifiers: [],
     },
     results: resultsOf(COUNTED, { requests: DAYS }, { jurisdiction: PROFILE }),
@@ -194,6 +193,40 @@ test("business days are counted from the closed days the case states as from the
   );
   const none = again({ ...one, settings: { calendar: null, identifiers: [] } }, [file]);
   assert.notDeepEqual(none.made, stated);
+});
+
+// canon:fp4kz9 — What the case file holds
+test("a span that ends on the weekend of a year whose closed days could not be told is counted again as it was, and one that goes further is not", () => {
+  const spans: TableInput = {
+    ...DAYS,
+    rows: [
+      { asked: "2024-12-30", answered: "2025-01-01" },
+      { asked: "2023-12-29", answered: "2024-01-01" },
+      { asked: "2022-12-30", answered: "2023-01-01" },
+      { asked: "2023-01-02", answered: "2023-01-05" },
+    ],
+  };
+  const file = writeCalculationInput(spans);
+  const timed = recipe({ inputs: COUNTED.inputs, steps: COUNTED.steps.slice(0, 1), output: "timed" });
+  const holidays = [{ year: 2022, days: [{ date: "2022-12-26", name: "Christmas" }] }];
+  const jurisdiction = { ...PROFILE, view: { ...PROFILE.view, holidays } } as unknown as Jurisdiction;
+  const one = calculation({
+    recipe: timed,
+    inputs: [input({ name: "requests", sha256: digest(file) })],
+    settings: {
+      calendar: { office: null, weekend: ["sat", "sun"], years: [{ year: 2022, closed: ["2022-12-26"] }] },
+      identifiers: [],
+    },
+    results: resultsOf(timed, { requests: spans }, { jurisdiction }),
+  });
+  const { stated, made } = again(one, [file]);
+  assert.deepEqual(made, stated);
+  assert.ok(stated.output.is === "table");
+  // The third ends on Sunday, January 1, 2023, and needs nothing of 2023 but its weekends.
+  assert.deepEqual(
+    stated.output.rows.map((row) => (row[2] as { value: string } | null)?.value ?? null),
+    [null, null, "0", null],
+  );
 });
 
 const PARCELS = recipe({
@@ -261,6 +294,24 @@ test("a join through an identifier space is made again from the readings the cas
   assert.notDeepEqual(again(one, files).made, stated);
   const options = evaluationOptions({ ...one, settings: { calendar: null, identifiers: [] } }, () => null);
   assert.equal(options.resolveId, undefined);
+  // Readings from anywhere are read as far as they go: a row that is short is no reading.
+  const short: TableInput = {
+    fields: ["written", "normal"].map((name) => ({ name, type: "string" })),
+    rows: () => [["001-22"], ["9", "9"]][Symbol.iterator](),
+  };
+  const { resolveId } = evaluationOptions(one, () => short);
+  assert.deepEqual(
+    ["001-22", "9"].map((value) => resolveId?.("parcel", value)),
+    [null, "9"],
+  );
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a key over an input that is not carried is made by its name, so that no amount can be tried against it", () => {
+  const kept = input({ readFrom: [LEASE], carried: { notCarried: LEASE } });
+  const key = calculationKey(SHARE, [kept], "bio-calc/1");
+  assert.notEqual(key, calculationKey(SHARE, [input()], "bio-calc/1"));
+  assert.notEqual(key, calculationKey(SHARE, [{ ...kept, name: "rent" }], "bio-calc/1"));
 });
 
 // canon:36ne80 — A sort orders by one numeric or date field, or by a combined measure only for things other than people

@@ -122,6 +122,13 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "uncounted.condition_undecided": "whether the row meets the condition cannot be told",
   "uncounted.range_unordered": "a range cannot be placed in the order",
   "uncounted.time_undetermined": "the dates could not be counted or compared",
+  "weekday.sun": "Sunday",
+  "weekday.mon": "Monday",
+  "weekday.tue": "Tuesday",
+  "weekday.wed": "Wednesday",
+  "weekday.thu": "Thursday",
+  "weekday.fri": "Friday",
+  "weekday.sat": "Saturday",
   "uncounted.resolver_absent": "nothing was given to read the identifiers by",
   "uncounted.identifier_unresolved": "the identifier is not one of its kind",
   "uncounted.crosswalk_unmatched": "the table that matches the two holds no match",
@@ -433,14 +440,21 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.calculation": "Calculation {calculation}",
   "label.calculation_question": "What it works out: {question}",
   "label.calendar": "Days it counts as not working: those of {office}",
-  "label.calendar_year": "In {year}: {days}",
+  "label.calendar_weekend": "Every week: {days}",
+  "label.calendar_year": "In {year}, besides: {days}",
   "label.identifiers": "Identifiers of {space}, read by {version}. SHA-256 of how each was read: {sha256}",
+  "label.identifiers_not_included":
+    "Identifiers of {space}, read by {version}. How each was read is not in the case file, because an input of this calculation is not, and no fingerprint of it is stated.",
   "label.recipe": "Recipe: {recipe}",
   "label.workbook":
     "Worked out in a workbook, which has no recipe. It is carried as a copy cleaned of its hidden details, SHA-256 {copy}",
   "label.workbook_original": "SHA-256 of the workbook as it was supplied, which is not in the case file: {original}",
   "label.workbook_result": "Cell {cell} of sheet {sheet} holds: {value}",
   "label.input": "Input {name}: SHA-256 {sha256}",
+  "label.input_not_included":
+    "Input {name}. No fingerprint of it is stated, since what it holds could be found from one by trying.",
+  "label.input_figure": "It is {figure}",
+  "label.input_as_read": "As it was written where it was read: {text}",
   "label.input_people": "Its rows are people.",
   "label.input_read_from": "Read from: {documents}",
   "label.results": "Result: {results}",
@@ -452,6 +466,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.figure_range": "{low} to {high}",
   "label.figure_rounded": "{figure}, rounded",
   "label.step": "Step {step}, {op}: {output}",
+  "label.step_over": "Step {step}, {op}, over {count} rows: {output}",
   "label.step_rows": "{count} rows",
   "label.step_apart": "Set aside, {count}: {why}",
   "label.step_apart_side": "Set aside from the {side} table, {count}: {why}",
@@ -502,7 +517,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.check_signatures":
     "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own.",
   "label.check_passages":
-    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy or a fingerprint cannot be checked from the case file: ask the team, or fetch the document from its origin.",
+    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy, as its fingerprint or as the passages relied on cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
   "label.check_calculations":
     "Work each recipe out again over its inputs, which are in the case file unless this page says otherwise, and compare each tied cell of a workbook with its source.",
   "label.check_grades":

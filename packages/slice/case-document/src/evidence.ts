@@ -38,6 +38,16 @@ const figureTexts = (say: Say, figure: Figure | Undetermined): readonly string[]
   ...new Set([figureWords(say, figure), ...("undetermined" in figure ? [] : amountsOf(figure))]),
 ];
 
+/** What a calculation was given as figures, as they are printed: a result set beside one says nothing without it. */
+const givenTexts = (say: Say, { inputs }: CaseCalculation): readonly string[] =>
+  inputs.flatMap(({ figure }) => (figure === null ? [] : figureTexts(say, figure)));
+
+/** How many rows were set aside, where any were. With none there is no amount to hold, and a bare zero would bear out
+ *  any other. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+const asideTexts = (say: Say, { results }: CaseCalculation & { readonly workbook: null }): readonly string[] =>
+  results.undeterminedRows === 0 ? [] : [say("label.undetermined_rows", { count: results.undeterminedRows })];
+
 /** What a calculation came to, as it is printed: a figure with its unit, the two it was taken from where it is a ratio, a
  *  table cell by cell under its column's unit, and a workbook's cells as the file holds them. */
 function resultTexts(say: Say, calculation: CaseCalculation): readonly string[] {
@@ -132,7 +142,12 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);
     if (calculation === undefined) return null;
-    const made = [calculation.question, ...resultTexts(say, calculation)];
+    const made = [
+      calculation.question,
+      ...givenTexts(say, calculation),
+      ...resultTexts(say, calculation),
+      ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
+    ];
     ofCalculations.set(id, made);
     return made;
   };

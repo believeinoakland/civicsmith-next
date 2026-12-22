@@ -1,9 +1,11 @@
 // The complete edition, the fixed words and the method's words.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Axis, GRADING_VERSIONS, gradeFinding, type LegFacts } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
+  type CalculationInput,
   type CaseDocument,
   chainFacts,
   EDITION_SECTIONS,
@@ -15,6 +17,7 @@ import {
 } from "../contract.ts";
 import {
   ANA,
+  calculation,
   caseOf,
   contentLeg,
   digest,
@@ -22,6 +25,7 @@ import {
   everyForm,
   extent,
   finding,
+  input,
   instant,
   KEY,
   MINUTES,
@@ -96,18 +100,23 @@ test("the sections stand in their order under their headings, what changed only 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
 test("nothing the document states is left out of the edition, however long", () => {
-  // Each time of the case is made another, so that one left out is missed.
+  // Each time of the case is made another, and each count, so that one left out is missed.
   let minute = 0;
-  const apart = (value: unknown): unknown =>
-    typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(value)
-      ? `2026-10-01T${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute++ % 60).padStart(2, "0")}:00Z`
-      : Array.isArray(value)
-        ? value.map(apart)
-        : typeof value === "object" && value !== null
-          ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, apart(one)]))
-          : value;
+  let count = 70_000;
+  // A number that is a place in a list or on a page is shown as a reader counts it.
+  const places = new Set(["item", "leg", "legs", "independentOf", "page", "part"]);
+  const apart = (value: unknown, name = ""): unknown =>
+    typeof value === "number" && !places.has(name)
+      ? ++count
+      : typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(value)
+        ? `2026-10-01T${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute++ % 60).padStart(2, "0")}:00Z`
+        : Array.isArray(value)
+          ? value.map((one) => apart(one, name))
+          : typeof value === "object" && value !== null
+            ? Object.fromEntries(Object.entries(value).map(([field, one]) => [field, apart(one, field)]))
+            : value;
   const doc = apart(everyForm()) as CaseDocument;
-  assert.ok(minute > 20);
+  assert.ok(minute > 20 && count > 70_030);
   const text = read(editionOf(doc));
   // What a reader is told in other words, or by the place a thing has in the page.
   const codes = new Set([
@@ -146,6 +155,7 @@ test("nothing the document states is left out of the edition, however long", () 
     "sign",
     "stands",
     "why",
+    "weekend",
     "letter",
     "precision",
   ]);
@@ -153,6 +163,8 @@ test("nothing the document states is left out of the edition, however long", () 
   const walk = (value: unknown, name: string, path: string): void => {
     if (typeof value === "string") {
       if (!codes.has(name) && value !== "" && value !== "unrecorded" && !text.includes(value)) missing.push(path);
+    } else if (typeof value === "number") {
+      if (!places.has(name) && !text.includes(String(value))) missing.push(path);
     } else if (Array.isArray(value)) for (const [i, one] of value.entries()) walk(one, name, `${path}[${i}]`);
     else if (typeof value === "object" && value !== null)
       for (const [field, one] of Object.entries(value)) walk(one, field, `${path}.${field}`);
@@ -162,7 +174,9 @@ test("nothing the document states is left out of the edition, however long", () 
   for (const { legs } of doc.chain)
     for (const leg of legs) {
       const { target, facts: _, role: __, ground: ___, ...states } = leg;
-      if (leg.target.kind !== "content") walk(target, "", target.kind);
+      // Which edition of another team's work a leg rests on is shown once, as what was accepted.
+      const named = "accepted" in leg ? { ...leg.target, edition: leg.accepted.edition } : target;
+      if (leg.target.kind !== "content") walk(named, "", target.kind);
       walk(
         "passages" in states
           ? { ...states, passages: states.passages.map(({ extent, ...rest }) => ({ ...rest, place: extent.ref })) }
@@ -232,8 +246,9 @@ test("the notice names the team, the case, its edition and its signed text, and 
 // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
 test("the team heads the edition by its slug, with the name it goes by beside it and said not to be signed, and the signed text has no such name", () => {
   const head = (name: string | null) => read(editionOf(caseOf(), name).split("<h1>")[0] as string);
+  const named = words["team.named"].replace("{name}", "Harbor Watch").replace("{team}", "harbor-watch");
   const unsigned = words["team.name_not_signed"].split("{name}")[1]?.split("{")[0] as string;
-  assert.ok(head("Harbor Watch").includes("Harbor Watch (harbor-watch)"));
+  assert.ok(head("Harbor Watch").includes(named));
   assert.ok(head("Harbor Watch").includes(unsigned));
   assert.ok(head(null).includes("harbor-watch") && !head(null).includes(unsigned));
   // Nothing beneath the head moves with the name.
@@ -332,6 +347,34 @@ test("a workbook says what its cells are tied to and what recomputing it found, 
     const one = shown(caseOf({ calculations: [workbook({ recomputed: "unbound" }, { recompute })] }));
     assert.ok(one.includes(words[`recompute.${why}`]) && !one.includes("sheet-engine"), why);
     assert.ok(one.includes(words["workbook.unbound"]) && one.includes(words["recompute.open_anywhere"]), why);
+  }
+});
+
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+// canon:rmmcdb — Complete edition
+test("an input that is not carried, and the readings that stay out with it, are said not to be there and given no fingerprint", () => {
+  const read = { space: "parcel", version: "v1" };
+  const shown = (carried: CalculationInput["carried"], sha256: Sha256Hex | null) =>
+    section(
+      editionOf(
+        caseOf({
+          calculations: [
+            calculation({
+              inputs: [input({ readFrom: [MINUTES], carried })],
+              settings: { calendar: null, identifiers: [{ ...read, sha256 }] },
+            }),
+          ],
+        }),
+      ),
+      "calculations",
+    );
+  const says = (key: "label.input_not_included" | "label.identifiers_not_included", page: string) =>
+    page.includes(words[key].split("}").at(-1) as string);
+  const kept = shown({ notCarried: MINUTES }, null);
+  const whole = shown(true, digest("readings"));
+  for (const key of ["label.input_not_included", "label.identifiers_not_included"] as const) {
+    assert.ok(says(key, kept), key);
+    assert.ok(!says(key, whole), key);
   }
 });
 

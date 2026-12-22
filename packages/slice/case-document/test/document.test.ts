@@ -256,6 +256,35 @@ test("a value of the right type and the wrong form is refused at its path", () =
       "calculations[1].results.output.rows[1]",
       (facts) => Object.assign(facts["calculations"][1]["results"]["output"], { rows: [["a", null], ["b"]] }),
     ],
+    // A cell, a range and a sheet are named as a spreadsheet program names them.
+    ...(
+      [
+        ["bindings[0].range", "nonsense"],
+        ["bindings[0].range", "B2:"],
+        ["bindings[0].inputRange", ""],
+        ["bindings[0].sheet", ""],
+        ["results[0].cell", "B2:B3"],
+      ] as const
+    ).map(([at, value]): [string, (facts: Doc) => void] => [
+      `calculations[2].workbook.${at}`,
+      (facts) => {
+        const [list, field] = at.split("[0].") as [string, string];
+        Object.assign(facts["calculations"][2]["workbook"][list][0], { [field]: value });
+      },
+    ]),
+    [
+      "calculations[0].settings.calendar.weekend[1]",
+      (facts) => Object.assign(facts["calculations"][0]["settings"]["calendar"], { weekend: ["sat", "Sunday"] }),
+    ],
+    // What is not carried is given no digest, and a figure that is carried is stated.
+    [
+      "calculations[1].inputs[0].sha256",
+      (facts) => Object.assign(facts["calculations"][1]["inputs"][0], { sha256: "a".repeat(64) }),
+    ],
+    [
+      "calculations[2].inputs[1].figure",
+      (facts) => Object.assign(facts["calculations"][2]["inputs"][1], { figure: null }),
+    ],
     ["actions[0].reason", (facts) => Object.assign(facts["actions"][0], { reason: "Because" })],
     ["materials[6].travels.access", (facts) => Object.assign(facts["materials"][6]["travels"], { access: "free" })],
     // What a leg states beside its target is that of the target's kind.

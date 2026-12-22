@@ -14,7 +14,7 @@ import {
   type Undetermined,
   type UndeterminedCode,
 } from "@civicsmith/found-calc";
-import { isCalendarDate, type Office } from "@civicsmith/found-civil-time";
+import { isCalendarDate, type Office, type Weekday } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type {
   CalculationInput,
@@ -184,16 +184,38 @@ const step: Shape<CalculationStep> = object<CalculationStep>({
 });
 const results: Shape<CalculationResults> = object({ output, undeterminedRows: count, steps: list(step) });
 
-const input: Shape<CalculationInput> = object<CalculationInput>({
-  name: text,
-  is: oneOf<CalculationInput["is"]>({ table: true, figure: true }),
+type Carried<Is> = Extract<CalculationInput, { readonly is: Is; readonly carried: true }>;
+type NotCarried = Extract<CalculationInput, { readonly sha256: null }>;
+const anyInput = { name: text, readFrom: list(digest), people: flag };
+const tableCarried = object<Carried<"table">>({
+  ...anyInput,
+  is: word("table"),
+  figure: none,
   sha256: digest,
-  readFrom: list(digest),
-  people: flag,
-  carried: (value, at) => (value === true ? null : object({ notCarried: digest })(value, at)),
+  carried: yes,
 });
+const figureCarried = object<Carried<"figure">>({
+  ...anyInput,
+  is: word("figure"),
+  figure,
+  sha256: digest,
+  carried: yes,
+});
+const notCarried = object<NotCarried>({
+  ...anyInput,
+  is: oneOf<CalculationInput["is"]>({ table: true, figure: true }),
+  figure: none,
+  sha256: none,
+  carried: object({ notCarried: digest }),
+});
+const input: Shape<CalculationInput> = chosen<CalculationInput>((row) =>
+  row["carried"] !== true
+    ? (notCarried as Shape<CalculationInput>)
+    : ((row["is"] === "figure" ? figureCarried : tableCarried) as Shape<CalculationInput>),
+);
 
 const office: Shape<Office> = (value, at) => (typeof value === "string" ? null : object({ venue: text })(value, at));
+const weekday = oneOf<Weekday>({ sun: true, mon: true, tue: true, wed: true, thu: true, fri: true, sat: true });
 /** A year with days of its own and no other's. */
 const year: Shape<WorkingCalendar["years"][number]> = (value, at) => {
   const bad = object<WorkingCalendar["years"][number]>({
@@ -206,8 +228,8 @@ const year: Shape<WorkingCalendar["years"][number]> = (value, at) => {
   return other === -1 ? null : `${at}.closed[${other}]`;
 };
 const settings: Shape<CalculationSettings> = object<CalculationSettings>({
-  calendar: orNull(object<WorkingCalendar>({ office: orNull(office), years: list(year) })),
-  identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: digest })),
+  calendar: orNull(object<WorkingCalendar>({ office: orNull(office), weekend: list(weekday), years: list(year) })),
+  identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: orNull(digest) })),
 });
 
 const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
@@ -249,16 +271,23 @@ const recompute: Shape<WorkbookRecompute> = tagged<WorkbookRecompute, "outcome">
     }),
   }),
 });
+const CELL = "[A-Z]{1,3}[1-9]\\d{0,6}";
+const matchingAll = (form: string): Shape<string> => {
+  const whole = new RegExp(`^${form}$`);
+  return matching<string>((value) => whole.test(value));
+};
+const sheet = matching<string>((name) => name !== "");
+const cell = matchingAll(CELL);
+const range = matchingAll(`${CELL}(?::${CELL})?`);
+// canon:ttgdfy — Binding, of a workbook
 const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
   ...calculationFields,
   recipe: none,
   workbook: object({
     copy: digest,
     original: digest,
-    bindings: list(
-      object<WorkbookBinding>({ sheet: text, range: text, input: text, inputRange: orNull(text), agreed: flag }),
-    ),
-    results: list(object({ sheet: text, cell: text, value: text })),
+    bindings: list(object<WorkbookBinding>({ sheet, range, input: text, inputRange: orNull(range), agreed: flag })),
+    results: list(object({ sheet, cell, value: text })),
     recompute,
   }),
 });

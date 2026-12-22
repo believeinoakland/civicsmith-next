@@ -18,7 +18,7 @@ import type {
   Undetermined,
   UndeterminedCode,
 } from "@civicsmith/found-calc";
-import type { DateTime, Office } from "@civicsmith/found-civil-time";
+import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
 import type { ContentAddress, EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -594,38 +594,54 @@ export type Material = {
 // ---- the calculations ----
 
 /** One input of a calculation, by its name in the recipe, which is `threshold` for a value a result is set beside: a
- *  table or a figure; the digest of its bytes, which are `writeCalculationInput`'s of it and of nothing else; the
- *  documents and observations of the case it was read from, each by its digest, empty where it was read from none; and
- *  whether a table's rows are people. It is `carried` as the case's own file of it, unless it would publish what the
- *  case does not: then it is named by the thing it was read from that does not travel whole, and not carried, and the
- *  calculation cannot be recomputed from the case file, which the edition says. */
+ *  table or a figure; the documents and observations of the case it was read from, each by its digest, empty where it
+ *  was read from none; and whether a table's rows are people. It is `carried` as the case's own file of it, with the
+ *  digest of its bytes, which are `writeCalculationInput`'s of it and of nothing else, and a figure is stated here too.
+ *  Where it would publish what the case does not, it is named by the thing it was read from that does not travel whole,
+ *  and not carried, and the calculation cannot be recomputed from the case file, which the edition says. It then has no
+ *  digest: an amount or a short table is found by trying values until one gives the digest stated. */
 // canon:fp4kz9 — What the case file holds
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 export type CalculationInput = {
   readonly name: string;
-  readonly is: "table" | "figure";
-  readonly sha256: Sha256Hex;
   readonly readFrom: readonly Sha256Hex[];
   readonly people: boolean;
-  readonly carried: true | { readonly notCarried: Sha256Hex };
-};
+} & (
+  | { readonly is: "table"; readonly figure: null; readonly sha256: Sha256Hex; readonly carried: true }
+  | { readonly is: "figure"; readonly figure: Figure; readonly sha256: Sha256Hex; readonly carried: true }
+  | {
+      readonly is: "table" | "figure";
+      readonly figure: null;
+      readonly sha256: null;
+      readonly carried: { readonly notCarried: Sha256Hex };
+    }
+);
 
 /** The days counted as not working where a recipe counts business days: the office whose days they are, `null` for no
- *  one's in particular; and for each year counted over, every closed day of it, weekends among them, as `YYYY-MM-DD`.
- *  A year not listed is one whose days the record could not tell, and a count over it is undetermined. */
+ *  one's in particular; the days of every week that are; and for each year counted over, its other closed days, as
+ *  `YYYY-MM-DD`. A year not listed is one whose closed days the record could not tell: a count over any day of it but
+ *  those of every week is undetermined. */
 export type WorkingCalendar = {
   readonly office: Office | null;
+  readonly weekend: readonly Weekday[];
   readonly years: readonly { readonly year: number; readonly closed: readonly string[] }[];
 };
 
 /** How the identifiers a recipe joins on were read: the space they are in; the version of the rules they were read by,
  *  in words; and the digest of the readings, a table `writeCalculationInput` writes with two text fields, `written`,
  *  each identifier as the tables have it, and `normal`, the one form it stands for, empty where it is none of that
- *  space. The readings are carried, as an input is, where every input is, and otherwise not. */
-export type IdentifierReadings = { readonly space: string; readonly version: string; readonly sha256: Sha256Hex };
+ *  space. The readings are carried, as an input is, where every input is, and otherwise neither they nor their digest
+ *  is stated, which is then `null`, since they tell the identifiers of what is not. */
+export type IdentifierReadings = {
+  readonly space: string;
+  readonly version: string;
+  readonly sha256: Sha256Hex | null;
+};
 
-/** What a recipe was evaluated under beside its inputs: the working calendar, `null` where it had none; and the
- *  readings of each space it joins in, none listed where none were given. */
+/** What a recipe was evaluated under beside its inputs: the working calendar, `null` where it had none or one that does
+ *  not know the days of every week, under which no business day is counted; and the readings of each space it joins in,
+ *  none listed where none were given. */
 // canon:fp4kz9 — What the case file holds
 export type CalculationSettings = {
   readonly calendar: WorkingCalendar | null;
@@ -702,8 +718,9 @@ export const readCalculationInput: (text: string) => Outcome<TableInput | Figure
 export const calculationResults: (evaluation: Evaluation) => CalculationResults = calculationResultsImpl;
 
 /** Takes a recipe, its inputs as the case lists them and its method version, and returns the key its results are stated
- *  under, over the recipe, the inputs' digests by name and the method. It is made from what the case states alone, so
- *  it is not the key the team's record keeps the results under. */
+ *  under, over the recipe, the inputs' digests by name and the method, an input not carried standing by its name
+ *  alone. It is made from what the case states alone, so it is not the key the team's record keeps the results
+ *  under. */
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
 export const calculationKey: (
   recipe: Recipe,
@@ -713,7 +730,8 @@ export const calculationKey: (
 
 /** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
  *  returns what the engine is given beside its inputs: the working calendar, the readings of its identifiers, and which
- *  inputs are people. An identifier that no readings hold is unresolved. Never throws. */
+ *  inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
+ *  is passed over. Never throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const evaluationOptions: (
@@ -742,9 +760,10 @@ export type RecipeCalculation = AnyCalculation & {
   readonly workbook: null;
 };
 
-/** A rectangle of a workbook's input cells tied to a source: its sheet and range, such as `B2:B40`; the input it is
- *  tied to; where that is a table, the range of it, its field names as row 1 and its first field as column A, and
- *  `null` where it is a figure; and whether each cell was its source's when the case was prepared. */
+/** A rectangle of a workbook's input cells tied to a source: its sheet, by its name, and range, a cell such as `B2` or
+ *  two corners such as `B2:B40`; the input it is tied to; where that is a table, the range of it in the same form, its
+ *  field names as row 1 and its first field as column A, and `null` where it is a figure; and whether each cell was its
+ *  source's when the case was prepared. */
 // canon:ttgdfy — Binding, of a workbook
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type WorkbookBinding = {
@@ -780,8 +799,9 @@ export type WorkbookRecompute = { readonly at: Instant } & (
 
 /** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
  *  file as a member supplied it, named by its digest and never carried; its bindings; the cells the case reads its
- *  results from, each with the value the file holds, as text; and what recomputing it found. `recomputed` says whether
- *  its input cells are their sources', and is `unbound` where any is tied to none. */
+ *  results from, by sheet and cell, each with the value the file holds, as text; and what recomputing it found. Its
+ *  inputs are what its cells are tied to and nothing else. `recomputed` says whether its input cells are their
+ *  sources', and is `unbound` where any is tied to none. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 export type WorkbookCalculation = AnyCalculation & {
@@ -1220,7 +1240,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a material: its title, its named author and source, its addresses, its dates, and the words of every passage of it
  *    that any leg of the case quotes. The rest of its text is not in the document, and a sentence that leans on it
  *    needs a leg or a passage that quotes it;
- *  - a calculation: its question and its results as printed, a workbook's being the values of the cells it names;
+ *  - a calculation: its question, the figures it was given and what it came to, as printed, with how many rows were set
+ *    aside where any were; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a level's answer, a search, an exclusion, a bias statement, a contradiction or
  *    the edition before: all the document states of it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
@@ -1284,16 +1305,17 @@ export type DocumentCheck =
   /** A relied-on finding rests on a document or observation that travels as its fingerprint only; or, under any
    *  finding, one that is neither a photo nor a document a member supplied travels as a copy, one carried whole is
    *  quoted and its extracted text is not stated, so nobody could find the words in it, or one travels as the passages
-   *  relied on alone and is a member's account, is said to hold a standard whose text is free, or is a relied-on leg's
-   *  and no words of it are quoted. */
+   *  relied on alone and is a member's account, says its text may be had otherwise than every leg on a standard held in
+   *  it does, or is a relied-on leg's and no words of it are quoted. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "material_not_presentable"
   /** A photo, or a document a member supplied, travels as it was taken in and not as its copy; or the original, or the
    *  text, of something that does not travel whole is carried as a calculation's input, and so are the rows of a table
-   *  read from something carried as its fingerprint, as the passages relied on, or as a photo with an area covered; or
-   *  a workbook's copy is the file as it was supplied. */
+   *  read from something carried as its fingerprint, as the passages relied on, or as a photo with an area covered,
+   *  whether as an input, in a calculation's result that is itself a table, or in the cells of a workbook that is given
+   *  the table; or a workbook's copy is the file as it was supplied, or that file travels whole as a document. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "original_carried"
@@ -1307,11 +1329,14 @@ export type DocumentCheck =
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | "standard_passage_unrelied"
   /** The title, a finding's claim or its form against an office, or a sentence, says "nonconforming", "violated",
-   *  "breach" or "not met", in any form of these words, of what rests on a standard that does not bind the body
-   *  measured, or of which that is undetermined, and on no standard or obligation that binds. The title rests on what
-   *  every relied-on finding does, and a sentence on all it cites. Words a sentence quotes are another's and are not
-   *  judged; nor is what rests on another published edition, since whether what stands beneath that binds is not in the
-   *  document. */
+   *  "breach" or "not met", in any form of these words, `did not meet`, `failed to conform` and `unmet` among them, of
+   *  what rests on a standard that does not bind the body measured, or of which that is undetermined, and on no
+   *  standard or obligation that binds. The title rests on what every relied-on finding does, and a sentence on all it
+   *  cites: a document or observation it cites is every standard and obligation that a leg of the case says is held
+   *  there, a calculation those held in what its inputs were read from, and the edition before another published
+   *  edition. A sentence that cites none of these, and no finding or leg, rests on what the title does. Words a
+   *  sentence quotes are another's and are not judged; nor is what rests on another published edition, since whether
+   *  what stands beneath that binds is not in the document. */
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
@@ -1320,9 +1345,13 @@ export type DocumentCheck =
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "office_finding_unsupported"
   /** A calculation does not state what it needs to be made again: its inputs are not its recipe's, each once and of its
-   *  kind; the key of its results is not the one they give, or its recipe is of another method; or a workbook's binding
-   *  names no input, or a range of one that is a figure, or none of one that is a table; or a year of its calendar, or
-   *  a space of its identifiers, is listed twice. */
+   *  kind; a figure's digest is not that of the figure stated; the key of its results is not the one they give, or its
+   *  recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a space of its
+   *  identifiers, is listed twice; it came to something by business days with no calendar, or by joining in a space
+   *  with no readings listed; or the digest of its readings is stated where an input is not carried, or not where every
+   *  one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a range of one
+   *  that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no binding, and is
+   *  not said to be unbound. */
   // canon:fp4kz9 — What the case file holds
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   | "calculation_incomplete"
@@ -1754,6 +1783,7 @@ export type FixedLabel =
   | "calculation"
   | "calculation_question"
   | "calendar"
+  | "calendar_weekend"
   | "calendar_year"
   | "check_calculations"
   | "check_fingerprints"
@@ -1805,10 +1835,14 @@ export type FixedLabel =
   | "hop"
   | "hunch"
   | "identifiers"
+  | "identifiers_not_included"
   | "identity"
   | "in_ground"
   | "independent_of"
   | "input"
+  | "input_as_read"
+  | "input_figure"
+  | "input_not_included"
   | "input_people"
   | "input_read_from"
   | "item_source"
@@ -1893,6 +1927,7 @@ export type FixedLabel =
   | "step"
   | "step_apart"
   | "step_apart_side"
+  | "step_over"
   | "step_rows"
   | "table_row"
   | "team_record"
@@ -1937,6 +1972,7 @@ export type FixedWordKey =
   | "recompute.open_anywhere"
   | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
   | `uncounted.${UndeterminedCode}`
+  | `weekday.${Weekday}`
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   | `access.${StandardAccess}`
   // canon:1ghqrf — Benchmark

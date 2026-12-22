@@ -56,22 +56,28 @@ const only = <T extends object>(value: T, names: readonly string[]): T =>
     }),
   ) as T;
 
-type StatedTable = { readonly fields: readonly TableField[]; readonly rows: readonly (readonly JsonValue[])[] };
-
-/** A table's rows as cells in the order of its fields, `null` for an empty one, whichever way they were given. */
-function stated({ fields, rows }: TableInput): StatedTable {
-  const cells: (readonly JsonValue[])[] = [];
+type Cells = readonly JsonValue[];
+/** A table's rows, each its cells in the order of its fields, whichever way they were given. */
+function* cellsOf({ fields, rows }: TableInput): Generator<Cells> {
   if (typeof rows === "function") {
     const pass = rows();
-    for (let next = pass.next(); next.done !== true; next = pass.next()) {
-      if (next.value.length !== fields.length)
-        throw new TypeError("a row has not as many cells as the table has fields");
-      cells.push(next.value.map((cell) => cell ?? null));
-    }
+    for (let next = pass.next(); next.done !== true; next = pass.next()) yield next.value;
   } else
     for (const row of rows)
-      cells.push(fields.map(({ name }) => (Object.hasOwn(row, name) ? ((row[name] as JsonValue) ?? null) : null)));
-  return { fields: fields.map((field) => only(field, FIELD)), rows: cells };
+      yield fields.map(({ name }) => (Object.hasOwn(row, name) ? ((row[name] as JsonValue) ?? null) : null));
+}
+
+type StatedTable = { readonly fields: readonly TableField[]; readonly rows: readonly (readonly JsonValue[])[] };
+
+/** A table as it is written, an empty cell `null`. */
+function stated(input: TableInput): StatedTable {
+  const { fields } = input;
+  const rows: Cells[] = [];
+  for (const row of cellsOf(input)) {
+    if (row.length !== fields.length) throw new TypeError("a row has not as many cells as the table has fields");
+    rows.push(row.map((cell) => cell ?? null));
+  }
+  return { fields: fields.map((field) => only(field, FIELD)), rows };
 }
 
 // canon:fp4kz9 — What the case file holds
@@ -144,11 +150,17 @@ export const calculationKey = (
   inputs: readonly Pick<CalculationInput, "name" | "sha256">[],
   method: MethodVersion,
 ): Sha256Hex =>
-  resultKey(recipe, Object.fromEntries(inputs.map(({ name, sha256 }) => [name, sha256])), HASHING, method) as Sha256Hex;
+  resultKey(
+    recipe,
+    // A key over the digest of an input not carried would tell the input as its digest does.
+    Object.fromEntries(inputs.map(({ name, sha256 }) => [name, sha256 ?? "not_carried"])),
+    HASHING,
+    method,
+  ) as Sha256Hex;
 
-/** A jurisdiction that knows nothing but which days are closed. Its weekend is empty, since the weekends are among the
- *  days listed, and a year it does not list is one the engine finds uncovered. */
-const counting = ({ years }: WorkingCalendar): Jurisdiction =>
+/** A jurisdiction that knows nothing but which days are closed. A year it does not list is one the engine finds
+ *  uncovered, once it is asked of a day that is not closed every week. */
+const counting = ({ weekend, years }: WorkingCalendar): Jurisdiction =>
   ({
     view: {
       id: "case",
@@ -156,7 +168,7 @@ const counting = ({ years }: WorkingCalendar): Jurisdiction =>
       covers: [],
       test: false,
       profiles: [],
-      weekend: { days: [] },
+      weekend: { days: weekend },
       holidays: years.map(({ year, closed }) => ({ year, days: closed.map((date) => ({ date })) })),
     },
     conflicts: [],
@@ -166,9 +178,10 @@ const counting = ({ years }: WorkingCalendar): Jurisdiction =>
 function normalsOf(readings: TableInput | Figure | null): ReadonlyMap<string, string> {
   const normals = new Map<string, string>();
   if (readings === null || !isTable(readings)) return normals;
-  const { fields, rows } = stated(readings);
-  const [written, normal] = ["written", "normal"].map((name) => fields.findIndex((field) => field.name === name));
-  for (const row of rows) {
+  const [written, normal] = ["written", "normal"].map((name) =>
+    readings.fields.findIndex((field) => field.name === name),
+  );
+  for (const row of cellsOf(readings)) {
     const [as, one] = [row[written ?? -1], row[normal ?? -1]];
     if (typeof as === "string" && typeof one === "string") normals.set(as, one);
   }
@@ -180,7 +193,9 @@ export function evaluationOptions(
   { inputs, settings: { calendar, identifiers } }: RecipeCalculation,
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ): EvaluateOptions {
-  const spaces = new Map(identifiers.map(({ space, sha256 }) => [space, normalsOf(readings(sha256))]));
+  const spaces = new Map(
+    identifiers.map(({ space, sha256 }) => [space, normalsOf(sha256 === null ? null : readings(sha256))]),
+  );
   return {
     peopleInputs: inputs.filter(({ people }) => people).map(({ name }) => name),
     ...(calendar === null ? {} : { jurisdiction: counting(calendar) }),

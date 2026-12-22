@@ -1,6 +1,8 @@
 // The publication checks judged from the document alone: each finds its own fault where it is, and a sound case has none.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Recipe, TableInput } from "@civicsmith/found-calc";
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import {
   type CaseDocument,
   type CaseLeg,
@@ -14,6 +16,8 @@ import {
   lensFingerprint,
   type Material,
   type MemberAttestation,
+  type RecipeCalculation,
+  type Sentence,
 } from "../contract.ts";
 import {
   ANA,
@@ -40,6 +44,8 @@ import {
   MINUTES_ID,
   member,
   passage,
+  RENTS,
+  resultsOf,
   SUPPLIED_SHEET,
   said,
   standard,
@@ -496,6 +502,41 @@ test("a calculation's input is carried unless it would publish what the case doe
     has("original_carried", on(travels, {}, is), ...(sound ? [] : [{ material: MEMO }]));
     clean("original_carried", on(travels, { is: "figure" }, is));
   }
+  // Not carried, its rows are told all the same by a result that is a table made of them, and by a workbook they are in.
+  const sorted = {
+    recipe: {
+      method: "bio-calc/1",
+      inputs: [{ name: "rents", kind: "table" }],
+      steps: [{ as: "s", op: "sort", from: "rents", by: "amount", order: "desc" }],
+      output: "s",
+    },
+  } as const;
+  for (const [travels, is, sound] of [
+    [print, "member_document", false],
+    [passages, "member_document", false],
+    [photo(true), "photo", false],
+    [photo(false), "photo", true],
+    [cleaned, "member_document", true],
+  ] as const) {
+    const kept = { readFrom: [MEMO], carried: { notCarried: MEMO } };
+    const { materials } = on(travels, {}, is);
+    const table = calculation({
+      ...sorted,
+      inputs: [input(kept)],
+      results: resultsOf(sorted.recipe, { rents: RENTS }),
+    });
+    const sheet = workbook({ inputs: [input(kept), input({ name: "rate", is: "figure" })] });
+    for (const one of [table, sheet])
+      has(
+        "original_carried",
+        { materials, calculations: [one] },
+        ...(sound ? [] : [{ material: MEMO, calculation: one.calculation }]),
+      );
+    // One amount taken from the table is no row of it, and a figure put in a workbook no table.
+    clean("original_carried", { materials, calculations: [calculation({ inputs: [input(kept)] })] });
+    const figure = input({ ...kept, name: "rate", is: "figure" });
+    clean("original_carried", { materials, calculations: [workbook({ inputs: [input(), figure] })] });
+  }
   // One the case does not list, one carried whole, and one the input was not read from give no reason.
   const gone = digest("gone");
   for (const [travels, readFrom, notCarried] of [
@@ -514,6 +555,13 @@ test("a workbook's copy is another file than the one supplied, which no input is
   clean("original_carried", { calculations: [workbook()] });
   has1({ copy: SUPPLIED_SHEET });
   has1({}, [input({ sha256: SUPPLIED_SHEET })]);
+  // Listed besides as a document that travels whole, it would be carried as that.
+  const listed = (travels: Material["travels"]) => ({
+    calculations: [workbook()],
+    materials: [...base, document(SUPPLIED_SHEET, MEMO_ID, { travels })],
+  });
+  has("original_carried", listed({ as: "whole", container: null }), { material: SUPPLIED_SHEET });
+  clean("original_carried", listed({ as: "fingerprint" }));
 });
 
 // canon:fp4kz9 — What the case file holds
@@ -524,24 +572,98 @@ test("a calculation states all it needs to be made again: its recipe's inputs, t
   clean(check, { calculations: [recipe, workbook()] });
   const year = { year: 2024, closed: [] };
   const read = { space: "parcel", version: "v1", sha256: digest("readings") };
-  for (const over of [
+  const week = { office: null, weekend: ["sat", "sun"] } as const;
+  const { results } = recipe;
+  const kept = [input({ readFrom: [LEASE], carried: { notCarried: LEASE } })];
+  const unread = { ...read, sha256: null };
+  clean(check, { calculations: [calculation({ settings: { calendar: null, identifiers: [read] } })] });
+  clean(check, { calculations: [calculation({ inputs: kept, settings: { calendar: null, identifiers: [unread] } })] });
+  const wrong: Partial<RecipeCalculation>[] = [
     { inputs: [] },
     { inputs: [input({ name: "rent" })] },
     { inputs: [input({ is: "figure" })] },
     { inputs: [input(), input()] },
     { inputs: [input(), input({ name: "more" })] },
     { resultKey: digest("another key") },
-    { settings: { calendar: { office: null, years: [year, year] }, identifiers: [] } },
+    { settings: { calendar: { ...week, years: [year, year] }, identifiers: [] } },
     { settings: { calendar: null, identifiers: [read, read] } },
-  ])
-    has(check, { calculations: [calculation(over)] }, { calculation: CALCULATION });
+    { settings: { calendar: null, identifiers: [unread] } },
+    { inputs: kept, settings: { calendar: null, identifiers: [read] } },
+    { results: { ...results, steps: results.steps.slice(1) } },
+    { results: { ...results, steps: [...results.steps].reverse() } },
+  ];
+  for (const over of wrong) has(check, { calculations: [calculation(over)] }, { calculation: CALCULATION });
   const cells = { sheet: "Paid", range: "B2", agreed: true };
-  for (const binding of [
-    { ...cells, input: "other", inputRange: "C2" },
-    { ...cells, input: "rents", inputRange: null },
-    { ...cells, input: "rate", inputRange: "A1" },
+  const [rents, rate] = workbook().workbook.bindings;
+  assert.ok(rents && rate);
+  for (const bindings of [
+    [rents, rate, { ...cells, input: "other", inputRange: "C2" }],
+    [rents, rate, { ...cells, input: "rents", inputRange: null }],
+    [rents, rate, { ...cells, input: "rate", inputRange: "A1" }],
+    // An input no cell is tied to.
+    [rents],
   ])
-    has(check, { calculations: [workbook({}, { bindings: [binding] })] }, { calculation: workbook().calculation });
+    has(check, { calculations: [workbook({}, { bindings })] }, { calculation: workbook().calculation });
+  // One with no cell tied to anything says so, and every one says where its results are read.
+  const untied = (recomputed: "agrees" | "unbound") => ({
+    calculations: [workbook({ inputs: [], recomputed }, { bindings: [] })],
+  });
+  clean(check, untied("unbound"));
+  has(check, untied("agrees"), { calculation: workbook().calculation });
+  has(check, { calculations: [workbook({}, { results: [] })] }, { calculation: workbook().calculation });
+  // A figure stated is the one its digest is of.
+  const other = input({ name: "rate", is: "figure", figure: { value: "94", sign: "+", precision: "exact" } });
+  has(check, { calculations: [workbook({ inputs: [input(), other] })] }, { calculation: workbook().calculation });
+});
+
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("a result by business days states its calendar and one joined through a space its readings, unless it came to nothing for want of them", () => {
+  const check = "calculation_incomplete";
+  const table = (...names: string[]): TableInput => ({
+    fields: names.map((name) => ({ name, type: "date" })),
+    rows: [Object.fromEntries(names.map((name, place) => [name, `2024-07-0${place + 2}`]))],
+  });
+  const spans: Recipe = {
+    method: "bio-calc/1",
+    inputs: [{ name: "rents", kind: "table" }],
+    steps: [{ as: "took", op: "span", from: "rents", start: "a", end: "b", unit: "business days" }],
+    output: "took",
+  };
+  const joins: Recipe = {
+    method: "bio-calc/1",
+    inputs: ["rents", "taxes"].map((name) => ({ name, kind: "table" })),
+    steps: [
+      { as: "both", op: "join", left: "rents", right: "taxes", on: { left: "a", right: "a" }, space: "parcel" },
+      { as: "n", op: "count", from: "both" },
+    ],
+    output: "n",
+  };
+  const calendar = { office: null, weekend: ["sat"], years: [{ year: 2024, closed: [] }] } as const;
+  const jurisdiction = {
+    view: { weekend: { days: calendar.weekend }, holidays: [{ year: 2024, days: [] }] },
+    conflicts: [],
+  } as unknown as Jurisdiction;
+  const readings = [{ space: "parcel", version: "v1", sha256: digest("readings") }];
+  const none = { calendar: null, identifiers: [] };
+  const on = (recipe: Recipe, settings: RecipeCalculation["settings"], options: object) => ({
+    calculations: [
+      calculation({
+        recipe,
+        settings,
+        inputs: recipe.inputs.map(({ name }) => input({ name })),
+        results: resultsOf(recipe, { rents: table("a", "b"), taxes: table("a") }, options),
+      }),
+    ],
+  });
+  const resolver = { resolveId: (_: string, value: string) => value };
+  clean(check, on(spans, { ...none, calendar }, { jurisdiction }));
+  clean(check, on(joins, { ...none, identifiers: readings }, resolver));
+  has(check, on(spans, none, { jurisdiction }), { calculation: CALCULATION });
+  has(check, on(joins, none, resolver), { calculation: CALCULATION });
+  const elsewhere = readings.map((one) => ({ ...one, space: "permit" }));
+  has(check, on(joins, { ...none, identifiers: elsewhere }, resolver), { calculation: CALCULATION });
+  clean(check, on(spans, none, {}));
+  clean(check, on(joins, none, {}));
 });
 
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -555,14 +677,17 @@ test("a standard whose text is not known to be free travels as the passages reli
   });
   for (const access of ["reading_room", "paywalled", "undetermined"] as const) {
     has("standard_text_carried", on(access, whole), { material: MEMO });
-    clean("standard_text_carried", on(access, passages));
-    clean("material_not_presentable", on(access, passages));
+    clean("standard_text_carried", on(access, { ...passages, access }));
+    clean("material_not_presentable", on(access, { ...passages, access }));
     // As its fingerprint nothing of it is published, which is not enough for a finding relied on.
     clean("standard_text_carried", on(access, { as: "fingerprint" }));
     has("material_not_presentable", on(access, { as: "fingerprint" }), { finding: "lease", leg: 2, material: MEMO });
   }
   clean("standard_text_carried", on("free", whole));
   has("material_not_presentable", on("free", passages), { material: MEMO });
+  // How its text may be had is said one way by the document and by the leg on the standard it holds.
+  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+  has("material_not_presentable", on("paywalled", { ...passages, access: "reading_room" }), { material: MEMO });
   // With none of its words quoted, a reader has nothing of what the finding relies on.
   has("material_not_presentable", on("paywalled", passages, { text: " " }), {
     finding: "lease",
@@ -626,8 +751,29 @@ test("nothing that rests on a standard that does not bind is called a violation,
       "The average was not met",
       "The average wasn’t met",
       "The Port “violated” the average",
+      "The lease did not meet the average",
+      "The lease didn't quite meet the average",
+      "The lease does not fully meet the average",
+      "The lease cannot meet the average",
+      "The lease failed to meet the average",
+      "A failure to fully meet the average",
+      "The average has never been met",
+      "The average was not yet fully met",
+      "The average went unmet",
+      "The lease did not conform to the average",
+      "The lease was not conforming",
+      "The lease is not in conformity with the average",
+      "The lease failed to conform",
+      "The lease is non-conformant",
     ])
       has(check, on(claim, answers(answer)), { finding: "lease" });
+    for (const claim of [
+      "The Port met the average",
+      "The Port did not say when it met the board",
+      "The Port conformed to the average",
+      "The Port failed to answer",
+    ])
+      clean(check, on(claim, answers(answer)));
     clean(check, on("The Port was slower than the average when the board met", answers(answer)));
   }
   const claim = "The Port violated the rule";
@@ -672,8 +818,56 @@ test("nothing that rests on a standard that does not bind is called a violation,
       { part: "account", sentence: 1 },
     );
   clean(check, { ...loose, account: [said(text, { cites: [{ to: "leg", finding: "lease", leg: 0 }] })] });
+  // A document is every standard held in it, and a calculation those held in what it was read from.
+  const read = { ...loose, calculations: [calculation({ inputs: [input({ readFrom: [MINUTES] })] })] };
+  const citing = (part: Partial<CaseDocument>, ...cites: Sentence["cites"]) => ({
+    ...part,
+    account: [said(text, { cites })],
+  });
+  const fault = { part: "account", sentence: 0 };
+  const calculated = { to: "calculation", calculation: CALCULATION } as const;
+  has(check, citing(loose, { to: "material", material: MINUTES }), fault);
+  has(check, citing(read, calculated), fault);
+  has(check, { ...read, ...on(claim, onCalculation, answers("benchmark")) }, { finding: "lease" });
+  clean(check, citing(loose, { to: "material", material: LEASE }));
+  clean(check, citing({ ...read, calculations: [calculation()] }, calculated));
+  const bound = legs(minutesLeg, answers("benchmark"), answers("binds"));
+  clean(check, citing(bound, { to: "material", material: MINUTES }));
+  clean(check, citing({ ...read, ...bound }, calculated));
+  // One that cites nothing it could rest on speaks of what the case relies on, whatever it is given as.
+  for (const as of ["opinion", "question", "own_reason"] as const) {
+    const { statements } = caseOf();
+    const scope = { statements: { ...statements, scope: [said(text, { cites: [], as })] } };
+    has(check, { ...loose, ...scope }, { part: "scope", sentence: 0 });
+    clean(check, { ...legs(minutesLeg, answers("binds")), ...scope });
+  }
+  has(check, citing(loose, { to: "level", level: "internet" }), fault);
+  // What stands beneath an earlier edition is not told here.
+  clean(check, citing(loose, { to: "previous_edition" }));
   // Words a sentence quotes are another's.
   clean(check, { ...loose, account: [said("The minutes say “violated”.")] });
+});
+
+test("a long line of findings that each claim a violation is judged in time that grows with the line", () => {
+  const question = (place: number) => `INQ-2026-${String(place + 1).padStart(5, "0")}-link` as never;
+  const count = 16_000;
+  const chain = Array.from({ length: count }, (_, place) =>
+    finding({
+      key: `f${place}`,
+      inquiry: question(place),
+      claim: "The Port violated the average",
+      legs: [
+        place === count - 1
+          ? onStandard({ binding: { answer: "benchmark", body: "The Port", because: "so found" } })
+          : { ...onDredging, target: target({ kind: "inquiry", inquiry: question(place + 1) }) },
+      ],
+    }),
+  );
+  const doc = caseOf({ chain, findings: [] });
+  const from = performance.now();
+  assert.equal(faultsOf(doc, "benchmark_called_violation").length, count);
+  // Walked again from each finding, the line takes half a minute.
+  assert.ok(performance.now() - from < 15_000);
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -864,12 +1058,19 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
 });
 
 // canon:2cw2bn — Every published work product carries the standard metadata
-test("a case has a title, someone it is addressed to for something, and an area of government", () => {
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+test("a case has a title, someone it is addressed to for something, an area of government, and words for each stake declared and each outward act", () => {
+  const stake = (says: string) => ({ says, since: instant() });
+  const act = (what: string) => ({ actions: [{ is: "act", what, when: null } as const] });
+  clean("metadata_missing", { stakes: { team: stake("We rent"), matter: null }, ...act("We asked") });
   for (const over of [
     { title: " " },
     { area: "" },
     { addressed: { to: "", for: "a vote" } },
     { addressed: { to: "the Board", for: "\u200b" } },
+    { stakes: { team: stake(" "), matter: null } },
+    { stakes: { team: null, matter: stake("") } },
+    act("\u3164"),
   ])
     has("metadata_missing", over, {});
 });

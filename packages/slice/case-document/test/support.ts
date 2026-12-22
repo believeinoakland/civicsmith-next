@@ -1,6 +1,6 @@
 // Makers of a sound case, of one that uses every form the format has, and of what the tests change in them.
 import assert from "node:assert/strict";
-import { evaluate, type Recipe, type TableInput } from "@civicsmith/found-calc";
+import { evaluate, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import { normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
 import {
@@ -297,15 +297,28 @@ export const SHARE: Recipe = {
   output: "share",
 };
 export const RENTS_FILE = writeCalculationInput(RENTS);
-export const input = (over: Partial<CalculationInput> = {}): CalculationInput => ({
-  name: "rents",
-  is: "table",
-  sha256: digest(RENTS_FILE),
-  readFrom: [],
-  people: false,
-  carried: true,
-  ...over,
-});
+export const RATE: Figure = { value: "93.5", sign: "+", precision: "exact", currency: "USD", asRead: "$93.50 a yard" };
+export const RATE_FILE = writeCalculationInput(RATE);
+/** An input of a calculation: with no more said the table of rents, or the rate where it is a figure; and with neither
+ *  its digest nor its figure where it is not carried. */
+export const input = (
+  over: {
+    readonly [K in keyof CalculationInput]?: CalculationInput[K];
+  } = {},
+): CalculationInput => {
+  const figure = over.is === "figure";
+  const carried = over.carried === undefined || over.carried === true;
+  return {
+    name: "rents",
+    is: "table",
+    figure: figure && carried ? RATE : null,
+    sha256: carried ? digest(figure ? RATE_FILE : RENTS_FILE) : null,
+    readFrom: [],
+    people: false,
+    carried: true,
+    ...over,
+  } as CalculationInput;
+};
 /** What a recipe comes to over these tables and figures, as a case states it. */
 export function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[1], options = {}) {
   const evaluation = evaluate(recipe, bindings, options);
@@ -340,7 +353,7 @@ export const workbook = (
   calculation: "CALC-2026-0003-by-sheet" as Id<"CALC">,
   question: "What was paid for dredging?",
   recipe: null,
-  inputs: [input(), input({ name: "rate", is: "figure", sha256: digest("the rate") })],
+  inputs: [input(), input({ name: "rate", is: "figure" })],
   method: "bio-calc/1",
   recomputed: "agrees",
   disclosed: null,
@@ -641,7 +654,8 @@ export function everyForm(): CaseDocument {
         settings: {
           calendar: {
             office: { venue: "the harbor court" },
-            years: [{ year: 2024, closed: ["2024-01-01", "2024-01-06"] }],
+            weekend: ["sat", "sun"],
+            years: [{ year: 2024, closed: ["2024-01-01", "2024-01-15"] }],
           },
           identifiers: [{ space: "parcel", version: "the rules of May 2026", sha256: digest("readings") }],
         },

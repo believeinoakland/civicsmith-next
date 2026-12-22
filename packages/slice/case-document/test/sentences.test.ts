@@ -10,7 +10,7 @@ import {
   orderedWords,
   type Sentence,
 } from "../contract.ts";
-import { calculation, caseOf, everyForm, finding, said, workbook } from "./support.ts";
+import { calculation, caseOf, everyForm, finding, input, said, workbook } from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
 const at = (finding: string): Cite => ({ to: "finding", finding });
@@ -381,6 +381,16 @@ test("a calculation's results are held as they are printed, a share as the perce
   assert.deepEqual(on("A share of 25% was waived, $1.05 million of $4.2 million."), []);
   assert.deepEqual(on("A share of 26% was waived."), ["26%"]);
   assert.deepEqual(on("A share of €4.2 million was waived."), ["€4.2 million"]);
+  // How many rows were set aside, and what it was given as a figure, are printed with it.
+  const { results } = calculation();
+  const made = calculation({
+    inputs: [input({ name: "threshold", is: "figure" })],
+    results: { ...results, undeterminedRows: 12, output: { is: "comparison", stands: "lower" } },
+  });
+  const beside = (text: string) =>
+    checkSentences([said(text, { cites })], caseEvidence(caseOf({ calculations: [made] }))).map((fault) => fault.said);
+  assert.deepEqual(beside("The table set aside 12 rows, and the rest came to less than $93.50."), []);
+  assert.deepEqual(beside("The table set aside 13 rows, and the rest came to less than $94."), ["13"]);
   // A share rounded in its recipe is still the share a sentence says it is.
   const third = { value: "0.33", sign: "+", precision: "rounded" } as const;
   const rounded = { ...calculation().results, output: { is: "figure", figure: third } } as const;

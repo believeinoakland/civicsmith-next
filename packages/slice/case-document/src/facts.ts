@@ -52,17 +52,20 @@ export const materialsOf = (lists: Lists, leg: CaseLeg): readonly Material[] =>
 
 /** The digests that no file may be carried under, each with the document or observation it is of, `null` for a
  *  workbook's: the original of each thing that does not travel whole, and its text; and each workbook as it was
- *  supplied. What something carried whole is, or has as its text, is that thing's own. */
+ *  supplied, whatever else it is listed as. What something carried whole is, or has as its text, is otherwise that
+ *  thing's own. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+// canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 export function withheldDigests({ materials, calculations }: CaseDocument): ReadonlyMap<Sha256Hex, Material | null> {
   const digestsOf = ({ sha256, text }: Material): readonly Sha256Hex[] => (text === null ? [sha256] : [sha256, text]);
   const withheld = new Map<Sha256Hex, Material | null>();
-  for (const { workbook } of calculations) if (workbook !== null) withheld.set(workbook.original, null);
   for (const one of materials)
     if (one.travels.as !== "whole") for (const digest of digestsOf(one)) withheld.set(digest, one);
   for (const one of materials)
     if (one.travels.as === "whole") for (const digest of digestsOf(one)) withheld.delete(digest);
+  for (const { workbook } of calculations)
+    if (workbook !== null && !withheld.has(workbook.original)) withheld.set(workbook.original, null);
   return withheld;
 }
 

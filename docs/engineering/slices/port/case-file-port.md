@@ -67,3 +67,55 @@ Of the old modules, only `checkStandardsUse` bears on this list. Its 4 behaviors
 1. `1mzf2x`, `s0qr67`, `pn8y9a`: a total across funds is flagged where it includes transfers, withdrawn facts are counted apart, and a calculation has terms and a period. The list asks for none of these in a case. *Recommend:* add them to `CaseCalculation` before the first case is published. Until then preparation can say them in `question` or `disclosed`.
 2. `62dj9f` is provisional; `OutwardAct` follows it.
 3. Left as told: whether the format may hold its own words (`19f91f`), and a withheld source at grade D.
+
+## Fixes
+
+22 December 2026, from `case-file-verify.md`. 138 tests pass (133 before). 20 findings: 18 fixed, and V7 and V14 fixed in part, the rest of each rejected. None is rejected whole.
+
+| Id | | Why |
+|---|---|---|
+| V1 | fixed | `original_carried` faults a result that is a table with such a table among its inputs, naming the document and the calculation |
+| V2 | fixed | The same for a workbook given such a table, since its cells are the table's |
+| V3 | fixed | `WorkingCalendar.weekend` states the days of every week apart from a year's closed days, so the engine is asked as it was |
+| V4 | fixed | The words are read through "did not", "never", "cannot", "failed to", "unmet" and "not conform", with a few adverbs between |
+| V5 | fixed | A document is the standards and duties held in it, a calculation those of what it was read from; a sentence that cites none of these is judged as the title is |
+| V6 | fixed | A figure by business days with no calendar, or by a join with no readings of its space, is `calculation_incomplete`; so are steps that are not the recipe's |
+| V7 | fixed, part rejected | Cells, ranges and sheets have a form; results, bindings and every input are asked for. Rejected: a workbook with no binding is refused only where it is not said to be `unbound`, which the contract allows |
+| V8 | fixed | The count of rows set aside is evidence where it is not zero; a bare zero would bear out any "$0" |
+| V9 | fixed | A figure carried is stated in the case (`CalculationInput.figure`), printed, held to its digest, and evidence for a sentence |
+| V10 | fixed | Each step says how many rows it was over; the edition test now makes every count distinct and looks for it |
+| V11 | fixed | The words name all three ways. No test: `jfr22y` lets none check a word's English |
+| V12 | fixed | `label.identifiers_not_included` says so, and no digest is printed |
+| V13 | fixed | A workbook's original stays withheld whatever else has its digest; both `original_carried` and `original_listed` tell it |
+| V14 | fixed, part rejected | Access must be one that a leg on a standard held there states (`material_not_presentable`). Rejected for the citation: a leg's names the portion relied on, so by the contract the two differ |
+| V15 | fixed | An input not carried, and readings kept out, have no digest; `calculationKey` takes such an input by its name, since a key over its digest would tell it too |
+| V16 | fixed | What each finding rests on is read once for the whole chain; 16,000 findings are a test |
+| V17 | fixed | A short row of readings is passed over |
+| V18 | fixed | Both have a test |
+| V19 | fixed | The test reads the word by its key |
+| V20 | fixed | The dead branch is gone; `parts` is `departs` |
+
+### Contract changes
+
+No other package's contract names a changed item, so none was changed. `slice/publication`, `tool/case-checker` and `slice/public-read` take `CaseDocument` whole and still type-check. `substrate/analysis` has a `WorkbookBinding` of its own.
+
+| Item | Change | Reason |
+|---|---|---|
+| `CalculationInput` | `figure` is new; `sha256` and `figure` are `null` where it is not carried | V9, V15 |
+| `IdentifierReadings.sha256` | `null` where an input is not carried | V12, V15 |
+| `WorkingCalendar.weekend` | new; `years` holds the other closed days | V3 |
+| `original_carried`, `calculation_incomplete`, `benchmark_called_violation`, `material_not_presentable` | say more | V1, V2, V13; V6, V7; V4, V5; V14 |
+| `caseEvidence`, `calculationKey`, `evaluationOptions`, `WorkbookBinding`, `WorkbookCalculation` | doc comments | V8, V9; V15; V17; V7 |
+| Fixed words | `label.calendar_weekend`, `identifiers_not_included`, `input_as_read`, `input_figure`, `input_not_included`, `step_over`; `weekday.*` | V3, V9, V10, V12, V15 |
+
+This replaces decision 2 above (some 110 dates a year are now some 12) and the "stated digest" of what is not carried.
+
+### Limits a member meets that the canon does not state
+
+- A calculation over a table from a photo with a covered area, or from something not included, can give a single figure, a share or a comparison in a case, and not a table, a grouped total among them, since a group of one row is that row.
+- A workbook given such a table can't be published at all: a case has no form for a workbook it does not carry.
+- Beside a benchmark, a sentence that cites nothing and says "we have never met them" is refused, and must be put another way.
+
+### Left, for the coordinator
+
+`Material.text`, the digest of the extracted text, is still stated of a photo with a covered area. If that text is short, what is covered could be found by trying, as in V15. No finding names it. *Recommend:* state it only of what travels whole.

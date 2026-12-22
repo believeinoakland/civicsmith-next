@@ -1005,12 +1005,21 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
             say("label.calendar", {
               office: office === null ? say("label.not_stated") : typeof office === "string" ? office : office.venue,
             }),
-            listed(
-              calendar.years.map(({ year, closed }) => say("label.calendar_year", { year, days: closed.join(", ") })),
-            ),
+            listed([
+              say("label.calendar_weekend", {
+                days: calendar.weekend.map((day) => say(`weekday.${day}`)).join(", ") || say("label.none"),
+              }),
+              ...calendar.years.map(({ year, closed }) =>
+                say("label.calendar_year", { year, days: closed.join(", ") || say("label.none") }),
+              ),
+            ]),
           ),
         ]),
-    ...identifiers.map((read) => say("label.identifiers", read)),
+    ...identifiers.map(({ space, version, sha256 }) =>
+      sha256 === null
+        ? say("label.identifiers_not_included", { space, version })
+        : say("label.identifiers", { space, version, sha256 }),
+    ),
     item(
       say("label.results", { results: outputWords(say, output) }),
       output.is === "table"
@@ -1022,9 +1031,11 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
         : [],
     ),
     say("label.undetermined_rows", { count: results.undeterminedRows }),
-    ...results.steps.map(({ step, op, output: made, apart }) =>
+    ...results.steps.map(({ step, op, inputRows, output: made, apart }) =>
       item(
-        say("label.step", { step, op, output: outputWords(say, made) }),
+        inputRows === null
+          ? say("label.step", { step, op, output: outputWords(say, made) })
+          : say("label.step_over", { step, op, count: inputRows, output: outputWords(say, made) }),
         listed(
           apart.map(({ why, side, rows }) =>
             say(side === null ? "label.step_apart" : "label.step_apart_side", {
@@ -1086,9 +1097,11 @@ function calculations(teller: Teller): readonly Block[] {
     heading(say("label.calculation", { calculation: one.calculation })),
     list([
       say("label.calculation_question", { question: one.question }),
-      ...one.inputs.map(({ name, sha256, readFrom, people, carried }) =>
-        item(say("label.input", { name, sha256 }), [
+      ...one.inputs.map(({ name, sha256, figure, readFrom, people, carried }) =>
+        item(sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }), [
           list([
+            ...(figure === null ? [] : [say("label.input_figure", { figure: figureWords(say, figure) })]),
+            ...(figure?.asRead === undefined ? [] : [say("label.input_as_read", { text: figure.asRead })]),
             say("label.input_read_from", { documents: teller.documents(readFrom) }),
             ...(people ? [say("label.input_people")] : []),
             ...(carried === true ? [] : [say("input.not_carried", { document: teller.document(carried.notCarried) })]),

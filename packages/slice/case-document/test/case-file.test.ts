@@ -34,6 +34,7 @@ import {
   LEASE_TEXT,
   MINUTES,
   MINUTES_TEXT,
+  RATE_FILE,
   RENTS_FILE,
   SHEET,
   SUPPLIED_SHEET,
@@ -249,7 +250,7 @@ test("what each document, attestation and calculation of a case needs is what th
     at({ is: "attestation", material: memo.sha256, sha256: digest("token") }, digest("token")),
     at({ is: "copy", material: photo.sha256 }, digest("photo copy")),
     at({ is: "copy", material: supplied.sha256 }, digest("cleaned copy")),
-    ...[digest(RENTS_FILE), digest("the rate"), digest("readings")].map((one) =>
+    ...[digest(RENTS_FILE), digest(RATE_FILE), digest("readings")].map((one) =>
       at({ is: "calculation_input", sha256: one }, one),
     ),
     ...[SHEET, digest("another cleaned workbook")].map((one) => at({ is: "workbook", sha256: one }, one)),
@@ -297,15 +298,21 @@ test("the readings of a recipe's identifiers are carried where every input is, a
   const whole = caseOf({ calculations: [calculation({ settings })] });
   assert.deepEqual(faults(whole, filesOf(whole, rents, file)), []);
   assert.deepEqual(faults(whole, filesOf(whole, rents)), [{ code: "file_missing", path: file.path }]);
-  const kept = caseOf({ calculations: [calculation({ settings, inputs: [input({ carried: { notCarried: X } })] })] });
-  assert.deepEqual(faults(kept, filesOf(kept)), []);
-  assert.deepEqual(faults(kept, filesOf(kept, file)), [{ code: "file_unexplained", path: file.path }]);
+  const inputs = [input({ carried: { notCarried: X } })];
+  const unread = { ...settings, identifiers: settings.identifiers.map((one) => ({ ...one, sha256: null })) };
+  // Whether or not the case still states their digest, which it is not to.
+  for (const kept of [settings, unread].map((one) =>
+    caseOf({ calculations: [calculation({ settings: one, inputs })] }),
+  )) {
+    assert.deepEqual(faults(kept, filesOf(kept)), []);
+    assert.deepEqual(faults(kept, filesOf(kept, file)), [{ code: "file_unexplained", path: file.path }]);
+  }
 });
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a workbook is carried as its cleaned copy, and as it was supplied under no path", () => {
   const doc = caseOf({ calculations: [workbook()] });
-  const inputs = [digest(RENTS_FILE), digest("the rate")].map((one) =>
+  const inputs = [digest(RENTS_FILE), digest(RATE_FILE)].map((one) =>
     at({ is: "calculation_input", sha256: one }, one),
   );
   const copy = at({ is: "workbook", sha256: SHEET }, SHEET);
@@ -320,6 +327,13 @@ test("a workbook is carried as its cleaned copy, and as it was supplied under no
       { code: "original_listed", path: supplied.path },
     ]);
   }
+  // Listed besides as a document that is carried whole, it is no less the workbook.
+  const sheet = document(SUPPLIED_SHEET, "INFO-2026-0009-sheet");
+  const listed = caseOf({ calculations: [workbook()], materials: [...caseOf().materials, sheet] });
+  const original = at({ is: "original", material: SUPPLIED_SHEET }, SUPPLIED_SHEET);
+  assert.deepEqual(faults(listed, filesOf(listed, ...inputs, copy, original)), [
+    { code: "original_listed", path: original.path },
+  ]);
 });
 
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
