@@ -1,10 +1,11 @@
 // Declaring an op: the fences a declaration is held to, and the description every client reads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { declareOp, describeOp, type OpSpec } from "../contract.ts";
+import { declareOp, describeOp, type ModelUse, type OpSpec, shapes } from "../contract.ts";
 import {
   ATTESTED,
   EVERY_CLASS,
+  NOTE_USE,
   type NoteArgs,
   type NoteCode,
   opOf,
@@ -24,6 +25,7 @@ const base = {
   target: null,
   dryRun: false,
   parse: parseNote,
+  model: NOTE_USE,
 } as const;
 
 test("a declared op publishes what its declaration states, short of its parser", () => {
@@ -44,6 +46,7 @@ test("a declared op publishes what its declaration states, short of its parser",
     applies: "proceed_and_report",
     target: "note",
     dryRun: true,
+    model: NOTE_USE,
   });
   assert.ok(Object.isFrozen(describeOp(op)) && Object.isFrozen(describeOp(op).classes));
 });
@@ -114,4 +117,60 @@ test("an authored op declared without its weight is a defect and throws, never p
     "one"
   >;
   assert.throws(() => declareOp(spec), TypeError);
+});
+
+// canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+test("an op that admits the assistant without a purpose and its arguments' shape is a defect and throws", () => {
+  const looks = { ...base, classes: ["interface", "assistant"] } as const;
+  const args = shapes.record("Nothing.", {});
+  assert.throws(() => declareOp({ ...looks, model: undefined }), TypeError);
+  assert.throws(() => declareOp({ ...looks, model: { purpose: " ", args } }), TypeError);
+  assert.throws(() => declareOp({ ...looks, model: { purpose: "Read." } as unknown as ModelUse }), TypeError);
+  const untold = value(declareOp({ ...base, classes: ["interface"], model: undefined }));
+  assert.equal(describeOp(untold).model, null, "an op that does not admit it may state none");
+});
+
+test("what an op tells a model is a copy nobody can change, each argument's shape a subset of JSON Schema", () => {
+  const { text, word, whole, number, flag, list, record, either, orNull } = shapes;
+  const fields = {
+    note: text("A note."),
+    kind: word("Its kind.", ["plain", "pinned"]),
+    limit: whole("How many.", { least: 1, most: 200 }),
+    share: orNull(number("A share.")),
+    held: flag("Whether held."),
+    tags: list("Tags.", text("A tag."), { most: 5 }),
+    of: either("Of what.", [text("An id."), record("A pair.", { a: text("One.") })]),
+  };
+  const { model } = describeOp(
+    value(declareOp({ ...base, model: { purpose: "Read.", args: record("What to read.", fields) } })),
+  );
+  (fields as Record<string, unknown>).note = null;
+  assert.deepEqual(model?.args, {
+    type: "object",
+    description: "What to read.",
+    properties: {
+      note: { type: "string", description: "A note." },
+      kind: { type: "string", description: "Its kind.", enum: ["plain", "pinned"] },
+      limit: { type: "integer", description: "How many.", minimum: 1, maximum: 200 },
+      share: { description: "A share.", anyOf: [{ type: "number", description: "A share." }, { type: "null" }] },
+      held: { type: "boolean", description: "Whether held." },
+      tags: { type: "array", description: "Tags.", items: { type: "string", description: "A tag." }, maxItems: 5 },
+      of: {
+        description: "Of what.",
+        anyOf: [
+          { type: "string", description: "An id." },
+          {
+            type: "object",
+            description: "A pair.",
+            properties: { a: { type: "string", description: "One." } },
+            required: ["a"],
+            additionalProperties: false,
+          },
+        ],
+      },
+    },
+    required: ["note", "kind", "limit", "share", "held", "tags", "of"],
+    additionalProperties: false,
+  });
+  assert.ok(Object.isFrozen(model) && Object.isFrozen(model?.args.properties.of));
 });

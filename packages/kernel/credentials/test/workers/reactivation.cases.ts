@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { deactivateMember, reactivateMember } from "@civicsmith/kernel-authority";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { issueResetLink, mintAiCredential, resetPassword, withdrawResetLink } from "../../contract.ts";
+import { issueResetLink, resetPassword, withdrawResetLink } from "../../contract.ts";
 import { actor, OTHER_PASSWORD, refusedWith, world } from "./support.ts";
 
 const MINUTE = 60_000;
@@ -14,8 +14,8 @@ async function away(state: DurableObjectState) {
   const w = world(state);
   const fay = await w.founded();
   const ann = await w.member("ann", fay);
-  const minted = await w.done(ann, mintAiCredential, { principal: "self", scope: "look", days: 30 });
-  const team = await w.done(fay, mintAiCredential, { principal: "team", scope: "look", days: 30 });
+  const minted = await w.assistant(ann);
+  const team = await w.assistant(fay, undefined, "team");
   const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
   w.clock.advance(MINUTE);
   await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
@@ -33,12 +33,12 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
-    const minted = await w.done(ann, mintAiCredential, { principal: "self", scope: "look", days: 30 });
+    const minted = await w.assistant(ann);
     const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
     await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
     await w.done(fay, reactivateMember, { member: actor("ann") });
     refusedWith(await w.admitted(ann), "credential_revoked");
-    refusedWith(await w.admitted(minted.secret), "credential_revoked");
+    refusedWith(await w.admitted(minted.bearer), "credential_revoked");
     assert.equal(await w.code(undefined, resetPassword, { link, password: OTHER_PASSWORD }), "reset_withdrawn");
     w.clock.advance(1);
     const again = await w.signedIn("ann");
@@ -58,11 +58,12 @@ export const Cases = casesObject({
     state,
   ) => {
     const { w, minted, team } = await away(state);
-    refusedWith(await w.admitted(minted.secret), "credential_revoked");
-    assert.equal((await w.admit(team.secret)).class, "assistant", "the team's credential is no member's");
+    refusedWith(await w.admitted(minted.bearer), "credential_revoked");
+    refusedWith(w.bearerOf(minted.run.id), "run_credential_ended", "nor is another bearer issued");
+    assert.equal((await w.admit(team.bearer)).class, "assistant", "the team's credential is no member's");
     const ann = await w.signedIn("ann");
-    const fresh = await w.done(ann, mintAiCredential, { principal: "self", scope: "look", days: 30 });
-    assert.equal((await w.admit(fresh.secret)).class, "assistant", "one minted after works");
+    const fresh = await w.assistant(ann);
+    assert.equal((await w.admit(fresh.bearer)).class, "assistant", "one minted after works");
   },
 
   // canon:szpcqh — A member is never deleted

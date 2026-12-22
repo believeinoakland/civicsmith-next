@@ -67,19 +67,24 @@ export const KEYS = table("keys", ["signing_key"], (t) => [
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, at)`,
 ]);
 
-/** AI credentials by the digest of their secret, with their principal (a member, or `NULL` for the team), minter,
- *  scope and term. */
+/** AI credentials, with their principal (a member, or `NULL` for the team), minter, scope and term. */
 export const AI_CREDENTIALS = table("ai_credentials", ["credential"], (t) => [
-  sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, principal TEXT,
+  sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, principal TEXT,
     minted_by TEXT NOT NULL, scope TEXT NOT NULL, minted_at TEXT NOT NULL, expires_at TEXT NOT NULL,
     revoked_by TEXT, revoked_at TEXT)`,
   sql`CREATE INDEX ${t}_by_minter ON ${t} (minted_by, minted_at)`,
 ]);
 
-/** Runs: the credential that opened each, its principal (a member, or `NULL` for the team), its context, and when it
- *  closed. */
+/** The one live bearer of each AI credential, by the digest of what the assistant presents: a new one takes the place
+ *  of the one before. */
+export const BEARERS = table("bearers", ["credential"], (t) => [
+  sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, ends_at TEXT NOT NULL)`,
+]);
+
+/** Runs, one to a credential: the credential that opened each, its principal (a member, or `NULL` for the team), its
+ *  context, and when it closed. */
 export const RUNS = table("runs", ["run"], (t) => [
-  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, credential TEXT NOT NULL, principal TEXT, kind TEXT NOT NULL,
+  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, credential TEXT NOT NULL UNIQUE, principal TEXT, kind TEXT NOT NULL,
     item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,
 ]);
 
@@ -100,7 +105,18 @@ export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
 export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: [PASSWORDS, SESSIONS, RESET_LINKS, RECOVERY_CODES, KEYS, AI_CREDENTIALS, RUNS, ATTEMPTS, ATTEMPT_KEY],
+  tables: [
+    PASSWORDS,
+    SESSIONS,
+    RESET_LINKS,
+    RECOVERY_CODES,
+    KEYS,
+    AI_CREDENTIALS,
+    BEARERS,
+    RUNS,
+    ATTEMPTS,
+    ATTEMPT_KEY,
+  ],
   idKinds: [],
   dependsOn: [AUTHORITY_PACKAGE.name],
 });

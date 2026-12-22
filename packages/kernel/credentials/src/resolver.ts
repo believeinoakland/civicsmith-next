@@ -3,13 +3,13 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ClassResolver, ResolvedCaller } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import type { ResolveCode, SchedulerCredential, SessionId } from "../contract.ts";
+import type { ResolveCode, RunContext, RunId, SchedulerCredential, SessionId } from "../contract.ts";
 import type { Credentials } from "./credentials.ts";
 import { aiCaller, OPERATOR, SCHEDULER, STRANGER } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { AI_FORM, renewSession, SESSION_FORM } from "./passwords.ts";
 import { digestOf, sameDigest } from "./secrets.ts";
-import { AI_CREDENTIALS, SESSIONS } from "./tables.ts";
+import { AI_CREDENTIALS, BEARERS, RUNS, SESSIONS } from "./tables.ts";
 
 const machine = (caller: Actor, which: "stranger" | "scheduler" | "operator"): ResolvedCaller => ({
   caller,
@@ -36,19 +36,23 @@ function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, Re
   return accept({ caller: member, class: "interface", actsFor: member, session: row.session as SessionId });
 }
 
-/** An AI credential presented: the credential itself in the assistant's class, carrying its principal's sight, or no
- *  member's for the team. One whose member is deactivated is revoked, and resolves this once more, so that sight
+/** A bearer of an AI credential presented: the credential itself in the assistant's class, for its run, acting for its
+ *  principal, or for no member where that is the team. A closed run ends its credential. One whose member is deactivated is revoked, and resolves this once more, so that sight
  *  refuses the call for the reason it has; one minted before its member's latest deactivation is refused once they are
  *  active again. */
-// canon:86wenk — An AI credential sees no more than the one it acts for
+// canon:4d7cme — A run names its context, a question or a project
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
-// canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
 // canon:szpcqh — A member is never deleted
 function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCaller, ResolveCode> {
-  const row = cr.one(sql`SELECT * FROM ${AI_CREDENTIALS} WHERE digest = ${digestOf(presented)}`);
+  const row = cr.one(
+    sql`SELECT c.credential, c.principal, c.minted_at, c.revoked_at, b.ends_at, r.run, r.kind, r.item, r.closed_at
+      FROM ${BEARERS} b JOIN ${AI_CREDENTIALS} c ON c.credential = b.credential
+      JOIN ${RUNS} r ON r.credential = b.credential WHERE b.digest = ${digestOf(presented)}`,
+  );
   if (row === null) return refuse("credential_unknown");
-  if (row.revoked_at !== null) return refuse("credential_revoked");
-  if (cr.past(row.expires_at)) return refuse("credential_expired");
+  if (row.revoked_at !== null || row.closed_at !== null) return refuse("credential_revoked");
+  // A bearer never outlives its credential's term, so its own end is the only one asked.
+  if (cr.past(row.ends_at)) return refuse("credential_expired");
   if (row.principal !== null) {
     const principal = String(row.principal);
     if (cr.stillActive(principal) && cr.issuedBefore(principal, row.minted_at)) return refuse("credential_revoked");
@@ -58,6 +62,7 @@ function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCalle
     class: "assistant",
     actsFor: (row.principal ?? null) as Actor | null,
     session: null,
+    run: { id: row.run as RunId, context: { kind: row.kind, item: row.item } as RunContext },
   });
 }
 

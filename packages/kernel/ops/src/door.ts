@@ -1,7 +1,16 @@
 // The door: every part of a request from outside is read here, the caller admitted, and the op found by name, parsed,
 // admitted and run, or an object's acts and what each needs answered.
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallerSource, DoorAnswer, DoorRequest, ForeignCode, Ops, Target, TargetKind } from "../contract.ts";
+import type {
+  BrowserIdentification,
+  CallerSource,
+  DoorAnswer,
+  DoorRequest,
+  ForeignCode,
+  Ops,
+  Target,
+  TargetKind,
+} from "../contract.ts";
 import { DeclaredOp, WORDS } from "./declare.ts";
 import { admitClass, dispatch, needsOver, preview } from "./dispatch.ts";
 import { Kernel } from "./kernel.ts";
@@ -49,6 +58,14 @@ function sourceOf(key: string, address: unknown): CallerSource | null {
   return sha256(`${key}\u0000caller-source\u0000${address.trim().toLowerCase()}`) as string as CallerSource;
 }
 
+// How the request says the member's browser identifies itself, exactly as given, or none: a value a header could not
+// carry as it stands is not cut or cleaned, since that would compose one.
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+function browserOf(value: unknown): BrowserIdentification | null {
+  if (typeof value !== "string" || !/^[\x20-\x7e]{1,1000}$/.test(value) || value.trim() === "") return null;
+  return value as BrowserIdentification;
+}
+
 const foreign = (code: string) => refuse(code as ForeignCode);
 
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
@@ -61,20 +78,25 @@ export async function serve<R extends string, P extends string>(
   const asked = askedOf(request);
   if (asked === null) return refuse("door_malformed");
   if (kernel.sourceKey === null) return refuse("admission_unready");
-  const admitted = await kernel.admit(own(request, "credential"), sourceOf(kernel.sourceKey, own(request, "source")));
+  const admitted = await kernel.admit(own(request, "credential"), {
+    source: sourceOf(kernel.sourceKey, own(request, "source")),
+    browser: browserOf(own(request, "browser")),
+  });
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;
+  if (asked.form === "needs" && ctx.class === "assistant" && kernel.gate === null)
+    return refuse("assistant_gate_unready", { refusedClass: ctx.class });
   if (asked.form === "needs") return accept((await needsOver(kernel, ctx, asked.target, () => true)) as JsonValue);
   const provided = kernel.provided.get(asked.op);
   if (provided === undefined) return refuse("op_unknown");
   // The class is admitted before the arguments are parsed, so a caller the op refuses learns nothing of them.
-  const refused = admitClass(ctx, provided.op.description);
+  const refused = admitClass(kernel, ctx, provided.op.description);
   if (refused !== null) return refused;
   if (asked.dryRun && provided.dryRun === null) return refuse("dry_run_absent");
   const args = DeclaredOp.parserOf(provided.op)(asked.args);
   if (!args.ok) return foreign(args.code);
   if (asked.dryRun) {
-    const foreseen = await preview(provided, ctx, args.value);
+    const foreseen = await preview(kernel, provided, ctx, args.value);
     return foreseen.ok ? accept(foreseen.value as JsonValue) : foreseen;
   }
   const answer = await dispatch(kernel, provided, ctx, args.value);

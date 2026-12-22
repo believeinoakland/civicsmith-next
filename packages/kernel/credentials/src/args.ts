@@ -128,25 +128,30 @@ export function runArg(input: unknown): Outcome<{ readonly run: C.RunId }, Malfo
   return typeof run === "string" && ISSUED_ID.test(run) ? accept({ run: run as C.RunId }) : malformed();
 }
 
+export function openRunArgs(input: unknown): Outcome<ArgsOf<typeof C.openRun>, Malformed | C.ContextAbsent> {
+  const credential = credentialArg(input);
+  if (!credential.ok) return credential;
+  const context = contextOf(fieldsOf(input)?.("context"));
+  return context.ok ? accept({ ...credential.value, context: context.value }) : context;
+}
+
 /** Takes a context from outside, and returns it, or refuses an item of another kind than the context alike with one
  *  the caller cannot see, or a value that is not a context of the closed list naming an id. A question's id is read
- *  as any id that is not a project's: no contract below credentials declares the question's id kind or answers
- *  whether the principal can see one, so the question's kind is not matched to its item until the package that owns
- *  questions registers a check, as `QuestionContext` states. */
+ *  as any id that is not a project's: whether it names a question is the registered check's to say. */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
-export function contextArg(input: unknown): Outcome<ArgsOf<typeof C.openRun>, Malformed | C.ContextAbsent> {
-  const field = fieldsOf(fieldsOf(input)?.("context"));
+function contextOf(given: unknown): Outcome<C.RunContext, Malformed | C.ContextAbsent> {
+  const field = fieldsOf(given);
   const kind = field?.("kind");
   const item = field?.("item");
   const asProject = parseId(PROJECT_ID, item);
   if (kind === "project") {
-    if (asProject.ok) return accept({ context: { kind, item: asProject.value } });
+    if (asProject.ok) return accept({ kind, item: asProject.value });
     return asProject.code === "id_other_kind" ? refuse("context_absent") : malformed();
   }
   if (kind === "question") {
     if (asProject.ok) return refuse("context_absent");
-    return asProject.code === "id_other_kind" ? accept({ context: { kind, item: item as Id<string> } }) : malformed();
+    return asProject.code === "id_other_kind" ? accept({ kind, item: item as Id<string> }) : malformed();
   }
   return malformed();
 }
