@@ -192,7 +192,7 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
-    const { link } = await w.done(fay, issueResetLink, { member: actor("ann") });
+    const { link } = await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD });
     const change = { current: PASSWORD, password: "a thief's long password" };
     const [changed, reset] = await Promise.all([
       w.code(ann, changePassword, change),
@@ -256,11 +256,14 @@ export const Cases = casesObject({
     await w.member("bob", fay);
     await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
     const before = w.snapshot();
-    assert.equal(await w.code(ann, issueResetLink, { member: actor("fay") }), "not_an_administrator");
-    assert.equal(await w.code(fay, issueResetLink, { member: actor("bob") }), "member_absent");
-    assert.equal(await w.code(fay, issueResetLink, { member: actor("nobody") }), "member_absent");
+    assert.equal(
+      await w.code(ann, issueResetLink, { member: actor("fay"), password: PASSWORD }),
+      "not_an_administrator",
+    );
+    assert.equal(await w.code(fay, issueResetLink, { member: actor("bob"), password: PASSWORD }), "member_absent");
+    assert.equal(await w.code(fay, issueResetLink, { member: actor("nobody"), password: PASSWORD }), "member_absent");
     assert.equal(w.snapshot(), before);
-    const issued = await w.done(fay, issueResetLink, { member: actor("ann") });
+    const issued = await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD });
     assert.match(issued.link, /^csr_[0-9a-f]{64}$/);
     assert.equal(issued.lapses, new Date(w.clock.now() + 7 * DAY).toISOString());
     assert.ok(!w.everything().includes(issued.link.slice(4)));
@@ -279,14 +282,14 @@ export const Cases = casesObject({
     assert.equal(await use(`csr_${sha256("never issued")}`), "reset_unknown");
     assert.equal(await use(7), "arguments_malformed");
 
-    const first = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
-    const second = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const first = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
+    const second = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     assert.equal(await use(first), "reset_withdrawn", "a newer link withdraws the earlier");
     assert.equal(await use(second, "short"), "password_weak");
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "accepted");
     assert.equal(await use(second), "reset_withdrawn");
 
-    const lapsing = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const lapsing = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     w.clock.advance(7 * DAY - 1);
     const kept = w.snapshot();
     w.clock.advance(1);
@@ -296,13 +299,13 @@ export const Cases = casesObject({
     fay = await w.signedIn("fay");
     ann = await w.signedIn("ann");
 
-    const bobs = (await w.done(fay, issueResetLink, { member: actor("bob") })).link;
+    const bobs = (await w.done(fay, issueResetLink, { member: actor("bob"), password: PASSWORD })).link;
     await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
     assert.equal(await use(bobs), "reset_withdrawn", "deactivation withdraws the member's link");
     await w.done(fay, reactivateMember, { member: actor("bob") });
     assert.equal(await use(bobs), "reset_withdrawn", "and it stays withdrawn once the member is reactivated");
 
-    const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const live = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     const other = await w.signedIn("ann");
     assert.deepEqual(await w.done(undefined, resetPassword, { link: live, password: OTHER_PASSWORD }), {
       member: "ann",
@@ -320,7 +323,7 @@ export const Cases = casesObject({
     let fay = await w.founded();
     await w.member("ann", fay);
     const bob = await w.member("bob", fay);
-    const anns = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const anns = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     for (const handle of ["ann", "bob"]) await w.done(fay, deactivateMember, { member: actor(handle), reason: null });
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent", "none left open");
 
@@ -350,12 +353,12 @@ export const Cases = casesObject({
     let fay = await w.founded();
     const ann = await w.member("ann", fay);
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent");
-    await w.done(fay, issueResetLink, { member: actor("ann") });
+    await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD });
     assert.equal(await w.code(ann, withdrawResetLink, { member: actor("ann") }), "not_an_administrator");
     w.clock.advance(7 * DAY);
     fay = await w.signedIn("fay");
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent", "lapsed");
-    const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const link = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent", "used");
     assert.equal(await w.code(fay, withdrawResetLink, { member: 7 as unknown as never }), "arguments_malformed");
@@ -370,8 +373,8 @@ export const Cases = casesObject({
     const fay = await w.founded();
     await w.member("ann", fay);
     await w.member("bob", fay);
-    const bobs = (await w.done(await w.signedIn("bob"), issueRecoveryCodes, {})).codes;
-    const anns = (await w.done(await w.signedIn("ann"), issueRecoveryCodes, {})).codes;
+    const bobs = (await w.done(await w.signedIn("bob"), issueRecoveryCodes, { password: PASSWORD })).codes;
+    const anns = (await w.done(await w.signedIn("ann"), issueRecoveryCodes, { password: PASSWORD })).codes;
     await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
     const tried: [string, number][] = [];
     for (const [handle, password] of [
@@ -402,13 +405,13 @@ export const Cases = casesObject({
     const ann = await w.member("ann", fay);
     const left = async (session: string) => (await w.look(session, recoveryCodesLeft, {})).left;
     assert.equal(await left(ann), 0, "none issued yet");
-    const { codes } = await w.done(ann, issueRecoveryCodes, {});
+    const { codes } = await w.done(ann, issueRecoveryCodes, { password: PASSWORD });
     assert.equal(await left(ann), 10);
     await w.done(undefined, recover, { handle: "ann", code: codes[0] as string, password: OTHER_PASSWORD });
     const again = await w.signedIn("ann", OTHER_PASSWORD);
     assert.equal(await left(again), 9, "a spent code is not left");
     assert.equal(await left(fay), 0, "only the caller's own");
-    await w.done(again, issueRecoveryCodes, {});
+    await w.done(again, issueRecoveryCodes, { password: OTHER_PASSWORD });
     assert.equal(await left(again), 10, "a new set voids the old");
     refusedWith(await w.act(undefined, recoveryCodesLeft, {}), "class_refused");
   },
@@ -418,7 +421,10 @@ export const Cases = casesObject({
     const w = world(state);
     const admin = await w.founded("admin");
     assert.equal((await w.admit(admin)).caller, "admin");
-    assert.equal((await w.done(admin, issueResetLink, { member: actor("admin") })).link.startsWith("csr_"), true);
+    assert.equal(
+      (await w.done(admin, issueResetLink, { member: actor("admin"), password: PASSWORD })).link.startsWith("csr_"),
+      true,
+    );
     refusedWith(await w.act(undefined, signIn, { handle: "admin", password: OTHER_PASSWORD }), "sign_in_refused");
   },
 
@@ -429,7 +435,7 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
-    const { codes } = await w.done(ann, issueRecoveryCodes, {});
+    const { codes } = await w.done(ann, issueRecoveryCodes, { password: PASSWORD });
     assert.equal(codes.length, 10);
     assert.equal(new Set(codes).size, 10);
     for (const code of codes) assert.match(code, /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/, "a hundred bits");
@@ -439,7 +445,7 @@ export const Cases = casesObject({
       w.rows(sql`SELECT digest FROM ${RECOVERY_CODES} ORDER BY digest`).map((r) => r.digest),
       codes.map((code) => sha256(code.replace(/-/g, ""))).sort(),
     );
-    const again = await w.done(ann, issueRecoveryCodes, {});
+    const again = await w.done(ann, issueRecoveryCodes, { password: PASSWORD });
     const first = codes[0] as string;
     assert.equal(
       await w.code(undefined, recover, { handle: "ann", code: first, password: OTHER_PASSWORD }),
@@ -450,9 +456,9 @@ export const Cases = casesObject({
       await w.done(undefined, recover, { handle: "ann", code: again.codes[0] as string, password: OTHER_PASSWORD }),
       { member: "ann" },
     );
-    await w.done(fay, issueRecoveryCodes, {});
+    await w.done(fay, issueRecoveryCodes, { password: PASSWORD });
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RECOVERY_CODES} WHERE member = 'fay'`)[0]?.n, 10);
-    refusedWith(await w.act(undefined, issueRecoveryCodes, {}), "class_refused");
+    refusedWith(await w.act(undefined, issueRecoveryCodes, { password: PASSWORD }), "class_refused");
   },
 
   // canon:4bdaaa — Forgot your password
@@ -462,8 +468,8 @@ export const Cases = casesObject({
       const fay = await w.founded();
       const ann = await w.member("ann", fay);
       const bob = await w.member("bob", fay);
-      const anns = (await w.done(ann, issueRecoveryCodes, {})).codes;
-      const bobs = (await w.done(bob, issueRecoveryCodes, {})).codes;
+      const anns = (await w.done(ann, issueRecoveryCodes, { password: PASSWORD })).codes;
+      const bobs = (await w.done(bob, issueRecoveryCodes, { password: PASSWORD })).codes;
       await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
       const code = anns[0] as string;
       const before = w.snapshot();
@@ -503,12 +509,12 @@ export const Cases = casesObject({
     const eleven = "elevenchars";
     const twelve = "twelve chars";
     assert.equal(await w.code(ann, changePassword, { current: PASSWORD, password: eleven }), "password_weak");
-    const { codes } = await w.done(ann, issueRecoveryCodes, {});
+    const { codes } = await w.done(ann, issueRecoveryCodes, { password: PASSWORD });
     assert.equal(
       await w.code(undefined, recover, { handle: "ann", code: codes[0] as string, password: eleven }),
       "password_weak",
     );
-    const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const link = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     assert.equal(await w.code(undefined, resetPassword, { link, password: eleven }), "password_weak");
     assert.equal(await w.code(undefined, resetPassword, { link, password: twelve }), "accepted");
     assert.match(await w.signedIn("ann", twelve), SECRET);

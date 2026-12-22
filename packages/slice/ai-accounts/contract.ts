@@ -26,6 +26,7 @@ import type {
   SecretPurpose,
   SecretsHold,
   SecretUnreadable,
+  SignInPaused,
 } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -736,6 +737,7 @@ export type ConnectionGiven =
 export type ConnectCode =
   | OwnerCode
   | PasswordWrong
+  | SignInPaused
   | NameMalformed
   | PlanUnknown
   | PlanNotOffered
@@ -830,6 +832,7 @@ export declare const beginSignIn: Op<
   | AccountCode
   | OwnerCode
   | PasswordWrong
+  | SignInPaused
   | NameMalformed
   | PlanUnknown
   | PlanNotOffered
@@ -1608,6 +1611,7 @@ export declare const startTest: Op<
   | NotASession
   | NotAnAdministrator
   | PasswordWrong
+  | SignInPaused
   | AiUnknown
   | KeyMalformed
   | TestRunning

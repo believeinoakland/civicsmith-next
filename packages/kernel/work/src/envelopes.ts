@@ -56,6 +56,9 @@ export function parseAcceptance<P extends JsonValue>(input: unknown): Outcome<Ac
 
 /** The most characters a reason for setting a proposal aside may have. */
 const REASON_MAX = 2000;
+// A character that shows: not white space, a control or an invisible mark. A lone half of a surrogate pair is none.
+const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
+const HALF = /\p{Cs}/u;
 
 export function parseSettingAside(input: unknown): Outcome<SettingAside, ArgumentsMalformed> {
   if (!isObject(input) || !keysAre(input, ["proposal", "reason"])) return refuse("arguments_malformed");
@@ -64,7 +67,8 @@ export function parseSettingAside(input: unknown): Outcome<SettingAside, Argumen
   if (input.reason === null) return accept({ proposal: proposal.value, reason: null });
   if (typeof input.reason !== "string") return refuse("arguments_malformed");
   const reason = input.reason.normalize("NFC").trim();
-  if (reason === "" || reason.length > REASON_MAX) return refuse("arguments_malformed");
+  if (!VISIBLE.test(reason) || HALF.test(reason) || [...reason].length > REASON_MAX)
+    return refuse("arguments_malformed");
   return accept({ proposal: proposal.value, reason });
 }
 

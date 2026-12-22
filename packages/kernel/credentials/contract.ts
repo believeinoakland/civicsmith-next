@@ -228,12 +228,11 @@ export type ResetUnknown = "reset_unknown";
 export type RecoveryRefused = "recovery_refused";
 /** Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this
  *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, a reset link's member, or
- *  the member of the session that asks)
- *  or from one caller (the call's `CallerSource`, callers that carry none counted together) in any ten minutes pause
- *  the next attempt there; signing in, recovery, using a reset link and giving a password again to confirm an act or to
- *  change it share the counts, a paused attempt is not counted, and an accepted one empties neither. An attempt is
- *  counted before it is judged and taken back if accepted, so attempts made at once are capped as attempts made one by
- *  one (those still being judged count meanwhile). The answer says neither which count was full nor for how long, takes
+ *  the member of the session that asks) or from one caller (the call's `CallerSource`, callers that carry none counted
+ *  together) in any ten minutes pause the next attempt there; signing in, recovery, using a reset link and giving a
+ *  password again to confirm an act or to change it share the counts, a paused attempt is not counted, and an accepted
+ *  one empties neither. An attempt is counted before it is judged and taken back if accepted, so attempts made at once
+ *  are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which count was full nor for how long, takes
  *  as long as any other refused attempt of its kind (one password derivation for signing in, recovery and a password
  *  given again, none for a reset link, which is refused before any), and is given alike whether a member holds the
  *  handle. A session open meanwhile stays open, and is refused only the acts that ask for the password. */
@@ -289,15 +288,19 @@ export const changePassword: Op<
 // canon:rj5yxh — Civicsmith sends no email
 export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant };
 
-/** Takes an active member, and issues a one-time link with which they choose a new password, withdrawing any earlier
- *  link of theirs. Admitted to an administrator's session. */
+/** Takes an active member and the caller's own password, and issues a one-time link with which that member chooses a
+ *  new password, withdrawing any earlier link of theirs. The caller's password is asked because a link, the caller's own
+ *  or another administrator's, sets a password that then confirms anything: without it a session left open could change
+ *  who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended, or a password
+ *  replaced, meanwhile issues nothing. Admitted to an administrator's session. */
 // canon:rj5yxh — Civicsmith sends no email
+// canon:0ww3af — Changing administrators always asks for the member's password again
 // canon:4bdaaa — Forgot your password
 // canon:2dn2ej — An administrator's powers over membership
 export const issueResetLink: Op<
-  { readonly member: Actor },
+  { readonly member: Actor; readonly password: unknown },
   ResetIssued,
-  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | PasswordWrong | SignInPaused,
   "authored"
 > = issueResetLinkImpl;
 
@@ -326,12 +329,16 @@ export const resetPassword: Op<
   "authored"
 > = resetPasswordImpl;
 
-/** Takes nothing, and issues the caller a new set of recovery codes, answered this once, voiding any earlier set.
- *  Admitted to a session. */
+/** Takes the caller's password, and issues them a new set of recovery codes, answered this once, voiding any earlier
+ *  set. The password is asked because a code sets a new one, which then confirms anything: without it a session left
+ *  open could change who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended,
+ *  or a password replaced, meanwhile issues nothing. Admitted to a session. */
+// canon:btggfk — Recovery codes
+// canon:0ww3af — Changing administrators always asks for the member's password again
 export const issueRecoveryCodes: Op<
-  Record<never, never>,
+  { readonly password: unknown },
   { readonly codes: readonly RecoveryCode[] },
-  NotASession,
+  ArgumentsMalformed | NotASession | PasswordWrong | SignInPaused,
   "authored"
 > = issueRecoveryCodesImpl;
 
@@ -357,11 +364,11 @@ export const recover: Op<
 /** Confirms, for another package's act, that whoever holds the caller's session knows the member's password: takes the
  *  call's context and the password as presented. It answers for the caller alone, for this once, and keeps nothing of a
  *  confirmation, so an act that asks for it asks at every call. A session ended since the call was admitted, by signing
- *  out or by its member's deactivation, confirms nothing (`not_a_session`), and neither does a password replaced
- *  meanwhile. A wrong password counts among the refused attempts to sign in, on the member's account and from the
- *  caller, and while those are paused nothing is confirmed (`sign_in_paused`), so whoever holds an open session tries
- *  no more passwords than whoever holds none. It commits by itself, so it is not called inside a transaction. Given by
- *  the composition root to the packages that need it; a package not given it refuses the act. */
+ *  out, by its member's deactivation or by its term running out, confirms nothing (`not_a_session`), and neither does a
+ *  password replaced meanwhile. A wrong password counts among the refused attempts to sign in, on the member's account
+ *  and from the caller, and while those are paused nothing is confirmed (`sign_in_paused`), so whoever holds an open
+ *  session tries no more passwords than whoever holds none. It commits by itself, so it is not called inside a
+ *  transaction. Given by the composition root to the packages that need it; a package not given it refuses the act. */
 // canon:7gsw18 — Connect an AI
 // canon:5fms5n — Choose when it becomes public, enter your password again, and sign
 // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
@@ -482,7 +489,9 @@ export const keyStanding: Op<
 /** Reads members' signing keys for a package that names no member. `owners` takes projects, and answers each key under
  *  which a signature would be accepted now of a member who owns one of them, once each and in the order of the keys
  *  themselves, so neither the answer nor its order says whose a key is, of which project or since when; a project whose
- *  id names none has no owner. `revoked` takes a key, and answers whether it stands revoked now, or `null` for one
+ *  id names none has no owner. It answers for every project it is given, a hidden one and one that has published nothing
+ *  included, since credentials cannot tell which have published: its holder gives it only projects that have, or what
+ *  it publishes would tell of a project nobody was told of. `revoked` takes a key, and answers whether it stands revoked now, or `null` for one
  *  registered to nobody, of which it cannot tell; a key waiting for approval, or whose member is deactivated, is not
  *  revoked. Each asks no caller, and is read at every call and never kept. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names

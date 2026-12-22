@@ -142,7 +142,8 @@ export type ProjectName = Branded<string, "ProjectName">;
 /** An expertise label, in the member's own words. */
 export type ExpertiseLabel = Branded<string, "ExpertiseLabel">;
 
-/** A reason or a comment an act carries, in the actor's own words. */
+/** A reason or a comment an act carries, in the actor's own words: 1 to 2,000 characters (Unicode code points), which
+ *  show something and hold no half of a surrogate pair. */
 export type Remark = Branded<string, "Remark">;
 
 /** A value given as a handle is not lower-case letters, digits and hyphens, two to forty-one of them, beginning with a
@@ -1302,7 +1303,7 @@ export const declareKindsOfWork: Op<
 > = declareKindsOfWorkImpl;
 
 /** What the team has at stake in a project's matter beyond its usual stake, in its members' own words: one line of 1 to
- *  1,000 characters. */
+ *  1,000 characters, counted and judged as a `Remark`'s are. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type Stake = Branded<string, "Stake">;
 

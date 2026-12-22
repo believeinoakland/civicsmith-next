@@ -5,9 +5,11 @@ import type { SshPublicKey } from "@civicsmith/found-signatures";
 import {
   agreeOwner,
   type Cover,
+  createProject,
   deactivateMember,
   inviteMember,
   type ProjectId,
+  type ProjectName,
   projectReader,
   type Remark,
   reactivateMember,
@@ -57,6 +59,8 @@ export const Cases = casesObject({
       assert.deepEqual(owners([shared, own]), of(1, 5, 9), "never a participant's, nor one waiting for approval");
       assert.deepEqual(owners([own, nowhere]), of(9));
       assert.deepEqual([owners([]), owners([nowhere])], [[], []]);
+      const hidden = await w.done(fay, createProject, { name: "Hidden" as ProjectName, sight: "hidden" });
+      assert.deepEqual(owners([hidden.project]), of(9), "its holder, not this, leaves out what never published");
 
       const standing = (seed: number) => revoked(keyFor(seed) as string as SshPublicKey);
       await w.done(ann, revokeOwnKey, { key: keyFor(5) });

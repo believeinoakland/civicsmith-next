@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { deactivateMember } from "@civicsmith/kernel-authority";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { changePassword, signIn, signOutEverywhere } from "../../contract.ts";
-import { PASSWORDS } from "../../src/tables.ts";
+import { changePassword, issueRecoveryCodes, issueResetLink, signIn, signOutEverywhere } from "../../contract.ts";
+import { PASSWORDS, RECOVERY_CODES, RESET_LINKS } from "../../src/tables.ts";
 import {
   actor,
   derivations,
+  HOUR,
   OPERATOR_TOKEN,
   OTHER_PASSWORD,
   PASSWORD,
@@ -63,6 +64,44 @@ export const Cases = casesObject({
     refusedWith(await confirmPassword(asFay, PASSWORD), "not_a_session", "signed out");
   },
 
+  "a session whose term ran out since the call was admitted confirms nothing, and counts nothing": async (state) => {
+    const w = world(state);
+    const ctx = await w.admit(await w.founded());
+    w.clock.advance(12 * HOUR - 1);
+    assert.equal(value(await w.started.confirmPassword(ctx, PASSWORD)), true, "the last moment of its term");
+    w.clock.advance(1);
+    refusedWith(await w.started.confirmPassword(ctx, PASSWORD), "not_a_session");
+    assert.equal(w.counted(), 0);
+  },
+
+  // canon:0ww3af — Changing administrators always asks for the member's password again
+  "a session left open issues no recovery codes and no reset link without its member's password": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const issuing: readonly (readonly [string, (password: unknown, session?: string) => Promise<string>])[] = [
+      ["codes", (password, session = fay) => w.code(session, issueRecoveryCodes, { password })],
+      ["own link", (password, session = fay) => w.code(session, issueResetLink, { member: actor("fay"), password })],
+      ["ann's link", (password, session = fay) => w.code(session, issueResetLink, { member: actor("ann"), password })],
+    ];
+    for (const [label, issue] of issuing) {
+      assert.equal(await issue(undefined), "arguments_malformed", label);
+      assert.equal(await issue(OTHER_PASSWORD), "password_wrong", label);
+    }
+    assert.equal(w.counted(), 6, "each wrong one under the account and the caller");
+    for (const [label, issue] of issuing) {
+      const session = await w.signedIn("fay");
+      const elsewhere = await w.signedIn("fay");
+      const overtaken = issue(PASSWORD, session);
+      await w.done(elsewhere, signOutEverywhere, {});
+      assert.equal(await overtaken, "not_a_session", `${label}: signed out meanwhile`);
+    }
+    for (const table of [RECOVERY_CODES, RESET_LINKS])
+      assert.equal(w.rows(sql`SELECT * FROM ${table}`).length, 0, "nothing was issued");
+    const again = await w.signedIn("fay");
+    for (const [label, issue] of issuing) assert.equal(await issue(PASSWORD, again), "accepted", label);
+  },
+
   // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
   // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
   "wrong passwords given to confirm an act pause every way of giving one, at one derivation, and leave the session open":
@@ -96,6 +135,25 @@ export const Cases = casesObject({
       assert.equal(await w.code(fay, changePassword, right), "accepted");
       assert.equal(w.counted(), 0, "one that matched is not counted");
     },
+
+  // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
+  "wrong passwords given from ever another address count on the account of the member whose session gives them": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const from = async (n: number, op: string, args: Record<string, unknown>, credential?: string) => {
+      const answer = await w.door({ op, args, credential, source: `198.51.100.${n}` });
+      return answer.ok ? "accepted" : answer.code;
+    };
+    const change = { current: OTHER_PASSWORD, password: "a third long enough password" };
+    for (let n = 1; n <= 10; n++) assert.equal(await from(n, "change_password", change, fay), "password_wrong");
+    const right = { ...change, current: PASSWORD };
+    assert.equal(await from(11, "change_password", right, fay), "sign_in_paused");
+    assert.equal(await from(12, "sign_in", { handle: "fay", password: PASSWORD }), "sign_in_paused");
+    assert.equal(await from(13, "change_password", right, ann), "accepted", "another member's account goes on");
+  },
 
   "a pause that refused sign-ins set stops a confirmation, and guesses made at once are capped as one by one": async (
     state,

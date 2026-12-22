@@ -92,6 +92,14 @@ async function confirmOwn(
   return accept({ ...session.value, hash: kept.hash });
 }
 
+/** Asks again, inside the transaction of an act that awaited more since the password was given, whether what was
+ *  confirmed still stands: a session ended meanwhile, as a reset link or a recovery ends it, or a password replaced,
+ *  no longer lets the act through. */
+function stillConfirmed(cr: Credentials, confirmed: Confirmed): Outcome<true, NotASession | PasswordWrong> {
+  if (!cr.sessionLive(confirmed.session)) return refuse("not_a_session");
+  return cr.password(confirmed.member)?.hash === confirmed.hash ? accept(true) : refuse("password_wrong");
+}
+
 /** The confirmer of a caller's own password, given to packages whose acts ask for it again. */
 export const passwordConfirmer =
   (cr: Credentials): PasswordConfirmer =>
@@ -240,13 +248,11 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       if (!strong(input.password)) return refuse("password_weak");
       const confirmed = await confirmOwn(cr, ctx, input.current);
       if (!confirmed.ok) return confirmed;
-      const { member, session, hash } = confirmed.value;
+      const { member, session } = confirmed.value;
       const kept = await cr.prepare(input.password);
       return cr.write(member, (tx) => {
-        // Asked again once the new password was derived, in the transaction that keeps it: a session ended meanwhile,
-        // as a reset link or a recovery ends it, no longer changes the password they chose.
-        if (!cr.sessionLive(session)) return refuse("not_a_session");
-        if (cr.password(member)?.hash !== hash) return refuse("password_wrong");
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
         cr.keepPassword(tx, member, kept);
         cr.endSessions(tx, member, session);
         return accept({ member });
@@ -255,11 +261,18 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
     // canon:rj5yxh — Civicsmith sends no email
     // canon:4bdaaa — Forgot your password
     // canon:2dn2ej — An administrator's powers over membership
-    provide(ops, H.issueResetLink, args.memberArg, (ctx, { member }) => {
+    // canon:0ww3af — Changing administrators always asks for the member's password again
+    provide(ops, H.issueResetLink, args.memberAndPassword, async (ctx, { member, password }) => {
       const admin = cr.administrator(ctx);
       if (!admin.ok) return admin;
+      if (typeof password !== "string") return refuse("arguments_malformed");
       if (!cr.active(member)) return refuse("member_absent");
+      const confirmed = await confirmOwn(cr, ctx, password);
+      if (!confirmed.ok) return confirmed;
       return cr.write(ctx.caller, (tx) => {
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
+        if (!cr.active(member)) return refuse("member_absent");
         const now = cr.now();
         exec(
           tx,
@@ -335,12 +348,18 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         return accept({ member });
       });
     }) ??
-    provide(ops, H.issueRecoveryCodes, args.noArgs, (ctx) => {
+    // canon:0ww3af — Changing administrators always asks for the member's password again
+    provide(ops, H.issueRecoveryCodes, args.unknownArgs("password"), async (ctx, { password }) => {
       const session = cr.session(ctx);
       if (!session.ok) return session;
-      const { member } = session.value;
+      if (typeof password !== "string") return refuse("arguments_malformed");
+      const confirmed = await confirmOwn(cr, ctx, password);
+      if (!confirmed.ok) return confirmed;
+      const { member } = confirmed.value;
       const codes = Array.from({ length: RECOVERY_COUNT }, () => newCode(cr));
       return cr.write(member, (tx) => {
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
         const now = cr.now();
         exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${now} WHERE member = ${member} AND spent_at IS NULL`);
         for (const code of codes)

@@ -52,6 +52,36 @@ No table changed. No notice is open on the three packages, so none was taken.
 
 ## Questions
 
-- **Q1, `f1tz9m`** (its words change what members are refused, so Bob should be told; the coordinator decided the row). It names signing in, recovery and reset links only. *Recommend* the fold: "and giving a password again to confirm an act or to change it". The rule it was drawn from (the old credentials R38) already covered a change of password. *What to tell him:* ten wrong sign-ins on a member's handle, by anyone, now also stop that member from confirming for ten minutes, so from publishing or changing administrators. The other way gives confirmations a count of their own, which an outsider cannot fill, at twice the guesses for someone at an open session. I recommend the shared count, as the old code had it.
+- **Q1, `f1tz9m`** (its words change what members are refused, so Bob should be told; the coordinator decided the row). It names signing in, recovery and reset links only. *Recommend* the fold: "and giving a password again to confirm an act or to change it". The rule it was drawn from (the old credentials R38) already covered a change of password. *What to tell him:* ten wrong sign-ins on a member's handle, by anyone, now also stop that member from confirming for ten minutes, and whoever repeats them every ten minutes stops it for as long as they like, from one address. While it lasts the member cannot publish, change administrators or their password, or get recovery codes, and an administrator cannot issue a reset link. The other way gives confirmations a count of their own, which an outsider cannot fill, at twice the guesses for someone at an open session. I recommend the shared count, as the old code had it.
 - **Q2, `b386fv`** (technical). No entry says that a member may set a proposal aside. *Recommend* adding it there or beside it: an act of the member's, one shape for every kind, final, the proposal kept.
 - **Q3, `f1tz9m`** (technical). The old window also covered the founder's claim, by its one-time password; here the claim is not capped and no entry asks for it. *Recommend* adding the claim to the same fold, then the code.
+
+## Fixes
+
+After the verification (`access-verify.md`): 7 fixed, 2 not changed here (V2, V5), both for the coordinator.
+
+- **V1, fixed, and one more way closed.** `issueRecoveryCodes` asks for the caller's password, under the same counts and pause. `issueResetLink` had the same hole and asks too: an administrator's open session could issue a link for itself, or for another administrator, and set the password that confirms. Each asks again, in the transaction that writes, whether the session and the password still stand. Case: "a session left open issues no recovery codes and no reset link without its member's password".
+- **V2, not changed.** True, and the row asks for the shared count, so it is a decision, not a defect of the code. Q1 above now states the true cost: without end, not ten minutes.
+- **V3, fixed.** `OwnerKeyReader` says that it answers for any project it is given, and that its holder gives only projects that have published. The code cannot judge it: credentials does not know what published. A case shows it for a hidden project.
+- **V4, fixed.** New case: ten wrong changes of password through the door, each from its own address, pause the eleventh and that member's sign-in, and no other member's.
+- **V5, not changed.** True, but the ops, their columns and their tests belong to seven other packages (`substrate/{money,time,ties,organisations,obligations,analysis,norms}`), outside this task's. What each owes is under "What receivers owe".
+- **V6, fixed.** `slice/ai-accounts` lists `SignInPaused` on `ConnectCode`, `beginSignIn` and `startTest`.
+- **V7, fixed.** `PasswordConfirmer` names the session's term, and a case passes it.
+- **V8, fixed, in the code.** `parseSettingAside`, and authority's texts (remarks, stakes, covers, names, labels), count Unicode code points, as the other packages do, and refuse a text that shows nothing or holds half of a surrogate pair. A case in each package.
+- **V9, fixed.** The three comments are rewrapped.
+
+Contract changes:
+
+| Item | Change | Users |
+|---|---|---|
+| credentials `issueRecoveryCodes` | Takes `password`; may answer `arguments_malformed`, `password_wrong`, `sign_in_paused` (V1) | none |
+| credentials `issueResetLink` | Takes `password` beside `member`; may answer `password_wrong`, `sign_in_paused` (V1) | none |
+| credentials `OwnerKeyReader`, `PasswordConfirmer`, `SignInPaused` | Comments only (V3, V7, V9) | `slice/ai-accounts` uses the second |
+| `slice/ai-accounts` `ConnectCode`, `beginSignIn`, `startTest` | May answer `sign_in_paused` (V6) | none |
+| work `parseSettingAside`; authority `Remark`, `Stake` | Comments say what a character is; the code follows (V8) | no type changed |
+
+Tests: authority 110 and work 48 pass. In credentials' run (114) two new assertions were wrong, the cases' own set-up and not the code; corrected, their two files were run again alone and pass. The four packages type-check.
+
+**Q4, `btggfk` and `91cyry`** (they change what a member is asked, so Bob should be told). Neither says that getting recovery codes, or issuing a reset link, asks for the member's password. *Recommend* the fold beside `0ww3af`: whatever sets a new password from an open session asks for the present one. *Tradeoff:* a member who forgot their password while still signed in can no longer get new codes; they use a code they already hold, or an administrator's link, and an only administrator with no code left has neither.
+
+**Left as it is.** An administrator removed in the moment their password is being derived still has that one reset link issued: credentials reads standing from the call's sight, and authority exposes no fresher word of who administers.

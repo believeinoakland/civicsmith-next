@@ -357,8 +357,10 @@ export type ProposalSetAside = {
 };
 
 /** Takes what an op that sets a proposal aside was sent, as its parser, and returns the proposal's id and the reason,
- *  or refuses it. A reason is text of 1 to 2,000 characters once the space around it is dropped, returned without that
- *  space and in Unicode's composed form (NFC); one left out is refused, never read as `null`. */
+ *  or refuses it. A reason is text of 1 to 2,000 characters (Unicode code points) once the space around it is dropped,
+ *  returned without that space and in Unicode's composed form (NFC). One that shows nothing, being only spaces, controls
+ *  and invisible marks, is refused, as is one that holds half of a surrogate pair, and one left out is refused, never
+ *  read as `null`. */
 export const parseSettingAside: (input: unknown) => Outcome<SettingAside, ArgumentsMalformed> = parseSettingAsideImpl;
 
 // ---- text that began as a machine's draft ----

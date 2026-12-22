@@ -85,6 +85,8 @@ test("a setting aside is read with the proposal it names and a reason, or a stat
   });
   const longest = "x".repeat(2000);
   assert.equal(value(parseSettingAside({ proposal: PROPOSAL, reason: ` ${longest} ` })).reason, longest);
+  const counted = "\u{1f333}".repeat(2000);
+  assert.equal(value(parseSettingAside({ proposal: PROPOSAL, reason: counted })).reason, counted, "characters");
 });
 
 test("a setting aside that names no proposal, or does not state its reason as text or none, is refused", () => {
@@ -98,6 +100,9 @@ test("a setting aside that names no proposal, or does not state its reason as te
     { proposal: PROPOSAL, reason: " \n" },
     { proposal: PROPOSAL, reason: ["no"] },
     { proposal: PROPOSAL, reason: "x".repeat(2001) },
+    { proposal: PROPOSAL, reason: "\u{1f333}".repeat(2001) },
+    { proposal: PROPOSAL, reason: "\u200b" },
+    { proposal: PROPOSAL, reason: "not \ud83c this" },
     { proposal: PROPOSAL, reason: null, taken: { uptake: "as_proposed" } },
   ];
   for (const given of malformed) refusedWith(parseSettingAside(given), "arguments_malformed", JSON.stringify(given));
