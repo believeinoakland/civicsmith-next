@@ -18,6 +18,7 @@ import type {
   SafetyFeedPosition,
   UseChange,
 } from "../contract.ts";
+import { markAltered } from "./altered.ts";
 import { askedFile, documentsOf, type FileRow, sees } from "./files.ts";
 import { judged, useNow } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -64,7 +65,10 @@ export async function readForUse(
   if (!found.ok) return found;
   const { file: digest, bytes: size } = found.value;
   const read = await state.given.raw.read(digest, range.offset, range.length);
-  return read.ok ? accept({ bytes: read.value, size }) : read;
+  if (!read.ok) return read;
+  // It may have been withdrawn while the storage was asked.
+  const still = inUse(state, ctx, document, file);
+  return still.ok ? accept({ bytes: read.value, size }) : still;
 }
 
 export async function objectForUse(
@@ -85,11 +89,16 @@ export async function objectForUse(
   const { file: digest, bytes } = found.value;
   const size = await state.given.raw.size(digest);
   if (!size.ok) return size;
+  if (size.value !== bytes) {
+    markAltered(state, ctx, found.value);
+    await state.arm();
+  }
   // It may have been withdrawn while the storage was asked.
   const still = inUse(state, ctx, document, file);
   return still.ok ? accept({ key: state.given.keyOf("captured", digest), bytes, digest }) : still;
 }
 
+type Captured = { readonly row: FileRow; readonly document: Id<string>; readonly grade: Grade };
 type CaptureRead = Outcome<
   { readonly bytes: Uint8Array; readonly document: Id<string>; readonly grade: Grade },
   CaptureUnknown | DocumentNotInUse | CaptureOver | ForeignCode,
@@ -98,7 +107,11 @@ type CaptureRead = Outcome<
 
 export const captureReader = (safety: FileSafety) => {
   const state = SafetyState.of(safety);
-  return async (ctx: CallContext, capture: Sha256Hex, maxBytes: number): Promise<CaptureRead> => {
+  /** The earliest document of a capture the call may see in which it is in use now. */
+  const readable = (
+    ctx: CallContext,
+    capture: Sha256Hex,
+  ): Outcome<Captured, CaptureUnknown | DocumentNotInUse, OffendingItems> => {
     const rows = documentsOf(state, capture).filter(({ document }) => sees(state, ctx, document));
     const [first] = rows;
     if (first === undefined) return refuse("capture_unknown");
@@ -108,16 +121,23 @@ export const captureReader = (safety: FileSafety) => {
       return refuse("document_not_in_use", {
         items: [first.document],
         ...(why === null ? {} : { heldFor: why }),
-      }) as CaptureRead;
+      });
     }
     const note = gradeOf(state.given.capturing, ctx, row.document);
     if (!note.ok) return refuse("capture_unknown");
-    const grade: Grade = { scale: "capture", letter: note.value.letter };
-    if (maxBytes === 0) return accept({ bytes: new Uint8Array(), document: row.document, grade });
+    return accept({ row, document: row.document, grade: { scale: "capture", letter: note.value.letter } });
+  };
+  return async (ctx: CallContext, capture: Sha256Hex, maxBytes: number): Promise<CaptureRead> => {
+    const found = readable(ctx, capture);
+    if (!found.ok) return found;
+    const { row, document, grade } = found.value;
+    if (maxBytes === 0) return accept({ bytes: new Uint8Array(), document, grade });
     if (row.bytes > maxBytes) return refuse("capture_over", { size: row.bytes }) as CaptureRead;
     const read = row.bytes === 0 ? accept(new Uint8Array()) : await state.given.raw.read(row.file, 0, row.bytes);
     if (!read.ok) return refuse(read.code as string as ForeignCode);
-    return accept({ bytes: read.value, document: row.document, grade });
+    // It may have been withdrawn while the storage was asked; another document of the same bytes may stand for it.
+    const still = readable(ctx, capture);
+    return still.ok ? accept({ bytes: read.value, document: still.value.document, grade: still.value.grade }) : still;
   };
 };
 

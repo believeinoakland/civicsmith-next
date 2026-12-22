@@ -1,22 +1,20 @@
 // The scan of every file: taking up what capture took in, the team's own scanner over a batch, this package's look at
 // each file's structure, the tools that work on every file, and the lookups of web addresses.
-import { scannerLimits, type Verdict } from "@civicsmith/fleet-file-scanner";
+import { scannerLimits, type ToolKind, type Verdict } from "@civicsmith/fleet-file-scanner";
 import { type FileArrived, filesArrived, useJudged } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { addressesDue, lookUp } from "./addresses.ts";
-import { markAltered } from "./altered.ts";
 import { begin as beginCopy, copiesDue, doCopies } from "./copy.ts";
-import { submit, toolNotes } from "./deeper.ts";
-import { ARRIVALS, type FileRow, fileOf, limitedTo, sourceOf, targetOf } from "./files.ts";
+import { scanBy, submit } from "./deeper.ts";
+import { ARRIVALS, type FileRow, fileOf, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
 import { changing, isUnchecked, judged } from "./judge.ts";
-import { carryOwed, latestNote, type Noted, note, owedCarries } from "./notes.ts";
+import { carryOwed, latestNote, lookBegun, type Noted, note, owedCarries } from "./notes.ts";
 import { runIn, type SafetyState, setMark } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
-import { isOutsideCompany, toolsOn } from "./tool-rows.ts";
-import { sendTo } from "./tools.ts";
+import { isOutsideCompany, type ToolRow, toolRows, toolsOn } from "./tool-rows.ts";
 import { ANSWER_MS, CLAIM_MS, DAY, HOUR, retryAfter, WEEK } from "./values.ts";
 import { noted, notLooked, silenceOf } from "./verdicts.ts";
 
@@ -84,7 +82,7 @@ function takeOne(state: SafetyState, tx: Transaction, ctx: CallContext, one: Fil
       else
         runIn(
           tx,
-          sql`UPDATE ${FILE} SET altered_at = ${at}, due = NULL, claim = NULL WHERE document = ${document} AND file = ${file} AND altered_at IS NULL`,
+          sql`UPDATE ${FILE} SET altered_at = coalesce(altered_at, ${at}), due = NULL, claim = NULL WHERE document = ${document} AND file = ${file}`,
         );
     },
     held === undefined,
@@ -182,21 +180,34 @@ function claimFiles(state: SafetyState, files: readonly FileRow[], mark: string)
 
 async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: Batch): Promise<void> {
   // A file is looked at here before a scanner clears it, so that one that needs a password is never in use between.
-  for (const file of files) await lookAtStructure(state, ctx, file);
-  const asked = state.now();
-  const answer = await state.scanner.scan(files.map((file) => targetOf(state, file)));
-  for (const [at, file] of files.entries())
-    settle(state, ctx, file, mark, asked, answer.ok ? (answer.verdicts[at] ?? null) : silenceOf(answer));
-  for (const file of files) await everyFileTools(state, ctx, file);
+  // One whose bytes the storage did not give is therefore not scanned either, and both are tried again.
+  const ready: FileRow[] = [];
+  for (const file of files)
+    if (await lookAtStructure(state, ctx, file)) ready.push(file);
+    else settle(state, ctx, file, mark, state.now(), "file_unreadable");
+  if (ready.length === 0) return;
+  const asked = ready.map((file) => lookBegun(state, file));
+  const isTurn = ready.map((file) => takeToolsTurn(state, file, mark));
+  const answer = await state.scanner.scan(ready.map((file) => targetOf(state, file)));
+  for (const [at, file] of ready.entries()) {
+    const said = answer.ok ? (answer.verdicts[at] ?? null) : silenceOf(answer);
+    settle(state, ctx, file, mark, asked[at] ?? 0, said);
+  }
+  for (const [at, file] of ready.entries()) {
+    if (isTurn[at]) await everyFileTools(state, ctx, file, asked[at] ?? 0);
+    copyOfEveryFile(state, file);
+  }
 }
 
-/** Looks at a file's structure once: its bytes do not change. */
+/** Looks at a file's structure once: its bytes do not change. Answers whether that is done. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<void> {
-  if (latestNote(state, file, STRUCTURE, STRUCTURE) !== null) return;
+async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<boolean> {
+  if (latestNote(state, file, STRUCTURE, STRUCTURE) !== null) return true;
   const asked = state.now();
   const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
-  if (seen !== "unavailable") state.write(null, (tx) => note(state, tx, ctx, file, structureNoted(seen, asked)));
+  if (seen === "unavailable") return false;
+  state.write(null, (tx) => note(state, tx, ctx, file, structureNoted(seen, asked)));
+  return true;
 }
 
 type Silence = ReturnType<typeof silenceOf>;
@@ -207,7 +218,7 @@ export function settle(
   state: SafetyState,
   ctx: CallContext,
   file: FileRow,
-  mark: string | null,
+  mark: string,
   asked: number,
   answer: Verdict | Silence | null,
 ): void {
@@ -217,16 +228,14 @@ export function settle(
       : typeof answer === "string"
         ? notLooked("clamav", "scan", asked, answer)
         : noted(answer, "scan", asked);
-  const isAltered = said?.why === "file_altered";
   const hasRead = said !== null && said.result !== "not_scanned";
-  if (isAltered || hasRead) markAltered(state, ctx, file, isAltered);
   state.write(null, (tx) => {
     if (said !== null) note(state, tx, ctx, file, said);
     const [row] = runIn(
       tx,
-      sql`SELECT tries, claim FROM ${FILE} WHERE document = ${file.document} AND file = ${file.file}`,
+      sql`SELECT tries, claim, tools_due FROM ${FILE} WHERE document = ${file.document} AND file = ${file.file}`,
     );
-    if (row === undefined || (mark !== null && row.claim !== mark)) return;
+    if (row === undefined || row.claim !== mark) return;
     const { due, tries } = nextScan(state, said, asked, row);
     runIn(
       tx,
@@ -250,33 +259,41 @@ function nextScan(
     const tries = Number(row.tries) + 1;
     return { due: state.now() + retryAfter(tries - 1), tries };
   }
-  return { due: asked + WEEK, tries: 0 };
+  // The tools of every file keep their own week, which a scan tried again or made for an opening does not begin anew.
+  const isTheirs = toolRows(state).some((tool) => tool.everyFile && tool.state === "on");
+  const theirs = isTheirs ? Math.max(state.now(), Number(row.tools_due)) : asked + WEEK;
+  return { due: Math.min(asked + WEEK, theirs), tries: 0 };
 }
 
 // ---- the tools that work on every file ----
 
-/** Has each tool set to work on every file work on one, but for an outside company's where the document is limited to
- *  projects: nobody asked, and only its receiver may. */
+/** Whether the tools that work on every file are to be given a file with this scan, being once each week however often
+ *  the scan is tried. The turn is claimed, and is over once they were given it. */
+// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+// canon:amzw46 — A claim carries its time and expires by itself
+const takeToolsTurn = (state: SafetyState, { document, file }: FileRow, mark: string): boolean =>
+  state.write(
+    null,
+    (tx) =>
+      runIn(
+        tx,
+        sql`UPDATE ${FILE} SET tools_due = ${state.now() + CLAIM_MS} WHERE document = ${document} AND file = ${file} AND claim = ${mark} AND tools_due <= ${state.now()} RETURNING file_no`,
+      ).length > 0,
+  );
+
+/** Has each scanner and sandbox set to work on every file work on one, but for an outside company's where the document
+ *  is limited to projects: nobody asked, and only its receiver may. */
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
-async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRow): Promise<void> {
-  const works = (kind: Parameters<typeof toolsOn>[1]) =>
-    toolsOn(state, kind).filter(
-      ({ everyFile, handling }) =>
-        everyFile && !(isOutsideCompany(handling) && limitedTo(state, file.document) !== null),
-    );
-  for (const tool of works("scan")) {
-    const asked = state.now();
-    const answer = await sendTo(state, ctx, tool.tool, file.document, false, (call) =>
-      state.scanner.scanWith({ target: targetOf(state, file), tool: call }),
-    );
-    if (!answer.sent) continue;
-    const notes = toolNotes(state, tool.offered, answer.answer, asked);
+async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRow, asked: number): Promise<void> {
+  for (const tool of ofEveryFile(state, "scan", file)) {
+    const came = await scanBy(state, ctx, tool.tool, file, false);
+    if (!came.sent) continue;
     state.write(null, (tx) => {
-      for (const one of notes) note(state, tx, ctx, file, one);
+      for (const one of came.notes) note(state, tx, ctx, file, one);
     });
   }
-  for (const tool of works("sandbox")) {
+  for (const tool of ofEveryFile(state, "sandbox", file)) {
     const isWithIt = state.row(
       sql`SELECT 1 AS sent FROM ${SUBMITTED} WHERE tool = ${tool.tool} AND document = ${file.document} AND file = ${file.file} LIMIT 1`,
     );
@@ -284,8 +301,26 @@ async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRo
     const said = await submit(state, ctx, tool.tool, file, false, null);
     if (said?.sent) state.write(null, (tx) => note(state, tx, ctx, file, said.note));
   }
-  const rebuilds = works("rebuild").map(({ tool }) => tool as string);
-  if (rebuilds.length === 0 || isUnchecked(judged(state, file).why)) return;
+  // The next scan stood at the end of their claim, so that one cut short is made again.
+  state.write(null, (tx) =>
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET due = iif(due = tools_due, ${asked + WEEK}, due), tools_due = ${asked + WEEK} WHERE document = ${file.document} AND file = ${file.file}`,
+    ),
+  );
+}
+
+const ofEveryFile = (state: SafetyState, kind: ToolKind, { document }: FileRow): readonly ToolRow[] =>
+  toolsOn(state, kind).filter(
+    ({ everyFile, handling }) => everyFile && !(isOutsideCompany(handling) && limitedTo(state, document) !== null),
+  );
+
+/** Asks for the copy that a rebuilder set to work on every file makes of each, once the file has a verdict. */
+function copyOfEveryFile(state: SafetyState, file: FileRow): void {
+  const now = rowOf(state, file.document, file.file);
+  if (now === null) return;
+  const rebuilds = ofEveryFile(state, "rebuild", file).map(({ tool }) => tool as string);
+  if (rebuilds.length === 0 || isUnchecked(judged(state, now).why)) return;
   const hasCopy = state.row(
     sql`SELECT 1 AS held FROM ${COPY} WHERE document = ${file.document} AND file = ${file.file}`,
   );

@@ -1,6 +1,7 @@
 // The safe view of a file, whether a document's or one that waits in the inbox: what it shows, asking for one to be
 // made, making it, and handing it over.
 import type { NotRenderableCause, SafeViewRoute } from "@civicsmith/fleet-file-scanner";
+import type { TextKind } from "@civicsmith/found-formats-container";
 import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -33,6 +34,8 @@ import { ANSWER_MS, json, jsonOrNull, numberOrNull, retryAfter, TRIES_MOST, text
  *  none tells by being there that the same bytes came before. */
 // canon:m3nb22 — A count is a disclosure
 type Subject = {
+  /** The file, `null` for one that waits in the inbox, whose bytes nothing but the making of its view looks at. */
+  readonly row: FileRow | null;
   readonly subject: string;
   readonly document: Id<string> | null;
   readonly item: Id<string> | null;
@@ -41,13 +44,14 @@ type Subject = {
   readonly mediaType: string | null;
 };
 
-const ofFile = ({ document, file, bytes, mediaType }: FileRow): Subject => ({
-  subject: `document ${document} ${file}`,
-  document,
+const ofFile = (row: FileRow): Subject => ({
+  row,
+  subject: `document ${row.document} ${row.file}`,
+  document: row.document,
   item: null,
-  file,
-  bytes,
-  mediaType,
+  file: row.file,
+  bytes: row.bytes,
+  mediaType: row.mediaType,
 });
 const itemSubject = (item: string): string => `item ${item}`;
 
@@ -77,23 +81,30 @@ function standing(row: Row | null): ViewShown {
 type Shown = Outcome<ViewShown, FilesUnavailable | ArgumentsMalformed>;
 
 /** What a view shows now. One of cells or characters is read from the file as it is asked for, and needs no making. */
+// canon:mmht2j — Safe view
 async function show(state: SafetyState, of: Subject, shows: Shows, from: From): Promise<Shown> {
+  const text = async (kind: TextKind, otherwise: ViewShown): Promise<Shown> => {
+    const read = await textOf(source, of.file, kind);
+    return accept(read === "file_altered" ? NONE(read) : (read ?? otherwise));
+  };
   const source = sourceOf(state, of.file, of.bytes);
   try {
     switch (shows.by) {
       case "none":
         return accept(NONE(shows.why));
       case "pages":
-      case "picture":
-        return accept(standing(viewRow(state, of)));
+      case "picture": {
+        const row = viewRow(state, of);
+        // A file of a document is its own bytes again here, so one that was not is as one nobody asked for.
+        return accept(standing(of.row !== null && row?.why === "file_altered" ? null : row));
+      }
       case "text":
-        return accept((await textOf(source, shows.kind)) ?? NONE("kind_not_shown"));
+        return await text(shows.kind, NONE("kind_not_shown"));
       case "cells": {
-        const cells = await cellsOf(source, shows.workbook, from);
+        const cells = await cellsOf(source, of.file, shows.workbook, from);
         if (cells === "sheet_absent") return refuse("arguments_malformed");
         // A table too large to lay out as one still shows its characters.
-        if (cells === "too_large" && !shows.workbook)
-          return accept((await textOf(source, "text")) ?? NONE("too_large"));
+        if (cells === "too_large" && !shows.workbook) return await text("text", NONE("too_large"));
         if (typeof cells === "string") return accept(NONE(cells));
         return accept(cells ?? NONE("kind_not_shown"));
       }
@@ -105,8 +116,14 @@ async function show(state: SafetyState, of: Subject, shows: Shows, from: From): 
 
 const canBeMade = ({ by }: Shows): boolean => by === "pages" || by === "picture";
 
-/** What a view shows, begun first where `begins` and it has to be made. */
+/** What a view shows, begun first where `begins` and it has to be made. Of bytes that are no longer the file's, only a
+ *  view made while they were is shown. */
+// canon:2ssvay — A held file still has its safe view
 async function view(state: SafetyState, of: Subject, from: From, begins: boolean): Promise<Shown> {
+  if (of.row !== null && of.row.alteredAt !== null) {
+    const made = viewRow(state, of);
+    return accept(made?.state === "made" ? standing(made) : NONE("file_altered"));
+  }
   const shows = await showsOf(sourceOf(state, of.file, of.bytes), of.mediaType);
   if (!shows.ok) return refuse("files_unavailable");
   if (begins && canBeMade(shows.value)) begin(state, of);
@@ -117,7 +134,7 @@ async function view(state: SafetyState, of: Subject, from: From, begins: boolean
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 function begin(state: SafetyState, of: Subject): void {
   const row = viewRow(state, of);
-  const again = row?.state === "none" && (row.why === "not_drawn" || row.why === "scanner_absent");
+  const again = row?.state === "none" && ["not_drawn", "scanner_absent", "file_altered"].includes(String(row.why));
   if (row !== null && !again) return;
   state.write(null, (tx) => {
     runIn(tx, sql`DELETE FROM ${VIEW} WHERE subject = ${of.subject}`);
@@ -142,8 +159,14 @@ export async function safeView(
   const row = found.value;
   const shown = await view(state, ofFile(row), from, begins);
   if (!shown.ok) return shown;
+  if (shown.value.view === "none" && shown.value.why === "file_altered") {
+    markAltered(state, ctx, row);
+    await state.arm();
+  }
+  const now = rowOf(state, row.document, row.file);
+  if (now === null) return refuse("document_unknown");
   // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-  return accept({ of: row.file, use: useFrom(state, row, judged(state, row)), ...shown.value });
+  return accept({ of: row.file, use: useFrom(state, now, judged(state, now)), ...shown.value });
 }
 
 // ---- a file that waits in the inbox ----
@@ -157,6 +180,7 @@ function waitingSubject(
   if (!waits.ok) return waits;
   const { capture, bytes, mediaType } = waits.value;
   return accept({
+    row: null,
     subject: itemSubject(item),
     document: null,
     item: item as Id<string>,
@@ -219,7 +243,7 @@ async function makeOne(state: SafetyState, ctx: CallContext, row: Row, mark: str
       ? await drawPages(state, of, shows.value.route)
       : await drawPicture(state, of);
   if ("none" in came && came.none === "file_altered" && row.document !== null)
-    noteAltered(state, ctx, String(row.document), of.file);
+    markAltered(state, ctx, { document: String(row.document) as Id<string>, file: of.file });
   state.write(null, (tx) => {
     const no = Number(row.view_no);
     // One forgotten meanwhile, or taken up by another run, is that one's: what was put for it goes by itself.
@@ -294,23 +318,16 @@ function refusedDrawing(refused: Refused): Made {
 async function drawPicture(state: SafetyState, of: OfBytes): Promise<Made> {
   let drawn: Awaited<ReturnType<typeof redrawn>>;
   try {
-    drawn = await redrawn(sourceOf(state, of.file, of.bytes));
+    drawn = await redrawn(sourceOf(state, of.file, of.bytes), of.file);
   } catch {
     return { failed: "file-unreadable", again: true };
   }
-  if (drawn === "too_large") return { none: "too_large" };
+  if (typeof drawn === "string") return { none: drawn };
   if (drawn === null) return { none: "not_drawable", cause: "conversion-failed" };
   const put = await putWhole(state, drawn.bytes);
   if (!put.ok) return { failed: "store-unavailable", again: true };
   const { width, height, bytes } = drawn;
   return { made: { view: "picture", digest: put.value, width, height }, digest: put.value, size: bytes.length };
-}
-
-/** Holds a file whose bytes were found to be others as they were read to be drawn. */
-// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-function noteAltered(state: SafetyState, ctx: CallContext, document: string, file: Sha256Hex): void {
-  const row = rowOf(state, document, file);
-  if (row !== null && row.no !== null) markAltered(state, ctx, row, true);
 }
 
 // ---- handing it over ----

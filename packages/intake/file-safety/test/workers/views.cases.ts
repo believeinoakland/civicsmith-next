@@ -23,8 +23,10 @@ import {
 import { zip } from "./archives.ts";
 import { docx, pdf, png, workbook } from "./made.ts";
 import {
+  bytesOf,
   type CallerName,
   collected,
+  DAY,
   everyRow,
   foundAs,
   HOUR,
@@ -35,6 +37,7 @@ import {
   refusedWith,
   TIPS,
   value,
+  WEEK,
   type World,
   world,
 } from "./support.ts";
@@ -372,5 +375,63 @@ export const Cases = casesObject({
     const late = await w.scanned("ann", "a later file");
     const notes = await w.done("ann", verdictNotes, { document: late, file: null, after: null, limit: 9 });
     assert.ok(notes.items.every(({ looked }) => looked !== "structure"));
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  // canon:mmht2j — Safe view
+  "a view made here shows no other bytes than the file's own, and one that did not is made once they are again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [picture, other] = [await png(6, 4), await png(8, 2)];
+    const texts = { "the minutes": "other words", "a,b\n1,2\n": "a,b\n1,3\n" };
+    const { raw } = w.start;
+    const instead = (bytes: Uint8Array | string) =>
+      Object.assign(w.start, {
+        raw: {
+          ...raw,
+          read: async (_: string, from: number, length: number) => ({
+            ok: true,
+            value: (typeof bytes === "string" ? bytesOf(bytes) : bytes).slice(from, from + length),
+          }),
+        },
+      });
+    const drawn = await w.scanned("ann", picture);
+    await ask(w, drawn);
+    instead(other);
+    await w.settle();
+    const none = await look(w, drawn);
+    assert.deepEqual([none.view === "none" && none.why, await w.why(drawn)], ["file_altered", "file_altered"]);
+    assert.deepEqual(await w.flagged(), [`source_status ${drawn}`]);
+    for (const [body, words] of Object.entries(texts)) {
+      Object.assign(w.start, { raw });
+      const mediaType = body.includes(",") ? "text/csv" : null;
+      const document = await w.scanned("ann", body, { mediaType });
+      instead(words);
+      const shown = await look(w, document);
+      assert.deepEqual(shown.view === "none" && shown.why, "file_altered");
+      assert.equal(shown.use.use === "held" && shown.use.why, "file_altered");
+      Object.assign(w.start, { raw });
+      assert.equal((await look(w, document)).view, "none", "until its bytes are found to be its own");
+    }
+    await w.pass(DAY);
+    assert.equal(await w.why(drawn), null);
+    assert.equal((await look(w, drawn)).view, "not_begun");
+    assert.equal((await ask(w, drawn)).view, "waiting");
+    await w.settle();
+    assert.equal((await look(w, drawn)).view, "picture");
+  },
+
+  // canon:2ssvay — A held file still has its safe view
+  "a view made while the bytes were the file's own is still shown once they are others": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.scanned("ann", pdf());
+    await ask(w, document);
+    await w.settle();
+    w.scanner.say("clamav", pdf(), { result: "not-scanned", reason: "digest-mismatch" });
+    await w.pass(WEEK);
+    assert.equal(await w.why(document), "file_altered");
+    assert.equal((await look(w, document)).view, "pages");
   },
 });

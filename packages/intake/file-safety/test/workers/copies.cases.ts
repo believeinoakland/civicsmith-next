@@ -158,7 +158,6 @@ export const Cases = casesObject({
       ["rebuild-unsupported", "kind_not_rebuilt"],
       ["too-large", "too_large"],
       ["host-not-allowed", "host-not-allowed"],
-      ["digest-mismatch", "file_unreadable"],
     ] as const;
     for (const [code, why] of cases) {
       w.scanner.answers.rebuild = { ok: false, code };
@@ -292,5 +291,35 @@ export const Cases = casesObject({
     assert.ok(!everyRow(w).includes(document));
     await w.pass(2 * HOUR);
     assert.equal(await w.holdsDerived(drawn), false);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file that its rebuilder was given as other bytes goes out of use": async (state, env) => {
+    const w = await world(state, env);
+    const tool = await w.tool("opswat-deep-cdr");
+    const document = await w.scanned("ann", "a file");
+    value(await ask(w, "ann", document, tool));
+    w.scanner.answers.rebuild = { ok: false, code: "digest-mismatch" };
+    await w.settle();
+    const copy = await copyOf(w, document);
+    assert.deepEqual(copy.copy === "not_made" && copy.why, "file_unreadable");
+    assert.equal(await w.why(document), "file_altered");
+    refusedWith(await ask(w, "ann", document, tool), "no_verdict");
+  },
+
+  // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
+  "a copy not scanned again for the same reason adds no note": async (state, env) => {
+    const w = await world(state, env);
+    const tool = await w.tool("opswat-deep-cdr");
+    const document = await w.scanned("ann", "a file");
+    value(await ask(w, "ann", document, tool));
+    await w.settle();
+    w.scanner.answers.scan = { ok: false, code: "scanner-absent" };
+    await w.pass(2 * WEEK);
+    const { items } = await w.done("ann", verdictNotes, { document, file: null, after: null, limit: 50 });
+    assert.deepEqual(
+      items.filter(({ looked }) => looked === "copy").map(({ result }) => result),
+      ["not_scanned", "clean"],
+    );
   },
 });

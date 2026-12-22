@@ -48,7 +48,14 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
+import {
+  bindItemPackage,
+  createItemCatalog,
+  itemReader,
+  type ReadItem,
+  readItems,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -224,6 +231,8 @@ export type Options = {
   readonly figures?: FileSafetyStart["figures"];
   /** Whether a key to seal secrets under is set. */
   readonly unsealed?: true;
+  /** What is done with what file safety is given, before it is started. */
+  readonly before?: (start: FileSafetyStart) => void;
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
 };
@@ -439,6 +448,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     randomness,
   };
+  options.before?.(start);
   const safety = value(startFileSafety(start));
   value(registerUseReader(record, useReader(safety)));
 
@@ -630,6 +640,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           : assert.fail(`a producer failed: ${one.failure}`),
       );
     },
+    /** One producer's items after a position it answered. */
+    itemsAfter: async (who: CallerName, producer: string, after: string | null, limit: number) => {
+      const never = new Promise<never>(() => undefined);
+      const one = value(await readItemsAfter(itemReader(catalog), await as(who), producer, after, limit, never));
+      return one.answered ? one : assert.fail(`a producer failed: ${JSON.stringify(one.failure)}`);
+    },
     needs: async (who: CallerName, kind: string, on: string) =>
       needs(holds.above, await as(who), { kind: kind as TargetKind, id: id(on) }),
     purge: (target: Parameters<typeof purge>[2]) => purge(store, value(parseStoreName("oakland-team")), target),
@@ -653,6 +669,15 @@ export const everyRow = (w: World): string =>
       .filter((name) => name.includes("file_safety"))
       .map((name) => [name, w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()]),
   );
+
+/** Work that waits until a case ends it. */
+export function heldOpen(): { readonly ended: Promise<void>; end(): void } {
+  let end: () => void = () => undefined;
+  const ended = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  return { ended, end: () => end() };
+}
 
 /** All the bytes a member was handed. */
 export async function collected(bytes: AsyncIterable<Uint8Array>): Promise<Uint8Array> {

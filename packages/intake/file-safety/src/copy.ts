@@ -18,6 +18,7 @@ import type {
   ScanPending,
   ToolsChanged,
 } from "../contract.ts";
+import { markAltered } from "./altered.ts";
 import { REBUILDING } from "./asked.ts";
 import { type Claimed, claimDue } from "./claims.ts";
 import { askRefused, callWhy, toolNotes } from "./deeper.ts";
@@ -212,14 +213,17 @@ async function rebuild(
   if (!answer.sent) {
     if (answer.why === "not_ready") return { why: "service-unreachable", again: true };
     // One whose budget is spent is used for nothing until the next month, as one that is off is.
-    return { why: answer.why === "budget_spent" ? "no_longer_on" : answer.why, again: false };
+    return { why: answer.why === "limited_since" ? answer.why : "no_longer_on", again: false };
   }
   const got = answer.answer;
   if (!got.ok) {
     if (got.code === "rebuild-unsupported") return { why: "kind_not_rebuilt", again: false };
     const why = callWhy(got.code);
     if (why === "too_large" || why === "file_unreadable") return { why, again: why === "file_unreadable" };
-    if (why === "file_altered") return { why: "file_unreadable", again: false };
+    if (why === "file_altered") {
+      markAltered(state, ctx, file);
+      return { why: "file_unreadable", again: false };
+    }
     return { why: why as NotMadeWhy, again: why === "service-unreachable" || why === "time-limit" };
   }
   const whole = await wholeOf(got.bytes, COPY_MOST);

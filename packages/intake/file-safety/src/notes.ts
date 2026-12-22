@@ -19,7 +19,8 @@ import type {
   VerdictNote,
   WarningEnded,
 } from "../contract.ts";
-import { askedFile, type FileRow, fileOf, seenByAllWhoSee, sees } from "./files.ts";
+import { foundAltered, foundWhole } from "./altered.ts";
+import { askedFile, type FileRow, fileOf, isHeld, seenByAllWhoSee, sees } from "./files.ts";
 import { type Covered, type Hold, holdOf, isCovered, isSameEngine, secondEngineMay } from "./hold-rows.ts";
 import { changing, holdsOn } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -31,7 +32,7 @@ import { json, msOf, pageOf, rowsAfter, textOrNull, written } from "./values.ts"
  *  into; one that needs a password; or an archive, whose files are judged by themselves. */
 export type StructureState = "checked" | "unread" | "unchecked" | "encrypted" | "archive";
 
-/** A note as whoever looked gives it. `asked` is when the look was begun. */
+/** A note as whoever looked gives it. `asked` is when the look was begun (`lookBegun`). */
 export type Noted = {
   readonly looked: VerdictNote["looked"];
   readonly tool: VerdictNote["tool"];
@@ -50,6 +51,17 @@ export type Noted = {
   readonly carriedFrom?: Id<string>;
 };
 
+/** When a look at a file is begun, as what it finds is weighed: after every hold placed on it so far, and after its
+ *  bytes were last found to be others, though the clock may not have moved between. */
+// canon:a7gg5j — A hold is released by two different members, each with a reason
+export function lookBegun(state: SafetyState, { document, file }: FileRow): number {
+  const hold = state.row(sql`SELECT max(since) AS at FROM ${HOLD} WHERE document = ${document} AND file = ${file}`);
+  const altered = textOrNull(
+    state.row(sql`SELECT altered_at FROM ${FILE} WHERE document = ${document} AND file = ${file}`)?.altered_at,
+  );
+  return Math.max(state.now(), Number(hold?.at ?? 0) + 1, altered === null ? 0 : msOf(altered) + 1);
+}
+
 function insert(state: SafetyState, tx: Transaction, { document, file }: FileRow, given: Noted): NoteId {
   const note = state.drawn("NOTE") as NoteId;
   const { looked, tool, engine, version, signaturesAt, asked, result, why, limit } = given;
@@ -60,10 +72,11 @@ function insert(state: SafetyState, tx: Transaction, { document, file }: FileRow
   return note;
 }
 
-/** The note of a file not scanned for the reason it was last not scanned for, by the same tool, or `null`. */
+/** The note of a file, or of its safe copy, not scanned for the reason it was last not scanned for, by the same tool,
+ *  or `null`. */
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
 function sameAgain(state: SafetyState, { document, file }: FileRow, given: Noted): NoteId | null {
-  if (given.result !== "not_scanned" || given.looked === "copy") return null;
+  if (given.result !== "not_scanned") return null;
   const last = state.row(
     sql`SELECT note, result, why, limit_reached FROM ${NOTE} WHERE document = ${document} AND file = ${file} AND looked = ${given.looked} AND tool = ${given.tool} AND carried_from IS NULL ORDER BY note_no DESC LIMIT 1`,
   );
@@ -72,13 +85,19 @@ function sameAgain(state: SafetyState, { document, file }: FileRow, given: Noted
 }
 
 /** Writes a note, places the hold what it says asks for, releases or ends those it answers for, and does what follows
- *  where the file came into use or went out of it. The caller's transaction holds it all. */
-export function note(state: SafetyState, tx: Transaction, ctx: CallContext, row: FileRow, given: Noted): NoteId {
-  const again = sameAgain(state, row, given);
-  if (again !== null) return again;
+ *  where the file came into use or went out of it. The caller's transaction holds it all. Nothing is written, and
+ *  `null` answered, of a file forgotten since the look was begun. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function note(state: SafetyState, tx: Transaction, ctx: CallContext, row: FileRow, given: Noted): NoteId | null {
+  if (!isHeld(state, row.document, row.file)) return null;
   return changing(state, tx, ctx, row, () => {
+    const isOfFile = given.looked === "scan" || given.looked === "sandbox";
+    if (isOfFile && given.why === "file_altered") foundAltered(state, tx, row);
+    if (isOfFile && given.result !== "not_scanned") foundWhole(tx, row, given.asked);
+    const again = sameAgain(state, row, given);
+    if (again !== null) return again;
     const id = insert(state, tx, row, given);
-    if (given.looked !== "scan" && given.looked !== "sandbox") return id;
+    if (!isOfFile) return id;
     if (given.looked === "scan" && given.result !== "not_scanned") count(state, tx, "files_scanned");
     if (given.result === "found") count(state, tx, "files_found");
     if (given.result === "found" || given.result === "suspicious") place(state, tx, row, id, given);

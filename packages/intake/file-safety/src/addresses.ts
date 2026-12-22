@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ThreatReason } from "../contract.ts";
-import { type FileRow, rowOf } from "./files.ts";
+import { type FileRow, isHeld, rowOf } from "./files.ts";
 import { note } from "./notes.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { ADDRESS, FILE } from "./tables.ts";
@@ -120,11 +120,12 @@ async function lookOne(
     false,
   );
   // One turned off since is asked nothing; one with no budget left is asked in the next month.
-  if (!answer.sent && answer.why === "no_longer_on") return true;
+  if (!answer.sent && (answer.why === "no_longer_on" || answer.why === "forgotten")) return true;
   const got = answer.sent ? answer.answer : null;
   const said = { looked: "address", tool: offered, engine: offered, family: [offered], version: null } as const;
   const rest = { ...said, signaturesAt: null, asked, limit: null } as const;
   state.write(null, (tx) => {
+    if (!isHeld(state, row.document, row.file)) return;
     if (got?.ok) {
       set(tx, row.document, address, tool, got.listed ? "listed" : "not_listed");
       const findings = got.listed ? [...got.risks, ...got.categories] : [];

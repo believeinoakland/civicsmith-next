@@ -29,12 +29,12 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
     `the table ${name}`,
   );
 
-/** Each file of each document, as it arrived; `is_a` as capture says what it is. `altered_at` is since when what the storage holds is not its bytes.
+/** Each file of each document, as it arrived; `is_a` as capture says what it is. `altered_at` is since when what the storage holds is not its bytes; where `due` is `NULL` beside it, capture gave it as not sound, and it waits to be given again.
  *  `due` is when it is next scanned, and while a run has it, when that run's claim ends; `claim` marks it.
- *  `look_due` is the same for its web addresses. `listed_at` is when every address of it came to be listed. */
+ *  `look_due` is the same for its web addresses, and `tools_due` for the tools that work on every file. `listed_at` is when every address of it came to be listed. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export const FILE = table("file", { key: ["document", "file"], ofDocument: true }, (t) => [
-  sql`CREATE TABLE ${t} (file_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, is_a TEXT NOT NULL, bytes INTEGER NOT NULL, name TEXT, media_type TEXT, fetched INTEGER NOT NULL, arrived TEXT NOT NULL, altered_at TEXT, scanned INTEGER NOT NULL DEFAULT 0, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, look_due INTEGER, listed_at TEXT, UNIQUE (document, file))`,
+  sql`CREATE TABLE ${t} (file_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, is_a TEXT NOT NULL, bytes INTEGER NOT NULL, name TEXT, media_type TEXT, fetched INTEGER NOT NULL, arrived TEXT NOT NULL, altered_at TEXT, scanned INTEGER NOT NULL DEFAULT 0, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, look_due INTEGER, tools_due INTEGER NOT NULL DEFAULT 0, listed_at TEXT, UNIQUE (document, file))`,
   sql`CREATE INDEX ${t}_by_file ON ${t} (file)`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (scanned, due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_look ON ${t} (look_due) WHERE look_due IS NOT NULL`,
@@ -48,6 +48,7 @@ export const FILE = table("file", { key: ["document", "file"], ofDocument: true 
 export const NOTE = table("note", { key: ["note"], exportClass: "exported", ofDocument: true }, (t) => [
   sql`CREATE TABLE ${t} (note_no INTEGER PRIMARY KEY AUTOINCREMENT, note TEXT NOT NULL UNIQUE, document TEXT NOT NULL, file TEXT NOT NULL, looked TEXT NOT NULL, tool TEXT NOT NULL, engine TEXT NOT NULL, family TEXT NOT NULL, version TEXT, signatures_at TEXT, asked INTEGER NOT NULL, at TEXT NOT NULL, result TEXT NOT NULL, findings TEXT NOT NULL, why TEXT, limit_reached TEXT, active TEXT NOT NULL, structure TEXT, deeper TEXT, carried_from TEXT)`,
   sql`CREATE INDEX ${t}_by_file ON ${t} (document, file, looked, note_no)`,
+  sql`CREATE INDEX ${t}_unsigned ON ${t} (note_no) WHERE why = 'signatures_absent'`,
 ]);
 
 /** The scan holds. `since` is when it last began to stand, in milliseconds; `word_*` the one word given for its

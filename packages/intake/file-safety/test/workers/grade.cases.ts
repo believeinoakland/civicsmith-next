@@ -88,6 +88,38 @@ export const Cases = casesObject({
         ["outside_reference"],
       ],
       ["page.html", "<html><body onload='x()'><script>x()</script></body></html>", ["active_content"], ["script"]],
+      ...(
+        [
+          ['<p style="background: url(//cdn.example/a.png)">x</p>', "outside_reference"],
+          ['<style>@import "https://cdn.example/a.css";</style>', "outside_reference"],
+          ['<img srcset="a.png 1x, https://cdn.example/b.png 2x">', "outside_reference"],
+          ['<base href="https://cdn.example/"><img src="a.png">', "outside_reference"],
+          ['<img alt="a > b" src="https://cdn.example/a.png">', "outside_reference"],
+          ['<a href="java&#115;cript&colon;x()">x</a>', "script"],
+          ['<iframe srcdoc="&lt;script&gt;x()&lt;/script&gt;"></iframe>', "script"],
+        ] as const
+      ).map(
+        ([body, part], at) =>
+          [`${at}.html`, `<!doctype html><html><body>${body}</body></html>`, ["active_content"], [part]] as const,
+      ),
+      [
+        "entity.xml",
+        '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "https://bad.example/x">]><a>&x;</a>',
+        ["active_content"],
+        ["outside_reference"],
+      ],
+      [
+        "styled.xml",
+        '<?xml version="1.0"?><?xml-stylesheet type="text/xsl" href="https://bad.example/x.xsl"?><a/>',
+        ["active_content"],
+        ["outside_reference"],
+      ],
+      [
+        "plain.html",
+        '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html><body><p>&lt;script&gt; <a href="https://city.example/">x</a><img src="data:image/png;base64,//8="></p></body></html>',
+        [],
+        [],
+      ],
       ["locked.pdf", pdf("", { trailer: "/Encrypt << /Filter /Standard /R 4 /V 4 >>" }), ["structure_unread"], []],
       ["two.pdf", new Uint8Array([...pdf(), ...zip({ name: "a.txt", body: "x" })]), ["structure_unread"], []],
       ["letter.rtf", "{\\rtf1 hello}", ["format_unchecked"], []],

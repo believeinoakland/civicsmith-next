@@ -4,7 +4,7 @@ import type { CountKind, CountsRecord } from "@civicsmith/fleet-file-scanner";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { FIGURES_KEPT_MS, type OwnFigure, runIn, type SafetyState, setMark } from "./state.ts";
-import { COUNT, NOTE, TOOL } from "./tables.ts";
+import { COUNT, FILE, NOTE, TOOL } from "./tables.ts";
 import { type ToolRow, toolsOn } from "./tool-rows.ts";
 import { callFor } from "./tools.ts";
 import { ANSWER_MS, at, HOUR, LIST_MS, MINUTE, msOf, retryAfter } from "./values.ts";
@@ -17,13 +17,14 @@ const earliest = (dues: readonly (number | null)[]): number | null => {
 /** When signatures were last asked for. */
 const MIRROR = "mirror_asked";
 
-/** When signatures are next asked for, where the last scan found none; or `null`. */
+/** When signatures are next asked for, where a file waits whose last scan found none; or `null`. */
 // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 function mirrorDue(state: SafetyState): number | null {
-  const last = state.row(
-    sql`SELECT why FROM ${NOTE} WHERE looked = 'scan' AND tool = 'clamav' AND carried_from IS NULL ORDER BY note_no DESC LIMIT 1`,
+  const waits = state.row(
+    sql`SELECT 1 AS waits FROM ${NOTE} n JOIN ${FILE} f ON f.document = n.document AND f.file = n.file WHERE n.why = 'signatures_absent' AND n.looked = 'scan' AND n.tool = 'clamav' AND f.due IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${NOTE} l WHERE l.document = n.document AND l.file = n.file AND l.looked = 'scan' AND l.tool = 'clamav' AND l.carried_from IS NULL AND l.note_no > n.note_no) LIMIT 1`,
   );
-  return last?.why === "signatures_absent" ? (state.mark(MIRROR) ?? 0) + LIST_MS : null;
+  return waits === null ? null : (state.mark(MIRROR) ?? 0) + LIST_MS;
 }
 
 export const listsDue = (state: SafetyState): number | null =>

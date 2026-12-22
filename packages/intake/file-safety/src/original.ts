@@ -26,7 +26,7 @@ import { askedFile, type FileRow, ownSession, rowOf, targetOf } from "./files.ts
 import { gradeOf } from "./grade.ts";
 import { shown } from "./hold-rows.ts";
 import { type Judged, judged, useFrom } from "./judge.ts";
-import { latestNote, noteShown } from "./notes.ts";
+import { latestNote, lookBegun, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isBeingScanned, settle } from "./scan.ts";
 import { runIn, type SafetyState } from "./state.ts";
@@ -129,10 +129,12 @@ export async function openOriginal(
   const { raw } = state.given;
   const size = await raw.size(row.file);
   if (!size.ok) return size;
-  if (size.value !== row.bytes) {
-    markAltered(state, ctx, row, true);
-    return refuse("file_not_in_use", { why: "file_altered" });
-  }
+  if (size.value !== row.bytes) markAltered(state, ctx, row);
+  // It may have been withdrawn, or taken from the caller's sight, while the storage was asked.
+  const still = askedFile(state, ctx, asked);
+  if (!still.ok) return still;
+  const { why } = judged(state, still.value);
+  if (why !== null) return refuse("file_not_in_use", { why });
   return accept({
     bytes: inPieces(row.bytes, async (offset, length) => {
       const got = await raw.read(row.file, offset, length);
@@ -157,7 +159,7 @@ async function scanNow(state: SafetyState, ctx: CallContext, row: FileRow): Prom
       sql`UPDATE ${FILE} SET due = ${state.now() + CLAIM_MS}, claim = ${mark} WHERE document = ${row.document} AND file = ${row.file}`,
     ),
   );
-  const asked = state.now();
+  const asked = lookBegun(state, row);
   const answer = await state.scanner.scan([targetOf(state, row)]);
   settle(state, ctx, row, mark, asked, answer.ok ? (answer.verdicts[0] ?? null) : silenceOf(answer));
 }

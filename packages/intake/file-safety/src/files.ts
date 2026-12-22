@@ -53,6 +53,13 @@ const arrivedAs = (one: FileArrived): FileRow => ({
   alteredAt: one.sound ? null : one.at,
 });
 
+/** A file as it was last given: what arrived of one since the last run says whether it is sound now. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+const asGiven = (row: FileRow, arrived: readonly FileRow[]): FileRow => {
+  const last = arrived.findLast(({ document, file }) => document === row.document && file === row.file);
+  return last === undefined ? row : { ...row, alteredAt: last.alteredAt && (row.alteredAt ?? last.alteredAt) };
+};
+
 /** The mark under which the place in capture's feed is kept. */
 export const ARRIVALS = "arrivals";
 
@@ -74,11 +81,18 @@ export function rowOf(state: SafetyState, document: string, file: string | null)
           sql`SELECT * FROM ${FILE} WHERE document = ${document} AND is_a = 'document' ORDER BY file_no LIMIT 1`,
         )
       : state.row(sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
-  if (found !== null) return fileOf(found);
-  for (const one of arriving(state))
-    if (one.document === document && (file === null ? one.own : one.file === file)) return one;
-  return null;
+  const arrived = [...arriving(state)];
+  if (found !== null) return asGiven(fileOf(found), arrived);
+  return arrived.findLast((one) => one.document === document && (file === null ? one.own : one.file === file)) ?? null;
 }
+
+/** Whether a document, or that file of it, is held here: work that waited for an answer writes nothing of one that was
+ *  forgotten meanwhile. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const isHeld = (state: SafetyState, document: string, file: string | null = null): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${FILE} WHERE document = ${document} AND (${file} IS NULL OR file = ${file}) LIMIT 1`,
+  ) !== null;
 
 /** The files that arrived since the last run, which are told of as waiting though no run has taken them up. */
 export function* arriving(state: SafetyState): Generator<FileRow> {
@@ -91,12 +105,13 @@ export function* arriving(state: SafetyState): Generator<FileRow> {
 }
 
 /** The documents whose own capture is of a digest, the earliest first; whoever may see them. */
-export const documentsOf = (state: SafetyState, capture: Sha256Hex): readonly FileRow[] => [
-  ...state
+export function documentsOf(state: SafetyState, capture: Sha256Hex): readonly FileRow[] {
+  const arrived = [...arriving(state)].filter(({ own, file }) => own && file === capture);
+  const held = state
     .rows(sql`SELECT * FROM ${FILE} WHERE file = ${capture} AND is_a = 'document' ORDER BY arrived, file_no`)
-    .map(fileOf),
-  ...[...arriving(state)].filter(({ own, file }) => own && file === capture),
-];
+    .map((row) => asGiven(fileOf(row), arrived));
+  return [...held, ...arrived.filter(({ document }) => held.every((one) => one.document !== document))];
+}
 
 /** The file asked about where the call may see its document; or why there is none. */
 export function askedFile(

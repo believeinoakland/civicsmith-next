@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askDeeperCheck,
   type DeeperCheck,
+  openOriginal,
   removeSecurityTool,
   securityTools,
   type ToolsAsked,
@@ -16,6 +17,8 @@ import { pdf } from "./made.ts";
 import {
   actor,
   type CallerName,
+  CLEAN,
+  DAY,
   everyRow,
   foundAs,
   HOUR,
@@ -359,4 +362,78 @@ export const Cases = casesObject({
     assert.deepEqual([ended.check, ended.ended?.result], [cut.check, "clean"]);
     assert.equal(again.scanner.called("submitToSandbox").length, 1);
   },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file that any part of a check finds to be other bytes goes out of use, until a scan reads its own again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const core = await w.tool("metadefender-core", HOST);
+    const altered = { result: "not-scanned", reason: "digest-mismatch" } as const;
+    for (const tool of ["clamav", "metadefender-core"]) {
+      const document = await w.scanned("ann", `checked by ${tool}`);
+      w.scanner.say(tool, `checked by ${tool}`, altered);
+      if (tool === "clamav") w.scanner.say("metadefender-core", `checked by ${tool}`, altered);
+      value(await ask(w, "ann", document, core));
+      await w.settle();
+      assert.equal(await w.why(document), "file_altered", tool);
+      w.scanner.say("clamav", `checked by ${tool}`, CLEAN);
+      await w.pass(DAY);
+      assert.equal(await w.why(document), null, tool);
+    }
+  },
+
+  // canon:a7gg5j — A hold is released by two different members, each with a reason
+  "a second engine asked in the check that found something releases the hold where it finds the file clean": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const core = await w.tool("metadefender-core", HOST);
+    const document = await w.scanned("ann", "a file");
+    w.scanner.say("clamav", "a file", foundAs("Win.Test"));
+    value(await ask(w, "ann", document, core));
+    await w.settle();
+    const [hold] = (await w.shown("ann", document)).holds;
+    assert.equal(hold?.released?.how, "second_engine");
+    assert.equal(await w.why(document), null);
+  },
+
+  // canon:vnqq4n — Verdict note
+  "a sandbox that could not be called is noted as a sandbox that gave no answer": async (state, env) => {
+    const w = await world(state, env);
+    const box = await w.tool("joe-sandbox");
+    const document = await w.scanned("ann", "a file");
+    value(await ask(w, "ann", document, box));
+    w.scanner.answers.tools = { ok: false, code: "worker-unreachable", status: null };
+    await w.settle();
+    const { items } = await w.done("ann", verdictNotes, { document, file: null, after: null, limit: 9 });
+    const note = items.find(({ tool }) => tool === "joe-sandbox");
+    assert.deepEqual([note?.looked, note?.result, note?.why], ["sandbox", "not_scanned", "service-unreachable"]);
+  },
+
+  // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+  "a tool of every file is given each file once a week, however often the built-in scan is tried or a file opened":
+    async (state, env) => {
+      const w = await world(state, env);
+      await w.tool("metadefender-core", { ...HOST, everyFile: true, monthlyBudget: 20 });
+      w.scanner.say("clamav", "a file", { result: "not-scanned", reason: "signatures-absent" });
+      const document = await w.scanned("ann", "a file");
+      await w.pass(DAY);
+      assert.ok(w.scanner.called("scan").length > 10);
+      assert.equal(w.scanner.sentTo("a file").length, 1);
+      w.scanner.say("clamav", "a file", CLEAN);
+      await w.pass(WEEK - DAY - HOUR);
+      assert.equal(w.scanner.sentTo("a file").length, 1);
+      await w.pass(2 * HOUR);
+      assert.equal(w.scanner.sentTo("a file").length, 2);
+      // The week is over with nothing run yet, and a member opens the file.
+      w.clock.advance(WEEK + HOUR);
+      const both = ["own_device", "macros_off"] as const;
+      value(await openOriginal(w.safety, await w.as("ann"), { document, file: null }, both));
+      assert.equal(w.scanner.sentTo("a file").length, 2);
+      await w.settle();
+      assert.equal(w.scanner.sentTo("a file").length, 3);
+    },
 });

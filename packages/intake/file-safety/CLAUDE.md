@@ -31,9 +31,10 @@ Export classes (`FILE_SAFETY_READINGS`): notes, and holds with their releases, a
 
 - `src/judge.ts` is the one place that says whether a file is in use (`judged`), from its notes and holds. Every write that could change that goes through `changing`, which flags what cites the document and then tells the feed. `src/notes.ts` writes a note, with the hold it places and those it ends, and carries findings; `src/holds.ts` is the members' acts.
 - `src/scan.ts` is `file-scan`. A file's structure is looked at before the scanner is asked, so that one that needs a password is never in use for a moment. `src/deeper.ts`, `copy.ts`, `view.ts`, `addresses.ts` and `lists.ts` are the other work; `consumers.ts` says when each is due.
-- Work is claimed by moving its due time past the longest it may take (`src/claims.ts`), and is waited for with `SafetyState.within`. What outlasts its wait goes on under its name and is joined, never begun again; if the object ends, the claim expires.
+- Work is claimed by moving its due time past the longest it may take (`src/claims.ts`), and is waited for with `SafetyState.within`. What outlasts its wait goes on under its name and is joined, never begun again, and arms the alarm as it ends; if the object ends, the claim expires.
+- What waited for an answer judges again before it acts: a file forgotten meanwhile is written of no more (`isHeld`), one withdrawn is handed to nobody, and only a look begun after a hold, or after the bytes were found altered, counts against it (`lookBegun`). `src/altered.ts` alone withdraws a file for its bytes and takes that back.
 - A file reaches an outside tool through `sendTo` in `src/tools.ts` alone, which asks again after its last wait whether the tool is on, has budget and may have the document.
-- `src/structure.ts` says what in a file could act; `src/grade.ts` makes the grade of that, its source and its holds. `src/kinds.ts` says what a view of each kind of file is made from.
+- `src/structure.ts` says what in a file could act, `src/markup.ts` in a page or an XML file; `src/grade.ts` makes the grade of that, its source and its holds. `src/kinds.ts` says what a view of each kind of file is made from.
 - The tests are `test/workers/`, over the real `intake/capture` and kernel with a scanner of the cases' own (`scanner.ts`). Their clock (`time.ts`) ends a wait once nothing else has been going on for a few milliseconds.
 
 ## Dependencies

@@ -2,6 +2,7 @@
 // and what is kept current for them; and the scanner as administrators see it.
 import assert from "node:assert/strict";
 import type { CountsRecord, ScannerVersion, ToolCall } from "@civicsmith/fleet-file-scanner";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addSecurityTool,
@@ -263,6 +264,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     await w.tool("metadefender-core", { ...HOST, everyFile: true });
     w.scanner.say("clamav", "*", foundAs("Win.Test"));
+    w.scanner.say("metadefender-core", "*", { result: "unknown", cause: { code: "engine-error" } });
     await w.scanned("ann", "open");
     await w.scanned("ann", "kept", { limitedTo: [TIPS, DUES] });
     const waits = await w.bring("ann", "waits");
@@ -317,7 +319,10 @@ export const Cases = casesObject({
     w.scanner.answers.scan = (targets) => ({
       ok: true,
       verdicts: targets.map(({ digest }) =>
-        w.scanner.verdict("clamav", digest, { result: "not-scanned", reason: "signatures-absent" }),
+        w.scanner.verdict("clamav", digest, {
+          result: "not-scanned",
+          reason: digest === sha256("a huge file") ? "too-large" : "signatures-absent",
+        }),
       ),
     });
     w.scanner.answers.version = await versionWith(w, { versions: null, lastAttempt: null });
@@ -327,10 +332,14 @@ export const Cases = casesObject({
     assert.equal(w.scanner.called("startMirror").length, 1);
     await w.pass(2 * HOUR);
     assert.equal(w.scanner.called("startMirror").length, 2);
+    // What is said of another file says nothing of the signatures.
+    await w.scanned("ann", "a huge file");
+    await w.pass(6 * HOUR);
+    assert.equal(w.scanner.called("startMirror").length, 3);
     delete w.scanner.answers.scan;
     delete w.scanner.answers.version;
     await w.pass(24 * HOUR);
-    assert.equal(w.scanner.called("startMirror").length, 2);
+    assert.equal(w.scanner.called("startMirror").length, 3);
   },
 
   // canon:nnpd3w — Web reputation is looked up without the address leaving the team

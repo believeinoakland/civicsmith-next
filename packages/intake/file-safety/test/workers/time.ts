@@ -26,12 +26,36 @@ export type TestClock = Clock & {
 /** A wait this long is a firing's own budget: it is given up when the firing ends, and never runs out. */
 const NEVER = 30 * MINUTE;
 
-/** How long, in real time, work that waits for no timer is given before the next timer ends: unpacking a file is done
- *  off the thread, and must not lose to a wait of seconds that takes no time here. */
+/** How long, in real time, every timer is given before it ends, for work that waits for none. */
 const WORK = 20;
 
-/** The calls to a bucket now waiting for its answer, while which time stands still: the bucket is real. */
+/** The waits now for what is real, while which time stands still: a bucket's answer, a stream that unpacks a file, a
+ *  digest. However long they take on a loaded machine, none loses to a wait of seconds that takes no time here. */
 let waiting = 0;
+/** How many there were: what follows one is given its time anew. */
+let waits = 0;
+
+/** Has the methods of a platform's object that answer later count as waits for what is real. */
+function counted(on: object, ...names: readonly string[]): void {
+  for (const name of names) {
+    const usual = Reflect.get(on, name) as (this: unknown, ...given: readonly unknown[]) => unknown;
+    Object.defineProperty(on, name, {
+      configurable: true,
+      value(this: unknown, ...given: readonly unknown[]) {
+        const answer = Reflect.apply(usual, this, given);
+        if (!(answer instanceof Promise)) return answer;
+        waiting += 1;
+        waits += 1;
+        return answer.finally(() => {
+          waiting -= 1;
+        });
+      },
+    });
+  }
+}
+counted(ReadableStreamDefaultReader.prototype, "read");
+counted(WritableStreamDefaultWriter.prototype, "write", "close");
+counted(Object.getPrototypeOf(crypto.subtle) as object, "digest", "encrypt", "decrypt", "deriveKey", "importKey");
 
 /** A bucket whose answers take none of the cases' time. */
 export const timeless = <T extends object>(bucket: T): T =>
@@ -43,6 +67,7 @@ export const timeless = <T extends object>(bucket: T): T =>
         const answer = Reflect.apply(held, target, given) as unknown;
         if (!(answer instanceof Promise)) return answer;
         waiting += 1;
+        waits += 1;
         return answer.finally(() => {
           waiting -= 1;
         });
@@ -57,9 +82,15 @@ export function keepTime(from: number): TestClock {
   let now = from;
   let order = 0;
   let pumping = false;
+  let given = 0;
+  let seen = 0;
   const timers = new Map<number, Timer>();
   const waited: number[] = [];
   const pump = () => {
+    if (waits !== seen) {
+      seen = waits;
+      return void later(pump, WORK);
+    }
     if (waiting > 0) return void later(pump, 0);
     const [id, next] = [...timers]
       .filter(([, { asked }]) => asked < NEVER)
@@ -74,6 +105,8 @@ export function keepTime(from: number): TestClock {
       );
     pumping = false;
     if (id === undefined || next === undefined) return;
+    // One asked for since has not been given its time yet.
+    if (next.order > given) return void begin();
     timers.delete(id);
     now = Math.max(now, next.at);
     waited.push(next.asked);
@@ -83,6 +116,7 @@ export function keepTime(from: number): TestClock {
   const begin = () => {
     if (pumping || ![...timers.values()].some(({ asked }) => asked < NEVER)) return;
     pumping = true;
+    given = order;
     later(pump, WORK);
   };
   const place = globalThis as unknown as {

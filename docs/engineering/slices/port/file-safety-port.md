@@ -15,13 +15,13 @@
 
 ## Tests
 
-**95 cases** in workerd, over the real `intake/capture`, provenance, record and kernel, with a scanner of the cases' own; 7 in plain Node. They cover every item and every refusal code of the contract, but for what is under "Not tested".
+**112 cases** in workerd, over the real `intake/capture`, provenance, record and kernel, with a scanner of the cases' own; 7 in plain Node. They cover every item and every refusal code of the contract, but for what is under "Not tested".
 
 Old tests: 30 files, 145 tests, none run on the old code. *Kept, their behavior proved here again* (about 85 tests): `scan`, `deeper`, `open`, `grade`, `tools`, `view`, `text-view`, `r11-paging`, `r12-render-classes`, `r55-bounded`, `r54-encrypted` (but for its fourth), `r56-structure`, `signatures`, `mirror`, `wakes`, `absent`, `g44-large`, `fail-closed`, `r39-*`, and of `rows` those on what reaches the scanner, a purge and finding names. *Dropped* (about 60): `declared-ops`, `r1-registrar`, `r52-one-pass`, `r53-reading` (the overturned rule), `r57-bounds`, `r58-bounds`, `r59-release`, `fixtures`, everything on refusal numbers, words, module lists and listeners.
 
-*Not tested:* `file_absent` where the storage has lost a file, and `files_unavailable` of the reads that only pass on what the storage answers; and a view or a copy put again while its loose bytes are being removed (`clearLoose`), which needs two runs to meet within one call to the bucket.
+*Not tested:* `files_unavailable` of the reads that only pass on what the storage answers; and a view or a copy put again while its loose bytes are being removed (`clearLoose`), which needs two runs to meet within one call to the bucket.
 
-Run once at the end: 110 passed (95 in workerd, 7 in Node, 8 for the files). `biome check` is clean, and the packages that depend on this one type-check. Every citation's title was compared with the canon; `sppjdb` had been retitled since, and is rewritten.
+Run at the end of the fixes: 127 passed (112 in workerd, 7 in Node, 8 for the files). `biome check` is clean, and the packages that depend on this one type-check. Every citation's title was compared with the canon; `sppjdb` had been retitled since, and is rewritten.
 
 ## Notices taken
 
@@ -30,7 +30,7 @@ Run once at the end: 110 passed (95 in workerd, 7 in Node, 8 for the files). `bi
 ## Decided here, each with its tradeoff
 
 1. **A file's structure is looked at before it is scanned,** so one that needs a password is not in use for a moment first. *Against:* the scan waits for that look.
-2. **Work past its wait (8 seconds; 5 where a member opens a file) goes on and is held by the handle,** joined by whoever asks for the same; a claim of 20 minutes covers an object that ends. There is no `waitUntil` to hand it to (`kr2j97`). *Against:* a scan cut off is asked for again 20 minutes later.
+2. **Work past its wait (8 seconds; 5 where a member opens a file) goes on and is held by the handle,** joined by whoever asks for the same; its end arms the alarm, and a claim of 20 minutes covers an object that ends. There is no `waitUntil` to hand it to (`kr2j97`). *Against:* a scan cut off is asked for again 20 minutes later.
 3. **A finding is carried on by looking for what is owed, not by an event.** Capture arms the alarm for its own consumers alone, so after a document is opened a finding reaches the other at the next firing or request (`heal`), not in the same call. *Against:* a short time in which the open one is still in use.
 4. **Notes and holds are not append-only tables, though rows of notes are only added:** a document is forgotten in capture's transaction, which has no answer of the hold's check to give the store's `expunge`. Capture leaves the tombstone. *Against:* the store does not enforce it.
 5. **A web page with a script, and any markup that runs one, is "active content"** (`ggtd9f`); the old code called every page low. *Against:* most pages are high, and open after two warnings.
@@ -57,3 +57,30 @@ None for Bob. *Technical,* followed meanwhile as recommended:
 
 - **The composition root:** give `useReader` to the record, `captureReader` to `substrate/analysis`, `forgetWaiting` to `intake/sources`; fill `registerWaitingFiles`; name this package among capture's `forgetters`; register `FILE_SAFETY_READINGS`; bind `TOOL_KEY` and `FILE_SAFETY_ITEMS`.
 - **The edge:** words for the codes, and originals given as files to save.
+
+## Fixes
+
+From `file-safety-verify.md`, 22 December 2026. Each has a test that would have caught it, but where said. No contract item changed.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | A note, a hold, a submission, an address and a tool's use are written only while the file is held. A tool is also sent nothing once the document has gone: with its limit gone too, limited material would have read as open. |
+| V2 | fixed | Every look that finds other bytes withdraws the file in the transaction of its note, as a rebuild does. The built-in scanner looks again within a day, whoever found it. |
+| V3 | fixed | `openOriginal`, `readForUse` and `captureReader` judge again after their last wait. |
+| V4 | fixed | A look is begun when it is sent, and always after the holds that stand then, though the clock has not moved. Two old cases had a second engine that was clean in the same run; it now gives no verdict there, their assertions unchanged. |
+| V5 | fixed | The scanners and sandboxes of every file keep a week of their own (`tools_due`), claimed before and ended after; a scan tried again, or made for an opening, does not begin it anew. |
+| V6 | fixed | What a view made here reads whole is held to the digest; of bytes known altered, only a view made before is shown. A text longer than a view (1 MiB read) is not read whole, so only its scan finds that. |
+| V7 | fixed | It reads as not begun once the file is itself again, and is made when asked. |
+| V8 | fixed, one half rejected | `since` is when the first of the unbroken run of the same cause was noted. An undecided file still gains a note at each try: the contract lets only one *not scanned* for the same reason add none. |
+| V9 | fixed | Asked for while any file that waits was last not scanned for want of signatures, whatever was noted of others. |
+| V10 | fixed | `src/markup.ts` reads references and escapes and finds all six, and an address in `srcdoc`, after a `>` in quotes, or in a definition's own address. Its time is in proportion to the file, whatever that holds. |
+| V11 | fixed, one half rejected | Only a look begun after the bytes were found altered takes that back, and none does for a file capture gave as not sound. `useOf` and the reads see an arrival not yet taken up; `useReader` can't, since its contract has it read this package's own tables alone. |
+| V12 | fixed, one half rejected | Work that ends late arms the alarm. No `waitUntil`: the object that holds the record stays alive with its pending work, as was decided for `kernel/scheduler` (its V7), and the claim covers one that fails. |
+| V13 | fixed | Where the bytes are not given for the look at the structure, the file is not scanned either; it reads `file_unreadable`, and both are tried again. |
+| V14 | fixed | The rule holds for looks at a copy too. |
+| V15 | fixed | Noted as a sandbox. |
+| V16 | fixed | Another size marks the file altered. As capture is now, its `size` answers the size it recorded, so this can't arise yet. |
+| V17 | fixed | A position is the instant and the id of the last item, which needs nothing to be there still. Items come by when each began. |
+| V18 | fixed | Each code named has its case, and so do the three situations. |
+
+The cases' clock was also mended: a wait of seconds could end before a file was unpacked on a loaded machine. It now stands still while a stream or a digest is under way.

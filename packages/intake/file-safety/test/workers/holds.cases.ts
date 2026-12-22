@@ -88,6 +88,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     await w.tool("metadefender-core", { ...HOST, everyFile: true });
     w.scanner.say("clamav", "bad", foundAs("Win.Test"));
+    // It looks at the file each week too, and would release what the built-in scanner alone found.
+    w.scanner.say("metadefender-core", "bad", { result: "unknown", cause: { code: "engine-error" } });
     const document = await w.scanned("ann", "bad");
     const hold = await holdOn(w, "ann", document);
     value(await release(w, "ann", hold));

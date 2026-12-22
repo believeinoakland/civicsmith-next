@@ -29,13 +29,16 @@ export const HELD_WHYS: readonly HeldWhy[] = Object.freeze([
 
 const isHeldWhy = (word: string): word is HeldWhy => (HELD_WHYS as readonly string[]).includes(word);
 
-/** What the notes of a file's own looks say of it: whether a scanner cleared it, since when it is known to need a
- *  password, the last scan that did, and the cause the latest scan left it held for. */
+/** What the notes of a file's own looks say of it: whether a scanner cleared it, and the last scan that did; the note
+ *  by which it needs a password, and the latest scan, which left it held for a cause, each with since when the same was
+ *  said of it without a break. */
 type Verdict = {
   readonly cleared: boolean;
   readonly clearedAt: number | null;
   readonly encrypted: Row | null;
+  readonly encryptedSince: string | null;
   readonly latest: Row | null;
+  readonly latestSince: string | null;
 };
 
 const DECIDES = ["clean", "found", "suspicious", "not_flagged", "flagged"];
@@ -52,18 +55,40 @@ function clears(note: Row, released: readonly Hold[]): boolean {
   return json<readonly string[]>(note.findings).every((name) => isCovered(released, { family, is, name }));
 }
 
+/** When the first of the last notes was written that all say the same. */
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+function sinceOf(notes: readonly Row[], says: (note: Row) => boolean): string | null {
+  const other = notes.findLastIndex((note) => !says(note));
+  return textOrNull(notes[other + 1]?.at);
+}
+
 function verdictOf(notes: readonly Row[], released: readonly Hold[]): Verdict {
   const clearing = notes.filter((note) => clears(note, released));
   // Each engine's last word on whether the file needs a password: one that then looked inside has taken it back.
   const word = new Map<string, Row>();
-  for (const note of notes)
-    if (note.result === "encrypted" || DECIDES.includes(String(note.result))) word.set(String(note.engine), note);
+  const words = notes.filter(({ result }) => result === "encrypted" || DECIDES.includes(String(result)));
+  for (const note of words) word.set(String(note.engine), note);
+  const encrypted = [...word.values()].filter(({ result }) => result === "encrypted");
+  const sinceEach = encrypted.flatMap(
+    ({ engine }) =>
+      sinceOf(
+        words.filter((note) => note.engine === engine),
+        ({ result }) => result === "encrypted",
+      ) ?? [],
+  );
   const scans = notes.filter(({ looked }) => looked === "scan");
+  const latest = scans.findLast(({ tool }) => tool === "clamav") ?? scans.at(-1) ?? null;
+  const why = causeOf(latest);
   return {
     cleared: clearing.length > 0,
     clearedAt: clearing.length === 0 ? null : Math.max(...clearing.map((note) => msOf(String(note.at)))),
-    encrypted: [...word.values()].find(({ result }) => result === "encrypted") ?? null,
-    latest: scans.findLast(({ tool }) => tool === "clamav") ?? scans.at(-1) ?? null,
+    encrypted: encrypted[0] ?? null,
+    encryptedSince: sinceEach.sort()[0] ?? null,
+    latest,
+    latestSince: sinceOf(
+      scans.filter(({ tool }) => tool === latest?.tool),
+      (note) => (note.why === null) === (latest?.why === null) && causeOf(note) === why,
+    ),
   };
 }
 
@@ -154,15 +179,15 @@ const changedAt = (state: SafetyState, { document, file }: FileRow, to: string):
     )?.at,
   );
 
-function heldSince(row: FileRow, why: HeldWhy, { standing, encrypted, latest }: Judged): Instant {
+function heldSince(row: FileRow, why: HeldWhy, { standing, encryptedSince, latestSince }: Judged): Instant {
   const since =
     why === "file_altered"
       ? row.alteredAt
       : why === "scan_hold"
         ? standing.map((hold) => hold.sinceAt).sort()[0]
         : why === "encrypted"
-          ? encrypted?.at
-          : latest?.at;
+          ? encryptedSince
+          : latestSince;
   return String(since ?? row.arrived) as Instant;
 }
 

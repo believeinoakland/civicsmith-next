@@ -1,13 +1,19 @@
 // Whether a file may be used: from its arrival to its scan, what keeps it out, what withdraws it, and what is told then.
 import assert from "node:assert/strict";
-import { partsOf } from "@civicsmith/intake-capture";
+import { expungeDocument, partsOf } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { provideOp } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   objectForUse,
+  openOriginal,
   readForUse,
+  releaseHold,
+  safeView,
   scannerState,
+  startFileSafety,
+  takeBackRelease,
   useChangesAfter,
   useOf,
   useReader,
@@ -15,12 +21,17 @@ import {
 } from "../../contract.ts";
 import {
   at,
+  CATALOG,
   CLEAN,
   DAY,
+  everyRow,
   foundAs,
   HOUR,
+  heldOpen,
   id,
   MINUTE,
+  PAGE,
+  really,
   refusedWith,
   START,
   TIPS,
@@ -388,5 +399,226 @@ export const Cases = casesObject({
     assert.deepEqual(await w.flagged(), []);
     const { threat } = await w.shown("ann", document, sha256("not a real picture"));
     assert.ok(threat.threat === "high" && !threat.reasons.includes("not_fetched"), "it was fetched with its page");
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:a7gg5j — A hold is released by two different members, each with a reason
+  "a file withdrawn while the storage answers is handed to nobody": async (state, env) => {
+    const w = await world(state, env);
+    w.scanner.say("clamav", "bad", foundAs("Win.Test"));
+    const document = await w.scanned("ann", "bad");
+    const hold = (await w.shown("ann", document)).holds[0]?.hold ?? "";
+    const release = async () => {
+      for (const who of ["ann", "bo"] as const) await w.done(who, releaseHold, { hold, reason: "I looked" });
+    };
+    const { raw } = w.start;
+    const back = async () => void (await w.done("ann", takeBackRelease, { hold, reason: "I was wrong" }));
+    Object.assign(w.start, {
+      raw: {
+        size: async (...of: Parameters<typeof raw.size>) => back().then(() => raw.size(...of)),
+        read: async (...of: Parameters<typeof raw.read>) => back().then(() => raw.read(...of)),
+      },
+    });
+    const ann = await w.as("ann");
+    const why = { why: "scan_hold" };
+    await release();
+    refusedWith(await readForUse(w.safety, ann, document, null, OPENING), "file_not_in_use", why);
+    await release();
+    refusedWith(await objectForUse(w.safety, ann, document, null), "file_not_in_use", why);
+    await release();
+    refusedWith(await w.read(ann, sha256("bad"), 100), "document_not_in_use", {
+      items: [document],
+      heldFor: "scan_hold",
+    });
+    await release();
+    const both = ["own_device", "macros_off"] as const;
+    refusedWith(await openOriginal(w.safety, ann, { document, file: null }, both), "file_not_in_use", why);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file the storage lost is said to be absent, and one of another size is altered": async (state, env) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const lost = await w.scanned("ann", "lost");
+    const { raw } = w.start;
+    const absent = async () => ({ ok: false, code: "file_absent" }) as const;
+    Object.assign(w.start, { raw: { size: absent, read: absent } });
+    refusedWith(await readForUse(w.safety, ann, lost, null, OPENING), "file_absent");
+    refusedWith(await objectForUse(w.safety, ann, lost, null), "file_absent");
+    const both = ["own_device", "macros_off"] as const;
+    refusedWith(await openOriginal(w.safety, ann, { document: lost, file: null }, both), "file_absent");
+    for (const [body, open] of [
+      ["one", (document) => objectForUse(w.safety, ann, document, null)],
+      ["two", (document) => openOriginal(w.safety, ann, { document, file: null }, both)],
+    ] as readonly (readonly [string, (document: typeof lost) => Promise<object>])[]) {
+      Object.assign(w.start, { raw });
+      const document = await w.scanned("ann", body);
+      Object.assign(w.start, { raw: { ...raw, size: async () => ({ ok: true, value: 99 }) } });
+      refusedWith(await open(document), "file_not_in_use", { why: "file_altered" });
+      assert.equal(await w.why(document), "file_altered");
+    }
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file given as not sound stays out whatever a scan begun before then says, until it is given again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.scanned("ann", "the minutes");
+    const { ended, end } = heldOpen();
+    w.scanner.answers.scan = async (targets) => {
+      await ended;
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    await w.pass(WEEK);
+    // Capture gives it again as it does a file whose parts no longer make it.
+    const feed = String(
+      state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%capture%file_given'")
+        .one().name,
+    );
+    const give = (sound: 0 | 1) =>
+      state.storage.sql.exec(
+        `INSERT INTO "${feed}" (document, holds, capture, sound) SELECT document, holds, capture, ? FROM "${feed}" LIMIT 1`,
+        sound,
+      );
+    give(0);
+    assert.equal(await w.why(document), "file_altered", "it is so before any run takes that up");
+    await w.fire();
+    w.clock.advance(MINUTE);
+    end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(await w.why(document), "file_altered");
+    delete w.scanner.answers.scan;
+    await w.pass(2 * WEEK);
+    assert.equal(await w.why(document), "file_altered");
+    give(1);
+    await w.fire();
+    assert.equal(await w.why(document), null);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+  "work that ends after its document was expunged writes nothing of it, and sends it nowhere": async (state, env) => {
+    const w = await world(state, env);
+    const own = CATALOG.offered.find(({ tool }) => tool === "metadefender-core")?.handling;
+    w.scanner.answers.tools = {
+      ...CATALOG,
+      offered: CATALOG.offered.map((one) => (one.tool === "joe-sandbox" && own ? { ...one, handling: own } : one)),
+    };
+    await w.tool("cloudflare-intel");
+    await w.tool("metadefender-core", { host: "scan.city.example", everyFile: true });
+    await w.tool("joe-sandbox", { everyFile: true });
+    const ends = async (
+      method: "scan" | "scanWith" | "submitToSandbox" | "checkAddress",
+      limitedTo: [string] | null,
+    ) => {
+      const { ended, end } = heldOpen();
+      const usual = w.scanner.answers[method];
+      const body = `held by ${method}`;
+      w.scanner.say("clamav", body, foundAs("Win.Test"));
+      const calls = w.scanner.called(method).length;
+      Object.assign(w.scanner.answers, {
+        [method]: async (...given: readonly unknown[]) => {
+          await ended;
+          if (method === "checkAddress")
+            return { ok: true, listed: true, categories: [], risks: ["malware"], privacy: "hash-prefix" };
+          if (method === "submitToSandbox") return { ok: true, reference: "ref 1", pollAfterMs: MINUTE };
+          const targets = method === "scan" ? given[0] : [(given[0] as { readonly target: object }).target];
+          return {
+            ok: true,
+            verdicts: (targets as readonly { readonly digest: string }[]).map(({ digest }) =>
+              w.scanner.verdict("clamav", digest, foundAs("Win.Test")),
+            ),
+          };
+        },
+      });
+      const document =
+        method === "checkAddress"
+          ? await w.fetched("ann", PAGE, body)
+          : await w.bring("ann", body, { limitedTo: limitedTo as never });
+      await w.settle();
+      assert.equal(w.scanner.called(method).length, calls + 1, method);
+      await w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
+      assert.ok(!everyRow(w).includes(document));
+      const sent = w.scanner.sentTo(body).length;
+      end();
+      await really(50);
+      if (usual === undefined) delete w.scanner.answers[method];
+      await w.settle();
+      assert.ok(!everyRow(w).includes(document), method);
+      assert.equal(w.scanner.sentTo(body).length, sent, method);
+    };
+    await ends("scan", [TIPS]);
+    await ends("scanWith", null);
+    await ends("submitToSandbox", null);
+    await ends("checkAddress", null);
+  },
+
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  "what a scan that outlasted its wait leaves owing wakes the alarm as it ends": async (state, env) => {
+    const w = await world(state, env);
+    const { ended, end } = heldOpen();
+    w.scanner.answers.scan = async (targets) => {
+      await ended;
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    const document = await w.scanned("ann", "a slow file");
+    assert.ok((w.alarm() ?? "") > at(w.clock.now() + MINUTE));
+    end();
+    await really(50);
+    assert.equal(await w.why(document), null);
+    assert.equal(w.alarm(), at(w.clock.now()));
+  },
+
+  // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+  "a file says since when it is held for a cause, however often a scan has said the same since": async (state, env) => {
+    const w = await world(state, env);
+    const undecided = { result: "unknown", cause: { code: "engine-error" } } as const;
+    const cases = [
+      ["odd", undecided],
+      ["deep", { result: "unknown", cause: { code: "limit-reached", limit: "MaxFiles" } }],
+      ["locked", { result: "encrypted", type: "zip" }],
+    ] as const;
+    const documents = await Promise.all(
+      cases.map(async ([body, says]) => {
+        w.scanner.say("clamav", body, says);
+        return w.scanned("ann", body);
+      }),
+    );
+    const since = () => Promise.all(documents.map(async (document) => (await w.use("ann", document)).since));
+    const first = await since();
+    await w.pass(WEEK + HOUR);
+    assert.deepEqual(await since(), first);
+    // Held for another cause, it is held for that one since then.
+    w.scanner.say("clamav", "deep", undecided);
+    await w.pass(WEEK);
+    const [, later] = await since();
+    assert.ok((later ?? "") > at(START + WEEK));
+  },
+
+  // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
+  "a file whose structure could not be read yet is not scanned clean before it is": async (state, env) => {
+    const w = await world(state, env);
+    const { raw } = w.start;
+    Object.assign(w.start, { raw: { ...raw, read: async () => ({ ok: false, code: "files_unavailable" }) } });
+    const document = await w.scanned("ann", "the minutes");
+    assert.equal(await w.why(document), "file_unreadable");
+    assert.equal(w.scanner.called("scan").length, 0);
+    Object.assign(w.start, { raw });
+    await w.pass(10 * MINUTE);
+    assert.equal(await w.why(document), null);
+  },
+
+  "it is not started where an op of its is provided already": async (state, env) => {
+    let code = "";
+    const before: NonNullable<Parameters<typeof world>[2]>["before"] = (start) => {
+      value(provideOp(start.ops, safeView, async () => ({ ok: false, code: "document_unknown" }), null, null));
+      const started = startFileSafety(start);
+      code = started.ok ? "started" : started.code;
+    };
+    await assert.rejects(world(state, env, { before }));
+    assert.equal(code, "op_name_taken");
   },
 });

@@ -171,4 +171,39 @@ export const Cases = casesObject({
     assert.ok(!JSON.stringify(item).includes(document));
     assert.deepEqual(await of(w, "ann", "copy_left_behind"), []);
   },
+
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  "a page of items is read on from though its last item has gone since": async (state, env) => {
+    const w = await world(state, env);
+    w.scanner.say("clamav", "*", foundAs("Win.Test"));
+    const holds: string[] = [];
+    for (const body of ["one", "two", "three"]) {
+      const document = await w.scanned("ann", body);
+      const hold = (await w.shown("ann", document)).holds[0]?.hold ?? "";
+      await w.done("ann", releaseHold, { hold, reason: "it is ours" });
+      holds.push(hold);
+      w.clock.advance(HOUR);
+    }
+    const page = (after: string | null) => w.itemsAfter("bo", "second_words", after, 1);
+    const first = await page(null);
+    assert.deepEqual(
+      first.items.map(({ subject }) => subject.id),
+      [holds[0]],
+    );
+    await w.done("bo", releaseHold, { hold: holds[0] ?? "", reason: "so it is" });
+    const second = await page(first.next);
+    assert.deepEqual(
+      second.items.map(({ subject }) => subject.id),
+      [holds[1]],
+    );
+    // One whose document was expunged leaves no row at all.
+    const { expungeDocument } = await import("@civicsmith/intake-capture");
+    const { standingHolds } = await import("../../contract.ts");
+    const { items } = await w.done("ann", standingHolds, { after: null, limit: 9 });
+    const document = items.find(({ hold }) => hold === holds[1])?.document ?? "";
+    await w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
+    const third = await page(second.next);
+    assert.deepEqual([third.items.map(({ subject }) => subject.id), third.next], [[holds[2]], null]);
+    await assert.rejects(page("no position"), /position_malformed/);
+  },
 });

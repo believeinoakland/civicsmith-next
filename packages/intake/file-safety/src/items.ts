@@ -24,7 +24,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import type { SafetyState } from "./state.ts";
 import { FILE, HOLD, LEFT } from "./tables.ts";
 import { spentAt, type ToolRow, toolRows } from "./tool-rows.ts";
-import { monthOf, pageOf, rowsAfter } from "./values.ts";
+import { monthOf, pageOf } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
 
@@ -100,21 +100,44 @@ const titled = (title: string | null): string | null => (title === null || title
 
 const position = "position_malformed" as string as ForeignCode;
 
-/** A producer of things in an order that stays the same, each named by its place, told to a member's own session. */
+/** Where a thing stands among a producer's: when it began, which whoever is told of it sees, and its id. A place needs
+ *  nothing to be there still, so that a page is read on from though its last item has gone. */
+type Place = { readonly at: Instant; readonly id: string };
+const isAfter = (one: Place, other: Place): boolean => one.at > other.at || (one.at === other.at && one.id > other.id);
+const placeWritten = ({ at, id }: Place): string => `${at} ${id}`;
+const placeRead = (position: string): Place | null => {
+  const [, at, id] = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z) (.+)$/.exec(position) ?? [];
+  return at === undefined || id === undefined ? null : { at: at as Instant, id };
+};
+
+/** A producer of things in the order of their places, told to a member's own session. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 const producer = <T>(
   state: SafetyState,
   name: string,
   kind: ItemKind<string>,
-  all: (ctx: CallContext) => readonly T[],
-  placeOf: (one: T) => string,
+  all: () => readonly T[],
+  placeOf: (one: T) => Place,
   itemOf: (ctx: CallContext, one: T) => Item | null,
 ): ItemProducerSpec => ({
   name,
   raises: [kind],
   read: async (ctx, after, limit): Promise<Outcome<ItemPage, ForeignCode>> => {
     if (!ownSession(state, ctx)) return accept({ items: [], next: null });
-    const rest = rowsAfter(all(ctx), after, placeOf);
-    return rest === null ? refuse(position) : accept(pageOf(rest, limit, (one) => itemOf(ctx, one), placeOf));
+    const from = after === null ? null : placeRead(after);
+    if (after !== null && from === null) return refuse(position);
+    const rest = all()
+      .map((one) => ({ one, place: placeOf(one) }))
+      .filter(({ place }) => from === null || isAfter(place, from))
+      .sort((a, b) => (isAfter(a.place, b.place) ? 1 : -1));
+    return accept(
+      pageOf(
+        rest,
+        limit,
+        ({ one }) => itemOf(ctx, one),
+        ({ place }) => placeWritten(place),
+      ),
+    );
   },
 });
 
@@ -261,7 +284,7 @@ function leftItem(ctx: CallContext, row: Row): Item | null {
 
 export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => {
   const holds = (): readonly Hold[] => state.rows(sql`SELECT * FROM ${HOLD} ORDER BY hold_no`).map(holdOf);
-  const byHold = ({ hold }: Hold): string => hold;
+  const byHold = ({ hold, placed }: Hold): Place => ({ at: placed, id: hold });
   return [
     producer(state, "scan_holds_placed", PLACED, holds, byHold, (ctx, hold) => placedItem(state, ctx, hold)),
     producer(
@@ -269,7 +292,7 @@ export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => 
       "listed_addresses",
       LISTED,
       () => state.rows(sql`SELECT * FROM ${FILE} WHERE listed_at IS NOT NULL AND is_a = 'document' ORDER BY file_no`),
-      ({ document }) => String(document),
+      (row) => ({ at: String(row.listed_at) as Instant, id: String(row.document) }),
       (ctx, row) => listedItem(state, ctx, row),
     ),
     producer(
@@ -285,7 +308,7 @@ export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => 
       "security_tools_in_trouble",
       TROUBLE,
       () => troublesOf(state),
-      ({ key }) => key,
+      ({ key, at }) => ({ at, id: key }),
       troubleItem,
     ),
     producer(
@@ -293,7 +316,7 @@ export const producersOf = (state: SafetyState): readonly ItemProducerSpec[] => 
       "copies_left",
       COPY_LEFT,
       () => state.rows(sql`SELECT * FROM ${LEFT} ORDER BY left_no`),
-      ({ name }) => String(name),
+      (row) => ({ at: String(row.at) as Instant, id: String(row.name) }),
       leftItem,
     ),
   ];

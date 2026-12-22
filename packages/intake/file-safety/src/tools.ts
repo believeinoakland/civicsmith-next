@@ -37,7 +37,7 @@ import type {
   ToolUnknown,
 } from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { limitedTo, sees } from "./files.ts";
+import { isHeld, limitedTo, sees } from "./files.ts";
 import { TOOL_KEY } from "./keys.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { runIn, type SafetyState } from "./state.ts";
@@ -430,8 +430,8 @@ export function removeTool(
 }
 
 /** Why a tool was sent nothing: it is not on, its budget is spent, the document was limited since, or what it takes to
- *  call it is not to be had now. */
-export type NotSent = "no_longer_on" | "budget_spent" | "limited_since" | "not_ready";
+ *  call it is not to be had now; or the document was forgotten since. */
+export type NotSent = "no_longer_on" | "budget_spent" | "limited_since" | "not_ready" | "forgotten";
 type Sent<T> = { readonly sent: true; readonly tool: ToolRow; readonly answer: T } | NotSentAs;
 export type NotSentAs = { readonly sent: false; readonly why: NotSent };
 
@@ -455,6 +455,8 @@ export async function sendTo<A extends Answering>(
 ): Promise<Sent<A>> {
   const not = (why: NotSent): NotSentAs => ({ sent: false, why });
   const isOff = (): NotSent | null => {
+    // What limited it went with it, so one that is gone would read as open.
+    if (!isHeld(state, document)) return "forgotten";
     const now = toolRow(state, id);
     if (now === null || now.state !== "on") return "no_longer_on";
     if (isSpent(state, now)) return "budget_spent";

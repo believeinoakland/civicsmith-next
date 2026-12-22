@@ -16,14 +16,14 @@ import type {
 } from "../contract.ts";
 import { areThose, CHECKING, isNotTheirs, toolsAsked, toolsFor } from "./asked.ts";
 import { claimDue } from "./claims.ts";
-import { askedFile, type FileRow, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
-import { type Noted, note } from "./notes.ts";
+import { askedFile, type FileRow, isHeld, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
+import { lookBegun, type Noted, note } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { DEEPER, SUBMITTED } from "./tables.ts";
 import { toolRow } from "./tool-rows.ts";
-import { callFor, keepLeft, type NotSent, sendTo } from "./tools.ts";
+import { callFor, keepLeft, type NotSent, type NotSentAs, sendTo } from "./tools.ts";
 import { ANSWER_MS, DAY, json, MINUTE, msOf, retryAfter, TRIES_MOST, textOrNull, written } from "./values.ts";
 import { noted, notLooked, silenceOf } from "./verdicts.ts";
 
@@ -222,7 +222,8 @@ async function runCheck(state: SafetyState, ctx: CallContext, row: Row): Promise
   );
   for (const part of partsOf(state, check)) {
     if (part.result !== null || (part.by !== null && sent.has(part.by))) continue;
-    const asked = state.now();
+    if (!isHeld(state, file.document, file.file)) return;
+    const asked = lookBegun(state, file);
     if (part.tool === STRUCTURE) {
       const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
       keep(part, [
@@ -258,23 +259,39 @@ async function runTool(
   const id = part.by ?? "";
   // Whoever asked of a document limited then was the one who may; of one open then, nobody was asked for that.
   const asReceiver = Number(row.was_open) === 0;
-  const passed = (why: NotSent): void =>
-    why === "not_ready"
-      ? keep(part, [notLooked(part.tool, "scan", state.now(), "service-unreachable")])
-      : state.write(null, (tx) => passOver(tx, state, check, part, why));
-  if (toolRow(state, id)?.kinds.includes("sandbox")) {
+  const isSandbox = toolRow(state, id)?.kinds.includes("sandbox") === true;
+  const passed = (why: NotSent): void => {
+    if (why === "forgotten") return;
+    if (why === "not_ready")
+      keep(part, [notLooked(part.tool, isSandbox ? "sandbox" : "scan", state.now(), "service-unreachable")]);
+    else state.write(null, (tx) => passOver(tx, state, check, part, why));
+  };
+  if (isSandbox) {
     const said = await submit(state, ctx, id, file, asReceiver, check);
     if (said === null) return;
     if (said.sent) keep(part, [said.note]);
     else passed(said.why);
     return;
   }
-  const asked = state.now();
-  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) =>
-    state.scanner.scanWith({ target: targetOf(state, file), tool }),
-  );
-  if (!answer.sent) return passed(answer.why);
-  keep(part, toolNotes(state, answer.tool.offered, answer.answer, asked));
+  const came = await scanBy(state, ctx, id, file, asReceiver);
+  if (came.sent) keep(part, came.notes);
+  else passed(came.why);
+}
+
+/** Has an outside scanner look at a file, answering its notes; or says why it was sent nothing. */
+export async function scanBy(
+  state: SafetyState,
+  ctx: CallContext,
+  id: string,
+  file: FileRow,
+  asReceiver: boolean,
+): Promise<{ readonly sent: true; readonly notes: readonly Noted[] } | NotSentAs> {
+  let asked = 0;
+  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) => {
+    asked = lookBegun(state, file);
+    return state.scanner.scanWith({ target: targetOf(state, file), tool });
+  });
+  return answer.sent ? { sent: true, notes: toolNotes(state, answer.tool.offered, answer.answer, asked) } : answer;
 }
 
 type ScanAnswer = Awaited<ReturnType<SafetyState["scanner"]["scanWith"]>>;
@@ -310,16 +327,19 @@ export async function submit(
   file: FileRow,
   asReceiver: boolean,
   check: DeeperCheckId | null,
-): Promise<null | { readonly sent: true; readonly note: Noted } | { readonly sent: false; readonly why: NotSent }> {
-  const asked = state.now();
-  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) =>
-    state.scanner.submitToSandbox({ target: targetOf(state, file), tool }),
-  );
+): Promise<null | { readonly sent: true; readonly note: Noted } | NotSentAs> {
+  let asked = 0;
+  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) => {
+    asked = lookBegun(state, file);
+    return state.scanner.submitToSandbox({ target: targetOf(state, file), tool });
+  });
   if (!answer.sent) return answer;
   const { offered } = answer.tool;
   const got = answer.answer;
   if (!got.ok) return { sent: true, note: notLooked(offered, "sandbox", asked, callWhy(got.code)) };
   state.write(null, (tx) => {
+    // What a sandbox holds of a file forgotten since is asked for no more.
+    if (!isHeld(state, file.document, file.file)) return;
     runIn(
       tx,
       sql`INSERT INTO ${SUBMITTED} (document, file, tool, offered, reference, submitted_at, due, deeper) VALUES (${file.document}, ${file.file}, ${id}, ${offered}, ${got.reference}, ${new Date(asked).toISOString()}, ${state.now() + got.pollAfterMs}, ${check})`,

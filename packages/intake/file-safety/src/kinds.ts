@@ -5,7 +5,7 @@ import { detectFormat, readCells, readSheets, readWorkbook } from "@civicsmith/f
 import { decodeText, type RangeSource, type TextKind } from "@civicsmith/found-formats-container";
 import { picturePixels } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { NoView, SheetSeen, ViewShown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { VIEW_LIMITS } from "./values.ts";
@@ -16,6 +16,13 @@ export type Shows =
   | { readonly by: "cells"; readonly workbook: boolean }
   | { readonly by: "text"; readonly kind: TextKind }
   | { readonly by: "none"; readonly why: Extract<NoView, "kind_not_shown" | "encrypted"> };
+
+/** A file's bytes read whole, or `null` where they are not the file's own. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+async function wholeOf(source: RangeSource, file: Sha256Hex): Promise<Uint8Array | null> {
+  const bytes = source.size === 0 ? new Uint8Array() : ((await source.read(0, source.size)) as Uint8Array);
+  return sha256(bytes) === file ? bytes : null;
+}
 
 /** The storage did not give the file's bytes. */
 export type Unread = "unread";
@@ -60,12 +67,19 @@ export async function showsOf(source: RangeSource, mediaType: string | null): Pr
 
 type Text = Extract<ViewShown, { view: "text" }>;
 
-export async function textOf(source: RangeSource, kind: TextKind): Promise<Text | null> {
+/** The first of a file's characters. One longer than a view holds is not read whole, so only its scan tells whether
+ *  its bytes are still its own. */
+export async function textOf(
+  source: RangeSource,
+  file: Sha256Hex,
+  kind: TextKind,
+): Promise<Text | Extract<NoView, "file_altered"> | null> {
   const most = VIEW_LIMITS.textCharacters;
   // Four bytes hold any one character of an encoding read here.
   const length = Math.min(source.size, 4 * most);
-  const head = length === 0 ? new Uint8Array() : ((await source.read(0, length)) as Uint8Array);
   const isCut = length < source.size;
+  const head = isCut ? ((await source.read(0, length)) as Uint8Array) : await wholeOf(source, file);
+  if (head === null) return "file_altered";
   const decoded = decodeText(isCut ? toWholeCharacter(head) : head, { kind });
   if (!decoded.ok) return null;
   let [end, kept] = [0, 0];
@@ -121,11 +135,13 @@ export type SheetAbsent = "sheet_absent";
 
 export async function cellsOf(
   source: RangeSource,
+  file: Sha256Hex,
   isWorkbook: boolean,
   from: From,
-): Promise<Cells | Extract<NoView, "too_large" | "encrypted"> | SheetAbsent | null> {
+): Promise<Cells | Extract<NoView, "too_large" | "encrypted" | "file_altered"> | SheetAbsent | null> {
   if (source.size > boundOf("file_safety", "grade_read")) return "too_large";
-  const bytes = (await source.read(0, source.size)) as Uint8Array;
+  const bytes = await wholeOf(source, file);
+  if (bytes === null) return "file_altered";
   const most = VIEW_LIMITS.cells;
   if (!isWorkbook) {
     if (from !== null && from.sheet !== ONE_SHEET) return "sheet_absent";
@@ -171,9 +187,14 @@ export type Drawn = {
 
 /** A picture as a new one made from its pixels, so that nothing but them is in it. */
 // canon:mmht2j — Safe view
-export async function redrawn(source: RangeSource): Promise<Drawn | "too_large" | null> {
+export async function redrawn(
+  source: RangeSource,
+  file: Sha256Hex,
+): Promise<Drawn | Extract<NoView, "too_large" | "file_altered"> | null> {
   if (source.size > PICTURE_BYTES) return "too_large";
-  const drawn = await picturePixels((await source.read(0, source.size)) as Uint8Array, 0, { maxEdge: PICTURE_EDGE });
+  const bytes = await wholeOf(source, file);
+  if (bytes === null) return "file_altered";
+  const drawn = await picturePixels(bytes, 0, { maxEdge: PICTURE_EDGE });
   if (!drawn.ok) return drawn.code === "image-too-large" ? "too_large" : null;
   if (drawn.bytes.length > boundOf("render", "safe_view_bytes")) return "too_large";
   return { bytes: drawn.bytes, mediaType: drawn.mediaType, width: drawn.width, height: drawn.height };

@@ -100,8 +100,10 @@ export class SafetyState {
   }
 
   /** Waits for a piece of work so long and no longer; one still going on under the same name is joined, not begun
-   *  again. Work that fails after its wait is dropped: its claim expires, and the next run takes it up. */
+   *  again. What work leaves owing when it ends after its wait is owed by no act or firing, so its end arms the alarm.
+   *  Work that fails after its wait is dropped: its claim expires, and the next run takes it up. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
   async within<T>(name: string, milliseconds: number, work: () => Promise<T>): Promise<Waited<T>> {
     let going = this.#going.get(name) as Promise<T> | undefined;
     if (going === undefined) {
@@ -111,7 +113,9 @@ export class SafetyState {
     const wait = timer(milliseconds);
     const settled = going.then((value): Waited<T> => ({ late: false, value }));
     try {
-      return await Promise.race([settled, wait.ended.then((): Waited<T> => ({ late: true }))]);
+      const waited = await Promise.race([settled, wait.ended.then((): Waited<T> => ({ late: true }))]);
+      if (waited.late) settled.then(() => this.arm()).catch(() => undefined);
+      return waited;
     } finally {
       wait.stop();
       settled.catch(() => undefined);

@@ -12,6 +12,7 @@ import { listArchive, listPacked, type PackedFormat, type RangeSource } from "@c
 import { openPdf, type ActiveItem as PdfPart, readActive } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { ActivePart } from "../contract.ts";
+import { actsInMarkup } from "./markup.ts";
 import type { Noted, StructureState } from "./notes.ts";
 import { latin1 } from "./platform.ts";
 
@@ -214,24 +215,18 @@ async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
 
 // ---- markup ----
 
-const MARKUP: readonly (readonly [ActivePart, RegExp])[] = [
-  ["script", /<script[\s>/]|[\s"'/]on[a-z]{3,}\s*=|javascript:/i],
-  ["embedded_object", /<(?:object|embed|applet)[\s>/]/i],
-  ["open_action", /<meta[^>]{0,200}http-equiv\s*=\s*["']?\s*refresh/i],
-  [
-    "outside_reference",
-    /<(?:i?frame|img|link|audio|video|source|input|image)\b[^>]{0,2000}\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i,
-  ],
-];
-
 async function markup(source: RangeSource): Promise<Structure> {
   const active = new Set<ActivePart>();
+  let [hasOutsideBase, fetches] = [false, false];
   await inWindows(source, 4096, (text) => {
     // A NUL between letters is one of UTF-16's bytes.
-    const letters = text.replaceAll("\0", "");
-    for (const [part, holds] of MARKUP) if (holds.test(letters)) active.add(part);
-    return active.size === MARKUP.length;
+    const seen = actsInMarkup(text.replaceAll("\0", ""));
+    for (const part of seen.active) active.add(part);
+    hasOutsideBase ||= seen.hasOutsideBase;
+    fetches ||= seen.fetches;
+    return false;
   });
+  if (hasOutsideBase && fetches) active.add("outside_reference");
   // A page that shows a picture from its site is a page: what the deeper check flags is another program's object.
   return found("checked", null, active, active.has("embedded_object"));
 }
