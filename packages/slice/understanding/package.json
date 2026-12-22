@@ -25,6 +25,7 @@
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
+    "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",

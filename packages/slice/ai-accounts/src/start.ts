@@ -17,10 +17,12 @@ import { noteUnnamed } from "./account.ts";
 import * as acts from "./acts.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
 import { costOf, count, credential, end, trouble } from "./calls.ts";
+import { answerCheck, removeCheck, requireCheck, writeCheck } from "./checks.ts";
 import { choose, estimate, others, wantsSuggestions } from "./choose.ts";
 import * as connecting from "./connect.ts";
 import { type Declared, OPS } from "./declare.ts";
 import { chooseToExplore, chooseToTest } from "./explore.ts";
+import { endLoan, lendAccount } from "./loans.ts";
 import * as looks from "./looks.ts";
 import { accept, must } from "./outcome.ts";
 import * as own from "./own-ai.ts";
@@ -66,13 +68,18 @@ export function startAiAccounts(
     provide(OPS.answerExploring, acts.answerExploring),
     provide(OPS.setAccountAis, acts.setAccountAis),
     provide(OPS.openAccount, acts.openAccount),
+    provide(OPS.lendAccount, lendAccount),
+    provide(OPS.endLoan, endLoan),
     provide(OPS.clearStop, acts.clearStop),
     provide(OPS.orderAccounts, acts.orderAccounts),
     provide(OPS.rankAccounts, rankAccounts),
     provide(OPS.addTeamAccount, acts.addTeamAccount),
     provide(OPS.allowAis, acts.allowAis),
     provide(OPS.preferAi, acts.preferAi),
-    provide(OPS.requireCheck, acts.requireCheck),
+    provide(OPS.requireCheck, requireCheck),
+    provide(OPS.writeCheck, writeCheck),
+    provide(OPS.removeCheck, removeCheck),
+    provide(OPS.answerCheck, answerCheck),
     provide(OPS.setLimits, acts.setLimits),
     provide(OPS.payPastFree, acts.payPastFree),
     provide(OPS.keepFromAi, acts.keepFromAi),
@@ -95,6 +102,7 @@ export function startAiAccounts(
     provide(OPS.aiAttention, aiAttention),
     provide(OPS.estimateTest, own.estimateTest),
     provide(OPS.aiTests, own.aiTests),
+    provide(OPS.aiTestHolds, own.aiTestHolds),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

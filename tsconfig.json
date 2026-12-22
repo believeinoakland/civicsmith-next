@@ -258,6 +258,9 @@
     },
     {
       "path": "packages/slice/understanding/test"
+    },
+    {
+      "path": "packages/slice/docket/test"
     }
   ]
 }

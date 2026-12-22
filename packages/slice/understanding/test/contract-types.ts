@@ -72,6 +72,8 @@ export type Moves = [
   Yes<Takes<Cause["why"], "norm_superseded" | "obligation_revised" | "obligation_withdrawn" | "occurrence_moved">>,
   Yes<Has<Because<"rests_on_weaker">, "cited">>,
   Yes<Has<UnderstandingStart, "norms">>,
+  // canon:3r4djs — How responses are found and placed after publication
+  Yes<Has<Because<"contested">, "filing">>,
 ];
 
 export type Kept = [

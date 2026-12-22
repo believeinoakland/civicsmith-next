@@ -16,7 +16,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 208, 243, 309-358; surv
 5. The system's stand under a heading of their own, with how they were worked out, from what, and the measured share of false alarms. One taken up is the member's, noted as having come from the system (`rz2ym0`, `6ema10`; Bob, K1473).
 6. A finding whose ground moved is named with the reason; nothing is changed (`z5zsfd`). What could not be read is said (`rmtb4v`). One a member can't see is left out, uncounted (`aqdamk`).
 7. A member closes a cause by recording that they looked; it returns when the thing moves again (`8a5cd8`).
-8. A published finding that now reads weaker, or in a conflict found since, is told to its project's owners; the edition stays (`pjbq25`, `ar00xf`).
+8. A published finding that now reads weaker, or in a conflict found since, or whose edition an outside response contests, is told to its project's owners; the edition stays (`pjbq25`, `ar00xf`, `3r4djs`).
 9. The team's aspiration is an administrator's act, a project's a joined member's, a member's own theirs (`3b7er9`). A project departs from the team's with a reason. Retiring says what was learned; a dead end stays (`3dvba9`).
 10. Aspirations that meet are shown as meeting; whether they contradict is a member's word (`rjpqyc`).
 11. Something noticed is decided by a member alone. Setting it aside needs a reason, and one project's decision reaches no other (`xby15b`, `bwp4zd`, `cfwc8v`). One check over 58 contracts is one item (`w4t96y`).
@@ -100,7 +100,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | whoever keeps a member's settings, with `ui/screens` | that the member was told what a court can reach, for each kind of act (`6skcb0`) |
 | `slice/publication` or `slice/case-document` | a read of the credit levels an edition gives each account, so that "reads weaker" compares like with like |
 | `slice/network` | counts a week's work from `understandingChangedAfter`, as from steps |
-| `slice/publication` | the entry for a deleted edition (`mtb4xp`) becomes a cause here when it comes |
+| `slice/publication` | the entry for a deleted edition (`mtb4xp`), which `docket.md` asks of it, becomes a cause here when it comes |
 | `operations.md`, `looks.md` | the watched investigation, the sources an objective rests on and the authority `objective` are `slice/projects`', not this package's. Notes only: the contracts name no package. *Made on landing* |
 | `kernel/work` | its comment allows a proposal taken up for a hidden project to stay open to those outside (41). *Made on landing* |
 

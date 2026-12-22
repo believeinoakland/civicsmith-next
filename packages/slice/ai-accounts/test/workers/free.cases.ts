@@ -12,7 +12,7 @@ import {
   payPastFree,
   setLimits,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, dollars, listOf, stated, withPlan } from "./lists.ts";
+import { BUILT_IN, CLOUD, dollars, listOf, MINI, reached, stated, withAi, withPlan } from "./lists.ts";
 import { at, DAY, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM = { kind: "team" } as const;
@@ -113,6 +113,50 @@ export const Cases = casesObject({
     await w.done(w.fay, payPastFree, { account: id, agree: true });
     const chosen = value(await w.choose(ann, w.asked("ann", { agreed })));
     assert.deepEqual(chosen.movedFrom, { account: own, why: "free_amount_used" });
+  },
+
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a connection's test stops at the free amount and at its owner's limits as any call does": async (state) => {
+    const { w, ann, id } = await given(state);
+    const mine = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
+    const { account: own } = await w.account(ann, { kind: "own" }, mine);
+    const test = async (session = ann, account = own) => w.seam.chooseToTest(await w.admit(session), account);
+    const first = value(await test());
+    assert.deepEqual(first.room.money, FREE);
+    refusedWith(await test(), "room_taken");
+    value(w.seam.count(w.made(first.hold)));
+    w.seam.end(first.hold);
+    const { hold } = value(await test());
+    value(w.seam.count(w.made(hold)));
+    w.seam.end(hold);
+    const refusal = refusedWith(await test(), "free_amount_used");
+    assert.deepEqual([refusal.account, refusal.until], [own, at(Math.ceil(w.now() / DAY) * DAY)]);
+    refusedWith(await test(w.fay, id), "free_amount_used");
+    await limit(w, id, [MONTHLY]);
+    await w.done(w.fay, payPastFree, { account: id, agree: true });
+    value(await test(w.fay, id));
+
+    const { account } = await w.account(w.fay, TEAM);
+    const once: AccountLimit = { ...MONTHLY, covers: "connection_test", amount: { in: "calls", most: 1 } };
+    await limit(w, account, [once]);
+    value(w.seam.count(w.made(value(await test(w.fay, account)).hold)));
+    const { limit: reached } = refusedWith(await test(w.fay, account), "limit_reached");
+    assert.deepEqual(reached, { covers: "connection_test", counts: "everyone", per: "month" });
+  },
+
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "a limit is not set in another currency than the free amount": async (state) => {
+    const unpriced = withAi(MINI, { plans: [reached(BUILT_IN)] }, withPlan(BUILT_IN, { money: "reported" }));
+    const w = await world(state, { list: unpriced });
+    const given = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
+    const { account } = await w.account(w.fay, TEAM, given);
+    const euros = { in: "money", most: { amount: "5", currency: "EUR" } } as const;
+    refusedWith(
+      await w.act(w.fay, setLimits, { account, limits: [{ ...MONTHLY, amount: euros }] }),
+      "money_not_measurable",
+    );
+    await limit(w, account, [MONTHLY]);
   },
 
   "an account whose plan gives nothing for nothing has nothing to agree to": async (state) => {

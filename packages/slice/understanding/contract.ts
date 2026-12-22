@@ -79,6 +79,7 @@ import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice
 import type { Serves } from "@civicsmith/slice-bias";
 import type { Contents, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
+import type { Docket, FilingId } from "@civicsmith/slice-docket";
 import type { Importing } from "@civicsmith/slice-import";
 import type {
   Inquiries,
@@ -162,6 +163,7 @@ export type UnderstandingStart = {
   readonly contradictions: Contradictions;
   readonly steps: Steps;
   readonly publication: Publication;
+  readonly docket: Docket;
   readonly importing: Importing;
   readonly contents: Contents;
   readonly capturing: Capturing;
@@ -884,6 +886,11 @@ export type Cause = {
       readonly frozen: AsData<FrozenStrength[Axis]>;
       readonly now: AsData<FrozenStrength[Axis]>;
     }
+  /** The finding is published, and what somebody outside answered to that edition contests it, by the word of the
+   *  member who filed it: which filing. It stands while the filing is marked as contesting, and only where the call may
+   *  see the filing; to any other such a cause is not there, standing or closed. */
+  // canon:3r4djs — How responses are found and placed after publication
+  | { readonly why: "contested"; readonly edition: EditionRef; readonly filing: FilingId }
   /** The finding is published, and a conflict it does not disclose was found since: which, where the call may see both
    *  sides; or, where it may not see the other, only that there is one, with the project of theirs that rests on this
    *  side. */
