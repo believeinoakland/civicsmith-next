@@ -22,7 +22,7 @@ Every act that takes a passage asks the record for it (`src/citations.ts`, over 
 
 To a search contracts answers each contract's record, named by its entity, by `CONTRACTS_FIND_FIELDS`, looking at `CONTRACTS_LOOK_MAX` the caller sees at a time, and only to a call that sees all the record rests on; it names the texts, clauses and joins recorded at a passage, for which a version's file keeps who held each clause. What a search asks is judged by `src/search.ts`, one file kept the same in contracts, money and organisations; `src/find.ts` holds what is this package's own.
 
-Export classes: every table is exported.
+Export classes: every table is exported. `CONTRACTS_READINGS` (`src/readings.ts`) states what the rows name: each contract's versions, as its history. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

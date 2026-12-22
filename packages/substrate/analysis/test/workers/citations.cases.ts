@@ -19,7 +19,6 @@ import {
   recordDraw,
   recordVisit,
   spotCheck,
-  switchSuggestions,
   trialEvaluation,
 } from "../../contract.ts";
 import {
@@ -100,7 +99,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    await wrote(w, switchSuggestions, { on: true });
+    w.fakes.suggesting.add("ann");
     const waiting = captured(w, false, "ann");
     const clear = captured(w, false, "ann");
     const csv = capture(w, CSV);
@@ -151,7 +150,7 @@ export const Cases = casesObject({
     const { key } = value(await act(unread, declareTable, tableOf(capture(unread, CSV)))).written;
     const { calculation } = value(await (await workbook(unread)).add()).written;
     refusedWith(await act(unread, bindWorkbookInput, binding(calculation, captured(unread))), "passages_unreadable");
-    await wrote(unread, switchSuggestions, { on: true });
+    unread.fakes.suggesting.add("ann");
     const recipe = { question: "How many?", kind: "count", terms: TERMS, period: YEAR, recipe: RECIPE };
     const proposed = { ...recipe, inputs: [{ name: "n", ref: { table: key } }] };
     const { proposal } = await looked(unread, proposeToAnalysis, {
@@ -202,7 +201,7 @@ export const Cases = casesObject({
   "what was held before a document's release was withdrawn is still read, accepted, exported and estimated over":
     async (s) => {
       const w = await world(s);
-      await wrote(w, switchSuggestions, { on: true });
+      w.fakes.suggesting.add("ann");
       const document = captured(w, false, "ann");
       const made = await wrote(w, createCalculation, created(document));
       const csv = capture(w, CSV);

@@ -12,7 +12,14 @@ import type { Passage } from "@civicsmith/found-passages";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import { registerPassageJudge as registerPassageJudgeImpl } from "./src/citing.ts";
 import {
   addAlias as addAliasImpl,
@@ -42,12 +49,14 @@ import {
   withdrawRelation as withdrawRelationImpl,
 } from "./src/declare.ts";
 import {
+  entitiesListed as entitiesListedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
   reachedFrom as reachedFromImpl,
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
+import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
@@ -88,6 +97,12 @@ export type CitedPassage = AsJson<Passage<DocumentId>>;
  *  dependencies. The composition root binds it once to each. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = ENTITIES_PACKAGEImpl;
+
+/** What entities' rows name, for an export: no file, text or history, stated for each table, since a passage names a
+ *  document by its id and never by its bytes. The composition root registers it with the package that exports the
+ *  record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const ENTITIES_READINGS: OwnerReadings = ENTITIES_READINGSImpl;
 
 /** The jurisdiction the active profiles read as, at the moment asked: given by the composition root, which reads the
  *  chosen profiles from `kernel/instance` and combines them with `found/jurisdictions`. Never kept between calls. */
@@ -607,6 +622,18 @@ export const reachedFrom: (
   },
   ArgumentsMalformed | EntityUnknown
 > = reachedFromImpl;
+
+/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+ *  answers a page of every entity, each as the call may see it, in the order of their ids as text, whatever the call's
+ *  class: for the rendering of an export, which cites each by its id. One registered behind the position while the
+ *  listing goes on is not in it. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+export const entitiesListed: (
+  entities: Entities,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<Entity>, ArgumentsMalformed | PositionMalformed> = entitiesListedImpl;
 
 /** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
  *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether

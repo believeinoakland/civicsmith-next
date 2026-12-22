@@ -37,7 +37,7 @@ import {
   CHECK_VERSION,
   IDENTITY_CLAIM,
   LINE,
-  PERSON_FACT,
+  PERSON_FACTS,
 } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -530,11 +530,12 @@ function reach(
 /** The people the record holds facts about: every entity of kind person a line, a person fact or a claim names. */
 function people(state: OrgState, ctx: CallContext): readonly string[] {
   const ids = new Set<string>();
-  for (const row of state.rows(sql`SELECT from_entity, to_entity FROM ${LINE} WHERE from_member IS NULL`)) {
+  for (const row of state.rows(sql`SELECT from_entity, to_entity FROM ${LINE}`)) {
     ids.add(text(row.from_entity));
     ids.add(text(row.to_entity));
   }
-  for (const row of state.rows(sql`SELECT person FROM ${PERSON_FACT}`)) ids.add(text(row.person));
+  for (const table of PERSON_FACTS)
+    for (const row of state.rows(sql`SELECT person FROM ${table}`)) ids.add(text(row.person));
   for (const row of state.rows(sql`SELECT a, b FROM ${IDENTITY_CLAIM}`)) {
     ids.add(text(row.a));
     ids.add(text(row.b));

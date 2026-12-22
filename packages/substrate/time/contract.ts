@@ -35,7 +35,14 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   OpenProposal,
@@ -110,6 +117,8 @@ import {
   eventKinds as eventKindsImpl,
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
+  eventsListed as eventsListedImpl,
+  lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerGoverningLines as registerGoverningLinesImpl,
@@ -118,6 +127,8 @@ import {
   registerLiveDeadlines as registerLiveDeadlinesImpl,
   registerTimelineSource as registerTimelineSourceImpl,
 } from "./src/handle.ts";
+import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
+import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -125,6 +136,13 @@ import { startTime as startTimeImpl } from "./src/start.ts";
 /** What time declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. */
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = TIME_PACKAGEImpl;
+
+/** What time's rows name, for an export, stated for each table whose rows travel (an event's when travels as the rule it
+ *  is derived by, so has none): each progression's versions, as its history; and no file or text. The composition root
+ *  registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const TIME_READINGS: OwnerReadings = TIME_READINGSImpl;
 
 /** Time's handle: given by the composition root to the packages that depend on time, and through which the slots
  *  below are filled. */
@@ -985,6 +1003,20 @@ export const eventDocuments: (
   id: unknown,
 ) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = eventDocumentsImpl;
 
+/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+ *  answers a page of the standing events the call may see, in the order of their ids as text, each as `eventOf` answers
+ *  it but with its when derived afresh rather than refused as stale, whatever the call's class: for the rendering of an
+ *  export, which cites each by its id. One it may not see is passed over and not said to be, and one merged into
+ *  another is that one's alias; ids are opaque, so one held while the listing goes on may be missed. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventsListed: (
+  time: Time,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = eventsListedImpl;
+
 /** The events concerning an entity, the limit's first in the order of their whens (undated last), and whether more
  *  were held than the limit let through. */
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
@@ -1306,6 +1338,71 @@ export const instancesFor: Op<
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = instancesForImpl;
+
+// ---- how often a stage was met late ----
+
+/** The kind of measure `lateStage` computes, as the package that keeps members' declared leanings registers it. */
+export const LATE_STAGE: "late_stage" = LATE_STAGEImpl;
+
+/** What a measure of lateness is asked over: a progression, by its key, and the one entity whose instance is read, or
+ *  `null` for every instance; the first local day counted from, or `null` for all that is held; and two things and no
+ *  other, `stage`, the key of the stage whose lateness is asked, and `days`, how many calendar days (0 to 3,650) after
+ *  the stage it presupposes it may be met and not be late. The days are the asker's own, not the stage's timing, so an
+ *  edit of the progression does not change what a statement says. */
+// canon:s0whc2 — A measure's scope is defined by the registry, never hand-picked
+export type LateStageAsked = {
+  readonly scope: { readonly entity: EntityId | null; readonly progression: string | null };
+  readonly since: string | null;
+  readonly asks: Readonly<Record<string, string | number>>;
+};
+
+/** How many cases the scope holds (`of`), in how many of them the stage was met late (`holds`), and in how many that
+ *  cannot be told. */
+// canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
+export type LateStageCount = { readonly holds: number; readonly of: number; readonly undetermined: number };
+
+/** One case counted: the event or document in the stage the late one presupposes, and whether it bears lateness out,
+ *  does not, or cannot be told. */
+export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" | "against" | "undetermined" };
+
+/** The measure of how often a stage was met late, such as a body's meetings whose minutes appeared more than 21 days
+ *  after, read within the act that asks.
+ *  - `judge` says whether what is asked can be counted: the progression's current version holds the stage, which
+ *    presupposes exactly one other, and the entity, if named, is registered and of a kind the progression follows.
+ *  - `measure` counts it as of an instant over what is held now, or answers `null` where it cannot: what `judge` answers
+ *    false for, or more than 2,000 cases. It counts only what the whole team may see, whoever calls and whatever they
+ *    see besides, so every caller is told one number and none tells of a restricted document.
+ *  - `observations` answers a page (at most 500) of the cases it counts now that the call may see, in the order of
+ *    their ids; none where it could not be counted.
+ *
+ *  A case is each event or document placed in the stage presupposed, once however many instances hold it, but for an
+ *  event canceled, or dated wholly after the instant or before the day counted from. What is placed in the late stage
+ *  belongs to the event it concerns or answers, or that it attests, being a document; where it names no case and its
+ *  instance holds one, to that one. It is met on the event's own when, or on the day a document states it was
+ *  published. A case bears lateness out where everything belonging to it was met after the last day, on every reading
+ *  of the dates; does not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
+ *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
+ *  missing or a band does not settle it; or where what was placed is dated before the case. */
+// canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
+// canon:q38tsa — A measure is reported whichever way it cuts
+// canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
+// canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+// canon:m3nb22 — A count is a disclosure
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type LateStageMeasure = {
+  readonly judge: (ctx: CallContext, asked: LateStageAsked) => boolean;
+  readonly measure: (ctx: CallContext, asked: LateStageAsked, asOf: Instant) => LateStageCount | null;
+  readonly observations: (
+    ctx: CallContext,
+    asked: LateStageAsked,
+    after: string | null,
+    limit: number,
+  ) => Outcome<Page<LateStageCase>, PositionMalformed>;
+};
+
+/** Takes the handle, and answers the measure, which the composition root registers with `slice/bias` (`registerMeasure`)
+ *  under the kind `LATE_STAGE`. */
+export const lateStage: (time: Time) => LateStageMeasure = lateStageImpl;
 
 // ---- due dates ----
 

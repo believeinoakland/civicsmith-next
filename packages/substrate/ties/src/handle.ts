@@ -1,11 +1,21 @@
 // What the composition root and the packages above reach through ties' handle: the names its kinds were given, its
-// three slots, and the sources attached to a declared relation.
+// three slots, the sources attached to a declared relation, and the derivations made.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EdgeKind } from "@civicsmith/kernel-record";
 import type { RelationId } from "@civicsmith/substrate-entities";
-import type { Connection, ConnectionKind, HypothesisTest, SlotClosed, TextReader, Ties } from "../contract.ts";
+import type {
+  Connection,
+  ConnectionKind,
+  DerivationMade,
+  DerivationPosition,
+  HypothesisTest,
+  SlotClosed,
+  TextReader,
+  Ties,
+} from "../contract.ts";
+import { derivationsMadeAfter } from "./derive.ts";
 import { stepSourcesFor } from "./evidenced.ts";
 import { accept, refuse } from "./outcome.ts";
 import { TiesState } from "./state.ts";
@@ -50,4 +60,15 @@ export function stepSourcesOf(ties: Ties, ctx: CallContext, relation: RelationId
   const state = TiesState.of(ties);
   state.served = true;
   return stepSourcesFor(state, ctx, relation);
+}
+
+// canon:arfq6z — What each level's looks record
+export function derivationsMade(
+  ties: Ties,
+  after: DerivationPosition | null,
+  limit: number,
+): { readonly derivations: readonly DerivationMade[]; readonly next: DerivationPosition | null } {
+  const state = TiesState.of(ties);
+  state.served = true;
+  return derivationsMadeAfter(state, after, limit);
 }

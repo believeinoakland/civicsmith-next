@@ -10,9 +10,15 @@ import {
   weakerGrade,
 } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import {
+  type CallContext,
+  type CallerClass,
+  call,
+  type ForeignCode,
+  type OffendingItems,
+} from "@civicsmith/kernel-ops";
 import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
-import { sql, transact } from "@civicsmith/kernel-store";
+import { type Actor, append, sql, transact } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type ConcernedDocument,
@@ -29,6 +35,8 @@ import type {
   BoundMalformed,
   Connection,
   ConnectionUnknown,
+  DerivationMade,
+  DerivationPosition,
   Derived,
   MentionUnknown,
   NotAMember,
@@ -39,13 +47,15 @@ import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, isObject } from "./shapes.ts";
-import { runIn, type TiesState, text } from "./state.ts";
-import { CHOICE, CONNECTION, DERIVATION, FEED } from "./tables.ts";
+import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** How many entities one firing of the consumer derives through. */
 export const DERIVE_BATCH = 100;
+/** The most derivations one read of them answers. */
+export const DERIVATIONS_READ_MAX = 500;
 /** The name the consumer's position in entities' feed is kept under. */
 const FEED_NAME = "resolutions";
 /** How many documents a re-derivation reads to find a pair's two ends. */
@@ -90,7 +100,8 @@ function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
  *  graded by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the
  *  call cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one
  *  not held already is left out, and the answer says that the set is cut. A pair the call sees that no longer resolves
- *  to the entity is removed. */
+ *  to the entity is removed. The derivation is kept in the same transaction, whatever it found. */
+// canon:arfq6z — What each level's looks record
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
@@ -122,8 +133,9 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   const memo = new Map<string, boolean>();
   const written = transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.now();
-    let truncated = strongest.value.more;
+    let leftOut = false;
     let made = 0;
+    let best: { readonly connection: RelationshipId; readonly pair: Pair } | null = null;
     const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
     for (const row of runIn(
       tx,
@@ -142,11 +154,13 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
           tx,
           sql`SELECT id FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
         );
-        if (held.length === 0) truncated = true;
+        if (held.length === 0) leftOut = true;
         continue;
       }
       made += 1;
       const id = derivedRelationshipId(kind, pair.first.document, pair.second.document, derivation);
+      if (best === null || gradeRank(pair.ends.weaker) > gradeRank(best.pair.ends.weaker))
+        best = { connection: id, pair };
       runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
       writeConnection(tx, {
         id,
@@ -166,6 +180,29 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         at,
       });
     }
+    const truncated = strongest.value.more || leftOut;
+    const found: DerivationMade["strongest"] =
+      best === null
+        ? null
+        : { connection: best.connection, from: best.pair.first.document, to: best.pair.second.document };
+    const [last] = runIn(tx, sql`SELECT coalesce(max(position), 0) AS position FROM ${DERIVATION_MADE}`);
+    must(
+      append(tx, DERIVATION_MADE, {
+        position: Number(last?.position ?? 0) + 1,
+        entity,
+        made_by: ctx.caller,
+        class: ctx.class,
+        run: ctx.run === null ? null : ctx.run.id,
+        documents: JSON.stringify(documents.map((concerned) => concerned.document)),
+        pairs: made,
+        bound,
+        over_bound: strongest.value.more ? 1 : 0,
+        not_in_use: leftOut ? 1 : 0,
+        strongest: found === null ? null : JSON.stringify(found),
+        made_at: at,
+      }),
+      "a derivation as made",
+    );
     runIn(
       tx,
       sql`INSERT INTO ${DERIVATION} (entity, documents, pairs, bound, truncated, made_at) VALUES (${entity}, ${documents.length}, ${made}, ${bound}, ${truncated ? 1 : 0}, ${at}) ON CONFLICT (entity) DO UPDATE SET documents = excluded.documents, pairs = excluded.pairs, bound = excluded.bound, truncated = excluded.truncated, made_at = excluded.made_at`,
@@ -173,6 +210,38 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
     return accept({ entity, documents: documents.length, pairs: made, bound, truncated });
   });
   return must(written, "a derivation");
+}
+
+/** The derivations made after the position, oldest first, at most the limit, with the position to read after: the one
+ *  given where none was made since. A limit that is no whole number from 1 to `DERIVATIONS_READ_MAX` is a defect. */
+// canon:arfq6z — What each level's looks record
+export function derivationsMadeAfter(
+  state: TiesState,
+  after: DerivationPosition | null,
+  limit: number,
+): { readonly derivations: readonly DerivationMade[]; readonly next: DerivationPosition | null } {
+  if (!Number.isInteger(limit) || limit < 1 || limit > DERIVATIONS_READ_MAX)
+    throw new TypeError(`ties: a read of derivations takes 1 to ${DERIVATIONS_READ_MAX}`);
+  const rows = state.rows(
+    sql`SELECT * FROM ${DERIVATION_MADE} WHERE position > ${after === null ? 0 : Number(after)} ORDER BY position LIMIT ${limit}`,
+  );
+  const derivations = rows.map(
+    (row): DerivationMade => ({
+      position: Number(row.position) as DerivationPosition,
+      entity: text(row.entity) as EntityId,
+      by: text(row.made_by) as Actor,
+      class: text(row.class) as CallerClass,
+      run: textOrNull(row.run) as DerivationMade["run"],
+      at: text(row.made_at) as Instant,
+      documents: JSON.parse(text(row.documents)) as DerivationMade["documents"],
+      pairs: Number(row.pairs),
+      bound: Number(row.bound),
+      overBound: Number(row.over_bound) === 1,
+      notInUse: Number(row.not_in_use) === 1,
+      strongest: jsonOrNull<DerivationMade["strongest"]>(row.strongest),
+    }),
+  );
+  return { derivations, next: derivations.at(-1)?.position ?? after };
 }
 
 /** Whether the connections through the entity, as the call's sight reaches them, are cut or incomplete: the documents

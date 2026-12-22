@@ -21,25 +21,22 @@ const table = (
     `the table ${name}`,
   );
 
-/** Every line, in the order recorded (`seq`, the position pages read after): its id, kind and ends (an entity, or the
- *  member's handle for a declared tie); role, capacity and title; validity (as JSON) with the events bounding it; its
- *  basis (as JSON) with its form, the document its passage lies in and the source row's key; its grade in two parts
- *  (as JSON); a declared tie's attribution; whether a rule wrote it; who recorded it and when. */
-// The table holds members' declared ties beside every other line, so its class, and its withdrawals', is the ties'.
-// canon:ttfbje — A member's ties are seen by that member and by administrators
+/** Every line but a member's declared tie, in the order recorded (`seq`, the position pages read after): its id, kind
+ *  and the entities at its ends; role, capacity and title; validity (as JSON) with the events bounding it; its basis
+ *  (as JSON) with its form, the document its passage lies in and the source row's key; its grade in two parts (as
+ *  JSON); whether a rule wrote it; who recorded it and when. */
 // canon:8b4704 — Line
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export const LINE = table(
   "line",
-  "never",
+  "exported",
   "mutable",
   ["id"],
   created(
     (t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_entity TEXT, from_member TEXT, to_entity TEXT NOT NULL, role TEXT, capacity TEXT, title TEXT, valid TEXT NOT NULL, from_event TEXT, to_event TEXT, basis TEXT NOT NULL, basis_form TEXT NOT NULL, document TEXT, source_key TEXT, assertion TEXT NOT NULL, ends TEXT, attribution TEXT, machine INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_entity TEXT NOT NULL, to_entity TEXT NOT NULL, role TEXT, capacity TEXT, title TEXT, valid TEXT NOT NULL, from_event TEXT, to_event TEXT, basis TEXT NOT NULL, basis_form TEXT NOT NULL, document TEXT, source_key TEXT, assertion TEXT NOT NULL, ends TEXT, machine INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
       sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, kind)`,
       sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, kind)`,
-      sql`CREATE INDEX ${t}_by_member ON ${t} (from_member)`,
       sql`CREATE INDEX ${t}_by_source ON ${t} (source_key)`,
     ],
     (t) => [
@@ -52,6 +49,35 @@ export const LINE = table(
 /** Each line's withdrawal: who, when and why. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
   "line_withdrawal",
+  "exported",
+  "append-only",
+  ["line"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (line TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every tie a member declared, in the order recorded: a line whose `from` is the member's handle, sourced to their own
+ *  words, so it names no event, document or source row; with the attribution they chose. Apart from every other line,
+ *  since none of these rows ever leaves. */
+// canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+export const MEMBER_TIE = table(
+  "member_tie",
+  "never",
+  "mutable",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_member TEXT NOT NULL, to_entity TEXT NOT NULL, capacity TEXT, valid TEXT NOT NULL, basis TEXT NOT NULL, assertion TEXT NOT NULL, attribution TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (from_member, seq)`,
+  ]),
+);
+
+/** Each declared tie's withdrawal: who, when and why. The tie itself stays. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const MEMBER_TIE_WITHDRAWAL = table(
+  "member_tie_withdrawal",
   "never",
   "append-only",
   ["line"],
@@ -160,26 +186,40 @@ export const IDENTITY_CLAIM = table(
   ),
 );
 
-/** Every person fact, in the order recorded (`seq`; its id is opaque): the person, kind and value as the document states it, its validity and citation (as JSON) with
- *  the cited document, who recorded it and when, and its withdrawal. */
-// The table holds addresses and contacts beside every other fact, so its class is theirs.
+/** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
+ *  the document states it, its validity and citation (as JSON) with the cited document, who recorded it and when, and
+ *  its withdrawal. */
+const factTable = (name: string, exportClass: ExportClass) =>
+  table(
+    name,
+    exportClass,
+    "mutable",
+    ["id"],
+    created(
+      (t) => [
+        sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+        sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
+      ],
+      (t) => [
+        sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+        sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+      ],
+    ),
+  );
+
+/** Every person fact but an address or a contact. */
 // canon:b9k6ym — Person fact
-export const PERSON_FACT = table(
-  "person_fact",
-  "never",
-  "mutable",
-  ["id"],
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-      sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
-    ],
-    (t) => [
-      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    ],
-  ),
-);
+// canon:gmza1f — Each fact about a person travels to another team with its citation
+export const PERSON_FACT = factTable("person_fact", "exported");
+
+/** Every address and contact a document states of a person. Apart from every other fact, since none of these rows ever
+ *  leaves. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+export const ADDRESS_OR_CONTACT = factTable("address_or_contact", "never");
+
+/** The two tables person facts are held in. */
+export const PERSON_FACTS: readonly TableDeclaration[] = Object.freeze([PERSON_FACT, ADDRESS_OR_CONTACT]);
 
 /** The governing link from each source to a person: its evidence, the members who may read it (as JSON), who linked
  *  it and when. No counter: it is keyed by its two ends. */
@@ -290,6 +330,8 @@ export const PROPOSAL = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
   LINE_WITHDRAWAL,
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
   SECTOR,
   SEEDED_OFFICE,
   TIE_ATTESTATION,
@@ -298,6 +340,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RUN,
   IDENTITY_CLAIM,
   PERSON_FACT,
+  ADDRESS_OR_CONTACT,
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   CHECK_VERSION,
