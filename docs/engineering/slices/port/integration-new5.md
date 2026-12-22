@@ -37,7 +37,7 @@ Text for a harvest map §6 item, "decided by the session under Bob's delegation,
 
 The units' own decisions, each with its tradeoff, stand in `restore-port.md`, `export-port.md`, `structure-port.md` and `../../foundations/port/archive-worker-port.md`, and belong in the same item. The points on titles and on versions of the standards in `export-port.md` are settled by item 339 (d) and (e).
 
-**To fold:** the sentences of points 1, 2 and 4. The architecture role does it; nothing was folded here.
+**Folded** with harvest map §6 item 356 (`c2vwqq6a7`): the sentences of points 1, 2 and 4, and the rule `v0y95w`. Where that item words a point otherwise, it holds: on point 3, the publisher's disclosure stays the publisher's own.
 
 ## Left for other packages
 
@@ -56,4 +56,4 @@ Nothing can be put back until the first two rows are done.
 
 ## For Bob
 
-One question, in `FOR-BOB-new5.md`: who gets in first after a copy is put back. It has not been raised in the viewer.
+One question, in `FOR-BOB-new5.md`: who gets in first after a copy is put back. It stands in the viewer as `qkzk4t8w7`, on `ghdev7`.
