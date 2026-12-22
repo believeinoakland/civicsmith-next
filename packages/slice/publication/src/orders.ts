@@ -9,7 +9,7 @@ import { inJson, type Kernel, text, textOrNull, whole, wholeOrNull } from "./ker
 import { covers, valueAt } from "./paths.ts";
 import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, STAMPS, WORDS } from "./tables.ts";
 import { factsOf, textOf } from "./texts.ts";
-import { type Said, wordsDigest, wordsOfDocument } from "./words.ts";
+import { wordsDigest, wordsOfDocument } from "./words.ts";
 
 // ---- the editions ----
 
@@ -53,10 +53,15 @@ export function reachOf(
     const one = { ...found, place, namesFinding } as Reached;
     all.set(canonicalJson(one), one);
   };
+  /** The digests withheld wherever they are carried. */
+  const files = new Set<Sha256Hex>();
+  /** The fields withheld of each edition. */
+  const withheldPaths = new Map<string, string[]>();
+  const keyOf = (ref: EditionRef): string => `${ref.case} ${ref.edition}`;
   // One document is held at a time, since each may be large.
   let last: { readonly key: string; readonly document: CaseDocument } | null = null;
   const documentOf = (ref: EditionRef): CaseDocument => {
-    const key = `${ref.case} ${ref.edition}`;
+    const key = keyOf(ref);
     if (last?.key !== key) {
       const document = documentAt(kernel, ref);
       if (document === null) throw new Error("publication: an edition it lists is not held");
@@ -69,23 +74,56 @@ export function reachOf(
   const field = (ref: EditionRef, at: string): void => {
     const document = documentOf(ref);
     reach({ reached: "field", in: ref, at }, namesAFinding(document, at));
-    for (const finding of inFindingText(document, at))
-      reach({ reached: "file", in: null, sha256: findingText(document, finding).sha256 });
-    for (const digest of figureFilesAt(document, at)) reach({ reached: "file", in: null, sha256: digest });
+    withheldPaths.set(keyOf(ref), [...(withheldPaths.get(keyOf(ref)) ?? []), at]);
+    for (const finding of inFindingText(document, at)) files.add(findingText(document, finding).sha256);
+    for (const digest of figureFilesAt(document, at)) files.add(digest);
   };
 
   const entryOf = (given: Id<"CASE">, row: Row): void => {
     reach({ reached: "entry", case: given, entry: whole(row, "entry") });
-    reach({ reached: "file", in: null, sha256: text(row, "text_sha256") as Sha256Hex });
+    files.add(text(row, "text_sha256") as Sha256Hex);
+  };
+
+  /** The digests of the words that fields of a document hold. */
+  const wordsAt = (document: CaseDocument, paths: readonly string[]): readonly Sha256Hex[] =>
+    wordsOfDocument(document)
+      .filter((said) => paths.some((at) => covers(at, said.at)))
+      .map((said) => wordsDigest(said.text));
+
+  /** Words, wherever they are the whole of a field or of an entry's. */
+  const sameWords = (words: ReadonlySet<Sha256Hex>): void => {
+    for (const digest of words) reach({ reached: "words", sha256: digest });
+    const elsewhere = new Map<string, EditionRef>();
+    for (const json of inJson([...words]))
+      for (const row of kernel.rows(
+        sql`SELECT DISTINCT case_id, edition, entry FROM ${WORDS} WHERE word IN (SELECT value FROM json_each(${json}))`,
+      )) {
+        const holder = text(row, "case_id") as Id<"CASE">;
+        const entry = wholeOrNull(row, "entry");
+        if (entry === null) {
+          const found = { case: holder, edition: whole(row, "edition") };
+          elsewhere.set(keyOf(found), found);
+          continue;
+        }
+        const held = kernel.one(
+          sql`SELECT entry, text_sha256 FROM ${ENTRIES} WHERE case_id = ${holder} AND entry = ${entry}`,
+        );
+        if (held !== null) entryOf(holder, held);
+      }
+    for (const found of elsewhere.values())
+      for (const said of wordsOfDocument(documentOf(found)))
+        if (
+          words.has(wordsDigest(said.text)) &&
+          !(withheldPaths.get(keyOf(found)) ?? []).some((at) => covers(at, said.at))
+        )
+          field(found, said.at);
   };
 
   /** Fields of one edition, and the same words wherever else they are the whole of a field. */
   const fields = (edition: number, paths: readonly string[]): void => {
     const ref = { case: of, edition };
     const document = documentOf(ref);
-    const words = new Map<string, Said>();
-    for (const said of wordsOfDocument(document))
-      if (paths.some((at) => covers(at, said.at))) words.set(wordsDigest(said.text), said);
+    const words = new Set(wordsAt(document, paths));
     // A role or a strength is stated again in what the next edition says of this one.
     const restated: { readonly inquiry: string; readonly at: string; readonly of: "role" | "strength" }[] = [];
     for (const [i, { key }] of document.findings.entries()) {
@@ -111,31 +149,7 @@ export function reachOf(
           if (one.inquiry === inquiry && !(typeof one[said] === "object" && "withheldBy" in one[said]))
             field(next, `previous.findings[${j}].${at}`);
     }
-    for (const digest of words.keys()) reach({ reached: "words", sha256: digest as Sha256Hex });
-    const elsewhere = new Map<string, EditionRef>();
-    for (const json of inJson([...words.keys()]))
-      for (const row of kernel.rows(
-        sql`SELECT DISTINCT case_id, edition, entry FROM ${WORDS} WHERE word IN (SELECT value FROM json_each(${json}))`,
-      )) {
-        const holder = text(row, "case_id") as Id<"CASE">;
-        const entry = wholeOrNull(row, "entry");
-        if (entry === null) {
-          const found = { case: holder, edition: whole(row, "edition") };
-          elsewhere.set(`${found.case} ${found.edition}`, found);
-          continue;
-        }
-        const held = kernel.one(
-          sql`SELECT entry, text_sha256 FROM ${ENTRIES} WHERE case_id = ${holder} AND entry = ${entry}`,
-        );
-        if (held !== null) entryOf(holder, held);
-      }
-    for (const found of elsewhere.values())
-      for (const said of wordsOfDocument(documentOf(found)))
-        if (
-          words.has(wordsDigest(said.text)) &&
-          !(found.case === of && found.edition === edition && paths.some((at) => covers(at, said.at)))
-        )
-          field(found, said.at);
+    sameWords(words);
   };
 
   switch (part.part) {
@@ -149,17 +163,27 @@ export function reachOf(
         sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${material}`,
       );
       if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
-      reach({ reached: "file", in: null, sha256: material });
+      files.add(material);
       const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
       for (const row of kernel.rows(
         sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
       ))
-        reach({ reached: "file", in: null, sha256: text(row, "sha256") as Sha256Hex });
+        files.add(text(row, "sha256") as Sha256Hex);
+      const words = new Set<Sha256Hex>();
       for (const row of named) {
         const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
-        for (const at of saidOfMaterial(documentOf(ref), material)) field(ref, at);
-        for (const digest of givenFrom(documentOf(ref), material)) reach({ reached: "file", in: null, sha256: digest });
+        const document = documentOf(ref);
+        const paths = saidOfMaterial(document, material);
+        for (const at of paths) field(ref, at);
+        for (const digest of givenFrom(document, material)) files.add(digest);
+        // What the list of documents says of it, such as who had it, may be said as truly of another.
+        for (const digest of wordsAt(
+          document,
+          paths.filter((at) => !covers("materials", at)),
+        ))
+          words.add(digest);
       }
+      sameWords(words);
       // An entry has no part of its own that could be left out, so one that brings the document is withheld whole.
       for (const row of placed) entryOf(text(row, "case_id") as Id<"CASE">, row);
       break;
@@ -205,8 +229,18 @@ export function reachOf(
       );
       if (row === null) return null;
       entryOf(of, row);
-      if (row["captured_bytes"] !== null)
-        reach({ reached: "file", in: null, sha256: text(row, "captured_sha256") as Sha256Hex });
+      if (row["captured_bytes"] !== null) files.add(text(row, "captured_sha256") as Sha256Hex);
+    }
+  }
+  // An edition that carries such a file is told of it, where the part has told it of nothing else.
+  const told = new Set([...all.values()].flatMap((one) => ("in" in one && one.in !== null ? [keyOf(one.in)] : [])));
+  for (const digest of files) {
+    reach({ reached: "file", in: null, sha256: digest });
+    for (const row of kernel.rows(sql`SELECT DISTINCT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`)) {
+      const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+      if (told.has(keyOf(ref))) continue;
+      told.add(keyOf(ref));
+      reach({ reached: "file", in: ref, sha256: digest });
     }
   }
   return [...all.values()];

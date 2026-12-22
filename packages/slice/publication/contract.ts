@@ -278,7 +278,9 @@ export const findingEdition: (publication: Publication, finding: Id<"INQ">, sha2
 // ---- signatures ----
 
 /** The signature does not verify over the statement it must be over, in its namespace, by one key; the detail says why,
- *  and names the finding or the document whose signature it is, or neither for the case's or the entry's. */
+ *  and names the finding or the document whose signature it is, or neither for the case's or the entry's. For a
+ *  member's signed account of a document it names the document and, as `account`, the place of the account among that
+ *  document's attestations, from zero. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 export type SignatureRefused = "signature_refused";
 /** Why a signature was refused: it is not one, it was made for another purpose or by another key, it does not verify, or
@@ -340,8 +342,11 @@ export type CaseChecksFailed = "case_checks_failed";
 /** Takes the handle, the call's context, an edition as signed and the member who signed it, and returns the edition
  *  verified, or refuses, storing nothing. It judges, in this order: the text is a case document, read exactly as
  *  written; it names this team; it passes every document check; the case's signature, then each finding's, then each
- *  document's, is over what this text states and by one key; that key is accepted as the member's now; and the member
- *  owns the project the document names. The checks that need the record are `slice/case-preparation`'s, and are not repeated. */
+ *  document's, is over what this text states and by one key; each member's signed account of a document is over
+ *  `captureAccountStatement` of its digest and the account's words, by the key it carries, which the manifest will
+ *  list (whose key that is, the text can't say, and is judged where the account is recorded); the case's key is
+ *  accepted as the member's now; and the member owns the project the document names. The checks that need the record
+ *  are `slice/case-preparation`'s, and are not repeated. */
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:ben2x2 — A case is committed only under an owner's signature
@@ -374,6 +379,7 @@ export const verifyEdition: (
       readonly faults?: readonly CheckFault[];
       readonly finding?: string;
       readonly material?: Sha256Hex;
+      readonly account?: number;
       readonly why?: SignatureWhy | KeyUnaccepted | KeyAbsent;
     }
   >
@@ -644,10 +650,20 @@ export type PublishedLink = {
   readonly linkedAt: Instant;
 };
 
+/** A link as it stands while an order withholds the naming of either question it joins: the edition; its finding, or
+ *  `null` where that is what the order withholds; what the other is to it; and the order. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type WithheldLink = {
+  readonly at: EditionRef;
+  readonly finding: Id<"INQ"> | null;
+  readonly as: LinkAs;
+  readonly withheld: OrderRef;
+};
+
 /** The edition names no such finding in its chain. */
 export type FindingUnknown = "finding_unknown";
 /** The edition's text does not say that the finding has a parent, or a sibling, not published; or its parent is linked
- *  already to another. */
+ *  already to another; or the other is linked already as its parent, and given as a sibling, or the reverse. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 export type LinkUnstated = "link_unstated";
 /** The other is in no such published edition, so its id is not named. */
@@ -720,7 +736,9 @@ export type EntryDay = string;
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it; and each table or figure a
  *    calculation was given from it, which holds its words again, with a workbook that is given one. A calculation's
- *    results are its own, and are named as a part of their own;
+ *    results are its own, and are named as a part of their own. The words so withheld are withheld too wherever they
+ *    are the whole of a field, as a `field`'s are, but for what the case's list of documents says of it (its title,
+ *    where it came from, whose hands it was in), which may be as true of another document;
  *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text;
  *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
  *    writes one. Where it holds words somebody wrote, the same words are withheld wherever they are the whole of a
@@ -1016,7 +1034,8 @@ export const appendDocketEntry: (
 export type OrderRef = CaseOrderRef;
 
 /** One thing withheld from an edition or an entry: the part as the order names it; the path of the field withheld here,
- *  or `null` where it is not a field; and the order. A withholding is always said, where the thing would have stood. */
+ *  or `null` where it is not a field, but the whole edition, its text or a file of its case file; and the order. A
+ *  withholding is always said, where the thing would have stood. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type Withholding = {
@@ -1081,8 +1100,9 @@ export type ShownDocument =
 /** A published edition: which; its project, by its opaque id; the digest of its signed text; the key it is signed by;
  *  when it was signed and when it was published; whether its signer's own session delivered it; what the team called
  *  itself when it was published, `null` where it had no display name, which is no part of what was signed and is said
- *  to be so wherever it is shown; what may be shown of its text; what was linked to it since; and how it stands. A
- *  case has no strength of its own, so none is here. */
+ *  to be so wherever it is shown; what may be shown of its text; what was linked to it since, a link that an order
+ *  withholds said to be withheld in its place; and how it stands. A case has no strength of its own, so none is
+ *  here. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 // canon:5ph26k — A case has no strength of its own
@@ -1097,7 +1117,7 @@ export type PublishedEdition = EditionRef & {
   readonly delivered: Delivered;
   readonly displayName: string | null;
   readonly document: ShownDocument;
-  readonly links: readonly PublishedLink[];
+  readonly links: readonly (PublishedLink | WithheldLink)[];
   readonly standing: EditionStanding;
 };
 

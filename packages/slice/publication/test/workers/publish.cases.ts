@@ -1,6 +1,12 @@
 // An edition's way in: what is verified, what refuses it, what is carried, and the one commit.
 import assert from "node:assert/strict";
-import { NS_DOCKET, NS_RATIFY, ratifyStatement, sha256Hex } from "@civicsmith/found-signatures";
+import {
+  captureAccountStatement,
+  NS_DOCKET,
+  NS_RATIFY,
+  ratifyStatement,
+  sha256Hex,
+} from "@civicsmith/found-signatures";
 import { type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { hasFile, parseFileUpload } from "@civicsmith/kernel-store";
 import { type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
@@ -60,6 +66,7 @@ import {
   now,
   OTHER_PROJECT,
   own,
+  PREPARED,
   PROJECT,
   publish,
   refused,
@@ -282,6 +289,49 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:fp4kz9 — What the case file holds
+  // canon:wft8ra — Verification is mechanical
+  "a member's signed account must be over its words and its document, and its key is then listed": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const words = "I photographed each page at the clerk's counter.";
+    const of = newCase(w);
+    const bo = keyOf(w, BO_M);
+    const account = (signature: string) =>
+      caseOf(of, {
+        materials: [
+          document(MINUTES, MINUTES_ID, {
+            text: MINUTES_TEXT,
+            attestations: [
+              { by: "project", at: PREPARED },
+              {
+                by: "member",
+                at: PREPARED,
+                credit: { level: "name", name: "Bo Chen" },
+                signed: { statement: words, signature },
+              },
+            ],
+          }),
+          ...caseOf(of).materials.slice(1),
+        ],
+      });
+    const over1 = async (digest: string, said: string, namespace: typeof NS_RATIFY | typeof NS_DOCKET = NS_RATIFY) =>
+      await signed(w, account(await sign(bo, namespace, captureAccountStatement(over(digest), said))));
+    const wrong: readonly (readonly [SignedEdition, string])[] = [
+      [await signed(w, account("none")), "malformed"],
+      [await over1(MINUTES, "I was not there."), "does_not_verify"],
+      [await over1(LEASE, words), "does_not_verify"],
+      [await over1(MINUTES, words, NS_DOCKET), "other_namespace"],
+    ];
+    for (const [given, why] of wrong)
+      refused(await verify(w, given), "signature_refused", { material: MINUTES, account: 1, why });
+    const signature = await sign(bo, NS_RATIFY, captureAccountStatement(over(MINUTES), words));
+    await publish(w, account(signature));
+    assert.deepEqual(value(caseFileOf(w.publication, at(of))).manifest.keys, [keyOf(w, ANA_M).key, bo.key]);
+  },
+
   // canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
   // canon:ben2x2 — A case is committed only under an owner's signature
   "the key must be accepted as the signer's now, and the signer must own the project": async (state, env) => {
@@ -354,8 +404,11 @@ export const Cases = casesObject({
     const act = { signedAt: now(w), delivered: "by_signer" } as const;
     refused(clearEdition(w.publication, verified, act), "case_not_drawn");
     refused(clearEdition(w.publication, verified, act), "case_not_drawn");
+    // Nothing public tells that an id was drawn, or how many were.
+    const before = everyRow(w);
     const one = newCase(w);
     const two = newCase(w);
+    assert.equal(everyRow(w), before);
     assert.match(one, /^CASE-2026-[a-z0-9]{16}$/);
     assert.notEqual(one, two);
     refused(publishedEdition(w.publication, at(one)), "edition_unknown");

@@ -568,7 +568,8 @@ export type IdsExhausted = "ids_exhausted";
 /** Takes a transaction, one of the package's id kinds, the year and a slug (or `null`), and returns a new id of that
  *  kind for the creation the transaction makes: unique within the instance and never issued again, purge or not. The
  *  id ledger is the store's own and kept in the head, never in the caller's scope; the transaction only ties the id to
- *  its creation. Whether an id allocated in a transaction that rolls back may be issued again is not promised; no
+ *  its creation. One that writes nothing else leaves nothing in the caller's scope, the record of its commit included,
+ *  which is the head's. Whether an id allocated in a transaction that rolls back may be issued again is not promised; no
  *  caller relies on it either way. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:bj5zn3 — An id is unique within one instance and never reissued

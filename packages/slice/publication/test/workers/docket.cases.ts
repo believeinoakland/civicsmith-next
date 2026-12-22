@@ -243,6 +243,9 @@ export const Cases = casesObject({
     await publish(w, caseOf(of));
     refused(await clearingEntry(w, entryOf(w, of, withdrawal(), { edition: 2 })), "edition_unknown");
     refused(await clearingEntry(w, entryOf(w, of, withdrawal(), { edition: { through: 2 } })), "edition_unknown");
+    // Any whole number is well formed, however large.
+    for (const through of [200_000, 5e9, 1e15])
+      refused(await clearingEntry(w, entryOf(w, of, withdrawal(), { edition: { through } })), "edition_unknown");
     refused(await clearingEntry(w, entryOf(w, of, newEdition([WHAT_CHANGED]))), "edition_unknown");
   },
 

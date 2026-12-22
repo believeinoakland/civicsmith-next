@@ -5,17 +5,22 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKindOf } from "@civicsmith/kernel-store";
 import type { Publication, PublicationStart, RegistrationRefused } from "../contract.ts";
 import { caseFiles } from "./case-files.ts";
-import { Kernel } from "./kernel.ts";
+import { type CasePart, Kernel } from "./kernel.ts";
 import { newestOf } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
+import { CASE_PART } from "./publish.ts";
 import { CASE_KIND } from "./tables.ts";
 
-export function startPublication(
-  start: PublicationStart,
-): Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> {
+type Started = Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }>;
+
+export const startPublication = (start: PublicationStart): Started => startWith(start, CASE_PART);
+
+/** Starts it with parts of a case file of another size, so that a test can have several without some hundred
+ *  megabytes. */
+export function startWith(start: PublicationStart, part: CasePart): Started {
   if (fileKindOf(start.files) !== "published")
     throw new TypeError("publication: the files given are not published ones");
-  const kernel = new Kernel(start);
+  const kernel = new Kernel(start, part);
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   const rows = registerRowKind(start.record, CASE_KIND, (id) => newestOf(kernel, id as Id<"CASE">) !== null);
   if (!rows.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: rows.code });

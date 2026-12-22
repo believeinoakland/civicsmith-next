@@ -56,6 +56,7 @@ import {
   now,
   order,
   own,
+  PREPARED,
   place,
   publish,
   QUOTED,
@@ -330,6 +331,118 @@ export const Cases = casesObject({
     await place(w, one, unseal(by.entry));
     assert.ok(whereIs(w.publication, MINUTES).ok);
     await place(w, one, same);
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "words quoted from a sealed document are gone from every docket and case, and are not said again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, two, three] = [newCase(w), newCase(w), newCase(w)];
+    await publish(w, caseOf(one, rich(one)));
+    w.clock.advance(1_000);
+    const what = 'We now quote the minutes: "approved the lease on March 3, 2024".';
+    const cites = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+    const statements = { ...caseOf(one).statements, says: rich(one).statements?.says ?? [] };
+    await publish(
+      w,
+      revised(w, one, { ...rich(one), statements: { ...statements, what_changed: [said(what, { cites })] } }),
+    );
+    await publish(w, caseOf(two));
+    // A case that does not have the document at all, and has its words as a title.
+    await publish(w, caseOf(three, { ...onLease(three), title: SIDE }, [{ key: "dredging" }]));
+    const announced = await place(w, one, { kind: "new_edition", shelf: "listed", newer: 2, whatChanged: [what] });
+    const quoted = await place(w, two, says(QUOTED));
+    const plain = await place(w, two, says("The clerk wrote back."));
+    const texts = [
+      value(docketEntryAt(w.publication, one, announced)).sha256,
+      value(docketEntryAt(w.publication, two, quoted)).sha256,
+    ];
+    const part: OrderedPart = { part: "material", material: MINUTES };
+    const itself = { case: one, entry: announced + 1 };
+    refused(
+      await clearingEntry(w, entryOf(w, one, order("seal", [part], HEARD), { edition: 2 })),
+      "words_under_order",
+      { at: "body.says", order: itself },
+    );
+    const by = { case: one, entry: await place(w, one, order("seal", [part]), { edition: 2 }) };
+    const during = await shown(w);
+    for (const words of [what, QUOTED, SIDE, HEARD]) assert.ok(!during.includes(words), words);
+    assert.deepEqual(value(docketEntryAt(w.publication, one, announced)).says, { withheld: by });
+    assert.deepEqual(value(docketEntryAt(w.publication, two, quoted)).says, { withheld: by });
+    assert.ok("text" in value(docketEntryAt(w.publication, two, plain)).says);
+    for (const digest of texts)
+      refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
+    assert.deepEqual(facts(w, three).title, { part, at: "title", effect: "seal", by });
+    assert.equal(value(publishedEdition(w.publication, at(three))).standing.stamps.length, 1);
+    // Who the document came from is said of the lease too, and stays there.
+    assert.deepEqual(facts(w, two).materials[1]?.author, { named: "City Clerk" });
+
+    // The next edition leaves the document out, and may not say its words elsewhere.
+    w.clock.advance(1_000);
+    const next = (over: Partial<CaseDocument>) => {
+      const its = onLease(one);
+      const changed = [own("We left out the minutes.")];
+      return revised(
+        w,
+        one,
+        { ...its, statements: { ...caseOf(one).statements, ...its.statements, what_changed: changed }, ...over },
+        [{ key: "dredging" }],
+      );
+    };
+    refused(await clearing(w, next({ title: SIDE })), "words_under_order", { at: "title", order: by });
+    const bar = { capture: "B", connection: "C", declaredAt: PREPARED, reason: QUOTED } as const;
+    refused(await clearing(w, next({ bar })), "words_under_order", { at: "bar.reason", order: by });
+    refused(await clearingEntry(w, entryOf(w, two, says(what))), "words_under_order", { at: "body.says", order: by });
+    await publish(w, next({}));
+
+    await place(w, one, unseal(by.entry), { edition: 2 });
+    const after = await shown(w);
+    for (const words of [QUOTED, SIDE, HEARD]) assert.ok(after.includes(words), words);
+  },
+
+  "an edition that only shares a file an order withholds is stamped, says so, and is told of": async (state, env) => {
+    const w = await world(state, env);
+    const [one, two, three] = [newCase(w), newCase(w), newCase(w)];
+    await publish(w, caseOf(one));
+    await publish(w, caseOf(two));
+    const reply = file(REPLY);
+    const sharing = onLease(three);
+    const chain = (sharing.chain ?? []).map((one) => ({
+      ...one,
+      legs: [...one.legs, contentLeg(reply, "INFO-2026-0004-reply", "We put it to a vote.")],
+    }));
+    const materials = [...(sharing.materials ?? []), document(reply, "INFO-2026-0004-reply", { text: LEASE })];
+    await publish(w, caseOf(three, { ...sharing, chain, materials }, [{ key: "dredging" }]));
+    const brought = await place(w, one, response());
+    const told = () =>
+      movesAfter(w.publication, null, 200).items.flatMap((move) =>
+        move.happened === "ordered" ? [[move.case, move.effect]] : [],
+      );
+    const parts: readonly (readonly [OrderedPart, Id<"CASE">, Sha256Hex])[] = [
+      [{ part: "entry", entry: brought }, three, reply],
+      // A role is no words, so the same finding elsewhere is reached as the file it is.
+      [{ part: "field", edition: 1, at: "chain[0].legs[0].role" }, two, pathOf(w, two, "findings/lease/finding.json")],
+    ];
+    let before = 0;
+    for (const [part, sharer, digest] of parts) {
+      const by = { case: one, entry: await place(w, one, order("seal", [part])) };
+      refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
+      const its = value(publishedEdition(w.publication, at(sharer)));
+      assert.equal(its.document.shown, "whole");
+      assert.deepEqual(its.standing.withheld, [{ part, at: null, effect: "seal", by }]);
+      const stamp = { at: now(w), is: "ordered", by, effect: "seal", parts: [part] };
+      assert.deepEqual(its.standing.stamps, [{ ...stamp, endedBy: [] }]);
+      assert.deepEqual(told().slice(before), [
+        [one, "seal"],
+        [sharer, "seal"],
+      ]);
+      const ending = await place(w, one, unseal(by.entry));
+      const { standing } = value(publishedEdition(w.publication, at(sharer)));
+      assert.deepEqual([standing.withheld, standing.stamps], [[], [{ ...stamp, endedBy: [ending] }]]);
+      before = told().length;
+    }
   },
 
   "an order over a document reaches the figures and tables a calculation was given from it, and one over a figure its file":
@@ -609,22 +722,25 @@ export const Cases = casesObject({
   },
 
   // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
-  "a link names no question an order leaves unnamed": async (state, env) => {
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a link names no question an order leaves unnamed, and says which order it is": async (state, env) => {
     const w = await world(state, env);
     const [child, parent] = [newCase(w), newCase(w)];
     const dividedFrom = { parent: "not_published", siblings: [], othersNotPublished: false } as const;
     await publish(w, caseOf(child, { chain: [finding({ dividedFrom })] }));
     await publish(w, caseOf(parent, onLease(parent), [{ key: "dredging" }]));
     const to = { ...at(parent), finding: DREDGING_Q };
-    value(linkPublished(w.publication, { at: at(child), finding: LEASE_Q, as: "parent", to }));
-    const links = () => value(publishedEdition(w.publication, at(child))).links.length;
-    assert.equal(links(), 1);
+    const link = value(linkPublished(w.publication, { at: at(child), finding: LEASE_Q, as: "parent", to }));
+    const links = () => value(publishedEdition(w.publication, at(child))).links;
+    assert.deepEqual(links(), [link]);
     const hidden = await place(w, parent, order("seal", [{ part: "field", edition: 1, at: "chain[0].inquiry" }]));
-    assert.deepEqual([links(), anyFindingWithheld(w.publication)], [0, true]);
+    const unnamed = { at: at(child), as: "parent" };
+    assert.deepEqual(links(), [{ ...unnamed, finding: LEASE_Q, withheld: { case: parent, entry: hidden } }]);
+    assert.equal(anyFindingWithheld(w.publication), true);
     await place(w, parent, unseal(hidden));
-    assert.equal(links(), 1);
-    await place(w, child, order("seal", [{ part: "edition" }]));
-    assert.equal(links(), 0);
+    assert.deepEqual(links(), [link]);
+    const all = await place(w, child, order("seal", [{ part: "edition" }]));
+    assert.deepEqual(links(), [{ ...unnamed, finding: null, withheld: { case: child, entry: all } }]);
   },
 
   "a sentence of what changed is said to be withheld, by the order that does it": async (state, env) => {

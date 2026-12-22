@@ -370,6 +370,9 @@ export const Cases = casesObject({
     await publish(w, caseOf(child, { chain: [finding({ dividedFrom: divided })] }));
     const link = { at: at(child), finding: LEASE_Q, as: "parent", to: { ...at(parent), finding: DREDGING_Q } } as const;
     refused(linkPublished(w.publication, link), "link_unpublished");
+    const third = newCase(w);
+    const whole = { ...dredging(), inquiry: id<"INQ">("INQ-2026-0008-whole-harbor") };
+    await publish(w, caseOf(third, { chain: [whole], ...alone(third) }, [{ key: "dredging" }]));
     // The case names the question; the other question is of its chain.
     await publish(w, caseOf(parent, { chain: [dredging()], ...alone(parent) }, [{ key: "dredging" }]));
     await publish(w, caseOf(plain));
@@ -379,7 +382,12 @@ export const Cases = casesObject({
     assert.deepEqual(linked, { ...link, linkedAt: now(w) });
     w.clock.advance(1_000);
     assert.deepEqual(value(linkPublished(w.publication, link)), linked);
-    const sibling = value(linkPublished(w.publication, { ...link, as: "sibling" }));
+    // The parent is not also one made with it, and a finding has one parent.
+    refused(linkPublished(w.publication, { ...link, as: "sibling" }), "link_unstated");
+    const half = id<"INQ">("INQ-2026-0008-whole-harbor");
+    const other = { ...at(third), finding: half };
+    refused(linkPublished(w.publication, { ...link, to: other }), "link_unstated");
+    const sibling = value(linkPublished(w.publication, { ...link, as: "sibling", to: other }));
     assert.deepEqual(value(publishedEdition(w.publication, at(child))), { ...before, links: [linked, sibling] });
     assert.deepEqual(
       movesAfter(w.publication, null, 20).items.flatMap((move) => (move.happened === "linked" ? [move.as] : [])),
@@ -390,14 +398,11 @@ export const Cases = casesObject({
     refused(linkPublished(w.publication, { ...link, finding: DREDGING_Q }), "finding_unknown");
     refused(linkPublished(w.publication, { ...link, at: at(plain) }), "link_unstated");
     refused(linkPublished(w.publication, { ...link, to: { ...link.to, finding: LEASE_Q } }), "link_unstated");
-    // A finding has one parent.
-    const third = newCase(w);
-    const half = id<"INQ">("INQ-2026-0008-whole-harbor");
-    await publish(
-      w,
-      caseOf(third, { chain: [{ ...dredging(), inquiry: half }], ...alone(third) }, [{ key: "dredging" }]),
-    );
-    refused(linkPublished(w.publication, { ...link, to: { ...at(third), finding: half } }), "link_unstated");
+    // Nor is one made with it its parent.
+    const second = newCase(w);
+    await publish(w, caseOf(second, { chain: [finding({ dividedFrom: divided })] }));
+    value(linkPublished(w.publication, { ...link, at: at(second), as: "sibling" }));
+    refused(linkPublished(w.publication, { ...link, at: at(second) }), "link_unstated");
     // Naming a question is not publishing it.
     const namer = newCase(w);
     const names = { parent: half, siblings: [], othersNotPublished: true } as const;

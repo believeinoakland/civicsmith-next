@@ -1,6 +1,6 @@
 # `slice/publication`: the port
 
-22 December 2026, branch `claude/s-publication`. Every item of the contract is bound. The package's 59 tests pass, 56 of them in workerd; it type-checks, and Biome is clean.
+22 December 2026, branch `claude/s-publication`. Every item of the contract is bound. The package's 66 tests pass, 63 of them in workerd; it type-checks, and Biome is clean.
 
 **Left out, waiting on Bob:** destroying a published file. An order hides, and nothing is removed.
 
@@ -24,7 +24,7 @@
 - **Dropped:** the unsigned document and its readers, review grants, bias flags, criteria, group descriptions, words, op maps and migrations of old tables. None is this package's now. What a member files, declines or marks is `slice/docket`'s.
 - **Reversed since:** an old redaction hid nothing, and an unsealing never ended a removal. `t5w5rx` and `h8z6wy` say otherwise.
 - **Added:** every refusal code and nearly every item. What is shown under an order is gathered from every read and file and searched for the words.
-- **Checked by hand once, not kept as tests:** the archives with parts made small enough to be several; and an archive with a 5 GB file, read by Python's `zipfile`.
+- **Checked by hand once, not kept as a test:** an archive with a 5 GB file, read by Python's `zipfile`.
 - `kernel/store`: one assertion added; its tests pass.
 
 ## Contract changes
@@ -48,7 +48,7 @@ None was open on `jc4gqp`.
 2. **Same words** means the same after spaces and Unicode composition are made even; case and punctuation count. *Tradeoff:* "The lease." and "the lease" are two wordings.
 3. **An order over a finding's file, or the complete edition, also withholds those words in the signed text.** *Tradeoff:* more goes than the one file; otherwise it is read beside it.
 4. **An entry has no partial form,** so one that repeats withheld words, or brings a sealed document, is withheld whole.
-5. **A link is left out of `publishedEdition` while an order hides either question it names.** `PublishedLink` has no form that says so; the edition reached does.
+5. **A link stands as withheld, by its order,** while an order hides either question it names (V6 below).
 6. **Texts are held in the database in pieces of 1,000,000 bytes,** since a value may hold 2 MB and a case 8. *Tradeoff:* an export names a longer text by its pieces, not by its own digest.
 7. **Each part is read three times** (checksums, digest, bytes), 5 MB at a time, 40 pieces or 20 seconds a run. *Tradeoff:* more reads, for archives that any ZIP tool opens and that resume anywhere.
 8. **Archives go to whichever edition was worked on longest ago,** so a large one never holds up the rest.
@@ -63,6 +63,44 @@ None was open on `jc4gqp`.
 |---|---|---|---|
 | Does an order over a whole edition stop its documents and words being published again? `OrderedPart` says what others carry stays; `t5w5rx` speaks of what is in other editions, not of what comes next | Bob: what an owner may do | No. Name the document or the sentence to stop it | the `edition` case of `reachOf`, `src/orders.ts` |
 | Does an entry that quoted a new edition's statement stay readable when that whole edition is withheld? (`t5w5rx`) | Bob: what readers see | Yes, as other carriers do. Name the entry to hide it | the same place |
-| Should `verifyEdition` verify a member's signed account? The manifest lists the key the account's signature carries, and nothing has checked that it signed it (`fp4kz9`) | technical | Yes, in a contract change with its own refusal detail. **Not built,** since the contract lists what is judged | `keysOf`, `src/contents.ts`; `src/verify.ts` |
 
 Answers still awaited elsewhere that would change this package: destroying a file (`FOR-BOB-published-sorted.md`, question 1). I searched `FOR-BOB-level0-sorted.md` and `FOR-BOB-intake.md` for what concerns publishing and found nothing that changes it; I did not read them whole.
+
+## Fixes
+
+22 December 2026, after the blind verification (`publication-verify.md`). 11 fixed; V9 and V12 are not, and wait on the coordinator. Every finding was checked against the canon and the contract. `slice/publication` (66) and `kernel/store` pass.
+
+| Finding | Result | Why |
+|---|---|---|
+| V1 | fixed | an order over a document now looks for the words it withholds in every docket entry and every other field, as one over a field does |
+| V2 | fixed | the same words are kept as withheld, so neither an edition nor an entry can say them again |
+| V3 | fixed | an edition that carries a file the order withholds, and is told of nothing else by that part, is stamped, says so in `standing.withheld`, and gives an `ordered` move |
+| V4 | fixed, in `kernel/store` | a commit that wrote ids alone is recorded in the head, where the ledger of ids is, and not in the caller's scope |
+| V5 | fixed | the number is compared with the newest edition before any list is made of it |
+| V6 | fixed, by contract | `links` has a `WithheldLink` in the link's place, with the order |
+| V7 | fixed | one question is not both the parent and a sibling. The old case that asserted both now asserts the refusal, each way round, and links another question as the sibling |
+| V8 | fixed, by contract | `verifyEdition` verifies each member's signed account over `captureAccountStatement`, by the key it carries; a malformed one is refused, no longer dropped |
+| V9 | not fixed: a question | the contract says "stays there" and the canon can be read otherwise; see below |
+| V10 | fixed | a kept case writes at least five parts with a bucket that keeps failing, and proves that work was resumed past the first part. `startWith` in `src/start.ts` lets a test make parts small; the contract does not offer it |
+| V11 | fixed | two cases on orders: words quoted in dockets and said again; and files shared with an edition no field reaches |
+| V12 | not fixed: a question | the number of calls is a setting of the deployment, and resuming would need sizes kept between runs, as the caller's word or in the published scope before publication, both of which the contract rules out |
+| V13 | fixed | wrapped |
+
+**What V1 and V2 leave out.** What the case's list of documents says of the sealed document (its title, where it came from, who had it) is withheld there, but not looked for elsewhere: "City Clerk" is as true of the next document, and a case under an order could otherwise not be revised. One line decides it: the filter on `materials` in the `material` case of `reachOf`, `src/orders.ts`.
+
+### Contract changes
+
+| Package | Item | Change | Reason | Contracts that use it |
+|---|---|---|---|---|
+| here | `WithheldLink`, `PublishedEdition.links` | new; `links` holds either form | V6 | `slice/public-read` (`EditionShown`), which type-checks |
+| here | `verifyEdition` | its detail gains `account`; it says that accounts are verified | V8 | none |
+| here | `SignatureRefused`, comment | says what `account` is | V8 | none (`intake/capture` has a type of the same name, its own) |
+| here | `OrderedPart`, comment | the words an order on a document withholds are withheld elsewhere, and which are not | V1, V2 | none |
+| here | `Withholding`, comment | `at` is also `null` for a file | V3 | `slice/public-read`, which type-checks |
+| here | `LinkUnstated`, comment | one question is not both | V7 | none |
+| `kernel/store` | `allocateId`, comment | an id drawn alone leaves nothing in the caller's scope | V4 | none |
+
+### Questions for the coordinator
+
+1. **V9.** When a whole edition is withheld, a later edition already published still shows its title, claims, roles and strengths in `previous`. `t5w5rx` says the same words are withheld "in every other published edition". *Recommended:* withhold them there too, since `nextEdition` already does for an edition published after the order; what others say of their own accord stays. *Where:* the `edition` case of `reachOf`.
+2. **V12.** `readyEdition` asks the store once for each distinct file, up to 20,000. The old Worker set `limits.subrequests` to 10,000 (`bio-plane/wrangler.jsonc`). *Recommended:* the composition root sets a bound above 20,000, with room for what else the request does. I could not read Cloudflare's current maximum from here, so check it first; if it is lower, the step must be made resumable.

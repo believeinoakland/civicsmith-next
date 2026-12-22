@@ -180,7 +180,7 @@ export const askDrawn =
 const entryRow = (kernel: Kernel, of: Id<"CASE">, entry: number): Row | null =>
   kernel.one(sql`SELECT * FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`);
 
-/** The editions an entry concerns, by number. */
+/** The editions an entry concerns, by number, once they are known to be published. */
 export const editionsConcerned = (edition: number | { readonly through: number }): readonly number[] =>
   typeof edition === "number" ? [edition] : Array.from({ length: edition.through }, (_, i) => i + 1);
 
@@ -239,11 +239,12 @@ export function judgeEntry(
   if (entry.entry !== last.entry + 1 || entry.previous !== last.sha256) return no("entry_stale");
 
   const newest = newestOf(kernel, of) ?? 0;
-  const concerned = editionsConcerned(entry.edition);
-  if (Math.max(...concerned) > newest || (body.kind === "new_edition" && body.newer > newest))
-    return no("edition_unknown");
+  const through = typeof entry.edition === "number" ? entry.edition : entry.edition.through;
+  // Judged before the editions are listed, since an entry may state any number.
+  if (through > newest || (body.kind === "new_edition" && body.newer > newest)) return no("edition_unknown");
   // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
-  if (typeof entry.edition !== "number" && entry.edition.through < newest) return no("entry_stale");
+  if (typeof entry.edition !== "number" && through < newest) return no("entry_stale");
+  const concerned = editionsConcerned(entry.edition);
 
   const publishedOn = (edition: number): string => {
     const row = kernel.one(sql`SELECT published_at FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
@@ -252,7 +253,7 @@ export function judgeEntry(
   };
   // Every edition an entry concerns was published by its day, the newest of them last.
   const notBefore = [
-    publishedOn(Math.max(...concerned)),
+    publishedOn(through),
     ...(body.kind === "new_edition" ? [publishedOn(body.newer)] : []),
     ...("received" in body ? [body.received] : []),
     ...(body.kind === "outcome" ? [body.on] : []),

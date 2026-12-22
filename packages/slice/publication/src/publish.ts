@@ -18,7 +18,7 @@ import type { EditionRef, Move, PublishedLink, PublishedReceipt } from "../contr
 import { findingText, keysOf, namesOf, restsOf } from "./contents.ts";
 import { type EditionAct, readyEditionOf } from "./crossing.ts";
 import { judgeEdition } from "./judge.ts";
-import { add, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
+import { add, type CasePart, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
 import { documentAt } from "./orders.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
@@ -92,7 +92,7 @@ export const drawCaseId: typeof Contract.drawCaseId = (publication) => {
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export const CASE_PART_BYTES = 480 * 1024 * 1024;
-const CASE_PART_FILES = 9_999;
+export const CASE_PART: CasePart = { bytes: CASE_PART_BYTES, files: 9_999 };
 
 /** A file of the case file: held here as a text, or among the published files. */
 type Held = {
@@ -105,13 +105,14 @@ type Held = {
 /** Every file in path order, each with the part it is in. */
 export function partsOf(
   files: readonly { readonly path: string; readonly sha256: Sha256Hex; readonly bytes: number }[],
+  most: CasePart,
 ) {
   const listed: ManifestFile[] = [];
   let part = 1;
   let bytes = 0;
   let count = 0;
   for (const file of [...files].sort((a, b) => (a.path < b.path ? -1 : 1))) {
-    if (count > 0 && (bytes + file.bytes > CASE_PART_BYTES || count === CASE_PART_FILES)) {
+    if (count > 0 && (bytes + file.bytes > most.bytes || count === most.files)) {
       part++;
       bytes = 0;
       count = 0;
@@ -127,7 +128,12 @@ export function partsOf(
 // canon:fp4kz9 — What the case file holds
 // canon:hps4gm — No case file is "import-only": it always carries the complete edition
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
-function caseFileOf(act: EditionAct, sizes: ReadonlyMap<Sha256Hex, number>, displayName: string | null) {
+function caseFileOf(
+  act: EditionAct,
+  sizes: ReadonlyMap<Sha256Hex, number>,
+  displayName: string | null,
+  most: CasePart,
+) {
   const { document } = act;
   const keys = keysOf(document, act.key);
   const complete = written(writeCompleteEdition(document, act.text.sha256, keys, displayName));
@@ -153,7 +159,10 @@ function caseFileOf(act: EditionAct, sizes: ReadonlyMap<Sha256Hex, number>, disp
     files.push({ entry: as, sha256: digest, bytes, text: null });
   }
   const byPath = new Map(files.map((one) => [caseFilePath(one.entry), one]));
-  const listed = partsOf([...byPath].map(([path, { sha256: digest, bytes }]) => ({ path, sha256: digest, bytes })));
+  const listed = partsOf(
+    [...byPath].map(([path, { sha256: digest, bytes }]) => ({ path, sha256: digest, bytes })),
+    most,
+  );
   const count = listed.at(-1)?.part ?? 0;
   const manifest: Manifest = {
     format: document.format,
@@ -228,7 +237,7 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
     }
     const now = kernel.now();
     const displayName = kernel.start.displayName();
-    const { complete, listed, manifest, byPath } = caseFileOf(act, sizes, displayName);
+    const { complete, listed, manifest, byPath } = caseFileOf(act, sizes, displayName, kernel.part);
     for (const { text: one } of byPath.values()) if (one !== null) putText(kernel, tx, one);
     putText(kernel, tx, manifest);
     for (const { path, sha256: digest, bytes, part } of listed)
@@ -333,13 +342,19 @@ export const linkPublished: typeof Contract.linkPublished = (publication, link) 
     linkedAt: row["linked_at"] as Instant,
   });
   const held = kernel.rows(
-    sql`SELECT to_case, to_edition, to_finding, linked_at FROM ${LINKS} WHERE case_id = ${at.case} AND edition = ${at.edition} AND finding = ${finding} AND link_as = ${as}`,
+    sql`SELECT link_as, to_case, to_edition, to_finding, linked_at FROM ${LINKS} WHERE case_id = ${at.case} AND edition = ${at.edition} AND finding = ${finding}`,
   );
   const same = held.find(
-    (row) => row["to_case"] === to.case && row["to_edition"] === to.edition && row["to_finding"] === to.finding,
+    (row) =>
+      row["link_as"] === as &&
+      row["to_case"] === to.case &&
+      row["to_edition"] === to.edition &&
+      row["to_finding"] === to.finding,
   );
   if (same !== undefined) return accept(kept(same));
-  if (as === "parent" && held.length > 0) return refuse("link_unstated");
+  // A finding has one parent, which is not also one made with it.
+  const taken = held.some((row) => (row["link_as"] === as ? as === "parent" : row["to_finding"] === to.finding));
+  if (taken) return refuse("link_unstated");
   const now = kernel.now();
   const row = {
     case_id: at.case,

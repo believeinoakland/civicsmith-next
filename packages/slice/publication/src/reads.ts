@@ -14,6 +14,7 @@ import type {
   PublishedLink,
   RestingDocument,
   ShownDocument,
+  WithheldLink,
 } from "../contract.ts";
 import * as judge from "./judge.ts";
 import { Kernel, text, textOrNull, whole } from "./kernel.ts";
@@ -73,10 +74,14 @@ function namingWithheldBy(
   return by.length > 0 && by.every((one) => one !== null) ? (by[0] ?? null) : null;
 }
 
-/** The links added to an edition. One whose finding, or whose other, an order leaves unnamed would name it, so it is
- *  left out; the edition an order reaches says so. */
+/** The links added to an edition. One whose finding, or whose other, an order leaves unnamed would name it, so in its
+ *  place stands that an order withholds it, and which. */
 // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
-function linksOf(kernel: Kernel, ref: EditionRef, standing: readonly Standing[]): readonly PublishedLink[] {
+function linksOf(
+  kernel: Kernel,
+  ref: EditionRef,
+  standing: readonly Standing[],
+): readonly (PublishedLink | WithheldLink)[] {
   return kernel
     .rows(sql`SELECT * FROM ${LINKS} WHERE case_id = ${ref.case} AND edition = ${ref.edition} ORDER BY write_order`)
     .map(
@@ -92,12 +97,13 @@ function linksOf(kernel: Kernel, ref: EditionRef, standing: readonly Standing[])
         linkedAt: text(row, "linked_at") as Instant,
       }),
     )
-    .filter(({ finding, to }) => {
+    .map((link) => {
+      const { finding, as, to } = link;
       const other = { case: to.case, edition: to.edition };
-      return (
-        namingWithheldBy(kernel, ref, finding, standing) === null &&
-        namingWithheldBy(kernel, other, to.finding, withheldFrom(kernel, other)) === null
-      );
+      const own = namingWithheldBy(kernel, ref, finding, standing);
+      if (own !== null) return { at: ref, finding: null, as, withheld: own };
+      const by = namingWithheldBy(kernel, other, to.finding, withheldFrom(kernel, other));
+      return by === null ? link : { at: ref, finding, as, withheld: by };
     });
 }
 

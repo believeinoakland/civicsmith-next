@@ -23,11 +23,16 @@ import type { Publication, PublicationStart } from "../contract.ts";
 import { must } from "./outcome.ts";
 import { PRODUCED_BY } from "./tables.ts";
 
+/** The most one part of a case file holds, but for a file larger than that, which has a part to itself. */
+export type CasePart = { readonly bytes: number; readonly files: number };
+
 export class Kernel {
   readonly #brand = true;
   readonly start: PublicationStart;
+  readonly part: CasePart;
 
-  constructor(start: PublicationStart) {
+  constructor(start: PublicationStart, part: CasePart) {
+    this.part = part;
     this.start = Object.freeze({ ...start });
     Object.freeze(this);
   }

@@ -65,7 +65,8 @@ export function keysOf(document: CaseDocument, signedBy: SshPublicKey): readonly
     attestations.flatMap((one) => {
       if (one.by !== "member" || one.signed === null) return [];
       const read = keyOfSignature(one.signed.signature);
-      return read.ok && read.key !== signedBy ? [read.key] : [];
+      if (!read.ok) throw new Error("publication: an account's signature was not verified");
+      return read.key === signedBy ? [] : [read.key];
     }),
   );
   return [signedBy, ...[...new Set(accounts)].sort()];
@@ -242,8 +243,8 @@ function quotes(sentence: string, passages: readonly string[], source: readonly 
 
 /** Every path at which the document says something of one document or observation, but its id and its digest: all the
  *  case lists of it; each passage quoted from it, and what a standard or a connection held in it says; each figure a
- *  calculation was given from it; the items of the timeline and the sides of contradictions taken from it; and each sentence that cites it, or a leg on it, and quotes
- *  it. */
+ *  calculation was given from it; the items of the timeline and the sides of contradictions taken from it; and each
+ *  sentence that cites it, or a leg on it, and quotes it. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export function saidOfMaterial(document: CaseDocument, material: Sha256Hex): readonly string[] {
   const paths: string[] = [];

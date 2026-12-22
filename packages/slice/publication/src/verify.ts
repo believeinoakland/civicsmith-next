@@ -1,6 +1,7 @@
 // Verifying a signed act: what its text states, every signature over it by one key, the key's standing, and that the
 // member owns the project. Nothing is stored here.
 import {
+  captureAccountStatement,
   caseRatifyStatement,
   docketStatement,
   keyOfSignature,
@@ -137,6 +138,17 @@ export const verifyEdition: VerifyEdition = async (publication, ctx, signed: Sig
     if (refused !== null) return refuse("signature_refused", { material: digest, why: refused });
     parts.push({ of: "material", named: digest, id, sha256: digest, signature });
   }
+
+  // An account is signed by the member who gave it, with their own key, which the case file then lists.
+  // canon:fp4kz9 — What the case file holds
+  for (const { sha256: material, attestations } of document.materials)
+    for (const [account, one] of attestations.entries()) {
+      if (one.by !== "member" || one.signed === null) continue;
+      const theirs = keyOfSignature(one.signed.signature);
+      const over = captureAccountStatement(overDigest(material), one.signed.statement);
+      const refused = theirs.ok ? await faultOf(one.signed.signature, over, NS_RATIFY, theirs.key) : "malformed";
+      if (refused !== null) return refuse("signature_refused", { material, account, why: refused });
+    }
 
   const standing = await keyAccepted(kernel, ctx, signer, key);
   if (!standing.ok) return standing;

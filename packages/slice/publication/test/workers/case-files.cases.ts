@@ -189,6 +189,41 @@ export const Cases = casesObject({
     assert.equal(told.length, 2);
   },
 
+  // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "a case file of several parts has an archive for each, in order, wherever the writing is stopped": async (
+    state,
+    env,
+  ) => {
+    let begun = 0;
+    const stoppedIn = new Set<number>();
+    // Every ninth call fails, and a run does so many pieces, so the work is taken up again in most parts.
+    const bucket = failing(env, (call) => begun > 0 && (call - begun) % 9 === 0);
+    const w = await world(state, env, bucket, { bytes: 40_000, files: 3 });
+    const of = newCase(w);
+    await publish(w, heavy(of));
+    const { manifest } = value(caseFileOf(w.publication, at(of)));
+    assert.ok(manifest.parts.length >= 5, String(manifest.parts.length));
+    begun = 1;
+    for (let i = 0; i < 80; i++) {
+      await fire(w.scheduler);
+      w.clock.advance(60 * 60_000);
+      const [row] = state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%archiving'")
+        .toArray()
+        .flatMap(({ name }) => state.storage.sql.exec(`SELECT step FROM "${String(name)}"`).toArray());
+      if (typeof row?.["step"] === "string") stoppedIn.add((JSON.parse(row["step"]) as { part: number }).part);
+    }
+    begun = 0;
+    assert.ok(
+      [...stoppedIn].some((part) => part > 1),
+      JSON.stringify([...stoppedIn]),
+    );
+    await sound(w, of);
+    for (const [i, { sha256: digest }] of written(w, of).entries())
+      assert.deepEqual(value(whereIs(w.publication, digest)), [{ at: at(of), archive: i + 1 }]);
+  },
+
   "a failure is tried again after longer and longer": async (state, env) => {
     let down = false;
     const w = await world(

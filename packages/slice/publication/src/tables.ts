@@ -127,7 +127,7 @@ export const ENDS = published("ends", ["order_case", "order_entry", "place"], (t
 /** What each part of an order reaches in the record as it stood when the order was placed. Nothing published later can
  *  hold what an order withholds, since publishing it is refused, so the reach is found once. `reached` says which
  *  columns speak: an `edition` whole; its `text`; a `field` of it, at a path; a `file` by digest, of an edition or of
- *  any; an `entry`; or `words`, by the digest `wordsDigest` gives them. */
+ *  any, an edition being named where the part withholds nothing else of it; an `entry`; or `words`, by the digest `wordsDigest` gives them. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export const REACH = published("reach", ["order_case", "order_entry", "seq"], (t) => [
   sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, seq INTEGER NOT NULL, place INTEGER NOT NULL, reached TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, at TEXT, sha256 TEXT, names_finding INTEGER NOT NULL)`,

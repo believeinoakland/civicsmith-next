@@ -104,6 +104,9 @@ import {
   verifyEdition,
   writeDocketEntry,
 } from "../../contract.ts";
+import type { CasePart } from "../../src/kernel.ts";
+import { CASE_PART } from "../../src/publish.ts";
+import { startWith } from "../../src/start.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
@@ -408,7 +411,13 @@ export type World = {
   };
 };
 
-export async function world(state: DurableObjectState, env: CasesEnv, bucket: unknown = env.FILES): Promise<World> {
+/** The published record over the case's own object; `part` makes the parts of a case file smaller than they are. */
+export async function world(
+  state: DurableObjectState,
+  env: CasesEnv,
+  bucket: unknown = env.FILES,
+  part: CasePart = CASE_PART,
+): Promise<World> {
   let at = Date.UTC(2026, 11, 21, 9, 30);
   const clock: TestClock = {
     now: () => at,
@@ -501,7 +510,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, bucket: un
       return owners === undefined ? null : { owners };
     },
   };
-  const publication = value(startPublication(given));
+  const publication = value(part === CASE_PART ? startPublication(given) : startWith(given, part));
   await startScheduler(scheduler);
   const ctx = value(await admitCaller(ops, "ana"));
   const stranger = value(await admitCaller(ops, undefined));
@@ -678,8 +687,11 @@ export async function place(
 /** Every row of every table the published scope has, as one text, to be searched for what must not be there. */
 export const everyRow = (w: World): string => {
   const { sql } = w.state.storage;
+  // The store's own tables of the scope are among them, such as the record of each commit.
   const tables = sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'published%'")
+    .exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE 'published%' OR name LIKE 'store%published%')",
+    )
     .toArray()
     .map((row) => String(row["name"]));
   assert.ok(tables.length > 10);
