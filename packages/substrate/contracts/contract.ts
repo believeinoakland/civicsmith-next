@@ -378,14 +378,16 @@ export const setPeriod: Op<
 
 /** The subcontract and the contract are one entity. */
 export type SubcontractSelf = "subcontract_self";
-/** The subcontract is already joined to that contract. */
+/** The subcontract is already joined to that contract, by a join the caller sees. */
 export type SubcontractHeld = "subcontract_held";
-/** No standing `subcontract_of` joins the two. */
+/** No standing `subcontract_of` the caller sees joins the two. */
 export type SubcontractAbsent = "subcontract_absent";
 
 /** Takes a subcontract and the contract it falls under, both contract entities, and the passage that states it, and
  *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as
- *  the caller's act. It is not a line. */
+ *  the caller's act. It is not a line. A join follows the sight of the document stating it: to a call that may not see
+ *  that document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const joinSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly cites: unknown },
@@ -394,7 +396,8 @@ export const joinSubcontract: Op<
   "authored"
 > = joinSubcontractImpl;
 
-/** Takes a subcontract, its contract and a reason, and withdraws the join, as the caller's act. */
+/** Takes a subcontract, its contract and a reason, and withdraws the join, as the caller's act: every one of the two
+ *  that the caller sees. */
 export const withdrawSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly reason: string },
   { readonly subcontract: EntityId },

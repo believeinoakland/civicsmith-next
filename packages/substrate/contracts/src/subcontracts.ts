@@ -11,8 +11,8 @@ import type {
 } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { sql, transact } from "@civicsmith/kernel-store";
-import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
+import { type Row, sql, transact } from "@civicsmith/kernel-store";
+import type { CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   CitationRefused,
@@ -43,18 +43,47 @@ export const HUB_BOUND = 1000;
 /** A join holds over no period of its own: at any moment asked it is undetermined, never "always". */
 const UNDATED: Validity = { valid: { from: null, to: null } };
 
-/** The standing join of the two, read through the transaction. */
-function standing(
+/** A standing join as the call sees it: its place in the order joined, its two ends and the document stating it. */
+type Join = {
+  readonly seq: number;
+  readonly subcontract: string;
+  readonly contract: string;
+  readonly document: DocumentId;
+};
+
+/** Of the rows given, the joins whose stating document the call may see. A join stated only by a document it may not see
+ *  is as one not made: to the walk, to an act, and in what is counted. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:m3nb22 — A count is a disclosure
+function* joinsSeen(state: ContractsState, ctx: CallContext, rows: Iterable<Row>): Iterable<Join> {
+  const memo = new Map<string, boolean>();
+  for (const row of rows) {
+    const { document } = JSON.parse(text(row.cites)) as CitedPassage;
+    const seen = memo.get(document) ?? state.sees(ctx, document);
+    memo.set(document, seen);
+    if (seen)
+      yield { seq: Number(row.seq), subcontract: text(row.subcontract), contract: text(row.contract), document };
+  }
+}
+
+/** The standing joins of the two that the call sees, read through the transaction: one, but where another was made by a
+ *  member who could not see the first. */
+const standing = (
+  state: ContractsState,
+  ctx: CallContext,
   tx: Parameters<typeof runIn>[0],
   subcontract: EntityId,
   contract: EntityId,
-): { readonly seq: number } | null {
-  const [row] = runIn(
-    tx,
-    sql`SELECT seq FROM ${SUBCONTRACT} WHERE subcontract = ${subcontract} AND contract = ${contract} AND withdrawn_by IS NULL`,
-  );
-  return row === undefined ? null : { seq: Number(row.seq) };
-}
+): readonly Join[] => [
+  ...joinsSeen(
+    state,
+    ctx,
+    runIn(
+      tx,
+      sql`SELECT * FROM ${SUBCONTRACT} WHERE subcontract = ${subcontract} AND contract = ${contract} AND withdrawn_by IS NULL ORDER BY seq`,
+    ),
+  ),
+];
 
 /** Joins a subcontract to its contract, citing the passage of a document the call may see that states it. Neither
  *  needs a record of its own. */
@@ -83,7 +112,7 @@ export async function joinSubcontractRun(
     state.store,
     { producedBy: PRODUCED_BY, actor: ctx.caller },
     (tx) => {
-      if (standing(tx, subcontract, contract) !== null) return refuse("subcontract_held");
+      if (standing(state, ctx, tx, subcontract, contract).length > 0) return refuse("subcontract_held");
       const used = documentsInUse(state.record, ctx, [cites.document]);
       if (!used.ok) return used;
       runIn(
@@ -109,12 +138,13 @@ export async function withdrawSubcontractRun(
   const reason = args.value.reason.trim();
   if (reason.length === 0 || reason.length > REASON_MAX) return refuse("text_malformed");
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-    const held = standing(tx, subcontract, contract);
-    if (held === null) return refuse("subcontract_absent");
-    runIn(
-      tx,
-      sql`UPDATE ${SUBCONTRACT} SET withdrawn_by = ${ctx.caller}, withdrawn_reason = ${reason} WHERE seq = ${held.seq}`,
-    );
+    const held = standing(state, ctx, tx, subcontract, contract);
+    if (held.length === 0) return refuse("subcontract_absent");
+    for (const { seq } of held)
+      runIn(
+        tx,
+        sql`UPDATE ${SUBCONTRACT} SET withdrawn_by = ${ctx.caller}, withdrawn_reason = ${reason} WHERE seq = ${seq}`,
+      );
     return accept({ subcontract });
   });
 }
@@ -122,11 +152,15 @@ export async function withdrawSubcontractRun(
 /** The walk's refusal of a position this read did not make, declared in contracts' contract. */
 const POSITION_MALFORMED: PositionMalformed = "position_malformed";
 
-/** The read for traversal: the standing joins with the node at one end, from the subcontract to its contract, graded
- *  B on the connection scale as an explicit textual reference in a captured document, their basis the document cited
- *  where the call may see it, and undated. */
+/** A join's id as a hop: its two ends, never its place among the joins, which would tell how many were made. */
+const hopId = (join: Join): RelationshipId => `subcontract_of:${join.subcontract}:${join.contract}` as RelationshipId;
+
+/** The read for traversal: the standing joins the call sees with the node at one end, each pair once, in the order
+ *  joined, from the subcontract to its contract; graded B on the connection scale as an explicit textual reference in a
+ *  captured document, their basis the document stating them, and undated. A position is the last hop's id. */
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function neighboursOf(
   state: ContractsState,
   kind: RelationshipKindName,
@@ -135,38 +169,33 @@ export function neighboursOf(
 ): Outcome<NeighboursPage, ForeignCode> {
   state.serve();
   if (ask.kinds !== null && !ask.kinds.includes(kind)) return accept({ items: [], next: null, hub: null });
-  const after = ask.after === null ? 0 : Number(ask.after);
-  if (!Number.isSafeInteger(after) || after < 0) return refuse(POSITION_MALFORMED as ForeignCode);
-  const node = ask.node;
-  const [count] = state.rows(
-    sql`SELECT count(*) AS n FROM ${SUBCONTRACT} WHERE (subcontract = ${node} OR contract = ${node}) AND withdrawn_by IS NULL`,
-  );
-  const size = Number(count?.n ?? 0);
-  if (size > HUB_BOUND) return accept({ items: [], next: null, hub: { setSize: size } });
+  const { node } = ask;
   const rows = state.rows(
-    sql`SELECT seq, subcontract, contract, cites FROM ${SUBCONTRACT} WHERE (subcontract = ${node} OR contract = ${node}) AND withdrawn_by IS NULL AND seq > ${after} ORDER BY seq LIMIT ${ask.limit + 1}`,
+    sql`SELECT * FROM ${SUBCONTRACT} WHERE (subcontract = ${node} OR contract = ${node}) AND withdrawn_by IS NULL ORDER BY seq`,
   );
-  const page = rows.slice(0, ask.limit);
-  const items = page.map((row): Relationship => {
-    const cited = JSON.parse(text(row.cites)) as CitedPassage;
-    return {
-      id: `subcontract_of:${text(row.seq)}` as RelationshipId,
-      from: text(row.subcontract) as Id<string>,
-      to: text(row.contract) as Id<string>,
+  const joins = new Map<RelationshipId, Join>();
+  for (const join of joinsSeen(state, ctx, rows)) if (!joins.has(hopId(join))) joins.set(hopId(join), join);
+  const ids = [...joins.keys()];
+  const after = ask.after === null ? -1 : ids.indexOf(ask.after as string as RelationshipId);
+  if (ask.after !== null && after === -1) return refuse(POSITION_MALFORMED as ForeignCode);
+  if (joins.size > HUB_BOUND) return accept({ items: [], next: null, hub: { setSize: joins.size } });
+  const page = [...joins].slice(after + 1, after + 1 + ask.limit);
+  const items = page.map(
+    ([id, join]): Relationship => ({
+      id,
+      from: join.subcontract as Id<string>,
+      to: join.contract as Id<string>,
       kind,
       owner: PACKAGE_NAME,
       valid: UNDATED,
-      grounds: {
-        basis: { cites: state.sees(ctx, cited.document) ? [cited.document] : [] },
-        grade: { scale: "connection", letter: "B" },
-      },
+      grounds: { basis: { cites: [join.document] }, grade: { scale: "connection", letter: "B" } },
       undeterminedAt: ask.at !== null,
-    };
-  });
-  const last = page.at(-1);
+    }),
+  );
+  const last = items.at(-1);
   return accept({
     items,
-    next: rows.length > ask.limit && last !== undefined ? (text(last.seq) as NeighboursCursor) : null,
+    next: joins.size > after + 1 + ask.limit && last !== undefined ? (last.id as string as NeighboursCursor) : null,
     hub: null,
   });
 }
