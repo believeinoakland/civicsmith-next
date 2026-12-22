@@ -31,6 +31,7 @@ import { openDelimited, openSheets } from "./rows/index.ts";
 import { containerOf, type FileSource, fileOf, sourceUnreadable } from "./source.ts";
 import { openText } from "./text/index.ts";
 import { refused } from "./units.ts";
+import { openXls } from "./xls/index.ts";
 
 type Entry = { readonly office: OfficeReader } | { readonly compound: CompoundReader } | { readonly text: TextReader };
 
@@ -46,6 +47,7 @@ const READERS: Readers = {
   odp: { office: openOdp },
   xlsx: { office: openSheets },
   ods: { office: openSheets },
+  xls: { compound: openXls },
   delimited: { text: openDelimited },
   html: { text: openHtml },
   text: { text: openText },

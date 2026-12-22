@@ -26,9 +26,10 @@ export function graphicParts(file: OfficeFile, relationships: Relationships): re
   return partNames(file).filter((part) => DRAWN.test(part) || named.has(sameName(part)));
 }
 
-/** A column of a chart's table: what it is headed by, and what it holds by the place each value states. */
-type Column = Map<number, string>;
-type Series = { name: string; readonly by: Column[]; readonly of: Column[] };
+/** A column of a chart's table: what it holds by the place each value states. */
+export type Column = Map<number, string>;
+/** A series: its name, and the columns its figures are set beside and those of its figures. */
+export type Series = { name: string; readonly by: Column[]; readonly of: Column[] };
 
 /** What of a series its figures are set beside: its categories, or its first axis. */
 const BY: ReadonlySet<string> = new Set(["cat", "xVal", "strDim"]);
@@ -164,34 +165,57 @@ class Words implements PartReader {
     }
   }
 
-  /** Every line: the titles and labels, then a table for the series that share their categories, headed by their names. */
+  /** Every line. */
   get all(): string {
     this.titled();
-    const { lines, gathered } = this;
-    for (let from = 0; from < this.series.length && gathered.refusal === null; ) {
-      const first = this.series[from];
-      let to = from + 1;
-      while (to < this.series.length && sameColumns(first?.by, this.series[to]?.by)) to++;
-      this.table(this.series.slice(from, to), lines);
-      from = to;
-    }
-    return lines.join("\n");
+    return chartWords(this.lines, this.series, this.gathered);
   }
+}
 
-  private table(series: readonly Series[], into: string[]): void {
-    const by = series[0]?.by ?? [];
-    const columns = [...by, ...series.flatMap((s) => s.of)];
-    const heads = [...by.map(() => ""), ...series.flatMap((s) => s.of.map((_, k) => (k === 0 ? s.name : "")))];
-    // A series that keeps no figures has a name all the same.
-    for (const s of series) if (s.of.length === 0 && s.name !== "") into.push(s.name);
-    const rows = [...new Set(columns.flatMap((c) => [...c.keys()]))].sort((a, b) => a - b);
-    for (const row of [null, ...rows]) {
-      // Counted before it is made: a few values may name as many rows and columns.
-      this.gathered.text(columns.length);
-      if (this.gathered.refusal !== null) return;
-      const line = columns.map((c, k) => (row === null ? heads[k] : c.get(row)) ?? "").join("\t");
-      if (isVisible(line)) into.push(line.trimEnd());
+/** The words of a chart: its titles and labels, a line each, then a table for the series that share their categories,
+ * headed by their names. Once `gathered` is over its limit the text is not whole. */
+export function chartWords(titles: readonly string[], series: readonly Series[], gathered: Gathered): string {
+  const lines = [...titles];
+  for (let from = 0; from < series.length && gathered.refusal === null; ) {
+    const first = series[from];
+    let to = from + 1;
+    while (to < series.length && sameColumns(first?.by, series[to]?.by)) to++;
+    table(series.slice(from, to), lines, gathered);
+    from = to;
+  }
+  return lines.join("\n");
+}
+
+function table(series: readonly Series[], into: string[], gathered: Gathered): void {
+  const by = series[0]?.by ?? [];
+  const columns = [...by, ...series.flatMap((s) => s.of)];
+  const heads = [...by.map(() => ""), ...series.flatMap((s) => s.of.map((_, k) => (k === 0 ? s.name : "")))];
+  // A series that keeps no figures has a name all the same.
+  for (const s of series) if (s.of.length === 0 && s.name !== "") into.push(s.name);
+  // By the cells that hold something: a few values may name as many rows as columns.
+  const rows = new Map<number, [column: number, value: string][]>();
+  for (const [k, column] of columns.entries())
+    for (const [at, value] of column) {
+      const row = rows.get(at);
+      if (row === undefined) rows.set(at, [[k, value]]);
+      else row.push([k, value]);
     }
+  const add = (cells: Iterable<readonly [column: number, value: string]>): void => {
+    let line = "";
+    let at = 0;
+    for (const [k, value] of cells) {
+      line += "\t".repeat(k - at) + value;
+      at = k;
+    }
+    if (isVisible(line)) into.push(line.trimEnd());
+  };
+  gathered.text(columns.length);
+  add(heads.entries());
+  for (const at of [...rows.keys()].sort((a, b) => a - b)) {
+    // Counted before it is made.
+    gathered.text(columns.length);
+    if (gathered.refusal !== null) return;
+    add(rows.get(at) ?? []);
   }
 }
 

@@ -617,7 +617,7 @@ async function tablesOf(
 
 /** A link to a place in the workbook, written with its `#` or without: a cell or range, of the sheet `home` where it
  * names none, or a defined name or table. */
-function insideLink(
+export function insideLink(
   written: string,
   from: Extent | null,
   home: string | null,

@@ -132,7 +132,7 @@ function textReader(last: number): { readonly read: TextReader; readonly files: 
   };
   return { read, files };
 }
-const officeReader: OfficeReader = async (file) => ({
+const officeReader = async (file: { breathe(): Promise<void> }): ReturnType<OfficeReader> => ({
   ok: true,
   title: "A deck",
   sections: [0, 1].map((k) => ({
@@ -146,7 +146,16 @@ const officeReader: OfficeReader = async (file) => ({
   structure,
 });
 const compound: CompoundReader = async () => assert.fail();
-const allOf = <T>(o: T) => ({ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o, doc: { compound } });
+const allOf = <T>(o: T) => ({
+  docx: o,
+  odt: o,
+  pptx: o,
+  odp: o,
+  xlsx: o,
+  ods: o,
+  doc: { compound },
+  xls: { compound },
+});
 const opener = (text: TextReader) => {
   const t = { text };
   return openerOf({

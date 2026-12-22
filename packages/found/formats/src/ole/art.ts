@@ -4,7 +4,7 @@
 import { type ImageRef, type ImagesUnread, normalizePartName, sha256Hasher } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal } from "../../contract.ts";
-import { decoder, inflated } from "../platform.ts";
+import { decoder, unpacker } from "../platform.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
 import { type Ole, type OleEntry, pathOf } from "./index.ts";
@@ -261,17 +261,21 @@ export async function picturesOf(
     }
     let whole = 0;
     let sound = true;
-    try {
-      for await (const chunk of unpacked === null ? bytes() : inflated(bytes(), unpacked)) {
-        whole += chunk.length;
-        await hasher.update(chunk);
-      }
-    } catch {
-      sound = false;
+    const take = async (chunk: Uint8Array): Promise<void> => {
+      whole += chunk.length;
+      // One that unpacks to more than it states is refused before more of it is.
+      if (whole > (unpacked ?? length)) throw new RangeError("over");
+      await hasher.update(chunk);
+    };
+    if (unpacked === null) for await (const chunk of bytes()) await take(chunk);
+    else {
+      const packed = unpacker(take);
+      for await (const chunk of bytes()) await packed.bytes(chunk);
+      sound = await packed.end();
     }
     if (lost) return sourceUnreadable;
     if (!sound || whole !== (unpacked ?? length)) {
-      const cause = sound ? "size-mismatch" : "inflate-failed";
+      const cause = sound || whole > (unpacked ?? length) ? "size-mismatch" : "inflate-failed";
       return {
         ok: true,
         images: null,

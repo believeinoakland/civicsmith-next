@@ -62,9 +62,18 @@ export const FLAVOURS: readonly Flavour[] = Object.freeze([
   odf("odp", "application/vnd.oasis.opendocument.presentation"),
 ]);
 
-const OTHER_FORMATS: ReadonlySet<string> = new Set<OtherFormat>(["zip", "docx", "pptx", "odt", "odp"]);
+const OTHER_FORMATS: ReadonlySet<string> = new Set<OtherFormat>([
+  "zip",
+  "docx",
+  "doc",
+  "pptx",
+  "odt",
+  "odp",
+  "legacy-powerpoint",
+  "legacy-office",
+]);
 
-/** Whether a container's format is one a readable ZIP may be that is no spreadsheet. */
+/** Whether a container's format is one a readable container may be that is no spreadsheet. */
 export const isOtherFormat = (format: string): format is OtherFormat => OTHER_FORMATS.has(format);
 
 /** The XLSX package's media type, as a written spreadsheet is served. */
@@ -191,6 +200,19 @@ export const formatRows: readonly FormatRow[] = Object.freeze([
     limit: ["office", "bytes"],
     readBy: "elements",
   }),
+  row(
+    {
+      format: "xls",
+      mediaType: "application/vnd.ms-excel",
+      container: "spreadsheet",
+      reader: "found/formats",
+      limit: ["workbook", "bytes"],
+      readBy: "elements",
+    },
+    "application/msexcel",
+    "application/x-msexcel",
+    "application/x-excel",
+  ),
   row({
     format: "ods",
     mediaType: `${odfType}.spreadsheet`,
@@ -296,9 +318,9 @@ export const rowOf = (format: string): FormatRow | null => rowsByFormat.get(form
 
 /** The declared types of the recognized types that have no reader. */
 const UNREAD_TYPES: Readonly<Record<UnreadFormat, readonly string[]>> = {
-  // Word's own type is its reader's, whichever Word wrote the file.
+  // Word's and Excel's own types are their readers', whichever version wrote the file.
   "legacy-word": [],
-  "legacy-excel": ["application/vnd.ms-excel", "application/msexcel", "application/x-msexcel", "application/x-excel"],
+  "legacy-excel": [],
   "legacy-powerpoint": ["application/vnd.ms-powerpoint", "application/mspowerpoint"],
   "legacy-office": ["application/vnd.ms-outlook", "application/x-ole-storage"],
   rtf: ["application/rtf", "text/rtf", "text/richtext"],
@@ -367,15 +389,16 @@ export const legacyOf = (declared: Named | null): UnreadFormat | null => {
   return LEGACY.has(declared.unread) ? declared.unread : null;
 };
 // What a file declared as one of these is called where it is not in the form its reader reads.
-const LEGACY_OF: { readonly [F in FormatKey]?: UnreadFormat } = { doc: "legacy-word" };
+const LEGACY_OF: { readonly [F in FormatKey]?: UnreadFormat } = { doc: "legacy-word", xls: "legacy-excel" };
 
 /** What the root of a compound file holds that tells which office program wrote it, asked in this order. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 export const COMPOUND_STREAMS: readonly (Named & { readonly stream: string })[] = Object.freeze([
   { stream: MAIN_STREAM, format: "doc" },
-  { stream: "Workbook", unread: "legacy-excel" },
+  // A file for both Excel 97 and Excel 5 holds the workbook twice, and the later form is read.
+  { stream: "Workbook", format: "xls" },
   // Excel 5 and 95.
-  { stream: "Book", unread: "legacy-excel" },
+  { stream: "Book", format: "xls" },
   { stream: "PowerPoint Document", unread: "legacy-powerpoint" },
 ]);
 
@@ -477,6 +500,7 @@ export const IMAGE_TYPES: ImageTypes = Object.freeze({
   svg: "image/svg+xml",
   webp: "image/webp",
   emf: "image/emf",
+  pict: "image/x-pict",
   wmf: "image/wmf",
   emz: "image/x-emz",
   wmz: "image/x-wmz",

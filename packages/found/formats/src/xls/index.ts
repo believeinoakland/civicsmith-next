@@ -1,0 +1,300 @@
+// An XLS as a document, answered as an XLSX is: each sheet's rows, then what each sheet carries beside them; and its
+// structure. The workbook's stream is read a window at a time and its shared strings are all of it that is kept
+// (`rows/held.ts`). A cell's text is what `readCells` gives for it.
+//
+// Every sheet stands in the one stream, so each is a part of its own by its name (`Workbook/Budget`): no storage of a
+// compound file holds a `/`, and nor does a sheet's name.
+
+import type { SheetFacts } from "@civicsmith/found-passages";
+import type {
+  ActivePart,
+  DocumentLink,
+  DocumentRefusal,
+  DocumentStructure,
+  EnvelopeRead,
+  Unread,
+} from "../../contract.ts";
+import { cellName } from "../address.ts";
+import { outsideLink } from "../office/links.ts";
+import { titleOf } from "../office/properties.ts";
+import { embeddedLink } from "../ole/embedded.ts";
+import { pathOf } from "../ole/index.ts";
+import { readSummary } from "../ole/properties.ts";
+import type { CompoundFile, OfficeOpened, Section } from "../reader.ts";
+import { cellPlace, RowBlocks, type RowCell, usedRange } from "../rows/blocks.ts";
+import { Hand, lostPart, refusesPart, rowSections, Taken } from "../rows/held.ts";
+import { placeOfReference, SheetNames } from "../rows/names.ts";
+import { noteOfEnvelope } from "../rows/structure.ts";
+import { insideLink } from "../rows/xlsx.ts";
+import { type Element, PartPlaces, rowsPlace, unread } from "../units.ts";
+import { type Beside, besideOf } from "./beside.ts";
+import { definedNames, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
+import { type Survey, survey, walkCells } from "./cells.ts";
+import { bookOf, codeOf, copiesOf, objectsOf, streamsOf } from "./file.ts";
+import { outsideOf, type SheetLink } from "./hyperlink.ts";
+import { Pictures } from "./pictures.ts";
+
+/** Opens an XLS. */
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpened | DocumentRefusal> {
+  const book = await bookOf(ole, breathe);
+  if (!("sheets" in book)) return book;
+  const sheets = book.sheets.filter((s) => s.kind !== "module");
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  if (sheets.length === 0) return malformed(book.part);
+  const properties = await readSummary(ole);
+  if (!properties.ok) return properties;
+  const objects = objectsOf(ole);
+
+  const opening: Unread[] = [];
+  if (ole.partial) opening.push(unread("part-malformed", { part: "directory" }));
+  if (book.cut) opening.push(unread("markup-unterminated", { part: book.part }));
+  if (book.rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: book.rough }));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
+    opening.push(unread("part-not-opened", { part }));
+  const { copied, lost: linksLost } = book.links.outside;
+  if (copied > 0) opening.push(unread("part-not-opened", { part: book.part, count: copied }));
+  if (linksLost > 0) opening.push(unread("part-malformed", { part: book.part, count: linksLost }));
+
+  // A sheet is counted once and walked for each window of its text.
+  const surveys = new Map<XlsSheet, Survey>();
+  const surveyOf = async (sheet: XlsSheet): Promise<Survey | DocumentRefusal> => {
+    const known = surveys.get(sheet);
+    if (known !== undefined) return known;
+    const made = await survey(book, sheet, breathe);
+    if ("parts" in made) surveys.set(sheet, made);
+    return made;
+  };
+  /** The refusal of a workbook none of whose sheets can be read, by what lost its first; else null. */
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  const noneRead = async (): Promise<DocumentRefusal | null> => {
+    let first: DocumentRefusal | null = null;
+    for (const sheet of sheets) {
+      const made = await surveyOf(sheet);
+      if ("parts" in made) return null;
+      if (!refusesPart(made)) return made;
+      first ??= made;
+    }
+    return first;
+  };
+
+  // ---- its text ----
+
+  const rowsOf = (sheet: XlsSheet): Section[] =>
+    rowSections({ name: sheet.part, markup: sheet.bytes, bytes: sheet.bytes }, async (taken, take) => {
+      const { name, part } = sheet;
+      const surveyed = await surveyOf(sheet);
+      if (!("parts" in surveyed)) {
+        if (!refusesPart(surveyed)) return surveyed;
+        return (await noneRead()) ?? { unread: [lostPart(surveyed, part)], lost: true };
+      }
+      const rows = new RowBlocks(name, sheet.state !== "visible", taken);
+      const inHand = new Hand(taken);
+      let row = 0;
+      let cells: RowCell[] = [];
+      const endRow = (): void => {
+        const closed = rows.add(row, cells);
+        if (closed !== null) take(closed);
+        inHand.empty();
+        cells = [];
+      };
+      const walked = await walkCells(book, sheet, surveyed, {
+        formulas: false,
+        cell(c) {
+          if (c.row !== row) endRow();
+          row = c.row;
+          inHand.add(c.text?.length);
+          cells.push({ column: c.column, text: c.text, undetermined: c.undetermined });
+        },
+        stop: () => taken.refusal !== null,
+        breathe,
+      });
+      if (!walked.ok) return walked;
+      endRow();
+      const last = rows.end();
+      if (last !== null) take(last);
+      if (taken.refusal !== null) return taken.refusal;
+      const notes: Unread[] = [];
+      if (surveyed.cut) notes.push(unread("markup-unterminated", { part }));
+      const lost = surveyed.lost + walked.again;
+      if (lost > 0) notes.push(unread("part-malformed", { part, count: lost }));
+      return { unread: notes, lost: false };
+    });
+
+  const besideSection = (sheet: XlsSheet): Section => ({
+    bytes: 0,
+    async read() {
+      const { name, part } = sheet;
+      const surveyed = await surveyOf(sheet);
+      // One that cannot be read was said to be so with its rows.
+      if (!("parts" in surveyed)) return refusesPart(surveyed) ? { ok: true, elements: [], unread: [] } : surveyed;
+      const beside = await besideOf(book, sheet, new Taken(), undefined, breathe);
+      if (!("notes" in beside)) return beside;
+      const hidden = sheet.state !== "visible";
+      const places = new PartPlaces();
+      const elements: Element[] = [
+        ...beside.notes.map(
+          (n): Element => ({
+            kind: "cell-note",
+            place: places.place(part, n.at === null ? `${name} note` : n.at.ref),
+            text: n.text,
+            hidden,
+            anchor: n.at,
+          }),
+        ),
+        ...beside.shapes.map(
+          ({ kind, text, at }): Element => ({
+            kind,
+            place: places.place(part, `${name} ${kind === "text-box" ? "text box" : "picture"}`),
+            text,
+            hidden,
+            anchor: at === null ? null : cellPlace(name, at.row + 1, at.column + 1),
+          }),
+        ),
+        ...beside.headers.map(
+          ({ kind, text }): Element => ({
+            kind,
+            place: places.place(part, `${name} ${kind}`),
+            text,
+            hidden,
+          }),
+        ),
+        ...beside.charts.flatMap((text): Element[] =>
+          text === null ? [] : [{ kind: "graphic-text", place: places.place(part, `${name} chart`), text, hidden }],
+        ),
+      ];
+      return { ok: true, elements, unread: unreadBeside(beside, part) };
+    },
+  });
+
+  // ---- what it holds beside its text ----
+
+  // canon:2j973e — A container's extents have three states, and are never zero
+  // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
+  const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
+    const missing: Unread[] = [];
+    if (properties.unread !== null) missing.push(properties.unread);
+    const names = new SheetNames(sheets.map((s) => s.name));
+    const facts = new Map<string, SheetFacts>();
+    const envelope: EnvelopeRead[] = [];
+    const named: DocumentStructure["named"][number][] = [];
+    const defined = new Set<string>();
+    const taken = new Taken();
+    for (const n of definedNames(book, taken)) {
+      defined.add(n.name.toLowerCase());
+      const place = n.refersTo === null ? null : placeOfReference(n.refersTo, names);
+      if (place !== null && place !== "absent") named.push({ name: n.name, place });
+    }
+    if (taken.refusal !== null) return taken.refusal;
+    const pictures = new Pictures();
+    const lostPictures = await pictures.read(book, breathe);
+    if (lostPictures !== null) return lostPictures;
+    const links5: ActivePart[] = [];
+    const made: { readonly sheet: string; readonly link: SheetLink }[] = [];
+    for (const sheet of sheets) {
+      const { name, part } = sheet;
+      const surveyed = await surveyOf(sheet);
+      if (!("parts" in surveyed) && !refusesPart(surveyed)) return surveyed;
+      const read = "parts" in surveyed ? surveyed : null;
+      if (!("parts" in surveyed)) missing.push(lostPart(surveyed, part));
+      facts.set(name, {
+        formatRows: gridRows(book.texts),
+        formatColumns: GRID_COLUMNS,
+        usedRange: read === null ? null : usedRange(read.used),
+      });
+      if (read === null) continue;
+      const beside = await besideOf(book, sheet, taken, pictures.old, breathe);
+      if (!("notes" in beside)) return beside;
+      missing.push(...unreadBeside(beside, part));
+      if (beside.unnamed > 0) missing.push(unread("part-not-opened", { part, count: beside.unnamed }));
+      for (const table of beside.tables) {
+        defined.add(table.name.toLowerCase());
+        named.push({ name: table.name, place: rowsPlace(name, table.range) });
+      }
+      links5.push(...reached(beside.outside.targets, part));
+      for (const link of beside.links) made.push({ sheet: name, link });
+      for (const [n, note] of beside.notes.entries()) envelope.push(noteOfEnvelope(note, name, part, n));
+    }
+    // A name or a table may stand on a later sheet than the link to it.
+    const links: DocumentLink[] = made.map(({ sheet, link }) => {
+      const { r1, c1, r2, c2 } = link.on;
+      const from =
+        r1 === r2 && c1 === c2 ? cellPlace(sheet, r1, c1) : rowsPlace(sheet, `${cellName(r1, c1)}:${cellName(r2, c2)}`);
+      const outside = outsideOf(link);
+      if (outside !== null) return outsideLink(outside, from);
+      if (link.place === null) return { partition: "undetermined", why: "target-absent", target: null, from };
+      return insideLink(link.place, from, sheet, names, defined);
+    });
+
+    const code = await codeOf(ole, book);
+    if (!("length" in code)) return code;
+    const active: ActivePart[] = [
+      ...sheets.flatMap((s): ActivePart[] => (s.kind === "macro" ? [{ kind: "macro-sheet", part: s.part }] : [])),
+      ...code.map((macros): ActivePart => ({ kind: "macros", part: macros.parts[0] ?? "", macros })),
+      ...objects.map(({ storage, kind }): ActivePart => ({ kind, part: pathOf(storage) })),
+      ...reached(book.links.outside.targets, book.part),
+      ...links5,
+    ];
+    for (const { storage, kind } of objects) {
+      if (kind === "control") continue;
+      const embedded = await embeddedLink(ole, storage, null, breathe);
+      if (!embedded.ok) return embedded;
+      links.push(embedded.link);
+    }
+    const { images, why } = pictures.told(book.part);
+    return {
+      ok: true,
+      facts: {
+        container: "spreadsheet",
+        pages: null,
+        pageBoxes: null,
+        paragraphs: null,
+        slides: null,
+        shapes: null,
+        tables: null,
+        sheets: facts,
+        parts:
+          images === null
+            ? null
+            : [...streamsOf(ole).map(pathOf), ...book.sheets.map((s) => s.part), ...images.map((i) => i.part)],
+        pageImages: null,
+      },
+      tables: [],
+      named,
+      images,
+      imagesWhy: why,
+      links,
+      properties: properties.properties,
+      envelope,
+      active,
+      unread: missing,
+    };
+  };
+
+  return {
+    ok: true,
+    title: titleOf(properties.properties?.title ?? null),
+    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideSection)],
+    unread: opening,
+    structure,
+  };
+}
+
+/** The files and programs a part's links lead to. */
+const reached = (targets: readonly string[], part: string): ActivePart[] =>
+  targets.map((target) => ({ kind: "external", link: { part, type: "SupBook", target } }));
+
+/** What of a sheet's shapes, notes and links was not read. */
+function unreadBeside(beside: Beside, part: string): Unread[] {
+  const notes: Unread[] = [];
+  const { copied, lost, rough } = beside.outside;
+  const unopened = beside.unopened + copied;
+  if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
+  if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));
+  const over = beside.charts.filter((words) => words === null).length;
+  if (over > 0) notes.push(unread("part-unreadable", { part, detail: "over-limit", count: over }));
+  const broken = beside.broken + beside.linksLost + lost;
+  if (broken > 0) notes.push(unread("part-malformed", { part, count: broken }));
+  return notes;
+}

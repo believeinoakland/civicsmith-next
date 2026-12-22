@@ -8,25 +8,18 @@ export interface Decoder {
   decode(input?: Uint8Array, options?: { readonly stream?: boolean }): string;
 }
 
+type Unpacker = {
+  readonly readable: { getReader(): { read(): Promise<{ readonly done: boolean; readonly value?: Uint8Array }> } };
+  readonly writable: { getWriter(): { write(bytes: Uint8Array): Promise<void>; close(): Promise<void> } };
+};
+
 type Globals = {
+  readonly DecompressionStream: new (format: "deflate") => Unpacker;
   readonly TextDecoder: new (
     label?: string,
     options?: { readonly fatal?: boolean; readonly ignoreBOM?: boolean },
   ) => Decoder;
   readonly TextEncoder: new () => { encode(input: string): Uint8Array };
-  readonly DecompressionStream: new (format: "deflate") => Inflater;
-};
-
-type Inflater = {
-  readonly readable: {
-    getReader(): {
-      read(): Promise<{ readonly done: boolean; readonly value?: Uint8Array }>;
-      cancel(): Promise<void>;
-    };
-  };
-  readonly writable: {
-    getWriter(): { write(chunk: Uint8Array): Promise<void>; close(): Promise<void>; abort(): Promise<void> };
-  };
 };
 
 const globals = (): Globals => globalThis as unknown as Globals;
@@ -47,28 +40,37 @@ export function utf8(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
-/** The bytes a zlib stream unpacks to, as they come, and no more than one piece past `most`; throws where it is none. */
-export async function* inflated(packed: AsyncIterable<Uint8Array>, most: number): AsyncGenerator<Uint8Array> {
-  const { DecompressionStream } = globals();
-  const { readable, writable } = new DecompressionStream("deflate");
-  const writer = writable.getWriter();
-  const reader = readable.getReader();
-  const fed = (async () => {
-    for await (const chunk of packed) await writer.write(chunk.slice());
-    await writer.close();
-  })();
-  // A stream that fails, or is left, fails the feeding of it too, which the reading then tells.
-  const settled = fed.catch(() => undefined);
-  try {
-    for (let given = 0; given <= most; ) {
-      const { done, value } = await reader.read();
-      if (done || value === undefined) return;
-      given += value.length;
-      yield value;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    await writer.abort().catch(() => undefined);
-    await settled;
-  }
+/** Unpacks zlib's form of deflated bytes as they come, giving what they were to `take`. `end` answers whether they were
+ * whole; bytes that are not zlib's, and a `take` that throws, end it. */
+export function unpacker(take: (bytes: Uint8Array) => void | Promise<void>): {
+  bytes(packed: Uint8Array): Promise<void>;
+  end(): Promise<boolean>;
+} {
+  const DecompressionStream = globals().DecompressionStream;
+  const stream = new DecompressionStream("deflate");
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  let sound = true;
+  const guarded = (work: Promise<void>): Promise<void> =>
+    work.catch(() => {
+      sound = false;
+    });
+  const reading = guarded(
+    (async () => {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done || value === undefined) return;
+        await take(value);
+      }
+    })(),
+  );
+  return {
+    // The end of the reading is awaited too: once it has failed, nothing takes what is written.
+    bytes: (packed) => (sound ? Promise.race([guarded(writer.write(packed)), reading]) : Promise.resolve()),
+    async end() {
+      if (sound) await Promise.race([guarded(writer.close()), reading]);
+      await reading;
+      return sound;
+    },
+  };
 }

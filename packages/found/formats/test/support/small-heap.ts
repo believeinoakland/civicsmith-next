@@ -9,9 +9,18 @@ export type Came =
   | C.DocumentRefusal;
 
 type Asked = { readonly bytes: Uint8Array; readonly format: C.DocumentFormat };
+/** A reading for analysis: a workbook's envelope, or the cells of its sheet of this name. */
+type AskedOf =
+  { readonly bytes: Uint8Array; readonly envelope: true } | { readonly bytes: Uint8Array; readonly sheet: string };
 
 /** Reads `bytes` in a heap of `megabytes`. */
-export const readWithin = (megabytes: number, asked: Asked): Promise<Came> =>
+export const readWithin = (megabytes: number, asked: Asked): Promise<Came> => within(megabytes, asked);
+
+/** As `readWithin`, for analysis: null for a reading that was had, or its refusal. */
+export const analysedWithin = (megabytes: number, asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefusal | null> =>
+  within(megabytes, asked);
+
+const within = <T>(megabytes: number, asked: Asked | AskedOf): Promise<T> =>
   new Promise((answer, fail) => {
     const worker = new Worker(new URL(import.meta.url), {
       workerData: asked,
@@ -42,4 +51,15 @@ async function read({ bytes, format }: Asked): Promise<Came> {
   }
 }
 
-if (!isMainThread) parentPort?.postMessage(await read(workerData as Asked));
+async function analysed(asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefusal | null> {
+  const r =
+    "sheet" in asked
+      ? await C.readCells(asked.bytes, { sheet: asked.sheet, range: null })
+      : await C.readWorkbook(asked.bytes);
+  return r.ok ? null : r;
+}
+
+if (!isMainThread) {
+  const asked = workerData as Asked | AskedOf;
+  parentPort?.postMessage(await ("format" in asked ? read(asked) : analysed(asked)));
+}

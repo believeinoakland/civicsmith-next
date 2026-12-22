@@ -8,12 +8,8 @@ import {
   type Relationship,
   readVbaProject,
 } from "@civicsmith/found-formats-container";
-import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
-  CellUndetermined,
-  ConstantCell,
   ExternalLink,
-  FormulaCell,
   HiddenPart,
   Macros,
   MacroUnread,
@@ -22,43 +18,12 @@ import type {
   WorkbookRead,
   WorkbookRefusal,
 } from "../contract.ts";
-import { cellName } from "./address.ts";
+import { Cells } from "./cell-list.ts";
 import { walkOds } from "./ods.ts";
-import { malformed, type Opened, openWorkbook, overLimit, structuralText } from "./package.ts";
-import { isVolatile, type WalkedCell } from "./sheet.ts";
+import { malformed, type Opened, openWorkbook, structuralText } from "./package.ts";
+import { isCompound, readXlsWorkbook } from "./xls/workbook.ts";
 import { readRels, readXlsxBook, readXlsxSupport, resolveTarget, walkXlsxSheet } from "./xlsx.ts";
 import { attr, scanXml } from "./xml.ts";
-
-/** Gathers a workbook's cells into formulas, constants and undetermined cells, bounded by the workbook's cell limit. */
-class Cells {
-  readonly formulas: FormulaCell[] = [];
-  readonly constants: ConstantCell[] = [];
-  readonly undetermined: (CellUndetermined & { readonly sheet: string })[] = [];
-  private count = 0;
-  add(sheet: string, c: WalkedCell): void {
-    this.count++;
-    if (this.count > readBounds.workbook.cells.standard) return;
-    const cell = cellName(c.row, c.column);
-    if (c.formula !== null)
-      this.formulas.push({
-        sheet,
-        cell,
-        formula: c.formula,
-        cached: c.text,
-        cachedKind: c.kind,
-        cachedStored: c.stored,
-        volatile: isVolatile(c.formula),
-        array: c.array,
-      });
-    else if (c.text !== null) this.constants.push({ sheet, cell, value: c.text, kind: c.kind, stored: c.stored });
-    if (c.undetermined !== null && c.undetermined !== "formula-uncached")
-      this.undetermined.push({ sheet, row: c.row, column: c.column, code: c.undetermined });
-  }
-  over(): ReturnType<typeof overLimit> | null {
-    const bound = readBounds.workbook.cells;
-    return this.count > bound.standard ? overLimit(bound.key, bound.standard, this.count) : null;
-  }
-}
 
 // The relationship types and content types of the parts that hold macros: a VBA project, an Excel 4.0 macro sheet
 // (and its international twin), and ActiveX controls.
@@ -87,6 +52,7 @@ function sourceOfRels(relsPart: string): string {
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookRead | WorkbookRefusal> {
   if (bytes.length === 0) return { ok: false, code: "empty", at: null };
+  if (isCompound(bytes)) return readXlsWorkbook(bytes);
   const opened = await openWorkbook(bytes);
   if (!("container" in opened)) return opened;
   return opened.format === "xlsx" ? readXlsxWorkbook(opened) : readOdsWorkbook(opened);
