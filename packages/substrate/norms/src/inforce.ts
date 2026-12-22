@@ -9,7 +9,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseInForceAt } from "./declare.ts";
 import { factSeen } from "./facts.ts";
@@ -31,9 +31,8 @@ type Read =
 
 /** The days an event's when covers, or `null` where it has none the call may read. */
 function eventDays(state: NormsState, ctx: CallContext, event: string) {
-  const read = eventOf(state.given.time, ctx, event);
-  if (!read.ok || read.value.when === null) return null;
-  return dayBand(read.value.when as AsJson<DateTime>);
+  const when = state.whenOf(ctx, event);
+  return when === null ? null : dayBand(when);
 }
 
 function readBound(state: NormsState, ctx: CallContext, bound: C.PeriodBound): Read {

@@ -111,7 +111,7 @@ export const Cases = casesObject({
         content: { relation: { from: other.id, to: meeting.id, kind: "within", passage: onPage(doc, 4) } },
       },
     });
-    assert.match(String(rel.made), /^rel-/);
+    assert.match(String(rel.made), /^EVR-/);
     const due = await propose(5, { deadline: { rule: "minutes_due", anchor: meeting.id, office: null } });
     assert.deepEqual(
       await wrote(w, acceptTimeProposal, { proposal: due, taken: { uptake: "as_proposed" } }),

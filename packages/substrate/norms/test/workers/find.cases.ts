@@ -46,6 +46,7 @@ import {
   portion,
   refusedWith,
   released,
+  stated,
   UNSTATED,
   value,
   type World,
@@ -225,6 +226,21 @@ export const Cases = casesObject({
         label,
       );
     }
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a norm that starts at a meeting put off is found with no day it starts on": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const meeting = await event(w, "2020-03-01");
+    const period = { start: { stated: true, event: meeting.id }, end: on("2030-12-31", page(doc, 1)) };
+    await norm(w, { citation: "Notice 1", period }, doc);
+    const starting = () => found(w, { fields: [{ field: "starts", is: "=", value: "2020-03-01" } as never] });
+    assert.deepEqual(starting(), ["Notice 1"]);
+    await stated(w, meeting.id, "postponed");
+    assert.deepEqual(starting(), ["Notice 1 ? starts"]);
+    const [item] = value(find(w)).items;
+    assert.equal(item?.shown.find((one) => one.part === "starts")?.value ?? null, null);
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

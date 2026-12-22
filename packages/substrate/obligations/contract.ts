@@ -1045,18 +1045,20 @@ export const matchOccurrence: Op<
   "authored"
 > = matchOccurrenceImpl;
 
-/** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day
- *  (or `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or
- *  before that day, in the order recorded. A transition is answered only to a call that may see all it rests on: the
- *  obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
- *  and its naming the trigger's entity), the governing
- *  match's event or money facts, the measured evidence that counted, the events and norms its source's in-force answer
- *  names, and the clauses a contract's period beside it cites; the consumer derives with every project in sight, and
- *  what rests on confidential material or a project's own thinking is withheld, never a public document because a
- *  hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an
- *  occurrence's `transitions`. */
+/** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day (or
+ *  `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or before
+ *  that day, in the order recorded. A position is what the last transition answered says of itself, and one naming none
+ *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
+ *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
+ *  and its naming the trigger's entity), the governing match's event or money facts, the measured evidence that
+ *  counted, the events and norms its source's in-force answer names, and the clauses a contract's period beside it
+ *  cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own
+ *  thinking is withheld, never a public document because a hidden project captured it. The same holds for
+ *  `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const transitionsOf: Op<
   {
     readonly obligation: string | null;
@@ -1084,8 +1086,10 @@ export const stateKnownOn: (
   day: string,
 ) => Outcome<Transition | null, DateMalformed | ObligationUnknown | OccurrenceUnknown> = stateKnownOnImpl;
 
-/** A position in the feed of overdue occurrences. Made only by `overdueNoticed`. */
-export type OverduePosition = Branded<number, "OverduePosition">;
+/** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
+ *  were recorded before it. Made only by `overdueNoticed`. */
+// canon:m3nb22 — A count is a disclosure
+export type OverduePosition = Branded<string, "OverduePosition">;
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the

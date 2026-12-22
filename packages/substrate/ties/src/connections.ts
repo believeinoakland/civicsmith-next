@@ -13,7 +13,7 @@ import {
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
   type DocumentId,
@@ -35,6 +35,8 @@ import type {
   Nature,
   SystemRuleKey,
 } from "../contract.ts";
+import { CONNECTION_ID } from "./declare.ts";
+import { must } from "./outcome.ts";
 import { boundIn, heldBound, keyOf, uncheckedAt } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
@@ -90,11 +92,10 @@ export type Held = {
 
 const json = (value: unknown): string | null => (value === null || value === undefined ? null : JSON.stringify(value));
 
-/** Writes a connection in the transaction and returns its id: the id given (a derived connection's), or the next
- *  `tie-` number. */
-export function writeConnection(tx: Transaction, held: Held): RelationshipId {
-  const [last] = runIn(tx, sql`SELECT coalesce(max(seq), 0) AS n FROM ${CONNECTION}`);
-  const id = held.id ?? `tie-${Number(last?.n ?? 0) + 1}`;
+/** Writes a connection in the transaction and returns its id: the id given (a derived connection's), or one
+ *  newly drawn. */
+export function writeConnection(state: TiesState, tx: Transaction, held: Held): RelationshipId {
+  const id = held.id ?? must(allocateId(tx, CONNECTION_ID, state.year(), null), "a connection's id");
   const by = held.assertedBy;
   runIn(
     tx,

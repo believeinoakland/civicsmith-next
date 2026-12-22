@@ -135,7 +135,10 @@ export const MONEY_FACT_ID: IdKind<"MNY"> = MONEY_FACT_IDImpl;
 /** A money fact's id. */
 export type MoneyFactId = Id<"MNY">;
 
-/** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. */
+/** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. A set is a record
+ *  of the team, answered to every caller, only its focus and the acts on facts they may not see withheld, so a counter
+ *  tells nothing hidden. */
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export const MONEY_SET_ID: IdKind<"MSR"> = MONEY_SET_IDImpl;
 
 /** A money set's id. */
@@ -972,7 +975,7 @@ export type MoneySet = {
   }[];
 };
 
-/** No set has that id, or the call's sight may not see it. */
+/** No set has that id. */
 export type SetUnknown = "set_unknown";
 /** An attribution names no contract, or one that is not of kind `contract`. */
 export type NotAContract = "not_a_contract";
@@ -1323,12 +1326,16 @@ export const detectors: Op<Record<never, never>, readonly Detector[], never, "lo
 /** Takes a project, a position and a limit (at most 500), and answers a page of what detectors switched on for it
  *  noticed, with the number of their evaluations that were undetermined (refused by the summation rule or unsettled by
  *  `found/calc`), counted apart: only from a version whose recorded false-alarm rate is at most 20%, only where the
- *  call may see every input cited; every other result withheld and not counted. A detector evaluates a subject's
+ *  call may see every input cited; every other result withheld and not counted. A position is the last result's key,
+ *  so it tells nothing of those withheld; one naming a result not shown to the call, or no longer raised, is refused as
+ *  one never made. A detector evaluates a subject's
  *  facts within one kind, phase or stage, basis, currency and period at a time, as a sum must. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const detectorResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   Page<Noticed> & { readonly undetermined: number },
