@@ -3,7 +3,8 @@
 // labelled fields (`meta-data-header` beside `meta-data-value`). Each row is `div#entry-<n>` (numbered) or
 // `div#minute-entry-<id>` (an unnumbered minute entry; `<id>` is CourtListener's row id, not an entry number), holding
 // the number, the date filed, the court's own text and each document with its links; pagination reads "Page n of m".
-// The structure is CourtListener's own, the same for every court it publishes.
+// The structure is CourtListener's own, the same for every court it publishes; the field labels and the pagination's
+// words are the jurisdiction's `register_words` for this system.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type {
   RegisterDetection,
@@ -14,7 +15,20 @@ import type {
   RegisterRow,
 } from "../../contract.ts";
 import { at } from "../shared.ts";
-import { detection, pageOf, proceedingNumber, reading, row } from "./common.ts";
+import {
+  detection,
+  fieldBy,
+  pageOf,
+  proceedingNumber,
+  reading,
+  row,
+  type SealingWords,
+  sealingWords,
+  wordPiece,
+} from "./common.ts";
+
+const SYSTEM = "courtlistener_docket";
+
 import { type Element, elements, feeBearing, linksIn, Markup, TAG, upToLast, written } from "./markup.ts";
 
 const HEADER = /<h1\b[^>]*\bdata-type\s*=\s*["']search\.Docket["']/i;
@@ -60,7 +74,12 @@ export function detect(page: RegisterPage, j: Jurisdiction): RegisterDetection {
   return detection(page, "courtlistener_docket", j, HEADER.test(html) && new RegExp(ROW_START, "i").test(html));
 }
 
-function readRow(page: RegisterPage, e: Element & { match: RegExpExecArray }): RegisterRow | null {
+function readRow(
+  page: RegisterPage,
+  e: Element & { match: RegExpExecArray },
+  j: Jurisdiction,
+  sealing: SealingWords,
+): RegisterRow | null {
   const id = /\bid\s*=\s*["']((minute-)?entry-([0-9]+))["']/i.exec(e.match[0]);
   const cells = elements(e.inner, new RegExp(`<div\\b${TAG}>`, "gi"));
   const [numberCell, dateCell, body] = cells;
@@ -87,24 +106,28 @@ function readRow(page: RegisterPage, e: Element & { match: RegExpExecArray }): R
       const description = parts.map((p) => (linksIn(p.inner).length ? null : written(p.inner))).find((x) => x) ?? null;
       documents.push({ document, description });
       for (const l of linksIn(d.inner))
-        if (l.label) links.push({ document, description, label: l.label, href: l.href, fee: feeBearing(l.label) });
+        if (l.label)
+          links.push({ document, description, label: l.label, href: l.href, fee: feeBearing(l.label, j, SYSTEM) });
     }
   }
   const numbered = number !== null && /^[0-9]+$/.test(number) && !!id && !id[2];
   if (!numbered && date === null && text === null && !documents.length) return null;
-  return row({
-    key: numbered
-      ? `entry:${number}`
-      : `minute:${date ?? ""}|${text ?? documents.map((x) => x.description ?? x.document ?? "").join("; ")}`,
-    entryId: numbered ? number : null,
-    date,
-    text,
-    filer: null,
-    kindAsWritten: null,
-    links,
-    documents,
-    source: at(page.locate, e.start),
-  });
+  return row(
+    {
+      key: numbered
+        ? `entry:${number}`
+        : `minute:${date ?? ""}|${text ?? documents.map((x) => x.description ?? x.document ?? "").join("; ")}`,
+      entryId: numbered ? number : null,
+      date,
+      text,
+      filer: null,
+      kindAsWritten: null,
+      links,
+      documents,
+      source: at(page.locate, e.start),
+    },
+    sealing,
+  );
 }
 
 // canon:xpkmpa — Register, of a proceeding
@@ -136,13 +159,14 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
     h2 && !/<(?:h1|div\b[^<>]*\bid\s*=\s*["'](?:minute-)?entry-)/i.test(after.slice(0, h2.index))
       ? written(h2[1])
       : null;
-  const value = (k: string): string | null => fields.get(k)?.value ?? null;
+  const value = (use: string): string | null => fieldBy(j, SYSTEM, fields, use)?.field.value ?? null;
   const n = proceedingNumber(j, numberWritten);
 
   const parties: RegisterParty[] = [];
-  for (const role of ["Assigned To", "Referred To"]) {
-    const f = fields.get(role);
-    if (!f) continue;
+  for (const use of ["field_assigned", "field_referred"]) {
+    const hit = fieldBy(j, SYSTEM, fields, use);
+    if (!hit) continue;
+    const { label: role, field: f } = hit;
     const names = linksIn(f.html).flatMap((l) => (l.label ? [l.label] : []));
     for (const name of names.length ? names : f.value ? [f.value] : [])
       parties.push({ name, roleAsWritten: role, source: at(page.locate, f.at) });
@@ -150,14 +174,17 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
 
   const rows: RegisterRow[] = [];
   const unkeyed: number[] = [];
+  const sealing = sealingWords(j, SYSTEM);
   for (const e of m.elements(new RegExp(ROW_START, "gi"))) {
-    const r = readRow(page, e);
+    const r = readRow(page, e, j, sealing);
     if (r) rows.push(r);
     else unkeyed.push(e.start);
   }
+  const pageWord = wordPiece(j, SYSTEM, "page");
+  const ofWord = wordPiece(j, SYSTEM, "page_of");
   const pm =
-    /Page\s*<\/span>\s*([0-9]+)\s+of\s+([0-9]+)/i.exec(html) ??
-    /\(Page\s+([0-9]+)\s+of\s+([0-9]+)\)/i.exec(html.replace(/\s+/g, " "));
+    new RegExp(`${pageWord}\\s*<\\/span>\\s*([0-9]+)\\s+${ofWord}\\s+([0-9]+)`, "i").exec(html) ??
+    new RegExp(`\\(${pageWord}\\s+([0-9]+)\\s+${ofWord}\\s+([0-9]+)\\)`, "i").exec(html.replace(/\s+/g, " "));
   return reading({
     kind: "courtlistener_docket",
     proceeding: {
@@ -166,11 +193,11 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
       numberAsWritten: numberWritten,
       caption,
       forumAsWritten: forum,
-      kindAsWritten: value("Nature of Suit"),
+      kindAsWritten: value("field_kind"),
       // CourtListener states no status in words: a termination date, label and value as the page writes them, is
       // its only statement of one.
-      statusAsWritten: fields.get("Date Terminated")?.asWritten ?? null,
-      filed: value("Date Filed"),
+      statusAsWritten: fieldBy(j, SYSTEM, fields, "field_status")?.field.asWritten ?? null,
+      filed: value("field_filed"),
       fieldsAsWritten: Object.fromEntries([...fields].map(([k, v]) => [k, v.value])),
       source: h1 ? at(page.locate, h1.start) : null,
     },

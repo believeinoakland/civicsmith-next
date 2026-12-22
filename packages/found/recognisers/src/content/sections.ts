@@ -1,14 +1,18 @@
 // The structure of an instrument or a code section: its sections (paths, headings and extents), and the passages that
 // define a term or except something. A code's section numbers, the characters dividing their parts and the order of
-// its subsection markers are the jurisdiction's, from the view; an instrument's own `SECTION n.` headings and the
-// definitional and exceptive voices are the language's. A text no heading divides gives no sections and says why,
+// its subsection markers are the jurisdiction's, from the view, and so are the words of its legal drafting (`law_words`):
+// the word a section heading opens with, an instrument's own `SECTION n.` headings, and the definitional and exceptive
+// voices; the words joining a chain of terms and the abbreviations a sentence does not end after are its language's. A
+// text no heading divides gives no sections and says why,
 // never one section standing for the whole; a passage no section holds is listed with no section, never dropped.
 
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Definition, Exception, LawForm, Locate, Section, SectionsWhy, UnplacedWhy } from "../../contract.ts";
-import { vocabulary } from "./vocab.ts";
+import { languagePiece, usePiece, useRegex, vocabulary } from "./vocab.ts";
 import { type LineIndex, lineIndex, spend } from "./windows.ts";
 
+// The view's words of legal drafting.
+const W = "law_words";
 const escapeClass = (s: string): string => String(s).replace(/[\\\]^-]/g, "\\$&");
 const piece = (re: string): string =>
   String(re)
@@ -94,7 +98,7 @@ export function codeForms(view: View): CodeForm[] {
     const flags = ownFlags(s.number);
     // A heading: the number opening a line, optionally after the words a code is cited by, then a title (required).
     const heading = compile(
-      `^[ \\t]*(?:(?:Section|SECTION|Sec\\.|§{1,2})[ \\t]*)?(?<num>${num})(?![0-9A-Za-z])\\.?[ \\t]*(?:[-–—:][ \\t]*)?(?<rest>\\S.*)$`,
+      `^[ \\t]*(?:${usePiece(view, W, "section_mark")}[ \\t]*)?(?<num>${num})(?![0-9A-Za-z])\\.?[ \\t]*(?:[-–—:][ \\t]*)?(?<rest>\\S.*)$`,
       flags,
     );
     const cite = compile(`(?<![0-9A-Za-z.])(?:${num})(?![0-9A-Za-z])`, `${flags}g`);
@@ -182,13 +186,16 @@ function codeHeadings(lines: LineIndex, forms: readonly CodeForm[]): Head[] {
   return out;
 }
 
-// An instrument's own `SECTION n.` headings, read only in sequence from 1.
-function instrumentHeadings(lines: LineIndex): Head[] {
+// An instrument's own `SECTION n.` headings, read only in sequence from 1, by the view's words for them.
+function instrumentHeadings(lines: LineIndex, view: View): Head[] {
   const out: Head[] = [];
   let expect = 1;
+  const re = new RegExp(
+    `^[ \\t]*${usePiece(view, W, "instrument_section")}[ \\t]+(\\d{1,3})[A-Z]?[ \\t]*\\.[ \\t]*(.*)$`,
+  );
   for (let li = 0; li < lines.length; li++) {
     const l = lines.at(li);
-    const m = /^[ \t]*(?:SECTION|Section)[ \t]+(\d{1,3})[A-Z]?[ \t]*\.[ \t]*(.*)$/.exec(l.text);
+    const m = re.exec(l.text);
     if (!m || Number(m[1]) !== expect) continue;
     expect++;
     const n = m[1] ?? "";
@@ -323,7 +330,8 @@ export function readSections(
 ): { sections: Section[]; sectionsWhy: SectionsWhy | null } {
   const lines = lineIndex(raw);
   const forms = codeForms(view);
-  const heads = form === "code" ? codeHeadings(lines, forms) : form === "instrument" ? instrumentHeadings(lines) : [];
+  const heads =
+    form === "code" ? codeHeadings(lines, forms) : form === "instrument" ? instrumentHeadings(lines, view) : [];
   if (!heads.length) {
     const why: SectionsWhy =
       form === "code"
@@ -400,14 +408,32 @@ export const unplacedWhy = (sections: readonly Section[]): UnplacedWhy =>
 const Q_OPEN = "[\"“‘']";
 const Q_CLOSE = "[\"”’']";
 const TERM = `${Q_OPEN}[^"“”‘’'\\n]{1,120}?${Q_CLOSE}`;
-const DEFINES = new RegExp(
-  `(?<chain>(?:${TERM}[ \\t]*(?:,[ \\t]*)?(?:and|or)?[ \\t]+)*)${TERM}[ \\t]*,?[ \\t]*(?:as[ \\t]+used[ \\t]+in[ \\t]+this[ \\t]+\\w+[ \\t]*,[ \\t]*)?(?:shall[ \\t]+mean|shall[ \\t]+include|means|includes|is[ \\t]+defined[ \\t]+as|refers[ \\t]+to)\\b`,
-  "g",
-);
-const AS_USED = new RegExp(
-  `\\bas[ \\t]+used[ \\t]+in[ \\t]+this[ \\t]+(?:chapter|article|section|title|code|ordinance|resolution|part|division|subsection)[ \\t]*,?[ \\t]*(?:the[ \\t]+(?:term|word|phrase|words)[ \\t]+)?(?<chain>)${TERM}`,
-  "gi",
-);
+// The two voices and the gates a line must pass for each, built from the view's words: the verbs that define, "as used
+// in this" and the parts of a law it names, the words naming a term, and the words joining a chain of terms.
+interface Voices {
+  readonly defines: RegExp;
+  readonly definesGate: RegExp;
+  readonly asUsed: RegExp;
+  readonly asUsedGate: RegExp;
+}
+function voicesOf(view: View): Voices | null {
+  const verbs = usePiece(view, W, "defines");
+  const asUsed = usePiece(view, W, "as_used");
+  if (verbs === "(?!)" && asUsed === "(?!)") return null;
+  const joins = languagePiece(view, "conjunctions");
+  return {
+    defines: new RegExp(
+      `(?<chain>(?:${TERM}[ \\t]*(?:,[ \\t]*)?${joins}?[ \\t]+)*)${TERM}[ \\t]*,?[ \\t]*(?:${asUsed}[ \\t]+\\w+[ \\t]*,[ \\t]*)?${verbs}\\b`,
+      "g",
+    ),
+    definesGate: new RegExp(verbs),
+    asUsed: new RegExp(
+      `\\b${asUsed}[ \\t]+${usePiece(view, W, "defined_part")}[ \\t]*,?[ \\t]*(?:${usePiece(view, W, "term_word")}[ \\t]+)?(?<chain>)${TERM}`,
+      "gi",
+    ),
+    asUsedGate: new RegExp(asUsed, "i"),
+  };
+}
 const TERMS = new RegExp(`${Q_OPEN}([^"“”‘’'\\n]{1,120}?)${Q_CLOSE}`, "g");
 const LAST_TERM = new RegExp(`${Q_OPEN}[^"“”‘’']*${Q_CLOSE}$`);
 const MARKER_LINE = /^\s*\(?[A-Za-z0-9]{1,4}[.)]\s*$/;
@@ -453,9 +479,6 @@ function passageEnd(raw: string, from: number, lineOf: (at: number) => [number, 
   return end;
 }
 
-// What a line must hold for either voice to match in it.
-const DEFINES_GATE = /shall[ \t]+mean|shall[ \t]+include|means|includes|is[ \t]+defined[ \t]+as|refers[ \t]+to/;
-const AS_USED_GATE = /as[ \t]+used[ \t]+in[ \t]+this/i;
 // A line longer than this is read around the places its gate matches, so a chain of quoted words is not read again from
 // each quote of a line whose verb is far from them.
 const LONG_LINE = 3000;
@@ -506,14 +529,18 @@ function eachLineMatch(
   }
 }
 
-/** Every passage defining a term, in reading order, its end the end of its paragraph or the next definition in it. */
-export function readDefinitions(raw: string, sections: readonly Section[], locate: Locate): Definition[] {
+/** Every passage defining a term, in reading order, its end the end of its paragraph or the next definition in it; none
+ *  where the view gives no definitional words. */
+export function readDefinitions(raw: string, sections: readonly Section[], locate: Locate, view: View): Definition[] {
   spend(raw.length * 2);
   const hits: { start: number; at: number; term: string }[] = [];
-  const voices: readonly [RegExp, RegExp, number, number][] = [
-    [DEFINES, DEFINES_GATE, 1500, 80],
-    [AS_USED, AS_USED_GATE, 20, 500],
-  ];
+  const v = voicesOf(view);
+  const voices: readonly [RegExp, RegExp, number, number][] = v
+    ? [
+        [v.defines, v.definesGate, 1500, 80],
+        [v.asUsed, v.asUsedGate, 20, 500],
+      ]
+    : [];
   for (const [re, gate, before, after] of voices) {
     eachLineMatch(
       raw,
@@ -521,7 +548,7 @@ export function readDefinitions(raw: string, sections: readonly Section[], locat
       gate,
       (m, index) => {
         const whole = m[0];
-        const tail = re === AS_USED ? whole.slice(whole.search(LAST_TERM)) : whole;
+        const tail = re === v?.asUsed ? whole.slice(whole.search(LAST_TERM)) : whole;
         const base = index + whole.length - tail.length;
         TERMS.lastIndex = 0;
         for (let t = TERMS.exec(tail); t; t = TERMS.exec(tail))
@@ -563,17 +590,16 @@ export function readDefinitions(raw: string, sections: readonly Section[], locat
 
 // ---- the exceptions ----
 
-const EXCEPTS =
-  /\b(?:except[ \t]+as[ \t]+(?:otherwise[ \t]+)?(?:provided|set[ \t]+forth|specified|permitted|required|authorized|stated)\b|notwithstanding\b|(?:does|do|shall)[ \t]+not[ \t]+apply\b)/gi;
-// Where a sentence ends: a stop before a capital or the line's end, not after an abbreviation legal text cites by.
-const ABBREV =
-  /(?:\b(?:Sec|Secs|No|Nos|Gov|Govt|Ord|Res|Stat|Stats|Cal|Civ|Pen|Proc|Ch|Art|Subd|seq|al|etc|Inc|St|Code|U\.S|i\.e|e\.g|v|vs|Mr|Ms|Dr)|\b[A-Z])$/;
+// Where a sentence ends: a stop before a capital or the line's end, not after an abbreviation legal text cites by (the
+// view's law words) or the language abbreviates, nor after an initial.
+const abbreviationsOf = (view: View): RegExp =>
+  new RegExp(`(?:\\b(?:${usePiece(view, W, "abbreviation")}|${languagePiece(view, "abbreviations")})|\\b[A-Z])$`);
 const SPACE = /\s/;
 
 // The sentence around each exceptive passage, passage after passage in text order. The stops are met once by a cursor
 // along the line, and the end found for one passage is every earlier passage's end, so a line of 40,000 passages is read
 // once and not 40,000 times.
-function sentenceReader(raw: string): (at: number, endAt: number) => { start: number; end: number } {
+function sentenceReader(raw: string, abbrev: RegExp): (at: number, endAt: number) => { start: number; end: number } {
   let ls = -1;
   let le = -1;
   let cursor = 0;
@@ -581,7 +607,7 @@ function sentenceReader(raw: string): (at: number, endAt: number) => { start: nu
   let tFrom = -1;
   let tTo = -1;
   let tEnd = -1;
-  const tail = (j: number): boolean => ABBREV.test(raw.slice(Math.max(ls, j - 8), j));
+  const tail = (j: number): boolean => abbrev.test(raw.slice(Math.max(ls, j - 8), j));
   return (at, endAt) => {
     if (at < ls || at > le || at < cursor) {
       ls = raw.lastIndexOf("\n", at - 1) + 1;
@@ -639,10 +665,11 @@ export function readExceptions(
   const own = new Set(form === "instrument" ? sections.filter((s) => s.path.length === 1).map((s) => s.number) : []);
   const out: Exception[] = [];
   const holderAt = holderOf(sections);
-  const sentenceOf = sentenceReader(raw);
+  const sentenceOf = sentenceReader(raw, abbreviationsOf(view));
   const starts = new Set<number>();
-  EXCEPTS.lastIndex = 0;
-  for (let m = EXCEPTS.exec(raw); m; m = EXCEPTS.exec(raw)) {
+  const excepts = useRegex(view, W, "excepts", "g");
+  const sectionRef = new RegExp(`\\b${usePiece(view, W, "section_ref")}[ \\t]+(\\d{1,3})\\b`, "g");
+  for (let m = excepts?.exec(raw); excepts && m; m = excepts.exec(raw)) {
     const { start, end } = sentenceOf(m.index, m.index + m[0].length);
     if (starts.has(start)) continue;
     starts.add(start);
@@ -654,8 +681,7 @@ export function readExceptions(
       for (let c = f.cite.exec(text); c; c = f.cite.exec(text)) hits.push({ at: c.index, n: c[0] });
     }
     if (own.size)
-      for (const c of text.matchAll(/\bSections?[ \t]+(\d{1,3})\b/g))
-        if (own.has(c[1] ?? "")) hits.push({ at: c.index, n: c[1] ?? "" });
+      for (const c of text.matchAll(sectionRef)) if (own.has(c[1] ?? "")) hits.push({ at: c.index, n: c[1] ?? "" });
     hits.sort((a, b) => a.at - b.at);
     for (const h of hits) if (!cites.includes(h.n)) cites.push(h.n);
     const s = holderAt(start);

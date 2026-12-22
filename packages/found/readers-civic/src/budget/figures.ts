@@ -1,40 +1,78 @@
 // Figures as printed, and the kinds of line a financial page is made of. Nothing here parses a figure's value, applies
 // a scale, signs it or totals it: a figure is the token exactly as the text layer gave it. What this decides is only
 // where a figure is: which tokens of a line are figures, which its label, and which lines are chart labels rather
-// than table rows. Every shape is a print convention of financial tables in English with the dollar (a dollar sign
-// before or after, parentheses, a leading minus, a dash for nil, a percent sign, a comma between thousands), measured
-// on annual financial reports from two typesetting systems and a rendered budget page.
+// than table rows. Every shape is a print convention of financial tables (a currency sign before or after,
+// parentheses, a leading minus, a dash for nil, a percent sign, a comma between thousands), measured on annual
+// financial reports from two typesetting systems and a rendered budget page; the currency signs, the month names a
+// dated heading prints, the words a wrapped label ends with, a total's word and a scale's are the jurisdiction's
+// language's, and a table's caption is its own `financial_words`.
+import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import { languagePiece, usePiece } from "../shared.ts";
 
 const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
-// One figure token, after a `$`, `%` or parenthesis split off by a space has been rejoined. A dash alone, with or
-// without a dollar sign, is a printed nil and counts as a cell.
-const FIGURE = new RegExp(
-  String.raw`^(?:-?\$?-?(?:${NUM})%?\$?%?|-?\$?\(\$?-?(?:${NUM})%?\)\$?%?|\$?[—–-]\$?|\(\s*[—–-]\s*\))$`,
-);
 // A bare year: a statistical schedule's row label, or a column header.
 const YEAR = /^(?:19|20)\d\d$/;
-// A chart label: a label paired with an amount and a parenthesized share, printed above a rendered page's table.
-const CHART_LABEL = /^(.*?)\s*(-?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*\((\d+(?:\.\d+)?\s?%)\)\s*$/;
-// A date as a heading prints it: its year is no figure of a table.
-const DATED = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?$/i;
+const never = /(?!)/;
 
-export const isFigure = (tok: string): boolean => FIGURE.test(tok);
+/** The words a financial page is read by, taken from the jurisdiction once per reading. */
+export interface FigureWords {
+  /** One figure token, after a currency sign, `%` or parenthesis split off by a space has been rejoined. A dash alone,
+   *  with or without a currency sign, is a printed nil and counts as a cell. */
+  readonly figure: RegExp;
+  /** A currency sign alone, or after a minus. */
+  readonly sign: RegExp;
+  /** A chart label: a label paired with an amount and a parenthesized share, printed above a rendered page's table. */
+  readonly chartLabel: RegExp;
+  /** A date as a heading prints it: its year is no figure of a table. */
+  readonly dated: RegExp;
+  /** A label ending in a word that connects it to the next line. */
+  readonly connector: RegExp;
+  /** A total or subtotal row, by its label. */
+  readonly total: RegExp;
+  /** The scale a heading states (group 1). */
+  readonly scale: RegExp;
+  /** A table caption a budget book prints ("Table 1:", "Schedule 3", "Exhibit A"). */
+  readonly caption: RegExp;
+}
+
+/** The financial words of the jurisdiction: its language's and its own `financial_words`. */
+export function figureWords(j: Jurisdiction): FigureWords {
+  const C = languagePiece(j, "currency_signs");
+  const month = `(?:${languagePiece(j, "months")}|${languagePiece(j, "month_abbreviations")})`;
+  const caption = usePiece(j, "financial_words", "caption");
+  return {
+    figure: new RegExp(
+      String.raw`^(?:-?${C}?-?(?:${NUM})%?${C}?%?|-?${C}?\(${C}?-?(?:${NUM})%?\)${C}?%?|${C}?[—–-]${C}?|\(\s*[—–-]\s*\))$`,
+    ),
+    sign: new RegExp(`^-?${C}$`),
+    chartLabel: new RegExp(
+      String.raw`^(.*?)\s*(-?${C}\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*\((\d+(?:\.\d+)?\s?%)\)\s*$`,
+    ),
+    dated: new RegExp(String.raw`\b${month}[a-z]*\.?\s+\d{1,2},?$`, "i"),
+    connector: new RegExp(String.raw`(?:,|-|&|\b${languagePiece(j, "connectors")})\s*$`, "i"),
+    total: new RegExp(String.raw`\b${languagePiece(j, "totals")}\b`, "i"),
+    scale: new RegExp(String.raw`\b(${languagePiece(j, "scales")})\b`, "i"),
+    caption: caption === "(?!)" ? never : new RegExp(`^${caption}`, "i"),
+  };
+}
+
+export const isFigure = (fw: FigureWords, tok: string): boolean => fw.figure.test(tok);
 export const isYear = (tok: string): boolean => YEAR.test(tok);
 
 /** A line's tokens, rejoining what a text layer split off a figure, with the space it printed kept. */
-export function tokens(line: string): string[] {
+export function tokens(fw: FigureWords, line: string): string[] {
   const raw = String(line).trim().split(/\s+/).filter(Boolean);
   const out: string[] = [];
   for (let i = 0; i < raw.length; i++) {
     const t = raw[i] ?? "";
     const next = raw[i + 1];
-    if ((t === "$" || t === "-$") && next !== undefined && (isFigure(t + next) || /^[—–-]$/.test(next))) {
+    if (fw.sign.test(t) && next !== undefined && (isFigure(fw, t + next) || /^[—–-]$/.test(next))) {
       out.push(`${t} ${next}`);
       i++;
       continue;
     }
     const prev = out[out.length - 1];
-    if (t === "%" && prev !== undefined && isFigure(`${prev.replace(/ /g, "")}%`)) {
+    if (t === "%" && prev !== undefined && isFigure(fw, `${prev.replace(/ /g, "")}%`)) {
       out[out.length - 1] = `${prev} %`;
       continue;
     }
@@ -43,7 +81,7 @@ export function tokens(line: string): string[] {
   return out;
 }
 
-const figureToken = (t: string): boolean => isFigure(t.replace(/ /g, ""));
+const figureToken = (fw: FigureWords, t: string): boolean => isFigure(fw, t.replace(/ /g, ""));
 
 export type LineKind = "blank" | "chart" | "text" | "row" | "figures" | "years";
 export interface Classified {
@@ -55,14 +93,14 @@ export interface Classified {
 
 /** One line classified: all figures, a label then figures, a chart label, years alone, or text. Only trailing figures
  *  are cells; a figure inside a label stays in the label. */
-export function classify(line: string): Classified {
+export function classify(fw: FigureWords, line: string): Classified {
   const s = String(line).trim();
   if (!s) return { kind: "blank", label: "", cells: [] };
-  const chart = CHART_LABEL.exec(s);
+  const chart = fw.chartLabel.exec(s);
   if (chart) return { kind: "chart", label: (chart[1] ?? "").trim(), cells: [] };
-  const toks = tokens(s);
+  const toks = tokens(fw, s);
   let k = toks.length;
-  while (k > 0 && figureToken(toks[k - 1] ?? "")) k--;
+  while (k > 0 && figureToken(fw, toks[k - 1] ?? "")) k--;
   const cells = toks.slice(k);
   if (!cells.length) return { kind: "text", label: s, cells: [] };
   if (k === 0) {
@@ -72,20 +110,18 @@ export function classify(line: string): Classified {
     return { kind: "figures", label: "", cells };
   }
   const label = toks.slice(0, k).join(" ");
-  if (cells.length === 1 && isYear(cells[0] ?? "") && DATED.test(label))
+  if (cells.length === 1 && isYear(cells[0] ?? "") && fw.dated.test(label))
     return { kind: "text", label: s, cells: [], dated: true };
   return { kind: "row", label, cells };
 }
 
-const CONNECTOR = /(?:,|-|&|\b(?:of|and|or|for|the|to|in|from|by|on|with|at|net|less|plus|a|an))\s*$/i;
-
 /** Whether `label` is the first part of a label wrapped onto `next`: unbalanced parentheses, a connecting last word,
  *  a next line opening in lower case, or a long label left without figures over a row whose own label is a word or
  *  two. */
-export function wraps(label: string, next: string, nextIsRow = false): boolean {
+export function wraps(fw: FigureWords, label: string, next: string, nextIsRow = false): boolean {
   const open = (label.match(/\(/g) ?? []).length;
   const close = (label.match(/\)/g) ?? []).length;
-  if (open > close || CONNECTOR.test(label)) return true;
+  if (open > close || fw.connector.test(label)) return true;
   if (/^[a-z(]/.test(next.trim())) return true;
   const words = label.trim().split(/\s+/);
   return (
@@ -97,15 +133,8 @@ export function wraps(label: string, next: string, nextIsRow = false): boolean {
   );
 }
 
-/** A total or subtotal row, by its label. */
-export const TOTAL = /\b(?:sub-?)?totals?\b/i;
-
-const SCALE = /\b(in\s+(?:thousands|millions|billions)(?:\s+of\s+dollars)?|in\s+\$?\s?(?:000s|000's))\b/i;
 /** The scale a heading states, as written, or null. */
-export const scaleIn = (line: string): string | null => SCALE.exec(String(line))?.[1] ?? null;
-
-/** A table caption a budget book prints ("Table 1:", "Schedule 3", "Exhibit A"). */
-export const CAPTION = /^(?:table|schedule|exhibit)\s+[A-Z0-9][\w.-]*\s*[:.\-–—]?/i;
+export const scaleIn = (fw: FigureWords, line: string): string | null => fw.scale.exec(String(line))?.[1] ?? null;
 
 /** A sentence of eight words or more: it ends a table region. */
 export function isSentence(line: string): boolean {

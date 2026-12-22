@@ -6,8 +6,18 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
+import { datedFurnitureLine, longDate, longDateLine } from "../dates.ts";
 import { diffEntities, entity, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
-import { anyMatch, lineEnd, vocabPatterns } from "../vocab.ts";
+import {
+  allUses,
+  anyMatch,
+  lineEnd,
+  usePatterns,
+  useRegex,
+  vocabPatterns,
+  type WordNeeds,
+  wordsLacking,
+} from "../vocab.ts";
 import { counted, countLines, eachLine, lineTable, spend } from "../windows.ts";
 
 // The record's file number alone on its line: its shape is the view's, its anchoring this reader's, because an inline
@@ -21,43 +31,25 @@ export const fileKey = (pats: readonly RegExp[], line: string): string | null =>
   return null;
 };
 const ITEM_LINE = /^\d+(?:\.\d+)*$/;
-// The masthead, line-anchored: never a sentence holding the word.
-const AGENDA_MASTHEAD = /^(?:Meeting\s+)?Agenda(?:\s*[-–—]\s*\S.*)?$/i;
-// What any clerk's print carries; a jurisdiction's own furniture is the view's.
-const FURNITURE = [
-  /^Page \d+$/i,
-  /^Printed on /i,
-  /^Agenda(?:\s*-.*)?$/i,
-  /^View Report$/i,
-  /^Attachments:$/i,
-  /^Sponsors:$/i,
-  /^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}$/,
-];
-const furnitureOf = (view: View): ((l: string) => boolean) => {
+// The jurisdiction's agenda words: the masthead (line-anchored, never a sentence holding the word), the print furniture
+// a clerk's agenda carries on every page, the roll-call mark, the labeled item blocks. A jurisdiction's own furniture
+// is also its `furniture`.
+const W = "agenda_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { agenda_words: allUses(W) }, language: true };
+// The print furniture: the agenda's own, then a dated line in the view's language.
+const printFurniture = (view: View): RegExp[] => [...usePatterns(view, W, "furniture"), datedFurnitureLine(view)];
+const furnitureOf = (view: View, print: readonly RegExp[]): ((l: string) => boolean) => {
   const local = vocabPatterns(view, "furniture");
-  return (l) => FURNITURE.some((re) => re.test(l)) || anyMatch(local, l);
+  return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
 };
-
-const MONTHS: Readonly<Record<string, number>> = {
-  january: 0,
-  february: 1,
-  march: 2,
-  april: 3,
-  may: 4,
-  june: 5,
-  july: 6,
-  august: 7,
-  september: 8,
-  october: 9,
-  november: 10,
-  december: 11,
-};
-export const longDate = (s: string): string | null => {
-  const m = /([A-Za-z]+) (\d{1,2}), (\d{4})/.exec(String(s ?? ""));
-  if (!m) return null;
-  const mo = MONTHS[(m[1] ?? "").toLowerCase()];
-  if (mo === undefined) return null;
-  return new Date(Date.UTC(Number(m[3]), mo, Number(m[2]))).toISOString().slice(0, 10);
+// A labeled line: its value on the line (group 1), or empty with the value on the next line.
+export const labelOf = (pats: readonly RegExp[], line: string): string | null => {
+  for (const re of pats) {
+    const m = re.exec(line);
+    if (m) return m[1] ?? "";
+  }
+  return null;
 };
 
 export const meetingAgenda: ContentType = counted({
@@ -68,6 +60,8 @@ export const meetingAgenda: ContentType = counted({
   // say "Agenda" against nearly every item, a reference read as membership. A masthead recurs once per page.
   detect(ctx) {
     const t = String(ctx.text ?? "");
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const signals: Signal[] = [];
     const filePats = fileLines(ctx.view);
     let files = 0;
@@ -76,18 +70,23 @@ export const meetingAgenda: ContentType = counted({
     });
     if (files) signals.push({ code: "file_number_lines", count: files });
     spend(t.length * 3);
-    const blocks = /\bSubject:/.test(t) && /\bRecommendation:/.test(t);
+    const subjectMark = useRegex(ctx.view, W, "subject_mark");
+    const recommendationMark = useRegex(ctx.view, W, "recommendation_mark");
+    const blocks = !!subjectMark && !!recommendationMark && subjectMark.test(t) && recommendationMark.test(t);
     if (blocks) signals.push({ code: "item_blocks" });
-    const named = countLines(t, AGENDA_MASTHEAD);
+    const masthead = useRegex(ctx.view, W, "masthead");
+    const named = masthead ? countLines(t, masthead) : 0;
     const furniture = named >= furnitureRecurs;
     if (furniture) signals.push({ code: "self_named_furniture", count: named });
     else if (named) signals.push({ code: "self_named_once", count: named });
-    const isFurn = furnitureOf(ctx.view);
+    const print = printFurniture(ctx.view);
+    const isFurn = furnitureOf(ctx.view, print);
+    const rollCall = useRegex(ctx.view, W, "roll_call");
     if (
-      /Roll Call/i.test(t) ||
+      rollCall?.test(t) ||
       eachLine(t, (l) => {
         const x = l.trim();
-        return !!x && !FURNITURE.some((re) => re.test(x)) && isFurn(x);
+        return !!x && !print.some((re) => re.test(x)) && isFurn(x);
       })
     )
       signals.push({ code: "front_matter" });
@@ -99,6 +98,8 @@ export const meetingAgenda: ContentType = counted({
   // Every reference is a file number alone on its line, so that line's offset is the reference's and the locator
   // places it; the description may sit on the page before, so its position is not the one recorded.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const L = lineTable(raw);
     const locate = ctx.locate;
@@ -106,14 +107,17 @@ export const meetingAgenda: ContentType = counted({
     const memberTitles = vocabPatterns(ctx.view, "member_titles");
     let date: string | null = null;
     let body: string | null = null;
+    const dateLine = longDateLine(ctx.view, true);
     for (let i = 0; i < Math.min(L.length, 60); i++) {
       const l = L.get(i);
-      if (!date && /^[A-Za-z]+day, [A-Za-z]+ \d{1,2}, \d{4}$/.test(l)) date = longDate(l);
+      if (!date && dateLine.test(l)) date = longDate(ctx.view, l);
       if (!body && anyMatch(bodyEnds, l) && !anyMatch(memberTitles, l)) body = l.replace(/^[*\s]+/, "").trim() || null;
       if (date && body) break;
     }
     const filePats = fileLines(ctx.view);
-    const isFurniture = furnitureOf(ctx.view);
+    const isFurniture = furnitureOf(ctx.view, printFurniture(ctx.view));
+    const subjectLabel = usePatterns(ctx.view, W, "subject_label");
+    const fromLabel = usePatterns(ctx.view, W, "from_label");
     const entities: Entity[] = [];
     const seen = new Map<string, Entity>();
     let subject: string | null = null;
@@ -123,17 +127,20 @@ export const meetingAgenda: ContentType = counted({
       const line = L.get(i);
       if (!line) continue;
       // A label on its own line with the value following (measured), or the value on the label's line.
-      const lab = /^(Subject|From):\s*(.*)$/.exec(line);
-      if (lab) {
-        if (lab[2]) {
-          if (lab[1] === "Subject") subject = lab[2];
-          else from = lab[2];
+      const subjectAt = labelOf(subjectLabel, line);
+      const fromAt = subjectAt === null ? labelOf(fromLabel, line) : null;
+      if (subjectAt !== null || fromAt !== null) {
+        const value = subjectAt ?? fromAt ?? "";
+        const which = subjectAt !== null ? "subject" : "from";
+        if (value) {
+          if (which === "subject") subject = value;
+          else from = value;
           expect = null;
-        } else expect = lab[1] ?? null;
+        } else expect = which;
         continue;
       }
       if (expect) {
-        if (expect === "Subject") subject = line;
+        if (expect === "subject") subject = line;
         else from = line;
         expect = null;
         continue;

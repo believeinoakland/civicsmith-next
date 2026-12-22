@@ -2,7 +2,8 @@
 // and a CAPTCHA, and a name search and document images are paid, so a register is read only from a capture a member
 // made in their own browser, never from a fetch. The row shape is assumed from the portal's own statement of what a
 // case page holds: a "Register of Actions" heading over a table with a date and a description column and any document
-// link beside them, and the case's fields as labelled pairs. Its rows carry no id, so a row is keyed by its date and
+// link beside them, and the case's fields as labelled pairs. Every word of the page (its heading, its columns' heads, its
+// field labels, its pagination) is the jurisdiction's `register_words` for this system. Its rows carry no id, so a row is keyed by its date and
 // its order within that date. Every reading is provisional until a member's capture verifies or replaces the shape.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type {
@@ -13,12 +14,20 @@ import type {
   RegisterReading,
   RegisterRow,
 } from "../../contract.ts";
-import { at } from "../shared.ts";
-import { detection, pageOf, proceedingNumber, reading, row } from "./common.ts";
+import { at, compile, useEntries, usePiece } from "../shared.ts";
+import { detection, pageOf, proceedingNumber, reading, row, sealingWords } from "./common.ts";
 import { type Element, element, elements, feeBearing, linksIn, TAG, written } from "./markup.ts";
 
-const HEADING =
-  /<(h[1-6]|caption|legend)\b[^<>]*>\s*(?:<[^<>]+>\s*)*Register\s+of\s+Actions\s*(?:<[^<>]+>\s*)*<\/\1\s*>/i;
+const SYSTEM = "ecourt_roa";
+const W = "register_words";
+// One use of the page's words as a pattern of its own (case aside), or one that never matches.
+const words = (j: Jurisdiction, use: string): RegExp => new RegExp(usePiece(j, W, use, SYSTEM), "i");
+// The register's heading, inside a heading, caption or legend element.
+const headingOf = (j: Jurisdiction): RegExp =>
+  new RegExp(
+    `<(h[1-6]|caption|legend)\\b[^<>]*>\\s*(?:<[^<>]+>\\s*)*${usePiece(j, W, "register_heading", SYSTEM)}\\s*(?:<[^<>]+>\\s*)*<\\/\\1\\s*>`,
+    "i",
+  );
 
 interface Columns {
   readonly date: number;
@@ -29,8 +38,8 @@ interface Columns {
 }
 
 // The register's table: the first table after the heading, with a date and a description column.
-function registerTable(html: string): { table: Element; cols: Columns } | null {
-  const h = HEADING.exec(html);
+function registerTable(html: string, j: Jurisdiction): { table: Element; cols: Columns } | null {
+  const h = headingOf(j).exec(html);
   if (!h) return null;
   const from = h.index + h[0].length;
   const t = new RegExp(`<table\\b${TAG}>`, "i").exec(html.slice(from));
@@ -39,11 +48,11 @@ function registerTable(html: string): { table: Element; cols: Columns } | null {
   const head = elements(e.inner, new RegExp(`<th\\b${TAG}>`, "gi")).map((c) => (written(c.inner) ?? "").toLowerCase());
   const col = (re: RegExp): number => head.findIndex((x) => re.test(x));
   const cols = {
-    date: col(/\bdate\b/),
-    text: col(/\b(?:description|action|proceedings?|entry|event)\b/),
-    filer: col(/\bfiled by\b|\bfiler\b|\bparty\b/),
-    kind: col(/\btype\b/),
-    doc: col(/\bdocuments?\b|\bimages?\b/),
+    date: col(words(j, "column_date")),
+    text: col(words(j, "column_text")),
+    filer: col(words(j, "column_filer")),
+    kind: col(words(j, "column_kind")),
+    doc: col(words(j, "column_document")),
   };
   return cols.date < 0 || cols.text < 0 ? null : { table: e, cols };
 }
@@ -51,7 +60,7 @@ function registerTable(html: string): { table: Element; cols: Columns } | null {
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
 export function detect(page: RegisterPage, j: Jurisdiction): RegisterDetection {
   const html = String(page?.text ?? "");
-  const t = registerTable(html);
+  const t = registerTable(html, j);
   if (t && page?.memberCapture !== true) return { match: false, code: "not_member_capture" };
   return detection(page, "ecourt_roa", j, !!t);
 }
@@ -76,16 +85,21 @@ function caseFields(html: string): Map<string, { value: string | null; at: numbe
   return out;
 }
 
-// The parties table under a "Parties" heading: its name and type columns.
-function partiesOf(page: RegisterPage, html: string): RegisterParty[] {
-  const h = /<(h[1-6])\b[^<>]*>\s*Parties\s*<\/\1\s*>/i.exec(html);
+// The parties table under its heading: its name and type columns.
+function partiesOf(page: RegisterPage, html: string, j: Jurisdiction): RegisterParty[] {
+  const h = new RegExp(`<(h[1-6])\\b[^<>]*>\\s*${usePiece(j, W, "parties_heading", SYSTEM)}\\s*<\\/\\1\\s*>`, "i").exec(
+    html,
+  );
   if (!h) return [];
   const t = new RegExp(`<table\\b${TAG}>`, "i").exec(html.slice(h.index));
   const e = t ? element(html, h.index + t.index) : null;
   if (!e) return [];
   const head = elements(e.inner, new RegExp(`<th\\b${TAG}>`, "gi")).map((c) => (written(c.inner) ?? "").toLowerCase());
-  const nameAt = head.findIndex((x) => /\b(?:party|name)\b/.test(x) && !/\btype\b/.test(x));
-  const roleAt = head.findIndex((x) => /\b(?:type|role)\b/.test(x));
+  const nameWords = words(j, "party_name_column");
+  const kindWords = words(j, "column_kind");
+  const roleWords = words(j, "party_role_column");
+  const nameAt = head.findIndex((x) => nameWords.test(x) && !kindWords.test(x));
+  const roleAt = head.findIndex((x) => roleWords.test(x));
   const out: RegisterParty[] = [];
   for (const tr of elements(e.inner, new RegExp(`<tr\\b${TAG}>`, "gi"))) {
     const tds = elements(tr.inner, new RegExp(`<td\\b${TAG}>`, "gi"));
@@ -107,17 +121,22 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const html = String(page?.text ?? "");
   const member = page?.memberCapture === true;
   const fields = caseFields(html);
-  const value = (...ks: string[]): string | null => {
-    for (const k of ks) {
-      const f = fields.get(k);
-      if (f) return f.value;
+  // A field by the page's labels for it, in the profile's order: the first label the page prints.
+  const fieldOf = (use: string): { value: string | null; at: number } | null => {
+    for (const e of useEntries(j, W, use, SYSTEM)) {
+      const re = compile(e.pattern);
+      if (!re) continue;
+      for (const [label, f] of fields) if (re.test(label)) return f;
     }
     return null;
   };
-  const numberWritten = value("Case Number", "Case No.", "Case No");
+  const value = (use: string): string | null => fieldOf(use)?.value ?? null;
+  const numberField = fieldOf("field_number");
+  const numberWritten = numberField?.value ?? null;
   const n = proceedingNumber(j, numberWritten);
-  const t = registerTable(html);
+  const t = registerTable(html, j);
   const rows: RegisterRow[] = [];
+  const sealing = sealingWords(j, SYSTEM);
   if (t && member) {
     const { table, cols } = t;
     const seq = new Map<string | null, number>();
@@ -141,40 +160,45 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
         .flatMap((c) => linksIn(c.inner))
         .flatMap((l) =>
           l.label
-            ? [{ document: null, description: null, label: l.label, href: l.href, fee: feeBearing(l.label) }]
+            ? [{ document: null, description: null, label: l.label, href: l.href, fee: feeBearing(l.label, j, SYSTEM) }]
             : [],
         );
       rows.push(
-        row({
-          key: `${date ?? ""}#${k}`,
-          entryId: null,
-          date,
-          text: entry,
-          filer: text(cols.filer),
-          kindAsWritten: text(cols.kind),
-          links,
-          source: at(page.locate, table.innerStart + tr.start),
-        }),
+        row(
+          {
+            key: `${date ?? ""}#${k}`,
+            entryId: null,
+            date,
+            text: entry,
+            filer: text(cols.filer),
+            kindAsWritten: text(cols.kind),
+            links,
+            source: at(page.locate, table.innerStart + tr.start),
+          },
+          sealing,
+        ),
       );
     }
   }
-  const pm = /\bPage\s+([0-9]+)\s+of\s+([0-9]+)\b/i.exec(html.replace(/<[^<>]+>/g, " ").replace(/\s+/g, " "));
-  const numberField = fields.get("Case Number");
+  const pm = new RegExp(
+    `\\b${usePiece(j, W, "page", SYSTEM)}\\s+([0-9]+)\\s+${usePiece(j, W, "page_of", SYSTEM)}\\s+([0-9]+)\\b`,
+    "i",
+  ).exec(html.replace(/<[^<>]+>/g, " ").replace(/\s+/g, " "));
   return reading({
     kind: "ecourt_roa",
     proceeding: {
       number: n.number,
       numberWhy: n.why,
       numberAsWritten: numberWritten,
-      caption: value("Case Title", "Case Name", "Title"),
-      forumAsWritten: value("Courthouse", "Court", "Location"),
-      kindAsWritten: value("Case Type", "Case Category"),
-      statusAsWritten: value("Case Status", "Status"),
-      filed: value("Filing Date", "Date Filed"),
+      caption: value("field_caption"),
+      forumAsWritten: value("field_forum"),
+      kindAsWritten: value("field_kind"),
+      statusAsWritten: value("field_status"),
+      filed: value("field_filed"),
       fieldsAsWritten: Object.fromEntries([...fields].map(([k, f]) => [k, f.value])),
       source: numberField ? at(page.locate, numberField.at) : null,
     },
-    parties: member ? partiesOf(page, html) : [],
+    parties: member ? partiesOf(page, html, j) : [],
     rows,
     keyBasis: "date_order",
     pagination: pm ? pageOf(Number(pm[1]), Number(pm[2])) : pageOf(null, null),
