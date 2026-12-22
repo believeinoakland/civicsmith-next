@@ -56,12 +56,11 @@ New dependencies: `found/query` in both; `kernel/authority` in analysis (types o
 3. **A set's ids are citations.** *Cost:* a set naming one unreleased document is refused whole.
 4. **A draw's project is part of its key.** Otherwise a member outside would be answered a hidden project's draw and its visits. *Cost:* the same draw in two projects is two.
 5. **A look goes through 1,000 records the caller may see**, and only those count towards the bound. *Cost:* time spent on hidden ones is not bounded.
-6. **An obligation's days are those it stood as adopted**, as its `neighbours` read has them, not those its law is in force. *Cost:* a search by date does not find a duty that existed before the team adopted it.
-7. **A withdrawn obligation is found**, showing its date, and can be left out by `withdrawn`.
-8. **Only calculations are searched in analysis.** Tables and sets are found through the calculations on them. *Cost:* a table nobody has computed over is not found.
-9. **A calculation resting on another is not found by that one's documents.** *Cost:* two searches, against walking a chain on each record.
-10. **The project named as focus is not a search field.** *Cost:* `calculationsOf` lists by it instead.
-11. **A superseding table in a hidden project still marks open calculations stale.** *Cost:* an outsider sees that a source changed, and no more.
+6. **An obligation's days are those it stood as adopted**, as its `neighbours` read has them, not those its law is in force. *Cost:* a search by date does not find a duty that existed before the team adopted it. A withdrawn one is found, showing its date.
+7. **Only calculations are searched in analysis.** Tables and sets are found through the calculations on them. *Cost:* a table nobody has computed over is not found.
+8. **A calculation resting on another is not found by that one's documents.** *Cost:* two searches, against walking a chain on each record.
+9. **The project named as focus is not a search field.** *Cost:* `calculationsOf` lists by it instead.
+10. **A superseding table in a hidden project still marks open calculations stale.** *Cost:* an outsider sees that a source changed, and no more.
 
 ## Questions (technical; recommendations followed meanwhile)
 
