@@ -64,11 +64,16 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 
 | Package | Change | Blocks |
 |---|---|---|
-| `slice/publication`, `slice/public-read` | `SignedAct.signedAt` as an instant or a day (`CaseMoment`), shown as given; `signing_misdated` judged by the day | 23, for a case with an unnamed source |
-| `kernel/credentials` | `AwayCredentials` says "and no other": it is given to this package too, to go on with what a member signed | `case-publishing` |
-| `intake/sources` | `attributionOf` for a member away (asked by `case-preparation.md`) | a set time, and a large case |
-| `slice/projects` | `thinkingOf` takes the materials whose source the case being composed withholds, and passes them to `OpenedReader.tellsOfSource`. Until then a judgment can't be held against the case being made, so the reader answers that everything tells of a source, whatever was judged | any opening of a project's thinking, to the team or to the public: all of it stays back |
+| `intake/sources` | `attributionOf` for a member away (asked by `case-preparation.md`). Its code has merged without it: it takes a session alone, and a test holds that a member away is refused | a set time, and a large case |
 | `kernel/authority` | a project's stake, read for no caller (asked by `projects.md`) | `showStake` |
+
+**Made with this contract**
+
+| Package | Change |
+|---|---|
+| `slice/publication` | `SignedAct.signedAt` and `PublishedEdition.signedAt` are an instant or a day (`CaseMoment`), shown as given, `slice/public-read` included; `signing_misdated` judges a day by days (23) |
+| `kernel/credentials` | `AwayCredentials` is given to this package too, to go on with what a member signed (words alone) |
+| `slice/projects` | `thinkingOf` takes the materials whose source the case being composed withholds, and passes them to `OpenedReader.tellsOfSource`, so a judgment is held against the case being made. A read of the project passes none |
 
 **Smaller**
 

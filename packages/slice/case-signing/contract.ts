@@ -141,9 +141,9 @@ export type RegistrationRefused = "registration_refused";
  *  **How far a project was opened** is the widest its publishers chose in any edition published: a later edition that
  *  keeps the rest closed takes nothing back from whoever was let in. Something of its thinking tells of a source unless
  *  an owner judged that it doesn't, for every material whose source is withheld by any published edition of the project
- *  or by the case being composed, whose text carries the thinking; what was last judged to tell of one always does. The
- *  reader is not told yet what the case being composed withholds, and until `slice/projects` passes it everything tells
- *  of a source, whatever was judged: that text can't be taken back.
+ *  or by the case being composed, whose text carries the thinking; what was last judged to tell of one always does. What
+ *  the case being composed withholds is given to the reader with each thing asked of it, since that text can't be taken
+ *  back.
  *
  *  **Consumers.** Each takes a bounded batch a firing, may be stopped at any instant or run beside another, claims a
  *  signing for a time before it carries it on, and wants no wake with nothing to do. None asks an AI, or anything of

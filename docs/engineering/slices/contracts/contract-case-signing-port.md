@@ -14,13 +14,12 @@
 
 **Checked.** `turbo run typecheck` on the package passes and `biome check` is clean on its folder. Every cited title was written from the canon by script; two entries are provisional there (`vkf4bz`, `50fjkk`).
 
-**Contract changes elsewhere.** None made. Asked for in `case-signing.md`:
+**Contract changes elsewhere.** Three were made at the landing (below). Asked for still, in `case-signing.md`:
 
 | Package | Item | Users to tell |
 |---|---|---|
-| `slice/publication` | `SignedAct.signedAt`, `PublishedEdition.signedAt`, `signing_misdated` | `slice/public-read`, which shows it, and here |
-| `kernel/credentials` | the last sentence of `AwayCredentials` and `awayCredentials` | the keeper of standing questions, here |
-| `slice/projects` | `thinkingOf`, `OpenedReader`; whether a stake can be read | `slice/case-preparation`, here |
+| `intake/sources` | `attributionOf` for a member away | `slice/case-preparation`, here |
+| `slice/projects` | whether a stake can be read | `slice/case-preparation`, here |
 | `slice/inquiry` | a read of what a question was divided from | here |
 | `slice/looks` | the authority `ratification` | none fills it |
 
@@ -36,7 +35,7 @@
 
 **Decisions, as text for a harvest map §6 item.**
 
-> **The contract of signing a case** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/case-signing.md`, points 11 to 25, which holds every other point with its tradeoff). (a) *The owner who prepared a case signs it, in their own session* (`ebenw9`, `syxd9g`). *Tradeoff:* nobody delivers another's signature. (b) *A litigation hold that stands at a set time stops the publishing for good, and none can be set while one stands* (`rab5ae`, `rtryvj`). *Tradeoff:* one more signing, against a case that comes out the day a hold ends. (c) *A case's files are carried only at its set time, so a large one appears some minutes late.* *Tradeoff:* a story may run first, against a canceled case's evidence left where it can't be removed. (d) *What can't be read is tried for 24 hours; what changed stops it at once.* *Tradeoff:* it may come out hours late. (e) *The widest opening of a project's thinking any edition chose stands* (`hcfewr`). *Tradeoff:* it can't be closed again. (f) *An owner judges each thing of that thinking against the sources a case withholds; what nobody judged stays back* (`98qhc1`). *Tradeoff:* a long reading. (g) *The time of signing is public by its day where the hour would tell of an unnamed source* (`tk2hrm`). *Tradeoff:* less exact for the reader. (h) *A member who has joined may ask the owners to sign a draft* (`cg6zej`). *Tradeoff:* one more item for owners.
+> **The contract of signing a case** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/case-signing.md`, points 11 to 25, which holds every other point with its tradeoff). (a) *The owner who prepared a case signs it, in their own session* (`ebenw9`, `syxd9g`). *Tradeoff:* nobody delivers another's signature. (b) *A litigation hold that stands at a set time stops the publishing for good, and none can be set while one stands* (`rab5ae`, `rtryvj`). *Tradeoff:* one more signing, against a case that comes out the day a hold ends. (c) *A case's files are carried only at its set time, so a large one appears some minutes late.* *Tradeoff:* a story may run first, against a canceled case's evidence left where it can't be removed. (d) *What can't be read is tried for 24 hours; what changed stops it at once.* *Tradeoff:* it may come out hours late. (e) *The widest opening of a project's thinking any edition chose stands* (`hcfewr`). *Tradeoff:* it can't be closed again. (f) *An owner judges each thing of that thinking against the sources a case withholds; what nobody judged stays back* (`98qhc1`). *Tradeoff:* a long reading. (g) *The time of signing is public by its day where the hour would tell of an unnamed source* (`tk2hrm`). *Tradeoff:* less exact for the reader. (h) *A member who has joined may ask the owners to sign a draft* (`cg6zej`). *Tradeoff:* one more item for owners. (i) *The published record takes a time of signing as an instant or as a day, and judges a day by days.* *Tradeoff:* a day that falls wrong by hours alone isn't caught. (j) *What makes a member's credential while they are away is given to this package too, only to go on with what that member signed.* *Tradeoff:* a second package holds that power.
 
 ## Fixes
 
@@ -61,3 +60,24 @@
 **Assertions changed.** `movedBy` now names the stamp, and `told` leaves out `file_being_destroyed`, since the contract changed there; `waitedFor` asserts the opposite of what was dropped.
 
 **Contract items changed.** `startCaseSigning` (its promises), `ToSign`, `SigningStands`, `SigningShown`, `SigningStamp` (new), `SigningMoved`, `TimeRefused` (text), `signCase` (text), `PUBLISHING_TRIED_HOURS` (text), `StoppedBy`, `movePublishing`, `cancelPublishing`, `CaseUnseen` (new), `ThinkingJudged` (text), `judgeThinking`, `thinkingJudged`, `HoldsReader`, `CASE_SIGNING_ITEMS` (text). No package's contract imports this one, so none is to be told.
+
+## Landing
+
+22 December 2026. `origin/main` merged in with no conflict; items 368 to 371 change nothing here (what opens to the public is as 371 (b) reads it).
+
+**Made in other packages,** small and settled by the points above:
+- `slice/publication`: `SignedAct.signedAt` and `PublishedEdition.signedAt` are an instant or a day (`CaseMoment`), and `signing_misdated` judges a day by days. One test was added, for a day too late, too early, on the day of the preparation and of the edition before, and shown as given; none was changed. `slice/public-read` passes it on as it is.
+- `slice/projects`, a contract alone: `thinkingOf` takes the materials whose source the case being composed withholds, and `OpenedReader.tellsOfSource` is given them. One type test was added. `startCaseSigning` no longer says that everything stays back.
+- `kernel/credentials`: words alone, on who is given `awayCredentials`.
+
+**Checked.** `pnpm typecheck` on the tree passes. The tests of `slice/publication`, whose code changed, pass (84); no other test was run. `biome check` is clean on the packages changed. The package has no open notice, so none was closed.
+
+**Not made, and why.** `attributionOf` for a member away: the code of `intake/sources` has merged since, and its test "what a document stands on is told to every class that may see it, and who gave it to a session alone" refuses a member away on purpose. Undoing that is that package's to do, with its own check. A stake read for no caller (`kernel/authority`), the question one was divided from (`slice/inquiry`), the `ratification` authority of `slice/looks` and removing a published file (`kernel/store`) stay listed.
+
+**What the code rests on, by package:**
+- before it: `slice/case-preparation` (`preparedFor`, `recheck`, `readOwedFile`, `lastLook`), `slice/case-drafts`, `slice/projects` and `slice/inquiry`, contracts alone today. `slice/publication` is ready;
+- for a set time and a large case: `intake/sources` (`attributionOf` for a member away);
+- for a declared stake on the public page: `kernel/authority`, then `showStake` of `slice/projects`;
+- taken by this contract: `registerOpened` of `slice/projects`; `awayCredentials`, from the root;
+- to be filled here by others: `registerHolds`, by the package that keeps litigation holds, without which no time can be set; `registerOpenRequests`, by `slice/action`;
+- owed by `slice/case-preparation`'s code: it gives `thinkingOf` the materials whose source the case withholds.

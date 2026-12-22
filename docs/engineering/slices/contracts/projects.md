@@ -66,7 +66,7 @@ None found. The nearest are 24, read from what he said of connections (item 304)
 7. **`measurements` says that progress came to stand otherwise, with no figure,** and only to whoever may see all it was read from. *Against:* thin. `pursuit` gives no figure of how far anything has come.
 8. **Slots are filled by functions typed as each slot is,** and the type tests hold them to it.
 9. **No proposals here,** so no hold on `kernel/work`. *Against:* the assistant can suggest a selection or a condition only in words.
-10. **`thinkingOf` is internal** and gives handles, not credits, which only the case knows.
+10. **`thinkingOf` is internal**, takes what the case being composed withholds (asked by `case-signing.md`), and gives handles, not credits, which only the case knows.
 
 ## What other packages must change
 
