@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   tesseract-wasm@0.11.0:
-    hash: 52944fec236e3d679b86b58ce8cced0c7b2b1e7f24ae819c847d06486ed83b21
+    hash: 34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20
     path: packages/fleet/ocr-worker/patches/tesseract-wasm@0.11.0.patch
 
 importers:
@@ -57,7 +57,7 @@ importers:
         version: link:../../found/text-chain
       tesseract-wasm:
         specifier: 0.11.0
-        version: 0.11.0(patch_hash=52944fec236e3d679b86b58ce8cced0c7b2b1e7f24ae819c847d06486ed83b21)
+        version: 0.11.0(patch_hash=34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20)
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -2558,7 +2558,7 @@ snapshots:
 
   supports-color@10.2.2: {}
 
-  tesseract-wasm@0.11.0(patch_hash=52944fec236e3d679b86b58ce8cced0c7b2b1e7f24ae819c847d06486ed83b21):
+  tesseract-wasm@0.11.0(patch_hash=34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20):
     dependencies:
       comlink: 4.4.2
 

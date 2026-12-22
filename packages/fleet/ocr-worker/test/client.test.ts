@@ -35,7 +35,16 @@ const reading: PageReading = {
     },
   ],
   dropped: { blank: 0, unanchored: 0 },
-  image: { width: 10, height: 10, route: "decoded-dct", rotateDeg: 0, turnedDeg: 0, dpi: null, pixelsSha256: DIGEST },
+  image: {
+    width: 10,
+    height: 10,
+    route: "decoded-dct",
+    rotateDeg: 0,
+    turnedDeg: 0,
+    dpi: null,
+    maxEdge: null,
+    pixelsSha256: DIGEST,
+  },
   legibility: { words: 1, read: 0 },
   notes: [],
   cap: "C",
@@ -67,14 +76,24 @@ test("an answer of another build and engine is taken as it is", async () => {
   assert.deepEqual(await ask(answering(reading)), reading);
   const refusals: { readonly [R in PageRefusal as R["code"]]: Omit<R, "ok" | "code" | keyof typeof who> } = {
     "bad-request": { field: "page" },
+    "no-such-route": {},
     "not-configured": {},
     "engine-absent": { fault: "core-not-compiled" },
     "capture-not-found": {},
     "capture-too-large": { size: 2, bound: 1, key: "limit.pdf.worker_bytes" },
     "neither-pdf-nor-picture": {},
     "no-such-page": { pages: 0 },
-    "page-not-renderable": { why: "unsupported-filter", feature: "palette", detail: "d", facts: { n: 1, s: null } },
+    "page-not-renderable": {
+      why: "unsupported-filter",
+      feature: "palette",
+      detail: "d",
+      facts: { n: 1, s: null },
+      size: 2,
+      bound: 1,
+      key: "limit.image.edge",
+    },
     "frame-too-large": { width: 9, height: 9, size: 2, bound: 1, key: "limit.ocr.frame_bytes" },
+    "frame-too-long": { width: 9, height: 1, bound: 8 },
     "nothing-read": { kind: "picture", dropped: { blank: 1, unanchored: 2 }, notes: ["orientation-undetermined"] },
     "not-legible": { kind: "page", legibility: { words: 9, read: 1 }, notes: [] },
     "reading-failed": { stage: "image", error: "Error", detail: "" },
@@ -83,6 +102,19 @@ test("an answer of another build and engine is taken as it is", async () => {
     const refusal = { ok: false, code, ...more, ...who };
     assert.deepEqual(await ask(answering(refusal)), refusal);
   }
+  const noRoute = { ok: false, code: "no-such-route", ...who };
+  assert.deepEqual(await ocrClient(answering(noRoute, 404)).version(), noRoute);
+});
+
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+test("an answer a Worker of another build made, but this contract does not know, is unreadable whatever its status", async () => {
+  for (const [body, status] of [
+    [{ ok: false, code: "bad-request", field: "turn", ...who }, 400],
+    [{ ok: false, code: "gone", ...who }, 404],
+    [{ ok: false, code: "engine-absent", fault: "tired", ...who }, 503],
+  ] as const)
+    assert.deepEqual(await ask(answering(body, status)), { ok: false, code: "answer-unreadable" });
+  assert.deepEqual(await ask(answering({ error: "overloaded" }, 503)), { ok: false, code: "unreachable", status: 503 });
 });
 
 test("an answer that is not one of the contract's, or is about another page, is unreadable", async () => {

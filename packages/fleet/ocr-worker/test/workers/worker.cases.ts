@@ -104,6 +104,7 @@ export const Cases = casesObject({
       route: "decoded-ccitt-g4",
       rotateDeg: 270,
       turnedDeg: 0,
+      maxEdge: null,
       pixelsSha256: "ac4eb57f0f966f5d5b07eca8c97b065ab56746f32cfe33f3ba8b31cd1579efbc",
     });
     assert.ok(dpi !== null && Math.round(dpi.x) === 300 && Math.round(dpi.y) === 300);
@@ -206,6 +207,15 @@ export const Cases = casesObject({
     const answer = await read(env, blankPicture);
     assert.ok(!answer.ok && answer.code === "nothing-read", JSON.stringify(answer));
     assert.deepEqual([answer.kind, answer.dropped], ["picture", DROPPED_NOTHING]);
+  },
+
+  "two pages asked for at once are each read as they are alone": async (_, env) => {
+    const [photograph, page] = await Promise.all([read(env, clean), read(env, sparse, 1)]);
+    isRead(photograph);
+    isRead(page);
+    assert.ok(shareRead(truth["page-110dpi"], textOf(photograph)) >= 0.9);
+    assert.match(textOf(page), /agenda/i);
+    assert.doesNotMatch(textOf(photograph), /levy/i);
   },
 
   "a capture the namespace does not hold, and one that holds no bytes, are told apart": async (_, env) => {

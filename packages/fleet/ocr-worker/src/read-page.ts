@@ -11,7 +11,7 @@ import type {
   ReadingNote,
 } from "../contract.ts";
 import type { Capture } from "./capture.ts";
-import type { EngineReading, OcrEngine } from "./engine.ts";
+import type { EngineReading, EngineSession, OcrEngine } from "./engine.ts";
 import { CAP, MEASURED_BY } from "./identity.ts";
 import { type Bare, kindOf, renderPage } from "./page-image.ts";
 
@@ -77,9 +77,10 @@ const underFourFifths = (l: Legibility | null): boolean => l !== null && l.read 
 
 const yieldsNoText = (a: Attempt): boolean => a.lines.length === 0 || underAFifth(a.legibility);
 
-/** The share of its words an attempt read: 0 for text with no rated words, less for no text. */
-const shareOf = (a: Attempt): number =>
-  a.legibility !== null ? a.legibility.read / a.legibility.words : a.lines.length > 0 ? 0 : -1;
+/** How many words an attempt read, 0 where the engine rated none. */
+const readOf = (a: Attempt): number => a.legibility?.read ?? 0;
+
+const shareOf = (a: Attempt): number => (a.legibility === null ? 0 : a.legibility.read / a.legibility.words);
 
 /** Whether the lines run up the image, as on a page turned a quarter turn: the median of their widths over their
  *  heights, for the lines long enough to have a direction, is under one. */
@@ -96,12 +97,16 @@ function linesRunUp(lines: readonly OcrLine[]): boolean {
 /** Whether the page is upright as far as its lines show: it holds text, and the lines run across the image. */
 const liesUpright = (a: Attempt): boolean => !yieldsNoText(a) && !linesRunUp(a.lines);
 
-/** Whether the page reads better in `a` than in `b`: text before none, lines across before lines up the image, since
- *  the engine reads a page on its side almost as well as an upright one; then the share of words read, then their
- *  mean rating. */
+/** Whether the page reads better in `a` than in `b`: lines before none; lines across the image before lines up it, since
+ *  the engine reads a page on its side as well as an upright one (426 words of the tests' scan against 405 upright),
+ *  unless they read under half as many words, as a stray mark across a page does; then more words read, never a larger share of fewer, for one mark taken for a word
+ *  is all of its reading; then the share, then the words' mean rating. */
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
 function readsBetter(a: Attempt, b: Attempt): boolean {
-  if (yieldsNoText(a) !== yieldsNoText(b)) return yieldsNoText(b);
-  if (liesUpright(a) !== liesUpright(b)) return liesUpright(a);
+  if (a.lines.length === 0 || b.lines.length === 0) return a.lines.length > 0;
+  const across = !linesRunUp(a.lines);
+  if (across === linesRunUp(b.lines)) return across ? readOf(a) * 2 >= readOf(b) : readOf(b) * 2 < readOf(a);
+  if (readOf(a) !== readOf(b)) return readOf(a) > readOf(b);
   return shareOf(a) > shareOf(b) || (shareOf(a) === shareOf(b) && a.rating > b.rating);
 }
 
@@ -112,10 +117,24 @@ export async function readPage(
   capture: Capture,
   page: number,
 ): Promise<Bare<PageReading | PageRefusal>> {
+  const session = engine.open();
+  try {
+    return await readTurning(session, capture, page);
+  } finally {
+    session.close();
+  }
+}
+
+async function readTurning(
+  engine: EngineSession,
+  capture: Capture,
+  page: number,
+): Promise<Bare<PageReading | PageRefusal>> {
   const kind = kindOf(capture);
 
   const attempt = async (turn: number): Promise<Attempt | Bare<PageRefusal>> => {
     let stage: FailedStage = "image";
+    capture.failure = null;
     try {
       const rendered = await renderPage(capture, page, turn);
       if (!rendered.ok) return rendered;
@@ -130,6 +149,7 @@ export async function readPage(
   const first = await attempt(0);
   if ("ok" in first) return first;
   let chosen = first;
+  let failure: Bare<PageRefusal> | null = null;
   const notes: ReadingNote[] = [];
 
   // The engine's word on which way up a page is can be trusted on a full-resolution scan and is often wrong on a
@@ -142,9 +162,13 @@ export async function readPage(
   for (const turn of [...QUARTER_TURNS].sort((a, b) => Number(b === asked) - Number(a === asked))) {
     if (liesUpright(chosen) && !underFourFifths(chosen.legibility)) break;
     const turned = await attempt(turn);
-    if ("ok" in turned) undetermined = true;
-    else if (readsBetter(turned, chosen)) chosen = turned;
+    if ("ok" in turned) {
+      undetermined = true;
+      if (turned.code === "reading-failed") failure ??= turned;
+    } else if (readsBetter(turned, chosen)) chosen = turned;
   }
+  // A page may hold text at the way up that failed, so finding none at the others says nothing of the page.
+  if (failure !== null && yieldsNoText(chosen)) return failure;
   if (undetermined) notes.push("orientation-undetermined");
 
   const { lines, dropped, image, legibility } = chosen;

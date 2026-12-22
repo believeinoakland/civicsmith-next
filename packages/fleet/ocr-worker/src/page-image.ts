@@ -3,11 +3,11 @@
 
 import { openPdf, type PageFacts, pageFacts, pageSource } from "@civicsmith/found-formats-pdf";
 import { decodePng, type ImagePixels, type PixelsRefusal, pagePixels, picturePixels } from "@civicsmith/found-images";
-import { type BoundRef, boundOf, statement } from "@civicsmith/found-runtime-limits";
+import { type BoundRow, boundOf, readBounds, statement } from "@civicsmith/found-runtime-limits";
 import type { Answerer, PageImage, PageKind, PageRefusal } from "../contract.ts";
 import type { Capture } from "./capture.ts";
-import type { Frame } from "./engine.ts";
-import { isPicture, pictureSize } from "./picture-header.ts";
+import { ENGINE_EDGE, type Frame } from "./engine.ts";
+import { isPicture } from "./picture-header.ts";
 
 /** An answer as this package makes it, before the Worker says which build and engine answered. */
 export type Bare<T> = T extends unknown ? Omit<T, keyof Answerer> : never;
@@ -18,20 +18,26 @@ export type Rendered =
   { readonly ok: true; readonly image: PageImage; readonly frame: Frame | null } | Bare<PageRefusal>;
 
 const PICTURE_EDGE = boundOf("ocr", "picture_edge");
+const FRAME_BYTES = boundOf("ocr", "frame_bytes");
 
 /** What the capture is, by its first bytes. */
 export const kindOf = (capture: Capture): PageKind => (isPicture(capture.head) ? "picture" : "page");
 
 const frameBytes = (width: number, height: number): number => width * height * 4;
 
-function frameTooLarge(width: number, height: number): Bare<PageRefusal> | null {
+/** Why the engine cannot be given an image of this size, null when it can. */
+function frameRefused(width: number, height: number): Bare<PageRefusal> | null {
+  if (Math.max(width, height) > ENGINE_EDGE)
+    return { ok: false, code: "frame-too-long", width, height, bound: ENGINE_EDGE };
   const size = frameBytes(width, height);
-  if (size <= boundOf("ocr", "frame_bytes")) return null;
+  if (size <= FRAME_BYTES) return null;
   return { ok: false, code: "frame-too-large", width, height, ...statement("ocr", "frame_bytes", size) };
 }
 
-function tooLarge(size: number, ...ref: BoundRef): Bare<PageRefusal> | null {
-  return size <= boundOf(...ref) ? null : { ok: false, code: "capture-too-large", ...statement(...ref, size) };
+/** The refusal of a whole file over its kind's published limit, null within it. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+function tooLarge(size: number, { standard: bound, key }: BoundRow): Bare<PageRefusal> | null {
+  return size <= bound ? null : { ok: false, code: "capture-too-large", size, bound, key };
 }
 
 const notRenderable = (r: PixelsRefusal): Bare<PageRefusal> => ({
@@ -41,6 +47,9 @@ const notRenderable = (r: PixelsRefusal): Bare<PageRefusal> => ({
   ...(r.feature === undefined ? {} : { feature: r.feature }),
   ...(r.detail === undefined ? {} : { detail: r.detail }),
   ...(r.facts === undefined ? {} : { facts: r.facts }),
+  ...(r.size === undefined ? {} : { size: r.size }),
+  ...(r.bound === undefined ? {} : { bound: r.bound }),
+  ...(r.key === undefined ? {} : { key: r.key }),
 });
 
 /** The facts of the PDF page at `page`, from a PDF of that page alone cut out of the capture, or, where the file's own
@@ -55,8 +64,14 @@ async function factsOf(capture: Capture, page: number): Promise<PageFacts | Bare
     if (capture.failure !== null) throw capture.failure;
     if (cut.why === "not-a-pdf") return { ok: false, code: "neither-pdf-nor-picture" };
   }
-  const over = tooLarge(capture.size, "pdf", "worker_bytes");
-  if (over !== null) return over;
+  const over = tooLarge(capture.size, readBounds.pdf.worker_bytes);
+  if (over !== null) {
+    // The page tree's own count, which is all there is to go by when the file is not read whole; read whole, a file
+    // that states fewer pages than it has still gives them all.
+    const first = !cut.ok && cut.why === "page-out-of-range" ? await pageSource(capture, 0) : null;
+    if (capture.failure !== null) throw capture.failure;
+    return first?.ok ? { ok: false, code: "no-such-page", pages: first.pages } : over;
+  }
   const doc = await openPdf(await capture.readRange(0, capture.size));
   if (doc === null) return { ok: false, code: "neither-pdf-nor-picture" };
   if (page >= doc.pageCount) return { ok: false, code: "no-such-page", pages: doc.pageCount };
@@ -66,11 +81,11 @@ async function factsOf(capture: Capture, page: number): Promise<PageFacts | Bare
 /** What is made of a page's or picture's pixels: the frame, once the size it is really drawn at is judged. */
 async function framed(
   pixels: ImagePixels,
-  about: Pick<PageImage, "rotateDeg" | "turnedDeg" | "dpi">,
+  about: Pick<PageImage, "rotateDeg" | "turnedDeg" | "dpi" | "maxEdge">,
   blank: boolean,
 ): Promise<Rendered> {
   const { width, height, route, bytes, pixelsSha256 } = pixels;
-  const over = frameTooLarge(width, height);
+  const over = frameRefused(width, height);
   if (over !== null) return over;
   // Both routes were asked for decoded pixels, which always carry their digest.
   if (pixelsSha256 === undefined) throw new Error("page pixels without a digest");
@@ -92,38 +107,47 @@ async function framed(
 
 async function renderPicture(capture: Capture, page: number, turn: number): Promise<Rendered> {
   if (page !== 0) return { ok: false, code: "no-such-page", pages: 1 };
-  const over = tooLarge(capture.size, "image", "cover_bytes");
+  const over = tooLarge(capture.size, readBounds.image.cover_bytes);
   if (over !== null) return over;
-  // The decoder reduces a picture by a whole factor and its preparation only enlarges it, so a frame too large by its
-  // header is refused before the picture is decoded.
-  const stated = pictureSize(capture.head);
-  if (stated !== null) {
-    const by = Math.max(1, Math.ceil(Math.max(stated.width, stated.height) / PICTURE_EDGE));
-    const large = frameTooLarge(Math.ceil(stated.width / by), Math.ceil(stated.height / by));
-    if (large !== null) return large;
+  // Preparation enlarges small print and turns a tilted page level on a larger canvas, so a picture no larger than its
+  // edge allows can still make a frame that is too large: it is then made again smaller, until the frame fits.
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  for (let maxEdge = PICTURE_EDGE; ; ) {
+    const pixels = await picturePixels(await capture.readRange(0, capture.size), 0, {
+      maxEdge,
+      grey: true,
+      prepare: true,
+      ...(turn === 0 ? {} : { turn }),
+    });
+    if (!pixels.ok) return notRenderable(pixels);
+    const { width, height, source, reducedBy, prepared } = pixels;
+    const size = frameBytes(width, height);
+    if (size <= FRAME_BYTES)
+      return framed(
+        pixels,
+        { rotateDeg: null, turnedDeg: pixels.turnedDeg, dpi: null, maxEdge },
+        prepared?.textFound === false,
+      );
+    // Not enlarged, a picture is made smaller only by an edge under its own. The hundredth is for the rounding of the
+    // enlargement.
+    const enlarged = prepared !== undefined && prepared.scale > 1;
+    const edge = enlarged ? Math.max(width, height) : Math.ceil(Math.max(source.width, source.height) / reducedBy);
+    maxEdge = Math.floor(Math.min(maxEdge, edge) * Math.sqrt(FRAME_BYTES / size) * 0.99);
   }
-  const pixels = await picturePixels(await capture.readRange(0, capture.size), 0, {
-    maxEdge: PICTURE_EDGE,
-    grey: true,
-    prepare: true,
-    ...(turn === 0 ? {} : { turn }),
-  });
-  if (!pixels.ok) return notRenderable(pixels);
-  const about = { rotateDeg: null, turnedDeg: pixels.turnedDeg, dpi: null };
-  return framed(pixels, about, pixels.prepared?.textFound === false);
 }
 
 async function renderPdfPage(capture: Capture, page: number, turn: number): Promise<Rendered> {
   const facts = await factsOf(capture, page);
   if ("ok" in facts) return facts;
   const only = facts.images?.length === 1 ? facts.images[0] : undefined;
-  const large = only === undefined ? null : frameTooLarge(only.width, only.height);
+  const large = only === undefined ? null : frameRefused(only.width, only.height);
   if (large !== null) return large;
   // A page sent here was judged to need reading, whatever text it also shows: a folio stamped on a scan does not
   // refuse it.
   const pixels = await pagePixels(facts, { decodeDct: true, allowTextPage: true, ...(turn === 0 ? {} : { turn }) });
   if (!pixels.ok) return notRenderable(pixels);
-  return framed(pixels, { rotateDeg: pixels.rotateDeg, turnedDeg: pixels.turnedDeg, dpi: pixels.geometry.dpi }, false);
+  const { rotateDeg, turnedDeg, geometry } = pixels;
+  return framed(pixels, { rotateDeg, turnedDeg, dpi: geometry.dpi, maxEdge: null }, false);
 }
 
 /** The page at `page` of the capture as pixels, turned clockwise by `turn` beyond its own rotation. */

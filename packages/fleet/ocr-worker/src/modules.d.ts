@@ -32,5 +32,7 @@ declare module "tesseract-wasm" {
       receive: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
     ) => WebAssembly.Exports;
     readonly locateFile: (path: string) => string;
+    readonly print: (message: string) => void;
+    readonly printErr: (message: string) => void;
   }): Promise<OCREngine>;
 }

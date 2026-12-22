@@ -10,12 +10,12 @@ export interface CaptureBucket {
 }
 
 /** A capture: its size, its first bytes, and a read of any range of it. `failure` is the error a read ended in, null
- *  while none has: a reader that answers a failed read as an unreadable file would otherwise hide that the store, and
- *  not the file, was at fault. */
+ *  while none has since it was last set so: a reader that answers a failed read as an unreadable file would otherwise
+ *  hide that the store, and not the file, was at fault. */
 export interface Capture {
   readonly size: number;
   readonly head: Uint8Array;
-  readonly failure: unknown;
+  failure: unknown;
   readRange(offset: number, length: number): Promise<Uint8Array>;
 }
 
@@ -35,13 +35,10 @@ export async function openCapture(bucket: CaptureBucket, key: string): Promise<C
   if (first === null) return null;
   const size = first.size;
   const head = new Uint8Array(await first.arrayBuffer());
-  let failure: unknown = null;
-  return {
+  const capture: Capture = {
     size,
     head,
-    get failure() {
-      return failure;
-    },
+    failure: null,
     async readRange(offset, length) {
       const end = Math.min(size, offset + length);
       if (offset >= end) return new Uint8Array(0);
@@ -51,9 +48,10 @@ export async function openCapture(bucket: CaptureBucket, key: string): Promise<C
         if (part === null) throw new Error("the capture is no longer held");
         return new Uint8Array(await part.arrayBuffer());
       } catch (e) {
-        failure = e;
+        capture.failure = e;
         throw e;
       }
     },
   };
+  return capture;
 }

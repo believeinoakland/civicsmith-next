@@ -1,6 +1,6 @@
 // The Worker's two routes over an engine: reading a page, and saying which build and engine answer.
 
-import type { Answerer, CaptureStore, OcrVersion, PageReading, PageRefusal } from "../contract.ts";
+import type { Answerer, CaptureStore, NoSuchRoute, OcrVersion, PageReading, PageRefusal } from "../contract.ts";
 import { type CaptureBucket, openCapture } from "./capture.ts";
 import type { OcrEngine } from "./engine.ts";
 import type { Bare } from "./page-image.ts";
@@ -73,6 +73,7 @@ export function member(engine: OcrEngine): (request: Request, env: OcrEnv) => Pr
       const answer = await answerOf(request, env);
       return Response.json({ ...answer, ...answerer }, { status: answer.ok ? 200 : (STATUS[answer.code] ?? 200) });
     }
-    return new Response(null, { status: 404 });
+    const none: NoSuchRoute = { ok: false, code: "no-such-route", ...answerer };
+    return Response.json(none, { status: 404 });
   };
 }

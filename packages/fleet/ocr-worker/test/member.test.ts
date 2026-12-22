@@ -4,11 +4,13 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { picturePixels } from "@civicsmith/found-images";
 import { member } from "../src/member.ts";
 import {
   bucketOf,
   clientOver,
   engineOf,
+  flatJpeg,
   line,
   pdf,
   png,
@@ -96,11 +98,59 @@ test("a page with no pixels to give carries the image decoder's own refusal", as
   );
 });
 
-test("a file that must be read whole and is over the ceiling is refused with its size, and not read", async () => {
+test("an image over a decoder's own ceiling is refused with the size, the ceiling and its code", async () => {
+  assert.deepEqual(
+    await readWith(engineOf([]), png(65_536, 1)),
+    refused("page-not-renderable", {
+      why: "image-too-large",
+      detail: "edge",
+      facts: { format: "png", width: 65_536, height: 1, comps: 1 },
+      size: 65_536,
+      bound: 65_535,
+      key: "limit.image.edge",
+    }),
+  );
+});
+
+/** The PDF with its page tree's count spoiled, so that no page of it is cut by ranges. */
+function uncut(bytes: Uint8Array): Uint8Array {
+  const out = Buffer.from(bytes);
+  out.write("/Cownt", out.indexOf("/Count"));
+  return new Uint8Array(out);
+}
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a file that must be read whole is read up to its kind's published limit", async () => {
+  await readingOf(engineOf([clear]), uncut(SCAN));
+  for (const [bytes, size] of [
+    [uncut(SCAN), 100 * 1024 * 1024],
+    [PRINTED, 50 * 1024 * 1024],
+  ] as const) {
+    const bucket = bucketOf(bytes, { size });
+    const answer = await readWith(engineOf([clear]), bytes, 0, bucket);
+    assert.ok(answer.ok || answer.code !== "capture-too-large", JSON.stringify(answer));
+    assert.ok(bucket.asked.some((range) => range?.offset === 0 && range.length === size));
+  }
+});
+
+test("a page past the end of a file too large to read whole is still no such page", async () => {
+  const two = pdf([page, { width: 11_000, height: 9600 }]);
+  const bucket = bucketOf(two);
+  assert.deepEqual(await readWith(engineOf([]), two, 9, bucket), refused("no-such-page", { pages: 2 }));
+  assert.ok(bucket.asked.every((range) => range !== null && range.length < 1024 * 1024));
+});
+
+test("a page the file's own count leaves out is found when the file is read whole", async () => {
+  const bytes = Buffer.from(pdf([page, page]));
+  bytes.write("/Count 1", bytes.indexOf("/Count 2"));
+  assert.equal((await readingOf(engineOf([clear]), new Uint8Array(bytes), 1)).page, 1);
+});
+
+test("a file that must be read whole and is over its published limit is refused with its size, and not read", async () => {
   const headerless = Buffer.from("%PDF-1.7\n");
   for (const [bytes, bound, key] of [
-    [headerless, 64 * 1024 * 1024, "limit.pdf.worker_bytes"],
-    [PRINTED, 32 * 1024 * 1024, "limit.image.cover_bytes"],
+    [headerless, 100 * 1024 * 1024, "limit.pdf.worker_bytes"],
+    [PRINTED, 50 * 1024 * 1024, "limit.image.cover_bytes"],
   ] as const) {
     const size = bound + 1;
     const bucket = bucketOf(bytes, { size });
@@ -124,13 +174,50 @@ test("a page image at the largest frame measured is read, and one row more is re
     await readWith(engine, pdf([{ width: 5000, height: 3066, bits: 1, samples: unreadable }])),
     refused("frame-too-large", over),
   );
-  const header = png(1, 1).slice(0, 33);
-  new DataView(header.buffer).setUint32(16, 8000);
-  new DataView(header.buffer).setUint32(20, 8000);
+  // A JPEG larger than the PDF says is judged by the size it is drawn at.
+  const jpeg = { width: 8, height: 8, jpeg: true, samples: flatJpeg(5000, 3072) } as const;
   assert.deepEqual(
-    await readWith(engine, header),
-    refused("frame-too-large", { ...over, width: 4000, height: 4000, size: 64_000_000 }),
+    await readWith(engine, pdf([jpeg])),
+    refused("frame-too-large", { ...over, height: 3072, size: 61_440_000 }),
   );
+  assert.equal(engine.frames.length, 1);
+});
+
+test("a page image longer than the engine takes is refused, and one as long as it takes is read", async () => {
+  const longest = engineOf([clear]);
+  await readingOf(longest, pdf([{ width: 32_767, height: 4, bits: 1 }]));
+  for (const size of [
+    { width: 32_768, height: 4 },
+    { width: 4, height: 32_768 },
+  ])
+    assert.deepEqual(
+      await readWith(engineOf([]), pdf([{ ...size, bits: 1 }])),
+      refused("frame-too-long", { ...size, bound: 32_767 }),
+    );
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a picture whose frame would be too large is made smaller, and the edge it was made to is given", async () => {
+  const ruled = (pitch: number, ink: number, slope: number) => (width: number, height: number) =>
+    png(width, height, (x, y) =>
+      (y + Math.round(x * slope)) % pitch < ink && x > 60 && x < width - 60 && y > 60 && y < height - 60 && x % 7 < 4
+        ? 20
+        : 235,
+    );
+  for (const [shows, bytes] of [
+    ["small print, which preparation enlarges", ruled(14, 6, 0)(1700, 1700)],
+    ["tilted, so turned level on a larger canvas", ruled(60, 30, 0.12)(3800, 3600)],
+  ] as const) {
+    const engine = engineOf([clear]);
+    const { image } = await readingOf(engine, bytes);
+    assert.ok(image.width * image.height * 4 <= 61_300_000, shows);
+    assert.ok(image.maxEdge !== null && image.maxEdge < 4096, shows);
+  }
+  const { image } = await readingOf(engineOf([clear]), PRINTED);
+  assert.equal(image.maxEdge, 4096);
+  const again = await picturePixels(PRINTED, 0, { maxEdge: image.maxEdge, grey: true, prepare: true });
+  assert.equal(again.ok && again.pixelsSha256, image.pixelsSha256);
+  assert.equal((await readingOf(engineOf([clear]), SCAN)).image.maxEdge, null);
 });
 
 // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
@@ -272,6 +359,44 @@ test("a page not clearly legible as it lies is read at each way up, the engine's
   }
 });
 
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+test("a turn that reads fewer words does not replace a reading of more, however sure it is of them", async () => {
+  const words = (count: number, read: number) => Array.from({ length: count }, (_, i) => (i < read ? 0.9 : 0.3));
+  const junk = reads([0.9], { lines: [line("~ i")] });
+  const unrated = reads([], { lines: [line("~ i")] });
+  const onItsSide = { lines: [line("a line of words", 0.9, true)] };
+  for (const first of [reads(words(100, 78)), reads(words(100, 78), onItsSide)]) {
+    const reading = await readingOf(engineOf([first, junk, unrated, junk]), SCAN);
+    assert.deepEqual(
+      [reading.image.turnedDeg, reading.legibility, reading.notes],
+      [0, { words: 100, read: 78 }, ["partly-legible"]],
+    );
+  }
+  assert.deepEqual(
+    await readWith(engineOf([reads(words(10, 1)), unrated, unrated, unrated]), SCAN),
+    refused("not-legible", { kind: "page", legibility: { words: 10, read: 1 }, notes: [] }),
+  );
+});
+
+test("a page that gives no text is not said to hold none when a way up failed", async () => {
+  const large = pdf([{ width: 400, height: 300 }]);
+  const empty = reads([], { lines: [] });
+  const boom = new RangeError("out of memory");
+  for (const first of [empty, reads(tenWords(1))])
+    assert.deepEqual(
+      await readWith(engineOf([first, boom, empty, empty]), SCAN),
+      refused("reading-failed", { stage: "engine", error: "RangeError", detail: "out of memory" }),
+    );
+  // The store fails once, on the first read past the first turn.
+  const whole = bucketOf(large);
+  await readWith(engineOf([clear]), large, 0, whole);
+  const failing = (): ReturnType<typeof bucketOf> => bucketOf(large, { failAfter: whole.asked.length, fails: 1 });
+  const answer = await readWith(engineOf([empty, empty, empty]), large, 0, failing());
+  assert.ok(!answer.ok && answer.code === "reading-failed" && answer.stage === "capture", JSON.stringify(answer));
+  const later = await readingOf(engineOf([empty, clear]), large, 0, failing());
+  assert.deepEqual([later.image.turnedDeg, later.notes], [180, ["orientation-undetermined"]]);
+});
+
 test("a page that reads clearly across the image is read once, whatever the engine says of its turn", async () => {
   for (const [turned, notes] of [
     [0, []],
@@ -286,7 +411,7 @@ test("a page that reads clearly across the image is read once, whatever the engi
   }
 });
 
-test("a failure names its step and its error, whichever part failed", async () => {
+test("a failure names its step and its error, whichever part failed", async (t) => {
   assert.deepEqual(
     await readWith(engineOf([new RangeError("out of memory")]), SCAN),
     refused("reading-failed", { stage: "engine", error: "RangeError", detail: "out of memory" }),
@@ -297,14 +422,25 @@ test("a failure names its step and its error, whichever part failed", async () =
     assert.ok(!answer.ok && answer.code === "reading-failed", JSON.stringify(answer));
     assert.deepEqual([answer.stage, answer.error, answer.detail.length], ["capture", "RangeError", 200]);
   }
+  t.mock.method(crypto.subtle, "digest", async () => Promise.reject(new TypeError("no digest")));
+  const engine = engineOf([]);
+  assert.deepEqual(
+    await readWith(engine, SCAN),
+    refused("reading-failed", { stage: "image", error: "TypeError", detail: "no digest" }),
+  );
+  assert.equal(engine.sessions, 0);
 });
 
-test("the Worker answers no other route", async () => {
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+test("another route is refused by the build that has none", async () => {
   const handle = member(engineOf([]));
   for (const [method, path] of [
     ["GET", "/page"],
     ["POST", "/version"],
     ["GET", "/"],
-  ] as const)
-    assert.equal((await handle(new Request(`https://ocr-worker${path}`, { method }), {})).status, 404);
+  ] as const) {
+    const response = await handle(new Request(`https://ocr-worker${path}`, { method }), { VERSION: "build-7" });
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), refused("no-such-route"));
+  }
 });

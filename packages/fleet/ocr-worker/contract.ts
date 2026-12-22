@@ -18,7 +18,9 @@ import { ocrClient as ocrClientImpl } from "./src/client.ts";
 export type CaptureStore = "bio" | "scratch";
 
 /** One page of one capture: the digest of the captured bytes, the namespace they are held under, and the page's index
- *  from zero. A picture file (JPEG or PNG) is a document of one page, page 0. */
+ *  from zero. A picture file (JPEG or PNG) is a document of one page, page 0. The digest says where the bytes are: a
+ *  page is read by ranges, so the Worker does not hold what it read to the digest, and whoever writes a capture under
+ *  its digest answers for it. */
 // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
 export interface PageRequest {
   readonly sha256: Sha256Hex;
@@ -80,8 +82,8 @@ export interface OcrLine {
 /** The page image the lines' rectangles are in: its size; how it was made and the page's own `/Rotate` (null for a
  *  picture); how far clockwise it was turned beyond that to be upright (0, 90, 180 or 270); its resolution where the
  *  page states a size; and the SHA-256 of its samples. `found/images` makes the same pixels again: `pagePixels` with
- *  `decodeDct` and `allowTextPage` for a PDF page, `picturePixels` with `maxEdge` the `ocr.picture_edge` ceiling,
- *  `grey` and `prepare` for a picture, each turned by `turnedDeg`. */
+ *  `decodeDct` and `allowTextPage` for a PDF page, `picturePixels` with `maxEdge`, `grey` and `prepare` for a picture,
+ *  each turned by `turnedDeg`. `maxEdge` is null for a PDF page. */
 export interface PageImage {
   readonly width: number;
   readonly height: number;
@@ -89,6 +91,7 @@ export interface PageImage {
   readonly rotateDeg: number | null;
   readonly turnedDeg: number;
   readonly dpi: { readonly x: number; readonly y: number } | null;
+  readonly maxEdge: number | null;
   readonly pixelsSha256: Sha256Hex;
 }
 
@@ -122,7 +125,8 @@ export interface DroppedBoxes {
 /** A page read: which program answered; the page; its lines in reading order, at least one; what was dropped; the
  *  image they were read from; its legibility (null where the engine rated no words); its notes; and `cap`, the
  *  strongest letter this engine's reading supports, with `measuredBy`, the measurement that letter rests on. No
- *  confidence floor is applied: that is the caller's (`applyConfidenceFloor` of `found/text-chain`). */
+ *  confidence floor is applied: that is the caller's (`applyConfidenceFloor` of `found/text-chain`). The capture is not
+ *  named: the answer is about the one its call asked for. */
 // canon:qdr5q5 — OCR never raises a capture grade
 export interface PageReading extends Answerer {
   readonly ok: true;
@@ -147,6 +151,13 @@ export interface BadRequest extends Answerer {
   readonly field: "body" | "sha256" | "store" | "page";
 }
 
+/** The request names no route this build has, as a caller of another build's may. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export interface NoSuchRoute extends Answerer {
+  readonly ok: false;
+  readonly code: "no-such-route";
+}
+
 /** The Worker was deployed without its binding to the file store. */
 export interface NotConfigured extends Answerer {
   readonly ok: false;
@@ -166,9 +177,9 @@ export interface CaptureNotFound extends Answerer {
   readonly code: "capture-not-found";
 }
 
-/** The page could not be cut out of the file by ranges, or the capture is a picture, and the whole file is over what
- *  this Worker reads: its size, the ceiling's figure and its code. */
-// canon:pwc60v — A Worker has a 128 MB memory ceiling
+/** The page could not be cut out of the file by ranges, or the capture is a picture, and the whole file is over its
+ *  kind's published limit: its size, the limit's figure and its code. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 export interface CaptureTooLarge extends Answerer {
   readonly ok: false;
   readonly code: "capture-too-large";
@@ -191,7 +202,8 @@ export interface NoSuchPage extends Answerer {
 }
 
 /** The page could not be turned into pixels: `why`, the refusal `found/images` gave, with the codec feature, the
- *  failed check and the facts it stated. */
+ *  failed check and the facts it stated; and, when an image is too large, the size measured, the ceiling's figure and
+ *  its code. */
 export interface PageNotRenderable extends Answerer {
   readonly ok: false;
   readonly code: "page-not-renderable";
@@ -199,10 +211,14 @@ export interface PageNotRenderable extends Answerer {
   readonly feature?: string;
   readonly detail?: string;
   readonly facts?: Facts;
+  readonly size?: number;
+  readonly bound?: number;
+  readonly key?: BoundKey;
 }
 
-/** The page image is larger than the largest measured to be read without the platform ending the Worker: its size in
- *  pixels, the bytes the engine would need for it, the ceiling's figure and its code. */
+/** A PDF page's image is larger than the largest measured to be read, alone in the Worker, without the platform ending
+ *  it: its size in pixels, the bytes the engine would need for it, the ceiling's figure and its code. A picture is
+ *  never refused so: it is made as small as the ceiling asks. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export interface FrameTooLarge extends Answerer {
   readonly ok: false;
@@ -212,6 +228,16 @@ export interface FrameTooLarge extends Answerer {
   readonly size: number;
   readonly bound: number;
   readonly key: BoundKey;
+}
+
+/** A PDF page's image has an edge longer than the engine takes: its size in pixels, and the longest edge, a figure of the
+ *  engine's own. */
+export interface FrameTooLong extends Answerer {
+  readonly ok: false;
+  readonly code: "frame-too-long";
+  readonly width: number;
+  readonly height: number;
+  readonly bound: number;
 }
 
 /** The engine ran and gave nothing that could be shown to come from anywhere on the page: a blank page, noise, or a
@@ -225,7 +251,7 @@ export interface NothingRead extends Answerer {
   readonly notes: readonly ReadingNote[];
 }
 
-/** Under a fifth of the page's words were rated as read, at every way up: no text is given. */
+/** Under a fifth of the page's words were rated as read, at every way up that could be tried: no text is given. */
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
 export interface NotLegible extends Answerer {
   readonly ok: false;
@@ -252,6 +278,7 @@ export interface ReadingFailed extends Answerer {
 /** What the Worker answers when it does not read a page. */
 export type PageRefusal =
   | BadRequest
+  | NoSuchRoute
   | NotConfigured
   | EngineAbsent
   | CaptureNotFound
@@ -260,6 +287,7 @@ export type PageRefusal =
   | NoSuchPage
   | PageNotRenderable
   | FrameTooLarge
+  | FrameTooLong
   | NothingRead
   | NotLegible
   | ReadingFailed;
@@ -272,8 +300,8 @@ export interface Unreachable {
   readonly status: number | null;
 }
 
-/** The Worker answered with something that is not an answer of this contract, or is about another page than the one
- *  asked for. Nothing of it is given. */
+/** What answered is not an answer of this contract, whatever its status, or is about another page than the one asked
+ *  for: a Worker of another build, most likely. Nothing of it is given. */
 export interface AnswerUnreadable {
   readonly ok: false;
   readonly code: "answer-unreadable";
@@ -297,7 +325,7 @@ export interface OcrClient {
   readPage(request: PageRequest): Promise<PageReading | PageRefusal | Unreachable | AnswerUnreadable>;
   /** Asks the Worker which build it is and whether its engine is there. */
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-  version(): Promise<OcrVersion | Unreachable | AnswerUnreadable>;
+  version(): Promise<OcrVersion | NoSuchRoute | Unreachable | AnswerUnreadable>;
 }
 
 /** Takes the main program's service binding to the OCR worker and returns the client over it. Every answer is checked

@@ -8,6 +8,7 @@ import type {
   AnswerUnreadable,
   EngineFault,
   FailedStage,
+  NoSuchRoute,
   OcrBinding,
   OcrClient,
   OcrLine,
@@ -126,6 +127,7 @@ const image = object<PageImage>({
   rotateDeg: orNull(quarterTurn),
   turnedDeg: quarterTurn,
   dpi: orNull(object<{ x: number; y: number }>({ x: positive, y: positive })),
+  maxEdge: orNull(size),
   pixelsSha256: digest,
 });
 
@@ -160,14 +162,24 @@ const REFUSALS: {
   "bad-request": {
     field: oneOf<"body" | "sha256" | "store" | "page">({ body: true, sha256: true, store: true, page: true }),
   },
+  "no-such-route": {},
   "not-configured": {},
   "engine-absent": { fault },
   "capture-not-found": {},
   "capture-too-large": { size: count, bound: count, key: boundKey },
   "neither-pdf-nor-picture": {},
   "no-such-page": { pages: count },
-  "page-not-renderable": { why: pixelsCode, feature: optional(text), detail: optional(text), facts: optional(facts) },
+  "page-not-renderable": {
+    why: pixelsCode,
+    feature: optional(text),
+    detail: optional(text),
+    facts: optional(facts),
+    size: optional(count),
+    bound: optional(count),
+    key: optional(boundKey),
+  },
   "frame-too-large": { width: size, height: size, size: count, bound: count, key: boundKey },
+  "frame-too-long": { width: size, height: size, bound: count },
   "nothing-read": { kind, dropped, notes },
   "not-legible": { kind, legibility, notes },
   "reading-failed": { stage, error: text, detail: text },
@@ -186,8 +198,10 @@ function isPageAnswer(v: unknown, page: number): v is PageReading | PageRefusal 
   return ok === true ? reading(page)(v) : ok === false && refusal(v);
 }
 
-const isVersion = (v: unknown): v is OcrVersion =>
-  answerer(v) && object<Pick<OcrVersion, "ok" | "fault">>({ ok: (ok) => ok === true, fault: orNull(fault) })(v);
+const isVersion = (v: unknown): v is OcrVersion | NoSuchRoute =>
+  answerer(v) &&
+  (object<Pick<OcrVersion, "ok" | "fault">>({ ok: (ok) => ok === true, fault: orNull(fault) })(v) ||
+    object<Pick<NoSuchRoute, "ok" | "code">>({ ok: (ok) => ok === false, code: (c) => c === "no-such-route" })(v));
 
 /** The contract's `ocrClient`. */
 export function ocrClient(binding: OcrBinding): OcrClient {
@@ -196,15 +210,21 @@ export function ocrClient(binding: OcrBinding): OcrClient {
     ...call: Parameters<OcrBinding["fetch"]>
   ): Promise<T | Unreachable | AnswerUnreadable> {
     let status: number | null = null;
+    let answered = false;
     try {
       const response = await binding.fetch(...call);
       status = response.status;
       const answer = await response.json();
       if (is(answer)) return answer;
+      // Only a Worker of ours names its build and engine; the platform, answering in its place, does not.
+      // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+      answered = answerer(answer);
     } catch {
       // What was thrown says nothing the caller can use: the call did not arrive, or its body is not JSON.
     }
-    return status === 200 ? { ok: false, code: "answer-unreadable" } : { ok: false, code: "unreachable", status };
+    return answered || status === 200
+      ? { ok: false, code: "answer-unreadable" }
+      : { ok: false, code: "unreachable", status };
   }
 
   return {

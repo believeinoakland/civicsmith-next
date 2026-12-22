@@ -13,13 +13,14 @@ import { member } from "../src/member.ts";
 export const sha256 = (bytes: Uint8Array): Sha256Hex => createHash("sha256").update(bytes).digest("hex") as Sha256Hex;
 
 /** One page of a made PDF: its image's size, components and bits, its samples when they are not all 0, and what else
- *  the page has. */
+ *  the page has. With `jpeg`, the samples are a JPEG file's bytes. */
 export interface MadePage {
   readonly width: number;
   readonly height: number;
   readonly comps?: 1 | 3;
   readonly bits?: 1 | 8;
   readonly samples?: Uint8Array;
+  readonly jpeg?: true;
   readonly folio?: boolean;
   readonly image?: false;
 }
@@ -41,11 +42,11 @@ export function pdf(pages: readonly MadePage[]): Uint8Array {
   add("<< /Type /Catalog /Pages 2 0 R >>");
   add("");
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  const kids = pages.map(({ width, height, comps = 1, bits = 8, samples, folio, image }) => {
+  const kids = pages.map(({ width, height, comps = 1, bits = 8, samples, jpeg, folio, image }) => {
     const raw = samples ?? new Uint8Array(Math.ceil((width * comps * bits) / 8) * height);
     const space = comps === 1 ? "/DeviceGray" : "/DeviceRGB";
     const im = add(
-      `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace ${space} /BitsPerComponent ${bits} >>`,
+      `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace ${space} /BitsPerComponent ${bits}${jpeg === true ? " /Filter /DCTDecode" : ""} >>`,
       raw,
     );
     const marks = [
@@ -109,14 +110,42 @@ export function png(width: number, height: number, at: (x: number, y: number) =>
   );
 }
 
+/** A flat grey JPEG of the size, whole blocks of eight pixels each way: every block is two one-bit codes, no difference
+ *  and no detail. */
+export function flatJpeg(width: number, height: number): Uint8Array {
+  const segment = (marker: number, ...body: number[]) => [
+    0xff,
+    marker,
+    (body.length + 2) >> 8,
+    (body.length + 2) & 0xff,
+    ...body,
+  ];
+  const oneCode = [1, ...new Array(15).fill(0), 0];
+  return Uint8Array.from([
+    ...[0xff, 0xd8],
+    ...segment(0xdb, 0, ...new Array(64).fill(1)),
+    ...segment(0xc0, 8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0),
+    ...segment(0xc4, 0x00, ...oneCode),
+    ...segment(0xc4, 0x10, ...oneCode),
+    ...segment(0xda, 1, 1, 0, 0, 63, 0),
+    ...new Uint8Array((width * height) / 256),
+    ...[0xff, 0xd9],
+  ]);
+}
+
 /** A range asked of the bucket; null for a whole object. */
 export type Asked = { readonly offset: number; readonly length: number } | null;
 
 /** A bucket of one capture, held in both namespaces, that records what is asked of it. `size` stands for a larger
- *  object: what is past the bytes reads as zeros. `failAfter` makes every read after that many fail. */
+ *  object: what is past the bytes reads as zeros. `failAfter` makes every read after that many fail, or `fails` of
+ *  them. */
 export function bucketOf(
   bytes: Uint8Array,
-  { size = bytes.length, failAfter = Number.POSITIVE_INFINITY }: { size?: number; failAfter?: number } = {},
+  {
+    size = bytes.length,
+    failAfter = Number.POSITIVE_INFINITY,
+    fails = Number.POSITIVE_INFINITY,
+  }: { size?: number; failAfter?: number; fails?: number } = {},
 ): CaptureBucket & { readonly asked: Asked[] } {
   const keys = ["bio", "scratch"].map((store) => `${store}/captures/${sha256(bytes)}`);
   const asked: Asked[] = [];
@@ -124,7 +153,8 @@ export function bucketOf(
     asked,
     async get(key, options) {
       asked.push(options?.range ?? null);
-      if (asked.length > failAfter) throw new RangeError(`the store is down${".".repeat(300)}`);
+      if (asked.length > failAfter && asked.length <= failAfter + fails)
+        throw new RangeError(`the store is down${".".repeat(300)}`);
       if (!keys.includes(key)) return null;
       const { offset, length } = options?.range ?? { offset: 0, length: size };
       const part = new Uint8Array(Math.max(0, Math.min(length, size - offset)));
@@ -152,21 +182,31 @@ export const reads = (words: readonly number[], over: Partial<EngineReading> = {
 /** Ten words, of which `read` are rated as read. */
 export const tenWords = (read: number): number[] => Array.from({ length: 10 }, (_, i) => (i < read ? 0.6 : 0.59));
 
-/** An engine that answers the readings in turn, throwing one that is an error, and keeps the frames it was given. */
+/** An engine that answers the readings in turn, throwing one that is an error, and keeps the frames it was given and
+ *  how many of its sessions are open. */
 export function engineOf(
   readings: readonly (EngineReading | Error)[],
   fault: "core-not-compiled" | "model-not-measured" | null = null,
-): OcrEngine & { readonly frames: Frame[] } {
+): OcrEngine & { readonly frames: Frame[]; sessions: number } {
   const frames: Frame[] = [];
   return {
     identity: ENGINE,
     frames,
     fault: async () => fault,
-    async read(frame) {
-      const answer = readings[frames.push(frame) - 1];
-      if (answer === undefined) throw new Error("the engine was asked for more readings than the test gives");
-      if (answer instanceof Error) throw answer;
-      return answer;
+    sessions: 0,
+    open() {
+      this.sessions++;
+      return {
+        close: () => {
+          this.sessions--;
+        },
+        async read(frame) {
+          const answer = readings[frames.push(frame) - 1];
+          if (answer === undefined) throw new Error("the engine was asked for more readings than the test gives");
+          if (answer instanceof Error) throw answer;
+          return answer;
+        },
+      };
     },
   };
 }
