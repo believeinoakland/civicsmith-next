@@ -125,9 +125,47 @@ test("a budget above the ceiling is the ceiling, and a piece resumed reads no se
   const reads: number[] = [];
   const last = (await pieces(() => openedOf(many), { units: 4096 })).at(-1);
   assert.equal(last?.units.at(-1)?.text, "last");
-  const later = await pagerOf(openedOf(many, reads))([1, 0, 0, false, 5000, 5000, 5000], undefined);
+  const later = await pagerOf(openedOf(many, reads))([1, null, 0, 0, false, 5000, 5000, 5000], undefined);
   assert.ok(later.ok && later.next === null);
   assert.deepEqual(reads, [1]);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a section given by stretches is one text, numbered through, each stretch's own statements told once", async () => {
+  const stretches = [["a", "b"], [], ["c"]];
+  const asked: unknown[] = [];
+  const section: Section = {
+    bytes: 6,
+    read: async (_, stretch) => {
+      asked.push(stretch);
+      const k = Number(stretch ?? 0);
+      const said = (stretches[k] ?? []).map((text, n) => body(10 * k + n, text));
+      const next = k + 1 < stretches.length ? { next: k + 1 } : {};
+      return { ok: true, elements: said, unread: [unread("symbols-unread", { count: k })], paragraphs: 1, ...next };
+    },
+  };
+  const of = () => ({ ...openedOf([[body(100, "first")], [body(200, "last")]]) });
+  const opened = (): OfficeOpened => {
+    const whole = of();
+    return { ...whole, sections: [whole.sections[0] as Section, section, whole.sections[1] as Section] };
+  };
+  for (const units of [1, 2, 100]) {
+    const all = await pieces(opened, { units });
+    assert.deepEqual(
+      all.flatMap((piece) => piece.units.map((u) => [u.seq, u.text])),
+      ["first", "a", "b", "c", "last"].map((text, seq) => [seq, text]),
+    );
+    const stated = all.flatMap((piece) => piece.unread).filter((u) => u.code === "symbols-unread");
+    assert.deepEqual(
+      stated.map((u) => u.count),
+      [0, 1, 2],
+    );
+    assert.deepEqual(
+      all.map((piece) => piece.through),
+      all.map((piece) => piece.through).toSorted((a, b) => a - b),
+    );
+  }
+  assert.ok(asked.includes(null) && asked.includes(2));
 });
 
 test("a section that cannot be read refuses the document, and what was given before is no reading of it", async () => {
@@ -146,13 +184,13 @@ test("a cursor of another file, a changed one, and one naming no place in the fi
   const differs = { ok: false, code: "cursor-differs", detail: null };
   const units = pagerOf(openedOf(SECTIONS));
   for (const state of [
-    [4, 0, 0, false, 0, 0, null],
-    [0, 99, 0, true, 0, 0, null],
-    [0, 0, 99, true, 0, 0, null],
-    [0, -1, 0, true, 0, 0, null],
-    [0, 0, 0.5, true, 0, 0, null],
-    [0, 0, 0, 1, 0, 0, null],
-    [0, 0, 0, true, 0, 0],
+    [4, null, 0, 0, false, 0, 0, null],
+    [0, null, 99, 0, true, 0, 0, null],
+    [0, null, 0, 99, true, 0, 0, null],
+    [0, null, -1, 0, true, 0, 0, null],
+    [0, null, 0, 0.5, true, 0, 0, null],
+    [0, null, 0, 0, 1, 0, 0, null],
+    [0, null, 0, 0, true, 0, 0],
     "0",
   ])
     assert.deepEqual(await units(state, undefined), differs, JSON.stringify(state));

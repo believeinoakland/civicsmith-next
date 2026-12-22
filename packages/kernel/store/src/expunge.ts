@@ -85,6 +85,28 @@ function groundOnly(ground: ExpungeGround): ExpungeGround {
 const keyColumns = (table: TableDecl): readonly string[] =>
   table.bundleColumn === null ? table.key : [...table.key, table.bundleColumn];
 
+/** Writes a tombstone in a scope, left in the project given. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function writeTombstone(
+  state: StoreState,
+  scope: Scope,
+  project: string | null,
+  { owner, table, key, ground, by, at, hold }: Tombstone,
+): void {
+  state.exec(
+    `INSERT INTO ${tombstonesOf(scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    project,
+    owner,
+    table,
+    canonicalJson(Object.fromEntries(Object.entries(key).map(([column, value]) => [column, keyValueJson(value)]))),
+    canonicalJson(ground),
+    by,
+    at,
+    hold.over.form === "bundle" ? hold.over.bundle : null,
+    hold.stands === null ? null : Number(hold.stands),
+  );
+}
+
 // The published scope holds past editions, which no expunging reaches; a later edition states the correction.
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -145,18 +167,7 @@ export function expunge(
     hold: answer.found(),
   };
   withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
-  state.exec(
-    `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    handle.project,
-    tombstone.owner,
-    tombstone.table,
-    canonicalJson(Object.fromEntries(columns.map((column) => [column, keyValueJson(kept[column] ?? null)]))),
-    canonicalJson(tombstone.ground),
-    by,
-    tombstone.at,
-    answer.over.form === "bundle" ? answer.over.bundle : null,
-    answer.stands === null ? null : Number(answer.stands),
-  );
+  writeTombstone(state, handle.scope, handle.project, tombstone);
   for (const index of indexes) root.remake.add(index);
   root.wrote = true;
   return accept(tombstone);
@@ -231,20 +242,25 @@ const holdOf = (row: Record<string, unknown>): HoldFound => ({
 
 /** Reads a page of a scope's tombstones: those named, or `every` one; and whether more come after it. A position that
  *  is not a whole number of zero or more reads from the start; a limit that is not a positive whole number reads
- *  nothing. */
+ *  nothing. The project each was left in is answered beside it, in the same order. */
 export function readTombstones(
   state: StoreState,
   scope: Scope,
   whose: Whose | "every",
   after: number,
   limit: number,
-): { readonly tombstones: readonly Tombstone[]; readonly next: number; readonly more: boolean } {
+): {
+  readonly tombstones: readonly Tombstone[];
+  readonly projects: readonly (Id<string> | null)[];
+  readonly next: number;
+  readonly more: boolean;
+} {
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
-  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from, more: false };
+  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], projects: [], next: from, more: false };
   const most = Math.min(limit, PAGE_LIMIT);
   const only = whose === "every" ? { text: "", bound: [] } : conditionOf(whose);
   const found = state.exec(
-    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${only.text} ORDER BY position LIMIT ?`,
+    `SELECT position, project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${only.text} ORDER BY position LIMIT ?`,
     from,
     ...only.bound,
     most + 1,
@@ -267,5 +283,11 @@ export function readTombstones(
     }),
   );
   const last = rows.at(-1);
-  return { tombstones: read, next: last === undefined ? from : Number(last.position), more: found.length > most };
+  const projects = rows.map((row) => row.project as Id<string> | null);
+  return {
+    tombstones: read,
+    projects,
+    next: last === undefined ? from : Number(last.position),
+    more: found.length > most,
+  };
 }

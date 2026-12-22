@@ -26,7 +26,7 @@ export const rowsBody = (of: ExportId, place: RowsPlace, rows: readonly Row[]): 
 
 /** A marker as a page's body holds it: the fields the contract tells of, whatever else the store's reader gave. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-const writeMarker = ({ owner, table, key, ground, by, at, exportClass }: ExportedTombstone) => ({
+const writeMarker = ({ owner, table, key, ground, by, at, exportClass, project }: ExportedTombstone) => ({
   owner,
   table,
   key: writeRow(key),
@@ -34,6 +34,7 @@ const writeMarker = ({ owner, table, key, ground, by, at, exportClass }: Exporte
   by,
   at,
   exportClass,
+  project,
 });
 
 /** The size of one marker in a page. */
