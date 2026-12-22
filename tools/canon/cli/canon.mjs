@@ -45,6 +45,9 @@ A <package> is given by its key, its name (kernel/record) or its folder; one the
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
 
+// The Worker binds one value for each key it is asked the title of, and D1 refuses a query of more than 100.
+const TITLES_AT_ONCE = 100;
+
 function parseArgs(argv) {
   const out = { _: [], as: "builder", json: false };
   for (let i = 0; i < argv.length; i++) {
@@ -234,7 +237,9 @@ async function main() {
         if (!dir) throw new Error(`the package entry ${pkg} has no \`tier/name\` title`);
         const x = extract(fsSource(git("rev-parse", "--show-toplevel")), (p) => packageOf(p, pkgs), [`packages/${dir}`]);
         const keys = [...new Set(x.citations.map((c) => c.key))];
-        const now = new Map((keys.length ? await api("GET", `/api/titles?keys=${enc(keys.join(","))}`) : []).map((e) => [e.key, e]));
+        const now = new Map();
+        for (let i = 0; i < keys.length; i += TITLES_AT_ONCE)
+          for (const e of await api("GET", `/api/titles?keys=${enc(keys.slice(i, i + TITLES_AT_ONCE).join(","))}`)) now.set(e.key, e);
         rows = x.citations.filter((c) => !now.has(c.key) || now.get(c.key).status !== "current" || now.get(c.key).title !== c.title)
           .map((c) => ({ key: c.key, path: c.path, line: c.line, declaration: c.declaration, written: c.title, title: now.get(c.key)?.title ?? null, status: now.get(c.key)?.status ?? null }));
       } else rows = await api("GET", `/api/stale?package=${enc(pkg)}`);
