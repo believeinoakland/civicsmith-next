@@ -1,0 +1,205 @@
+// Sign-ins kept outside this package: in providers' own programs, each opened by a sealed secret, and with the
+// keyholder, each under a connection's name. A name is recorded before the keyholder is asked for it, and what opens a
+// program's sign-in is sealed as soon as there is one, so whatever an act cut short leaves is found and ended.
+import type { ConnectionName, Keyholder, KeyholderBinding, Withdrawal } from "@civicsmith/fleet-keyholder";
+import { keyholder as keyholderOver } from "@civicsmith/fleet-keyholder";
+import {
+  type ProviderPrograms,
+  providerPrograms,
+  readSignInRef,
+  type SignInRef,
+} from "@civicsmith/fleet-provider-programs";
+import {
+  destroySecret,
+  keepSecret,
+  openSecret,
+  parseSealedSecretId,
+  type SealedSecret,
+  type SealedSecretId,
+  type SealKeyMissing,
+  type SecretUnreadable,
+  sealedSecrets,
+} from "@civicsmith/kernel-credentials";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { wake } from "./access.ts";
+import type { Account } from "./account.ts";
+import { AI_PROGRAM_SIGN_IN_PURPOSE } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { emptyPlace } from "./places.ts";
+import { type AiState, MACHINE } from "./state.ts";
+import { ACCOUNT, KEYHOLDER_CONNECTION, SIGN_IN } from "./tables.ts";
+
+/** The providers' programs and the keyholder of this copy; one it has not answers so to every call. */
+export const programsOf = (state: AiState): ProviderPrograms => state.given.reach.programs ?? providerPrograms(null);
+const NO_KEYHOLDER: KeyholderBinding | null = null;
+export const keyholderOf = (state: AiState): Keyholder => state.given.reach.keyholder ?? keyholderOver(NO_KEYHOLDER);
+
+// ---- what opens a sign-in in a provider's program ----
+
+/** Seals what opens a sign-in in a provider's program: to the member whose account it is for, or to the team where it
+ *  is for an account of the team's or a project's. */
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+export async function sealSignIn(
+  state: AiState,
+  ctx: CallContext,
+  { owner, plan, ref }: { readonly owner: C.AccountOwner; readonly plan: C.AiPlanId; readonly ref: SignInRef },
+): Promise<Outcome<SealedSecretId, SealKeyMissing | "not_a_session">> {
+  const kept = await keepSecret(state.given.secrets, ctx, {
+    purpose: AI_PROGRAM_SIGN_IN_PURPOSE,
+    member: owner.kind === "member" ? owner.member : null,
+    subject: plan,
+    secret: JSON.stringify(ref),
+  });
+  if (kept.ok) return accept(kept.value.id);
+  if (kept.code === "seal_key_missing") return refuse(kept.code);
+  // The session ended while the program was asked.
+  if (kept.code === "secret_not_callers") return refuse("not_a_session");
+  throw new TypeError(`ai-accounts: what opens a sign-in was not sealed (${kept.code})`);
+}
+
+export const secretId = (secret: string): SealedSecretId =>
+  must(parseSealedSecretId(secret), "a sealed secret's id in a row");
+
+type OpenCode = SealKeyMissing | SecretUnreadable | "not_the_calls" | "gone";
+
+/** Opens what opens a sign-in in a provider's program, for this call alone. */
+export async function openSignIn(
+  state: AiState,
+  ctx: CallContext,
+  secret: SealedSecretId,
+): Promise<Outcome<SignInRef, OpenCode>> {
+  const opened = await openSecret(state.given.secrets, ctx, secret);
+  if (!opened.ok)
+    switch (opened.code) {
+      case "seal_key_missing":
+      case "secret_unreadable":
+        return refuse(opened.code);
+      case "secret_not_callers":
+      case "secret_class_refused":
+        return refuse("not_the_calls");
+      default:
+        return refuse("gone");
+    }
+  const ref = refIn(opened.value.reveal());
+  return ref === null ? refuse("secret_unreadable") : accept(ref);
+}
+
+function refIn(text: string): SignInRef | null {
+  try {
+    return readSignInRef(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+// ---- ending what is kept ----
+
+/** What became of something ended: whether whoever keeps it holds none of it any more, and how it stands with the
+ *  provider. */
+export type Ended = { readonly gone: boolean; readonly atProvider: C.AtProvider };
+
+/** Ends a sign-in in a provider's program and destroys what opens it. Where the program's host does not answer, what
+ *  opens it is kept, so that it is ended later; where it cannot be opened, nothing here can end it any more. */
+async function endInProgram(state: AiState, ctx: CallContext, secret: SealedSecretId): Promise<Ended> {
+  const opened = await openSignIn(state, ctx, secret);
+  if (!opened.ok && opened.code === "seal_key_missing") return { gone: false, atProvider: "may_stay" };
+  let atProvider: C.AtProvider = "may_stay";
+  if (opened.ok) {
+    const out = await programsOf(state).signOut(opened.value);
+    if (out.ok) atProvider = out.programSignedOut ? "withdrawn" : "may_stay";
+    else if (out.code !== "sign-in-unknown" && out.code !== "worker-absent") return { gone: false, atProvider };
+  }
+  await destroySecret(state.given.secrets, ctx, secret);
+  return { gone: true, atProvider };
+}
+
+export const WITHDRAWN: { readonly [W in Withdrawal | "left"]: C.AtProvider } = {
+  confirmed: "withdrawn",
+  "not-confirmed": "may_stay",
+  "not-offered": "may_stay",
+  "nothing-held": "nothing",
+  left: "lapses",
+};
+
+/** Has the keyholder undo a connection, and forgets its name once it has. */
+async function undo(state: AiState, connection: ConnectionName): Promise<Ended> {
+  const undone = await keyholderOf(state).disconnect(connection);
+  // A copy whose keyholder was taken away has nothing of it left to undo.
+  if (!undone.ok && undone.code !== "keyholder-absent") return { gone: false, atProvider: "may_stay" };
+  state.write(MACHINE, (put) => put(sql`DELETE FROM ${KEYHOLDER_CONNECTION} WHERE name = ${connection}`));
+  return { gone: true, atProvider: undone.ok ? WITHDRAWN[undone.withdrawn] : "may_stay" };
+}
+
+/** Does away with what an account presented, `but` a connection that it still presents, and answers what became of
+ *  it. */
+export async function forgotten(
+  state: AiState,
+  ctx: CallContext,
+  held: Account,
+  but: ConnectionName | null = null,
+): Promise<Ended> {
+  const isDueGone = await emptyPlace(state, held.keyDue);
+  if (held.secret !== null) {
+    const ended = await endInProgram(state, ctx, secretId(held.secret));
+    return { ...ended, gone: ended.gone && isDueGone };
+  }
+  if (held.connectionName !== null && held.connectionName !== but) {
+    const ended = await undo(state, held.connectionName);
+    return { ...ended, gone: ended.gone && isDueGone };
+  }
+  // A key taken out of the store is good with its provider until its owner withdraws it there.
+  if (held.place !== null) return { gone: (await emptyPlace(state, held.place)) && isDueGone, atProvider: "may_stay" };
+  return { gone: isDueGone, atProvider: "nothing" };
+}
+
+/** Records a connection's name before the keyholder is asked for it, and has the alarm set for undoing it should
+ *  nothing come of it. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function newConnection(state: AiState, by: Actor): Promise<ConnectionName> {
+  const name = state.draw("connection") as ConnectionName;
+  state.write(by, (put) =>
+    put(sql`INSERT INTO ${KEYHOLDER_CONNECTION} (name, made_ms) VALUES (${name}, ${state.nowMs()})`),
+  );
+  await wake(state);
+  return name;
+}
+
+/** Every connection no live account and no open sign-in names, with when it was made. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const strayConnections = (state: AiState): readonly { readonly name: ConnectionName; readonly made: number }[] =>
+  state
+    .rows(
+      sql`SELECT name, made_ms FROM ${KEYHOLDER_CONNECTION} c WHERE NOT EXISTS (SELECT 1 FROM ${ACCOUNT} a WHERE a.removed_at IS NULL AND a.connection_name = c.name)
+        AND NOT EXISTS (SELECT 1 FROM ${SIGN_IN} s WHERE s.connection_name = c.name) ORDER BY made_ms, name`,
+    )
+    .map((row) => ({ name: row.name as ConnectionName, made: Number(row.made_ms) }));
+
+/** Every sealed secret no live account and no open sign-in names, with when it was kept. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function straySecrets(state: AiState): readonly { readonly secret: SealedSecret; readonly made: number }[] {
+  const named = new Set(
+    state
+      .rows(
+        sql`SELECT secret FROM ${ACCOUNT} WHERE secret IS NOT NULL AND removed_at IS NULL UNION SELECT secret FROM ${SIGN_IN} WHERE secret IS NOT NULL`,
+      )
+      .map((row) => String(row.secret)),
+  );
+  return sealedSecrets(state.given.secrets).flatMap((secret) =>
+    secret.destroyed === null && !named.has(secret.id) ? [{ secret, made: Date.parse(secret.kept) }] : [],
+  );
+}
+
+/** Undoes a stray connection; one the keyholder does not answer for is found again. */
+export const endConnection = (state: AiState, name: ConnectionName): Promise<Ended> => undo(state, name);
+
+/** Ends the sign-in a stray secret opens, and destroys it; one kept for a purpose this package no longer has, as a
+ *  provider's token was, is only destroyed. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export async function endSecret(state: AiState, ctx: CallContext, { id, purpose }: SealedSecret): Promise<void> {
+  if (purpose === AI_PROGRAM_SIGN_IN_PURPOSE.name) await endInProgram(state, ctx, id);
+  else await destroySecret(state.given.secrets, ctx, id);
+}

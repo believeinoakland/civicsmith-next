@@ -23,6 +23,7 @@ import { chooseToExplore, chooseToTest } from "./explore.ts";
 import * as looks from "./looks.ts";
 import { accept, must } from "./outcome.ts";
 import * as own from "./own-ai.ts";
+import { rankAccounts } from "./ranking.ts";
 import { keptNow } from "./settings.ts";
 import { AiState } from "./state.ts";
 import { listConsumer, upkeepConsumer } from "./upkeep.ts";
@@ -66,6 +67,7 @@ export function startAiAccounts(
     provide(OPS.openAccount, acts.openAccount),
     provide(OPS.clearStop, acts.clearStop),
     provide(OPS.orderAccounts, acts.orderAccounts),
+    provide(OPS.rankAccounts, rankAccounts),
     provide(OPS.addTeamAccount, acts.addTeamAccount),
     provide(OPS.allowAis, acts.allowAis),
     provide(OPS.preferAi, acts.preferAi),

@@ -1,0 +1,104 @@
+// The accounts available to a member's work, in the order they are used: the usual one, or the member's own ranking.
+import type { NotASession, ProjectId } from "@civicsmith/kernel-authority";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { type Account, liveAccount, ownersList } from "./account.ts";
+import type { Catalog } from "./catalog.ts";
+import type { Days } from "./days.ts";
+import { budgetsOf } from "./limits.ts";
+import { accept, refuse } from "./outcome.ts";
+import { isSession, ownerOf, sameOwner, TEAM } from "./owners.ts";
+import { putSetting, setting } from "./settings.ts";
+import type { AiState } from "./state.ts";
+import { LISTED } from "./tables.ts";
+
+type For = { readonly member: Actor | null; readonly project: ProjectId | null };
+
+/** Every account that may pay for a piece of work, the first to be used first. An account never turned on counts as
+ *  none; the team's own runs are the team's alone to pay. */
+// canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
+// canon:mpg6yx — A member can rank the AI accounts available to them
+export function sequenceFor(state: AiState, { member, project }: For): readonly Account[] {
+  const own: C.AccountOwner | null = member === null ? null : { kind: "member", member };
+  const levels: readonly C.AccountOwner[] =
+    own === null ? [TEAM] : [...(project === null ? [] : [{ kind: "project", project } as const]), own, TEAM];
+  // One that stands on two lists counts on the first.
+  const taken = new Set<string>();
+  const groups = levels.map((owner) =>
+    ownersList(state, owner).accounts.filter(
+      (held) => held.wasEverOn && !taken.has(held.account) && taken.add(held.account),
+    ),
+  );
+  const ranking = own === null ? null : (setting(state, own, "ranking")?.value ?? null);
+  if (own === null || ranking === null) return groups.flat();
+
+  // The ranking says when each of the member's own is used, and when the turn is a project's or the team's; which of
+  // theirs it then is, their owner's order says.
+  const team = levels.length - 1;
+  const mine = team - 1;
+  type Turn = { readonly level: number; readonly held: Account };
+  const all = groups.flatMap((accounts, level) => accounts.map((held): Turn => ({ level, held })));
+  const turns = ranking.flatMap((account) => all.find(({ held }) => held.account === account) ?? []);
+  for (const turn of all) {
+    if (ranking.includes(turn.held.account)) continue;
+    const before = turn.level === team ? -1 : turns.findIndex(({ level }) => level === team);
+    turns.splice(before === -1 ? turns.length : before, 0, turn);
+  }
+  // Taken in the usual order, the team's stand after the project's wherever the ranking has a turn of either.
+  const others = all.filter(({ level }) => level !== mine)[Symbol.iterator]();
+  return turns.map((turn) => (turn.level === mine ? turn : (others.next().value ?? turn)).held);
+}
+
+/** Whose an account counts as in a member's ranking, or `null` where it is not available to them. */
+function standsAs(state: AiState, member: Actor, account: C.AiAccountId): "own" | "project" | "team" | null {
+  if (liveAccount(state, account) === null) return null;
+  const isOn = (owner: C.AccountOwner) => ownersList(state, owner).accounts.some((held) => held.account === account);
+  if (isOn({ kind: "member", member })) return "own";
+  if (isOn(TEAM)) return "team";
+  const lists = state.rows(sql`SELECT owner FROM ${LISTED} WHERE account = ${account}`);
+  const isTheirs = lists.some((row) => {
+    const owner = ownerOf(String(row.owner));
+    return owner.kind === "project" && state.given.joined(owner.project, member) === true && isOn(owner);
+  });
+  return isTheirs ? "project" : null;
+}
+
+// canon:mpg6yx — A member can rank the AI accounts available to them
+export async function rankAccounts(
+  state: AiState,
+  ctx: CallContext,
+  { accounts }: { readonly accounts: readonly C.AiAccountId[] | null },
+): Promise<
+  Outcome<
+    { readonly accounts: readonly C.AiAccountId[] | null },
+    C.ArgumentsMalformed | NotASession | C.AccountAbsent | C.TeamBeforeProject
+  >
+> {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const member = ctx.caller;
+  const own: C.AccountOwner = { kind: "member", member };
+  if (accounts !== null) {
+    if (new Set(accounts).size !== accounts.length) return refuse("arguments_malformed");
+    const as = accounts.map((account) => standsAs(state, member, account));
+    // canon:m8v6tg — A refusal never names a project the caller cannot see
+    if (as.includes(null)) return refuse("account_absent");
+    if (as.includes("team") && as.lastIndexOf("project") > as.indexOf("team")) return refuse("team_before_project");
+  }
+  state.write(member, (put) => putSetting(state, put, own, "ranking", accounts, member));
+  return accept({ accounts });
+}
+
+/** A member's budgets on the accounts of others that may pay for their work. */
+// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+export const myBudgets = (
+  state: AiState,
+  catalog: Catalog,
+  days: Days,
+  member: Actor,
+  accounts: readonly Account[],
+): readonly C.MyBudget[] =>
+  accounts
+    .filter((held) => !sameOwner(held.owner, { kind: "member", member }))
+    .flatMap((held) => budgetsOf(state, catalog, held, days, member));

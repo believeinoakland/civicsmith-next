@@ -12,7 +12,7 @@ import { ACCOUNT, KEY_PLACE } from "./tables.ts";
 export const PLACE_GRACE = 10 * 60_000;
 
 /** Records a new place, drawn at random and used once, and has the alarm set for emptying it, so that however the
- *  connecting it is for ends, a key left in it goes. */
+ *  connecting it is for ends, a key put in it goes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
@@ -22,18 +22,19 @@ export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
   return place;
 }
 
-/** Hands a key to the gateway's store at a new place, and answers the place. */
+/** Has a form made by which a key is put at a new place straight from the browser, and answers the place with it. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-export async function putKey(
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export async function keyForm(
   state: AiState,
   by: Actor,
-  key: string,
-): Promise<Outcome<C.KeyPlace, C.KeyStoreUnavailable | C.KeyRefused>> {
-  const { keys } = state.given.reach;
-  if (keys === null) return refuse("key_store_unavailable");
+  plan: C.ListedPlan,
+): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: C.SecretForm }, C.KeyStoreUnavailable>> {
+  const form = state.given.reach.keys?.form ?? null;
+  if (form === null) return refuse("key_store_unavailable");
   const place = await newPlace(state, by);
-  const put = await keys.put(place, key);
-  return put.ok ? accept(place) : put;
+  const give = await form(place, plan);
+  return give.ok ? accept({ place, give: give.value }) : give;
 }
 
 /** Whether a place is still recorded: one that took too long may have been emptied meanwhile. */

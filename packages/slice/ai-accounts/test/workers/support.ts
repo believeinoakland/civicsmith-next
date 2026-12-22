@@ -2,6 +2,7 @@
 // and the scheduler started as the composition root starts them; this package over them, with fakes of what reaches
 // outside; and members, projects and accounts made through the contracts.
 import assert from "node:assert/strict";
+import { type ConnectionName, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
 import {
   AUTHORITY_PACKAGE,
   type Cover,
@@ -35,6 +36,7 @@ import {
   registerQuestionCheck,
   runBearers,
   type SealedSecret,
+  type SecretPurpose,
   sealedSecrets,
   signIn,
   startCredentials,
@@ -78,8 +80,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
-  AI_SIGN_IN_OPEN_PURPOSE,
-  AI_SIGN_IN_PURPOSE,
+  AI_PROGRAM_SIGN_IN_PURPOSE,
   type AiAccount,
   type AiAccountsReach,
   type AiPlanId,
@@ -88,6 +89,7 @@ import {
   type CallMade,
   type Chosen,
   type ConnectionGiven,
+  confirmKeyEntered,
   connectAccount,
   type KeyPlace,
   keepAwayReader,
@@ -95,7 +97,6 @@ import {
   type Recipient,
   type SendToService,
   type SignedList,
-  type SignInGiven,
   startAiAccounts,
   suggestionsReader,
   switchAccount,
@@ -103,6 +104,7 @@ import {
   type UseHoldId,
 } from "../../contract.ts";
 import { KEYS, listOf, NORTH } from "./lists.ts";
+import { fakeKeyholder, fakePrograms, PLANTED } from "./routes.ts";
 import { type ListKey, listKey } from "./signing.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -127,19 +129,11 @@ export const DAY = 24 * HOUR;
 export const PASSWORD = "a long enough password";
 export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
 export const OTHER_QUESTION = "QUES-2026-zyxwvuts87654321" as Id<string>;
-/** A key no table, answer or log may ever hold. */
-export const PLANTED = "sk-planted-0123456789";
+export { PLANTED };
+/** Every limit there is to be told of, for a case that is not about them. */
+export const LIMITS = keyholderLimits;
 const SCHEDULER = { credential: "the scheduler's own" };
 const ONE_TIME = "the one-time password of the install";
-
-type Provider = {
-  /** What the next finish or renewal gives, or refuses with. */
-  gives: SignInGiven | "provider_unavailable" | "sign_in_refused_by_provider" | "sign_in_waiting";
-  opens: boolean;
-  /** The code the member types on the provider's page, where it asks for one. */
-  codeToType: string | null;
-  readonly heard: string[];
-};
 
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -150,6 +144,8 @@ export async function world(
     readonly signedBy?: ListKey;
     readonly reach?: Partial<AiAccountsReach>;
     readonly sealKey?: unknown;
+    /** The purposes this package kept secrets for, where a case is of an earlier release. */
+    readonly purposes?: readonly SecretPurpose[];
     /** The founder's session, where the copy was set up already and starts again over the same store. */
     readonly session?: string;
   } = {},
@@ -211,17 +207,10 @@ export async function world(
 
   // ---- what reaches outside ----
   const keys = new Map<string, string>();
-  const gateway = { answers: true, takes: true, removed: [] as string[] };
-  const provider: Provider = {
-    gives: { gives: "token", token: `${PLANTED}-token-1`, ends: at(now + 8 * HOUR) },
-    opens: true,
-    codeToType: null,
-    heard: [],
-  };
-  const given = () =>
-    typeof provider.gives === "string"
-      ? ({ ok: false, code: provider.gives } as const)
-      : ({ ok: true, value: provider.gives } as const);
+  const gateway = { answers: true, removed: [] as string[] };
+  const formLapses = () => at(now + 10 * MINUTE);
+  const programs = fakePrograms(clock);
+  const holder = fakeKeyholder(clock);
   const published: { list: SignedList | null } = { list: null };
   const sent: Parameters<SendToService>[0][] = [];
   const service = { receives: true };
@@ -233,12 +222,21 @@ export async function world(
   };
   const reach: AiAccountsReach = {
     keys: {
-      put: async (place, key) => {
-        if (!gateway.answers) return { ok: false, code: "key_store_unavailable" };
-        if (!gateway.takes) return { ok: false, code: "key_refused" };
-        keys.set(place, key);
-        return { ok: true, value: true };
-      },
+      form: async (place) =>
+        gateway.answers
+          ? {
+              ok: true,
+              value: {
+                form: {
+                  action: "https://keys.example.org/give",
+                  ticket: place,
+                  ticketField: "ticket",
+                  givenField: "given",
+                },
+                lapses: formLapses(),
+              },
+            }
+          : { ok: false, code: "key_store_unavailable" },
       held: async (place) => (gateway.answers ? keys.has(place) : null),
       remove: async (place) => {
         if (!gateway.answers) return { ok: false, code: "key_store_unavailable" };
@@ -247,41 +245,29 @@ export async function world(
         return { ok: true, value: true };
       },
     },
-    signIns: {
-      open: async () =>
-        provider.opens
-          ? {
-              ok: true,
-              value: {
-                page: "https://north.example.com/sign-in",
-                codeToType: provider.codeToType,
-                lapses: at(now + 10 * MINUTE),
-                keep: `${PLANTED}-keep`,
-              },
-            }
-          : { ok: false, code: "provider_unavailable" },
-      finish: async (_plan, keep, code) => {
-        provider.heard.push(`finish ${keep} ${code}`);
-        return given();
-      },
-      renew: async (_plan, token) => {
-        provider.heard.push(`renew ${token}`);
-        const next = given();
-        return !next.ok && next.code === "sign_in_waiting"
-          ? { ok: false, code: "provider_unavailable" }
-          : (next as never);
-      },
-    },
-    references: async ({ store: where, name: which }) =>
-      where === "vault"
-        ? { ok: true, value: { reveal: () => `${PLANTED}-${which}` } }
-        : { ok: false, code: "reference_unreachable" },
+    programs: programs.client,
+    keyholder: holder.client,
+    federated: [],
+    references: async ({ store: where }) => where === "vault",
     fetchList: async () => published.list,
     tester: {
       start: async (test) => {
         if (!tests.starts) return { ok: false, code: "tester_unavailable" };
         tests.started.push(test);
-        return { ok: true, value: true };
+        return {
+          ok: true,
+          value: test.withKey
+            ? {
+                form: {
+                  action: "https://tester.example.org/key",
+                  ticket: test.test,
+                  ticketField: "ticket",
+                  givenField: "key",
+                },
+                lapses: formLapses(),
+              }
+            : null,
+        };
       },
       read: async () => tests.reads,
       stop: async (test) => {
@@ -303,7 +289,7 @@ export async function world(
       : await (options.signedBy ?? key).sign(options.list ?? listOf());
   const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
   const secrets = value(
-    bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [AI_SIGN_IN_PURPOSE, AI_SIGN_IN_OPEN_PURPOSE]),
+    bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE]),
   );
   const root = value(
     startAiAccounts({
@@ -404,7 +390,7 @@ export async function world(
     await done(session, joinProject, { project: where });
   }
 
-  /** Connects an account by a key and turns it on, unless a case says otherwise. */
+  /** Connects an account by a key, which its browser puts in the store, and turns it on, unless a case says otherwise. */
   async function account(
     session: string,
     owner: OwnerGiven,
@@ -416,14 +402,20 @@ export async function world(
       readonly on?: boolean;
     } = {},
   ): Promise<AiAccount> {
-    const made = await done(session, connectAccount, {
+    const { account: begun } = await done(session, connectAccount, {
       owner,
       plan: given.plan ?? KEYS,
       name: given.name ?? "An account",
       password: PASSWORD,
-      given: given.given ?? { way: "key", key: PLANTED },
+      given: given.given ?? { way: "key" },
       told: given.told ?? [NORTH],
+      limitsTold: LIMITS,
     });
+    let made = begun;
+    if (begun.keyDue !== null && begun.way === "key") {
+      keys.set(begun.keyDue, PLANTED);
+      made = await done(session, confirmKeyEntered, { account: begun.account });
+    }
     return given.on === false ? made : done(session, switchAccount, { account: made.account, on: true });
   }
 
@@ -468,6 +460,7 @@ export async function world(
       answeredBy: null,
       ended: "answered",
       charged: "account",
+      opening: null,
       ...change,
     };
   };
@@ -507,8 +500,13 @@ export async function world(
     );
   }
 
+  /** The receipt that the browser brings back once a person has signed in, or entered their token, with the keyholder. */
+  const receiptFor = (connection: string): { readonly connection: ConnectionName; readonly receipt: Receipt } =>
+    holder.given(connection as ConnectionName);
+
   return {
     spoil,
+    receiptFor,
     get fay() {
       return fay;
     },
@@ -519,10 +517,12 @@ export async function world(
     },
     ops,
     root,
+    secrets,
     seam,
     keys,
     gateway,
-    provider,
+    programs,
+    holder,
     published,
     key,
     sent,

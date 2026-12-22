@@ -1,38 +1,31 @@
 // What an account presents for one call, and what a call made, a provider's trouble and a step's end leave behind.
+import type { ProviderId } from "@civicsmith/fleet-keyholder";
+import type { ProgramId } from "@civicsmith/fleet-provider-programs";
 import type { ProjectId } from "@civicsmith/kernel-authority";
-import {
-  destroySecret,
-  type OpenedSecret,
-  openSecret,
-  parseSealedSecretId,
-  replaceSecret,
-  type SealedSecretId,
-} from "@civicsmith/kernel-credentials";
 import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Account, type HealthHeld, heldAccount, putPresents } from "./account.ts";
+import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { Catalog } from "./catalog.ts";
 import { instantOf } from "./days.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { openingDue, putOpening } from "./openings.ts";
+import { accept, refuse } from "./outcome.ts";
+import { openSignIn, secretId } from "./outside.ts";
 import { ownerOf } from "./owners.ts";
-import { keepPlace, putKey } from "./places.ts";
 import { keptNow, putChange } from "./settings.ts";
-import { either, oneOf, orNull, type Read, record, said, whole } from "./shapes.ts";
+import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { ACCOUNT, AI_CALL, GONE_MODEL, USE_HOLD } from "./tables.ts";
 import { totalsOf } from "./totals.ts";
 import { ID_MAX, id } from "./words.ts";
 
-/** How long before a sign-in's token ends it is traded for the next, so that it does not end during the call. */
-const RENEW_BEFORE = 5 * 60_000;
-/** How long one caller has to trade a token before another may. */
-const RENEW_TERM = 60_000;
 /** How long a provider's limit that states no end is taken to last, and a provider that is down is left alone. */
 const LIMIT_TERM = 60 * 60_000;
 const DOWN_TERM = 60_000;
+/** The end of what lasts until a call is answered. */
+const UNTIL_ANSWERED = Number.MAX_SAFE_INTEGER;
 
 /** A step's hold, as its row keeps it. */
 type Hold = {
@@ -83,9 +76,7 @@ type CredentialCode =
   | C.ProjectKeptAway
   | C.NotConnected
   | "seal_key_missing"
-  | "secret_unreadable"
-  | C.ProviderUnavailable
-  | C.ReferenceUnreachable;
+  | "secret_unreadable";
 
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -111,147 +102,70 @@ function stillServes(state: AiState, ctx: CallContext, id: C.UseHoldId): Outcome
     : refuse("not_connected");
 }
 
-// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export async function credential(
   state: AiState,
   ctx: CallContext,
   id: C.UseHoldId,
-): Promise<Outcome<C.CallCredential, CredentialCode>> {
+): Promise<Outcome<C.CallAllowed, CredentialCode>> {
   const first = stillServes(state, ctx, id);
   if (!first.ok) return first;
-  const account = first.value;
-  if (account.place !== null || account.connection === "not_needed") {
-    putPresented(state, id, account);
-    return accept(account.place !== null ? { by: "gateway", place: account.place } : { by: "built_in" });
-  }
-  const opened =
-    account.reference !== null
-      ? await referred(state, account.reference)
-      : account.secret !== null
-        ? await signedIn(state, ctx, account)
-        : refuse("not_connected");
-  if (!opened.ok) return opened;
-  // What was waited for may have taken long enough for the account to be stopped, kept from or removed.
+  if (first.value.secret === null) return allowed(state, id, first.value, null);
+  const opened = await openSignIn(state, ctx, secretId(first.value.secret));
+  // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
   const now = stillServes(state, ctx, id);
   if (!now.ok) return now;
-  if (opened.value === "moved") return credential(state, ctx, id);
+  if (now.value.generation !== first.value.generation) return credential(state, ctx, id);
+  if (!opened.ok)
+    switch (opened.code) {
+      case "seal_key_missing":
+      case "secret_unreadable":
+        return refuse(opened.code);
+      // The call is not one the step was given for.
+      case "not_the_calls":
+        return refuse("hold_absent");
+      case "gone":
+        return refuse("not_connected");
+    }
+  const { value: ref } = opened;
+  return allowed(state, id, now.value, { reveal: () => ref });
+}
+
+/** What a call goes out with, and that its step presents this connecting of the account. */
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+function allowed(
+  state: AiState,
+  id: C.UseHoldId,
+  account: Account,
+  signIn: C.OpenedSignIn | null,
+): Outcome<C.CallAllowed, C.NotConnected> {
+  const presents = presentedBy(account, signIn);
+  if (presents === null) return refuse("not_connected");
   putPresented(state, id, account);
-  return accept({ by: "secret", secret: opened.value });
+  return accept({ presents, opening: openingDue(state, account) });
+}
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+function presentedBy(account: Account, signIn: C.OpenedSignIn | null): C.CallCredential | null {
+  const { place, route, connectionName, federated, reference } = account;
+  if (signIn !== null) return route === null ? null : { by: "program", program: route as ProgramId, signIn };
+  if (place !== null) return { by: "gateway", place };
+  if (connectionName !== null && route !== null)
+    return { by: "keyholder", provider: route as ProviderId, connection: connectionName };
+  if (federated !== null) return { by: "federated", name: federated };
+  if (reference !== null) return { by: "reference", reference };
+  return account.connection === "not_needed" ? { by: "built_in" } : null;
 }
 
 /** Records which connecting of its account a step presents from now on, so that the trouble it reports is taken of what
- *  the provider was shown: a token may have been traded for a key, or the account connected again, since the step
- *  began. */
+ *  the provider was shown: the account may have been connected again since the step began. */
 function putPresented(state: AiState, id: C.UseHoldId, { generation }: Account): void {
   const held = openHold(state, id);
   if (held !== null && held.generation !== generation)
     state.write(held.member ?? held.madeBy, (put) =>
       put(sql`UPDATE ${USE_HOLD} SET generation = ${generation} WHERE hold = ${id}`),
     );
-}
-
-export async function referred(
-  state: AiState,
-  reference: C.SecretReference,
-): Promise<Outcome<OpenedSecret, C.ReferenceUnreachable>> {
-  const read = state.given.reach.references;
-  return read === null ? refuse("reference_unreachable") : read(reference);
-}
-
-type Opened = Outcome<OpenedSecret | "moved", CredentialCode>;
-
-/** Opens an account's sealed token, trading it for the next first where it is about to end; `moved` where the provider
- *  gave a key in its place. */
-async function signedIn(state: AiState, ctx: CallContext, account: Account): Promise<Opened> {
-  const secret = must(parseSealedSecretId(account.secret), "an account's sealed secret's id");
-  const opened = await open(state, ctx, secret);
-  const ends = account.secretEnds === null ? null : Date.parse(account.secretEnds);
-  if (!opened.ok || ends === null || ends - state.nowMs() > RENEW_BEFORE) return opened;
-  // One still good serves this call where it cannot be traded now.
-  const orThis = (): Opened => (ends > state.nowMs() ? opened : refuse("provider_unavailable"));
-  const { signIns } = state.given.reach;
-  const plan = new Catalog(state).plan(account.plan);
-  if (signIns === null || plan === null) return orThis();
-  const claim = acquireClaim(state.store, `renew ${account.account}`, ctx.caller, RENEW_TERM);
-  if (!claim.ok) return orThis();
-  try {
-    // Another caller may have traded it between this one's opening and its claim.
-    if (heldAccount(state, account.account)?.secretEnds !== account.secretEnds) return await open(state, ctx, secret);
-    const given = await signIns.renew(plan, opened.value.reveal());
-    if (!given.ok) {
-      if (given.code === "provider_unavailable") return orThis();
-      refusedBy(state, account, ctx.caller);
-      return refuse("not_connected");
-    }
-    return given.value.gives === "key"
-      ? await keyInstead(state, ctx, account, secret, given.value.key)
-      : await traded(state, ctx, account, secret, opened.value, given.value.token, given.value.ends);
-  } finally {
-    releaseClaim(state.store, claim.value);
-  }
-}
-
-async function open(
-  state: AiState,
-  ctx: CallContext,
-  secret: SealedSecretId,
-): Promise<Outcome<OpenedSecret, CredentialCode>> {
-  const opened = await openSecret(state.given.secrets, ctx, secret);
-  if (opened.ok) return opened;
-  switch (opened.code) {
-    case "seal_key_missing":
-    case "secret_unreadable":
-      return refuse(opened.code);
-    // The call is not one the step was given for.
-    case "secret_not_callers":
-    case "secret_class_refused":
-      return refuse("hold_absent");
-    default:
-      return refuse("not_connected");
-  }
-}
-
-/** Seals the token a provider gave for the one before it, and opens it. */
-async function traded(
-  state: AiState,
-  ctx: CallContext,
-  account: Account,
-  id: SealedSecretId,
-  before: OpenedSecret,
-  token: string,
-  ends: Account["secretEnds"],
-): Promise<Opened> {
-  const kept = await replaceSecret(state.given.secrets, ctx, before, token);
-  if (kept.ok)
-    state.write(MACHINE, (put) =>
-      put(sql`UPDATE ${ACCOUNT} SET secret_ends = ${ends} WHERE account = ${account.account} AND secret = ${id}`),
-    );
-  else if (kept.code === "secret_malformed") return refuse("provider_unavailable");
-  else if (kept.code !== "secret_replaced")
-    return refuse(kept.code === "seal_key_missing" ? "seal_key_missing" : "not_connected");
-  return open(state, ctx, id);
-}
-
-/** Puts a key the provider gave in place of a token in the gateway's store, and the account is connected by it. */
-// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-async function keyInstead(
-  state: AiState,
-  ctx: CallContext,
-  account: Account,
-  secret: SealedSecretId,
-  key: string,
-): Promise<Opened> {
-  const put = await putKey(state, ctx.caller, key);
-  if (!put.ok) return refuse("provider_unavailable");
-  const now = heldAccount(state, account.account);
-  if (now === null || now.removed !== null || now.secret !== secret || !keepPlace(state, put.value))
-    return accept("moved");
-  state.write(MACHINE, (write) =>
-    putPresents(state, write, account.account, { way: "sign_in", place: put.value }, account.connectedBy),
-  );
-  await destroySecret(state.given.secrets, ctx, secret);
-  return accept("moved");
 }
 
 // ---- a call made ----
@@ -268,6 +182,7 @@ const instant: Read<C.CallMade["at"]> = (value) => {
   const read = parseInstant(value);
   return read.ok ? read.value : undefined;
 };
+const opening: Read<C.OpeningSent> = record<C.OpeningSent>({ reply: orNull(text), objected: flag });
 const callMade: Read<C.CallMade> = record<C.CallMade>({
   hold: id as Read<C.UseHoldId>,
   call: id,
@@ -275,8 +190,9 @@ const callMade: Read<C.CallMade> = record<C.CallMade>({
   metered,
   cost: orNull(money),
   answeredBy: orNull(said(ID_MAX)),
-  ended: oneOf(["answered", "refused", "failed"]),
+  ended: oneOf(["answered", "cut_short", "refused", "failed"]),
   charged: oneOf(["account", "gateway_credits", "not_said"]),
+  opening: orNull(opening),
 });
 
 /** What two reports of one call say together: what the first left unsaid is the second's to say. */
@@ -319,10 +235,11 @@ export function count(
     const account = heldAccount(state, held.account);
     if (account === null || account.removed !== null) return;
     if (stopped) stop(state, put, account, held, cost);
+    if (made.opening !== null) putOpening(state, put, account, held.generation, { ...made.opening, sent: made.at });
     if (before !== null) return;
     if (held.use === "connection_test")
       put(
-        sql`UPDATE ${ACCOUNT} SET tested = ${JSON.stringify({ at, worked: made.ended === "answered" })} WHERE account = ${account.account}`,
+        sql`UPDATE ${ACCOUNT} SET tested = ${JSON.stringify({ at, worked: made.ended === "answered" || made.ended === "cut_short" })} WHERE account = ${account.account}`,
       );
     // A provider that answered since is neither down nor at its limit, whether or not its AI refused the work.
     if (made.ended !== "failed" && account.health !== null && compareInstants(at, account.health.since) >= 0)
@@ -357,13 +274,13 @@ function refusedBy(state: AiState, account: Pick<Account, "account" | "generatio
 
 const troubled: Read<C.ProviderTrouble> = either<C.ProviderTrouble>(
   record<Exclude<C.ProviderTrouble, { readonly what: "limit" }>>({
-    what: oneOf(["credential_refused", "down", "model_gone"]),
+    what: oneOf(["credential_refused", "no_credit", "down", "model_gone"]),
   }),
   record<Extract<C.ProviderTrouble, { readonly what: "limit" }>>({ what: oneOf(["limit"]), until: orNull(instant) }),
 );
 
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-// canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrouble): Outcome<true, C.HoldAbsent> {
   const held = openHold(state, hold);
   if (held === null) return refuse("hold_absent");
@@ -384,11 +301,12 @@ export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrou
   else {
     const account = heldAccount(state, held.account);
     const now = state.nowMs();
-    const kind = told.what === "down" ? "down" : "at_provider_limit";
+    const kind = told.what === "limit" ? "at_provider_limit" : told.what;
     // A fall that follows another before the provider answered is the same one.
     const since = account?.health?.state === kind ? account.health.since : state.now();
     const until = told.what === "limit" ? told.until : null;
-    const over = told.what === "down" ? now + DOWN_TERM : until === null ? now + LIMIT_TERM : Date.parse(until);
+    const ends = until === null ? now + LIMIT_TERM : Date.parse(until);
+    const over = { down: now + DOWN_TERM, no_credit: UNTIL_ANSWERED, limit: ends }[told.what];
     const health: HealthHeld = { state: kind, since, until, over };
     state.write(by, (put) =>
       put(

@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
-import { type Account, healthOf, lineOf, liveAccount, ownersList, servedBy } from "./account.ts";
+import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account.ts";
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
@@ -15,11 +15,12 @@ import { against, covers, isMeasurable, unitOf } from "./limits.ts";
 import { boundBy, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSession, keyOf, memberOf, ownerOf, ownersNow, placeIn, placeOf, sameOwner, TEAM } from "./owners.ts";
+import { isSession, keyOf, memberOf, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
+import { sequenceFor } from "./ranking.ts";
 import { keptNow, setting } from "./settings.ts";
 import { said, whole } from "./shapes.ts";
 import type { AiState, Put } from "./state.ts";
-import { TOLD, USE_HOLD } from "./tables.ts";
+import { END_USER, TOLD, USE_HOLD } from "./tables.ts";
 import { ASKED_PARTS, ID_MAX } from "./words.ts";
 
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
@@ -54,13 +55,14 @@ type Refusal<Code extends string = C.ChooseCode> = {
 } & C.ChooseDetail;
 
 type Serves = { readonly ok: true; readonly held: Account; readonly view: AiView; readonly room: C.Room };
-/** Why an account cannot serve; `passes` where the work may go on along a declared list. */
-type Cannot = Refusal & { readonly passes: "limit" | "no_ai_offered" | null };
+/** Why work goes on past an account that cannot serve it, where it does though it is the first. */
+type Passes = "limit" | "no_credit" | "use_switched_off" | "no_ai_offered";
+type Cannot = Refusal & { readonly passes: Passes | null };
 
 // ---- one account ----
 
 /** Judges one account for a piece of work: its own state first, then its AIs, then its provider, then its limits. */
-// canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot {
   const { state, catalog, terms } = bench;
   const cannot = (code: C.ChooseCode, detail: C.ChooseDetail = {}, passes: Cannot["passes"] = null): Cannot => ({
@@ -76,7 +78,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (held.stop !== null) return cannot("account_stopped");
   if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
-  if (!pays(held, work)) return cannot("use_switched_off");
+  if (!pays(held, work)) return cannot("use_switched_off", {}, "use_switched_off");
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
@@ -97,6 +99,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   const health = healthOf(held, state.nowMs());
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   if (health.state === "down") return cannot("provider_down");
+  if (health.state === "no_credit") return cannot("no_credit", {}, "no_credit");
   if (health.state === "at_provider_limit") return cannot("limit_reached", { until: health.until }, "limit");
 
   const room = roomFor(bench, held, view, work);
@@ -154,32 +157,6 @@ function roomFor(
 
 // ---- whose account ----
 
-const counting = (accounts: readonly Account[]): readonly Account[] => accounts.filter((held) => held.wasEverOn);
-
-/** The list that pays for a piece of work: the project's if it has an account, else the member's own, else the team's;
- *  for the team's own runs the team's alone. */
-// canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
-function payingList(
-  state: AiState,
-  work: Work,
-): { readonly accounts: readonly Account[]; readonly carriesOn: boolean } {
-  for (const owner of levels(work)) {
-    const { accounts, carriesOn } = ownersList(state, owner);
-    const counted = counting(accounts);
-    if (counted.length > 0) return { accounts: counted, carriesOn };
-  }
-  return { accounts: [], carriesOn: false };
-}
-
-const levels = (work: Work): readonly C.AccountOwner[] =>
-  work.member === null
-    ? [TEAM]
-    : [
-        ...(work.project === null ? [] : [{ kind: "project", project: work.project } as const]),
-        { kind: "member", member: work.member },
-        TEAM,
-      ];
-
 /** Who was given the act's latest step, where it had one. */
 function stepBefore(state: AiState, act: string): Pick<Account, "account" | "owner"> | null {
   const row = state.row(
@@ -204,36 +181,30 @@ export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner,
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.AiAccountId | null };
 
-/** Goes along the paying list to the account that serves, and answers it with the accounts it passed, or why none does. */
-// canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+/** Goes along the accounts available to the account that serves, and answers it with the accounts it passed, or why
+ *  none does. Past the first, an account that cannot serve for whatever cause is not available, save one whose provider
+ *  is down, which the member is told of, or whose limits' room steps under way hold, which waits. */
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function along(
   bench: Bench,
   work: Work,
 ): {
   readonly list: readonly Account[];
-  readonly passed: Map<string, "limit" | "no_ai_offered">;
+  readonly passed: ReadonlyMap<string, Passes>;
   readonly end: Serves | Cannot | null;
 } {
-  const { accounts: list, carriesOn } = payingList(bench.state, work);
-  const passed = new Map<string, "limit" | "no_ai_offered">();
+  const list = sequenceFor(bench.state, work);
+  const passed = new Map<string, Passes>();
   let first: Cannot | null = null;
   for (const held of list) {
     const judged = judge(bench, held, work);
-    if (judged.ok || judged.passes === null) return { list, passed, end: judged };
+    if (judged.ok) return { list, passed, end: judged };
+    if (judged.passes !== null) passed.set(held.account, judged.passes);
+    else if (first === null || judged.code === "provider_down" || judged.code === "room_taken")
+      return { list, passed, end: judged };
     first ??= judged;
-    passed.set(held.account, judged.passes);
-    if (!carriesOn) break;
   }
   return { list, passed, end: first };
-}
-
-/** The accounts a member may pick while the one that would serve is down: the rest of its owner's list, then their
- *  own, then the team's. */
-// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-function pickable(state: AiState, work: Work, list: readonly Account[], down: C.AiAccountId): readonly Account[] {
-  const all = [...list, ...levels(work).flatMap((owner) => counting(ownersList(state, owner).accounts))];
-  const seen = new Set<string>([down]);
-  return all.filter((held) => !seen.has(held.account) && seen.add(held.account));
 }
 
 /** Decides who serves a step, holding nothing. */
@@ -248,8 +219,7 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
     serves = end;
   } else {
     const down = !end.ok && end.code === "provider_down" ? end.account : undefined;
-    const picked =
-      down === undefined ? undefined : pickable(state, work, list, down).find((held) => held.account === instead);
+    const picked = down === undefined || down === instead ? undefined : list.find((held) => held.account === instead);
     if (picked === undefined) return { ok: false, code: "pick_not_open" };
     const judged = judge(bench, picked, work);
     if (!judged.ok) return withoutPasses(judged);
@@ -376,6 +346,17 @@ export const benchOf = (state: AiState, days: Days, work: Pick<Work, "project" |
 
 // ---- holding ----
 
+/** The name a member goes by with a provider, drawn when it is first needed. */
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+function endUser(state: AiState, put: Put, member: Actor | null, provider: C.AiProviderId): C.EndUserId | null {
+  if (member === null) return null;
+  const row = state.row(sql`SELECT name FROM ${END_USER} WHERE member = ${member} AND provider = ${provider}`);
+  if (row !== null) return row.name as C.EndUserId;
+  const name = state.draw("user") as C.EndUserId;
+  put(sql`INSERT INTO ${END_USER} (member, provider, name) VALUES (${member}, ${provider}, ${name})`);
+  return name;
+}
+
 /** Records a step's room on an account, and answers what the step may use. */
 export function hold(
   { state, catalog }: Bench,
@@ -393,13 +374,14 @@ export function hold(
     room.money ??
     boundBy(prices, "most", room.tokens, room.calls) ??
     typicalCost(state, catalog, view, held.plan, work.part, null);
-  state.write(ctx.caller, (put) => {
+  const user = state.write(ctx.caller, (put) => {
     put(
       sql`INSERT INTO ${USE_HOLD} (hold, account, generation, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency)
         VALUES (${id}, ${held.account}, ${held.generation}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
           ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null})`,
     );
     also(put);
+    return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
   });
   return {
     hold: id,
@@ -411,6 +393,7 @@ export function hold(
     adapter: view.adapter,
     address: view.address,
     recipient: view.recipient,
+    endUser: user,
     partLimits: view.part(work.part).limits,
     room,
     lapses: instantOf(now + HOLD_MS),
@@ -454,7 +437,9 @@ export async function others(state: AiState, ctx: CallContext, asked: C.UseAsked
   const bench = benchOf(state, waited.days, work);
   const { list, end } = along(bench, work);
   if (end === null || end.ok || end.code !== "provider_down" || end.account === undefined) return [];
-  return pickable(state, work, list, end.account).flatMap((held) => {
+  const down = end.account;
+  return list.flatMap((held) => {
+    if (held.account === down) return [];
     const judged = judge(bench, held, work);
     if (!judged.ok) return [];
     const { view } = judged;

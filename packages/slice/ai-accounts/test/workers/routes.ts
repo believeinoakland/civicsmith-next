@@ -1,0 +1,155 @@
+// Stand-ins for the two programs that keep a subscription's sign-in: providers' own programs, and the keyholder. Each
+// keeps what its contract says and answers its codes; a case changes what the provider does. Neither has a provider
+// behind it, and no token of any is made.
+import type { ConnectionName, Keyholder, Receipt } from "@civicsmith/fleet-keyholder";
+import type { Holder, ProviderPrograms, SignInId } from "@civicsmith/fleet-provider-programs";
+
+/** What stands for a secret no table, answer or log may hold in the clear. */
+export const PLANTED = "sk-planted-0123456789";
+
+type Clock = { readonly now: () => number };
+const MINUTE = 60_000;
+const iso = (ms: number): string => new Date(ms).toISOString();
+const neverAsked = (): never => {
+  throw new Error("this package asks no provider for an answer");
+};
+
+type FinishCode = Extract<Awaited<ReturnType<ProviderPrograms["finishSignIn"]>>, { readonly ok: false }>;
+type OpenCode = Extract<Awaited<ReturnType<ProviderPrograms["openSignIn"]>>, { readonly ok: false }>;
+type OutCode = Extract<Awaited<ReturnType<ProviderPrograms["signOut"]>>, { readonly ok: false }>;
+
+export function fakePrograms(clock: Clock) {
+  const signIns = new Map<string, { member: string; holder: string; program: string; isIn: boolean }>();
+  const does = {
+    opens: null as OpenCode | null,
+    finishes: null as FinishCode | null,
+    signsOut: null as OutCode | null,
+    /** Whether the program's own sign-out ends well. */
+    saysOut: true,
+    codeToType: null as string | null,
+  };
+  const heard: string[] = [];
+  let made = 0;
+  const of = (ref: { readonly signIn: string; readonly member: string; readonly holder: string }) => {
+    const held = signIns.get(ref.signIn);
+    return held?.member === ref.member && held.holder === ref.holder ? held : undefined;
+  };
+  const client: ProviderPrograms = {
+    version: async () => ({ ok: false, code: "worker-absent" }),
+    openSignIn: async ({ program, member }) => {
+      if (does.opens !== null) return does.opens;
+      made += 1;
+      const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
+      signIns.set(signIn, { member, holder, program, isIn: false });
+      return {
+        ok: true,
+        signIn: signIn as SignInId,
+        holder: holder as Holder,
+        page: "https://north.example.com/sign-in",
+        codeToType: does.codeToType,
+        lapses: iso(clock.now() + 10 * MINUTE),
+      };
+    },
+    finishSignIn: async ({ code, ...ref }) => {
+      const held = of(ref);
+      if (held === undefined) return { ok: false, code: "sign-in-unknown" };
+      heard.push(`finish ${code}`);
+      if (held.isIn) return { ok: false, code: "sign-in-finished" };
+      if (does.finishes !== null) return does.finishes;
+      held.isIn = true;
+      return { ok: true };
+    },
+    ask: neverAsked,
+    standing: neverAsked,
+    update: neverAsked,
+    signOut: async (ref) => {
+      if (does.signsOut !== null) return does.signsOut;
+      if (of(ref) === undefined) return { ok: false, code: "sign-in-unknown" };
+      signIns.delete(ref.signIn);
+      return { ok: true, programSignedOut: does.saysOut };
+    },
+  };
+  return { client, does, heard, signIns };
+}
+
+type BeginCode = Extract<Awaited<ReturnType<Keyholder["begin"]>>, { readonly ok: false }>;
+type ConfirmCode = Extract<Awaited<ReturnType<Keyholder["confirm"]>>, { readonly ok: false }>;
+type UndoCode = Extract<Awaited<ReturnType<Keyholder["disconnect"]>>, { readonly ok: false }>;
+
+export function fakeKeyholder(clock: Clock) {
+  type Held = { provider: string; way: "sign-in" | "entered"; connectedAt: number | null; waiting: string | null };
+  const connections = new Map<string, Held>();
+  const does = {
+    begins: null as BeginCode | null,
+    confirms: null as ConfirmCode | null,
+    undoes: null as UndoCode | null,
+    withdrawn: "confirmed" as "confirmed" | "not-confirmed" | "not-offered",
+    replaced: "left" as "confirmed" | "not-confirmed" | "left",
+    ends: "returned" as "returned" | "address-pasted",
+  };
+  let receipts = 0;
+  const form = (connection: string) => ({
+    action: "https://keyholder.example.org/give",
+    ticket: `ticket of ${connection}`,
+    ticketField: "ticket",
+    givenField: "given",
+  });
+  const client: Keyholder = {
+    version: async () => ({ ok: false, code: "keyholder-absent" }),
+    begin: async ({ connection, provider, way }) => {
+      if (does.begins !== null) return does.begins;
+      const held = connections.get(connection);
+      if (held !== undefined && held.provider !== provider) return { ok: false, code: "other-provider" };
+      connections.set(connection, { provider, way, connectedAt: held?.connectedAt ?? null, waiting: null });
+      const lapsesAt = iso(clock.now() + 15 * MINUTE);
+      if (way === "entered") return { ok: true, lapsesAt, way, give: form(connection) };
+      const page = "https://north.example.com/authorize";
+      return does.ends === "returned"
+        ? { ok: true, lapsesAt, way, page, ends: "returned", give: null }
+        : { ok: true, lapsesAt, way, page, ends: "address-pasted", give: form(connection) };
+    },
+    confirm: async ({ connection, receipt }) => {
+      if (does.confirms !== null) return does.confirms;
+      const held = connections.get(connection);
+      if (held === undefined || held.waiting !== receipt) return { ok: false, code: "receipt-unknown" };
+      const replaced = held.connectedAt === null ? "nothing-held" : does.replaced;
+      held.connectedAt = clock.now();
+      held.waiting = null;
+      return { ok: true, held: heldOf(held), replaced };
+    },
+    state: async (connection) => {
+      const held = connections.get(connection);
+      if (held === undefined) return { ok: true, state: "absent" };
+      return held.connectedAt === null
+        ? { ok: true, state: "awaited" }
+        : { ok: true, state: "held", held: heldOf(held) };
+    },
+    call: neverAsked,
+    disconnect: async (connection) => {
+      if (does.undoes !== null) return does.undoes;
+      const held = connections.get(connection);
+      connections.delete(connection);
+      return { ok: true, withdrawn: held?.connectedAt == null ? "nothing-held" : does.withdrawn };
+    },
+  };
+  const heldOf = (held: Held) => ({
+    provider: held.provider as never,
+    way: held.way,
+    connectedAt: iso(held.connectedAt ?? 0),
+    renewedAt: null,
+    endsAt: null,
+  });
+  return {
+    client,
+    does,
+    connections,
+    /** What the browser brings back once the person has signed in or entered their token: a receipt for what came. */
+    given: (connection: ConnectionName) => {
+      const held = connections.get(connection);
+      if (held === undefined) throw new Error("nothing was begun for the connection");
+      receipts += 1;
+      held.waiting = `receipt-${receipts}`;
+      return { connection, receipt: held.waiting as Receipt };
+    },
+  };
+}

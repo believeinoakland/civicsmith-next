@@ -11,8 +11,10 @@ import { mark, putMark, setMark } from "./marks.ts";
 import { TEAM } from "./owners.ts";
 import { utf8 } from "./platform.ts";
 import { putChange, setting } from "./settings.ts";
+import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, textOrNull } from "./state.ts";
 import { GONE_MODEL, LIST_HELD, OWN_AI } from "./tables.ts";
+import { CHECKS } from "./words.ts";
 
 /** How long a list may go unfetched before it is said to be old. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -39,10 +41,13 @@ export type AiView = {
   readonly standing: C.ListedStanding["standing"];
   readonly plans: readonly C.AiPlanId[];
   readonly prices: (plan: C.AiPlanId) => readonly C.PriceLine[] | null;
+  /** What is answered of the seven checks where the plan reaches the AI. */
+  readonly checks: (plan: C.AiPlanId) => C.OwnAi["checks"];
   readonly part: (part: C.AiPart) => C.PartResult;
   readonly typical: (part: C.AiPart) => C.TypicalUse | null;
 };
 
+const UNANSWERED: C.OwnAi["checks"] = byName(CHECKS, () => ({ known: false }));
 const NOT_TESTED: C.PartResult = Object.freeze({ verdict: "not_tested", limits: [], tested: null });
 
 const pricesIn = (fact: C.Fact<readonly C.PriceLine[]>): readonly C.PriceLine[] | null =>
@@ -66,6 +71,7 @@ function listedView(state: AiState, entry: C.ListedAi): AiView {
       const held = entry.plans.find((one) => one.plan === plan);
       return held === undefined ? null : pricesIn(held.prices);
     },
+    checks: (plan) => entry.plans.find((one) => one.plan === plan)?.checks ?? UNANSWERED,
     part: (part) => entry.parts[part],
     typical: (part) => entry.typical[part],
   };
@@ -85,6 +91,7 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
     standing: "listed",
     plans: [entry.plan],
     prices: () => pricesIn(entry.prices),
+    checks: () => entry.checks,
     part: (part) => entry.result?.parts[part] ?? NOT_TESTED,
     typical: () => null,
   };
@@ -101,7 +108,7 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   name: { und: own.name },
   kind: "pay_per_use",
   ways: ["key", "key_at_gateway", "reference", "built_in"],
-  signInEnds: null,
+  signIn: null,
   guide: [],
   money: pricesIn(own.prices) === null ? "none" : "priced",
   trainsOnContent: null,
@@ -261,8 +268,8 @@ function namesAll(next: C.AiList, held: C.AiList): boolean {
   });
 }
 
-/** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never again
- *  until a release ships another or accepts another key. */
+/** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never
+ *  again until a release ships another or accepts another key. */
 export async function judgeShipped(state: AiState): Promise<void> {
   const digest = state.shippedDigest;
   if (mark(state, "shipped_judged") === digest) return;
