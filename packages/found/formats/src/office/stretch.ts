@@ -61,7 +61,9 @@ export async function stretchBy<R, G extends Gathered>(
     // One over by what stands before the end already found, or before the stretch, is cut in half; and where the whole
     // is known, none is cut to less, since what a part tells ahead of its text may be what is over.
     const { reached, total } = some;
-    const half = from + Math.floor((Math.min(to, Math.max(from, total)) - from) / 2);
+    const last = total > 0 ? Math.min(to, Math.max(from, total)) : to;
+    // With no end known, a stretch over at its beginning is of one thing.
+    const half = last === end ? from : from + Math.floor((last - from) / 2);
     to = reached < to ? Math.max(reached, half) : half;
   }
   const one = await asked(from + 1, gather(1));
