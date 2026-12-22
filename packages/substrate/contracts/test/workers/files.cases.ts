@@ -33,10 +33,14 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const [open, hidden] = [captured(w), captured(w, true)];
-    await withText(w, [open], hidden);
+    const made = await withText(w, [open], hidden);
     assert.deepEqual(JSON.parse(value(file(w, "bo", "terms/1.json")).text).text, [whole(open)]);
     refusedWith(file(w, "bo", "terms/2.json"), "file_withheld", "the document that amended it");
     assert.equal(JSON.parse(value(file(w, "ann", "terms/2.json")).text).amendedBy, hidden);
+    const amending = async (ctx: World["ctx"]["bo"]) =>
+      value(await act(w, readContract, { contract: made }, ctx)).terms?.versions.map((one) => one.amendedBy);
+    assert.deepEqual(await amending(w.ctx.bo), [null, "withheld"], "the read says that one amended it, and not which");
+    assert.deepEqual(await amending(w.ctx.ann), [null, hidden]);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

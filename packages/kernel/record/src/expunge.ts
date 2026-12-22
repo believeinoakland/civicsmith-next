@@ -30,7 +30,7 @@ import type {
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { bundleRow, query, type Reach, restrictionOf, type VersionRow, versionRows, visible } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, DELETIONS, RECORD_PACKAGE, TEXTS, VERSIONS } from "./tables.ts";
+import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RECORD_PACKAGE, TEXTS, VERSIONS } from "./tables.ts";
 import { writeReach, writerReader } from "./write.ts";
 
 const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set<Sha256Hex> =>
@@ -72,7 +72,6 @@ export function expungeHistory(
     if (unknown !== undefined) return refuse("version_unknown", { version: unknown });
   }
   const going = asked === "every" ? held : held.filter((one) => asked.includes(one.version));
-  if (going.length === 0) return refuse("version_unknown");
   // What rests on a live bundle is flagged by its deletion's cascade, which an expunging has none of.
   // canon:tnxf4b — The removal of cited material is never silent
   if (live !== null && (asked === "every" || going.some((one) => one.version === live.version))) {
@@ -91,6 +90,8 @@ export function expungeHistory(
             .filter((sha256) => !texts.has(sha256))
             .map((sha256): Removal => [TEXTS, { bundle, sha256 }]),
         ];
+  // Of a deleted bundle whose versions were each expunged by name, the annotations are left for this to remove.
+  if (removals.length === 0) return refuse("version_unknown");
   for (const [table, key] of removals) {
     const removed = expungeRows(reach, table, key, ground, ctx);
     if (!removed.ok) return removed;
@@ -123,11 +124,21 @@ function deletedType(reach: Reach, bundle: string): string | null {
   return row === undefined ? null : String(row.type);
 }
 
+// Whether a version the bundle had is held no longer: its rows of the feed name every version, and no expunging removes
+// them.
+const versionsGone = (reach: Reach, bundle: string): boolean =>
+  query(
+    reach,
+    sql`SELECT 1 AS gone FROM ${FEED} AS f WHERE f.bundle = ${bundle} AND NOT EXISTS (SELECT 1 FROM ${VERSIONS} AS v WHERE v.bundle = f.bundle AND v.version = f.version) LIMIT 1`,
+  ).length > 0;
+
 const TOMBSTONES_PAGE = 1000;
 
-/** What expunging removed of the bundle's history where the reach is, oldest first. */
+/** What expunging removed of the bundle's history where the reach is, oldest first. The scope's tombstones, which the
+ *  store gives only by page, are read only for a bundle that a version is gone from. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function expungedOf(reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] {
+  if (!versionsGone(reach, bundle)) return Object.freeze([]);
   const found: ExpungedEntry[] = [];
   let after = 0;
   for (;;) {

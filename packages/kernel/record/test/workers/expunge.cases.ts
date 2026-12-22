@@ -1,5 +1,5 @@
-// Expunging a bundle's history: the versions and the texts gone from the record's own tables, what stays, the tombstones
-// read with the history, and what is refused.
+// Expunging a bundle's history: the versions and the texts gone from the record's own tables, what stays, the
+// tombstones read with the history, and what is refused.
 import assert from "node:assert/strict";
 import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -182,6 +182,31 @@ export const Cases = casesObject({
       );
       assert.equal(value(focusOf(w.notes, first.bundle)), PROJECT_A, "a litigation hold still reaches it");
       refusedWith(expunging(w, { bundle: first.bundle, versions: "every" }), "version_unknown", "none is left");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a deleted bundle's annotations go when every version is asked for, though its versions were expunged by name":
+    async (s) => {
+      const w = await world(s);
+      const { bundle, version } = value(writeNote(w)) as Promoted;
+      const noted = value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.ann, bundle, "the annotated secret")));
+      value(
+        inTx(w.notesStore, (tx) => addressAnnotation(w.notes, tx, w.ctx.ann, noted.id, "the answered secret", false)),
+      );
+      value(
+        inTx(w.notesStore, (tx) =>
+          deleteBundle(w.notes, tx, w.ctx.ann, { bundle, base: version, reason: "Not ours." }),
+        ),
+      );
+      value(expunging(w, { bundle, versions: [version] }));
+      assert.ok(everythingHeld(w).includes("the annotated secret"), "an annotation is not of one version");
+      assert.deepEqual(value(expunging(w, { bundle, versions: "every" })).largeFiles, []);
+      assert.ok(!everythingHeld(w).includes("secret"));
+      assert.deepEqual(
+        value(historyOf(w, bundle)).expunged.map((one) => one.version),
+        [version],
+      );
+      refusedWith(expunging(w, { bundle, versions: "every" }), "version_unknown", "none is left");
     },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

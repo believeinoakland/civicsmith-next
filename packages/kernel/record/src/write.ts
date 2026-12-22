@@ -1206,7 +1206,8 @@ export function classifyDivergence(
   const kept = versionRow(reach, bundle, branch, writerOf);
   if (kept === null || kept.live || kept.base === null) return refuse("branch_unknown");
   const base = versionRow(reach, bundle, kept.base, writerOf);
-  // A base an expunging removed says nothing of what either side kept of it, so each is taken to have changed every file.
+  // A base an expunging removed says nothing of what either side kept of it, so each is taken to have changed every
+  // file.
   return accept(divergenceOf(reach, bundle, base ?? { ...kept, files: [] }, kept, live.version));
 }
 

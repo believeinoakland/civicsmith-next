@@ -42,7 +42,7 @@ export function expungeDocument(
   if (!seesRows(kernel, own, ctx, document)) return refuse("document_unheld");
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");
-  const named = digestsNamed(own, document);
+  const { captures, parts } = digestsNamed(own, document);
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
     const removed = expunge(own, table, { document }, ground, ctx.caller);
@@ -50,37 +50,69 @@ export function expungeDocument(
     if (removed.code === "ground_incomplete") return refuse(removed.code);
     throw new Error(`provenance: an expunging of rows it holds was refused (${removed.code})`);
   }
-  const bytes = [...named].filter((digest) => !stillNamed(own, digest)).sort();
-  return accept(Object.freeze({ expunged: "document", bytes: Object.freeze(bytes) }));
+  const named = [...new Set([...captures, ...parts])];
+  const still = stillNamed(own, named);
+  const bytes = named.filter((digest) => !still.has(digest)).sort();
+  const cutFrom = documentsCut(kernel, own, ctx, captures);
+  return accept(Object.freeze({ expunged: "document", bytes: Object.freeze(bytes), cutFrom: Object.freeze(cutFrom) }));
+}
+
+// Whether the caller may see a row that carries its document's sight. Made per call.
+function inSightOf(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
+  const seen = seenBy(kernel, ctx);
+  return (row) => visible(ctx.sight, projectOf(row)) && seen(row);
 }
 
 // Whether the caller may see the document through a row that carries its sight; a document whose rows it may not see is
 // answered as one of which none is held.
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 function seesRows(kernel: Kernel, own: Transaction, ctx: CallContext, document: Id<string>): boolean {
-  const seen = seenBy(kernel, ctx);
-  const inSight = (row: Row): boolean => visible(ctx.sight, projectOf(row)) && seen(row);
+  const inSight = inSightOf(kernel, ctx);
   return (
     runIn(own, sql`SELECT * FROM ${REGISTER} WHERE document = ${document}`).some(inSight) ||
     runIn(own, sql`SELECT * FROM ${RECEIPTS} WHERE document = ${document}`).some(inSight)
   );
 }
 
-// The digest of every capture homed at the document and of every part any of its lists states.
-function digestsNamed(own: Transaction, document: Id<string>): Set<Sha256Hex> {
-  const named = new Set<Sha256Hex>();
-  for (const row of runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE document = ${document}`)) {
-    named.add(text(row, "capture") as Sha256Hex);
-  }
-  for (const row of runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document}`)) {
-    for (const part of listingOf(row).parts) named.add(part.sha256);
-  }
-  return named;
+// The digests of the captures homed at the document, and of the parts any of its lists states.
+function digestsNamed(
+  own: Transaction,
+  document: Id<string>,
+): { readonly captures: readonly Sha256Hex[]; readonly parts: readonly Sha256Hex[] } {
+  return {
+    captures: runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE document = ${document}`).map(
+      (row) => text(row, "capture") as Sha256Hex,
+    ),
+    parts: runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document}`).flatMap((row) =>
+      listingOf(row).parts.map((part) => part.sha256),
+    ),
+  };
 }
 
-// Whether a row left still names the bytes, as a capture or as a part: two wholes may share a part.
-const stillNamed = (own: Transaction, digest: Sha256Hex): boolean =>
-  runIn(
+// Those of the digests a row left still names, as a capture or as a part: two wholes may share a part. One statement
+// over them all, so the lists of parts are read through once whatever number the document named.
+function stillNamed(own: Transaction, digests: readonly Sha256Hex[]): ReadonlySet<string> {
+  const asked = JSON.stringify(digests);
+  return new Set(
+    runIn(
+      own,
+      sql`SELECT capture AS digest FROM ${REGISTER} WHERE capture IN (SELECT value FROM json_each(${asked})) UNION SELECT json_extract(j.value, '$.sha256') AS digest FROM ${PARTS} AS p, json_each(p.parts) AS j WHERE json_extract(j.value, '$.sha256') IN (SELECT value FROM json_each(${asked}))`,
+    ).map((row) => text(row, "digest")),
+  );
+}
+
+// The documents the caller may see that were cut from the captures, at any depth: a receipt of a file cut from a
+// container repeats the container's hops, each of which asserts the container's own bytes.
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function documentsCut(
+  kernel: Kernel,
+  own: Transaction,
+  ctx: CallContext,
+  captures: readonly Sha256Hex[],
+): readonly Id<string>[] {
+  const cut = runIn(
     own,
-    sql`SELECT 1 AS held FROM ${REGISTER} WHERE capture = ${digest} UNION ALL SELECT 1 AS held FROM ${PARTS} AS p WHERE EXISTS (SELECT 1 FROM json_each(p.parts) AS j WHERE json_extract(j.value, '$.sha256') = ${digest}) LIMIT 1`,
-  ).length > 0;
+    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.route = 'unpacked' AND EXISTS (SELECT 1 FROM json_each(r.hops) AS j WHERE json_extract(j.value, '$.asserts.sha256') IN (SELECT value FROM json_each(${JSON.stringify(captures)})))`,
+  ).filter(inSightOf(kernel, ctx));
+  return [...new Set(cut.map((row) => text(row, "document") as Id<string>))].sort();
+}

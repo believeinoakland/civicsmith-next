@@ -1,7 +1,7 @@
 // Provenance's tables in the corpus, the declaration the composition root binds, and the name its writes are produced
 // under. Every table but the receipts' counter is append-only, names the document each row concerns as its bundle
-// column, so a purge of that document takes its rows, and names the project the document is recorded under, so each read
-// applies sight; the register, the receipts and the determinations also name the projects a team-wide document is
+// column, so a purge of that document takes its rows, and names the project the document is recorded under, so each
+// read applies sight; the register, the receipts and the determinations also name the projects a team-wide document is
 // restricted to.
 import {
   type Actor,
@@ -97,8 +97,8 @@ export const RECEIPTS = table(
   ),
 );
 
-/** The number the last receipt was given, which no purge clears and, declaring no key, no expunging reaches: a number is
- *  given to one receipt only, whatever rows were removed since, so a reader that kept its place misses none. */
+/** The number the last receipt was given, which no purge clears and, declaring no key, no expunging reaches: a number
+ *  is given to one receipt only, whatever rows were removed since, so a reader that kept its place misses none. */
 export const RECEIPT_COUNT = must(
   declareTable({
     name: "receipt_count",

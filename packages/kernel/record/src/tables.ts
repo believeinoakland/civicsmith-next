@@ -241,9 +241,9 @@ export const FEED = table({
 });
 
 /** The cascades set off in a team-wide scope, in the order they committed, for the owners of what other scopes hold to
- *  replay there; a project's keeps none. A position follows the last one its scope's feed gave (`FEED_KEYS`), so none is
- *  given again after a purge. A row names its source and holds nothing of it, so a purge of the source leaves it: what
- *  rests on the source elsewhere is still to be flagged. */
+ *  replay there; a project's keeps none. A position follows the last one its scope's feed gave (`FEED_KEYS`), so none
+ *  is given again after a purge. A row names its source and holds nothing of it, so a purge of the source leaves it:
+ *  what rests on the source elsewhere is still to be flagged. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 export const CASCADES = table({
@@ -287,10 +287,10 @@ export const PURGED = table({
 });
 
 /** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
- *  team-wide scope), made at the first change or cascade the scope records, so a position read under a context is opaque and
- *  tells nothing of the changes between two it shows; and the last position given, to a change or to a cascade. It holds no content and
- *  outlives a purge, so a position a reader kept across one still reads and none is given again; it declares no key, so
- *  no expunging reaches it. */
+ *  team-wide scope), made at the first change or cascade the scope records, so a position read under a context is
+ *  opaque and tells nothing of the changes between two it shows; and the last position given, to a change or to a
+ *  cascade. It holds no content and outlives a purge, so a position a reader kept across one still reads and none is
+ *  given again; it declares no key, so no expunging reaches it. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const FEED_KEYS = table({
   name: "feed_keys",

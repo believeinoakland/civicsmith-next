@@ -1,5 +1,6 @@
-// Starting contracts: its bundle's checks and what its files name registered with the record, `subcontract_of` with `kernel/dimension`, its
-// ops provided, and its handle made; and the slots the composition root fills before the first call.
+// Starting contracts: its bundle's checks and what its files name registered with the record, `subcontract_of` with
+// `kernel/dimension`, its ops provided, and its handle made; and the slots the composition root fills before the first
+// call.
 import { type DimensionHold, type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {

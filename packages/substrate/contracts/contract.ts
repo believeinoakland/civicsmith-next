@@ -155,14 +155,18 @@ export type Clause = {
   readonly requires: readonly ClauseRequirement[];
 };
 
+/** A document amends the text, and the caller may not see it: neither the document nor its id is told. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type AmendmentWithheld = "withheld";
+
 /** One version of a contract's terms: its number; the passages its text is held as; the document that amends the
- *  text, or `null` for the first; who held it and when; and its clauses. */
+ *  text, withheld from a caller who may not see it, or `null` for the first; who held it and when; and its clauses. */
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
 export type TermsVersion = {
   readonly version: VersionNumber;
   readonly text: readonly CitedPassage[];
-  readonly amendedBy: DocumentId | null;
+  readonly amendedBy: DocumentId | AmendmentWithheld | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly clauses: readonly Clause[];
@@ -375,7 +379,8 @@ export type ContractRead = ContractRecord & { readonly parties: PartiesRecorded 
 
 /** Takes a contract, and answers its record with whether any party is recorded, read through the registered party
  *  reader with the call's sight; where none is recorded, the read says so. A passage, clause or requirement in a
- *  document the call may not see is left out, and a period bound whose clause it may not see is withheld. */
+ *  document the call may not see is left out, and an amending document or a period bound's clause it may not see is
+ *  withheld. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const readContract: Op<
   { readonly contract: string },

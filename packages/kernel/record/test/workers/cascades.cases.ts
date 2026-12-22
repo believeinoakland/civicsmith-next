@@ -13,6 +13,7 @@ import {
   cascadesSetOff,
   changeState,
   deleteBundle,
+  expungeHistory,
   onProject,
   type Promoted,
   promote,
@@ -210,6 +211,79 @@ export const Cases = casesObject({
       flags.map((flag) => flag.later.map((one) => one.event)),
       flags.map(() => [third.event]),
       "two of one cause and source, replayed in one instant, are both read",
+    );
+  },
+
+  // canon:aef3q8 — What sets off a cascade
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a replay flags what cited the source when the cascade was set off, or may have, and not what was revised to since":
+    async (s) => {
+      const w = await world(s);
+      const { store, hold } = bindTerms(w);
+      const source = value(writeNote(w)) as Promoted;
+      const write = (references: readonly ReturnType<typeof cites>[], from: Promoted | null, base = from?.version) =>
+        value(
+          inTx(store, (tx) =>
+            promote(hold, tx, w.ctx.ann, {
+              target:
+                from === null || base === undefined
+                  ? { create: "term" as ObjectTypeName, year: 2026, slug: null }
+                  : { bundle: from.bundle, base },
+              writer: { writer: "authored" },
+              files: [inline("bundle.md", documentOf("term", { references }))],
+              resolves: [],
+            }),
+          ),
+        );
+      const cited = [cites(source.bundle)];
+      const later = write([], null) as Promoted;
+      const revised = write(cited, null) as Promoted;
+      const lost = write([], null) as Promoted;
+      const branched = write([], null) as Promoted;
+      const live = write([], branched) as Promoted;
+      assert.equal(write(cited, branched).landed, "diverged", "a kept branch cites it, and was never live");
+      w.clock.advance(1000);
+      setOff(w, source.bundle);
+      w.clock.advance(1000);
+      for (const [from, base] of [
+        [later, later.version],
+        [revised, revised.version],
+        [lost, lost.version],
+        [branched, live.version],
+      ] as const) {
+        assert.equal(write(cited, from, base).landed, "promoted");
+      }
+      value(
+        inTx(store, (tx) =>
+          expungeHistory(hold, tx, w.ctx.ann, {
+            bundle: lost.bundle,
+            versions: [lost.version],
+            ground: { ground: "unlawful_to_hold" },
+          }),
+        ),
+      );
+      assert.deepEqual(replay(w, store, hold, feedOf(w)), [[revised.bundle, lost.bundle].sort()]);
+    },
+
+  // canon:cqpe2q — A cascade flags every direct dependent
+  "a retirement in a team-wide scope is replayed to what cites the retired bundle in a project": async (s) => {
+    const w = await world(s);
+    const source = value(writeNote(w)) as Promoted;
+    const kase = citing(w, caseStore(w), w.cases, "case", source.bundle);
+    value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: source.bundle,
+          base: source.version,
+          to: "retired" as StateName,
+          reason: "It is withdrawn.",
+        }),
+      ),
+    );
+    assert.deepEqual(replay(w, caseStore(w), w.cases, feedOf(w)), [[kase.bundle]]);
+    assert.deepEqual(
+      flagsOf(w, w.cases).map((flag) => [flag.bundle, flag.event]),
+      [[kase.bundle, { cause: "source_status", source: source.bundle }]],
     );
   },
 

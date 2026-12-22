@@ -1,6 +1,6 @@
 // The feed of cascades set off in each team-wide scope, and the replay of one in another scope, where the commit that
 // set it off could not flag what rests on its source.
-import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Scope, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -13,12 +13,12 @@ import type {
 } from "../contract.ts";
 import { flagEntry, flagOne } from "./cascade.ts";
 import { edgesTo } from "./edges.ts";
-import { Hold } from "./kernel.ts";
+import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageOf } from "./reads.ts";
-import { bundleRow, query, type Reach } from "./rows.ts";
+import { bundleRow, DOCUMENT, edgesIn, query, type Reach, textOf, versionRow } from "./rows.ts";
 import { CASCADES, FEED } from "./tables.ts";
-import { teamWideReach, writeReach } from "./write.ts";
+import { teamWideReach, writeReach, writerReader } from "./write.ts";
 
 type TeamWide = CascadeSetOff["scope"];
 
@@ -91,16 +91,35 @@ export function replayCascade(
     }
   }
   const now = instantAt(hold.kernel.clock.now(), "millisecond");
-  const flagged = [...dependents].sort().filter((id) => !settled(reach, id, event, at));
+  const flagged = [...dependents]
+    .sort()
+    .filter((id) => !toldOf(reach, id, event, at) && citedAt(hold.kernel, reach, id, event.source, at));
   for (const id of flagged) flagOne(reach, ctx, id, event, now, at);
   return accept({ flagged: Object.freeze(flagged) });
 }
 
-// Whether the cascade has nothing to say to the bundle: it flagged it before, or the bundle was created after it.
-function settled(reach: Reach, bundle: string, event: CascadeEvent, at: Instant): boolean {
+// Whether the cascade flagged the bundle before.
+const toldOf = (reach: Reach, bundle: string, event: CascadeEvent, setOffAt: Instant): boolean =>
+  query(
+    reach,
+    sql`SELECT 1 AS told FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"flagged"} AND entry = ${flagEntry(event, setOffAt)}`,
+  ).length > 0;
+
+// Whether the bundle cited the source at that instant, read from the document of the version live then, which its
+// newest row of the feed by then names (a kept branch's row names the branch, which was never live). A bundle with no
+// row by then was created after. Where that version was expunged nothing shows what it cited, so the bundle is flagged
+// rather than passed over in silence.
+// canon:aef3q8 — What sets off a cascade
+// canon:tnxf4b — The removal of cited material is never silent
+function citedAt(kernel: Kernel, reach: Reach, bundle: string, source: string, at: Instant): boolean {
   const [row] = query(
     reach,
-    sql`SELECT EXISTS (SELECT 1 FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"flagged"} AND entry = ${flagEntry(event, at)}) AS told, EXISTS (SELECT 1 FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"created"} AND at <= ${at}) AS earlier`,
+    sql`SELECT version FROM ${FEED} WHERE bundle = ${bundle} AND change <> ${"diverged"} AND at <= ${at} ORDER BY position DESC LIMIT 1`,
   );
-  return Number(row?.told) === 1 || Number(row?.earlier) !== 1;
+  if (row === undefined) return false;
+  const file = versionRow(reach, bundle, String(row.version), writerReader(kernel))?.files.find(
+    (one) => one.path === DOCUMENT,
+  );
+  const text = file === undefined ? null : textOf(reach, bundle, file.sha256);
+  return text === null || edgesIn(readDocument(text).fields ?? {}).edges.some((edge) => edge.target === source);
 }

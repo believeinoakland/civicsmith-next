@@ -1,8 +1,8 @@
 // Facts other packages hold as rows, and passages: a row kind registered by its owner is an edge's target that
 // resolves, a cascade's source and an id `heldAndVisible` answers, each through its owner's resolver under the call's
 // sight; the cascade's further causes, what it could not reach and the project scopes it read; and the one reader of a
-// passage, which applies the sight to its document and asks the passage reader whether the version cited, and the newest
-// later document of its address, hold it.
+// passage, which applies the sight to its document and asks the passage reader whether the version cited, and the
+// newest later document of its address, hold it.
 import assert from "node:assert/strict";
 import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

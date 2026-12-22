@@ -58,3 +58,35 @@ None dropped. Nine record cases changed what they assert, because the promise ch
 - `aef3q8`: should an expunging be a cause of its own? Recommend not yet: the deletion before it flags the same dependents.
 - `78jct7`: should the record refuse a revision that gives the captured original other bytes? Recommend yes, once `intake/capture` is built and shows no need of it.
 - `sgc6q5`: `readContract` answers `amendedBy` to a call that may not see that document (it did before). Recommend a "withheld" value, in a change of its own to `substrate/contracts`.
+
+## Fixes
+After the blind verification (`below2-record-verify.md`). Nine findings, none rejected; V5 and V7 each leave a part to `kernel/store`. The four packages' tests pass: record 169, provenance 90, contracts 57, time 104. The dependents of contracts and provenance type-check. Where this section and the text above differ, this section holds.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | `"every"` is refused only when neither a version nor an annotation is left. New case in `expunge`. |
+| V2 | fixed | `seenBy` also asks the record's history, which keeps a release after the deletion and the expunging. Every provenance read of a deleted document gains by it. New case in `expunge`. |
+| V3 | fixed | A replay reads the document of the version live when the cascade was set off, and flags only what cited the source then. New case in `cascades`. |
+| V4 | fixed | `readContract` and `contractsOfKind` answer `"withheld"` for an amending document out of sight, as a period bound already did. Asserted in `files`. |
+| V5 | fixed in the contracts | Both items cite `5qbxm3` and say what a hold does to each ground, and that the caller refuses or records. Recording it on the tombstone needs `kernel/store`. |
+| V6 | fixed | `DocumentExpunged.cutFrom` names the documents cut from it, at any depth, whose receipts still state its hops and giver. New case in `expunge`. |
+| V7 | fixed in part | The scope's tombstones are read only for a bundle that a version is gone from. The parts lists are read through once, whatever number of digests. Neither was measured. |
+| V8 | fixed | New case in `cascades`: a retirement replayed to a project's citer. |
+| V9 | fixed | Those comments, and the others this branch left past 120 columns in the four packages, are wrapped again. |
+
+### Contract changes
+| Item | Change | Reason | Contracts that use it |
+|---|---|---|---|
+| `TermsVersion.amendedBy` (contracts) | may be `"withheld"` (`AmendmentWithheld`) | V4 | none; obligations' tests pass the argument of `holdTerms`, unchanged |
+| `DocumentExpunged` (provenance) | gains `cutFrom` | V6 | none |
+| `VersionUnknown`, `replayCascade`, `expungeHistory`, `expungeDocument` | comments only | V1, V3, V5 | none |
+
+### Decisions (technical), each with its tradeoff
+1. **A bundle whose version of that instant was expunged is flagged by the replay,** since nothing shows what it cited. *Cost:* it may be flagged for nothing.
+2. **`cutFrom` leaves out a file the caller may not see, and says nothing of it** (`jppjc8`). *Cost:* a giver's name may stay in a receipt the caller is not told of; the contract says that an empty list means only that the caller sees none.
+3. **An amendment out of sight is said to be withheld, not absent,** since `null` would call the version the first text. *Cost:* the reader learns that a document it may not see amended the contract.
+4. **Finding the files cut from a document reads every receipt once.** *Cost:* an expunging grows with the receipts held; it is a rare act.
+
+### What `kernel/store` must change
+- `expunge` and `Tombstone`: a place for the litigation hold an expunging proceeded under (`5qbxm3`), which `expungeHistory` and `expungeDocument` then take and pass on.
+- `tombstones`: a read by table and key, so that the history of a bundle with an expunged version does not read the whole scope's.

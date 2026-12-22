@@ -39,10 +39,10 @@ function keepCascade(kernel: Kernel, reach: Reach, event: CascadeEvent, at: Inst
   add(reach, CASCADES, { position: nextPosition(reach), cause: event.cause, source: event.source, at });
 }
 
-/** Keeps the cascade in its scope's feed, sets the re-evaluation flag on every live bundle with an edge of any status to
- *  the source, held where the reach is, and returns them, with the dependents seen in another scope, which this commit
- *  cannot flag. A bundle already flagged keeps the flag it has, which says what set it first; the later event is kept in
- *  its feed row. */
+/** Keeps the cascade in its scope's feed, sets the re-evaluation flag on every live bundle with an edge of any status
+ *  to the source, held where the reach is, and returns them, with the dependents seen in another scope, which this
+ *  commit cannot flag. A bundle already flagged keeps the flag it has, which says what set it first; the later event is
+ *  kept in its feed row. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
@@ -101,9 +101,10 @@ export function flagOne(
   );
 }
 
-/** Keeps a retirement's cascade in its scope's feed and flags, in its commit, each live citer of the retired bundle held where the reach is that the caller may
- *  not see: its retirement was not refused on their account, so those who see them re-evaluate what they rest on. The
- *  cause is the change in the retired bundle's status. A citer held in another scope is reached by the feed's replay there. */
+/** Keeps a retirement's cascade in its scope's feed and flags, in its commit, each live citer of the retired bundle
+ *  held where the reach is that the caller may not see: its retirement was not refused on their account, so those who
+ *  see them re-evaluate what they rest on. The cause is the change in the retired bundle's status. A citer held in
+ *  another scope is reached by the feed's replay there. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:cqpe2q — A cascade flags every direct dependent

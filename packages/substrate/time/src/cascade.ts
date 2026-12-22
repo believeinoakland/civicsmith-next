@@ -1,6 +1,6 @@
 // Setting off `kernel/record`'s cascade when an event's date moves or a participant is corrected: every bundle with an
-// edge to the event, held where time's hold is, is flagged in the same commit. The record keeps every such cascade in its
-// feed, from which the owners of what other scopes hold, which time's commit cannot reach, replay it there.
+// edge to the event, held where time's hold is, is flagged in the same commit. The record keeps every such cascade in
+// its feed, from which the owners of what other scopes hold, which time's commit cannot reach, replay it there.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";

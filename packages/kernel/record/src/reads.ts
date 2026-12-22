@@ -176,8 +176,9 @@ export function bundleHistory(
   });
 }
 
-/** Where a bundle's versions are held, live or deleted, or were until an expunging removed a deleted one's, where the hold is or in a team-wide scope, in the sight's
- *  projects; or `null`. A project-scoped hold not opened on a project reaches nothing. */
+/** Where a bundle's versions are held, live or deleted, or were until an expunging removed a deleted one's, where the
+ *  hold is or in a team-wide scope, in the sight's projects; or `null`. A project-scoped hold not opened on a project
+ *  reaches nothing. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 function historyHeld(
   hold: Hold,

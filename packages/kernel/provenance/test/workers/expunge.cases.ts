@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { deleteBundle, expungeHistory } from "@civicsmith/kernel-record";
+import { deleteBundle, expungeHistory, registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
 import { type ExpungeGround, parseStoreName, purge, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../../contract.ts";
 import {
   ANNS,
+  actor,
   type Captured,
   capture,
   damaged,
@@ -88,7 +89,7 @@ export const Cases = casesObject({
           return expungeDocument(w.provenance, tx, w.ctx.ann, { document: held.document, ground });
         }),
       );
-      assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort() });
+      assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort(), cutFrom: [] });
       assert.ok(!rowsHeld(w).includes("Dana Ortiz") && !rowsHeld(w).includes(secret));
       assert.deepEqual(homeOf(w.provenance, w.ctx.ann, secret), { home: "unregistered" });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, secret), []);
@@ -131,6 +132,59 @@ export const Cases = casesObject({
     assert.deepEqual(value(expunging(w, held.document)).bytes, [bytes]);
     refusedWith(expunging(w, held.document), "document_unheld", "none is left");
   },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a document whose restriction was released is expunged, after its deletion too, by a member the release let see it":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, (project) => (project === ANNS ? { owners: [actor("ann")] } : null)));
+      const bytes = digest("minutes");
+      const held = capture(w, bytes, direct(), { restrictedTo: [ANNS] });
+      value(
+        inTx(w.intakeStore, (tx) =>
+          releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: held.document, reason: "Read into the minutes." }),
+        ),
+      );
+      refusedWith(expunging(w, held.document, w.ctx.bo), "document_live");
+      remove(w, held, w.ctx.bo);
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [held.receipt], "a release is never undone");
+      const done = inTx(w.intakeStore, (tx) => {
+        value(expungeHistory(w.intake, tx, w.ctx.bo, { bundle: held.document, versions: "every", ground }));
+        return expungeDocument(w.provenance, tx, w.ctx.bo, { document: held.document, ground });
+      });
+      assert.deepEqual(value(done).bytes, [bytes]);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "the files cut from an expunged container keep its hops and giver, are named to who may see them, and go themselves":
+    async (s) => {
+      const w = await world(s);
+      const packet = capture(w, digest("packet"), uploaded("Dana Ortiz, city clerk"));
+      const cut = (text: string, container: string, restrictedTo?: readonly [typeof ANNS]) =>
+        capture(
+          w,
+          digest(text),
+          { route: "unpacked", container: digest(container), innerPath: `${text}.zip` },
+          restrictedTo === undefined ? {} : { restrictedTo },
+        );
+      const inner = cut("inner", "packet");
+      const letter = cut("letter", "inner");
+      const hidden = cut("hidden", "packet", [ANNS]);
+      capture(w, digest("another scan"), uploaded("Ben Tran"));
+      const expunged = (held: Captured, ctx: CallContext) => {
+        remove(w, held, ctx);
+        return value(expunging(w, held.document, ctx)).cutFrom;
+      };
+      assert.deepEqual(expunged(packet, w.ctx.bo), [inner.document, letter.document].sort(), "the hidden one unsaid");
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), [letter.receipt], "it stays as it was");
+      assert.ok(rowsHeld(w).includes("Dana Ortiz"));
+      assert.deepEqual(expunged(inner, w.ctx.ann), [letter.document]);
+      assert.deepEqual(expunged(letter, w.ctx.ann), []);
+      assert.deepEqual(expunged(hidden, w.ctx.ann), []);
+      assert.ok(!rowsHeld(w).includes("Dana Ortiz"), "once each is expunged, the giver is named nowhere");
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:0c6kn6 — Purge

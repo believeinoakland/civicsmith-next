@@ -431,9 +431,9 @@ export type PartsMalformed = "parts_malformed";
  *  context, a capture's digest, the document registering it and its parts (none for bytes held whole), and registers
  *  the document as the bytes' one home, or answers that it already is; or refuses a second home. The parts given at
  *  each registration by the home, when they differ from those last given, are the parts read. Bytes whose home was
- *  purged, or its rows expunged, register afresh. A grade upgrade is an add: the new capture lands beside the old in the register, which is
- *  never replaced or regraded. It works only when the caller's transaction is open in provenance's scope: a
- *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
+ *  purged, or its rows expunged, register afresh. A grade upgrade is an add: the new capture lands beside the old in
+ *  the register, which is never replaced or regraded. It works only when the caller's transaction is open in
+ *  provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and throws. */
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
 // canon:aax7vk — Register
@@ -578,31 +578,44 @@ export const undeterminedRaised: (
 export type DocumentExpunging = { readonly document: Id<string>; readonly ground: ExpungeGround };
 
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
- *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`). */
-export type DocumentExpunged = { readonly expunged: "document"; readonly bytes: readonly Sha256Hex[] };
+ *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`); and the documents
+ *  cut from it, directly or through a container inside it, whose receipts still state its hops and its giver, each to
+ *  be expunged itself where those may not be held either. Only those the caller may see are named: one it may not see
+ *  is not mentioned, so an empty list says that the caller sees none. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type DocumentExpunged = {
+  readonly expunged: "document";
+  readonly bytes: readonly Sha256Hex[];
+  readonly cutFrom: readonly Id<string>[];
+};
 
 /** The expunging is not a member's own act: the context's class is not the interface's. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
-/** The document is still in the live record: its register row is what keeps its bytes from a second home, so it goes only
- *  with the document. */
+/** The document is still in the live record: its register row is what keeps its bytes from a second home, so it goes
+ *  only with the document. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 export type DocumentLive = "document_live";
 /** Provenance holds no row of the document that the caller may see. */
 export type DocumentUnheld = "document_unheld";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
- *  context and an expunging, and removes, in that transaction, every row provenance holds of the document, which a gated
- *  deletion has already removed from the live record: its register rows, the parts they were stated in, its receipts, its
- *  determinations and what it raised, leaving a tombstone for each table, which names the document alone; or refuses,
- *  and writes nothing. The caller's own op admits the act, and asks first whether a litigation hold covers the document.
- *  A file cut from the document as a container is a document of its own: its receipts, which state the container's hops
- *  and giver, go only when it is expunged itself. A number a removed row held is given to no later one, so a reader of
- *  the pages and the feed misses nothing. It works only when the caller's transaction is open in provenance's scope: a
- *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
+ *  context and an expunging, and removes, in that transaction, every row provenance holds of the document, which a
+ *  gated deletion has already removed from the live record: its register rows, the parts they were stated in, its
+ *  receipts, its determinations and what it raised, leaving a tombstone for each table, which names the document alone;
+ *  or refuses, and writes nothing. The caller's own op admits the act and asks first whether a litigation hold covers
+ *  the document, which nothing here asks: under a hold the confidential ground waits for its release, and the caller
+ *  refuses it; the other three grounds proceed, and the caller records the hold on the act, for which the tombstone has
+ *  no place. A file cut from the document as a container is a document of its own: its receipts, which state the
+ *  container's hops and giver, go only when it is expunged itself, and the answer names it. A number a removed row held
+ *  is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
+ *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
+ *  defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p832q6 — No transaction spans two scopes
 export const expungeDocument: (
   provenance: Provenance,
