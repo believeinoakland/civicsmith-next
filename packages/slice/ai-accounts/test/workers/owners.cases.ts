@@ -126,31 +126,6 @@ export const Cases = casesObject({
     ]);
   },
 
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
-  "all seven checks are the team's until an administrator unticks one, which a project or a member may then require":
-    async (state) => {
-      const w = await world(state);
-      const ann = await w.member("ann");
-      const project = await w.project(ann, "The Harbor");
-      const it: OwnerGiven = { kind: "project", project };
-      const checks = async () => (await w.look(ann, myAi, { project })).checks;
-      assert.deepEqual(
-        (await checks()).map(({ by }) => by),
-        Array(7).fill(["team"]),
-      );
-      const check = "no_training" as const;
-      for (const who of [it, OWN])
-        refusedWith(await w.act(ann, requireCheck, { for: who, check, required: false }), "check_locked");
-      refusedWith(await w.act(ann, requireCheck, { for: TEAM, check, required: false }), "not_an_administrator");
-      await w.done(w.fay, requireCheck, { for: TEAM, check, required: false });
-      assert.deepEqual((await checks())[0], { check, required: false, by: [] });
-      await w.done(ann, requireCheck, { for: it, check, required: true });
-      const now = await w.done(ann, requireCheck, { for: OWN, check, required: true });
-      assert.deepEqual(now[0], { check, required: true, by: ["member"] });
-      assert.deepEqual((await checks())[0], { check, required: true, by: ["project", "member"] });
-      assert.deepEqual((await w.look(ann, ownersAi, { of: it })).checks[0]?.by, ["project"]);
-    },
-
   // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
   "keeping away needs a reason, and every member sees who did it, when and why": async (state) => {
     const w = await world(state);
@@ -229,11 +204,16 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     await w.account(w.fay, TEAM);
     await w.done(w.fay, switchRetests, { on: false });
-    await w.done(w.fay, requireCheck, { for: TEAM, check: "no_training", required: false });
+    await w.done(w.fay, requireCheck, {
+      for: TEAM,
+      check: "no_training",
+      required: true,
+      acceptsExceptions: true,
+    });
     await w.account(ann, OWN);
     const { changes } = await w.look(w.fay, aiChanges, { of: TEAM, after: null, limit: 50 });
     assert.deepEqual(changes.map(({ by, what, set }) => [by, what, set]).slice(0, 3), [
-      ["fay", "check_required", { check: "no_training", required: false }],
+      ["fay", "check_required", { check: "no_training", required: true, acceptsExceptions: true }],
       ["fay", "retests_switched", { on: false }],
       ["fay", "switched", { on: true }],
     ]);

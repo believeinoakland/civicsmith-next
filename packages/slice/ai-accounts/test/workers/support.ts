@@ -2,6 +2,7 @@
 // and the scheduler started as the composition root starts them; this package over them, with fakes of what reaches
 // outside; and members, projects and accounts made through the contracts.
 import assert from "node:assert/strict";
+import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
 import { type ConnectionName, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
 import {
   AUTHORITY_PACKAGE,
@@ -84,7 +85,6 @@ import {
   type AiAccount,
   type AiAccountsReach,
   type AiPlanId,
-  type AiTester,
   accountsForWork,
   type CallMade,
   type Chosen,
@@ -93,6 +93,7 @@ import {
   connectAccount,
   type KeyPlace,
   keepAwayReader,
+  type OpeningSent,
   type OwnerGiven,
   type ProviderTrouble,
   type Recipient,
@@ -104,6 +105,7 @@ import {
   type UseAsked,
   type UseHoldId,
 } from "../../contract.ts";
+import { MARKS, type Reads } from "./gate.ts";
 import { KEYS, listOf, NORTH } from "./lists.ts";
 import { fakeKeyholder, fakePrograms, PLANTED } from "./routes.ts";
 import { type ListKey, listKey } from "./signing.ts";
@@ -225,8 +227,11 @@ export async function world(
   const tests = {
     started: [] as Parameters<AiTester["start"]>[0][],
     stopped: [] as string[],
-    starts: true,
-    reads: null as Awaited<ReturnType<AiTester["read"]>>,
+    /** What starting answers in place of beginning the test. */
+    refuses: null as Extract<Started, { readonly ok: false }>["code"] | null,
+    /** Whether the tester is reached when a test is to be stopped. */
+    stops: true,
+    reads: null as Reads,
   };
   const reach: AiAccountsReach = {
     keys: {
@@ -261,7 +266,7 @@ export async function world(
     fetchList: async () => published.list,
     tester: {
       start: async (test) => {
-        if (!tests.starts) return { ok: false, code: "tester_unavailable" };
+        if (tests.refuses !== null) return { ok: false, code: tests.refuses };
         tests.started.push(test);
         return {
           ok: true,
@@ -280,8 +285,10 @@ export async function world(
       },
       read: async () => tests.reads,
       stop: async (test) => {
-        tests.stopped.push(test);
+        if (tests.stops) tests.stopped.push(test);
+        return tests.stops;
       },
+      version: async () => null,
     },
     send: async (what) => {
       if (!service.receives) return false;
@@ -319,6 +326,7 @@ export async function world(
         { name: "south", version: 1 },
         { name: "cloud", version: 1 },
       ],
+      marks: MARKS,
       listKeys: [key.line],
       shippedList,
     }),
@@ -458,6 +466,10 @@ export async function world(
 
   /** The connecting a call under a hold would present now, as `credential` answers it. */
   function connecting(hold: UseHoldId): number {
+    return Number(paying(hold)?.generation ?? 0);
+  }
+  /** The account that pays for a hold, as its row has it. */
+  function paying(hold: UseHoldId) {
     const [holds, accounts] = ["use_hold", "account"].map((name) =>
       AI_ACCOUNTS_PACKAGE.tables.find((one) => String(one.name) === name),
     );
@@ -465,18 +477,22 @@ export async function world(
     const [row] = value(
       read(
         own,
-        sql`SELECT generation FROM ${accounts} WHERE account = (SELECT account FROM ${holds} WHERE hold = ${hold})`,
+        sql`SELECT generation, owner FROM ${accounts} WHERE account = (SELECT account FROM ${holds} WHERE hold = ${hold})`,
       ),
     );
-    return Number(row?.generation ?? 0);
+    return row;
   }
   /** Reports a provider's trouble under a hold, of what its account presents now. */
   const trouble = (hold: UseHoldId, what: ProviderTrouble) => seam.trouble(hold, connecting(hold), what);
 
   let calls = 0;
-  /** A call reported under a hold, changed as a case says. */
-  const made = (hold: UseHoldId, change: Partial<CallMade> = {}): CallMade => {
+  type Change = Partial<Omit<CallMade, "opening">> & {
+    readonly opening?: (Omit<OpeningSent, "for"> & Partial<Pick<OpeningSent, "for">>) | null;
+  };
+  /** A call reported under a hold, changed as a case says; the statement it carried is the one its account's owner has. */
+  const made = (hold: UseHoldId, { opening, ...change }: Change = {}): CallMade => {
     calls += 1;
+    const whom = String(paying(hold)?.owner).startsWith("member:") ? "one_member" : "group_of_members";
     return {
       hold,
       call: `call-${calls}`,
@@ -487,12 +503,12 @@ export async function world(
       answeredBy: null,
       ended: "answered",
       charged: "account",
-      opening: null,
+      opening: opening == null ? null : { for: whom, ...opening },
       ...change,
     };
   };
   /** Chooses for a member's question, makes one call and ends the step. */
-  async function used(session: string, who: string, change: Partial<CallMade> = {}, ask: Partial<UseAsked> = {}) {
+  async function used(session: string, who: string, change: Change = {}, ask: Partial<UseAsked> = {}) {
     const chosen: Chosen = value(await choose(session, asked(who, ask)));
     value(seam.count(made(chosen.hold, change)));
     seam.end(chosen.hold);
