@@ -46,6 +46,7 @@ import {
   homeOf as homeOfImpl,
   partsHeld as partsHeldImpl,
   registerBytes as registerBytesImpl,
+  registeredHome as registeredHomeImpl,
 } from "./src/register.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
@@ -541,6 +542,21 @@ export const homeOf: (
   ctx: CallContext,
   capture: Sha256Hex,
 ) => Homed | Unregistered | HomeUndetermined = homeOfImpl;
+
+/** The document the register names as the bytes' home, whoever may see it. */
+export type RegisteredHome = { readonly home: "held"; readonly document: Id<string> };
+
+/** Takes provenance's handle and a capture's digest, and returns the home the register names for the bytes. It does
+ *  not ask whether that document is still held, which `kernel/record` answers. Internal: it takes no context and
+ *  applies no sight, for a package that keeps a capture's home beside a row of its own and judges that document's
+ *  sight whenever the row is read, so its answer is never given to a caller. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const registeredHome: (
+  provenance: Provenance,
+  capture: Sha256Hex,
+) => RegisteredHome | Unregistered | { readonly home: "undetermined"; readonly reason: RowUnreadable } =
+  registeredHomeImpl;
 
 /** Every part the record names is present and verified. */
 export type PartsSound = { readonly parts: "sound" };
