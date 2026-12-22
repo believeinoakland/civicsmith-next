@@ -735,7 +735,8 @@ export const registerMemberSecrets: (root: AuthorityRoot, secrets: MemberSecrets
 /** The seam of member secrets is not registered yet; nothing was written. */
 export type SecretsUnready = "secrets_unready";
 
-/** The founder's claim is already spent; a lost one-time password is replaced only while the claim is unspent. */
+/** The founder's claim is already spent, or the team has its founder already, as in a copy put back, where none is
+ *  claimed; a lost one-time password is replaced only while the claim is unspent. */
 export type ClaimSpent = "claim_spent";
 /** The one-time password given is empty. */
 export type ClaimSecretEmpty = "claim_secret_empty";
@@ -873,7 +874,8 @@ export const enroll: Op<
   "authored"
 > = enrollImpl;
 
-/** The one-time password does not match, or the claim is spent; the answer says neither. */
+/** The one-time password does not match, or the claim is spent, or the team has its founder already, as in a copy put
+ *  back; the answer says none of these. */
 export type ClaimUnusable = "claim_unusable";
 
 /** Takes the one-time password, the founder's handle and password; makes the founder the first member and its first

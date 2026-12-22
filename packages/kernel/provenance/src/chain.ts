@@ -7,8 +7,8 @@ import type {
   ContentAuthority,
   Fetch,
   Hop,
-  Locator,
   Observation,
+  Receipt,
   ReceivedSource,
   StatedGiver,
   UnnamedSender,
@@ -22,7 +22,7 @@ export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
   readonly fetch: Fetch | null;
-  readonly source: ReceivedSource | null;
+  readonly source: Receipt["source"];
   readonly depth: number;
   readonly documents: readonly Id<string>[];
   readonly page: Id<string> | null;
@@ -41,7 +41,7 @@ export type Parent = { readonly container: ContainerChain } | { readonly page: P
 export type Built = {
   readonly fetched: boolean;
   readonly fetch: Fetch | null;
-  readonly source: ReceivedSource | null;
+  readonly source: Receipt["source"];
   readonly hops: readonly Hop[];
   readonly authority: ContentAuthority;
   readonly address: string | null;
@@ -54,9 +54,9 @@ const evidence = (kind: string, facts: Readonly<Record<string, JsonValue>> = {})
   canonicalJson({ kind, ...facts });
 
 const hop = (
-  who: string,
+  who: Hop["who"],
   sha256: Sha256Hex,
-  locator: Locator,
+  locator: Hop["asserts"]["locator"],
   at: Instant | null,
   shown: string,
   binding: Hop["binding"],
@@ -75,7 +75,7 @@ export function hostOf(address: string): string {
 
 // The locator an entry cut from a container is read at: the container's own address with the inner path after `#`,
 // so the entry is never taken for a version of its container; in hand, the container's custody.
-function entryLocator(container: Sha256Hex, innerPath: string, chain: ContainerChain): Locator {
+function entryLocator(container: Sha256Hex, innerPath: string, chain: ContainerChain): Hop["asserts"]["locator"] {
   const outer = chain.hops[0]?.asserts.locator;
   if (outer?.locator === "in_hand") return outer;
   const base = outer?.locator === "address" ? outer.address : `sha256:${container}`;

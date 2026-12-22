@@ -1,9 +1,26 @@
 // What of provenance leaves in an export: what its rows name, and what a receipt's row withholds.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Exporter, exportRows, exportTables, nameExporter, type Row } from "@civicsmith/kernel-store";
+import * as kernelStore from "@civicsmith/kernel-store";
+import {
+  type Exporter,
+  exportRows,
+  exportTables,
+  nameExporter,
+  parseStoreName,
+  purge,
+  type Row,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type Observation, PROVENANCE_READINGS, receiptsOf, registerActReader } from "../../contract.ts";
+import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
+import {
+  captureUnstated,
+  type Observation,
+  PROVENANCE_READINGS,
+  type Receipt,
+  receiptsOf,
+  registerActReader,
+} from "../../contract.ts";
 import { capture, digest, direct, id, pkg, unpackedFrom, uploaded, value, world } from "./support.ts";
 
 const rowsOf = (exporter: Exporter, table: string): readonly Row[] =>
@@ -80,7 +97,7 @@ export const Cases = casesObject({
       const guarded = exportTables(exporter, "corpus")
         .filter((one) => one.owner === PROVENANCE_READINGS.owner && one.exportClass === "administrators_only")
         .map((one) => String(one.table));
-      assert.deepEqual(guarded, ["directions"]);
+      assert.deepEqual(guarded, ["directions", "receipt_count", "removal_count"]);
       assert.deepEqual(
         rowsOf(exporter, "directions").map((row) => [row.kind, row.act]),
         [["sweep", "SWP-2026-0001"]],
@@ -118,5 +135,70 @@ export const Cases = casesObject({
         locator: "in_hand",
         custody: "handed over at the council meeting",
       });
+    },
+
+  // canon:xvmk0h — A source's records are exempt from purge and never leak
+  // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+  // canon:r6x1v0 — A capture may be published only with its route and authority stated
+  "in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice":
+    async (s) => {
+      const old = await world(s, async () => false);
+      const all = () => [
+        capture(old, digest("packet"), uploaded("Dana Ortiz, city clerk")),
+        capture(old, digest("knock"), {
+          route: "doorbell",
+          locator: { locator: "in_hand", custody: "left by a neighbour" },
+          source: { source: "unnamed_sender", receipt: "KNOCK-77" },
+        }),
+        capture(old, digest("box"), {
+          route: "in_person",
+          locator: { locator: "in_hand", custody: "handed to me by Dana Ortiz" },
+          madeAt: "2026-12-01T18:00:00Z" as Instant,
+          deviceOrSetting: "at the home of Ruth Bell",
+          attestation: "Dana Ortiz gave me this.",
+        }),
+        capture(old, digest("page"), direct()),
+      ];
+      const [packet, knock, box, page] = all().map(({ receipt }) => receipt) as [Receipt, Receipt, Receipt, Receipt];
+      const last = capture(old, digest("last"), direct());
+      const name = value(parseStoreName("oakland-team"));
+      value(await purge(old.store, name, { form: "bundle", bundle: last.document }));
+      const copy = takeCopy(kernelStore, s, old.store, PROVENANCE_READINGS.owner);
+      await s.storage.deleteAll();
+      const w = await world(s, async () => false);
+      putBack(kernelStore, w.store, PROVENANCE_READINGS.owner, copy);
+      assert.deepEqual(
+        differing(s, copy).filter((table) => table.includes("provenance")),
+        ["corpus/kernel-provenance/givers"],
+      );
+      const [read, unnamed, made, fetched] = [packet, knock, box, page].map(
+        ({ capture: of }) => receiptsOf(w.provenance, w.ctx.ann, of)[0],
+      );
+      assert.deepEqual(fetched, page);
+      assert.deepEqual(read?.source, { source: "not_carried", was: "stated" });
+      assert.deepEqual(unnamed?.source, { source: "not_carried", was: "unnamed_sender" });
+      const inHand = { locator: "in_hand", custody: null };
+      assert.deepEqual(
+        [read, unnamed, made].map((one) => [one?.hops[0]?.who, one?.hops[0]?.asserts.locator]),
+        [
+          [null, inHand],
+          [null, inHand],
+          ["ann", inHand],
+        ],
+      );
+      assert.deepEqual({ ...read, source: null, hops: null }, { ...packet, source: null, hops: null });
+      assert.ok(!JSON.stringify([read, unnamed, made]).includes("Ortiz"));
+
+      const cut = capture(w, digest("letter"), unpackedFrom(w, digest("packet"), "letter.pdf")).receipt;
+      assert.deepEqual(cut.source, read?.source);
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), [cut]);
+      for (const one of [packet, knock, box, page, cut])
+        assert.deepEqual(captureUnstated(w.provenance, w.ctx.ann, one.capture), []);
+      const seqs = s.storage.sql.exec("SELECT seq FROM corpus__kernel_provenance__receipts ORDER BY seq").toArray();
+      assert.deepEqual(
+        seqs.map(({ seq }) => seq),
+        [1, 2, 3, 4, 6],
+        "the fifth was purged before the copy was taken",
+      );
     },
 });
