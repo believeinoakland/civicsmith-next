@@ -101,7 +101,8 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | `slice/publication` or `slice/case-document` | a read of the credit levels an edition gives each account, so that "reads weaker" compares like with like |
 | `slice/network` | counts a week's work from `understandingChangedAfter`, as from steps |
 | `slice/publication` | the entry for a deleted edition (`mtb4xp`) becomes a cause here when it comes |
-| `operations.md`, `looks.md` | the watched investigation, the sources an objective rests on and the authority `objective` are `slice/projects`', not this package's. Notes only: the contracts name no package |
+| `operations.md`, `looks.md` | the watched investigation, the sources an objective rests on and the authority `objective` are `slice/projects`', not this package's. Notes only: the contracts name no package. *Made on landing* |
+| `kernel/work` | its comment allows a proposal taken up for a hidden project to stay open to those outside (41). *Made on landing* |
 
 **What the packages above do**
 - `slice/projects`: `causesOn` for its stance; `adoptedInto` beside its gaps; `noteToShare`, with the warning of `11mkkm`; the objective, condition, progress and gaps.

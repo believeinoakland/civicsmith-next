@@ -845,7 +845,9 @@ export type Cause = {
         | "underived"
         /** The acceptance of another team's finding is no longer in force. */
         | "acceptance_ended"
-        /** A member flagged an issue in another team's case. */
+        /** A member flagged an issue in another team's case, and the flag is open. It is told only where the call may
+         *  see a leg that cites that case's edition; to any other the flag is not there, standing or closed. */
+        // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
         | "flagged";
     }
   /** The question it rests on reads weaker on an axis than when the leg was cited, and a member has acted on that
