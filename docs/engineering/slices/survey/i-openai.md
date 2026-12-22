@@ -28,6 +28,11 @@
 6. The ChatGPT-plan route takes no `max_output_tokens`, `safety_identifier`, `background`, file search or hosted MCP, so it needs an adapter of its own, and a step's token limit cannot hold there.
 7. An empty credit is not retried every hour; an answer cut short has an ending of its own; past 272K input tokens the long price covers the whole request.
 
+8. **The API comes first:** a key held by the gateway, then the federated credential. The Sign in with ChatGPT row stays, and can connect nobody, until Bob answers on `mcrxm7`; it is not the keyholder's first proven case.
+9. **A pasted key goes from the browser to the keyholder's own route,** which puts it in Cloudflare's store, so the main program never carries it (`mwzw51`). *Limit:* the main program serves the page the key is typed into, so a changed page could read it. That is the same limit as whoever controls the team's Cloudflare account.
+10. **No key ever leaves the team's account for anything of Civicsmith's makers:** OpenAI's agreement bars passing one to a third party.
+11. **Each call carries an opaque id for the member** (`safety_identifier`), never a handle.
+
 At the gateway, `byok_only` is on, or a missing key is billed to Cloudflare in silence, and content is left out of its logs, which keep prompts by default.
 
 ## The privacy checks, for the API
