@@ -159,8 +159,14 @@ function fetchWhole(kept: FetchSeen | null, direction: DirectingAct | null): Fet
   return { ...rest, directedBy: direction };
 }
 
+/** Whether the address a receipt's capture came at was cut back: its hops state one, and the receipt is at none. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isAddressCut = (held: { readonly address: string | null; readonly hops: readonly Hop[] }): boolean =>
+  held.address === null && held.hops[0]?.asserts.locator.locator === "address";
+
 /** Reads a receipt's row with what it withholds. */
 function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
+  const hops = JSON.parse(text(row, "hops")) as Hop[];
   return {
     seq: whole(row, "seq"),
     project: projectOf(row),
@@ -174,12 +180,13 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
       route: text(row, "route") as Observation["route"],
       fetched: whole(row, "fetched") === 1,
       source: sourceWhole(jsonOrNull(row, "source") as ReceivedSource | null, giver),
-      hops: hopsWhole(JSON.parse(text(row, "hops")) as Hop[], giver),
+      hops: hopsWhole(hops, giver),
       at: text(row, "at") as Instant,
       by: text(row, "by_actor") as Actor,
       class: text(row, "class") as CallerClass,
       evidence: text(row, "evidence") as EvidenceClass,
       authority: JSON.parse(text(row, "authority")) as ContentAuthority,
+      addressCut: isAddressCut({ address: textOrNull(row, "address"), hops }),
     }),
   };
 }

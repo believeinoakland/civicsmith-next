@@ -213,6 +213,7 @@ export const Cases = casesObject({
       assert.equal((await ask(w, fourth, "2020-01-01")).answer.why, "stay_end_unstated");
     },
 
+  // canon:t24bx4 — Treatment, of a decision
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "a treatment that starts, or a stay that ends, at an event put off is undetermined until its new day is held": async (
     s,

@@ -15,9 +15,9 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { ContractMoney, DebtServiceRow, MoneySide } from "@civicsmith/substrate-contracts";
+import type { ContractMoney, DebtService, MoneySide } from "@civicsmith/substrate-contracts";
 import { type AsJson, type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
+import { type Event, type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
 import type {
   AmountCheck,
   AmountCheckName,
@@ -161,17 +161,28 @@ export function contractMoney(
   });
 }
 
+/** The when an amount is placed at, of the events its fact concerns in the order it names them: the first dated one
+ *  governs, and while that one is put off and its new day not known, none does; another event never stands in. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+export function dateOf(events: readonly Event[]): DateTime | null {
+  const governing = events.find((event) => event.when !== null);
+  return governing === undefined || governing.putOff ? null : (governing.when as DateTime);
+}
+
 /** A debt instrument's schedule: its standing debt facts the call may see, grouped by the governing when of the event
  *  each concerns (an amount's date is its event's, never its period), principal and interest apart, in date order.
  *  Where a fact concerns more than one dated event, the first it names governs, as in the money lane. A fact
- *  concerning no dated event is placed in no row: the schedule has no row for an undated fact. */
+ *  concerning no dated event, or whose governing event is put off, is placed in no row, and is answered apart with
+ *  why. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export function debtService(
   state: MoneyState,
   ctx: CallContext,
   contract: EntityId,
-): Outcome<readonly DebtServiceRow[], ForeignCode> {
+): Outcome<DebtService, ForeignCode> {
   if (contractOf(state, ctx, contract) === "not_a_contract") return refuse("not_a_contract" as ForeignCode);
   const rows = state
     .rows(
@@ -180,13 +191,18 @@ export function debtService(
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
     .map((row) => rowNow(state, ctx, row));
   const byDate = new Map<string, { due: DateTime; rows: Row[] }>();
+  const undated: DebtService["undated"][number][] = [];
   for (const row of rows) {
     const events = state
       .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${text(row.id)} ORDER BY write_order`)
       .map((one) => eventOf(state.time, ctx, text(one.target)))
-      .flatMap((event) => (event.ok && event.value.when !== null ? [event.value.when as DateTime] : []));
-    const due = events[0];
-    if (due === undefined) continue;
+      .flatMap((event) => (event.ok ? [event.value] : []));
+    const due = dateOf(events);
+    if (due === null) {
+      const putOff = events.some((event) => event.when !== null);
+      undated.push({ fact: text(row.id) as Id<string>, why: putOff ? "event_put_off" : "no_dated_event" });
+      continue;
+    }
     const key = JSON.stringify(due);
     const group = byDate.get(key) ?? { due, rows: [] };
     group.rows.push(row);
@@ -196,8 +212,8 @@ export function debtService(
     const of = group.filter((row) => row.debt_part === debtPart);
     return of.length === 0 ? null : side(of, "no_fact_held");
   };
-  return accept(
-    [...byDate.values()]
+  return accept({
+    rows: [...byDate.values()]
       .sort((a, b) => (a.due.value < b.due.value ? -1 : a.due.value > b.due.value ? 1 : 0))
       .map((group) => ({
         due: group.due as AsJson<DateTime>,
@@ -205,7 +221,8 @@ export function debtService(
         interest: part(group.rows, "interest"),
         facts: group.rows.map((row) => text(row.id) as Id<string>),
       })),
-  );
+    undated,
+  });
 }
 
 // ---- parameters ----

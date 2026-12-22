@@ -51,7 +51,30 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "travels.photo_copy": "Carried as a copy, without the camera's details. The original is not in the case file.",
   "travels.cleaned_copy":
     "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
+  "copy.nothing_to_clean":
+    "Carried as the member supplied it, since it held no hidden details to clean. Its text and anything it came in are not in the case file.",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
+  "travels.register_extract":
+    "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint. To check past the extract, get that file from its source.",
+  "register.row": "Line {line} of a file of the register {name}, published by {source}, at {address}",
+  "register.cell": "{heading}: {written}",
+  "register.cell_emptied": "{heading}: emptied as the file arrived, and not shown",
+  "register.left_out": "Columns left out as the file arrived: {headings}",
+  "register.came.served":
+    "The file was read from {address}, at {at}. Its source says that it was last changed: {changed}",
+  "register.came.given": "The file was given to a member, at {at}. Where they say it is published: {published}",
+  "register.inside": "It is the file {inside} of an archive.",
+  "register.digest.file": "SHA-256 of the whole file, {bytes} bytes: {sha256}",
+  "register.digest.file_in_archive": "SHA-256 of that file, taken out of its archive, {bytes} bytes: {sha256}",
+  "register.digest.answer": "SHA-256 of the source's whole answer, {bytes} bytes: {sha256}",
+  "register.standing.stands": "The row stood in the register when it was last read.",
+  "register.standing.gone": "The row is gone from the register, as of {since}.",
+  "register.standing.not_found": "The row was looked for in the register again and not found, as of {since}.",
+  "register.standing.not_read": "The row has not been looked for again since {since}.",
+  "register.later_version":
+    "The register has since read otherwise for this row, and the team holds that later version.",
+  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  "register.use_limit": "Limit on the use of this row, by {law}: {words}",
   "travels.passages_only":
     "Not included, because its text is not known to be free to publish ({access}). This case states how it is cited, its fingerprint and the passages relied on. It is cited as {cited_as}. To read it: {how_to_read}",
   "access.free": "free to read and to publish",
@@ -266,6 +289,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.withheld": "Withheld: {reason}",
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   "source.unnamed": "an unnamed source. Withheld: {reason}",
+  "source.relayed": "This account relays somebody who asked not to be named. Withheld: {reason}",
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  "timestamp.left_out":
+    "The team holds an earlier timestamp of this material. It is left out, because it would tell the hour the material came in.",
+  "timestamp.none_shown": "This case has no timestamp of this material that it can show.",
   "order.withheld": "Withheld by a court order, named by entry {entry} of the docket of case {case}",
   "source.lowered": "one grade lower, because the source is not named",
   "falsifier.none_stated":
@@ -340,6 +368,16 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.recipient": "{recipient}, who was given a review copy",
   "label.exclusions": "What this case leaves out, by name",
   "label.excluded": "{what}: {why}",
+  "label.some_time_on": "some time on {day}",
+  "label.edition_deleted":
+    "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "deleted.court_order": "A court ordered it deleted.",
+  "deleted.unlawful_to_hold": "It carried material that is unlawful to possess.",
+  // canon:bas156 — Published case
+  "label.day": "{day} (UTC)",
+  "day.by_utc":
+    "A day marked UTC runs from midnight to midnight by Coordinated Universal Time. Where local clocks are behind it, as everywhere in the Americas, an evening falls on the next such day.",
   "label.edition_before":
     "The edition before: edition {edition}, titled {title}, prepared at {at}, SHA-256 of its signed text {document}",
   "label.finding": "Finding {finding}",
@@ -491,6 +529,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.recipe": "Recipe: {recipe}",
   "label.workbook":
     "Worked out in a workbook, which has no recipe. It is carried as a copy cleaned of its hidden details, SHA-256 {copy}",
+  "workbook.nothing_to_clean":
+    "Worked out in a workbook, which has no recipe. It is carried as it was supplied, since it held no hidden details to clean, SHA-256 {copy}",
   "label.workbook_original": "SHA-256 of the workbook as it was supplied, which is not in the case file: {original}",
   "label.workbook_result": "Cell {cell} of sheet {sheet} holds: {value}",
   "label.input": "Input {name}: SHA-256 {sha256}",
@@ -563,7 +603,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.check_signatures":
     "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own.",
   "label.check_passages":
-    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy, as its fingerprint or as the passages relied on cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
+    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy, as its fingerprint, as the passages relied on or as an extract of a register cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
   "label.check_calculations":
     "Work each recipe out again over its inputs, which are in the case file unless this page says otherwise, and compare each tied cell of a workbook with its source.",
   "label.check_grades":

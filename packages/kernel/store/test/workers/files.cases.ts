@@ -7,6 +7,7 @@ import {
   beginFile,
   completeFile,
   deleteFile,
+  deletePublishedFile,
   FILE_PART_MIN,
   type FileStore,
   type FileUpload,
@@ -157,6 +158,26 @@ export const Cases = casesObject({
     refusedWith(await deleteFile(published, digest), "files_stand");
     assert.equal(await hasFile(published, digest), true);
   },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a published file is removed on the grounds an edition is deleted for, a court order named, and no other store's is":
+    async (_state, env) => {
+      const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+      const files = captured(env.FILES);
+      const { bytes, digest } = text("carried by an edition a court orders deleted");
+      for (const store of [files, published]) value(await putFile(store, digest, bytes));
+      refusedWith(
+        await deletePublishedFile(published, digest, { ground: "court_order", order: " " }),
+        "ground_incomplete",
+      );
+      assert.equal(await hasFile(published, digest), true);
+      const order = { ground: "court_order", order: "Order 7" } as const;
+      assert.equal(value(await deletePublishedFile(published, digest, order)), true);
+      assert.equal(value(await deletePublishedFile(published, digest, { ground: "unlawful_to_hold" })), false);
+      assert.equal(await hasFile(published, digest), false);
+      await assert.rejects(deletePublishedFile(files, digest, order), TypeError);
+      assert.equal(await hasFile(files, digest), true);
+    },
 
   // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
   "a file two packages each derived stays for one when the other removes it; derived files opened for no package throw":

@@ -4,7 +4,8 @@ import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, readFile, sql } from "@civicsmith/kernel-store";
 import { MANIFEST_PATH, type Manifest, readCaseFilePath } from "@civicsmith/slice-case-document";
 import type * as Contract from "../contract.ts";
-import type { CaseArchives, EditionRef, FilePlace, OrderRef } from "../contract.ts";
+import type { CaseArchives, EditionRef, EntryRef, FilePlace, OrderRef } from "../contract.ts";
+import { deletedBy } from "./deletion.ts";
 import { Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { entryWithheldBy, firstWithheld, type Standing, wholeWithheldBy, withheldFrom } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -12,13 +13,14 @@ import { ARCHIVED, ARCHIVES, EDITIONS, ENDS, ENTRIES, FILES, NAMINGS, REACH } fr
 import { textOf, textRange } from "./texts.ts";
 
 /** One place a digest stands in: whether its bytes are carried there, where they are held, and the order that withholds
- *  it there. */
+ *  it there; or that it stood in an edition since deleted. */
 type Placed = {
   readonly place: FilePlace;
   readonly bytes: number | null;
   readonly held: "text" | "file" | null;
   readonly by: OrderRef | null;
 };
+const goneFrom = (place: FilePlace): EntryRef | null => ("deletedBy" in place ? place.deletedBy : null);
 
 const refOf = (row: Row): EditionRef => ({ case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") });
 
@@ -78,40 +80,45 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
     seen.set(key, held);
     return held;
   };
+  /** A place in an edition as it is now: of one deleted, that it was. */
+  const inEdition = (at: EditionRef, placed: () => Placed): Placed => {
+    const gone = deletedBy(kernel, at);
+    return gone === null ? placed() : { place: { at, deletedBy: gone }, bytes: null, held: null, by: null };
+  };
   const files = kernel
     .rows(sql`SELECT case_id, edition, path, bytes, held FROM ${FILES} WHERE sha256 = ${digest} ORDER BY write_order`)
     .map((row): Placed => {
       const at = refOf(row);
       const path = text(row, "path");
-      return {
+      return inEdition(at, () => ({
         place: { at, path },
         bytes: whole(row, "bytes"),
         held: text(row, "held") as "text" | "file",
         by: byItsEdition(standingAt(at), path),
-      };
+      }));
     });
   const manifests = kernel
     .rows(sql`SELECT case_id, edition, manifest_bytes FROM ${EDITIONS} WHERE manifest = ${digest} ORDER BY write_order`)
     .map((row): Placed => {
       const at = refOf(row);
-      return {
+      return inEdition(at, () => ({
         place: { at, path: MANIFEST_PATH },
         bytes: whole(row, "manifest_bytes"),
         held: "text",
         by: manifestWithheldBy(standingAt(at)),
-      };
+      }));
     });
   const archives = kernel
     .rows(sql`SELECT case_id, edition, part, bytes FROM ${ARCHIVES} WHERE sha256 = ${digest} ORDER BY write_order`)
     .map((row): Placed => {
       const at = refOf(row);
       const part = whole(row, "part");
-      return {
+      return inEdition(at, () => ({
         place: { at, archive: part },
         bytes: whole(row, "bytes"),
         held: "file",
         by: archiveWithheldBy(kernel, at, part, standingAt(at)),
-      };
+      }));
     });
   const entries = kernel
     .rows(
@@ -146,11 +153,14 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
 }
 
 /** The order that withholds a digest: one that names it, or what it is the bytes of, wherever it is; or, where every
- *  place it stands in is withheld, the first of those. */
+ *  place it still stands in is withheld, the first of those. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-const withheldBy = (kernel: Kernel, digest: Sha256Hex, places: readonly Placed[]): OrderRef | null =>
-  firstWithheld(kernel, "file", [digest])?.by ??
-  (places.every(({ by }) => by !== null) ? (places[0]?.by ?? null) : null);
+function withheldBy(kernel: Kernel, digest: Sha256Hex, places: readonly Placed[]): OrderRef | null {
+  const named = firstWithheld(kernel, "file", [digest]);
+  if (named !== null) return named.by;
+  const standing = places.filter(({ place }) => goneFrom(place) === null);
+  return standing.every(({ by }) => by !== null) ? (standing[0]?.by ?? null) : null;
+}
 
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
@@ -164,9 +174,14 @@ export const whereIs: typeof Contract.whereIs = (publication, digest) => {
 
 /** A file that may be served: its size and where its bytes are held. */
 function served(kernel: Kernel, digest: Sha256Hex) {
-  const carried = placesOf(kernel, digest).filter(({ held }) => held !== null);
+  const places = placesOf(kernel, digest);
+  const carried = places.filter(({ held }) => held !== null);
   const [first] = carried;
-  if (first === undefined || first.bytes === null) return refuse("file_unknown");
+  if (first === undefined || first.bytes === null) {
+    // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+    const gone = places.map(({ place }) => goneFrom(place)).find((by) => by !== null);
+    return gone === undefined ? refuse("file_unknown") : refuse("file_deleted", { order: gone });
+  }
   const order = withheldBy(kernel, digest, carried);
   if (order !== null) return refuse("file_withheld", { order });
   // A digest may be both a text of this package's and a file brought to it, and either gives the same bytes.
@@ -219,6 +234,8 @@ export const caseFileOf: typeof Contract.caseFileOf = (publication, ref) => {
     sql`SELECT manifest, complete_edition FROM ${EDITIONS} WHERE case_id = ${ref.case} AND edition = ${ref.edition}`,
   );
   if (row === null) return refuse("edition_unknown");
+  const gone = deletedBy(kernel, ref);
+  if (gone !== null) return refuse("edition_deleted", { order: gone });
   const digest = text(row, "manifest") as Sha256Hex;
   return accept({
     manifest: JSON.parse(textOf(kernel, digest)) as Manifest,

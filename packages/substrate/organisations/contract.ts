@@ -548,10 +548,11 @@ export type LineEnd = { readonly entity: EntityId } | { readonly member: Actor }
 export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
- *  the common form, a bound being a date or the event that bounds it (an appointment, a departure; at no moment while
- *  that event is put off), a missing end "not stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
- *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
- *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
+ *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), with no date while
+ *  that event is put off and its new day not known (`substrate/time`'s `Event.putOff`), a missing end "not stated" and
+ *  never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never combined; for a
+ *  member's declared tie, the attribution its disclosure takes; who recorded it and when, marked machine-written where
+ *  a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -598,10 +599,10 @@ export type ValidityMalformed = "validity_malformed";
 export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
- *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
- *  read. */
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
+ *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+ *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
+ *  A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -1031,7 +1032,8 @@ export const tiesOf: Op<{ readonly member: string | null }, readonly Line[], Arg
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
  *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. Read
- *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties. */
+ *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
+ *  or an administrator's, in their own session or made for them while they are away. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const tiesConcerning: (
@@ -1542,7 +1544,9 @@ export const personFactsListed: (
 // ---- interest checks ----
 
 /** One end of an interest check's condition: a line kind (with the counterparty's sector, or `null`), a role in an
- *  event, or a money kind and side. */
+ *  event, or a money kind and side. Each has counterparties, which the two ends are joined by: the line's other end;
+ *  the other entities taking part in the event or that it concerns; the money's other party. An event put off with no
+ *  new day known (`substrate/time`'s `Event.putOff`) is before and after nothing. */
 export type CheckEnd =
   | { readonly line: LineKind; readonly sector: Sector | null }
   | { readonly eventRole: Role }
@@ -1577,10 +1581,11 @@ export type InterestCheck = {
   readonly gate: { readonly goldSet: string; readonly falseAlarmRate: number; readonly by: Actor } | null;
 };
 
-/** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the
- *  cited derivation (the lines, events and money facts it matched), the denominator as its check states it, and how
- *  many people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
- *  version). Held in the checks' own table, never on the person; never a fact, and never a "conflict". */
+/** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the cited
+ *  derivation (the lines, events and money facts it matched), the denominator as its check states it, and how many
+ *  people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
+ *  version). Shown only where the call may see every input, and an event's saying what it was matched by. Held in the
+ *  checks' own table, never on the person; never a fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:m3nb22 — A count is a disclosure

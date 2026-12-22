@@ -33,6 +33,7 @@ import {
   verifiedEdition,
   verifiedEntry,
 } from "./crossing.ts";
+import { destroyedSoFar } from "./deletion.ts";
 import { askDrawn, judgeEdition, judgeEntry } from "./judge.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -130,20 +131,26 @@ async function sizesOf(
 export const readyEdition: typeof Contract.readyEdition = async (publication, ctx, edition) => {
   const kernel = Kernel.of(publication);
   const { act, signedAct }: Crossing<EditionAct> = clearedEdition(kernel, edition);
+  const destroyed = destroyedSoFar(kernel);
   const sizes = await sizesOf(kernel, act.owed);
   if (!sizes.ok) return sizes;
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
   if (!standing.ok) return standing;
-  return accept(new Crossing(kernel, "ready", act, { signedAct, sizes: sizes.value }) as unknown as ReadyEdition);
+  return accept(
+    new Crossing(kernel, "ready", act, { signedAct, sizes: sizes.value, destroyed }) as unknown as ReadyEdition,
+  );
 };
 
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 export const readyEntry: typeof Contract.readyEntry = async (publication, ctx, entry) => {
   const kernel = Kernel.of(publication);
   const { act, delivered }: Crossing<EntryAct> = clearedEntry(kernel, entry);
+  const destroyed = destroyedSoFar(kernel);
   const sizes = await sizesOf(kernel, act.owed);
   if (!sizes.ok) return sizes;
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
   if (!standing.ok) return standing;
-  return accept(new Crossing(kernel, "ready", act, { delivered, sizes: sizes.value }) as unknown as ReadyEntry);
+  return accept(
+    new Crossing(kernel, "ready", act, { delivered, sizes: sizes.value, destroyed }) as unknown as ReadyEntry,
+  );
 };

@@ -1337,16 +1337,19 @@ export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
  *  or nobody asked for one, and an act that left it to the team's setting found it off (`team_off`); or the setting was
  *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
  *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
- *  none: it only ever was received, was fetched signed in, came from an archive, was cut from a container, whose own
+ *  none: it only ever was received, was fetched signed in, had the address it was fetched from cut back since, so that
+ *  what is left is another page's (`address_cut`), came from an archive, was cut from a container, whose own
  *  save stands for it, came with a page, whose own save stands for it (`with_page`), is a redacted copy, which no
  *  outside source served (`redacted`), or was made or obtained in person. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type NoArchiveSave =
   | "declined"
   | "team_off"
   | "team_turned_off"
   | "received"
   | "signed_in"
+  | "address_cut"
   | "from_archive"
   | "unpacked"
   | "with_page"
@@ -1498,7 +1501,7 @@ export const requestTimestamp: Op<
 > = requestTimestampImpl;
 
 /** No archive save may be asked of the capture: no arrival of it the caller may see was fetched from the source itself
- *  without a login. `NoArchiveSave` says which it was. */
+ *  without a login and keeps its address whole. `NoArchiveSave` says which it was. */
 export type NotArchivable = "not_archivable";
 
 /** Takes a capture and asks a public archive now to copy its address, answering how that came out. It publishes that
