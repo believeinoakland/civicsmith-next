@@ -14,7 +14,7 @@ import {
   sql,
   type UploadLost,
 } from "@civicsmith/kernel-store";
-import { type CarriedFiles, type FileAltered, fromBase64 } from "@civicsmith/slice-export";
+import { type ExportedFiles, type FileAltered, fromBase64 } from "@civicsmith/slice-export";
 import type { RangeOther, RestorationUnbegun, StepOther, Unlisted } from "../contract.ts";
 import { storeOf } from "./begin.ts";
 import { FILES_LISTED, RESTORE_RANGE_BYTES } from "./constants.ts";
@@ -30,7 +30,7 @@ type FileArgs = {
   readonly bytes: string;
 };
 type Wanted = {
-  readonly files: CarriedFiles;
+  readonly files: ExportedFiles;
   readonly sha256: Sha256Hex;
   readonly size: number;
   readonly next: number;
@@ -44,7 +44,7 @@ const wantedOf = (query: Query, files: string, sha256: string): Wanted | null =>
   );
   if (row === undefined) return null;
   return {
-    files: files as CarriedFiles,
+    files: files as ExportedFiles,
     sha256: sha256 as Sha256Hex,
     size: Number(row.size),
     next: Number(row.next),
@@ -136,7 +136,7 @@ async function take(store: FileStore, { sha256, size, next, upload }: Wanted, by
 export function filesWantedRun(state: RestoreState): Outcome<
   {
     readonly files: readonly {
-      readonly files: CarriedFiles;
+      readonly files: ExportedFiles;
       readonly sha256: Sha256Hex;
       readonly size: number;
       readonly next: number;
@@ -151,7 +151,7 @@ export function filesWantedRun(state: RestoreState): Outcome<
   );
   return accept({
     files: rows.map((row) => ({
-      files: row.files as CarriedFiles,
+      files: row.files as ExportedFiles,
       sha256: row.sha256 as Sha256Hex,
       size: Number(row.size),
       next: Number(row.next),

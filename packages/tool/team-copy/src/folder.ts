@@ -1,10 +1,10 @@
 // The copy in a folder: what each part of it is named, and reading it back.
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
-  type CarriedFiles,
   type CopyLacks,
   type CopyUnreadable,
   type ExportCopy,
+  type ExportedFiles,
   type MarkersEntry,
   type PageEntry,
 } from "@civicsmith/slice-export";
@@ -35,7 +35,7 @@ export const placeName = ({ scope, owner, table }: Place): string =>
     ? `removed/${scope}`
     : `${ROWS}/${scope}/${owner.slice(owner.indexOf("/") + 1)}/${table}`;
 export const pageName = (place: Place, index: number): string => `${placeName(place)}/${index}.json`;
-export const fileName = (files: CarriedFiles, sha256: Sha256Hex): string =>
+export const fileName = (files: ExportedFiles, sha256: Sha256Hex): string =>
   `files/${files}/${sha256.slice(0, 2)}/${sha256}`;
 
 export const placeOf = (entry: PageEntry | MarkersEntry): Place =>

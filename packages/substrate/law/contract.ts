@@ -269,7 +269,7 @@ export const readProvision: Op<
 export type KindNotLaw = "kind_not_law";
 
 /** Takes a kind of law (or `null` for all three), an issuer (or `null`), a position and a limit (at most 200), and
- *  answers a page of laws the viewer may see, in id order. */
+ *  answers a page of laws the viewer may see, in the order they were declared. */
 export const laws: Op<
   {
     readonly kind: string | null;

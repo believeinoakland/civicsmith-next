@@ -21,6 +21,7 @@ import {
   holdClause,
   holdTerms,
   joinSubcontract,
+  readContract,
   setPeriod,
   withdrawSubcontract,
 } from "../../contract.ts";
@@ -109,7 +110,7 @@ export const Cases = casesObject({
         ],
         concerns: [made],
         cites: [whole(doc), page(doc, 0)],
-        grounds: { basis: { cites: [doc] }, grade: { scale: "capture", letter: null } },
+        grounds: { basis: { cites: [doc] }, grade: { scale: "capture", letter: "C" } },
         valid: {
           valid: { from: { value: "2026-01-01", precision: "day", zone: "America/Halifax" }, to: null },
         },
@@ -148,6 +149,7 @@ export const Cases = casesObject({
           [open],
           [bare],
         ],
+        ["a grade", { fields: [is("grade", "=", "C")] }, [dated, open], [bare]],
         ["days in the period", { on: { from: "2026-06-30", to: "2026-07-31" } }, [dated], [open, bare]],
         ["days before it", { on: { from: "2025-01-01", to: "2025-12-31" } }, [], [bare]],
         ["words of its instrument", { terms: { op: "term", text: "contract 2026-001", prefix: false } }, [dated], []],
@@ -195,7 +197,9 @@ export const Cases = casesObject({
     value(
       await act(w, holdTerms, { contract: amended, citation: "", text: [whole(open)], amendedBy: hidden, follows: 1 }),
     );
-    await held(w, "franchise", "004", hidden);
+    const veiled = await held(w, "franchise", "004", hidden);
+    const grade = value(await act(w, readContract, { contract: veiled }, w.ctx.bo)).grade;
+    assert.equal(grade.letter, null, "read as its parts in sight are, of which there are none");
     assert.deepEqual(bo(), { ids: [first, last], next: null, n: 2 });
     assert.equal(counted(w).n, 4);
     refusedWith(findIn(w.reader, w.ctx.bo, CONTRACTS, { ...ASK, after: '["x","y"]' as never }), "position_malformed");

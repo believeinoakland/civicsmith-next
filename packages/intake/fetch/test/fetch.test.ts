@@ -1,0 +1,18 @@
+// Runs the cases in workerd, where fetch reads and writes its own storage object.
+import { workersSuite } from "@civicsmith/workers-test";
+
+for (const cases of [
+  "start",
+  "pace",
+  "order",
+  "fetching",
+  "archive",
+  "pages",
+  "render",
+  "logins",
+  "hand-over",
+  "attest",
+  "services",
+]) {
+  workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
+}

@@ -3,7 +3,7 @@
 // and each refusal.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { promote, readBundle, readFile } from "@civicsmith/kernel-record";
+import { focusOf, promote, readBundle, readFile } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareNorm, readNorm } from "../../contract.ts";
@@ -41,7 +41,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const n = await wrote(w, declareNorm, declaration(whole(doc)));
-    assert.match(n.id, /^STD-2026-\d+$/);
+    assert.match(n.id, /^STD-2026-[a-z0-9]{16}$/);
     assert.equal(n.kind, "ordinance");
     assert.equal(n.citation, "P.E.B.L. § 12");
     assert.deepEqual(n.issuer, { name: "Port Ellery Selectboard" });
@@ -235,6 +235,38 @@ export const Cases = casesObject({
         await act(w, declareNorm, declaration(whole(hidden), { kind: "policy", restrictedTo: [] })),
         "restriction_refused",
       );
+    },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  "a policy from a document also limited to a project its member does not see keeps that one's sight, hold and keep-away, untold":
+    async (s) => {
+      const w = await world(s);
+      const PROJECT_B = "PRJ-2026-0002" as Id<string>;
+      const seeing = (projects: readonly Id<string>[], keptAway?: readonly Id<string>[]) => ({
+        ...w.ctx.ann,
+        sight: { projects, skeleton: [], administers: false, ...(keptAway === undefined ? {} : { keptAway }) },
+      });
+      const both = captured(w, { restrictedTo: [PROJECT_A, PROJECT_B], ctx: seeing([PROJECT_A, PROJECT_B]) });
+      const named = captured(w, { restrictedTo: [PROJECT_A] });
+      const policy = { kind: "policy", restrictedTo: [PROJECT_A] };
+      for (const n of [
+        await norm(w, { ...policy, citation: "HSO 4/21" }, both),
+        await norm(
+          w,
+          { ...policy, citation: "HSO 5/21", period: { start: on("2020-01-01", page(both, 0)), end: UNSTATED } },
+          named,
+        ),
+      ]) {
+        const id = n.id as Id<string>;
+        assert.deepEqual([...value(focusOf(w.start.record, id))].sort(), [PROJECT_A, PROJECT_B]);
+        assert.ok(!JSON.stringify(n).includes(PROJECT_B), "the member is not told");
+        assert.deepEqual(value(readBundle(w.start.record, w.ctx.ann, id)).restrictedTo, [PROJECT_A]);
+        assert.equal(readBundle(w.start.record, seeing([PROJECT_B]), id).ok, true, "to B's members it is theirs");
+        assert.equal(readBundle(w.start.record, seeing([PROJECT_A]), id).ok, true);
+        refusedWith(readBundle(w.start.record, seeing([PROJECT_A], [PROJECT_B]), id), "bundle_unknown");
+      }
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

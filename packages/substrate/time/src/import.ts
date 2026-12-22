@@ -4,7 +4,7 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { AttestationId, CascadeReach, EventId, EventKind, EventStatus, Role, Where } from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
@@ -13,6 +13,7 @@ import { parseImport } from "./declare.ts";
 import { holdParticipant, inTransaction, logChange, newEventId, withinLoops } from "./event-acts.ts";
 import {
   addConcerns,
+  dayGivenBy,
   entityHeld,
   holdAttestation,
   holdEventRow,
@@ -21,11 +22,13 @@ import {
   isEventKind,
   isEventStatus,
   isRole,
+  nextSeq,
+  type PutOffFrom,
   rebuildWhen,
   standing,
 } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { boundedList, idText, isObject, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
+import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
 
@@ -90,6 +93,32 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
   };
 }
 
+/** Brings an event to the status a source's row now states, as the latest stated, in place of the one the row stated
+ *  before. A status stated again is the same statement, which keeps what the event was put off from: its new day is no
+ *  less known for the row being read twice. */
+// canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function bringStatus(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId,
+  row: AttestationId,
+  status: EventStatus,
+  before: PutOffFrom | null,
+): void {
+  const [stated] = runIn(
+    tx,
+    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} ORDER BY seq DESC LIMIT 1`,
+  );
+  if (stated !== undefined && json(stated.value) === status) {
+    runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(stated.seq)}`);
+    return;
+  }
+  holdStated(state, tx, ctx, event, row, { status }, before);
+  if (stated !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
+}
+
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
  *  whose date moved, and what the cascade reached. A row imported before has its attestation brought to the date the
  *  row now states, written over the earlier one, which the event's history keeps; a row whose larger event lies within
@@ -143,6 +172,7 @@ export async function importSourceRowsRun(
       const event = held === undefined ? null : standing(state, held.event, tx);
       if (held !== undefined && event !== null) {
         eventOf.set(`${row.system}\u0000${row.key}`, { event, attestation: text(held.id) });
+        const before = dayGivenBy(state, tx, event);
         const was = held.value === null ? null : `${text(held.value)}|${text(held.precision)}|${text(held.zone)}`;
         const now = row.date === null ? null : `${row.date.value}|${row.date.precision}|${row.date.zone}`;
         if (was !== now) {
@@ -152,11 +182,7 @@ export async function importSourceRowsRun(
           );
           logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
-        runIn(
-          tx,
-          sql`DELETE FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${text(held.id)}`,
-        );
-        holdStated(state, tx, ctx, event, text(held.id) as AttestationId, { status: row.status });
+        bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, before);
         if (rebuildWhen(state, tx, event).moved) moved.push(event);
         continue;
       }

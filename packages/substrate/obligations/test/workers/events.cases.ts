@@ -2,7 +2,7 @@
 // synchronous read, so their occurrences get recorded changes, reach "Noticed" and are live deadlines, each only for a
 // call that may see the event and its naming the entity; the read is bounded, and its cut is stated.
 import assert from "node:assert/strict";
-import { attest, holdEvent, setStatus } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
@@ -269,6 +269,17 @@ export const Cases = casesObject({
     );
     // Bo may not see that the third was canceled: he derives it by its date, and no recorded change tells him.
     assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, []]]);
+    // Rescheduled, it still holds the day it was put off from, and is timed from its new day once that governs.
+    const moved = { testimony: { basis: "The new notice says so.", date: "2026-02-03" } };
+    const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: moved });
+    const ofMoved = async (one: string) => {
+      const found = (await derived(w, one)).find((o) => o.trigger.ref === postponed.id);
+      return [found?.state, found?.reason];
+    };
+    for (const one of [id, own]) assert.deepEqual(await ofMoved(one), ["undetermined", "trigger_postponed"]);
+    const governs = told.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
+    for (const one of [id, own]) assert.deepEqual(await ofMoved(one), ["overdue", null]);
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

@@ -62,7 +62,9 @@ function assistantSight(auth: Authority, { actsFor, run }: ResolvedCaller): Outc
   // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
   if (kept.projects.some((away) => away === project)) return accept(NOTHING);
   if (participantRow(auth, project, actsFor)?.joined !== true) return accept(NOTHING);
-  return accept({ projects: [project], skeleton: [], administers: false });
+  // What is limited to this project and to another whose material is kept from AI is kept away too.
+  const sight: Sight = { projects: [project], skeleton: [], administers: false };
+  return accept(kept.projects.length === 0 ? sight : { ...sight, keptAway: kept.projects });
 }
 
 export function sightProducer(auth: Authority): SightProducer<SightCode> {

@@ -10,7 +10,6 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { ExportedTombstone, HistoryEntry, OwnerReadings, Row, RowNames, Scope } from "@civicsmith/kernel-store";
 import type {
-  CarriedFiles,
   CheckCode,
   CheckGiven,
   CheckListed,
@@ -19,6 +18,7 @@ import type {
   CopyUnreadable,
   ExportCopy,
   ExportCounts,
+  ExportedFiles,
   ExportManifest,
   ExportVerdict,
   FileEntry,
@@ -86,11 +86,11 @@ const tablePlace = ({ scope, owner, table }: Pick<PageEntry, "scope" | "owner" |
   owner,
   table,
 });
-const fileKey = (files: CarriedFiles, digest: string): string => `${files}:${digest}`;
+const fileKey = (files: ExportedFiles, digest: string): string => `${files}:${digest}`;
 
 /** A place a file is named from, and the size its rows state where one does. */
 type Named = {
-  readonly files: CarriedFiles;
+  readonly files: ExportedFiles;
   readonly sha256: Sha256Hex;
   readonly from: CheckPlace;
   readonly sizes: Set<number>;
@@ -416,7 +416,7 @@ class Check {
     for (const { item, entry } of said.standsAt) this.#history(scope, item, at).standsAt.push(entry);
   }
 
-  #name(files: CarriedFiles, digest: Sha256Hex, size: number | null, from: CheckPlace): void {
+  #name(files: ExportedFiles, digest: Sha256Hex, size: number | null, from: CheckPlace): void {
     const key = fileKey(files, digest);
     const named = this.#named.get(key) ?? { files, sha256: digest, from, sizes: new Set<number>() };
     this.#named.set(key, named);
@@ -480,7 +480,7 @@ class Check {
   // The digest and size of files read one after another, each to its end or just past the size the manifest gives it,
   // since a copy may answer without end; or `null` where the copy lacks one.
   async #bytes(
-    files: CarriedFiles,
+    files: ExportedFiles,
     from: readonly { readonly sha256: Sha256Hex; readonly most: number }[],
   ): Promise<{ readonly digest: Sha256Hex; readonly size: number } | null> {
     const hash = startSha256();

@@ -43,10 +43,12 @@ import {
   type Manifest,
   type ManifestFile,
   type Material,
+  type NamedSource,
   partDigest,
   pixelsDigest,
   type RecipeCalculation,
   type Sentence,
+  type UnnamedSource,
   type WorkbookCalculation,
   writeCalculationInput,
   writeCaseDocument,
@@ -310,7 +312,7 @@ export const legOn = (inquiry: Id<"INQ">, over: Partial<CaseLeg> = {}): CaseLeg 
 export const MINUTES_ID = "INFO-2026-0001-port-minutes";
 export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const PHOTO_ID = "INFO-2026-0003-gate-photo";
-type Document = Exclude<Material, { readonly is: "observation" }>;
+type Document = Extract<Material, { readonly source: NamedSource }>;
 export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {}): Material =>
   ({
     is: "document",
@@ -336,6 +338,26 @@ export const minutes = (over: Partial<Document> = {}): Material =>
     ],
     ...over,
   });
+/** The minutes as handed over by a source the case does not name, given what vouches for them. */
+export const unnamedMinutes = (
+  attestations: Extract<Material, { readonly source: UnnamedSource }>["attestations"],
+): Material => {
+  const withheld = { withheld: true, reason: "They fear for their job" } as const;
+  return {
+    is: "document",
+    sha256: MINUTES,
+    document: MINUTES_ID as Id<string>,
+    title: "Minutes of the Port Board",
+    text: MINUTES_TEXT,
+    custody: [{ who: withheld, did: "handed it over", day: "2024-03-04" }],
+    travels: { as: "whole", container: null },
+    author: { named: "City Clerk" },
+    source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: "2024-03-04" }] },
+    origin: null,
+    archivedCopy: null,
+    attestations,
+  };
+};
 export const leaseDocument = (over: Partial<Document> = {}): Material =>
   material(LEASE, LEASE_ID, { title: "Lease 12", text: LEASE_TEXT, author: { named: "Port Counsel" }, ...over });
 export const photo = (over: Partial<Document> = {}): Material =>

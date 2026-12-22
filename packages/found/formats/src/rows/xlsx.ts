@@ -30,7 +30,7 @@ import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import type { StructureStretch } from "../structure.ts";
-import { addTo, type Element, PartPlaces, refused, rowsPlace, unread } from "../units.ts";
+import { addTo, type Element, PartPlaces, refused, rowsPlace, STATED, stating, unread } from "../units.ts";
 import {
   bookReader,
   type RawCell,
@@ -42,7 +42,7 @@ import {
   type XlsxSupport,
 } from "../xlsx.ts";
 import { type Attr, attr } from "../xml.ts";
-import { type DrawnAt, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
+import { type DrawnAt, headerPictured, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
 import {
   Hand,
@@ -84,6 +84,9 @@ const EVERY = { from: 0, to: Number.POSITIVE_INFINITY };
 const NONE = { from: 0, to: 0 };
 
 type NamedPlace = DocumentStructure["named"][number];
+
+/** The parts of the values a cell holds that are more than its text. */
+const IN_CELLS = /^xl\/richData\//i;
 
 const HYPERLINK = /\/hyperlink$/;
 
@@ -245,16 +248,28 @@ async function walkSheet(
     },
   });
   let header: { readonly name: string; text: string } | null = null;
+  // The pictures the sheet's headers and footers show, and the one behind its cells.
+  let pictures = 0;
+  // The headers and footers told, by their kinds and as written: a person's own view of the sheet states them again.
+  const stated = new Set<string>();
   const headerInHand = new Hand(taken);
   const reader = lenient({
     open(local, attrs, self, ns) {
       if (HEADER.test(local) && !self) header = { name: local, text: "" };
+      if (local === "picture") pictures++;
       ofRow.open(local, attrs, self, ns);
     },
     close(local, ns) {
       if (header !== null && header.name === local) {
-        const text = headerText(header.text);
+        const written = kept(`${local} ${header.text}`);
+        const again = stated.has(written);
+        const text = again ? "" : headerText(header.text);
+        if (!again && headerPictured(header.text)) pictures++;
         headerInHand.empty();
+        if (!again) {
+          taken.keep(written);
+          stated.add(written);
+        }
         if (text !== "") {
           taken.keep(text);
           headers.push({ kind: local.endsWith("Header") ? "header" : "footer", text: kept(text) });
@@ -286,6 +301,7 @@ async function walkSheet(
   if (last !== null) wants.take?.(last);
   if (taken.refusal !== null) return taken.refusal;
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
+  if (pictures > 0) notes.push(unread("picture-unread", { part, count: pictures }));
   return { lost: null, used: usedRange(used), headers, links, linkCount, ids, unread: notes };
 }
 
@@ -333,6 +349,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const graphics = graphicParts(file, relationships);
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
   for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
+  // A picture placed inside a cell is a value of a newer form, whose own part lists the pictures by relationship.
+  for (const [part, list] of relationships.of) {
+    const pictures = IN_CELLS.test(part) ? list.filter((r) => /\/image$/.test(r.type ?? "")).length : 0;
+    if (pictures > 0) opening.push(unread("picture-unread", { part, count: pictures }));
+  }
 
   /** Gives each shared string to `add`, and answers whether they could be read. */
   const eachString = (
@@ -539,17 +560,30 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         });
     }
     for (const part of drawings) {
-      const shapes = shapesReader(taken, (kind, text, at) => {
-        const name = `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`;
-        if (!asks(part, name)) return;
-        taken.keep(text);
-        const element = { kind, text, hidden: hidden || at.hidden, anchor: cellAt(sheet, at) };
-        found.push({ element, part, name });
-      });
+      const pictures: Partial<Unread>[] = [];
+      let pictured = 0;
+      const shapes = shapesReader(
+        taken,
+        (kind, text, at) => {
+          const name = `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`;
+          if (!asks(part, name)) return;
+          taken.keep(text);
+          const element = { kind, text, hidden: hidden || at.hidden, anchor: cellAt(sheet, at) };
+          found.push({ element, part, name });
+        },
+        undefined,
+        (at) => {
+          // Every stretch meets them all, so no more of them are kept than are stated one by one.
+          if (pictured++ >= STATED) return;
+          taken.object();
+          pictures.push({ part, at: cellAt(sheet, at) });
+        },
+      );
       const before = found.length;
       const read = await scanSide(file, part, shapes, notes, taken);
       if (typeof read !== "boolean") return read;
       if (!read) found.length = before;
+      else notes.push(...stating("picture-unread", pictures, pictured));
     }
     return { found, notes };
   };

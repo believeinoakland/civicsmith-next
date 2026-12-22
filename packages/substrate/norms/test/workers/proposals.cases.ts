@@ -345,6 +345,7 @@ export const Cases = casesObject({
 
   // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
   // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "a project's proposals are listed only to a viewer who may fully see it, by state, paged": async (s) => {
     const w = await world(s);
     const doc = captured(w);
@@ -383,6 +384,10 @@ export const Cases = casesObject({
     refusedWith(await list({ state: "closed" }), "arguments_malformed");
     refusedWith(await list({ limit: 0 }), "arguments_malformed");
     refusedWith(await list({ after: UNHELD_PROPOSAL }), "position_malformed");
+    // Hidden by its project, or by the document it names, a proposal's id is no position either.
+    for (const { proposal } of [first, second, none])
+      for (const project of [PROJECT_A, null])
+        refusedWith(await list({ project, after: proposal }, w.ctx.bo), "position_malformed");
     refusedWith(await act(w, readProposal, { proposal: UNHELD_PROPOSAL }), "proposal_unknown");
   },
 });

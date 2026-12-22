@@ -638,7 +638,7 @@ async function load<B extends Body>(
 
   const read = kind.read(body, masters, places, held, before ?? NOTHING_BEFORE);
   for (const missed of held ? (masters?.missed ?? []) : [])
-    besides.push(unread(missed.code, { part: STYLES_PART, at: places.at(missed.in) }));
+    besides.push(unread(missed.code, { part: STYLES_PART, at: missed.in === null ? null : places.at(missed.in) }));
   if (masters !== null) besides.push(...symbolsUnread(STYLES_PART, masters.symbols));
   const drawn = placesOf(body, masters, places);
   const objects = objectsOf(file, held ? drawn.keys() : []);

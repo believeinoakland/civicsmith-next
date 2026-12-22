@@ -120,7 +120,7 @@ test("an incorporation names the standard's own edition, or is refused", () => {
 // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
 test("an adoption is refused with the code naming its fault", () => {
   const state = {} as StandardsState;
-  const byNorm: AdoptionJudged["act"] = { norm: "STD-2026-0002" as never, kind: "ordinance" };
+  const byNorm: AdoptionJudged["act"] = { norm: "STD-2026-b2c3d4e5f6a7b8c9" as never, kind: "ordinance" };
   const byEvent = (eventKind: string, concerns: string[]): AdoptionJudged["act"] =>
     ({ event: "EVT-2026-0001", eventKind, concerns }) as never;
   const judged = (detail: unknown, act: AdoptionJudged["act"] = byNorm) =>

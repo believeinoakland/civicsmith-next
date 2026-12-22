@@ -20,9 +20,9 @@ import {
 } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
-  CarriedFiles,
   ChangedSince,
   ExportEnded,
+  ExportedFiles,
   ExportId,
   ExportIncomplete,
   ExportLogEntry,
@@ -213,7 +213,7 @@ export const exportFiles: Op<
   ListArgs,
   {
     readonly files: readonly {
-      readonly files: CarriedFiles;
+      readonly files: ExportedFiles;
       readonly sha256: Sha256Hex;
       readonly next: number | null;
       readonly removed: boolean;

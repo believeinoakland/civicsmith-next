@@ -113,7 +113,7 @@ test("any other filter, or a malformed ASCII stream, is stated undecodable and n
     assert.equal(r.text.pages[0].text, "", name);
     assert.deepEqual(
       r.text.pages[0].undetermined.map((m: any) => m.reason),
-      ["content-stream-undecodable"],
+      ["content-stream-undecodable", "images-undetermined"],
       name,
     );
     assert.ok(notesOf(r).includes("content-stream-undecodable"), name);

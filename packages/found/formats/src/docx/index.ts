@@ -462,10 +462,15 @@ export const openDocx: OfficeReader = async (file) => {
     const pictured = new Set(story.pictures.flatMap((p) => (p.box < 0 ? [Math.max(0, p.at.piece)] : [])));
     const inBoxes = new Set(story.pictures.map((p) => p.box));
     const pictures = [
-      ...pieces.flatMap((p) => (pictured.has(p.index) && !isVisible(p.text) ? [p.place] : [])),
-      ...story.boxes.flatMap((b, k) => (inBoxes.has(b.index) && !isVisible(b.text) ? [aside.boxes[k] ?? null] : [])),
+      ...pieces.flatMap((p) => (pictured.has(p.index) ? [p.place] : [])),
+      ...story.boxes.flatMap((b, k) => (inBoxes.has(b.index) ? [aside.boxes[k] ?? null] : [])),
     ];
-    for (const at of pictures) into.push(unread("picture-unread", { part, at }));
+    into.push(
+      ...stating(
+        "picture-unread",
+        pictures.map((at) => ({ part, at })),
+      ),
+    );
     if (from === 0) {
       into.push(...symbolsUnread(part, story.symbols));
       into.push(...absent(part, story, (spot) => alone?.place ?? spot.in?.place ?? null));
@@ -475,8 +480,7 @@ export const openDocx: OfficeReader = async (file) => {
     return { ok: true, read: { ok: true, story, place, anchor, aside, numbered: count }, next };
   };
 
-  /** What of the body was not read: in its part, its pictures with no words beside them, and the parts it shows that
-   * are not held or not opened. */
+  /** What of the body was not read: in its part, its pictures, and the parts it shows that are not held or not opened. */
   const bodyUnread = (story: Story, scanned: readonly Unread[]): Unread[] => {
     const shown = new Map<string, Extent>();
     for (const r of relationships.of.get(file.mainPart) ?? []) {
@@ -490,7 +494,7 @@ export const openDocx: OfficeReader = async (file) => {
       ...symbolsUnread(file.mainPart, story.symbols),
       ...stating(
         "picture-unread",
-        story.pictured.first.map((at) => ({ part: file.mainPart, at: bodyPlace(at) })),
+        story.pictured.first.map((at) => ({ part: file.mainPart, at: at.para < 0 ? null : bodyPlace(at) })),
         story.pictured.count,
       ),
       ...absent(file.mainPart, story, bodyPlace),

@@ -262,7 +262,14 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordPersonFact, fact({ value: "HYP-2026-0002" })), "hypothesis_cited");
     refusedWith(await act(w, recordPersonFact, fact({}), w.ctx.sessionless), "not_a_member");
     const ann = await looked<unknown, readonly PersonFact[], string>(w, personFactsOf, { person: pat });
-    assert.equal(ann.length, 2);
+    assert.deepEqual(
+      ann.map((one) => one.grade),
+      [
+        { scale: "capture", letter: "C" },
+        { scale: "capture", letter: "C" },
+      ],
+      "each is read from one passage",
+    );
     const bo = await looked<unknown, readonly PersonFact[], string>(w, personFactsOf, { person: pat }, w.ctx.bo);
     assert.deepEqual(
       bo.map((one) => one.kind),

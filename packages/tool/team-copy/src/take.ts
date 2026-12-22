@@ -3,8 +3,8 @@
 import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   beginExport,
-  type CarriedFiles,
   completeExport,
+  type ExportedFiles,
   type ExportVerdict,
   exportFiles,
   exportProgress,
@@ -107,7 +107,7 @@ class Taker {
     return ask(this.#civicsmith, exportFiles, args, { files: "list", after: "any" });
   }
 
-  range(files: CarriedFiles, sha256: Sha256Hex, offset: number) {
+  range(files: ExportedFiles, sha256: Sha256Hex, offset: number) {
     const args = { export: this.#export, files, sha256, offset };
     return ask(this.#civicsmith, takeFile, args, { holding: "text", bytes: "text", next: "any" });
   }
@@ -220,7 +220,7 @@ class Taker {
     return true;
   }
 
-  async #file(files: CarriedFiles, sha256: Sha256Hex, from: number): Promise<boolean> {
+  async #file(files: ExportedFiles, sha256: Sha256Hex, from: number): Promise<boolean> {
     for (let offset: number | null = from; offset !== null; ) {
       const range: Answered<Taker["range"]> | null = this.#answer(
         await this.range(files, sha256, offset),

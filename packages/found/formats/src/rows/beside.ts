@@ -69,11 +69,13 @@ const SHAPES: ReadonlySet<string> = new Set(["sp", "pic", "graphicFrame", "cxnSp
 export type DrawnAt = { readonly corner: Corner | null; readonly hidden: boolean };
 
 /** Reads a drawing part: `take` is given each shape's words, a line a paragraph, and what the part says of its pictures
- * and other drawings; `uses`, the id of each relationship a chart or a diagram is drawn by. */
+ * and other drawings; `uses`, the id of each relationship a chart or a diagram is drawn by; `shows`, each shape that
+ * shows a picture. */
 export function shapesReader(
   taken: Gathered,
   take: (kind: "text-box" | "picture-text", text: string, at: DrawnAt) => void,
   uses: (id: string, at: DrawnAt) => void = () => {},
+  shows: (at: DrawnAt) => void = () => {},
 ): PartReader {
   const hand = new Hand(taken);
   let corners: { row: number; column: number } | null = null;
@@ -92,8 +94,10 @@ export function shapesReader(
       ? { ...corners }
       : null;
   // The shapes open, each with whether it or one around it is hidden; and the most ever open at once.
-  const shapes: { readonly name: string; hidden: boolean }[] = [];
+  const shapes: { readonly name: string; hidden: boolean; pictured: boolean }[] = [];
   let deepest = 0;
+  // Whether the mark of a list is in hand, which may be a picture and shows none.
+  let mark = false;
   const here = (): DrawnAt => ({ corner: corner(), hidden: shapes.at(-1)?.hidden ?? false });
   const end = (): void => {
     if (body === null) return;
@@ -107,7 +111,7 @@ export function shapesReader(
   return oneBranch({
     open(name, attrs, empty) {
       if (SHAPES.has(name) && !empty) {
-        shapes.push({ name, hidden: here().hidden });
+        shapes.push({ name, hidden: here().hidden, pictured: false });
         if (shapes.length > deepest) {
           deepest = shapes.length;
           taken.object();
@@ -116,6 +120,14 @@ export function shapesReader(
       if (name === "chart" || name === "relIds") {
         const id = attrs.prefixed(name === "chart" ? "id" : "dm");
         if (id !== null) uses(id, here());
+      }
+      if (name === "buBlip") mark = !empty;
+      else if (name === "blip" && !mark) {
+        const shape = shapes.at(-1);
+        if (shape?.pictured !== true) {
+          if (shape !== undefined) shape.pictured = true;
+          shows(here());
+        }
       }
       if (name === "cNvPr") {
         const shape = shapes.at(-1);
@@ -139,7 +151,8 @@ export function shapesReader(
       } else if (/^(?:absolute|oneCell|twoCell)Anchor$/.test(name)) corners = null;
     },
     close(name) {
-      if (name === "from") inFrom = false;
+      if (name === "buBlip") mark = false;
+      else if (name === "from") inFrom = false;
       else if (shapes.at(-1)?.name === name) shapes.pop();
       else if (name === number) {
         // The file counts rows and columns from zero.
@@ -170,6 +183,9 @@ const CODE = /&(?:&|"[^"]*"|K(?:[0-9A-Fa-f]{6}|\d\d[+-]\d{3})|\d+|[A-Za-z])/g;
 
 /** A header's or footer's own words, a line for each of its sides that has any. */
 export const headerText = (written: string): string => headerWords(decodeEscapes(written));
+
+/** Whether a header or a footer, as written, shows a picture. */
+export const headerPictured = (written: string): boolean => [...written.matchAll(CODE)].some(([code]) => code === "&G");
 
 /** The same of one whose characters are all written as themselves. */
 export function headerWords(written: string): string {

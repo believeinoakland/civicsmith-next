@@ -1,8 +1,9 @@
 // The contract of `slice/guides`: reading guides, what to look for in one kind of document, and procedure guides, the
 // sourced routes of one kind of action. Civicsmith's own ship with the release, a profile's come from the active
 // profiles, and a team keeps its own. A member uses one as a checklist, with or without AI; the assistant reads the
-// same text. A guide's text never changes once written, so an id a run or another guide names always reads the same; a
-// profile's guide, which a release may change, is named with the digest of its text, so a change shows.
+// same text. A guide's text never changes once written, so an id a run or another guide names always reads the same, or
+// says that the text was expunged; a profile's guide, which a release may change, is named with the digest of its text,
+// so a change shows.
 
 import type { Conflict, ProfileId, View } from "@civicsmith/found-jurisdictions";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -16,7 +17,19 @@ import type {
   StandingCheckMismatch,
   TargetKind,
 } from "@civicsmith/kernel-ops";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   DraftMark,
@@ -24,19 +37,52 @@ import type {
   OpenProposal,
   OpenProposalsAsked,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   Uptake,
   WorkHold,
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
+import {
+  acceptGuideProposal as acceptGuideProposalImpl,
+  adoptGuide as adoptGuideImpl,
+  checkGuide as checkGuideImpl,
+  expungeGuideWords as expungeGuideWordsImpl,
+  GUIDE_ID as GUIDE_IDImpl,
+  GUIDE_TARGET as GUIDE_TARGETImpl,
+  GUIDE_WORK_KINDS as GUIDE_WORK_KINDSImpl,
+  GUIDES_PACKAGE as GUIDES_PACKAGEImpl,
+  guideHistory as guideHistoryImpl,
+  guideReviews as guideReviewsImpl,
+  guidesInForce as guidesInForceImpl,
+  listGuides as listGuidesImpl,
+  openGuideProposals as openGuideProposalsImpl,
+  procedureGuides as procedureGuidesImpl,
+  proposeGuide as proposeGuideImpl,
+  readGuide as readGuideImpl,
+  retireGuide as retireGuideImpl,
+  reviewGuide as reviewGuideImpl,
+  setAsideGuideProposal as setAsideGuideProposalImpl,
+  shareGuide as shareGuideImpl,
+  takeInGuide as takeInGuideImpl,
+  withdrawGuide as withdrawGuideImpl,
+  writeGuide as writeGuideImpl,
+} from "./src/declare.ts";
+import { DOCUMENT_KINDS as DOCUMENT_KINDSImpl } from "./src/judge.ts";
+import { CIVICSMITH_GUIDES as CIVICSMITH_GUIDESImpl } from "./src/library.ts";
+import { GUIDE_LIMITS as GUIDE_LIMITSImpl } from "./src/limits.ts";
+import { GUIDES_READINGS as GUIDES_READINGSImpl } from "./src/readings.ts";
+import { startGuides as startGuidesImpl } from "./src/start.ts";
+import { registerRulesCheck as registerRulesCheckImpl } from "./src/state.ts";
 
 // ---- ids ----
 
 /** A team's guide's id kind: prefix `GUD`, sequential. Every member may see every guide their team holds, so the number
  *  tells a member nothing. The assistant's class is not told of every guide: from the numbers it is given it may gather
  *  that others exist, and no answer tells it more of them. */
-export declare const GUIDE_ID: IdKind<"GUD">;
+export const GUIDE_ID: IdKind<"GUD"> = GUIDE_IDImpl;
 
 /** The id of a guide the team holds. */
 export type GuideId = Id<"GUD">;
@@ -57,7 +103,8 @@ export type GuideRef = GuideId | LibraryGuideId | ProfileGuideRef;
 /** The kind of document a reading guide is for. `recognized` names one of `DOCUMENT_KINDS`, so the guide is found
  *  whenever a document is recognized as that kind. `named` is a kind in a member's own words, such as contracts, which
  *  no recognizer knows: its guide is found by that name or by its id, never from a document. Two names are the same
- *  kind when they differ only in letter case or spacing. */
+ *  kind when they differ only in letter case or spacing; letter case is Unicode's, the same in every language, so
+ *  `İstanbul`, whose dotted capital is a letter of its own, is not `istanbul`. */
 // canon:ex610y — Reading guide
 // canon:7c89s2 — Content type
 export type DocumentKind =
@@ -66,7 +113,7 @@ export type DocumentKind =
 /** The keys of the kinds of document that are recognized: `found/recognisers`' built-in content types, in its order,
  *  its fallback among them. */
 // canon:x0m0ts — The three axes
-export declare const DOCUMENT_KINDS: readonly string[];
+export const DOCUMENT_KINDS: readonly string[] = DOCUMENT_KINDSImpl;
 
 /** One thing to look for: a short label, what to look for, and where in the document, or `null` when not said. */
 // canon:ex610y — Reading guide
@@ -97,10 +144,11 @@ export type GuideBody =
 export type GuidePurpose = GuideBody["purpose"];
 
 /** The most a team's guide holds: items; characters in each text of an item, on one line, and in the name of a kind of
- *  document; outcomes in one route's `after`, and characters in each; characters in a review and in a reason; and
+ *  document; outcomes in one route's `after`, and characters in each; characters in a review, and in the reason for a
+ *  withdrawal, a retirement or a sharing (that for setting a proposal aside is `kernel/work`'s to limit); and
  *  characters in a shared guide's file. Characters are UTF-16 code units throughout. The file's limit is above what the
  *  others allow, so every guide accepted can be shared and taken in. A profile's guide is not held to these. */
-export declare const GUIDE_LIMITS: {
+export const GUIDE_LIMITS: {
   readonly items: 50;
   readonly label: 80;
   readonly lookFor: 500;
@@ -114,7 +162,7 @@ export declare const GUIDE_LIMITS: {
   readonly review: 2000;
   readonly reason: 500;
   readonly file: 200_000;
-};
+} = GUIDE_LIMITSImpl;
 
 // ---- why a guide's text is refused ----
 
@@ -186,12 +234,13 @@ export type GuideStanding =
 export type MachineBeginning =
   { readonly proposal: WorkProposalId; readonly uptake: Uptake<JsonValue>["uptake"] } | { readonly draft: DraftMark };
 
-/** A guide: its id; what it says; where it came from; where it stands; the guide it was written from, or `null`; how it
- *  began, `null` when no machine wrote it first; and when it was written or brought in, `null` for Civicsmith's. To the
- *  assistant's class `basedOn` is also `null` where it names a guide that class is not told of. */
+/** A guide: its id; what it says, `null` once that is expunged; where it came from; where it stands; the guide it was
+ *  written from, or `null`; how it began, `null` when no machine wrote it first; and when it was written or brought in,
+ *  `null` for Civicsmith's. To the assistant's class `basedOn` is also `null` where it names a guide that class is not
+ *  told of. */
 export type Guide = {
   readonly id: GuideId | LibraryGuideId;
-  readonly body: GuideBody;
+  readonly body: GuideBody | null;
   readonly origin: GuideOrigin;
   readonly standing: GuideStanding;
   readonly basedOn: GuideRef | null;
@@ -199,11 +248,17 @@ export type Guide = {
   readonly at: Instant | null;
 };
 
-/** One member's recorded reading of a guide, in their own words, kept as written and never removed. It is no verdict:
- *  it changes nothing about where the guide stands. */
+/** One member's recorded reading of a guide: its number among the guide's, from 1; who read it and when; and what they
+ *  said, in their own words and as written, `null` once expunged. It is no verdict: it changes nothing about where the
+ *  guide stands. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:28aawv — The append-only surfaces
-export type GuideReview = { readonly by: Actor; readonly words: string; readonly at: Instant };
+export type GuideReview = {
+  readonly n: number;
+  readonly by: Actor;
+  readonly words: string | null;
+  readonly at: Instant;
+};
 
 /** Why the assistant is not given a guide: the rules check finds words in it that would loosen a rule; or no rules
  *  check is registered, or the one registered failed, so it cannot be told. */
@@ -231,7 +286,8 @@ export type Given<T extends JsonValue> =
   | { readonly given: true; readonly value: T }
   | { readonly given: false; readonly guide: GuideRef; readonly why: WithheldFromAssistant };
 
-/** A page of a read: its items, and the position to read the next page after, or `null`. */
+/** A page of a read: its items, and the position to read the next page after, or `null` when there is no more. A page
+ *  of long guides may hold fewer than the limit asked and still give a position. */
 export type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
 
 // ---- Civicsmith's library ----
@@ -252,13 +308,18 @@ export type LibraryGuide = {
  *  already named still reads. An entry that names no approver or no measured use, or whose text is malformed, is a
  *  defect: the package does not load. */
 // canon:gaj5pq — Civicsmith ships a library of guides, teams keep their own, and the AI loads the guide for the kind it reads
-export declare const CIVICSMITH_GUIDES: readonly LibraryGuide[];
+export const CIVICSMITH_GUIDES: readonly LibraryGuide[] = CIVICSMITH_GUIDESImpl;
 
 // ---- binding ----
 
 /** What guides declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. */
-export declare const GUIDES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const GUIDES_PACKAGE: PackageDeclaration<MeaningScope> = GUIDES_PACKAGEImpl;
+
+/** What guides' exported rows name, which the composition root gives to whoever sends an export: no file, and no text a
+ *  check follows. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const GUIDES_READINGS: OwnerReadings = GUIDES_READINGSImpl;
 
 /** Guides' handle, through which the composition root fills the slot below. */
 export type Guides = Branded<object, "Guides">;
@@ -280,7 +341,8 @@ export type ActionKindReader = () => readonly string[];
 /** The team's recorded slug, or `null` while none is recorded. */
 export type TeamReader = () => TeamSlug | null;
 
-/** What guides is given at startup: its store handle; its holds on ops and work; the readers above; and the clock. */
+/** What guides is given at startup: its store handle; its holds on ops and work; the readers above; the clock; and the
+ *  randomness its positions are drawn from. */
 export type GuidesStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -290,13 +352,14 @@ export type GuidesStart = {
   readonly actionKinds: ActionKindReader;
   readonly team: TeamReader;
   readonly clock: Clock;
+  readonly randomness: Randomness;
 };
 
 /** Takes what guides is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
  *  once, at startup. */
-export declare const startGuides: (
+export const startGuides: (
   start: GuidesStart,
-) => Outcome<Guides, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch>;
+) => Outcome<Guides, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> = startGuidesImpl;
 
 /** Finds, in a guide's text, the words that would loosen a rule the assistant is held to, or that address the assistant
  *  instead of saying what to look for: takes what the guide says and answers each place, none when it finds none. It
@@ -314,7 +377,8 @@ export type RulesCheckRegistered = "rules_check_registered";
  *  assistant is given none. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 // canon:wfft93 — The reading-guide library is kept apart from the assistant, so a team without AI has it too
-export declare const registerRulesCheck: (guides: Guides, check: RulesCheck) => Outcome<true, RulesCheckRegistered>;
+export const registerRulesCheck: (guides: Guides, check: RulesCheck) => Outcome<true, RulesCheckRegistered> =
+  registerRulesCheckImpl;
 
 // ---- what the acts publish before they run ----
 
@@ -322,10 +386,10 @@ export declare const registerRulesCheck: (guides: Guides, check: RulesCheck) => 
  *  team holds. Each publishes, for a guide and a caller, every refusal that turns on the two alone: the capability,
  *  whose guide it is, where it stands and, for adoption, its text. Every authored op here has a dry run, which finds
  *  those first and then the refusals that turn on what the member enters; for one of Civicsmith's guides, or a
- *  proposal, the dry run is what foresees them. */
+ *  proposal, the dry run is what foresees them. A rules check that fails is passed over in what is published. */
 // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
-export declare const GUIDE_TARGET: TargetKind;
+export const GUIDE_TARGET: TargetKind = GUIDE_TARGETImpl;
 
 // ---- refusals the acts share ----
 
@@ -351,7 +415,7 @@ export type GuideIsTeams = "guide_is_teams";
 export type GuideNotTeams = "guide_not_teams";
 /** The guide is retired. */
 export type GuideRetired = "guide_retired";
-/** A review or a reason is blank or past its limit. */
+/** A review or a reason is blank, is past its limit or holds half of a surrogate pair. */
 export type TextMalformed = "text_malformed";
 
 // ---- writing a guide ----
@@ -361,29 +425,31 @@ export type TextMalformed = "text_malformed";
  *  it from then on, marked as its author's and not the team's. It is never edited: a change is a new guide written from
  *  it. A procedure guide that carries a mark is refused, edited or not, as `acceptGuideProposal` refuses one not in the
  *  member's own words. Admitted to a member's session. */
+// canon:mwn2ab — Every member may read a member's guide before it is the team's, marked as its author's
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
-export declare const writeGuide: Op<
+export const writeGuide: Op<
   { readonly body: GuideBody; readonly basedOn: string | ProfileGuideRef | null; readonly draft: DraftMark | null },
   Guide,
   ArgumentsMalformed | DraftMarkMalformed | CapabilityMissing | OwnWordsRequired | GuideTextCode | GuideUnknown,
   "authored"
->;
+> = writeGuideImpl;
 
 /** Takes what a guide would say, and answers every fault in its text `writeGuide` would refuse it for, each with its
  *  place, in the order of the items; none when it would be written. While no rules check is registered it says nothing
  *  of rules. Writes nothing. Admitted to a member's session and to the assistant's class. */
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
-export declare const checkGuide: Op<
+export const checkGuide: Op<
   { readonly body: GuideBody },
   { readonly faults: readonly GuideFault[] },
   ArgumentsMalformed,
   "look"
->;
+> = checkGuideImpl;
 
 /** A guide adopted, and the guide of the team's that was in force for its kind of document until then and no longer is,
  *  or `null`: always `null` for a procedure guide, since the team's stand side by side. Before adopting,
  *  `guidesInForce` without the caller's own shows the guide in force that adoption would displace. */
+// canon:253k7z — Of the team's guides for one kind of document, the one adopted last is in force
 export type GuideAdopted = { readonly guide: Guide; readonly displaces: GuideId | null };
 
 /** Takes a guide, and makes it the team's: the caller's own, by its author alone; or another team's copy, by any member
@@ -392,7 +458,7 @@ export type GuideAdopted = { readonly guide: Guide; readonly displaces: GuideId 
  *  after. Admitted to a member's session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export declare const adoptGuide: Op<
+export const adoptGuide: Op<
   { readonly guide: string },
   GuideAdopted,
   | ArgumentsMalformed
@@ -404,7 +470,7 @@ export declare const adoptGuide: Op<
   | NotItsAuthor
   | GuideTextCode,
   "authored"
->;
+> = adoptGuideImpl;
 
 /** The caller wrote the guide: a review is another member's reading of it. The member who brought a copy did not write
  *  it, so they may review it. */
@@ -415,16 +481,17 @@ export type OwnGuide = "own_guide";
  *  reviewed wherever it stands, Civicsmith's included, and by one member more than once; nothing follows from it.
  *  Admitted to a member's session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
-export declare const reviewGuide: Op<
+export const reviewGuide: Op<
   { readonly guide: string; readonly words: string },
   GuideReview,
   ArgumentsMalformed | CapabilityMissing | GuideUnknown | OwnGuide | TextMalformed,
   "authored"
->;
+> = reviewGuideImpl;
 
 /** A guide taken out of the team's, and the team's guide in force again in its place: the one adopted last of those
  *  left for its kind of document. `null` when the guide withdrawn was not in force, when the team has no other, so that
  *  Civicsmith's, if any, is in force, and always for a procedure guide. */
+// canon:253k7z — Of the team's guides for one kind of document, the one adopted last is in force
 export type GuideWithdrawn = { readonly guide: Guide; readonly restores: GuideId | null };
 
 /** Takes a guide of the team's and a reason, and takes it out of the team's: it is its author's own again, or a copy
@@ -434,7 +501,7 @@ export type GuideWithdrawn = { readonly guide: Guide; readonly restores: GuideId
  *  session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:kd939c — Tools are advisory, transparent and optional
-export declare const withdrawGuide: Op<
+export const withdrawGuide: Op<
   { readonly guide: string; readonly reason: string },
   GuideWithdrawn,
   | ArgumentsMalformed
@@ -445,14 +512,14 @@ export declare const withdrawGuide: Op<
   | GuideRetired
   | TextMalformed,
   "authored"
->;
+> = withdrawGuideImpl;
 
 /** Takes a guide that is not the team's and a reason, and retires it: its author's act, or, for a copy, that of the
  *  member who brought it, and of no one once that member has left the team, whose guide then stays as it stands. It is
  *  offered and put in force no more, stays readable with its reviews and history, and a new guide may be written from
  *  it; nothing brings it back. Admitted to a member's session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
-export declare const retireGuide: Op<
+export const retireGuide: Op<
   { readonly guide: string; readonly reason: string },
   Guide,
   | ArgumentsMalformed
@@ -464,7 +531,7 @@ export declare const retireGuide: Op<
   | NotItsAuthor
   | TextMalformed,
   "authored"
->;
+> = retireGuideImpl;
 
 // ---- between teams ----
 
@@ -488,7 +555,7 @@ export type GuideFile = { readonly file: string; readonly digest: Sha256Hex };
 // canon:gaj5pq — Civicsmith ships a library of guides, teams keep their own, and the AI loads the guide for the kind it reads
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export declare const shareGuide: Op<
+export const shareGuide: Op<
   { readonly guide: string; readonly for: SharedFor; readonly reason: string },
   GuideFile,
   | ArgumentsMalformed
@@ -500,7 +567,7 @@ export declare const shareGuide: Op<
   | LibraryHoldsReading
   | TextMalformed,
   "authored"
->;
+> = shareGuideImpl;
 
 /** The text is not a guide's file as `shareGuide` writes one, or is past its limit. */
 export type GuideFileUnreadable = "guide_file_unreadable";
@@ -510,12 +577,12 @@ export type GuideFileUnreadable = "guide_file_unreadable";
  *  nothing (`already`). Admitted to a member's session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:bdshj6 — A package from another team proves integrity, not authorship
-export declare const takeInGuide: Op<
+export const takeInGuide: Op<
   { readonly file: string },
   { readonly guide: Guide; readonly already: boolean },
   ArgumentsMalformed | CapabilityMissing | GuideFileUnreadable | GuideTextCode,
   "authored"
->;
+> = takeInGuideImpl;
 
 // ---- what the assistant proposes ----
 
@@ -528,22 +595,20 @@ export type GuideProposal = { readonly body: GuideBody; readonly basedOn: string
  *  takes one up writes it in their own words. Guides itself asks for neither: a member starts the run. The composition
  *  root binds them with `kernel/work`'s `bindWorkPackage`, giving the hold `GuidesStart.work`. */
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
-export declare const GUIDE_WORK_KINDS: readonly [
-  WorkKind<JsonValue, GuideProposal>,
-  WorkKind<JsonValue, GuideProposal>,
-];
+export const GUIDE_WORK_KINDS: readonly [WorkKind<JsonValue, GuideProposal>, WorkKind<JsonValue, GuideProposal>] =
+  GUIDE_WORK_KINDSImpl;
 
 /** Receives a proposed guide, and holds it apart under its own new id, labeled, until a member's act decides. It is no
  *  guide: nothing puts it in force or offers it as a checklist. One sent in a run over a project keeps that project.
  *  Admitted to a member's session and to the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export declare const proposeGuide: Op<
+export const proposeGuide: Op<
   Proposed<GuideProposal>,
   { readonly proposal: WorkProposalId },
   ArgumentsMalformed | GuideTextCode | GuideUnknown,
   "propose"
->;
+> = proposeGuideImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, oldest first. One sent in a run over a project is neither listed nor counted
@@ -551,32 +616,112 @@ export declare const proposeGuide: Op<
  *  member's session and to the assistant's class. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
-export declare const openGuideProposals: Op<
+export const openGuideProposals: Op<
   OpenProposalsAsked,
   Page<OpenProposal<GuideProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = openGuideProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it came from a run over a project the caller does not
- *  see. */
+/** No proposal of that id is held; it is already taken up or set aside, or its text is expunged; or it came from a run
+ *  over a project the caller does not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal, and writes the guide as the caller's own, exactly as `writeGuide` would, with
  *  how it was taken up; its author then adopts it for the team, or not. Where what was proposed or what would be
  *  written is a procedure guide, `judgeUptake` is asked with `procedure_guide_draft`, so only the member's own words
- *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse. A profile's guide
- *  the proposal was written from, and still names, is kept though the profile has changed since. Every member of the
- *  team may read the guide from then on, whatever project the run was over. Admitted to a member's session. */
+ *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse; and a guide every
+ *  text of whose items is one of the proposal's, whatever their order, their spacing and what is left out, is not in
+ *  the member's own words. A profile's guide the proposal was written from, and still names, is kept though the profile
+ *  has changed since. Every member of the team may read the guide from then on, whatever project the run was over.
+ *  Admitted to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export declare const acceptGuideProposal: Op<
+export const acceptGuideProposal: Op<
   Acceptance<GuideProposal>,
   Guide,
   ArgumentsMalformed | CapabilityMissing | ProposalUnknown | OwnWordsRequired | GuideTextCode | GuideUnknown,
   "authored"
->;
+> = acceptGuideProposalImpl;
+
+/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and is
+ *  never taken up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`.
+ *  What is proposed again is a new proposal. Admitted to a member's session. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAsideGuideProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | CapabilityMissing | ProposalUnknown,
+  "authored"
+> = setAsideGuideProposalImpl;
+
+// ---- expunging ----
+
+/** What an expunging reaches: what a guide says; the words of one review of a guide, by its number; the reason one act
+ *  on a guide was done for, by its number; or what a proposal would have a guide say, with the reason it was set aside
+ *  for. */
+export type GuideWordsItem =
+  | { readonly guide: string }
+  | { readonly guide: string; readonly review: number }
+  | { readonly guide: string; readonly act: number }
+  | { readonly proposal: string };
+
+/** The guide has no review, or no act, of that number. */
+export type WordsUnknown = "words_unknown";
+/** The act was done for no reason a member gave, or the words are expunged already. */
+export type NothingToExpunge = "nothing_to_expunge";
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+
+/** What an expunging answers: that the words are gone; and where the same words may still stand, as the item its own
+ *  expunging would name, or `null` for nowhere: the proposal that a guide was taken up from, or the guide that a
+ *  proposal became, while its text is held. It is named though the caller does not see the proposal's project, since
+ *  the guide names that proposal to every member; one who sees the project may then expunge it. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type WordsExpunged = {
+  readonly expunged: true;
+  readonly remains: { readonly guide: GuideId } | { readonly proposal: WorkProposalId } | null;
+};
+
+/** Takes what holds the words and a ground, and expunges the words through `kernel/store`, leaving a tombstone and
+ *  never the words, as the act of a named member. The rows that say who wrote, reviewed, acted or proposed, and when,
+ *  stay.
+ *
+ *  A guide whose text is expunged is retired by the same act, whoever's it is and wherever it stood: it is in force for
+ *  no one, the team's guide adopted before it is in force again, and it is listed only where neither a purpose nor a
+ *  kind is asked for. A proposal whose text is expunged is open no more and never taken up. Each text is expunged by
+ *  its own call: a guide taken up from a proposal, one written from another and one brought in as a copy hold texts of
+ *  their own, and a file already given away is beyond reach. The answer names the first of these. Civicsmith's guides
+ *  hold no team's words and are refused; a review of one is a member's.
+ *
+ *  Any member who contributes may expunge what they may read, their own or another's: a guide, its reviews and its
+ *  reasons, or a proposal, decided or not, in the call's sight, for which `proposal_unknown` says that alone. While a
+ *  litigation hold stands, or it cannot be told, the confidential ground is refused: a hold on the project for a
+ *  proposal from a run over one, any hold in the team for the rest, which belong to no project. The other grounds
+ *  proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
+ *  covers. Admitted to a member's session. Rung: irreversible. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const expungeGuideWords: Op<
+  { readonly item: GuideWordsItem; readonly ground: ExpungeGround },
+  WordsExpunged,
+  | ArgumentsMalformed
+  | CapabilityMissing
+  | GuideUnknown
+  | GuideIsCivicsmiths
+  | ProposalUnknown
+  | WordsUnknown
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeGuideWordsImpl;
 
 // ---- reading ----
 
@@ -593,29 +738,30 @@ export type InForce = { readonly document: DocumentKind; readonly inForce: Given
  *  none. A recognized kind not in `DOCUMENT_KINDS` has none. Admitted to a member's session and to the assistant's
  *  class. */
 // canon:gaj5pq — Civicsmith ships a library of guides, teams keep their own, and the AI loads the guide for the kind it reads
+// canon:253k7z — Of the team's guides for one kind of document, the one adopted last is in force
 // canon:drc8qt — A document may be more than one kind at once, and a reader must be able to say so
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export declare const guidesInForce: Op<
+export const guidesInForce: Op<
   { readonly documents: readonly DocumentKind[]; readonly own: boolean },
   readonly InForce[],
   ArgumentsMalformed,
   "look"
->;
+> = guidesInForceImpl;
 
 /** Takes a guide's id, and answers it wherever it stands. The assistant's class is told only of Civicsmith's, the
  *  team's and those of the member its run is for. Admitted to a member's session and to the assistant's class. */
-export declare const readGuide: Op<
+export const readGuide: Op<
   { readonly guide: string },
   Given<GuideShown>,
   ArgumentsMalformed | GuideUnknown,
   "look"
->;
+> = readGuideImpl;
 
 /** Takes a purpose, a kind of document or of action (or `null` for every one), a state (or `null` for every one), a
  *  position and a limit (at most 200), and answers a page of guides, Civicsmith's first and then the team's holdings in
  *  the order written or brought in, every member's own among them. Admitted to a member's session. */
-export declare const listGuides: Op<
+export const listGuides: Op<
   {
     readonly purpose: GuidePurpose | null;
     readonly document: DocumentKind | null;
@@ -627,36 +773,37 @@ export declare const listGuides: Op<
   Page<GuideShown>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = listGuidesImpl;
 
 /** Takes a guide, a position and a limit (at most 200), and answers a page of its reviews in the order they were
  *  written. Admitted to a member's session. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 // canon:28aawv — The append-only surfaces
-export declare const guideReviews: Op<
+export const guideReviews: Op<
   { readonly guide: string; readonly after: string | null; readonly limit: number },
   Page<GuideReview>,
   ArgumentsMalformed | PositionMalformed | GuideUnknown,
   "look"
->;
+> = guideReviewsImpl;
 
-/** One act on a guide: what was done, by whom and when; the reason, for a withdrawal, a retirement or a sharing; and
- *  whom it was shared for. */
-export type GuideAct = { readonly by: Actor; readonly at: Instant } & (
-  | { readonly did: "written" | "taken_in" | "adopted" }
-  | { readonly did: "withdrawn" | "retired"; readonly reason: string }
-  | { readonly did: "shared"; readonly for: SharedFor; readonly reason: string }
+/** One act on a guide: its number among the guide's, from 1; what was done, by whom and when; the reason, for a
+ *  withdrawal, a retirement or a sharing, `null` once expunged; and whom it was shared for. `text_expunged` is the
+ *  expunging of what the guide says; the ground stays with the tombstone. */
+export type GuideAct = { readonly n: number; readonly by: Actor; readonly at: Instant } & (
+  | { readonly did: "written" | "taken_in" | "adopted" | "text_expunged" }
+  | { readonly did: "withdrawn" | "retired"; readonly reason: string | null }
+  | { readonly did: "shared"; readonly for: SharedFor; readonly reason: string | null }
 );
 
 /** Takes a guide, a position and a limit (at most 200), and answers a page of the acts on it in the order they were
- *  done, none ever removed; none for Civicsmith's. Admitted to a member's session. */
+ *  done, none ever removed, though a reason may be; none for Civicsmith's. Admitted to a member's session. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const guideHistory: Op<
+export const guideHistory: Op<
   { readonly guide: string; readonly after: string | null; readonly limit: number },
   Page<GuideAct>,
   ArgumentsMalformed | PositionMalformed | GuideUnknown,
   "look"
->;
+> = guideHistoryImpl;
 
 // ---- procedure guides ----
 
@@ -679,12 +826,30 @@ export type ProfileGuide = {
   readonly bases: readonly { readonly profile: ProfileId; readonly basis: string }[];
 };
 
-/** What the active profiles give for a kind of action: one guide; `undetermined` where they disagree, each profile's
- *  own guide shown and none chosen; or `not_given`. */
+/** What one profile says of a kind of action: that it follows a procedure or none, and the basis it states. */
+export type ProcedureSaid = {
+  readonly profile: ProfileId;
+  readonly procedure: "followed" | "none";
+  readonly basis: string;
+};
+
+/** What the active profiles give for a kind of action. `held`: one guide. `undetermined`: they disagree, and nothing is
+ *  chosen: each one's guide where the guides differ; and what each says (`says`, else empty) where they differ on
+ *  whether the kind follows a procedure at all, a guide that no other profile gives differently being withheld then.
+ *  `missing`: the kind follows a procedure, and no active profile holds a guide for it yet. `none_needed`: every
+ *  profile that holds the kind says that it follows no procedure. `not_given`: no active profile holds the kind, so
+ *  nothing is said. */
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 export type ProfileGuides =
   | { readonly state: "held"; readonly guide: Given<ProfileGuide> }
-  | { readonly state: "undetermined"; readonly guides: readonly Given<ProfileGuide>[] }
+  | {
+      readonly state: "undetermined";
+      readonly guides: readonly Given<ProfileGuide>[];
+      readonly says: readonly ProcedureSaid[];
+    }
+  | { readonly state: "missing" }
+  | { readonly state: "none_needed" }
   | { readonly state: "not_given" };
 
 /** The procedure guides for a kind of action: the label; the profiles', on every page; and a page of the team's. */
@@ -699,14 +864,14 @@ export type ProcedureGuides = {
  *  profiles' guide and a page of the team's own beside it, in the order adopted, then, where they count, the caller's
  *  own that are not the team's, in the order written; for the assistant's class, those of the member its run is for,
  *  always counted, whatever `own` says. No guide or route is ranked, scored or preferred, and none takes the place of
- *  another. A kind no guide is for answers `not_given` and an empty page. Admitted to a member's session and to the
- *  assistant's class. */
+ *  another. Whatever the profiles give, the team's guides are answered beside it. Admitted to a member's session and
+ *  to the assistant's class. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:0g18m6 — Procedure guide
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
-export declare const procedureGuides: Op<
+export const procedureGuides: Op<
   { readonly action: string; readonly own: boolean; readonly after: string | null; readonly limit: number },
   ProcedureGuides,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = procedureGuidesImpl;

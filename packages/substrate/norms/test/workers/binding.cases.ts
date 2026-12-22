@@ -281,11 +281,12 @@ export const Cases = casesObject({
     },
 
   "commitments are read through the registered reader, its refusal answered as refused": async (s) => {
+    let closed: string | null = null;
     const w = await world(s, {
       before: (norms) =>
         value(
           registerCommitmentsReader(norms, (_ctx, n) =>
-            n.endsWith("1") ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
+            n === closed ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
           ),
         ),
     });
@@ -293,6 +294,7 @@ export const Cases = casesObject({
     const first = await norm(w, {}, doc);
     const second = await norm(w, {}, doc);
     const read = async (n: Norm) => value(await act(w, whomItBinds, { norm: n.id })).commitments;
+    closed = first.id;
     const answers = [await read(first), await read(second)];
     assert.ok(answers.some((one) => "refused" in one && one.refused === "commitments_closed"));
     assert.ok(answers.some((one) => Array.isArray(one)));

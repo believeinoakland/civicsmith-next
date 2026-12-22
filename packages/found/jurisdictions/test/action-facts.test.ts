@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES, FACTS, SOURCES } from "./fixtures/actions-law.ts";
+import { GUIDES_LAW } from "./fixtures/guides-law.ts";
 import {
   combine,
   dutyHolders,
@@ -811,6 +812,66 @@ test("Procedure_guides: one sourced guide per kind, items in the profile's order
   assert.deepEqual(d.view.procedure_guides, []);
 });
 
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("A view says of each kind of action whether it holds its guide, misses it, withholds it, or needs none", () => {
+  const guideOf = (combined: any, kind: string): string =>
+    combined.view.action_kinds.find((k: any) => k.kind === kind).guide;
+  const alone: any = combine([TEST]);
+  assert.equal(guideOf(alone, "bylaw_complaint"), "held");
+  assert.equal(guideOf(alone, "records_request"), "missing", "a kind of which nothing is said follows a procedure");
+  const none = (kind: string) => (b: any) => {
+    b.action_kinds.find((k: any) => k.kind === kind).procedure = "none";
+    b.procedure_guides = b.procedure_guides.filter((g: any) => g.kind !== kind);
+  };
+  const both: any = combine([
+    other(none("records_request")),
+    other((b: any) => {
+      none("records_request")(b);
+      b.id = "test-third";
+    }),
+  ]);
+  assert.equal(guideOf(both, "records_request"), "none");
+  // Whether a kind follows a procedure holds one value: a profile that says none differs from one that holds a guide,
+  // and from one that says nothing.
+  for (const kind of ["records_request", "bylaw_complaint"]) {
+    const differ: any = against(none(kind));
+    assert.equal(guideOf(differ, kind), "withheld", kind);
+    const said = differ.conflicts.filter((c: any) => JSON.stringify(c).includes(`action_kinds[${kind}].procedure`));
+    assert.equal(said.length, 1, kind);
+    assert.ok(!differ.view.procedure_guides.some((g: any) => g.kind === kind));
+  }
+  const parted: any = against((b: any) => {
+    b.procedure_guides[0].items.reverse();
+  });
+  assert.equal(guideOf(parted, "bylaw_complaint"), "withheld", "a guide disagreed on is not one nobody wrote");
+
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[0].procedure = "followed";
+      }),
+      "value_invalid",
+      "action_kinds[0].procedure",
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds.find((k: any) => k.kind === p.procedure_guides[0].kind).procedure = "none";
+      }),
+      "kind_invalid",
+      "procedure_guides[0].kind",
+    ),
+    "a kind that follows no procedure has no guide",
+  );
+
+  const first: any = combine([FIRST]);
+  const kindsBy = (state: string): string[] =>
+    first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
+  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
+  assert.deepEqual(kindsBy("missing"), []);
+});
+
 test("A kind's templates: each attributed, with purpose (once per kind), name and sources; template_tier3 for each; one value per purpose", () => {
   const t: any = get(TEST);
   const hp: any = kindAt(t, "recognition_letter"),
@@ -1289,15 +1350,28 @@ test("The test profile supplies every action fact, with values differing from th
 /** A guide's words, each route with what to expect of it. */
 const textsOf = (guide: any): string => guide.items.map((it: any) => `${it.route}: ${it.expect ?? ""}`).join("\n");
 
+/** The kinds whose guides rest on the texts quoted in `fixtures/guides-law.ts`, not on what the profile cites
+ *  elsewhere. */
+const QUOTED = [
+  "controller_referral",
+  "litigation_support",
+  "party_participation",
+  "assessment_challenge",
+  "taxpayer_action",
+  "consent_decree_motion",
+  "constitutional_claim",
+];
+
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 test("The first profile's procedure guides: every route rests on a law the profile cites, and its days are the profile's own", () => {
   const f: any = get(FIRST);
   const guide = (kind: string) => f.procedure_guides.find((g: any) => g.kind === kind);
   assert.deepEqual(
     f.procedure_guides.map((g: any) => g.kind),
-    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand"],
+    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand", ...QUOTED],
   );
-  const { procedure_guides: guides, ...rest } = f;
+  const { procedure_guides: every, ...rest } = f;
+  const guides = every.filter((g: any) => !QUOTED.includes(g.kind));
   const cited = new Set<string>();
   const collect = (v: any): void => {
     if (v === null || typeof v !== "object") return;
@@ -1401,6 +1475,344 @@ test("The first profile's procedure guides: every route rests on a law the profi
   // A correspondence entry's outcomes, as an action's own vocabulary has them.
   const outcomes = ["granted", "denied", "partial", "reversed", "affirmed", "none_stated"];
   for (const g of guides) for (const it of g.items) for (const o of it.after ?? []) assert.ok(outcomes.includes(o), o);
+});
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+test("The guides read on a dated day: every citation has its text as opened, and every period stated is in a text cited for it", () => {
+  const f: any = get(FIRST);
+  const guides = f.procedure_guides.filter((g: any) => QUOTED.includes(g.kind));
+  assert.equal(guides.length, QUOTED.length);
+  const PERIOD = /\b(\d+|two|six|seven|nine|one)[ -](days?|months?|years?|pages?)\b/g;
+  const NUMBERS: any = { one: "1", two: "2", six: "6", seven: "7", nine: "9" };
+  const periods = (text: string): string[] =>
+    [...text.matchAll(PERIOD)].map(([, n, unit]: any) => `${NUMBERS[n] ?? n} ${unit.replace(/s$/, "")}`);
+  const cited = new Set<string>();
+  for (const g of guides) {
+    assert.equal(g.status, "researched", g.kind);
+    const read = g.basis.split("; ");
+    for (const part of read) assert.match(part, /^2026-12-22 https:\/\//, g.kind);
+    const addresses = new Set<string>();
+    for (const it of g.items) {
+      const texts = it.citation.split("; ").map((c: string) => {
+        const source = GUIDES_LAW[c];
+        assert.ok(source, `${g.kind}: ${c} has its text`);
+        assert.match(source.sha256, /^[0-9a-f]{64}$/, c);
+        cited.add(c);
+        addresses.add(source.url);
+        return source.quote;
+      });
+      const held = periods(texts.join(" "));
+      for (const stated of periods(`${it.route}: ${it.expect ?? ""}`))
+        assert.ok(held.includes(stated), `${g.kind}: ${stated} is in ${it.citation}`);
+    }
+    // The basis names the very addresses its texts were opened at, and no other.
+    const opened = [...addresses].map((url) => url.replace(/#.*$/, ""));
+    assert.deepEqual([...new Set(opened)].sort(), read.map((part: string) => part.slice(11)).sort(), g.kind);
+  }
+  assert.deepEqual([...cited].sort(), Object.keys(GUIDES_LAW).sort(), "no text is held that no guide cites");
+});
+
+/** Each time limit a quoted guide states, by its kind: the guide's words for it, then its source's, each with what the
+ *  time runs from or to. */
+const TIMES: Readonly<Record<string, readonly (readonly [stated: string, source: string])[]>> = {
+  controller_referral: [
+    ["within seven months after the fiscal year closes", "within seven months after the close of each fiscal year"],
+    [
+      "has not filed it within 10 months",
+      "fails or refuses to make and file their report within 10 months after the end of the local agency's fiscal year",
+    ],
+    [
+      "within nine months after the end of the period audited",
+      "within nine months after the end of the period audited",
+    ],
+    ["gives it a reasonable time", "give the local agency a reasonable amount of time to submit the report"],
+    ["by November 1 of each year", "on or before November 1 of each year"],
+  ],
+  litigation_support: [
+    [
+      "no earlier than 20 days after the subpoena was issued or 15 days after it was served",
+      "no earlier than 20 days after the issuance, or 15 days after the service, of the deposition subpoena",
+    ],
+    [
+      "before the time it sets for compliance or 14 days after it was served, whichever is earlier",
+      "before the earlier of the time specified for compliance or 14 days after the subpoena is served",
+    ],
+    ["allows no reasonable time", "fails to allow a reasonable time to comply"],
+    ["within 14 days after the last appellant's reply brief", "Within 14 days after the last appellant's reply brief"],
+    [
+      "where no respondent's brief is filed, within 34 days after it could have been",
+      "within 34 days after the respondent's brief could have been filed",
+    ],
+    ["no later than 30 days after all the parties' briefs", "no later than 30 days after all briefs that the parties"],
+    [
+      "may answer within 30 days after the court rules on the last timely application",
+      "The answer must be filed within 30 days after either the court rules on the last timely filed application",
+    ],
+  ],
+  party_participation: [
+    ["pleading by a party within 30 days after service", "Within 30 days after service of a complaint in intervention"],
+    [
+      "as early as practicable before the hearing and",
+      "The motion is made as early as practicable in advance of the hearing",
+    ],
+    [
+      "where there is a prehearing conference, before that conference",
+      "If there is a prehearing conference, the motion shall be made in advance of the prehearing conference",
+    ],
+    [
+      "an order as early as practicable before the hearing",
+      "As early as practicable in advance of the hearing the presiding officer shall issue an order",
+    ],
+  ],
+  assessment_challenge: [
+    [
+      "a public hearing at least 45 days after the notice was mailed; no assessment",
+      "a public hearing upon the proposed assessment not less than 45 days after mailing the notice",
+    ],
+    [
+      "a public hearing at least 45 days after the notice was mailed; no fee or charge",
+      "public hearing upon the proposed fee or charge not less than 45 days after mailing the notice",
+    ],
+    ["at least 45 days to object", "Provides at least 45 days for a property owner to review the proposed fee"],
+    [
+      "an election at least 45 days after the public hearing",
+      "The election shall be conducted not less than 45 days after the public hearing",
+    ],
+    [
+      "within 120 days of its effective date or its final passage",
+      "within 120 days of the effective date or of the date of the final passage",
+    ],
+    [
+      "if the summons is not published and proof of it filed within 60 days of the complaint",
+      "to file proof thereof in the action within 60 days from the filing of his complaint",
+    ],
+  ],
+  taxpayer_action: [
+    ["has paid one within one year before", "within one year before the commencement of the action, has paid"],
+    ["or debts, within 60 days of it", "for 60 days thereafter, bring an action"],
+    [
+      "if the summons is not published and proof of it filed within 60 days of the complaint",
+      "to file proof thereof in the action within 60 days from the filing of his complaint",
+    ],
+    ["may stay sealed for up to 60 days", "may remain under seal for up to 60 days"],
+    [
+      "within 15 days after the Attorney General receives the complaint",
+      "Within 15 days after receiving a complaint alleging violations that exclusively involve political subdivision funds, the Attorney General shall forward copies",
+    ],
+    [
+      "within 15 days after the Attorney General receives the complaint",
+      "Within 15 days after receiving a complaint alleging violations that involve both state and political subdivision funds, the Attorney General shall forward copies",
+    ],
+    [
+      "where no other money is, 45 days from the forwarding for that authority to decide",
+      "Within 45 days after the Attorney General forwards the complaint and written disclosure pursuant to subparagraph (A), the prosecuting authority may elect",
+    ],
+  ],
+  consent_decree_motion: [
+    ["within a reasonable time", "must be made within a reasonable time"],
+    ["one document of at most 25 pages", "In one filed document not exceeding 25 pages in length, a motion"],
+    ["at least 35 days after it is filed", "not less than 35 days after filing of the motion"],
+    [
+      "an opposition, or a statement that there is none, within 14 days after the motion was filed",
+      "The opposition must be filed and served not more than 14 days after the motion was filed",
+    ],
+    [
+      "a reply is due within 7 days after the opposition was due",
+      "The reply to an opposition must be filed and served not more than 7 days after the opposition was due",
+    ],
+  ],
+  constitutional_claim: [
+    [
+      "within six months for death or an injury to a person, personal property or growing crops",
+      "A claim relating to a cause of action for death or for injury to person or to personal property or growing crops shall be presented as provided in Article 2 (commencing with Section 915) not later than six months",
+    ],
+    [
+      "within one year for any other",
+      "A claim relating to any other cause of action shall be presented as provided in Article 2 (commencing with Section 915) not later than one year",
+    ],
+    ["action on the claim within 45 days", "within 45 days after the claim has been presented"],
+    [
+      "a claim that was due within six months",
+      "required by Section 911.2 to be presented not later than six months after the accrual",
+    ],
+    [
+      "within a reasonable time that is not over one year after the cause of action accrued",
+      "within a reasonable time not to exceed one year after the accrual of the cause of action",
+    ],
+    ["does not count certain times of incapacity or dependency in that year", "In computing the one-year period"],
+    ["leave, or its denial, within 45 days", "grant or deny the application within 45 days"],
+    [
+      "within six months after the application for leave was denied, or deemed denied",
+      "within six months after the application to the board is denied or deemed to be denied",
+    ],
+    ["the application was made within a reasonable time", "under Section 911.4 was made within a reasonable time"],
+    ["within 30 days after the order", "shall be filed with the court within 30 days thereafter"],
+    [
+      "within six months after the written notice of it was delivered or mailed",
+      "not later than six months after the date such notice is personally delivered or deposited in the mail",
+    ],
+    [
+      "within two years after the cause of action accrued where no such notice was given",
+      "If written notice is not given in accordance with Section 913, within two years from the accrual",
+    ],
+    [
+      "may intervene within 60 days after the notice is filed",
+      "may intervene within 60 days after the notice is filed",
+    ],
+  ],
+};
+
+/** The time limits the texts cited hold that no guide states, each left out on purpose. */
+const TIMES_LEFT_OUT = [
+  // When the Controller owes the reports to the Legislature.
+  "available upon request to the Legislature and its agents, on or before April 1 of each year",
+  // The objection's 45 days, said again of the date the agency sets.
+  "which shall be no less than 45 days after notice is provided",
+  // What the two authorities owe each other or the court within the seal, whose length the guide states.
+  "Before the expiration of the 60-day period or any extensions obtained under",
+  "Before the expiration of the 45-day period or any extensions obtained under",
+  "Within 60 days after receiving a complaint and written disclosure of material evidence and information alleging violations that involve both state and political subdivision funds",
+  // How long the oversight and a term of office lasted, which are no time limits.
+  "After 23 years",
+  "When I took office 16 months ago",
+  // The length of the other side's brief, and of a reply.
+  "such brief or memorandum may not exceed 25 pages of text",
+  "the reply brief or memorandum may not exceed 15 pages of text",
+  // A claim that is amended.
+  "within 45 days after the amended claim is presented",
+  // Grounds of relief for a minor or for one who was incapacitated, of which the guide says that the law lists them.
+  "within six months of the person turning 18 years of age",
+  "within six months of the person no longer being physically or mentally incapacitated",
+];
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("The guides read on a dated day: each time limit is its source's, running from the same event, and none in a text cited is left out unsaid", () => {
+  const f: any = get(FIRST);
+  const PERIOD = /\b(?:\d+|one|two|six|seven|nine)[ -](?:days?|months?|years?|pages?)\b/gi;
+  const LIMIT = new RegExp(
+    `${PERIOD.source}|\\bin advance of\\b|\\bon or before\\b|\\breasonable (?:amount of )?time\\b`,
+    "gi",
+  );
+  const NUMBERS: any = { one: "1", two: "2", six: "6", seven: "7", nine: "9" };
+  const periods = (text: string): string[] =>
+    [...text.matchAll(PERIOD)].map(([found]) =>
+      found
+        .toLowerCase()
+        .replace(/s$/, "")
+        .replace(/^[a-z]+/, (n) => NUMBERS[n] ?? n)
+        .replace("-", " "),
+    );
+  /** The matches in a text that lie inside none of the phrases. */
+  const outside = (text: string, pattern: RegExp, phrases: readonly string[]): string[] => {
+    const spans = phrases.flatMap((phrase) => {
+      const at = [];
+      for (let i = text.indexOf(phrase); i >= 0; i = text.indexOf(phrase, i + 1)) at.push([i, i + phrase.length]);
+      return at;
+    });
+    return [...text.matchAll(pattern)]
+      .filter(({ 0: found, index }) => !spans.some(([from, to]: any) => from <= index && index + found.length <= to))
+      .map(({ 0: found, index }) => text.slice(Math.max(0, index - 40), index + found.length + 40));
+  };
+  assert.deepEqual(Object.keys(TIMES).sort(), [...QUOTED].sort());
+  const left = new Set<string>();
+  for (const [kind, times] of Object.entries(TIMES)) {
+    const met = new Set<unknown>();
+    for (const it of f.procedure_guides.find((g: any) => g.kind === kind).items) {
+      const says = `${it.route}: ${it.expect ?? ""}`;
+      const quotes: string[] = it.citation.split("; ").map((c: string) => GUIDES_LAW[c]?.quote ?? "");
+      const here = times.filter(([stated, source]) => says.includes(stated) && quotes.some((q) => q.includes(source)));
+      for (const pair of here) {
+        met.add(pair);
+        // A year's period may be said again as "that year", so only what the guide itself counts is compared.
+        for (const stated of periods(pair[0])) assert.ok(periods(pair[1]).includes(stated), `${kind}: ${pair[0]}`);
+      }
+      assert.deepEqual(
+        outside(
+          says,
+          PERIOD,
+          here.map(([stated]) => stated),
+        ),
+        [],
+        `${kind}: stated, and not its source's`,
+      );
+      for (const quote of quotes) {
+        for (const phrase of TIMES_LEFT_OUT) if (quote.includes(phrase)) left.add(phrase);
+        const known = [...here.map(([, source]) => source), ...TIMES_LEFT_OUT];
+        assert.deepEqual(outside(quote, LIMIT, known), [], `${kind}: in ${it.citation}, and left out`);
+      }
+    }
+    assert.deepEqual(
+      times.filter((pair) => !met.has(pair)),
+      [],
+      `${kind}: no longer stated, or no longer its source's`,
+    );
+  }
+  assert.deepEqual(
+    TIMES_LEFT_OUT.filter((phrase) => !left.has(phrase)),
+    [],
+    "in no text cited",
+  );
+});
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+// canon:0g18m6 — Procedure guide
+test("The guides read on a dated day say what each way is open on, and say it where their source is silent", () => {
+  const f: any = get(FIRST);
+  const says = (kind: string, citation: string): string =>
+    f.procedure_guides
+      .find((g: any) => g.kind === kind)
+      .items.filter((it: any) => it.citation.includes(citation))
+      .map((it: any) => `${it.route}: ${it.expect ?? ""}`)
+      .join("\n");
+  const holds = (citation: string, source: RegExp, kind: string, stated: RegExp): void => {
+    assert.match(String(GUIDES_LAW[citation]?.quote), source, citation);
+    assert.match(says(kind, citation), stated, citation);
+  };
+  const HEARING = "Cal. Gov. Code § 11440.50(b)";
+  holds(HEARING, /copies served on all parties/, "party_participation", /copies served on all parties/);
+  const CPUC = "CPUC Rules of Practice and Procedure (May 2021), rule 1.4";
+  for (const way of [
+    /application.*, petition,? or complaint/,
+    /protest or response to an application.* or petition/,
+    /comments in response to an order instituting rulemaking/,
+    /reasonably pertinent to the issues already presented/,
+  ])
+    holds(CPUC, way, "party_participation", way);
+  const FALSE_CLAIMS = "Cal. Gov. Code § 12652(c)";
+  holds(
+    FALSE_CLAIMS,
+    /if any state funds are involved.*if political subdivision funds are exclusively involved/,
+    "taxpayer_action",
+    /in the name of the state if any of its money is involved or of the local agency if only its own is/,
+  );
+  holds(
+    FALSE_CLAIMS,
+    /both it and the prosecuting authority decline to proceed/,
+    "taxpayer_action",
+    /the Attorney General, or that authority, proceeds with the action, or that none does/,
+  );
+
+  const referrals = f.procedure_guides
+    .find((g: any) => g.kind === "controller_referral")
+    .items.filter((it: any) => /^Refer\b/.test(it.route));
+  assert.equal(referrals.length, 4);
+  for (const { route, expect, citation } of referrals) {
+    assert.match(expect, /does not say whether, or how, the Controller takes a referral from the public$/, route);
+    for (const c of citation.split("; ")) assert.doesNotMatch(String(GUIDES_LAW[c]?.quote), /\bpublic\b.*\brefer/, c);
+  }
+  assert.match(
+    says("assessment_challenge", "Cal. Const. art. XIII C, § 2(d)"),
+    /do not say whether a special tax that citizens propose by initiative needs two-thirds/,
+  );
+});
+
+// canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+test("In a guide for a kind of the third tier no route tells the member to file", () => {
+  const f: any = get(FIRST);
+  for (const { kind } of f.action_kinds.filter((k: any) => k.tier === 3))
+    for (const { route } of f.procedure_guides.find((g: any) => g.kind === kind).items)
+      assert.doesNotMatch(route, /^(?:File|Petition|Move|Bring|Begin|Sue|Apply)\b/, `${kind}: ${route}`);
 });
 
 test("The first profile holds each sourced action fact, with its citation, or leaves it absent; never UNMEASURED", () => {

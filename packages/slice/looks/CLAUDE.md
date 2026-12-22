@@ -1,6 +1,6 @@
 # `slice/looks`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound.
+The contract is `contract.ts`; it is this package's only export. It binds the implementations in `src/`.
 
 ## Keys this package implements
 
@@ -26,8 +26,8 @@ The one log of looks (`LookGiven`, `Look`), recorded only by `appendLook`, in th
 
 Slots, filled by the composition root: `registerAuthority`, for each kind of act who may see it (unfilled, looks under it are withheld); `registerFrontierSource`, for each channel of a level what it knows of, by page and by subject; `registerRepairReader`, for each level what could now be read better (unfilled, the last two are named in the answer as not read). `LooksStart.joined` says who has joined a project.
 
-Export classes: leads, their shares, the looks made on them and the words of those looks, never; every other table is exported. Looks made on leads are kept in a table of their own, of the log's one shape, so that the log can travel without them.
+`LOOKS_READINGS` states what the exported rows name: nothing a check follows. Export classes: leads, their shares, the looks made on them, the words of those looks and which of them were answered, never; every other table is exported. Looks made on leads are kept in a table of their own, of the log's one shape, so that the log can travel without them. The feed of answered looks and its last position travel, since neither can be made again from the log.
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/dimension`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/dimension`. No third-party dependency. Its tests run in workerd (`tools/workers-test`), those of `readMissing` and of the declarations in plain Node.

@@ -58,10 +58,10 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   beginExport,
-  type CarriedFiles,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   type ExportCopy,
+  type ExportedFiles,
   type ExportManifest,
   type ExportVerdict,
   exportFiles,
@@ -194,7 +194,7 @@ export const PROBE_READINGS: OwnerReadings = {
         ? null
         : {
             names: [
-              ...(JSON.parse(String(files ?? "[]")) as [CarriedFiles, Sha256Hex, number | null][]).map(
+              ...(JSON.parse(String(files ?? "[]")) as [ExportedFiles, Sha256Hex, number | null][]).map(
                 ([kind, digest, size]) => ({ held: "file" as const, files: kind, sha256: digest, size }),
               ),
               ...(body === null ? [] : [{ held: "text" as const, sha256: body as Sha256Hex, size: null }]),
@@ -233,12 +233,12 @@ export type World = {
   readonly database: Store;
   readonly probe: PackageStore;
   readonly restoring: Restoring;
-  readonly files: Readonly<Record<CarriedFiles, ReturnType<typeof filesOf>>>;
+  readonly files: Readonly<Record<ExportedFiles, ReturnType<typeof filesOf>>>;
   readonly caller: PackageOps;
   readonly ctx: Readonly<Record<Who, CallContext>>;
 };
 
-const filesOf = (bucket: unknown, name: string, kind: CarriedFiles) =>
+const filesOf = (bucket: unknown, name: string, kind: ExportedFiles) =>
   value(openFiles(bucket, value(parseStoreName(name)), kind));
 
 export type Options = {
@@ -371,19 +371,19 @@ export const rowsOf = (w: World, of: TableDeclaration): readonly Row[] =>
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const digestOf = (text: string): Sha256Hex => sha256(text);
 
-export const store = async (w: World, bytes: Uint8Array, kind: CarriedFiles = "captured"): Promise<Sha256Hex> => {
+export const store = async (w: World, bytes: Uint8Array, kind: ExportedFiles = "captured"): Promise<Sha256Hex> => {
   const digest = sha256(bytes);
   value(await putFile(w.files[kind], digest, bytes));
   return digest;
 };
 
-export const fileIn = async (w: World, kind: CarriedFiles, digest: Sha256Hex): Promise<string> =>
+export const fileIn = async (w: World, kind: ExportedFiles, digest: Sha256Hex): Promise<string> =>
   new TextDecoder().decode(value(await readFile(w.files[kind], digest, { offset: 0, length: 100 })).bytes);
 
 export const version = (
   item: string,
   n: number,
-  files: readonly (readonly [CarriedFiles, Sha256Hex, number | null])[] = [],
+  files: readonly (readonly [ExportedFiles, Sha256Hex, number | null])[] = [],
   body: string | null = null,
 ): Statement =>
   sql`INSERT INTO ${VERSION} (item, n, base, files, body) VALUES (${item}, ${n}, ${n === 1 ? null : String(n - 1)}, ${JSON.stringify(files)}, ${body === null ? null : digestOf(body)})`;
@@ -479,7 +479,7 @@ export async function taken(w: World): Promise<Copy> {
     pages.push({ entry: page.page, body: page.body });
   }
   const files: Copy["files"] = new Map();
-  const listed: { readonly files: CarriedFiles; readonly sha256: Sha256Hex }[] = [];
+  const listed: { readonly files: ExportedFiles; readonly sha256: Sha256Hex }[] = [];
   for (let after: string | null | undefined; after !== null; ) {
     const more: { readonly files: readonly (typeof listed)[number][]; readonly after: string | null } = await looked(
       w,

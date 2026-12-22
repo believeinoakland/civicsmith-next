@@ -381,6 +381,8 @@ export type World = {
 };
 
 export type Options = {
+  /** Fills the bytes the store draws ids from, in place of chance. */
+  readonly draws?: (bytes: Uint8Array) => void;
   /** Runs before the layers register and the core opens. */
   readonly before?: (norms: Norms, start: NormsStart) => void;
   /** Leaves the core unopened, its layers unregistered. */
@@ -406,7 +408,8 @@ const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
+  const ids = { fill: options.draws ?? randomness.fill };
+  const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
   value(registerHoldCheck(store, async () => false));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
@@ -624,11 +627,15 @@ function documentText(
 
 let captures = 0;
 
-/** A captured document, created by intake as Ann (its sight restricted to the projects given, if any); with
+/** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
  *  `receivedAt`, its bytes registered and a receipt of them recorded at that instant. */
 export function captured(
   w: World,
-  options: { readonly restrictedTo?: readonly Id<string>[]; readonly receivedAt?: number } = {},
+  options: {
+    readonly restrictedTo?: readonly Id<string>[];
+    readonly receivedAt?: number;
+    readonly ctx?: CallContext;
+  } = {},
 ): Id<string> {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
@@ -636,7 +643,7 @@ export function captured(
   const now = w.clock.now();
   if (options.receivedAt !== undefined) w.clock.set(options.receivedAt);
   const tx = transact(w.intake.store, attribution(), (t: Transaction) => {
-    const promoted = promote(w.intake.hold, t, w.ctx.ann, {
+    const promoted = promote(w.intake.hold, t, options.ctx ?? w.ctx.ann, {
       target: {
         create: "document" as ObjectTypeName,
         year: 2026,

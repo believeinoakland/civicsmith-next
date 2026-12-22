@@ -1,0 +1,83 @@
+// The closed lists of the contract, and the readers of the values built of them that arguments and lists share.
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type * as C from "../contract.ts";
+import { METERED, money } from "./money.ts";
+import { day, either, oneOf, orNull, type Read, record, said, whole } from "./shapes.ts";
+
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+export const PARTS: readonly C.AiPart[] = Object.freeze([
+  "ask",
+  "draft",
+  "transcribe",
+  "check",
+  "interview",
+  "case_account",
+  "explain_rule",
+  "investigate",
+  "extract",
+  "explore",
+]);
+/** The parts a member asks for: every one but exploring. */
+export const ASKED_PARTS = Object.freeze(PARTS.filter((part) => part !== "explore")) as readonly Exclude<
+  C.AiPart,
+  "explore"
+>[];
+export const USES: readonly C.AiUse[] = Object.freeze([...PARTS, "standing", "suggestion", "connection_test"]);
+export const PAID_USES = Object.freeze([...ASKED_PARTS, "standing", "suggestion"]) as readonly (keyof C.AccountUses)[];
+
+// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+export const CHECKS: readonly C.PrivacyCheck[] = Object.freeze([
+  "no_training",
+  "no_human_reading",
+  "retention_stated",
+  "place_and_law_stated",
+  "no_onward_passing",
+  "limits_and_notice_hold",
+  "developer_origin",
+]);
+export const WAYS: readonly C.ConnectWay[] = Object.freeze([
+  "key",
+  "key_at_gateway",
+  "sign_in",
+  "reference",
+  "built_in",
+]);
+
+/** The longest id, name or address this package takes from outside where the contract states no limit of its own. */
+export const ID_MAX = 200;
+export const ADDRESS_MAX = 2000;
+
+export const id: Read<string> = said(ID_MAX);
+export const aiId = id as Read<C.AiId>;
+export const planId = id as Read<C.AiPlanId>;
+export const account = id as Read<C.AiAccountId>;
+export const recipient: Read<C.Recipient> = record<C.Recipient>({
+  provider: id as Read<C.AiProviderId>,
+  host: id as Read<C.AiProviderId>,
+});
+
+/** The address of a page a fact was read on. */
+export const page: Read<string> = (value) =>
+  typeof value === "string" && value.length <= ADDRESS_MAX && /^https:\/\/[^\s"<>]+$/.test(value) ? value : undefined;
+
+export const priceLine: Read<C.PriceLine> = record<C.PriceLine>({
+  metered: oneOf(METERED),
+  units: whole(1),
+  price: money,
+  aboveInput: orNull(whole(0)),
+});
+
+/** A fact as an administrator states one of the team's own AI: whoever is named, the statement is the team's. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const teamFact = <T extends JsonValue>(value: Read<T>): Read<C.Fact<T>> => {
+  const known = record<Extract<C.Fact<T>, { readonly known: true }>>({
+    known: (held) => (held === true ? held : undefined),
+    value,
+    by: (held) => (held === "team" ? held : undefined),
+    page: orNull(page),
+    read: day,
+    quote: orNull(said(ADDRESS_MAX)),
+  });
+  const unknown = record<{ readonly known: false }>({ known: (held) => (held === false ? held : undefined) });
+  return either<C.Fact<T>>(known, unknown);
+};

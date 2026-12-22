@@ -348,20 +348,20 @@ export const takeMarkers: Op<
   "authored"
 > = takeMarkersImpl;
 
+/** The file stores whose files travel: the captured and the published. A file derived from a captured one is made again
+ *  where the export goes, and no row names it. */
+export type ExportedFiles = CapturedFiles | PublishedFiles;
+
 /** Where a file's bytes were found when it was taken: held whole; held only in the parts the record states, which are
  *  files of the export themselves; or not held, though a row names it, which the export says rather than hides. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
 export type FileHolding = "whole" | "in_parts" | "absent";
 
-/** Which of the team's file stores a file is of. The files the system derives from captured ones do not travel, since
- *  no row that does names one: the copy makes its own again. */
-export type CarriedFiles = CapturedFiles | PublishedFiles;
-
 /** A file as the manifest lists it: its store, its digest, its holding, and its size in bytes, or `null` when it is not
  *  held whole. */
 export type FileEntry = {
   readonly entry: "file";
-  readonly files: CarriedFiles;
+  readonly files: ExportedFiles;
   readonly sha256: Sha256Hex;
   readonly holding: FileHolding;
   readonly size: number | null;
@@ -402,7 +402,7 @@ export const exportFiles: Op<
   { readonly export: string; readonly after: string | null },
   {
     readonly files: readonly {
-      readonly files: CarriedFiles;
+      readonly files: ExportedFiles;
       readonly sha256: Sha256Hex;
       readonly next: number | null;
       readonly removed: boolean;
@@ -668,7 +668,7 @@ export interface ExportCopy {
   /** The bytes of a file from an offset, as many as the copy chooses to give at once, and none only at the file's end;
    *  so that no file is held whole in memory. */
   file(
-    files: CarriedFiles,
+    files: ExportedFiles,
     sha256: Sha256Hex,
     offset: number,
   ): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
@@ -764,7 +764,7 @@ export type CheckPlace = {
   readonly owner?: string;
   readonly table?: string;
   readonly index?: number;
-  readonly files?: CarriedFiles;
+  readonly files?: ExportedFiles;
   readonly sha256?: string;
   readonly item?: string;
 };

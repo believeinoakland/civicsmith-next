@@ -20,7 +20,7 @@ const unreadIn = ({ decoded, unended, overlong, judged }: Plan): readonly Unread
   ...(judged ? [] : [unread("furniture-kept")]),
 ];
 
-const structure = (paragraphs: number, plan: Plan): DocumentStructure => {
+const structure = (paragraphs: number, unread: readonly Unread[]): DocumentStructure => {
   const facts: DocumentFacts = {
     container: "web-page",
     pages: null,
@@ -44,7 +44,7 @@ const structure = (paragraphs: number, plan: Plan): DocumentStructure => {
     properties: null,
     envelope: [],
     active: null,
-    unread: unreadIn(plan),
+    unread,
   };
 };
 
@@ -57,8 +57,8 @@ class WebPage implements TextOpened {
   private left: { readonly place: Place; readonly at: Paragraphs } | null = null;
   constructor(view: TextView, title: string | null) {
     this.view = view;
-    const { encoding, assumed, headReplaced: replaced, head } = view;
-    this.head = { title, dialect: null, encoding: { encoding, assumed, replaced }, head };
+    const { encoding, assumed, headReplaced: replaced, headDisagrees: disagree, head } = view;
+    this.head = { title, dialect: null, encoding: { encoding, assumed, replaced, disagree }, head };
   }
 
   async units(state: CursorState | null, budget: PieceBudget | undefined): Promise<TextPiece | DocumentRefusal> {
@@ -77,21 +77,26 @@ class WebPage implements TextOpened {
       if (next === undefined) return sourceUnreadable;
       const total = view.bytes;
       if (next === null) {
-        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced: plan.decoded.replaced };
+        // A page is gone over whole wherever a piece of it begins, so all of it is judged at its end.
+        const disagree = await view.disagreeing(0, total);
+        if (disagree === undefined) return sourceUnreadable;
+        const { replaced } = plan.decoded;
+        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced, disagree };
         return {
           ok: true,
           units: room.units,
           next: null,
           through: total,
           total,
-          unread: unreadIn(plan),
+          unread: [...unreadIn(plan), ...page.picturesTo()],
           totals: { ...page.totals, rows: null, encoding },
         };
       }
       if (!room.take(next.unit)) {
         this.left = { place: next.place, at: page };
         const through = next.place.at * view.width;
-        return { ok: true, units: room.units, next: stateOf(next.place), through, total, unread: [], totals: null };
+        const unread = page.picturesTo(next.place.at);
+        return { ok: true, units: room.units, next: stateOf(next.place), through, total, unread, totals: null };
       }
       page.take();
     }
@@ -104,7 +109,7 @@ class WebPage implements TextOpened {
     for (;;) {
       const next = await page.peek();
       if (next === undefined) return sourceUnreadable;
-      if (next === null) return structure(page.totals.paragraphs, plan);
+      if (next === null) return structure(page.totals.paragraphs, [...unreadIn(plan), ...page.picturesTo()]);
       page.take();
     }
   }

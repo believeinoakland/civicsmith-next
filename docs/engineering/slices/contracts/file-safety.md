@@ -6,22 +6,24 @@ Written 22 December 2026 (harvest map §6 items 7, 309-311, 313; survey A §1.3,
 
 *Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): `dangersFound` and `toolTroubles` are gone: `FILE_SAFETY_ITEMS` tells members and administrators what they were for. `FileSafetyStart` gains `items`. `kernel/store` offers the derived files, and `kernel/credentials` `attemptFigures`, the security level and the ranking by country.*
 
+*Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): a warning places a hold (limit 2; T2); the safe view of a file that waits in the inbox (`waitingView`; Q2); nothing is provisional about a file from a listed address (T1); a log tool is not held back. T3 to T6 are folded. Q1 is with Bob (`qgzx0xvt7`).*
+
 ## Refusals and limits a member would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.
 
 **Whether a file may be used**
 1. * A file in which any scanner finds encryption stays out of use even if another scanner calls the rest clean. A file inside an archive that needs a password holds the archive; the archive's other files are documents of their own and are judged by themselves. A PDF that opens without a password but forbids printing or copying is not "encrypted".
-2. * A file an engine only *warned* of, naming no threat, stays out of use until that same engine looks again and finds it clean. There is no hold, so no two members can release it (`1qw1cd` says a warning is never clean, and nothing says how one ends). If the engine's tool has since been removed, is off or has spent its budget, the file stays out until an administrator brings it back; removing a tool says so. Provisional with `57ccjg`.
+2. * A file an engine only *warned* of, naming no threat, is held as one with a finding is, and the hold says that it is a warning. Two members release it, each with a reason; it also ends when each engine that warned looks again and finds the file clean, or, where the built-in scanner alone warned, when another engine does. A threat named later, where there was only a warning, is a new hold. Where the tool that warned was removed, its engine can end the hold only once the tool is added again.
 3. A sandbox can hold a file, and can release a hold as a second engine. It cannot clear a file that no scanner cleared. So where a sandbox finds a threat in a file no scanner could look at whole, releasing that hold does not bring the file into use: it stays out for the first cause.
-4. A document in use stays in use when the weekly scan is late or cannot be made. Only a finding, a warning, encryption, a release taken back, or stored bytes that no longer match what was captured withdraws it.
+4. A document in use stays in use when the weekly scan is late or cannot be made. Only a finding or a warning, encryption, a release taken back, or stored bytes that no longer match what was captured withdraws it.
 5. When a document goes out of use, everything that cites it is flagged to be looked at again. A published case is not changed.
-6. * The same file held as two documents is judged twice, and a hold released on one still stands on the other. A *finding* on one is carried to the other only where everyone who can see the other can see the first. Otherwise nothing is carried, and a threat that only an outside tool found in a limited document does not hold the open one (choice 2).
+6. * The same file held as two documents is judged twice, and a hold released on one still stands on the other. A *finding* on one is carried to the other only where everyone who can see the other can see the first. A warning is carried likewise. Otherwise nothing is carried, and a threat that only an outside tool found in a limited document does not hold the open one (choice 2).
 7. A redacted copy, once approved, and a page's part, once made a document, are scanned again as documents, so each waits a little a second time.
 
 **Releasing a hold**
 8. Giving a word for a release needs the contribute capability. The first member's word lapses if they leave the team before the second is given.
-9. * Either of the two who released a hold can take that back, with a reason: the file goes out of use at once, and two new words are needed. Nobody else can, an administrator included. A release by a second engine cannot be taken back; only a new finding ends it. After a release is taken back, a second engine may still release the hold, but only by looking at the file again.
+9. * Either of the two who released a hold can take that back, with a reason: the file goes out of use at once, and two new words are needed. Nobody else can, an administrator included. After it, an engine's older clean look releases nothing. A release by a second engine cannot be taken back; only a new finding ends it. After a release is taken back, a second engine may still release the hold, but only by looking at the file again.
 10. The same threat named by another engine is a new finding and places a new hold.
 11. A hold the built-in scanner alone placed ends by itself when a different engine finds the file clean. No member acts, and the release says which engine.
 12. A reason is 2,000 characters at most. A page of a list holds 200 items.
@@ -31,7 +33,8 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 14. A web page's or a message's safe view is its source as plain characters, not the page as it looked.
 15. A view stops at 500 pages (stated by `cvskqv`), and at a number of characters, sheets and cells, where it says there is more. A spreadsheet too large to draw has no view.
 16. * The original of a file in use cannot be opened while no clean scan of the last week stands and none can be made, as when the scanner is down. The document stays in use meanwhile.
-17. * The original of a file from a site known to be bad opens as any high-risk file's does: after a clean deeper check, or after the two warnings. Provisional until `zwx918` is folded (T1). Where its address could not be looked up, or waits to be, the file is high risk too, and says which.
+17. * The original of a file from a site known to be bad opens as any high-risk file's does: after a clean deeper check, or after the two warnings. Where its address could not be looked up, or waits to be, the file is high risk too, and says which.
+17a. * A file that waits in the inbox is looked at only in the safe view, by any member who may see the item, drawn by the team's own scanner and sent to no company. It is not scanned first, and the view goes when the item is pulled, cleared or removed; the document's own view is then drawn anew.
 18. The assistant never sees a safe view, an original or a safe copy. It reads a document only once it is in use.
 
 **Deeper checks and safe copies**
@@ -67,6 +70,10 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 14. **No hourly count is served to a screen.** They go to the log tools alone (`a13q0z`). The Security screen's level is of attempts on the team (sign-ins, credentials, limits), not of files, and is not this package's.
 15. **A view says neither when it was made nor since when it is awaited,** which would tell when somebody looked. *Against:* the screen can only say that it is being made.
 
+16. **A warning that ends is not a release** (`ScanHold.ended`), so nothing is shown beside the file where it is used. *Against:* a member who cites it is not told that an engine once warned; the notes say so.
+17. **A waiting file's view is made for its item, never found by its bytes,** so its speed tells nobody that the same file came before. *Against:* the same file is drawn twice.
+18. **The inbox tells file safety in its own commit that a file waits no longer** (`forgetWaiting`), rather than file safety asking. *Against:* one more thing `intake/sources` is given at the start.
+
 ## What other packages must offer or change
 
 **Blocks the implementation**
@@ -90,11 +97,11 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - `edge`: gives originals as files to save, never drawn in the page; keeps no request log that names a file beside a member (`dzsrsj`).
 - The root: gives `rawFiles` here alone; `useReader` to the record and to capture's new slot; `captureReader` to analysis; the key of a file from the store's `fileKey`.
 
-**Not here.** Redaction is capture's. A member looking at a stranger's file in the inbox before pulling it: the canon gives no such view, so none is offered (Q2).
+**Not here.** Redaction is capture's.
 
 ## Provisional
 
-- **`57ccjg`**: no act of members clears a file with no verdict (`useOf`; limit 2). If Bob allows two members to do so, `releaseHold` gains a sibling and `FileUse.by` a value; nothing else changes.
+- **`57ccjg`**: no act of members clears a file with no verdict (`useOf`). If Bob allows two members to do so, `releaseHold` gains a sibling and `FileUse.by` a value; nothing else changes.
 - **`f37tfh`**: a released hold returns the file to use. If Bob says otherwise, `useOf` drops one clause.
 - **Who takes over a paused sweep, `qbvmsv`, `2rav70`**: not touched.
 
@@ -102,7 +109,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 
 **For Bob**
 - **Q1. May any member who can see confidential material send it to an outside security company?** An administrator has enabled the tool and seen how it treats files; the member is shown the same before asking. But material limited to named projects may have been promised more. *Options:* (a) as any file; (b) only the member who brought it in may ask, or, once they have left, an owner of one of its projects; (c) never. *Recommend:* (b), the same people who may open it to the team (`72kdx3`). *Now:* (a), since the canon says "a member asks". It costs one refusal code to change.
-- **Q2. May a member look at a stranger's file, as a safe view, before pulling it from the inbox?** Today a member pulls on the sender's note alone. *Recommend:* yes, by a function here that `intake/sources` calls, since pulling makes it a document the whole team sees. *Cost:* the scanner draws files nobody wanted. *Now:* not offered.
+- **Q2. May a member look at a stranger's file, as a safe view, before pulling it from the inbox?** Today a member pulls on the sender's note alone. **Decided: yes** (`1s31s9`), through a slot the composition root fills with `intake/sources`' reader.
 
 **Technical**
 - **T1. `zwx918` ("opens only in the safe view") against `a6888d` (a high-risk original opens after two warnings).** Bob's ruling behind the second (DEC-173) is later than the one behind the first (DEC-168), and speaks of any high-risk original no scanner flagged. *Recommend, and followed, marked provisional in the contract:* the later governs, by Bob's own rule on contradictions; fold `zwx918` to say that it opens *first* in the safe view and its original as any high-risk file's.

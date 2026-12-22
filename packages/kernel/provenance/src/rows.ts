@@ -22,7 +22,8 @@ import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
- *  containers it lies inside, with the document of each, the innermost first. How it was fetched is kept apart from the
+ *  containers it lies inside, with the document of each, the innermost first, and the document of the page whose fetch
+ *  it states, if any. How it was fetched is kept apart from the
  *  receipt, naming the act that directed it, so no held receipt is answered to a caller before `receiptSeen` has judged
  *  that act. */
 export type HeldReceipt = {
@@ -30,6 +31,7 @@ export type HeldReceipt = {
   readonly project: Id<string> | null;
   readonly depth: number;
   readonly cutFrom: readonly Id<string>[];
+  readonly page: Id<string> | null;
   readonly fetch: Fetch | null;
   readonly receipt: Omit<Receipt, "fetch">;
 };
@@ -164,6 +166,7 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
     project: projectOf(row),
     depth: whole(row, "depth"),
     cutFrom: Object.freeze((jsonOrNull(row, "cut_from") as Id<string>[] | null) ?? []),
+    page: textOrNull(row, "page_document") as Id<string> | null,
     fetch: frozen(fetchWhole(jsonOrNull(row, "fetch") as FetchSeen | null, direction)),
     receipt: frozen({
       capture: text(row, "capture") as Sha256Hex,

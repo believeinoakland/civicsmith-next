@@ -13,9 +13,9 @@ import {
   sql,
 } from "@civicsmith/kernel-store";
 import {
-  type CarriedFiles,
   countEntries,
   type ExportCounts,
+  type ExportedFiles,
   type ExportId,
   type ExportManifest,
   type FormUnknown,
@@ -98,7 +98,7 @@ export async function beginRestorationRun(
   // What an upload left open holds is of the restoration forgotten; the platform drops what is not abandoned here.
   for (const { files, upload } of uploads) {
     const open = parseFileUpload(JSON.parse(String(upload)));
-    if (open.ok) await abandonFile(storeOf(state, files as CarriedFiles), open.value as FileUpload);
+    if (open.ok) await abandonFile(storeOf(state, files as ExportedFiles), open.value as FileUpload);
   }
   return begun;
 }
@@ -110,7 +110,7 @@ const must = (query: Query): Run => {
 };
 
 /** The store a file is of. */
-export const storeOf = (state: RestoreState, files: CarriedFiles) =>
+export const storeOf = (state: RestoreState, files: ExportedFiles) =>
   files === "captured" ? state.start.captured : state.start.published;
 
 // Lays out what the copy is to give: each table whose rows it carries, in the order it states them, then the scopes'

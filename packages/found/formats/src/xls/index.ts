@@ -414,6 +414,14 @@ function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
       over.map(({ at }) => ({ part, at: cellOf(name, at), detail: "over-limit" })),
     ),
   );
+  notes.push(
+    ...stating(
+      "picture-unread",
+      beside.pictures.first.map((at) => ({ part, at: cellOf(name, at) })),
+      beside.pictures.count,
+    ),
+  );
+  if (beside.aroundPictured > 0) notes.push(unread("picture-unread", { part, count: beside.aroundPictured }));
   const broken = beside.broken + beside.linksLost + lost;
   if (broken > 0) notes.push(unread("part-malformed", { part, count: broken }));
   return notes;

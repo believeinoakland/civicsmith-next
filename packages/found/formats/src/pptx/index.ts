@@ -5,6 +5,7 @@
 // what is no text.
 
 import type { PartName } from "@civicsmith/found-formats-container";
+import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { readGraphic } from "../office/graphics.ts";
 import { bytesInFile, textOver } from "../office/parts.ts";
@@ -21,7 +22,7 @@ import { readStructure } from "./structure.ts";
 // The most pictures one slide states one by one; the rest are one statement with their count.
 const PICTURES_STATED = 4096;
 
-/** The pictures of a slide that has no words, each stated at its shape. */
+/** A slide's pictures, each stated at its shape. */
 function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unread[] {
   const { part, place } = slide;
   const stated = pictures
@@ -29,6 +30,12 @@ function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unr
     .map((shape) => unread("picture-unread", { part, at: shapePlace(slide, shape) }));
   const more = pictures.length - stated.length;
   return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
+}
+
+/** The pictures of a part that is no slide, stated together at the place of its text: `count` where there are several. */
+function picturesOn(part: PartName, at: Extent, drawn: Drawn | null): readonly Unread[] {
+  const { length } = drawn?.pictures ?? [];
+  return length === 0 ? [] : [unread("picture-unread", { part, at, count: length > 1 ? length : null })];
 }
 
 /** What a part says of its pictures, each at its shape. */
@@ -135,6 +142,7 @@ class SlideSections {
       const read = await readDrawn(this.file, side.part, { inherited: this.inherited, at, apart: false }, unread);
       if (!read.ok) return read;
       unread.push(...numbersUnread(side.part, read.drawn?.unnumbered ?? 0, at));
+      unread.push(...picturesOn(side.part, notesPlace(side), read.drawn));
       const said = saying(read.drawn?.said ?? NOTHING);
       return {
         ok: true,
@@ -221,6 +229,7 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
             const master = await readDrawn(file, part, { inherited, at: null, apart: false }, unread);
             if (!master.ok) return master;
             unread.push(...numbersUnread(part, master.drawn?.unnumbered ?? 0));
+            unread.push(...picturesOn(part, masterPlace(part), master.drawn));
             const said = saying(master.drawn?.said ?? NOTHING);
             return {
               ok: true,

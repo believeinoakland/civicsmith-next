@@ -1,4 +1,5 @@
-// Listing laws: a page of the laws the viewer may see, of one kind or all three, by issuer where asked, in id order.
+// Listing laws: a page of the laws the viewer may see, of one kind or all three, by issuer where asked, in the
+// order they were declared.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Page } from "@civicsmith/substrate-entities";

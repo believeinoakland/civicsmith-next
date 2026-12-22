@@ -512,17 +512,39 @@ test("a withheld source is shown as withheld with its reason and no address, and
     publisher: { level: "team" },
     materials: [
       document(digest("m"), "INFO-2026-0003-memo", {
-        source: withheld,
+        source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: "2024-04-09" }] },
         author: withheld,
         origin: null,
         archivedCopy: null,
+        custody: [{ who: withheld, did: "handed it over", day: "2024-04-09" }],
+        attestations: [
+          { by: "project", day: "2024-04-10" },
+          { by: "member", day: "2024-04-11", credit: { level: "team" }, signed: null },
+          { by: "timestamp", authority: "An authority", day: "2024-04-12", token: digest("token") },
+        ],
         title: null,
       }),
     ],
   });
   const materials = section(editionOf(doc), "materials");
   assert.ok(materials.includes(words["source.withheld"].replace("{reason}", withheld.reason)));
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  const unnamed = words["source.unnamed"].replace("{reason}", withheld.reason);
+  assert.ok(materials.includes(words["label.source"].replace("{source}", unnamed)), "named by no receipt too");
   assert.ok(!materials.includes(opening("label.origin")));
+  // canon:bas156 — Published case
+  const receipt = words["label.receipt"].replace("{fingerprint}", digest("a receipt")).replace("{day}", "2024-04-09");
+  assert.ok(materials.includes(receipt));
+  for (const [label, at] of [
+    ["label.attested_project", "2024-04-10"],
+    ["label.attested_member_day", "2024-04-11"],
+    ["label.attested_timestamp_day", "2024-04-12"],
+  ] as const) {
+    const said = words[label].replace("{credit}", words["credit.team"]).replace("{authority}", "An authority");
+    const line = said.replace("{at}", at).replace("{day}", at).replace("{token}", digest("token"));
+    assert.ok(materials.includes(line), line);
+  }
+  assert.doesNotMatch(materials, /\dT\d\d:/, "no time of anything the document states");
   assert.ok(read(editionOf(doc)).includes(words["credit.team"]));
 });
 
@@ -754,7 +776,14 @@ test("the plain meaning of a capture grade allows for each the page may show", (
   });
   const doc = caseOf({
     chain: [finding({ legs: [leg] })],
-    materials: [document(MINUTES, MINUTES_ID, { source: withheld, origin: null, archivedCopy: null } as never)],
+    materials: [
+      document(MINUTES, MINUTES_ID, {
+        source: { ...withheld, receipts: [] },
+        origin: null,
+        archivedCopy: null,
+        custody: [{ who: withheld, did: "handed it over", day: null }],
+      } as never),
+    ],
   });
   assert.equal(doc.findings[0]?.strength.capture.letter, "D");
   const text = section(editionOf(doc), "strength");
