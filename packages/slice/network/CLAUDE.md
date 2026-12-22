@@ -19,10 +19,10 @@ Of the notices' group (`7wf9m2`) it keeps `t3ek38`, and `mdtadz`'s rule of what 
 
 ## The contract
 
-One consumer, `weekly-seal`, in the head. After each week it lists what each project's members worked on (`SealedWork`), seals every project's list under one digest, asks for one timestamp over `weekStatement`, and opens, for each published edition, the weeks that relate to it (`Opening`). `SealPlace` says how every digest is made.
+One consumer, `weekly-seal`, in the head, armed by the composition root (`armWeeklySeal`) and watched by the operator (`sealHealth`). After each week it lists what each project's members worked on (`SealedWork`), seals every project's list under one digest, asks for one timestamp over `weekStatement`, and opens, for each published edition, the weeks that relate to it (`Opening`). `SealPlace` says how every digest is made.
 
-What is sealed is answered to nobody. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a signer, before signing, which weeks a case would open. `weekOf`, `weekSpan`, `weekStatement`, `readOpening` and `checkOpening` are pure. It provides no op.
+No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. `weekOf`, `weekSpan`, `weekStatement`, `openingSpecification`, `readOpening` and `checkOpening` are pure. It provides no op.
 
 ## Dependencies
 
-`slice/publication`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. The timestamps are asked for through a function the composition root gives (`TimestampAsker`), which `intake/fetch` fills. No third-party dependency.
+`slice/publication`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. The timestamps are asked for through a function the composition root gives (`TimestampAsker`), which `intake/fetch` fills until its contract is merged; network then takes its handle. No third-party dependency.
