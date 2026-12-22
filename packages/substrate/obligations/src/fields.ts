@@ -436,8 +436,8 @@ export function passagesCited(fields: ObligationFields): readonly CitedPassage[]
   return out;
 }
 
-/** The entities the fields name. */
-function entitiesNamed(fields: ObligationFields): readonly string[] {
+/** The entities the fields name, a matter's proceeding aside. */
+export function entitiesNamed(fields: ObligationFields): readonly string[] {
   const out: string[] = [fields.obligor, ...fields.observers, ...fields.performance.reaches];
   for (const one of [fields.obligee, fields.actingFor, fields.enforcer]) if (one !== null) out.push(one);
   if (fields.trigger.kind === "event") out.push(fields.trigger.entity);

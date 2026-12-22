@@ -3,9 +3,10 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type { FundType, FundTypeRead } from "../contract.ts";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import type { CitationRefused, FundType, FundTypeRead } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { FUND_TYPES, oneOf, parseFundTypeOf, parseSetFundType } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, passage, text } from "./shapes.ts";
@@ -34,7 +35,7 @@ export async function setFundTypeRun(
   given: unknown,
 ): Answer<
   { readonly fund: EntityId; readonly type: FundType },
-  "arguments_malformed" | "not_a_member" | "entity_unknown" | "vocabulary_unknown" | "passage_unknown"
+  "arguments_malformed" | "not_a_member" | "entity_unknown" | "vocabulary_unknown" | CitationRefused
 > {
   const args = parseSetFundType(given);
   if (!args.ok) return args;
@@ -43,13 +44,17 @@ export async function setFundTypeRun(
   if (fund === null) return refuse("entity_unknown");
   if (!oneOf(FUND_TYPES, args.value.type)) return refuse("vocabulary_unknown");
   const type = args.value.type;
-  const basis = args.value.basis === null ? null : passage(args.value.basis);
-  if (args.value.basis !== null && basis === null) return refuse("arguments_malformed");
-  if (basis !== null && !state.sees(ctx, basis.document)) return refuse("passage_unknown");
+  const stated = args.value.basis === null ? null : passage(args.value.basis);
+  if (args.value.basis !== null && stated === null) return refuse("arguments_malformed");
+  const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
+  if (cited !== null && !cited.ok) return cited;
+  const basis = cited === null ? { memberWord: true } : { passage: cited.value };
   const done = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, cited === null ? [] : [cited.value.document]);
+    if (!used.ok) return used;
     runIn(
       tx,
-      sql`INSERT INTO ${FUND_TYPE} (fund, type, basis, author, made_at) VALUES (${fund}, ${type}, ${JSON.stringify(basis === null ? { memberWord: true } : { passage: basis })}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${FUND_TYPE} (fund, type, basis, author, made_at) VALUES (${fund}, ${type}, ${JSON.stringify(basis)}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(true);
   });
@@ -68,7 +73,7 @@ export async function fundTypeOfRun(
   if (fund === null) return refuse("entity_unknown");
   const [row] = state.rows(sql`SELECT * FROM ${FUND_TYPE} WHERE fund = ${fund} ORDER BY seq DESC LIMIT 1`);
   if (row === undefined) return refuse("fund_type_absent");
-  const held = json<{ readonly passage: CitedPassage } | { readonly memberWord: true }>(row.basis);
+  const held = json<NonNullable<FundTypeRead["basis"]>>(row.basis);
   const basis: FundTypeRead["basis"] =
     "memberWord" in held ? { memberWord: true } : state.sees(ctx, held.passage.document) ? held : null;
   return accept({

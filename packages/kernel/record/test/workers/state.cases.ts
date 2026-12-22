@@ -6,7 +6,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bundleHistory,
   changeState,
-  changesForProjection,
   type Promoted,
   promote,
   readBundle,
@@ -16,6 +15,7 @@ import {
 } from "../../contract.ts";
 import {
   bindTerms,
+  changesIn,
   cites,
   documentOf,
   type Fields,
@@ -85,7 +85,7 @@ export const Cases = casesObject({
       { at: "2026-12-21T09:30:02Z", from: "draft", to: "verified", by: "ann", reason: "It was checked." },
     ]);
     assert.deepEqual(
-      changesForProjection(w.notes, null, 10).changes.map((change) => change.change),
+      changesIn(w).map((change) => change.change),
       ["created", "state_changed"],
     );
   },

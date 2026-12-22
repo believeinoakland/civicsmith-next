@@ -39,17 +39,18 @@ type WriteCodes =
   | N.RelationEndsRefused
   | N.RelationSelf
   | N.RelationUncited
+  | N.CitationRefused
   | N.TextMalformed
   | N.DetailRefused
   | N.DetailNotTaken;
 
 /** Writes a relation through the core as the caller's act, answering the core's refusal as the act's own. */
-function through(
+async function through(
   state: JudgmentsState,
   ctx: CallContext,
   write: Parameters<typeof writeRelation>[2],
-): Outcome<Relation, WriteCodes> {
-  const written = writeRelation(state.layer(), ctx, write);
+): Promise<Outcome<Relation, WriteCodes>> {
+  const written = await writeRelation(state.layer(), ctx, write);
   if (written.ok) return accept(written.value);
   switch (written.code) {
     case "not_a_member":
@@ -58,6 +59,9 @@ function through(
     case "relation_ends_refused":
     case "relation_self":
     case "relation_uncited":
+    case "document_not_in_use":
+    case "passage_outside_document":
+    case "passages_unreadable":
     case "text_malformed":
     case "detail_refused":
     case "detail_not_taken":

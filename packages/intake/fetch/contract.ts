@@ -12,6 +12,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  NotAnAdministrator,
   NotASession,
 } from "@civicsmith/kernel-authority";
 import type { SealedSecretId, SecretPurpose, SecretsHold } from "@civicsmith/kernel-credentials";
@@ -80,6 +81,13 @@ export type Network = (request: OutgoingRequest, answerWithinMs: number) => Prom
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export type ActiveMemberReader = (member: Actor) => boolean | null;
 
+/** Answers whether that member is active and holds the contribute capability now, whoever is calling, or `null` when it
+ *  cannot tell, which refuses. `ContributeReader` answers for a session alone; this one is asked where the assistant
+ *  would use a login of the team's for its member. Given by the composition root from `kernel/authority`, read at each
+ *  fetch and never kept. */
+// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+export type MemberContributesReader = (member: Actor) => boolean | null;
+
 /** Answers the hosts that are the team's own: each a host's name, or a name beginning with a dot for every host under
  *  it. The address members reach Civicsmith at, its workers' and the team's own domain are among them. `null` when it
  *  cannot tell, which refuses every fetch. Given by the composition root and read at each fetch. */
@@ -100,10 +108,10 @@ export type FetchSettings = {
 
 /** What fetch is given at startup: its store handle; its holds on ops, the scheduler and the sealed secrets, the last
  *  bound with `SOURCE_LOGIN`; provenance's handle, whose receipts say what the system took in; the readers of the
- *  contribute capability, of active members, of the team's own hosts and of the locale its jurisdiction names (`null`
- *  for none); the network; the runtime's browser binding, `null` where it has none; the team's signing key as bound
- *  from outside (an Ed25519 private key), absent where none is set; the team's settings; the clock and the
- *  randomness. */
+ *  contribute capability, of active members and of whether one contributes, of the team's own hosts and of the locale
+ *  its jurisdiction names (`null` for none); the network; the runtime's browser binding, `null` where it has none; the
+ *  team's signing key as bound from outside (an Ed25519 private key), absent where none is set; the team's settings;
+ *  the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FetchStart = {
   readonly store: PackageStore;
@@ -113,6 +121,7 @@ export type FetchStart = {
   readonly provenance: Provenance;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
+  readonly memberContributes: MemberContributesReader;
   readonly ownHosts: OwnHostsReader;
   readonly locale: () => string | null;
   readonly network: Network;
@@ -125,14 +134,18 @@ export type FetchStart = {
 
 // ---- binding ----
 
-/** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
- *  dependencies. The tables that keep each host's pace and the logins' entries are exempt from purge. */
+/** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and
+ *  its dependencies. The tables that keep each host's pace, the logins' entries and the team's setting for archive
+ *  saves are exempt from purge, so that a purge never turns the saves on again. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:pn1b6y — A cool-off survives a purge of the record
 export declare const FETCH_PACKAGE: PackageDeclaration<CorpusScope>;
 
-/** The purpose a source's login is kept under: it opens only in a call of the interface's class. */
+/** The purpose a source's login is kept under: it opens in a call of the interface's class or of the assistant's, and
+ *  never in the scheduler's. In the assistant's, a member's own opens only under a credential minted for that
+ *  member. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const SOURCE_LOGIN: SecretPurpose;
 
 /** Fetch's handle, given by the composition root to the packages that fetch or attest. */
@@ -208,10 +221,17 @@ export declare const readDriveAddress: (address: PublicAddress) => DriveAddress 
 // ---- whose act a fetch is, and what directed it ----
 
 /** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
- *  whether it names that address, asked of the address itself and again of each address a redirect leads to; and
- *  whether it only finishes what a member asked for in their own session, which a pause of unattended fetching does not
- *  stop. An address an assistant's run asks for is covered only where the run's owner found it word for word in what
- *  the system fetched during the run. */
+ *  whether it names that address, asked of the address itself and again of each address a redirect leads to; whether
+ *  it only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop;
+ *  and whether that member directed the run to use that login. An address an assistant's run asks for is covered only
+ *  where the run's owner found it word for word in what the system fetched during the run.
+ *
+ *  `directsLogin` is asked of a run alone, at every order it is given for. It answers `true` only where the run's own
+ *  member, in a session of theirs that is live at this instant, told the assistant to use that very login in this run:
+ *  the words were the member's, and no page or document's. Once that session has ended it answers `false`, so nothing
+ *  is ever fetched with a login for a member who is away. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+// canon:q9qeww — Fetching follows from the research being a person's
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
@@ -220,6 +240,7 @@ export type Mandate = {
   readonly member: Actor;
   readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect") => boolean;
   readonly finishes: boolean;
+  readonly directsLogin: (login: SourceLoginId) => boolean;
 };
 
 /** Takes the call's context and an act's id, and answers what the act authorizes; or `null` when it is not held, the
@@ -271,8 +292,11 @@ export declare const keepBrowser: (fetching: Fetching, ctx: CallContext) => void
 export type SignIn = { readonly login: SourceLoginId; readonly chargeShown: string | null };
 
 /** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
- *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's. */
+ *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's; or in
+ *  the assistant's, under its own run, with the login its member directed it to use (`Mandate.directsLogin`), and then
+ *  only where the login states no charge. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Order = {
   readonly address: PublicAddress;
   readonly directedBy: DirectingAct | DirectedByNone;
@@ -280,8 +304,8 @@ export type Order = {
 };
 
 /** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its
- *  own run; the scheduler's with no act; or a fetch signed in that is not a member's own call, is under a sweep,
- *  something followed or a run, or is under another member's request. */
+ *  own run; the scheduler's with no act; or a fetch signed in that is the scheduler's, is under a sweep or something
+ *  followed, is a member's under a run, or is under another member's request. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type FetchNotCallers = "fetch_not_callers";
 /** No act of that id, in force and seen by the call, directs a fetch; the cases are not told apart. */
@@ -303,13 +327,22 @@ export type MemberGone = "member_gone";
 export type BrowserUnread = "browser_unread";
 /** The address, or one a redirect leads to, is one of the team's own hosts, or those cannot be read. */
 export type OwnHost = "own_host";
-/** The login is not one the caller may use, or was withdrawn; one that is another member's own is not told apart. */
+/** The login is not one the caller, or the member the assistant's run is for, may use, or was withdrawn; one that is
+ *  another member's own is not told apart. One of the team's is for members who hold contribute. */
 export type LoginAbsent = "login_absent";
 /** The login is for another host. */
 export type LoginOtherHost = "login_other_host";
 /** The source charges, and the member was not shown the charge the login states. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeUnshown = "charge_unshown";
+/** The fetch is the assistant's, and its member has not directed it to use that login, or their session has ended. The
+ *  assistant may ask them. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export type LoginNotDirected = "login_not_directed";
+/** The fetch is the assistant's, and the login states a charge: only its member makes this one, in a call of their own,
+ *  with the charge shown to them. The assistant may offer them the step. */
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
+export type ChargeMembersAct = "charge_members_act";
 /** The login cannot be opened: no key is set to open it by, or it was sealed under another. */
 export type LoginUnreadable = "login_unreadable";
 
@@ -325,6 +358,8 @@ export type OrderCode =
   | LoginAbsent
   | LoginOtherHost
   | ChargeUnshown
+  | LoginNotDirected
+  | ChargeMembersAct
   | LoginUnreadable;
 
 // ---- the pace of a host ----
@@ -612,7 +647,8 @@ export type Tried = {
 export type NextStep =
   /** Wait: the host may be asked again from the instant given. */
   | { readonly step: "wait"; readonly until: Instant }
-  /** Give a login for the source, or use one that `sourceLogins` answers this member. */
+  /** Give a login for the source, or use one that `sourceLogins` answers this member. The assistant offers it, and uses
+   *  one only as the member then directs. */
   | { readonly step: "sign_in" }
   /** Fetch it in the member's own browser. */
   | { readonly step: "own_browser" }
@@ -651,7 +687,8 @@ export type FetchBounds = {
  *  header that would tell of a browser or of them. It books one admission of the host, waits the gap, and is refused at
  *  once with the time to come back where the host is held, as `askHost` answers; so it is with each host a redirect
  *  leads to. A pace that cannot be read or written never stops a fetch. A login goes only to its own host, never on to
- *  one a redirect leads to nor to another route, and where the source refuses it no other is tried.
+ *  one a redirect leads to nor to another route, and where the source refuses it no other is tried. In the assistant's
+ *  call it is opened here and presented to the source alone: nothing answered holds any part of it.
  *
  *  The act that directs a fetch is asked of the document's address, of each address its redirects lead to and of each
  *  other public route, and a route it does not cover is not tried. Of an archive's copy it is asked of the address the
@@ -671,6 +708,7 @@ export type FetchBounds = {
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const fetchAddress: (
   fetching: Fetching,
   ctx: CallContext,
@@ -1101,6 +1139,32 @@ export declare const takeHandOver: (
   signedInAs: FetchMade["signedInAs"],
 ) => Outcome<HandOver, HandOverAbsent>;
 
+// ---- whether captures ask a public archive ----
+
+/** The team's setting for archive saves: whether a capture asks a public archive to save its address where its member
+ *  does not choose; and who set it and when, both `null` where nobody has, when it is on. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export type ArchiveSaving = { readonly on: boolean; readonly setBy: Actor | null; readonly at: Instant | null };
+
+/** Takes nothing, and answers the setting, so that whoever captures is shown whether the public will be told before
+ *  they act, and may choose otherwise. Admitted to every member's session and to the assistant. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export declare const archiveSaving: Op<Record<never, never>, ArchiveSaving, ArgumentsMalformed, "look">;
+
+/** Takes on or off, sets it for the team, and answers it; every earlier setting is kept. Turned off, it ends every save
+ *  still owed by the setting alone, and none of those a member asked for, and each capture's record says so from then on
+ *  (`team_turned_off`); turned on, it asks for none of what was captured before. It stops no member asking for one
+ *  capture (`requestArchiveSave`), and changes no timestamp. Admitted to an administrator's session. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export declare const setArchiveSaving: Op<
+  { readonly on: boolean },
+  ArchiveSaving,
+  ArgumentsMalformed | NotASession | NotAnAdministrator,
+  "authored"
+>;
+
 // ---- timestamps and archive saves ----
 
 /** Why asking for an attestation brought none. */
@@ -1168,11 +1232,20 @@ export type AttestationPaced = {
 /** One asking and how it came out. */
 export type AttestationAttempt = TimestampHeld | ArchiveCopyHeld | AttestationFailed;
 
-/** Why no archive save is asked of a capture: it was declined at every act that captured it; or it only ever was
- *  received, was fetched signed in, came from an archive, was cut from a container, whose own save stands for it, or
- *  was made or obtained in person. */
+/** What the act that captured something says of an archive save: the capturing member's own choice for this one
+ *  capture, either way; or `team_setting`, where they made none or no member was there to make one. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-export type NoArchiveSave = "declined" | "received" | "signed_in" | "from_archive" | "unpacked" | "in_person";
+export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
+
+/** Why no archive save is asked of a capture that could have one: its member declined at every act that captured it;
+ *  or nobody asked for one, and an act that left it to the team's setting found it off (`team_off`); or the setting was
+ *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
+ *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
+ *  none: it only ever was received, was fetched signed in, came from an archive, was cut from a container, whose own
+ *  save stands for it, or was made or obtained in person. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export type NoArchiveSave =
+  "declined" | "team_off" | "team_turned_off" | "received" | "signed_in" | "from_archive" | "unpacked" | "in_person";
 
 /** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
  *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. The text is `kernel/grammar`'s
@@ -1196,8 +1269,10 @@ export type TeamReceipt = {
 export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha256Hex };
 
 /** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed; why
- *  no archive save is asked, or `null`; whether it is co-attested, which takes both a timestamp and an archive's copy,
- *  held over the capture itself or over one container it was cut from; the team's signed receipts of a copy fetched
+ *  no archive save is asked, or `null`, as while one is owed or held; when the team's setting ended the save that was
+ *  owed, `null` but for `team_turned_off`, and unmoved when the setting is turned on again; whether it is co-attested,
+ *  which takes both a timestamp and an archive's copy, held over the capture itself or over one container it was cut
+ *  from; the team's signed receipts of a copy fetched
  *  from an archive; and, for a file cut from a captured archive, each container's own, which it carries unchanged,
  *  nearest first, with whether that container is co-attested.
  *
@@ -1211,6 +1286,7 @@ export type Attestations = {
   readonly attempts: readonly AttestationAttempt[];
   readonly owed: readonly ("timestamp" | "archive_save" | "signed_receipt")[];
   readonly noArchiveSave: NoArchiveSave | null;
+  readonly archiveSaveEnded: Instant | null;
   readonly coAttested: boolean;
   readonly signedReceipts: readonly TeamSignature[];
   readonly carried: readonly {
@@ -1221,16 +1297,18 @@ export type Attestations = {
 };
 
 /** Takes fetch's handle, the open transaction in which a capture's receipt was recorded, which it joins, the capture's
- *  digest, its document, and whether the act that captured it lets a public archive be asked, and records what is owed:
- *  a timestamp always; an archive save where that act asks and this arrival allows one; and the team's signed receipt
- *  where an archive served it. Of a file cut from a container it records nothing: the container's stand for it, neither
- *  stronger nor weaker, and a member may still ask for a timestamp of its own. What is held already is not owed again.
+ *  digest, its document, and what the act that captured it says of an archive save, and records what is owed: a
+ *  timestamp always; an archive save where that act asks, or leaves it to the team's setting and that is on now, and
+ *  this arrival allows one; and the team's signed receipt where an archive served it. Of a file cut from a container
+ *  it records nothing: the container's stand for it, neither stronger nor weaker, and a member may still ask for a
+ *  timestamp of its own. What is held already is not owed again.
  *
  *  It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture provenance answers
  *  a receipt of; where every service asked failed it asks again an hour and a day later, and then leaves it as failed.
  *  A service held by the team's own pace was not asked, which spends none of those. A receipt waits for a signing key.
- *  A pause of unattended fetching does not stop the consumer: it finishes captures already made, and the choice of an
- *  archive save was made at the act. */
+ *  A pause of unattended fetching does not stop the consumer: it finishes captures already made, and whether an
+ *  archive is asked was settled at the act. The team's setting is read again before an archive is asked for its sake
+ *  alone. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
@@ -1243,7 +1321,7 @@ export declare const oweAttestations: (
   tx: Transaction,
   capture: Sha256Hex,
   document: Id<string>,
-  archiveSave: "ask" | "declined",
+  archiveSave: ArchiveSaveChoice,
 ) => void;
 
 /** Takes fetch's handle, the call's context and a capture's digest, and returns its attestations, or refuses a capture
@@ -1272,8 +1350,9 @@ export declare const timestampToken: (
 
 /** Takes fetch's handle, the context of a member's session and a capture, asks now for whichever of its attestations is
  *  not held, and returns its attestations as they then stand; for a cut file it asks for its containers'. An archive is
- *  asked only where an act that captured it, or a member since, had asked for that save, so nothing is made public that
- *  no member chose; the act that calls this still says so to its member. It is for the retry before a case is
+ *  asked only where a member had asked for that save, at the capture or since, or where the team's setting asked for it
+ *  then and is on now, so nothing is made public that neither a member nor the team chose; the act that calls this
+ *  still says so to its member. It is for the retry before a case is
  *  signed. */
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -1301,7 +1380,8 @@ export type NotArchivable = "not_archivable";
 
 /** Takes a capture and asks a public archive now to copy its address, answering how that came out. It publishes that
  *  someone is interested in the address, which cannot be taken back; the request says nothing of the team or the
- *  member. One declined at the capture may be asked here. Admitted to a member's session. */
+ *  member. One declined at the capture, or not made because the team's setting was off or was turned off, may be asked
+ *  here. Admitted to a member's session. */
 // canon:a91wgz — Document
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export declare const requestArchiveSave: Op<

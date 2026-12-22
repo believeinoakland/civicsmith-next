@@ -20,24 +20,25 @@ For the coordinator to bring to Bob through `../SUMMARY.md`.
 
 **Expunging**
 
-9. Any member who can read a lead can expunge its words, on one of the four grounds; likewise the words kept with a look. The canon names no narrower authority for this (Q6). Who looked, when and what was found stays.
+9. Any member who can read a lead can expunge its words, on one of the four grounds; likewise the words kept with a look they can read. The canon names no narrower authority for this (Q6). Who looked, when and what was found stays.
 
 **The log and the frontier**
 
 10. A look is hidden whole when the member may not see one thing it names. If nobody else looked, the subject then reads "nobody looked", though someone in a hidden project did (`jkjtqp` settles it). That holds even for a document the record plainly holds, when a hidden project's run captured it: any other answer would tell the member so. A run's summary is read from the looks under it that the member may see.
-11. After a document is purged, a look at it stays and says the document was purged, but only if the document was open to the whole team when it was purged; otherwise the look disappears for everyone (Q4).
+11. After something is purged, every look that names it stays in the log and is withheld from every member and every assistant, whoever could see it before (`arfayn`, item 315). A member is not told that a purge explains the gap: the subject then reads as though that look had not been made, so it may read "nobody looked", and a lead whose only look found a purged document reads as having none. The words kept with such a look can still be expunged (item 16).
 12. The frontier gives no counts at the internet level, where leads are. Elsewhere a count stops at 10,000 subjects and says so. A page holds 200 items at most.
 13. The frontier names each channel it could not read, so for as long as no package fills "nearby" or "proposed" places it says they were not considered.
 14. Any member may write a lead, share it and record a look on it. The old code asked for the contribute capability (Q5).
 15. A capture that brought nothing in, asked for by a member working in no project, is read by the whole team: who tried which address, and when. Nothing in it names a document or project to fence it by (Q8).
+16. Once something is purged, any member can have the words kept with looks that name it expunged, on one of the four grounds, by giving its id or its digest. They are never told whether there were any, nor whether that id was ever purged: the answer is the same. So nobody can show from it that words were removed; the tombstone, which the member is not shown, records it where they were.
 
 ## What other packages must change
 
 | Package | Change | Why |
 |---|---|---|
 | `kernel/authority` | `positionReader` (`BELOW.md`, survey D), from which `LooksStart.joined` is filled. Until then the root answers `false`, and a shared lead is read by its author alone | an administrator's sight holds projects they never joined |
-| `kernel/store` | `expunge` asks the litigation hold (already noticed: `5qbxm3`); `expungeWords` then gains its refusal | `9vk4q9` |
-| `kernel/record` | a reader, through a package's hold, of whether an id was purged and whether it was then open to the whole team (or restricted, or in a project's scope). The record already keeps the ids a purge cleared; it would keep that one mark beside each. Until then a purged document answers as one hidden, and its looks are withheld from everyone | `arfayn`; `heldAndVisible` answers never held, hidden and purged alike |
+| `kernel/store` | `expunge` asks the litigation hold (already noticed: `5qbxm3`); `expungeWords` then gains its refusal for a lead or a look. By a purged thing it is never told: the words a hold keeps stay, and the answer is the same, or it would say that they, or the hold, are there | `9vk4q9` |
+| `kernel/record` | a reader, through a package's hold, of whether an id was purged, and nothing more: whether it was then open to the whole team is no longer asked. Until then a purged document answers as one hidden, which withholds its looks from members rightly, and from the reads with no member too, and lets no words be expunged by a purged thing | `arfayn`; `heldAndVisible` answers never held, hidden and purged alike |
 | `kernel/store` | keep, in each scope and exempt from purge, the instant a purge of the whole store last cleared it, and answer it | `LogOpened.since`: a purge runs in a live instance and tells no package, so looks cannot write the instant itself |
 | `substrate/ties` | keep each derivation of an entity's connections with its result, the documents considered and whether it was cut short, one that found no pair included, and offer them in order to a reader | `arfq6z` asks one look per derivation; survey C T3 would leave this out, and `RULES.md` 1 forbids it |
 | `substrate/entities` | nothing: `resolve` answers its caller | T3 |
@@ -71,8 +72,14 @@ What the contracts above this one must provide:
 - **D13. `intake`'s outcome rules do not live here.** The old module turned a reading into looks; the package that reads now states the outcome, and the log refuses what cannot be claimed.
 - **D14. A subject that came in after the log's opening reads "nobody looked" even where a trace of a look is held** (`t3e882` read by its letter, `8vc2p7`). *Tradeoff:* a sentence that is untrue of a hidden project's capture, against one that discloses it.
 - **D15. The log refuses what its own conditions contradict** (`condition_misread`, `change_misread`), and a look under a run by anyone but the assistant or the scheduler (`run_not_theirs`). What `request` and `step` cover is a promise their packages keep: the log cannot tell a search from a request.
+- **D16. Every assistant is refused a look that names a purged thing, one minted for the team too.** It has no member behind it, but members read what it writes. Only the scheduler's and the operator's calls are answered `Look.purged`.
+- **D17. A look at a subject whose last look names something purged writes a row of its own,** even a routine revisit. Otherwise it would be counted on a row no member sees, and the live look would vanish with it. *Tradeoff:* one more row after a purge.
+
+- **D18. Words kept with a look that names something purged are expunged by naming the purged thing** (`WordsItem.purged`), by any member, with one answer (`looks-expunge.md`). By the look's own id the answer would have to say that the look is there. By the lead alone, the words of a run's searches would stay out of reach. Limiting it to the looker would leave the words of an assistant, or of a member who left, with nobody to ask. *Tradeoff:* a member is not told whether anything was removed, and any member may remove words that nobody can read.
 
 ## Questions
+
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): Q1, Q2, Q3 and Q7 as recommended, and folded, so nothing here is provisional on them; Q4 the other way, by Bob's ruling K102 (item 11 above); Q5 no; Q6 any member who can read it. Q8, and whether leads travel in an export (item 6), are Bob's: the contract stays as it is until he answers.*
 
 All technical but Q4 to Q6 and Q8, which change what a member sees or may do. The recommendation is followed meanwhile. None touches an unruled matter: a paused sweep is operations', and a file no scanner can clear reads here only as `held`, with the record's code. Which credential an outside AI program would carry (`2rav70`) does not arise.
 

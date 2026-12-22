@@ -42,6 +42,7 @@ function pages(
   owner: PackageName,
   node: Id<string>,
   at: Instant,
+  inquiry: Id<string> | null,
   kinds: readonly KindEntry[],
 ): Outcome<Pages, AnswerNonconforming | ForeignCode> {
   const most = kinds.reduce((sum, kind) => sum + kind.hubBound, 0);
@@ -51,7 +52,14 @@ function pages(
   const positions = new Set<string>();
   let after: NeighboursCursor | null = null;
   for (;;) {
-    const page = neighbours(reader, ctx, owner, { node, kinds: names, at, after, limit: NEIGHBOURS_PAGE_MAX });
+    const page = neighbours(reader, ctx, owner, {
+      node,
+      kinds: names,
+      at,
+      after,
+      limit: NEIGHBOURS_PAGE_MAX,
+      inquiry,
+    });
     if (!page.ok) return carried(page.code);
     if (page.value.hub !== null)
       return after === null ? accept({ hub: page.value.hub.setSize }) : refuse(NONCONFORMING);
@@ -69,7 +77,7 @@ function pages(
   }
 }
 
-/** Reads one node through every owner of the kinds walked, in the order given. A hub answer names no kind, so when it
+/** Reads one node through every owner of the kinds walked, in the order given, in the inquiry the walk is in. A hub answer names no kind, so when it
  *  answers several kinds asked together, each is asked again alone: only a kind that is a hub alone is named and left
  *  unexpanded, and its other kinds are walked. */
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
@@ -79,13 +87,14 @@ export function readNode(
   ctx: CallContext,
   node: Id<string>,
   at: Instant,
+  inquiry: Id<string> | null,
   byOwner: ReadonlyMap<PackageName, readonly KindEntry[]>,
 ): Outcome<NodeRead, AnswerNonconforming | ForeignCode> {
   const items: Relationship[] = [];
   const hubs: HubMet[] = [];
   const cut: { node: Id<string>; kind: KindEntry["name"] }[] = [];
   for (const [owner, kinds] of byOwner) {
-    const together = pages(reader, ctx, owner, node, at, kinds);
+    const together = pages(reader, ctx, owner, node, at, inquiry, kinds);
     if (!together.ok) return together;
     let read: Relationship[] = [];
     if ("items" in together.value) read = [...together.value.items];
@@ -93,7 +102,7 @@ export function readNode(
       hubs.push({ node, owner, kind: kinds[0].name, setSize: together.value.hub });
     } else {
       for (const kind of kinds) {
-        const alone = pages(reader, ctx, owner, node, at, [kind]);
+        const alone = pages(reader, ctx, owner, node, at, inquiry, [kind]);
         if (!alone.ok) return alone;
         if ("hub" in alone.value) hubs.push({ node, owner, kind: kind.name, setSize: alone.value.hub });
         else read.push(...alone.value.items);

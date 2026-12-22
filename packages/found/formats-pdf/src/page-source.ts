@@ -3,14 +3,15 @@
 // references, renumbered. Nothing is scanned (a scan reads the file), so anything the chain does not name, or names
 // wrongly, is a fallback with the reason and the caller reads the whole file.
 
-import type { PageSourceWhy, PdfDictMap, PdfRangeSource, PdfStream, PdfValue } from "../contract.ts";
+import type { PageSourceOptions, PageSourceWhy, PdfDictMap, PdfRangeSource, PdfRef, PdfStream } from "../contract.ts";
 import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
-import { binaryString, bytesOfBinary, concat, isDelimiter, toHex } from "./bytes.ts";
+import { binaryString, bytesOfBinary } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
 import {
   isArr,
+  isPictureOrAttachment,
   isRef,
   isStream,
   type MutableDict,
@@ -20,9 +21,10 @@ import {
   type Obj,
   parseValueSafe,
 } from "./values.ts";
+import { writeDict, writeValue } from "./write.ts";
 import { OBJ_WINDOW, type StreamData, type XrefEntry } from "./xref.ts";
 
-class PageFallback {
+export class PageFallback {
   readonly why: PageSourceWhy;
   constructor(why: PageSourceWhy) {
     this.why = why;
@@ -32,6 +34,9 @@ class PageFallback {
 function need(cond: unknown, why: PageSourceWhy): asserts cond {
   if (!cond) throw new PageFallback(why);
 }
+
+/** The most of a stream one read asks the source for. */
+const STREAM_PIECE = 4 * 1024 * 1024;
 
 /** The page keys not carried: its place in the tree, and what points away from the page. */
 const PAGE_DROPPED_KEYS = new Set([
@@ -56,7 +61,14 @@ interface RangeSection {
   find(n: number): Promise<XrefEntry | null>;
 }
 
-class RangeXref {
+/** What of the file one reader holds: a stream's raw bytes, and the decoded bytes of its index and of its object
+ *  streams, each of the two totals held to `decoded`. */
+export interface RangeCeilings {
+  readonly raw: number;
+  readonly decoded: number;
+}
+
+export class RangeXref {
   private readonly objs = new Map<number, Obj | undefined>();
   private readonly inner = new Map<number, { text: string; first: number; pairs: number[] }>();
   private secs: RangeSection[] | null = null;
@@ -64,12 +76,20 @@ class RangeXref {
   // object-stream ceiling.
   private sectionBytes = 0;
   private innerBytes = 0;
+  // What is being read now: a file whose index, or an object, can only be read through itself would never end.
+  private isReadingChain = false;
+  private readonly unpacking = new Set<number>();
   readonly size: number;
 
   private readonly source: PdfRangeSource;
-  constructor(source: PdfRangeSource) {
+  private readonly most: RangeCeilings;
+  constructor(
+    source: PdfRangeSource,
+    most: RangeCeilings = { raw: getBound("worker_bytes"), decoded: getBound("object_stream") },
+  ) {
     this.source = source;
     this.size = source.size;
+    this.most = most;
   }
 
   async read(offset: number, length: number): Promise<Uint8Array> {
@@ -107,6 +127,17 @@ class RangeXref {
 
   async sections(): Promise<RangeSection[]> {
     if (this.secs) return this.secs;
+    need(!this.isReadingChain, "xref-chain");
+    this.isReadingChain = true;
+    try {
+      this.secs = await this.readChain();
+    } finally {
+      this.isReadingChain = false;
+    }
+    return this.secs;
+  }
+
+  private async readChain(): Promise<RangeSection[]> {
     const tail = await this.read(Math.max(0, this.size - 2048), 2048);
     const ts = binaryString(tail);
     const at = ts.lastIndexOf("startxref");
@@ -127,7 +158,6 @@ class RangeXref {
       }
       off = sec.prev !== null && Number.isInteger(sec.prev) ? sec.prev : null;
     }
-    this.secs = secs;
     return secs;
   }
 
@@ -211,7 +241,7 @@ class RangeXref {
       need(size !== null && Number.isInteger(size), "xref-stream");
       ranges.push([0, size]);
     }
-    const room = getBound("object_stream") - this.sectionBytes;
+    const room = this.most.decoded - this.sectionBytes;
     need(room > 0, "stream-over-bound");
     const got = await this.streamData(o.value, room);
     need(got.full, "xref-stream-undecodable");
@@ -272,8 +302,26 @@ class RangeXref {
   }
 
   private async packed(stm: number, idx: number, n: number): Promise<Obj> {
-    let pack = this.inner.get(stm);
-    if (!pack) {
+    const pack = this.inner.get(stm) ?? (await this.unpacked(stm));
+    let at = -1;
+    if (pack.pairs[idx * 2] === n) at = idx * 2;
+    else
+      for (let i = 0; i + 1 < pack.pairs.length; i += 2)
+        if (pack.pairs[i] === n) {
+          at = i;
+          break;
+        }
+    const off = pack.pairs[at + 1];
+    need(at >= 0 && off !== undefined && Number.isFinite(off), "object-stream-entry");
+    const r = parseValueSafe(pack.text, pack.first + off);
+    need(r, "object-stream-entry");
+    return r.value;
+  }
+
+  private async unpacked(stm: number): Promise<{ text: string; first: number; pairs: number[] }> {
+    need(!this.unpacking.has(stm), "reference-chain");
+    this.unpacking.add(stm);
+    try {
       const so = await this.get(stm);
       need(isStream(so), "object-stream-missing");
       const first = await this.num(so.dict.First);
@@ -288,32 +336,22 @@ class RangeXref {
           count <= getBound("objects"),
         "object-stream-header",
       );
-      const got = await this.streamData(so, getBound("object_stream"));
+      const got = await this.streamData(so, this.most.decoded);
       need(got.full, "object-stream-undecodable");
       const text = binaryString(got.data);
-      pack = { text, first, pairs: text.slice(0, first).trim().split(/\s+/).map(Number) };
+      const pack = { text, first, pairs: text.slice(0, first).trim().split(/\s+/).map(Number) };
       // The oldest held are let go to make room; an object already read stays read.
       for (const [k, old] of this.inner) {
-        if (this.innerBytes + text.length <= getBound("object_stream")) break;
+        if (this.innerBytes + text.length <= this.most.decoded) break;
         this.inner.delete(k);
         this.innerBytes -= old.text.length;
       }
       this.inner.set(stm, pack);
       this.innerBytes += text.length;
+      return pack;
+    } finally {
+      this.unpacking.delete(stm);
     }
-    let at = -1;
-    if (pack.pairs[idx * 2] === n) at = idx * 2;
-    else
-      for (let i = 0; i + 1 < pack.pairs.length; i += 2)
-        if (pack.pairs[i] === n) {
-          at = i;
-          break;
-        }
-    const off = pack.pairs[at + 1];
-    need(at >= 0 && off !== undefined && Number.isFinite(off), "object-stream-entry");
-    const r = parseValueSafe(pack.text, pack.first + off);
-    need(r, "object-stream-entry");
-    return r.value;
   }
 
   async deref(v: Obj | undefined): Promise<Obj> {
@@ -330,20 +368,34 @@ class RangeXref {
     return typeof d === "number" ? d : null;
   }
 
-  /** A stream's raw bytes by its `/Length`, checked to be followed by `endstream`; never scanned for. */
-  async rawStream(st: PdfStream): Promise<Uint8Array> {
+  /** The length of a stream's raw bytes by its `/Length`, held to the ceiling. */
+  async rawLength(st: PdfStream): Promise<number> {
     const len = await this.num(st.dict.Length);
     need(
-      len !== null && Number.isInteger(len) && len >= 0 && st.start >= 0 && st.start + len <= this.size,
+      len !== null && Number.isInteger(len) && len >= 0 && st.start >= 0 && st.start + len < this.size,
       "stream-length",
     );
-    need(len <= getBound("worker_bytes"), "stream-over-bound");
-    const raw = len ? await this.read(st.start, len) : new Uint8Array(0);
-    need(raw.length === len, "stream-length");
-    const rest = this.size - st.start - len;
-    need(rest > 0, "stream-length");
-    const after = binaryString(await this.read(st.start + len, Math.min(24, rest)));
+    need(len <= this.most.raw, "stream-over-bound");
+    return len;
+  }
+
+  /** Reads the `len` raw bytes of a stream into `out` at `at`, a piece at a time so that no second copy of a long one
+   *  is held; `endstream` must follow them, and is never scanned for. */
+  async rawInto(out: Uint8Array, at: number, st: PdfStream, len: number): Promise<void> {
+    for (let done = 0; done < len; done += STREAM_PIECE) {
+      const want = Math.min(STREAM_PIECE, len - done);
+      const piece = await this.read(st.start + done, want);
+      need(piece.length === want, "stream-length");
+      out.set(piece, at + done);
+    }
+    const after = binaryString(await this.read(st.start + len, 24));
     need(/^\s*endstream/.test(after), "stream-length");
+  }
+
+  /** A stream's raw bytes by its `/Length`. */
+  async rawStream(st: PdfStream): Promise<Uint8Array> {
+    const raw = new Uint8Array(await this.rawLength(st));
+    await this.rawInto(raw, 0, st, raw.length);
     return raw;
   }
 
@@ -393,50 +445,6 @@ class RangeXref {
   }
 }
 
-function writeName(s: string): string {
-  let out = "/";
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    out +=
-      c <= 0x20 || c >= 0x7f || c === 0x23 || isDelimiter(c) ? `#${(c & 0xff).toString(16).padStart(2, "0")}` : s[i];
-  }
-  return out;
-}
-
-// A value written as PDF syntax, references renumbered (a reference to nothing the page keeps is null), a string by
-// its raw bytes in hexadecimal so no byte changes.
-function writeValue(v: PdfValue | undefined, renum: ReadonlyMap<number, number>): string {
-  if (v === null || v === undefined) return "null";
-  if (typeof v === "boolean") return v ? "true" : "false";
-  if (typeof v === "number")
-    return !Number.isFinite(v) ? "0" : Number.isInteger(v) ? String(v) : String(Number(v.toFixed(6)));
-  switch (v.t) {
-    case "name":
-      return writeName(v.v);
-    case "str":
-      return `<${toHex(v.raw)}>`;
-    case "ref": {
-      const n = renum.get(v.n);
-      return n === undefined ? "null" : `${n} 0 R`;
-    }
-    case "arr":
-      return `[${v.items.map((x) => writeValue(x, renum)).join(" ")}]`;
-    case "dict":
-      return writeDict(v.map, renum);
-  }
-}
-
-function writeDict(
-  map: PdfDictMap,
-  renum: ReadonlyMap<number, number>,
-  skip: ReadonlySet<string> | null = null,
-  extra = "",
-): string {
-  let out = "<<";
-  for (const k in map) if (!skip?.has(k)) out += ` ${writeName(k)} ${writeValue(map[k], renum)}`;
-  return `${out}${extra} >>`;
-}
-
 function refsIn(v: Obj | undefined, into: number[]): number[] {
   if (v === null || v === undefined || typeof v !== "object") return into;
   if (v.t === "ref") into.push(v.n);
@@ -451,6 +459,8 @@ function refsIn(v: Obj | undefined, into: number[]): number[] {
 async function pageOf(
   source: PdfRangeSource,
   pageIndex: number,
+  { withoutPictures = false }: PageSourceOptions,
+  tellPages: (pages: number) => void,
 ): Promise<{ ok: true; pages: number; bytes: Uint8Array }> {
   const x = new RangeXref(source);
   const ver = pdfVersion(await x.read(0, Math.min(1024, source.size)));
@@ -462,6 +472,7 @@ async function pageOf(
   need(top !== null && typeof top === "object" && top.t === "dict", "no-page-tree");
   const total = await x.num(top.map.Count);
   need(total !== null && Number.isInteger(total) && total >= 0, "no-page-count");
+  tellPages(total);
   need(pageIndex < total, "page-out-of-range");
 
   // The walk: a subtree whose `/Count` lies wholly before the page is skipped unread.
@@ -476,18 +487,23 @@ async function pageOf(
     for (const k of PAGE_INHERITED_KEYS) if (node[k] !== undefined) inherited[k] = node[k];
     const kids = await x.deref(node.Kids);
     need(isArr(kids), "page-tree-damaged");
-    // A node whose `/Count` is the number of its kids holds only leaves: the page is the kid at `rest`, and the kids
-    // before it are not read; a kid that is not a leaf after all is an irregularity.
-    if ((await x.num(node.Count)) === kids.items.length) {
+    // A node whose `/Count` is the number of its kids holds only leaves, nearly always: the page is then the kid at
+    // `rest`, and the kids before it are not read. Where that kid is a node the kids are walked by their counts, which
+    // may not come to more than the node's own.
+    const isOnePageEach = (await x.num(node.Count)) === kids.items.length;
+    if (isOnePageEach) {
       need(rest < kids.items.length, "page-tree-damaged");
       const kidRef = kids.items[rest];
       need(isRef(kidRef), "page-tree-damaged");
       const kid = await x.deref(kidRef);
-      need(kid !== null && typeof kid === "object" && kid.t === "dict" && !isNode(kid.map), "page-tree-count");
-      page = kid.map;
-      break;
+      need(kid !== null && typeof kid === "object" && kid.t === "dict", "page-tree-damaged");
+      if (!isNode(kid.map)) {
+        page = kid.map;
+        break;
+      }
     }
     let next: PdfDictMap | null = null;
+    let left = isOnePageEach ? kids.items.length : Number.POSITIVE_INFINITY;
     for (const kidRef of kids.items) {
       need(isRef(kidRef) && !onPath.has(kidRef.n), "page-tree-damaged");
       const kid = await x.deref(kidRef);
@@ -498,10 +514,13 @@ async function pageOf(
           break;
         }
         rest--;
+        left--;
         continue;
       }
       const count = await x.num(kid.map.Count);
       need(count !== null && Number.isInteger(count) && count >= 0, "page-tree-damaged");
+      need(count <= left, "page-tree-count");
+      left -= count;
       if (rest < count) {
         next = kid.map;
         onPath.add(kidRef.n);
@@ -519,8 +538,9 @@ async function pageOf(
   for (const k in page) if (!PAGE_DROPPED_KEYS.has(k)) pageMap[k] = page[k]!;
   for (const k of PAGE_INHERITED_KEYS)
     if (pageMap[k] === undefined && inherited[k] !== undefined) pageMap[k] = inherited[k]!;
-  need(pageMap.MediaBox !== undefined, "no-media-box");
-  need(pageMap.Contents !== undefined || pageMap.Resources !== undefined, "page-without-content");
+  // Neither keeps a page from being read for its text: a reader supplies a box, and a page with nothing on it is blank.
+  need(withoutPictures || pageMap.MediaBox !== undefined, "no-media-box");
+  need(withoutPictures || pageMap.Contents !== undefined || pageMap.Resources !== undefined, "page-without-content");
 
   const order: number[] = [];
   const renum = new Map<number, number>();
@@ -540,54 +560,64 @@ async function pageOf(
     for (const m of refsIn(v, [])) queue.push(m);
   }
 
-  const parts: Uint8Array[] = [];
+  // The file is laid out first, each stream by its length alone, and then made once at its size.
+  const parts: { readonly at: number; readonly body: Uint8Array | { readonly st: PdfStream; readonly len: number } }[] =
+    [];
   const offsets: number[] = [];
   let pos = 0;
   let kept = 0;
-  const add = (b: Uint8Array): void => {
-    parts.push(b);
-    pos += b.length;
+  const add = (text: string): void => {
+    parts.push({ at: pos, body: bytesOfBinary(text) });
+    pos += text.length;
+  };
+  const refOf = (ref: PdfRef): string => {
+    const n = renum.get(ref.n);
+    return n === undefined ? "null" : `${n} 0 R`;
   };
   const object = (num: number, body: string): void => {
     offsets[num] = pos;
-    add(bytesOfBinary(`${num} 0 obj\n${body}\nendobj\n`));
+    add(`${num} 0 obj\n${body}\nendobj\n`);
   };
-  add(bytesOfBinary(`%PDF-${ver}\n%\xe2\xe3\xcf\xd3\n`));
+  add(`%PDF-${ver}\n%\xe2\xe3\xcf\xd3\n`);
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
   object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3, writeDict(pageMap, renum, new Set(["Type"]), " /Type /Page /Parent 2 0 R"));
+  object(3, writeDict(pageMap, refOf, new Set(["Type"]), " /Type /Page /Parent 2 0 R"));
   for (const n of order) {
     const v = values.get(n);
     const num = renum.get(n)!;
     if (isStream(v)) {
-      const raw = await x.rawStream(v);
-      kept += raw.length;
+      const len = withoutPictures && isPictureOrAttachment(v.dict) ? 0 : await x.rawLength(v);
+      kept += len;
       need(kept <= getBound("worker_bytes"), "page-over-bound");
       offsets[num] = pos;
-      add(
-        bytesOfBinary(
-          `${num} 0 obj\n${writeDict(v.dict, renum, new Set(["Length"]), ` /Length ${raw.length}`)}\nstream\n`,
-        ),
-      );
-      add(raw);
-      add(bytesOfBinary("\nendstream\nendobj\n"));
-    } else object(num, writeValue(v ?? null, renum));
+      add(`${num} 0 obj\n${writeDict(v.dict, refOf, new Set(["Length"]), ` /Length ${len}`)}\nstream\n`);
+      if (len > 0) parts.push({ at: pos, body: { st: v, len } });
+      pos += len;
+      add("\nendstream\nendobj\n");
+    } else object(num, writeValue(v ?? null, refOf));
   }
   const count = 4 + order.length;
   const xrefAt = pos;
   let table = `xref\n0 ${count}\n0000000000 65535 f \n`;
   for (let n = 1; n < count; n++) table += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
-  add(bytesOfBinary(`${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`));
-  return { ok: true, pages: total, bytes: concat(parts, pos) };
+  add(`${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
+  const bytes = new Uint8Array(pos);
+  for (const { at, body } of parts) {
+    if (body instanceof Uint8Array) bytes.set(body, at);
+    else await x.rawInto(bytes, at, body.st, body.len);
+  }
+  return { ok: true, pages: total, bytes };
 }
 
 export async function pageSource(
   source: PdfRangeSource,
   pageIndex: number,
+  options: PageSourceOptions = {},
 ): Promise<
   | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy }
+  | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy; readonly pages: number | null }
 > {
+  let pages: number | null = null;
   try {
     need(
       source !== null &&
@@ -598,8 +628,10 @@ export async function pageSource(
       "no-source",
     );
     need(Number.isInteger(pageIndex) && pageIndex >= 0, "page-out-of-range");
-    return await pageOf(source, pageIndex);
+    return await pageOf(source, pageIndex, options, (total) => {
+      pages = total;
+    });
   } catch (e) {
-    return { ok: false, fallback: true, why: e instanceof PageFallback ? e.why : "unreadable" };
+    return { ok: false, fallback: true, why: e instanceof PageFallback ? e.why : "unreadable", pages };
   }
 }

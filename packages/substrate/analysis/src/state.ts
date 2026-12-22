@@ -2,6 +2,7 @@
 // root binds, the clock, and the slot a higher package fills at startup. It holds nothing read from storage, so nothing
 // outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -44,6 +45,8 @@ export class AnalysisState {
   readonly policies: Policies;
   readonly #jurisdiction: () => Jurisdiction;
   readonly contribute: ContributeReader;
+  readonly position: PositionReader;
+  readonly fence: ProjectFence;
   readonly captures: CaptureReader;
   readonly sheets: SheetEngine | null;
   readonly #clock: Clock;
@@ -67,6 +70,8 @@ export class AnalysisState {
     this.policies = given.policies;
     this.#jurisdiction = given.jurisdiction;
     this.contribute = given.contribute;
+    this.position = given.position;
+    this.fence = given.fence;
     this.captures = given.captures;
     this.sheets = given.sheets;
     this.#clock = given.clock;
@@ -99,6 +104,19 @@ export class AnalysisState {
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
   sees(ctx: CallContext, id: string): boolean {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
+  }
+
+  /** Whether the call's caller has joined a project, whatever their sight of it: custody sees projects never joined. */
+  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+  joined(ctx: CallContext, project: string): boolean {
+    const position = this.position(ctx, project as Id<string>);
+    return position === "joined" || position === "owner";
+  }
+
+  /** Whether what names this focus may be shown to the call: what names none, or a project the fence holds open. */
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  open(ctx: CallContext, focus: unknown): boolean {
+    return focus === null || this.fence(ctx, String(focus) as Id<string>) === "open";
   }
 
   /** The present, to the millisecond. */
@@ -149,6 +167,6 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
-/** Whether the call's sight takes in a project, which it has joined. */
+/** Whether the call's sight takes in a project; whether its caller has joined it is `joined`'s to say. */
 export const seesProject = (ctx: CallContext, project: string): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);

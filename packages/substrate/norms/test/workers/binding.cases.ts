@@ -194,7 +194,7 @@ export const Cases = casesObject({
       lawDoc,
     );
     const relation = value(
-      writeRelation(w.layers.standards, w.ctx.ann, {
+      await writeRelation(w.layers.standards, w.ctx.ann, {
         kind: roleKinds(w.norms).incorporates as never,
         from: { norm: bylaw.id, path: null },
         to: { norm: code.id, path: null },

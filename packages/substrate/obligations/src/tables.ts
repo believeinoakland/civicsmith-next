@@ -39,15 +39,16 @@ export const OBLIGATION = table(
   ]),
 );
 
-/** Every version of every obligation, kept whole: its fields (as JSON), the reason for a revision, who made it and
- *  when. Version 1 is its adoption. */
+/** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
+ *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
+ *  adoption. */
 export const VERSION = table(
   "version",
   "exported",
   "append-only",
   ["obligation", "version"],
   created((t) => [
-    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, version INTEGER NOT NULL, fields TEXT NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, version INTEGER NOT NULL, fields TEXT NOT NULL, undetermined TEXT NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
   ]),
 );
 
@@ -101,8 +102,9 @@ export const USE_LINK = table(
 );
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up: the request it
- *  answers (`null` for none), the proposal (as JSON), who proposed it, whether the machine did, and when; and how it
- *  was taken up, by whom, when and the obligation it made. */
+ *  answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that the record could not
+ *  place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up, by
+ *  whom, when and the obligation it made. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -110,7 +112,7 @@ export const PROPOSAL = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
   ]),
 );
 

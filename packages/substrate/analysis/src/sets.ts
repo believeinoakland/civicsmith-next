@@ -22,6 +22,7 @@ import type {
   Visit,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
+import { heldOutOfUse } from "./citations.ts";
 import { dateTimeOf, HASHING } from "./compute.ts";
 import { canonicalBytes, declarationsOf, repeated, tableOf, tableRow } from "./datasets.ts";
 import {
@@ -72,6 +73,7 @@ export async function freezeSetRun(
   | "not_a_member"
   | "ids_refused"
   | "ids_over"
+  | "document_not_in_use"
   | "focus_refused"
   | "hypothesis_cited"
   | "hypotheses_unreadable"
@@ -88,8 +90,10 @@ export async function freezeSetRun(
   if (ids.length === 0 || new Set(ids).size !== ids.length) return refuse("ids_refused");
   const unseen = ids.filter((id) => idText(id) === null || !state.sees(ctx, id));
   if (unseen.length > 0) return refuse("ids_refused", { items: unseen.slice(0, 50) as Id<string>[] });
+  const waiting = heldOutOfUse(state, ctx, ids);
+  if (waiting !== null) return waiting;
   const focus = args.value.focus;
-  if (focus !== null && (idText(focus) === null || !focusAllowed(ctx, focus))) return refuse("focus_refused");
+  if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
   const key = sha256(ids.join("\n"));
   const [held] = state.rows(
     sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} AND query = ${query} AND focus IS ${focus} ORDER BY seq LIMIT 1`,
@@ -154,12 +158,14 @@ export async function recordDrawRun(
   const frame = key === null ? null : frameOf(state, ctx, key);
   if (key === null || frame === null) return refuse("set_unknown");
   const focus = args.value.focus;
-  if (focus !== null && (idText(focus) === null || !focusAllowed(ctx, focus))) return refuse("focus_refused");
+  if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
   const drawn = draw(frame, args.value.n, args.value.seed, HASHING);
   if (!drawn.ok) return refuse("draw_refused", { calcCode: drawn.code });
-  const drawKey = sha256(
-    canonicalJson({ set: key, seed: args.value.seed, n: args.value.n, method: drawn.method, question }),
-  );
+  // The project is part of the key, so the same draw made outside it is another, and neither tells of the other or of
+  // the visits made to it.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const asked = { set: key, seed: args.value.seed, n: args.value.n, method: drawn.method, question };
+  const drawKey = sha256(canonicalJson(focus === null ? asked : { ...asked, focus }));
   const [held] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${drawKey}`);
   if (held !== undefined) return accept(drawOf(ctx, held));
   state.write(ctx, (tx) =>
@@ -212,6 +218,7 @@ export async function recordVisitRun(
   | "item_not_drawn"
   | "testimony_refused"
   | "document_unknown"
+  | "document_not_in_use"
   | "vocabulary_unknown"
   | "date_malformed"
 > {
@@ -227,6 +234,8 @@ export async function recordVisitRun(
   if (!bundle.ok || bundle.value.fields.produced_by !== ctx.caller) return refuse("testimony_refused");
   const unseen = args.value.exhibits.filter((exhibit) => idText(exhibit) === null || !state.sees(ctx, exhibit));
   if (unseen.length > 0) return refuse("document_unknown", { items: unseen as Id<string>[] });
+  const waiting = heldOutOfUse(state, ctx, [testimony, ...args.value.exhibits]);
+  if (waiting !== null) return waiting;
   if (!oneOf(FINDINGS, args.value.finding)) return refuse("vocabulary_unknown", { detail: "findings" });
   const observed = args.value.observedAt === null ? null : dateTimeOf(args.value.observedAt);
   if (args.value.observedAt !== null && observed === null) return refuse("date_malformed");
@@ -375,7 +384,7 @@ export async function freezeUsesRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const focus = args.value.focus;
-  if (focus !== null && (idText(focus) === null || !focusAllowed(ctx, focus))) return refuse("focus_refused");
+  if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
   const office = args.value.office === null ? null : (idText(args.value.office) as EntityId | null);
   if (args.value.office !== null && office === null) return refuse("entity_unknown");
   const held = heldUses(state.obligations, ctx, { office, from: args.value.from, to: args.value.to, limit: USES_MAX });
@@ -417,17 +426,14 @@ export async function freezeUsesRun(
     state.write(ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${0}, ${"[]"}, ${null}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${0}, ${"[]"}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
       );
       if (rowsHeld) return;
       for (const [seq, row] of rows.entries())
-        must(
-          append(tx, TABLE_ROW, { data_table: key, seq, row: seq + 1, cells: JSON.stringify(row), resolved: null }),
-          "a use's row",
-        );
+        must(append(tx, TABLE_ROW, { data_table: key, seq, row: seq + 1, cells: JSON.stringify(row) }), "a use's row");
     });
   const made = already ?? declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a frozen table of uses was not held");
   const uses = json<{ readonly grades: readonly Grade[] }>(made.uses);
-  return accept({ table: tableOf(ctx, made), grade: json<Grade>(made.grade), rowGrades: uses.grades });
+  return accept({ table: tableOf(state, ctx, made), grade: json<Grade>(made.grade), rowGrades: uses.grades });
 }

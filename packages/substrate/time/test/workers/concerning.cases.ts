@@ -219,7 +219,7 @@ export const Cases = casesObject({
     const tables = TIME_PACKAGE.tables.map((one) => (one === CONCERN ? first : one));
     const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
     const attestation = (seq: number) =>
-      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${0}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
     value(
       transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
         value(run(tx, attestation(2)));
@@ -245,6 +245,36 @@ export const Cases = casesObject({
       value(eventsConcerning(w.time, w.ctx.ann, council, null, 10)).events.map((e) => e.id),
       [keep.id],
     );
+  },
+
+  // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+  "in a window only the events whose when may lie in its days are answered, and the cut falls within it": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const held: Record<string, string> = {};
+    for (const [name, date] of [
+      ["january", "2026-01-13"],
+      ["lastMinute", "2026-02-01T07:59:59Z"],
+      ["february", { value: "2026-02", precision: "edtf", zone: "America/Los_Angeles" }],
+      ["march", "2026-03-10"],
+      ["undated", null],
+    ] as const)
+      held[name] = (await event(w, "meeting", date, [council])).id;
+    const read = (from: string | null, to: string | null, limit = 10) => {
+      const { events, truncated } = value(eventsConcerning(w.time, w.ctx.ann, council, null, limit, { from, to }));
+      return [events.map((one) => one.id), truncated];
+    };
+    assert.deepEqual(read("2026-01-31", "2026-02-10"), [[held.lastMinute, held.february], false]);
+    assert.deepEqual(read("2026-02-01", null), [[held.february, held.march], false]);
+    assert.deepEqual(read("2026-02-01", null, 1), [[held.february], true]);
+    assert.deepEqual(read(null, "2026-01-13"), [[held.january], false]);
+    assert.equal(value(eventsConcerning(w.time, w.ctx.ann, council, null, 10, null)).events.length, 5);
+    assert.deepEqual(read(null, null)[0], [held.january, held.lastMinute, held.february, held.march, held.undated]);
+    for (const window of [
+      { from: "2026-02-31", to: null },
+      { from: "2026-03-01", to: "2026-02-01" },
+    ])
+      refusedWith(eventsConcerning(w.time, w.ctx.ann, council, null, 10, window), "date_malformed");
   },
 
   "a malformed limit or list of kinds, a kind not of the list, and an entity the call cannot name are refused": async (

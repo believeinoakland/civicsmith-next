@@ -28,9 +28,9 @@ import {
   startSha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { readPassage } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
+import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   CalculationKind,
@@ -42,8 +42,18 @@ import type {
   Threshold,
   Value,
 } from "../contract.ts";
+import { type CitationCode, judgePassage } from "./citations.ts";
 import { BUILT_IN_KINDS, CALCULATION_KINDS, oneOf, USES_KINDS } from "./declare.ts";
-import { type Bound, bindInput, figureOf, type InputGiven, inputsOf, THRESHOLD_NAME, weakest } from "./inputs.ts";
+import {
+  type Bound,
+  bindInput,
+  figureOf,
+  type InputGiven,
+  inputsOf,
+  THRESHOLD_NAME,
+  weakest,
+  weakestParties,
+} from "./inputs.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -85,13 +95,18 @@ export type ComputeCode =
   | "vocabulary_unknown"
   | "date_malformed"
   | "input_unknown"
-  | "passage_unknown"
+  | CitationCode
   | "recipe_refused"
   | "threshold_refused"
   | "population_missing"
   | "ranking_refused";
 
-type Refusal = { readonly ok: false; readonly code: ComputeCode; readonly detail?: JsonValue };
+type Refusal = {
+  readonly ok: false;
+  readonly code: ComputeCode;
+  readonly detail?: JsonValue;
+  readonly items?: readonly Id<string>[];
+};
 const no = (code: ComputeCode, detail?: JsonValue): Refusal =>
   detail === undefined ? { ok: false, code } : { ok: false, code, detail };
 
@@ -441,30 +456,27 @@ function targetReading(
 
 // ---- the passages ----
 
-/** Whether a passage lies in its document as the record's passage reader judges it, under the call's sight: refused
- *  where the document is not seen or the reader says the extent is not there; held where it is, or where the reader
- *  cannot tell. */
-// canon:8t6pj7 — An input bound to no source is testimony, at grade D
-export async function passageHeld(state: AnalysisState, ctx: CallContext, cites: CitedPassage): Promise<boolean> {
-  const read = await readPassage(
-    state.record,
-    ctx,
-    { document: cites.document as unknown as Id<string>, extent: cites.extent as never },
-    null,
+/** The passages a computation cites that the record could not place, or its refusal of the first cited figure or
+ *  threshold value whose passage may not be cited. The evaluator's computation asks nothing of a passage, so creation
+ *  and a trial ask this first. */
+export async function passagesOf(
+  state: AnalysisState,
+  ctx: CallContext,
+  asked: Asked,
+): Promise<{ readonly undetermined: readonly PassageUndetermined[] } | Refusal> {
+  const undetermined: PassageUndetermined[] = [];
+  const cited: { readonly passage: CitedPassage; readonly detail: JsonValue }[] = asked.inputs.flatMap((input) =>
+    "figure" in input.ref ? [{ passage: input.ref.cites, detail: { input: input.name } }] : [],
   );
-  if (!read.ok) return read.code === "passages_unreadable";
-  return read.value.holds !== false;
-}
-
-/** The first cited figure or threshold value whose passage is not held, refused as `passage_unknown`; else `null`.
- *  The evaluator's computation reads no passage, so creation and a trial ask this first. */
-export async function passagesOf(state: AnalysisState, ctx: CallContext, asked: Asked): Promise<Refusal | null> {
-  for (const input of asked.inputs)
-    if ("figure" in input.ref && !(await passageHeld(state, ctx, input.ref.cites)))
-      return no("passage_unknown", { input: input.name });
-  if (asked.threshold !== null && "value" in asked.threshold && !(await passageHeld(state, ctx, asked.threshold.cites)))
-    return no("passage_unknown", "threshold");
-  return null;
+  if (asked.threshold !== null && "value" in asked.threshold)
+    cited.push({ passage: asked.threshold.cites, detail: "threshold" });
+  for (const { passage, detail } of cited) {
+    const judged = await judgePassage(state, ctx, passage);
+    if (!judged.ok)
+      return { ...no(judged.code, detail), ...(judged.items === undefined ? {} : { items: judged.items }) };
+    undetermined.push(...judged.value);
+  }
+  return { undetermined };
 }
 
 // ---- the computation ----
@@ -560,14 +572,19 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
   const graded = asked.inputs.map((input) => {
     const one = bound.get(input.name) as Bound;
-    return { name: input.name, grade: one.grade, why: one.why };
+    return { name: input.name, grade: one.grade, why: one.why, parties: one.parties };
   });
   return {
     recipe,
     inputs,
     results,
     target,
-    grade: { grade: weakest(graded.map((one) => one.grade)), inputs: graded, method: methodVersion },
+    grade: {
+      grade: weakest(graded.map((one) => one.grade)),
+      parties: weakestParties(graded.map((one) => one.parties)),
+      inputs: graded,
+      method: methodVersion,
+    },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
   };

@@ -16,6 +16,7 @@ import {
   type ProjectName,
   registerKeepAway,
   registerMemberSecrets,
+  registerPauseReader,
   type SightCode,
   startAuthority,
 } from "@civicsmith/kernel-authority";
@@ -126,7 +127,7 @@ export function keyFor(seed: number): SigningKey {
 }
 
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
- *  composition root registers them, nothing kept from AI and a gate that passes every call, and a dependent package
+ *  composition root registers them, nothing kept from AI, nothing a deactivation would pause and a gate that passes every call, and a dependent package
  *  bound; `questions` false leaves the check of questions unregistered. */
 export function world(
   state: DurableObjectState,
@@ -158,6 +159,7 @@ export function world(
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerMemberSecrets(authority.root, started.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
   const bearers = runBearers(started.root);

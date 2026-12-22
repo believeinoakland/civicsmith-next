@@ -29,6 +29,7 @@ import {
   type CallContext,
   call,
   createOps,
+  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -59,6 +60,7 @@ import {
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -273,8 +275,8 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiry: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
-  /** Whether the passage reader answers that a newer capture holds a passage. */
-  readonly passages: { holds: boolean | null };
+  /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
+  readonly passages: { holds: boolean | null; inUse: boolean };
   readonly start: NormsStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
@@ -302,8 +304,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   if (options.projectsUnread !== true)
     value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
-  const passages = { holds: true as boolean | null };
+  const passages: World["passages"] = { holds: true, inUse: true };
   value(registerPassageReader(kernel, () => passages.holds));
+  value(
+    registerUseReader(kernel, () =>
+      passages.inUse ? { use: "released" } : { use: "held", code: "threat_found" as ForeignCode },
+    ),
+  );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -739,4 +746,26 @@ export async function policy(
   ctx: CallContext = w.ctx.ann,
 ): Promise<Norm> {
   return wrote(w, declareNorm, policyDeclaration(whole(document), over), ctx);
+}
+
+/** Runs an act that cites a passage while its document is not in use, while the passage lies outside it, and while its
+ *  place cannot be told, and answers what came of the three: two refusals' codes, and the last, which is written. */
+export async function citedOver<T>(
+  w: World,
+  done: () => Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }>,
+): Promise<{ readonly refused: readonly string[]; readonly written: T }> {
+  const refused: string[] = [];
+  for (const [holds, inUse] of [
+    [true, false],
+    [false, true],
+  ] as const) {
+    Object.assign(w.passages, { holds, inUse });
+    const out = await done();
+    refused.push(out.ok ? "written" : out.code);
+  }
+  w.passages.holds = null;
+  const last = await done();
+  w.passages.holds = true;
+  if (!last.ok) assert.fail(`refused with ${last.code}`);
+  return { refused, written: last.value };
 }

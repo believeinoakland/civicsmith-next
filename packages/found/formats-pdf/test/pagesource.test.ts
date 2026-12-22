@@ -375,6 +375,68 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
   await fb(indexed(deep), "a tree 300 deep", "tree-depth-over-bound");
 });
 
+test("a node with as many pages as kids is walked where its kids are nodes: one page each, or an empty one among them", async () => {
+  const leaf = (parent: number, content: number): string =>
+    `<< /Type /Page /Parent ${parent} 0 R /Contents ${content} 0 R >>`;
+  const node = (kids: string, count: number): string =>
+    `<< /Type /Pages /Parent 2 0 R /Kids [${kids}] /Count ${count} >>`;
+  const root = (kids: string, count: number): string =>
+    TREE[2].replace(/\/Kids.*?\/Count 5/, `/Kids [${kids}] /Count ${count}`);
+  for (const [tree, texts] of [
+    [{ 2: root("3 0 R 4 0 R", 2), 3: node("5 0 R", 1), 4: node("6 0 R", 1) }, ["first", "second"]],
+    [{ 2: root("3 0 R 4 0 R", 2), 3: node("", 0), 4: node("5 0 R 6 0 R", 2) }, ["first", "second"]],
+  ] as const) {
+    const file = indexed({ ...TREE, ...tree, 5: leaf(3, 30), 6: leaf(4, 31) });
+    for (const [page, text] of texts.entries()) {
+      const got = await pageSource(sourceOf(file), page);
+      assert.equal(got.ok, true, JSON.stringify(got));
+      assert.equal((await readPdf(got.bytes)).text.document, `${text} page text`);
+    }
+  }
+});
+
+test("a page that cannot be cut still says how many there are, and null where the count is not reached", async () => {
+  const pagesOf = async (file: Uint8Array, page = 0): Promise<unknown> => {
+    const got = await pageSource(sourceOf(file), page);
+    return [got.ok, got.pages];
+  };
+  assert.deepEqual(await pagesOf(treeFile(), 9), [false, 5]);
+  assert.deepEqual(await pagesOf(indexed({ ...TREE, 3: "(not a page)" })), [false, 5]);
+  assert.deepEqual(await pagesOf(indexed({ ...TREE, 30: { data: "x", length: 9 } })), [false, 5]);
+  assert.deepEqual(await pagesOf(treeFile().slice(0, 900)), [false, null]);
+  assert.deepEqual(await pagesOf(indexed({ ...TREE, 2: "<< /Type /Pages /Kids [3 0 R] >>" })), [false, null]);
+});
+
+test("a page with no box, or nothing on it, is cut where only its text is wanted", async () => {
+  const blank = indexed({
+    ...TREE,
+    2: "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+    3: "<< /Type /Page /Parent 2 0 R >>",
+    5: "<< /Type /Page /Parent 2 0 R /Contents 31 0 R /Resources << /Font << /F1 20 0 R >> >> >>",
+  });
+  for (const [page, text] of ["", "second page text"].entries()) {
+    const got = await pageSource(sourceOf(blank), page, { withoutPictures: true });
+    assert.equal(got.ok, true, JSON.stringify(got));
+    assert.equal((await readPdf(got.bytes)).text.document, text);
+    assert.equal((await pageSource(sourceOf(blank), page)).why, "no-media-box");
+  }
+});
+
+test("an object stream whose length only it states, and an index whose entries need the index, are refused", async () => {
+  const why = async (file: Uint8Array): Promise<unknown> => (await pageSource(sourceOf(file), 0)).why;
+  const swap = (file: Uint8Array, a: RegExp, b: string): Uint8Array => {
+    const text = Buffer.from(file).toString("latin1");
+    assert.match(text, a);
+    return bytesOf(text.replace(a, (m) => b.padEnd(m.length)));
+  };
+  const file = indexed({ ...TREE, 7: "9" }, { xref: "stream", packed: [1, 2, 3, 7] });
+  assert.equal(
+    await why(swap(file, /\/Filter \/FlateDecode \/Length \d+ >>\nstream/, "/Length 7 0 R >>\nstream")),
+    "reference-chain",
+  );
+  assert.equal(await why(swap(file, /\/W \[1 4 2\]/, "/W 7 0 R")), "xref-chain");
+});
+
 test("the module reads through readRange alone and takes the same answer from a source that returns slices of one buffer or copies", async () => {
   const file = pagesFile("object-streams", 12);
   const a = await pageSource(sourceOf(file), 7);

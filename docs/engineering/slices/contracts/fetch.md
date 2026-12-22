@@ -26,7 +26,7 @@ For the coordinator to bring to Bob.
 11. Any member who may contribute can withdraw a login of the team's. An administrator as such cannot: the list of their powers (`y830vm`) does not hold it.
 12. If the source charges, whoever gives the login says so, and each use is refused until the member has been shown that statement. Civicsmith cannot learn the price itself.
 13. A login serves one exact host: one given for `example.gov` is refused at `www.example.gov`, and must be given again for it.
-14. The assistant never makes a fetch with a login, even when the member asks it to in their session: it offers the step and the member presses. `129dhy` and `q9qeww` would allow it; `drdgpk` says "by the member's own act", and `kernel/provenance` refuses a receipt of any other.
+14. The assistant may fetch with a login when its member directs it to, in this run, while that member's session is live (item 315; `129dhy`, `q9qeww`). It is refused with a login the member did not name, once their session has ended, and wherever the login states a charge: then the member makes the fetch, with the charge shown (`x05tda`). It is never told any part of a login.
 15. A login is used only by the member whose request it is: a member cannot retry another's request with their own login, but can name the address themselves.
 
 **Rendered pages**
@@ -43,7 +43,7 @@ For the coordinator to bring to Bob.
 **Timestamps and archive saves**
 21. If every timestamp service fails, Civicsmith tries again after an hour and after a day, then leaves it as failed. A member may ask again at any time. Waiting because of Civicsmith's own pace does not count as a try.
 22. No public archive is asked to save something that was only ever uploaded, fetched with a login, brought from an archive, cut from a captured archive file, or made in person. If the same bytes were also fetched openly from the source, it may be asked.
-23. There is no team-wide switch for archive saves. The old code let administrators turn them off; `y830vm` does not list that power. The member chooses at each capture.
+23. The team has one setting for archive saves, on until an administrator turns it off (K1888, item 315; `2vvmf0`, `y830vm`). The capturing member may choose either way for one capture. A capture nobody was there to choose for, as a sweep's, follows the setting. Turned off, it also ends the saves still owed by the setting alone; turned on, it asks for none of what was captured before. A capture whose waiting save ended so says it, with when (`team_turned_off`, `archiveSaveEnded`), apart from one that was never to have a save. Nobody is sent a notice: a member sees it where the capture's attestations are shown.
 
 ## The fetch from a member's own browser (`qpt20g`), designed
 
@@ -72,21 +72,28 @@ The same act serves private platforms and form sign-ins (`129dhy`), so it is not
 9. **An archive's past answers are asked through the standard interface** (`6d4f1e`, Memento).
 10. **The team's signature is an SSH signature** in its own namespace, so one stock tool checks every signature in a case. The old one was bare Ed25519.
 11. **Attestations are owed in the capture's own commit** and asked for later, so a slow service delays no capture.
-12. **Timestamp authorities are asked over http** (`TimestampAddress`), the one exception to https. Every address in `TSA_ENDPOINTS` is http. `f79d4s` speaks of fetches; this is no fetch of a document, sends a digest and nothing else, and its answer is a signed token checked against that digest. *Cost:* someone on the wire can see the digest or block the answer. Provisional on technical question 7.
+12. **Timestamp authorities are asked over http** (`TimestampAddress`), the one exception to https. Every address in `TSA_ENDPOINTS` is http. `f79d4s` speaks of fetches; this is no fetch of a document, sends a digest and nothing else, and its answer is a signed token checked against that digest. *Cost:* someone on the wire can see the digest or block the answer.
 13. **The parts of an archived page come from the same archive**, never from the publisher, so a page of years ago is not dressed in today's pictures. *Cost:* more parts missing.
 14. **A page's part is taken from its capture plan**, not from an address the caller writes. *Trust left:* that the plan was made of that page is `intake/capture`'s to see to.
 15. **A file cut from a container is owed no timestamp of its own**: it carries its container's co-attestation (`5amcbs`), and a large ZIP asks for one, not thousands.
 16. **Services may be declared while running**, since a team connects its own AI by its own address (item 313). What keeps them from being a way around fetching is that an answer carries nothing provenance can receipt, and a request may not present a browser. *Trust left:* the packages that declare them.
 17. **The consumer asks for the longest-waiting first.** It cannot see objectives, so `pnt2q9`'s first two ranks do not apply to it.
-18. **Dropped:** the member-chosen user agent (`m3nvka`), the project's login (`drdgpk`), Civicsmith's own user agent (`dn5xhj`).
+18. **Whether the member directed a login is asked of the run's keeper at every fetch** (`Mandate.directsLogin`), not told by the caller and not pressed for in fetch. A press each time would keep the refusal item 315 removed. *Trust left:* that `slice/assistant` answers `true` only for the member's own words, never for a page's, and `false` once their session ends. *Cost:* the assistant stops mid-task when the member signs out.
+19. **The setting is read twice:** at the capture, and again before an archive is asked for its sake alone, because a save cannot be taken back. *Cost:* turning it off and on again loses the saves then waiting; a member may ask for each. It is exempt from purge, or a purge would turn the saves on again.
+20. **An account without a fee counts as the member's own act when the assistant uses it at their direction.** `x05tda` names fee-bearing and account-gated legal sources together; `129dhy` defines the member's own act to include the assistant's under their direction, and only a charge is kept for the member's press (item 315).
+21. **Dropped:** the member-chosen user agent (`m3nvka`), the project's login (`drdgpk`), Civicsmith's own user agent (`dn5xhj`).
 
 ## What other packages must offer or change
 
 - **`kernel/authority`**: a reader of whether a member is active, for any class of caller, made from its hold as `contributeReader` is. Blocks the implementation; `memberFacts` admits sessions only.
+- **`kernel/authority`**: a reader of whether a member is active and holds contribute, whoever is calling (`MemberContributesReader`). `contributeReader` answers for sessions alone, so without it the assistant cannot use a login of the team's.
+- **`kernel/credentials`**: a reader of whether a session is still live, for `slice/assistant` to answer `directsLogin` by. Opening the login needs nothing new: `SOURCE_LOGIN` names the assistant's class, and `openSecret` opens a member's own under a credential minted for them.
+- **`kernel/provenance`**: a receipt for a fetch signed in, directed by a run and recorded in the system's own call. `ObservationMalformed` refuses every signed-in fetch that is not a member's own call; it should go on refusing those of a sweep or a follow, and those no run or member directed.
+- **`slice/assistant`**: fills the mandate of runs, `directsLogin` included. It takes the login a member names from `sourceLogins` in that member's own call, and keeps the run, the login and the session.
 - **`found/signatures`**: the instant a token states, and a check of its nonce (until then `states` is `null`); an https authority in `TSA_ENDPOINTS` should one be found worth trusting; the namespace `civicsmith-team` in `Namespace`, so a checker can verify the team's signatures.
 - **`kernel/provenance`**: a received route for the member's own browser: the address, when it began, the means and whose account. Until then capture records it as an upload, with the source as the stated giver, and loses the last three.
 - **Composition root**: the network, the browser binding, the signing key, the team's own hosts (the recorded domain and the workers' hosts among them), the locale.
-- **`intake/capture`**: hashes and stores; plans the parts of an archived page against the address the archive says it copied (`FromArchive.original`); calls `oweAttestations` in the receipt's commit. A fetch it goes on with in the background must be a request with an id, since provenance accepts a fetch with no act only in the member's own call; its mandate says `finishes`. It keeps the later retry that `0k1v7p` asks for. Passes `takeHandOver`'s answer to the receipt, and the member's choice on archive saves.
+- **`intake/capture`**: hashes and stores; plans the parts of an archived page against the address the archive says it copied (`FromArchive.original`); calls `oweAttestations` in the receipt's commit. A fetch it goes on with in the background must be a request with an id, since provenance accepts a fetch with no act only in the member's own call; its mandate says `finishes`. It keeps the later retry that `0k1v7p` asks for. Passes `takeHandOver`'s answer to the receipt, and an `ArchiveSaveChoice`: the member's choice, else `team_setting`, which is also what an unattended capture passes. Shows `archiveSaving` where a member captures. Judges an empty shell and calls `renderPage` (`v4374t`). Keeps the request, status and headers `Observed` answers, so that a web archive file can be written later.
 - **`slice/operations`** fills the gate for unattended fetching (survey C placed the slot in capture; here one place refuses every route) and the mandates of sweeps; **`slice/following`** those of follows, and `registerOtherRoutes`; the owner of runs those of runs.
 - **Each package whose act creates or takes over standing intent** calls `keepBrowser`, before its own transaction.
 - **`slice/network`** uses `timestampMade` and `signStatement`; **`slice/ai-accounts`**, **`intake/file-safety`** and the domain check use `declareService`.
@@ -98,6 +105,8 @@ The same act serves private platforms and form sign-ins (`129dhy`), so it is not
 - `6d4f1e` is provisional in the canon: its Memento half is in the contract; its file format has no owner (question 4); pacing checks by how often a document changes is monitoring's.
 
 ## Questions
+
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 2 (sixty a minute), 3 (one team setting, above), 4 (web archive files wait, DEC-81), and 5 to 10, as recommended and folded. Question 1 is Bob's, and so is whether a site that offers only `http` is fetched (limits 1 and 2); the contract stays as it is until he answers.*
 
 **For Bob**
 1. **Should Civicsmith publish its own browser tool?** (`qpt20g`) With it, fetching a refused page in your own browser is one press. Without it, the member usually saves the file and drops it in. It would have to be built, reviewed by each browser's store and kept up to date, and some members will not want to install it. *Recommend:* yes, as something a member may choose, with the saved file always there. The contract holds either way.

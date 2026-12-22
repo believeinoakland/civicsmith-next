@@ -9,8 +9,24 @@
 
 import type { Figure, Recipe } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type { DimensionHold, EndGrades, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type {
+  DimensionHold,
+  EndGrades,
+  FindField,
+  Grade,
+  RelationshipKindName,
+  SearchLevel,
+} from "@civicsmith/kernel-dimension";
+import type {
+  Branded,
+  Id,
+  IdKind,
+  Instant,
+  JsonValue,
+  ObjectTypeName,
+  Outcome,
+  Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -33,7 +49,7 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
+import type { ContractMoneyReader, HeldPassage } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
   CitedPassage,
@@ -61,6 +77,7 @@ import {
   followFlow as followFlowImpl,
   fundTypeOf as fundTypeOfImpl,
   MONEY_FACT_ID as MONEY_FACT_IDImpl,
+  MONEY_FACT_TYPE as MONEY_FACT_TYPEImpl,
   MONEY_PACKAGE as MONEY_PACKAGEImpl,
   MONEY_SET_ID as MONEY_SET_IDImpl,
   MONEY_WORK_KINDS as MONEY_WORK_KINDSImpl,
@@ -81,6 +98,7 @@ import {
   withdrawFact as withdrawFactImpl,
   writeFactsFromTable as writeFactsFromTableImpl,
 } from "./src/declare.ts";
+import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
 import {
   contractMoneyReader as contractMoneyReaderImpl,
   factOf as factOfImpl,
@@ -90,6 +108,7 @@ import {
   registerBindingResolver as registerBindingResolverImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerLineReader as registerLineReaderImpl,
+  registerPositionReader as registerPositionReaderImpl,
 } from "./src/handle.ts";
 import { startMoney as startMoneyImpl } from "./src/start.ts";
 
@@ -130,7 +149,7 @@ export type Money = Branded<object, "Money">;
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
 /** Whether the call's caller holds the contribute capability: given by the composition root from `kernel/authority`,
- *  which money imports not. Whether they have joined a project is the call's sight. */
+ *  which money imports not. Whether they have joined a project is `PositionReader`'s to answer. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type ContributeReader = (ctx: CallContext) => boolean;
 
@@ -166,7 +185,7 @@ export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, MoneyProposal>, Wor
 /** Takes what money is given; registers its facts as a row kind with `kernel/record` (so a fact's id resolves as a
  *  citation's target), the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each flow holding over its
  *  fact's accounting period, and never one from a withdrawn fact or one the call's sight may not see) and its read with
- *  `kernel/dimension`, and the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on detectors
+ *  `kernel/dimension`, with what money answers to a search, and the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on detectors
  *  within its budget and holds their results, idempotently); provides every op below; and returns the handle, or
  *  refuses. Its work kinds are `MONEY_WORK_KINDS`, bound by the composition root. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -196,6 +215,23 @@ export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 export const registerLineReader: (money: Money, reader: LineReader) => Outcome<true, SlotClosed> =
   registerLineReaderImpl;
 
+/** Answers the caller's position in a project as participation, never as sight, or `null` where the caller cannot see
+ *  the project or the id names none: an administrator who sees a project they never joined is `uninvited`. The same
+ *  shape as `kernel/authority`'s `PositionReader`, which money imports not. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export type PositionReader = (
+  ctx: CallContext,
+  project: Id<string>,
+) => "uninvited" | "invited" | "joined" | "owner" | null;
+
+/** Takes the handle and the position reader, and registers it; there is one. Filled once at startup by the composition
+ *  root with `kernel/authority`'s `positionReader`. A joined participant is one whose position is `joined` or `owner`;
+ *  until the reader is filled, no one switches a detector. */
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export const registerPositionReader: (money: Money, reader: PositionReader) => Outcome<true, SlotClosed> =
+  registerPositionReaderImpl;
+
 /** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
  *  opaque here. */
 export type TableKey = Sha256Hex;
@@ -205,10 +241,15 @@ export type TableKey = Sha256Hex;
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
- *  member who adopted it and when. Analysis's own record, held opaque here. */
+ *  passage of the captured document the table was read from, the member who adopted it and when. Analysis's own
+ *  record, held opaque here but for the passage: no new fact is written from a table whose document is not in use, and
+ *  a search finds the table's facts by it, and shows them only to a call that sees that document. Absent, analysis names
+ *  none; a search by document then misses those facts, and each says that its document's use is undetermined
+ *  (`FactSource`). */
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
+  readonly passage?: CitedPassage;
   readonly adoptedBy: Actor;
   readonly at: Instant;
 };
@@ -234,8 +275,8 @@ export const registerBindingResolver: (money: Money, resolver: BindingResolver) 
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. No fact, check's parameter or detector names a hypothesis in any field; until the test is
- *  filled, none of them is written. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. No fact, check's parameter or
+ *  detector names a hypothesis in any field; until the test is filled, none of them is written. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -396,12 +437,23 @@ export const BALANCE_FAMILIES: Readonly<Record<FundType, readonly BalanceClass[]
 // ---- a money fact ----
 
 /** A fact's one source, which is the basis it carries: a passage of captured content, a row of a table derived from
- *  captured bytes under a binding a member adopted, or another money fact. Never a calculation. */
+ *  captured bytes under a binding a member adopted, or another money fact. Never a calculation. A table's row carries
+ *  `use` only where the binding named no document when the fact was written, so whether it was in use could not be
+ *  asked; a row given to an act may carry it, and it is then set aside. */
 // canon:gcc1fk — Each money fact cites exactly one source
 // canon:9t1783 — A money fact's source is never a calculation
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type FactSource =
-  | { readonly passage: CitedPassage }
-  | { readonly tableRow: { readonly table: TableKey; readonly row: string; readonly binding: BindingKey } }
+  | { readonly passage: HeldPassage }
+  | {
+      readonly tableRow: {
+        readonly table: TableKey;
+        readonly row: string;
+        readonly binding: BindingKey;
+        readonly use?: "undetermined";
+      };
+    }
   | { readonly fact: MoneyFactId };
 
 /** How the figure was read: typed by a member, or read by a machine (a reader, a scan, a table's binding), which is
@@ -494,6 +546,21 @@ export type BalanceClassRefused = "balance_class_refused";
 export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
+ *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
+ *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  fact already held on it is still read. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export type DocumentNotInUse = "document_not_in_use";
+/** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
+ *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PassageOutside = "passage_outside_document";
+/** The record has no passage reader yet, so no passage can be judged and none is cited. */
+export type PassagesUnreadable = "passages_unreadable";
+/** Why an act that cites a passage is refused for that passage. */
+export type CitationRefused = PassageUnknown | DocumentNotInUse | PassageOutside | PassagesUnreadable;
 /** A source fact, an adjusted fact or a named fact is not held, or the call's sight may not see it. */
 export type FactUnknown = "fact_unknown";
 /** No binding of that key is adopted for the table, or the row's payer or payee resolves through no identifier. */
@@ -535,7 +602,9 @@ export type InquiryUnseen = "inquiry_unseen";
  *  earned from its source and method, never given. A member's typed figure from a PDF enters at once, at a single
  *  typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one source, an
  *  exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate does not
- *  judge. */
+ *  judge. What the source rests on must be in use: the passage's document, the document a table was read from, or
+ *  whichever of these a source fact rests on. A passage must lie inside its document; where the record cannot tell,
+ *  the fact is recorded and its source says so (`HeldPassage`). */
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:gcc1fk — Each money fact cites exactly one source
@@ -571,7 +640,7 @@ export const recordFact: Op<
   | PeriodMalformed
   | BalanceClassRefused
   | SourceNotOne
-  | PassageUnknown
+  | CitationRefused
   | FactUnknown
   | BindingRefused
   | BindingsUnreadable
@@ -615,9 +684,10 @@ export const attestFigure: Op<
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give
- *  is refused as `recordFact` refuses it. */
+ *  is refused as `recordFact` refuses it, or the table's document went out of use as the rows were written. */
 export type RowRefusal =
   | BindingRefused
+  | DocumentNotInUse
   | FigureMalformed
   | TextMalformed
   | VocabularyUnknown
@@ -651,7 +721,13 @@ export type RowsOver = "rows_over";
 export const writeFactsFromTable: Op<
   { readonly table: string; readonly binding: string; readonly rows: readonly unknown[] },
   readonly RowWritten[],
-  ArgumentsMalformed | RowsOver | BindingRefused | BindingsUnreadable | HypothesisCited | HypothesesUnreadable,
+  | ArgumentsMalformed
+  | RowsOver
+  | BindingRefused
+  | BindingsUnreadable
+  | DocumentNotInUse
+  | HypothesisCited
+  | HypothesesUnreadable,
   "authored"
 > = writeFactsFromTableImpl;
 
@@ -684,7 +760,8 @@ export const moneyOf: Op<
   "look"
 > = moneyOfImpl;
 
-/** Takes a passage, and answers the standing facts whose source lies in it, for the slice that reads documents. */
+/** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
+ *  reads documents. It is a read, so a document out of use is answered as any other. */
 export const factsFromPassage: Op<
   { readonly passage: unknown; readonly limit: number },
   { readonly facts: readonly MoneyFactId[]; readonly more: boolean },
@@ -717,6 +794,34 @@ export const factsOfParty: (
 
 /** Takes the handle, and answers the name `kernel/dimension` gave the flow kind. */
 export const flowKind: (money: Money) => RelationshipKindName = flowKindImpl;
+
+// ---- what money answers to a search ----
+
+/** The record type a money fact is answered to a search as. */
+export const MONEY_FACT_TYPE: ObjectTypeName = MONEY_FACT_TYPEImpl;
+
+/** The most facts the caller may see that one look of a search, a count or "find in this" goes through; past it the
+ *  answer says it is bounded. Facts the caller may not see are never counted towards it. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export const MONEY_LOOK_MAX: 2000 = MONEY_LOOK_MAXImpl;
+
+/** The fields a search may ask of a money fact: its `amount`, signed and compared exactly, undetermined where a range or a figure
+ *  not exact in print does not settle it; its `currency`, `kind`, `phase`, `stage`, `basis`, `debt_part`,
+ *  `balance_class` and `method`; the entities, funds and accounts of its `payer` and `payee`; the `event`s and `line`s
+ *  it concerns, as far as the call sees them; the `grade` of its reading; and when it was `recorded`.
+ *
+ *  Only standing facts are answered, each as the call's sight allows, and never a set, a check or a detector's result.
+ *  Their texts are the parties and what was bought, as written, the figure as printed and the fiscal label. The days
+ *  asked are set against the accounting period, which is undetermined where the fact's is; an amount's date is its
+ *  event's, and is not searched here. A fact resting on another, or on a table, is answered as resting on the passage
+ *  beneath it, and a search by document finds it. "Find in this" names only the facts read at a passage themselves,
+ *  never one resting on another or on a table, whose one source is not a passage. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:m6svhy — A money fact follows its source's visibility
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const MONEY_FIND_FIELDS: readonly FindField[] = MONEY_FIND_FIELDSImpl;
 
 // ---- totals and reconciling ----
 
@@ -953,7 +1058,7 @@ export type FundTypeAbsent = "fund_type_absent";
 export const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: unknown },
   { readonly fund: EntityId; readonly type: FundType },
-  ArgumentsMalformed | NotAMember | EntityUnknown | VocabularyUnknown | PassageUnknown,
+  ArgumentsMalformed | NotAMember | EntityUnknown | VocabularyUnknown | CitationRefused,
   "authored"
 > = setFundTypeImpl;
 
@@ -965,7 +1070,7 @@ export type FundTypeRead = {
   readonly type: FundType;
   readonly by: Actor;
   readonly at: Instant;
-  readonly basis: { readonly passage: CitedPassage } | { readonly memberWord: true } | null;
+  readonly basis: { readonly passage: HeldPassage } | { readonly memberWord: true } | null;
 };
 
 /** Takes a fund, and answers its type with who set it, when and on what basis. */
@@ -1000,7 +1105,7 @@ export type CheckParameter = {
   readonly check: string;
   readonly name: string;
   readonly value: AsJson<Figure>;
-  readonly cites: { readonly passage: CitedPassage } | { readonly memberWord: string };
+  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string };
   readonly contract: EntityId | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -1047,7 +1152,7 @@ export const stateCheckParameter: Op<
   | VocabularyUnknown
   | ParameterUnknown
   | FigureMalformed
-  | PassageUnknown
+  | CitationRefused
   | NotAContract
   | HypothesisCited
   | HypothesesUnreadable,
@@ -1125,6 +1230,8 @@ export type PopulationRefused = "population_refused";
 /** The caller has not joined the project, or does not hold contribute. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type NotAContributor = "not_a_contributor";
+/** The position reader is not registered yet, so no one can be shown to have joined. */
+export type PositionsUnreadable = "positions_unreadable";
 /** The caller does not administer. */
 export type NotAnAdministrator = "not_an_administrator";
 /** The rate is not a share from 0 to 1, or the gold set is not named. */
@@ -1151,7 +1258,7 @@ export const defineDetector: Op<
   | DetectorUnknown
   | PopulationRefused
   | RecipeMalformed
-  | PassageUnknown
+  | CitationRefused
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -1159,13 +1266,13 @@ export const defineDetector: Op<
 
 /** Takes a detector, a project and on or off, and switches the detector for that project, as the caller's act, kept as
  *  a row keyed by the project; the latest act governs, and with no act a detector is on. Admitted to a joined
- *  participant holding contribute. */
+ *  participant holding contribute, by the caller's own position in the project and never by their sight of it. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:wj61f9 — Detectors run on their own in every project; a member taking part may switch one off
 export const switchDetector: Op<
   { readonly detector: string; readonly project: string; readonly on: boolean },
   { readonly detector: DetectorId; readonly project: Id<string>; readonly on: boolean },
-  ArgumentsMalformed | DetectorUnknown | NotAContributor,
+  ArgumentsMalformed | DetectorUnknown | NotAContributor | PositionsUnreadable,
   "authored"
 > = switchDetectorImpl;
 
@@ -1215,7 +1322,7 @@ export type MoneyProposal =
         readonly stage: Stage | null;
         readonly basis: Basis;
         readonly period: AccountingPeriod;
-        readonly passage: CitedPassage;
+        readonly passage: HeldPassage;
       };
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
@@ -1227,7 +1334,7 @@ export type MoneyProposal =
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | PassageUnknown | SetUnknown | FactUnknown,
+  ArgumentsMalformed | CitationRefused | SetUnknown | FactUnknown,
   "propose"
 > = proposeToMoneyImpl;
 
@@ -1266,7 +1373,7 @@ export const acceptMoneyProposal: Op<
   | PeriodMalformed
   | BalanceClassRefused
   | SourceNotOne
-  | PassageUnknown
+  | CitationRefused
   | FactUnknown
   | EntityUnknown
   | EventUnknown

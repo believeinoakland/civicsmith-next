@@ -5,7 +5,13 @@ import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dime
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AsJson, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
+import {
+  type AsJson,
+  type CitedPassage,
+  type EntityId,
+  entityOf,
+  strongestByDocument,
+} from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
@@ -35,14 +41,36 @@ export function factRow(state: MoneyState, id: unknown, tx: Transaction | null =
 }
 
 /** Whether the call may see a fact: the document its source rests on, or the binding of the table its source is a row
- *  of, as `substrate/analysis` answers it. With no resolver registered, a fact from a table is seen by no one. */
+ *  of, as `substrate/analysis` answers it, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
 // canon:m6svhy — A money fact follows its source's visibility
 export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean {
   if (row.sight_document !== null) return state.sees(ctx, text(row.sight_document));
   const resolver = state.slots.bindings;
   if (resolver === null || row.sight_table === null || row.sight_binding === null) return false;
   const bound = resolver(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
-  return bound.ok && bound.value !== null;
+  if (!bound.ok || bound.value === null) return false;
+  return bound.value.passage === undefined || state.sees(ctx, bound.value.passage.document);
+}
+
+/** The passage of the captured document the table a fact rests on was read from, as `substrate/analysis` names it to the
+ *  call, or `null` where the fact rests on no table or none is named. */
+export function tablePassage(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
+  if (row.sight_table === null || row.sight_binding === null) return null;
+  const bound = state.slots.bindings?.(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
+  return bound?.ok === true ? (bound.value?.passage ?? null) : null;
+}
+
+/** The passage a fact rests on in the end: its own, or the one at the root of the facts it cites, or its table's;
+ *  `null` where none is named. */
+export function passageUnder(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
+  let at: Row | null = row;
+  for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
+    const source = json<FactSource>(at.source);
+    if ("passage" in source) return { document: source.passage.document, extent: source.passage.extent };
+    if (!("fact" in source)) return tablePassage(state, ctx, at);
+    at = factRow(state, source.fact);
+  }
+  return null;
 }
 
 /** A fact's row held and seen by the call, with its period read afresh (`rowNow`), or `null`. */

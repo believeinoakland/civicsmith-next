@@ -4,7 +4,10 @@
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
-const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+/** A table's migrations: the statements that made it, then each later change to its shape, in the order made. */
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+const created = (...steps: readonly Migration["statements"][]): readonly Migration[] =>
+  steps.map((statements, at) => ({ step: at + 1, statements }));
 
 const table = (
   name: string,
@@ -31,16 +34,19 @@ export const FACT = table(
   "exported",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, figure TEXT NOT NULL, currency TEXT NOT NULL, kind TEXT NOT NULL, phase TEXT NOT NULL, stage TEXT, adjusts TEXT, basis TEXT NOT NULL, period TEXT NOT NULL, period_start TEXT, period_end TEXT, fiscal_label TEXT, fiscal_body TEXT, debt_part TEXT, payer TEXT NOT NULL, payee TEXT NOT NULL, payer_entity TEXT, payer_fund TEXT, payer_account TEXT, payee_entity TEXT, payee_fund TEXT, payee_account TEXT, balance_class TEXT, buys TEXT, source TEXT NOT NULL, source_document TEXT, source_fact TEXT, sight_document TEXT, sight_table TEXT, sight_binding TEXT, row_key TEXT, payer_matched INTEGER NOT NULL, payee_matched INTEGER NOT NULL, method TEXT NOT NULL, inquiry TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, machine INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_payer ON ${t} (payer_entity)`,
-    sql`CREATE INDEX ${t}_by_payee ON ${t} (payee_entity)`,
-    sql`CREATE INDEX ${t}_by_payer_fund ON ${t} (payer_fund)`,
-    sql`CREATE INDEX ${t}_by_payee_fund ON ${t} (payee_fund)`,
-    sql`CREATE INDEX ${t}_by_adjusts ON ${t} (adjusts)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (source_document)`,
-    sql`CREATE INDEX ${t}_by_row ON ${t} (row_key)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, figure TEXT NOT NULL, currency TEXT NOT NULL, kind TEXT NOT NULL, phase TEXT NOT NULL, stage TEXT, adjusts TEXT, basis TEXT NOT NULL, period TEXT NOT NULL, period_start TEXT, period_end TEXT, fiscal_label TEXT, fiscal_body TEXT, debt_part TEXT, payer TEXT NOT NULL, payee TEXT NOT NULL, payer_entity TEXT, payer_fund TEXT, payer_account TEXT, payee_entity TEXT, payee_fund TEXT, payee_account TEXT, balance_class TEXT, buys TEXT, source TEXT NOT NULL, source_document TEXT, source_fact TEXT, sight_document TEXT, sight_table TEXT, sight_binding TEXT, row_key TEXT, payer_matched INTEGER NOT NULL, payee_matched INTEGER NOT NULL, method TEXT NOT NULL, inquiry TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, machine INTEGER NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_payer ON ${t} (payer_entity)`,
+      sql`CREATE INDEX ${t}_by_payee ON ${t} (payee_entity)`,
+      sql`CREATE INDEX ${t}_by_payer_fund ON ${t} (payer_fund)`,
+      sql`CREATE INDEX ${t}_by_payee_fund ON ${t} (payee_fund)`,
+      sql`CREATE INDEX ${t}_by_adjusts ON ${t} (adjusts)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (source_document)`,
+      sql`CREATE INDEX ${t}_by_row ON ${t} (row_key)`,
+    ],
+    (t) => [sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`],
+  ),
 );
 
 /** What each fact concerns: one row per event, entity or line named. */

@@ -13,7 +13,9 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
-    "@civicsmith/found-civil-time": "workspace:*"
+    "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-query": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

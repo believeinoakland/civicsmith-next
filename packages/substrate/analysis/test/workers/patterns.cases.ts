@@ -62,6 +62,17 @@ export const Cases = casesObject({
         await act(w, switchPattern, { pattern: "waiver_share", project: PROJECT_A, on: false }, w.ctx.bo),
         "not_a_contributor",
       );
+      // Custody sees every project and joins none by it, and an invitation not taken up is not taking part.
+      // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+      w.fakes.contributors.add("ada");
+      for (const position of ["uninvited", "invited"] as const) {
+        w.fakes.positions.set(`ada ${PROJECT_A}`, position);
+        refusedWith(
+          await act(w, switchPattern, { pattern: "waiver_share", project: PROJECT_A, on: false }, w.ctx.ada),
+          "not_a_contributor",
+        );
+      }
+      w.fakes.positions.set(`ann ${PROJECT_A}`, "owner");
       assert.deepEqual(await wrote(w, switchPattern, { pattern: "waiver_share", project: PROJECT_A, on: false }), {
         pattern: "waiver_share",
         project: PROJECT_A,

@@ -8,7 +8,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
-import type { LineReader } from "@civicsmith/substrate-money";
+import type { LineReader, PositionReader } from "@civicsmith/substrate-money";
 import { EVENTS_CONCERNING_MAX, eventsConcerning } from "@civicsmith/substrate-time";
 import type {
   BindingReader,
@@ -74,6 +74,16 @@ export function registerSourceReader(organisations: Organisations, reader: Sourc
   const state = OrgState.of(organisations);
   return fillOnce(state, state.slots.sources !== null, () => {
     state.slots.sources = reader;
+  });
+}
+
+export function registerPositionReader(
+  organisations: Organisations,
+  reader: PositionReader,
+): Outcome<true, SlotClosed> {
+  const state = OrgState.of(organisations);
+  return fillOnce(state, state.slots.position !== null, () => {
+    state.slots.position = reader;
   });
 }
 

@@ -3,7 +3,7 @@
 // goes through the cross-reference chain to the three objects it needs and no page.
 
 import type { PdfMetadata } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, INFO_STRING_MAX } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { pdfVersion } from "./document.ts";
 import { decodeStrict } from "./platform.ts";
@@ -55,8 +55,10 @@ const PDFDOC_HIGH: Readonly<Record<number, number>> = {
 };
 
 /** A PDF text string's characters, or null when they cannot be read exactly: an odd-length or unpaired-surrogate
- *  UTF-16BE string, a language-tag escape left open, or a byte PDFDocEncoding leaves undefined. */
+ *  UTF-16BE string, a language-tag escape left open, a byte PDFDocEncoding leaves undefined, or a string past the
+ *  ceiling, which is not read. */
 export function decodePdfTextStrict(raw: Uint8Array): string | null {
+  if (raw.length > INFO_STRING_MAX) return null;
   if (raw[0] === 0xfe && raw[1] === 0xff) {
     if (raw.length % 2) return null;
     const units: number[] = [];
@@ -188,7 +190,8 @@ export function pdfTitle(bytes: unknown): string | null {
     if (!isStream(meta)) return null;
     // A packet past its ceiling is not read at all: a title from its first part would be read from a cut packet.
     const got = f.streamData(meta, getBound("xmp"));
-    return got?.full ? xmpTitle(got.data) : null;
+    const title = got?.full ? xmpTitle(got.data) : null;
+    return title !== null && title.length <= INFO_STRING_MAX ? title : null;
   } catch {
     return null;
   }

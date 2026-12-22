@@ -465,6 +465,8 @@ test("a value the layout cannot carry, or a field under an alias, throws", () =>
   const cannot: FrontMatterFields[] = [
     { title: "a\nb" },
     { title: "a\rb" },
+    { title: "a\u2028b" },
+    { extra: { list: ["a\u2029b"] } },
     { extra: {} },
     { extra: [{}] },
     { extra: { "bad key": 1 } },

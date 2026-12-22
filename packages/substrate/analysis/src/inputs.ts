@@ -78,8 +78,8 @@ export function figureOf(value: unknown): Figure | null {
 }
 
 /** One input bound: what the evaluator is given, the fingerprint of its bytes, its grade and why, whether its rows are
- *  people, the money facts counted apart as withdrawn, whether it holds a transfer between funds, and the ids it is
- *  found under. */
+ *  people, the money facts counted apart as withdrawn, whether it holds a transfer between funds, the ids it is found
+ *  under, and the weakest grade of the parties its money facts name (`null` where none names one). */
 export type Bound = {
   readonly bound: TableInput | Figure;
   readonly fingerprint: Sha256Hex;
@@ -89,6 +89,7 @@ export type Bound = {
   readonly withdrawn: number;
   readonly transfers: boolean;
   readonly refs: readonly string[];
+  readonly parties: Grade | null;
   /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
 };
@@ -136,17 +137,16 @@ export function bindInput(
   if ("table" in ref) {
     const row = tableRow(state, ctx, ref.table);
     if (row === null) return "unknown";
-    const graded = tableGrade(row);
     const cols = json<readonly Column[]>(row.columns);
     return {
       bound: tableInput(state, row),
       fingerprint: text(row.key) as Sha256Hex,
-      grade: graded.grade,
-      why: graded.capped ? "derivation_cap" : row.document === null ? "testimony" : "capture",
+      ...tableGrade(row),
       people: cols.some((column) => column.role === "person_key" || column.role === "roster_person"),
       withdrawn: 0,
       transfers: false,
       refs: [text(row.key)],
+      parties: null,
     };
   }
   if ("moneyFacts" in ref) return moneyInput(state, ctx, ref.moneyFacts);
@@ -162,6 +162,7 @@ export function bindInput(
       withdrawn: 0,
       transfers: false,
       refs: [ref.cites.document],
+      parties: null,
     };
   }
   if ("calculation" in ref) {
@@ -169,15 +170,17 @@ export function bindInput(
     if (row === null) return "unknown";
     const value = json<{ readonly value: { readonly figure?: Figure } }>(row.results).value;
     if (value.figure === undefined) return "unknown";
+    const graded = gradeSeen(state, ctx, row);
     return {
       bound: value.figure,
       fingerprint: text(row.result_key) as Sha256Hex,
-      grade: json<GradeFacts>(row.grade).grade,
+      grade: graded.grade,
       why: "capture",
       people: false,
       withdrawn: 0,
       transfers: false,
       refs: [text(row.id)],
+      parties: graded.parties,
     };
   }
   if ("set" in ref) {
@@ -192,6 +195,7 @@ export function bindInput(
       withdrawn: 0,
       transfers: false,
       refs: [text(row.key)],
+      parties: null,
     };
   }
   const row = drawRow(state, ctx, ref.draw);
@@ -207,6 +211,7 @@ export function bindInput(
       withdrawn: 0,
       transfers: false,
       refs: [text(row.key)],
+      parties: null,
     };
   // A draw carrying its question is bound as its visits stand, one row per drawn item, and each is testimony.
   if (!visitsSeen(state, ctx, text(row.key))) return "unknown";
@@ -226,6 +231,7 @@ export function bindInput(
     withdrawn: 0,
     transfers: false,
     refs: [text(row.key)],
+    parties: null,
   };
 }
 
@@ -286,23 +292,28 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
         fact.payee.fund !== null,
     ),
     refs: [...ids],
+    parties: weakestParties(facts.map((fact) => fact.grade.parties?.weaker ?? null)),
     periods: facts.map((fact) => fact.period.period),
   };
 }
 
 // ---- sets and draws ----
 
-/** A frozen set held, when the call may see every id it holds. */
+/** A frozen set held, by its first freezing not fenced from the call, when the call may see every id it holds. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export function setRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} ORDER BY seq LIMIT 1`);
+  const row = state
+    .rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} ORDER BY seq`)
+    .find((one) => state.open(ctx, one.focus));
   if (row === undefined) return null;
   return json<readonly string[]>(row.ids).every((id) => state.sees(ctx, id)) ? row : null;
 }
 
-/** A draw held, when the call may see what it was drawn from. */
+/** A draw held, when it is not fenced from the call and the call may see what it was drawn from. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export function drawRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${key}`);
-  if (row === undefined) return null;
+  if (row === undefined || !state.open(ctx, row.focus)) return null;
   const frame = text(row.frame);
   return setRow(state, ctx, frame) !== null || tableRow(state, ctx, frame) !== null ? row : null;
 }
@@ -343,8 +354,9 @@ export function standingsOf(state: AnalysisState, draw: string, sample: readonly
 
 // ---- calculations ----
 
-/** A calculation held, when the call may see every input it names, its threshold's passage or norm, and, for a
+/** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's passage or norm, and, for a
  *  workbook, its capture and every binding's source; one it may not see is answered as absent. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
 export function calculationRow(
@@ -354,7 +366,7 @@ export function calculationRow(
   seen: Set<string> = new Set(),
 ): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-  if (row === undefined || seen.has(id)) return null;
+  if (row === undefined || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
   for (const input of json<readonly Input[]>(row.inputs)) if (!refSeen(state, ctx, input.ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
@@ -392,6 +404,40 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
   });
 }
 
+/** A held calculation's grade facts as the call reads them: as computed, save that a table input is graded by the
+ *  declaration of it the call sees, and a calculation input by its own grade read so; so one made from a capture the
+ *  call may not see grades nothing for it. */
+// canon:m3nb22 — A count is a disclosure
+// canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+export function gradeSeen(state: AnalysisState, ctx: CallContext, row: Row): GradeFacts {
+  const held = json<GradeFacts>(row.grade);
+  const refs = new Map(
+    row.workbook === null
+      ? json<readonly Input[]>(row.inputs).map((input) => [input.name, input.ref] as const)
+      : state
+          .rows(sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${text(row.id)}`)
+          .map((binding) => [text(binding.id), json<InputRef>(binding.source)] as const),
+  );
+  const inputs = held.inputs.map((one) => {
+    const ref = refs.get(one.name);
+    if (ref !== undefined && "table" in ref) {
+      const table = tableRow(state, ctx, ref.table);
+      return table === null ? one : { ...one, ...tableGrade(table) };
+    }
+    if (ref !== undefined && "calculation" in ref) {
+      const [input] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${ref.calculation}`);
+      return input === undefined ? one : { ...one, grade: gradeSeen(state, ctx, input).grade };
+    }
+    return one;
+  });
+  return { ...held, grade: weakest(inputs.map((one) => one.grade)), inputs };
+}
+
 /** The weakest of the grades given; with none, undetermined. */
 export const weakest = (grades: readonly Grade[]): Grade =>
   grades.reduce<Grade | null>((a, b) => (a === null ? b : weakerGrade(a, b)), null) ?? UNDETERMINED_CAPTURE;
+
+/** The weakest of the parties' grades given, those that name no party aside; `null` where none names one. */
+// canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+export const weakestParties = (grades: readonly (Grade | null)[]): Grade | null =>
+  grades.reduce((a, b) => (a === null ? b : b === null ? a : weakerGrade(a, b)), null);

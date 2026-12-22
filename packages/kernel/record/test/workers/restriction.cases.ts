@@ -18,7 +18,6 @@ import {
   cascade,
   changeState,
   changesAfter,
-  changesForProjection,
   classifyDivergence,
   type Diverged,
   deleteBundle,
@@ -45,6 +44,7 @@ import {
   actor,
   bindTerms,
   caseStore,
+  changesIn,
   cites,
   documentOf,
   type Fields,
@@ -436,8 +436,8 @@ export const Cases = casesObject({
         [],
       );
       assert.deepEqual(
-        changesForProjection(terms.hold, null, 50)
-          .changes.filter((change) => change.bundle === citer.bundle)
+        changesIn(w, { scope: "meaning" })
+          .filter((change) => change.bundle === citer.bundle)
           .map((change) => change.change),
         ["created", "flagged", "flagged"],
         "each retirement reached it",
@@ -469,15 +469,15 @@ export const Cases = casesObject({
       const after = landed(term(w, terms));
       const pairs = (changes: readonly Change[]) => changes.map((change) => [change.bundle, change.restrictedTo]);
 
-      const all = changesForProjection(terms.hold, null, 10);
-      assert.deepEqual(pairs(all.changes), [
+      const all = changesIn(w, { scope: "meaning" });
+      assert.deepEqual(pairs(all), [
         [open.bundle, null],
         [secret.bundle, [PROJECT_A]],
         [both.bundle, [PROJECT_A, PROJECT_B]],
         [after.bundle, null],
       ]);
       assert.deepEqual(
-        all.changes.map((change) => change.position),
+        all.map((change) => change.position),
         [1, 2, 3, 4],
       );
       assert.deepEqual(pairs(changesAfter(terms.hold, null, 10, w.ctx.bo).changes), [
@@ -525,7 +525,7 @@ export const Cases = casesObject({
       () => changesAfter(terms.hold, null, 10),
       TypeError,
     );
-    assert.equal(changesForProjection(terms.hold, null, 10).changes.length, 1);
+    assert.equal(changesIn(w, { scope: "meaning" }).length, 1);
   },
 
   // canon:92rbqw — A flag older than the policy age is a surfaced finding
@@ -652,7 +652,7 @@ export const Cases = casesObject({
         "restriction_not_project",
         "the project reader names no such project",
       );
-      assert.deepEqual(changesForProjection(terms.hold, null, 10).changes, [], "nothing was written");
+      assert.deepEqual(changesIn(w, { scope: "meaning" }), [], "nothing was written");
       // The first creation after them takes the first id: no refusal spent one.
       assert.equal(landed(term(w, terms, [PROJECT_A])).bundle, "TERM-2026-0001");
       assert.equal(landed(term(w, terms, [PROJECT_B], {}, w.ctx.bo)).bundle, "TERM-2026-0002");

@@ -21,6 +21,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, type InstanceRoot, startInstance, teamFiscalYearReader } from "@civicsmith/kernel-instance";
@@ -30,6 +31,7 @@ import {
   type CallContext,
   call,
   createOps,
+  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -48,8 +50,10 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -102,10 +106,12 @@ import {
   type Money,
   type MoneyFactId,
   type MoneyStart,
+  type PositionReader,
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
   registerLineReader,
+  registerPositionReader,
   startMoney,
   type TableKey,
 } from "../../contract.ts";
@@ -254,7 +260,16 @@ export type World = {
   /** Lines the line reader finds only for the actors listed. */
   readonly lineSight: Map<string, readonly string[]>;
   /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
-  readonly bindings: Map<string, { readonly by: string; readonly seenBy: readonly string[] | "all" }>;
+  readonly bindings: Map<
+    string,
+    { readonly by: string; readonly seenBy: readonly string[] | "all"; readonly passage?: CitedPassage }
+  >;
+  /** Why a captured document is held out of use, by its id; any other is released. */
+  readonly heldFor: Map<string, string>;
+  /** Whether a document's passages lie inside it, by its id; any other's do. */
+  readonly inside: Map<string, boolean | null>;
+  /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
+  readonly positions: Map<string, ReturnType<PositionReader>>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/authority` answers. */
   readonly contributors: Set<string>;
   /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
@@ -262,10 +277,13 @@ export type World = {
 };
 
 export type Options = {
-  /** Registers the three slots money declares (each `true` unless said otherwise). */
+  /** Registers the slots money declares (each `true` unless said otherwise). */
   readonly hypothesisTest?: boolean;
   readonly lineReader?: boolean;
   readonly bindingResolver?: boolean;
+  readonly positionReader?: boolean;
+  /** Registers the record's reader of passages (`true` unless said otherwise). */
+  readonly passageReader?: boolean;
   /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
   readonly zone?: boolean;
   /** The town's profile as changed for the case (the town's own unless given). */
@@ -284,6 +302,20 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
   value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  const heldFor = new Map<string, string>();
+  const inside = new Map<string, boolean | null>();
+  value(
+    registerUseReader(record, (document) => {
+      const code = heldFor.get(document);
+      return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
+    }),
+  );
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(record, ({ document }) =>
+        inside.has(document) ? (inside.get(document) as boolean | null) : true,
+      ),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -403,10 +435,18 @@ export async function world(state: DurableObjectState, options: Options = {}): P
           table: table as TableKey,
           adoptedBy: actor(held.by),
           at: "2026-12-01T00:00:00.000Z" as never,
+          ...(held.passage === undefined ? {} : { passage: held.passage }),
         };
         return { ok: true, value: adopted };
       }),
     );
+  const positions: World["positions"] = new Map([
+    [`ann ${PROJECT_A}`, "joined"],
+    [`ada ${PROJECT_A}`, "uninvited"],
+    [`ivy ${PROJECT_A}`, "invited"],
+  ]);
+  if (options.positionReader !== false)
+    value(registerPositionReader(money, (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null));
   options.before?.(money, start);
   await startScheduler(scheduler);
   const caller = value(
@@ -452,6 +492,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     lineSight,
     bindings,
     contributors,
+    heldFor,
+    inside,
+    positions,
     reprofile: (edit) => {
       current = jurisdiction(edit(HARBOR));
     },
@@ -541,7 +584,13 @@ function bundle(
             ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
           },
           writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text: bundleText(type), sha256: null }],
+          files: [
+            { held: "inline", path: "bundle.md", text: bundleText(type), sha256: null },
+            // What was captured is a large file, so whether the document is in use is asked for.
+            ...(type === "document"
+              ? [{ held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 } as const]
+              : []),
+          ],
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };

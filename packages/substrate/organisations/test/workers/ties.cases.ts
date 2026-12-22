@@ -201,6 +201,14 @@ export const Cases = casesObject({
           .length,
         2,
       );
+      const joined = w.positions.get(`ann ${PROJECT_A}`);
+      w.positions.set(`ann ${PROJECT_A}`, "uninvited");
+      assert.deepEqual(
+        await looked(w, disclosedTies, { project: PROJECT_A }),
+        [],
+        "seeing a project is not joining it",
+      );
+      w.positions.set(`ann ${PROJECT_A}`, joined ?? null);
       const own = await looked<unknown, readonly TieDisclosure[], string>(w, tieDisclosuresOf, { member: null });
       assert.equal(own.length, 2);
       assert.deepEqual(await looked(w, tieDisclosuresOf, { member: "ann" }, w.ctx.bo), []);
@@ -210,6 +218,23 @@ export const Cases = casesObject({
       await wrote(w, withdrawLine, { line: later, reason: "Ended." });
       refusedWith(await act(w, discloseTie, ask({ tie: later })), "line_withdrawn");
     },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "until the reader of positions is registered, only administrators read the ties disclosed to a project": async (
+    s,
+  ) => {
+    const w = await world(s, { positionReader: false });
+    const firm = await entity(w, "institution", "Acme Paving");
+    w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [], published: false });
+    const { line } = await wrote(w, declareTie, tie(firm));
+    await wrote(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "project" });
+    assert.deepEqual(await looked(w, disclosedTies, { project: PROJECT_A }), []);
+    const shown = await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.admin);
+    assert.deepEqual(
+      shown.map((one) => one.entity),
+      [firm],
+    );
+  },
 
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
   "a declared tie is a line, so one naming a hypothesis is refused, and every one until the test is registered": async (

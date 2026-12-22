@@ -27,7 +27,9 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309, 311, 313; survey F
 20. **The shipped list is not judged at the start.** Verifying a signature takes a promise, and a bad list must not take keep-away and everything else down with it.
 21. **Each connecting has a key place of its own**, so a key entered again at the gateway can be told from the old one, and the old one goes only once the new one is there.
 
-The contract is about 2,030 lines, over the range the survey expected. The count is of acts the screens name; splitting accounts from the catalog would put the choice of an account across two packages.
+22. **The founder's choice is one of the four ways `er5np5` names** (`chooseAssistant`), in an administrator's session, as the time zone's is: at setup the founder is the only administrator, and a team whose founder left is not stuck. The built-in AI's account is the team's, so it is given only where the team's account is to serve members. A founder who chose members' own accounts alone left the team's out, and a member who connects none then works without the assistant, "a real choice" (`wk5zpd`). `6j100t`'s default is for a team that has not chosen otherwise. *Cost:* in a team of members' own accounts nobody has an AI until they connect one; an administrator may connect the built-in AI. A founder who changes their mind connects or removes an account.
+
+The contract is about 2,065 lines, over the range the survey expected. The count is of acts the screens name; splitting accounts from the catalog would put the choice of an account across two packages.
 
 ## What a member would meet that the canon does not state
 
@@ -49,7 +51,7 @@ The contract is about 2,030 lines, over the range the survey expected. The count
 - A team's own AI must have a public `https` address, and speak in a way this release knows. One test of it runs at a time.
 
 **Defaults and limits**
-- A team is given an account on Cloudflare's built-in AI, already on, so a team that connects nothing has an AI (`6j100t`). It stands behind any outside account until an administrator orders the list, may be switched off, limited or removed, and uses the team's own hosting account, past its free daily amount at a cost. No limit is set on it until an administrator sets one.
+- A team whose founder chose at setup that the team's account serves members, alone or beside their own, is given an account on Cloudflare's built-in AI, already on, so a team that connects nothing has an AI (`6j100t`). A founder who chose members' own accounts alone, or no assistant, is given none (`er5np5`, `wk5zpd`), and none is given before the choice is made. The choice is made once. Neither refuses nothing later: an administrator may connect the built-in AI, and members their own accounts; keeping material from AI is a setting of its own. It stands behind any outside account until an administrator orders the list, may be switched off, limited or removed, and uses the team's own hosting account, past its free daily amount at a cost. No limit is set on it until an administrator sets one.
 - A day is UTC's while neither the team nor its profiles state a zone.
 - A team's own AI may be tested while the team keeps its material away from AI: the test sends none of it.
 - When one account's provider says it no longer serves a model, no account on the same plan offers it until a newer list comes.
@@ -105,6 +107,8 @@ The first four rows were read on the provider's own page. The rest are search re
 - `b0zwn2`: a third way, by reference, is an act of `7gsw18` but not of the rule.
 
 ## Questions
+
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1 and 2 as recommended (`t1np75`: the list key), and 5: Civicsmith re-tests the listed AIs at its own cost. `7gsw18`, `x28xse`, `bg3m67` and `b0zwn2` are folded. Questions 3 and 4, lending an API account (choice 4) and the built-in AI's first limit are Bob's: the contract stays as it is until he answers, and `4fw3dv`, `avjdqm` and `g9d4dd` wait with them.*
 
 **Technical (the coordinator's)**
 1. **What key signs the list of AIs?** `t1np75` names three kinds of key, none for this. *Recommend* a fourth, the list key, held by the list's service: a retirement must go out without Bob unlocking the release key, and a stolen list key must not be able to sign a release. It needs a fold of `t1np75`.

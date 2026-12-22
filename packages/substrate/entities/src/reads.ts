@@ -60,7 +60,7 @@ export function strongestAfter(
   let cursor = after;
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM (SELECT r.*, f.body, row_number() OVER (PARTITION BY r.document ORDER BY r.rank DESC, r.made_at, r.ref_key) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}) WHERE pick = 1 AND (rank < ${cursor.rank} OR (rank = ${cursor.rank} AND document > ${cursor.document})) ORDER BY rank DESC, document LIMIT ${BATCH}`,
+      sql`SELECT * FROM (SELECT r.*, f.body, f.unchecked, row_number() OVER (PARTITION BY r.document ORDER BY r.rank DESC, r.made_at, r.ref_key) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}) WHERE pick = 1 AND (rank < ${cursor.rank} OR (rank = ${cursor.rank} AND document > ${cursor.document})) ORDER BY rank DESC, document LIMIT ${BATCH}`,
     );
     for (const row of rows) {
       if (state.sees(ctx, text(row.document) as DocumentId)) kept.push(row);

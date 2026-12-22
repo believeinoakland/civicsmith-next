@@ -47,8 +47,8 @@ export function pdfVersion(bytes: Uint8Array): string | null {
   return m ? m[1]! : null;
 }
 
-// The `N G obj` that opens at `off` of `b`, white space first allowed.
-function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bodyStart: number } | null {
+/** The `N G obj` that opens at `off` of `b`, white space first allowed. */
+export function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bodyStart: number } | null {
   let p = off;
   if (!Number.isInteger(p) || p < 0 || p >= b.length) return null;
   while (p < b.length && isJsSpaceByte(b[p])) p++;
@@ -71,8 +71,8 @@ function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bo
   return { num, gen, bodyStart: p + 3 };
 }
 
-// The header `N G obj` whose keyword's last byte is at `j`: where its number and generation lie, or null.
-function headerEndingAt(
+/** The header `N G obj` whose keyword's last byte is at `j`: where its number and generation lie, or null. */
+export function headerEndingAt(
   b: Uint8Array,
   j: number,
 ): { numStart: number; numEnd: number; genStart: number; genEnd: number } | null {
@@ -128,6 +128,7 @@ export class PdfDoc implements PdfDocument {
   private xr: XrefReader | null = null;
   private encrypted: boolean | undefined;
   private info: PdfDictMap | null | undefined;
+  private infoLost = false;
   /** Page object number to its index from zero. */
   readonly pageIndexByObj = new Map<number, number>();
   /** Page object numbers in page order. */
@@ -613,6 +614,9 @@ export class PdfDoc implements PdfDocument {
           if (r && "value" in r) {
             this.objs.put(objNum, Math.trunc(p), r.len + 64, stm, 0, r.value);
             added++;
+          } else if (r) {
+            const max = getBound("direct_object");
+            this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, "over-bound:direct_object");
           }
         }
         if (added) {
@@ -739,16 +743,36 @@ export class PdfDoc implements PdfDocument {
     if (this.info !== undefined) return this.info;
     const cands = this.trailers()
       .map((map) => map.Info)
-      .filter(isRef);
+      .filter((v) => v !== undefined && v !== null);
     for (let i = cands.length - 1; i >= 0; i--) {
-      const map = this.dictOf(cands[i]);
+      const map = isRef(cands[i]) ? this.dictOf(cands[i]) : null;
       if (map) {
         this.info = map;
         return map;
       }
     }
     this.info = null;
+    this.infoLost = cands.some((v) => this.resolve(v) !== null || this.unread(v));
     return null;
+  }
+
+  /** Whether a trailer names an `/Info` and none could be read: a value that is not a reference to a dictionary, or an
+   *  object the reader lost. A reference to an object the file does not have is no `/Info`, as the standard reads it. */
+  infoUnreadable(): boolean {
+    return this.infoDict() === null && this.infoLost;
+  }
+
+  /** Whether a value is a reference to an object the reader did not place, in a file some of whose objects it could not
+   *  place (past a ceiling, or in an object stream it could not decode): the object may be there, unread. */
+  unread(v: Obj | undefined): boolean {
+    return (
+      isRef(v) &&
+      !this.objs.has(v.n) &&
+      this.notes.some(
+        (n) =>
+          n === "objstm-undecodable" || n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"),
+      )
+    );
   }
 
   /** Every trailer dictionary in file order: each classic `trailer << … >>` and each `/Type /XRef` stream's own. */

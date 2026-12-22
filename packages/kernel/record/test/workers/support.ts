@@ -47,11 +47,16 @@ import {
 import {
   type BundleType,
   bindRecordPackage,
+  type Change,
   createRecord,
   declareBundleType,
   type GivenFile,
   onProject,
+  openProjector,
+  type Projector,
+  type ProjectorPlace,
   type Promotion,
+  projectedChanges,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -217,6 +222,7 @@ export type World = {
   readonly store: Store;
   readonly stores: EveryScopeStores;
   readonly record: RecordKernel;
+  readonly projector: Projector | null;
   readonly team: { current: TeamSlug | null };
   readonly notesStore: PackageStore;
   readonly notes: RecordHold;
@@ -226,8 +232,12 @@ export type World = {
   readonly ctx: Contexts;
 };
 
-/** The record bound in every scope with notes and cases, the team `oakland-team` recorded, and the kind `cites`. */
-export async function world(state: DurableObjectState, options: { readonly reader?: boolean } = {}): Promise<World> {
+/** The record bound in every scope with notes and cases, the team `oakland-team` recorded, the kind `cites`, and the
+ *  projector open on what the cases write in, unless a case opens its own. */
+export async function world(
+  state: DurableObjectState,
+  options: { readonly reader?: boolean; readonly projector?: false } = {},
+): Promise<World> {
   const clock = testClock();
   const store = value(
     openStore(state.storage, value(parseStoreName("oakland-team")), clock, {
@@ -238,6 +248,7 @@ export async function world(state: DurableObjectState, options: { readonly reade
   const notesStore = value(bindPackage(store, NOTES()));
   const casesScopes = value(bindPackage(store, CASES()));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
+  const projector = options.projector === false ? null : value(openProjector(record, ["corpus", "meaning", "project"]));
   const team = { current: "oakland-team" as TeamSlug | null };
   if (options.reader !== false) value(registerTeamReader(record, () => team.current));
   const notes = value(bindRecordPackage(record, stores.corpus, NOTES(), [NOTE_TYPE]));
@@ -249,6 +260,7 @@ export async function world(state: DurableObjectState, options: { readonly reade
     store,
     stores,
     record,
+    projector,
     team,
     notesStore,
     notes,
@@ -257,6 +269,18 @@ export async function world(state: DurableObjectState, options: { readonly reade
     cases: onProject(casesHold, PROJECT_A),
     ctx: await contexts(clock),
   };
+}
+
+/** Every change the record holds in a place (the corpus by default), as the projector is told of it. */
+export function changesIn(w: World, place: ProjectorPlace = { scope: "corpus" }): readonly Change[] {
+  if (w.projector === null) throw new Error("the case opens a projector of its own");
+  const changes: Change[] = [];
+  let page = projectedChanges(w.projector, place, null, 200);
+  while (page.happened.length > 0) {
+    for (const one of page.happened) if (one.happened === "changed") changes.push(one.change);
+    page = projectedChanges(w.projector, place, page.next, 200);
+  }
+  return changes;
 }
 
 export function attribution(who = "ann"): Attribution {

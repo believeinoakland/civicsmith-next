@@ -179,6 +179,23 @@ export const Cases = casesObject({
       refusedWith(await act(w, switchDetector, { ...off, project: "a b" }), "arguments_malformed");
     },
 
+  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  "an administrator who sees a project they never joined does not switch its detectors, and does once they have joined":
+    async (s) => {
+      const w = await world(s);
+      const { detector } = await wrote(w, defineDetector, definition());
+      const off = { detector, project: PROJECT_A, on: false };
+      w.contributors.add("ada");
+      refusedWith(await act(w, switchDetector, off, w.ctx.admin), "not_a_contributor");
+      w.positions.set(`ada ${PROJECT_A}`, "owner");
+      assert.deepEqual(await wrote(w, switchDetector, off, w.ctx.admin), off);
+      const unread = await world(s, { positionReader: false });
+      unread.contributors.add("ann");
+      const again = await wrote(unread, defineDetector, definition());
+      refusedWith(await act(unread, switchDetector, { ...off, detector: again.detector }), "positions_unreadable");
+    },
+
   // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
   // canon:wt8fms — No detector is shown before its false-alarm rate is measured
   "an administrator records a version's gate on a named gold set; a later measurement governs": async (s) => {

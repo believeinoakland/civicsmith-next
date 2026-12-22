@@ -59,7 +59,9 @@ export const Cases = casesObject({
     assert.equal(n.supersedes, null);
     assert.equal(n.supersededBy, null);
     assert.equal(n.notPublic, null);
-    assert.deepEqual(n.passages, [{ passage: whole(doc), standing: "captured", newerCaptureHolds: null }]);
+    assert.deepEqual(n.passages, [
+      { passage: whole(doc), standing: "captured", newerCapture: "unread", newerCaptureHolds: null },
+    ]);
     const read = value(await act(w, readNorm, { norm: n.id }, w.ctx.bo));
     assert.equal(read.norm.at, n.at);
     assert.equal(read.norm.declaredBy, "ann");

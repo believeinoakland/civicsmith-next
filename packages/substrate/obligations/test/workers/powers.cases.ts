@@ -276,7 +276,7 @@ export const Cases = casesObject({
       [power],
     );
     value(
-      writeOverride(w.policies, w.ctx.ann, {
+      await writeOverride(w.policies, w.ctx.ann, {
         by: { norm: order.id, path: "1" as never },
         target: { norm: target.id, path: "2" as never },
         until: { revision: true },

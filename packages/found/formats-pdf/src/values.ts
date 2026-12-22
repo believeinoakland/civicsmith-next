@@ -313,8 +313,11 @@ export function parseWindow(bytes: Uint8Array, pos: number, first = 512, end = b
     const s = binaryString(bytes.subarray(pos, hi));
     const r = parseValueSafe(s, 0, pos);
     const more = hi < limit;
-    const unfinished = more && (r ? skipWs(s, r.pos) + 16 > s.length : skipWs(s, 0) + 16 > s.length);
-    if (unfinished && size >= max) return { over: true };
+    // A stream is whole at its keyword: what follows is its data, which may open with any bytes, white space among them.
+    const isWhole = r !== null && (isStream(r.value) ? r.pos < s.length : skipWs(s, r.pos) + 16 <= s.length);
+    const unfinished = more && !isWhole && (r !== null || skipWs(s, 0) + 16 > s.length);
+    // At the bound, a value that ends well inside the window is whole, however much white space follows it.
+    if (unfinished && size >= max) return r && r.pos + 16 <= s.length ? { value: r.value, len: r.pos } : { over: true };
     if (unfinished) continue;
     if (!r) return null;
     return { value: r.value, len: r.pos };
@@ -354,3 +357,9 @@ export const isStr = (v: Obj | undefined): v is PdfString =>
 /** Whether a value is a dictionary. */
 export const isDict = (v: Obj | undefined): v is PdfDict =>
   v !== null && v !== undefined && typeof v === "object" && v.t === "dict";
+
+/** Whether a stream says that it is a picture or an attached file: neither holds text the pages show. */
+export function isPictureOrAttachment(dict: PdfDictMap): boolean {
+  const type = nameIn(dict.Type);
+  return type === "EmbeddedFile" || (nameIn(dict.Subtype) === "Image" && (type === null || type === "XObject"));
+}

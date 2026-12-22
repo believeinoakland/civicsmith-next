@@ -11,7 +11,6 @@ import {
   bundleHistory,
   cascade,
   changeState,
-  changesForProjection,
   deleteBundle,
   type Promoted,
   promote,
@@ -23,6 +22,7 @@ import {
 } from "../../contract.ts";
 import {
   bindTerms,
+  changesIn,
   cites,
   documentOf,
   type Fields,
@@ -178,7 +178,7 @@ export const Cases = casesObject({
       assert.equal(after.openAnnotations, 1);
       assert.equal(after.fields.annotations_open, 1);
       assert.deepEqual(
-        changesForProjection(w.notes, null, 10).changes.map((change) => change.change),
+        changesIn(w).map((change) => change.change),
         ["created", "annotated", "revised"],
       );
     },
