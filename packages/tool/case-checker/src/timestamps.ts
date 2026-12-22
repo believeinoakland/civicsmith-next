@@ -29,8 +29,11 @@ function responseHolding(token: Uint8Array): Uint8Array {
 const toTheSecond = (instant: string): string => instant.replace(/\.\d+Z$/, "Z");
 
 /** `at` is the instant the case states; or, where the document's source is withheld, the day alone, by UTC, with the
- *  first day the source handed it over, `null` where the case has no receipt of that. */
+ *  first day the case says the source handed it over, `null` where it states none. A later day proves nothing of which
+ *  timestamp it is. */
 // canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 export function judgeToken(
   token: Uint8Array,

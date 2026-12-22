@@ -341,10 +341,15 @@ export type CalculationParts =
   | { readonly on: "binding"; readonly sheet: string; readonly range: string; readonly cell: string };
 
 /** Why a timestamp does not hold: it cannot be read; it is for other bytes; it gives another time than the case states;
- *  or, on a document whose source is withheld, it is of the first day the source handed the document over, or an
- *  earlier one, and so could tell the hour it came in, which the case tells no one. */
+ *  or, on a document whose source is withheld, it is of the first day the case says the source handed the document
+ *  over, or an earlier one, and so could tell the hour it came in, which the case tells no one. That day is the earliest
+ *  of the source's receipts; where there is none, the earliest of the hops of custody whose maker is withheld; and where
+ *  those state no day either, this is not judged. A timestamp not faulted so may still tell an hour: one of a later day
+ *  may be the first that was asked, answered late, or be of a later handing over, and the case file does not say. */
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 // canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 export type TimestampFault = "malformed" | "other_bytes" | "other_time" | "tells_hour";
 
 /** Something of the case that is not as it is said to be. */
