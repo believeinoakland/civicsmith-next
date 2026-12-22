@@ -11,6 +11,7 @@ import {
   type FileStore,
   type FileUpload,
   fileKey,
+  fileKindOf,
   fileSize,
   hasFile,
   openFiles,
@@ -118,6 +119,7 @@ export const Cases = casesObject({
       const published = value(openFiles(env.FILES, STORE_NAME, "published"));
       const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
       const another = value(openFiles(env.FILES, value(parseStoreName("another-team")), "captured"));
+      assert.deepEqual([files, published, derived].map(fileKindOf), ["captured", "published", "derived"]);
       const { bytes, digest } = text("held by one of four");
       value(await putFile(files, digest, bytes));
       const others = [published, derived, another];

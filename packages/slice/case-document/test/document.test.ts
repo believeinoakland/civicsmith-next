@@ -212,6 +212,10 @@ test("a value of the right type and the wrong form is refused at its path", () =
   const changes: [string, (facts: Doc) => void][] = [
     ["edition", (facts) => Object.assign(facts, { edition: 0 })],
     ["case", (facts) => Object.assign(facts, { case: "INQ-2026-0001-x" })],
+    // A project's id tells nothing of the project, not even which it was in order.
+    ...["PROJ-2026-0001", "PROJ-2026-4k7m2p9qa3xtn6bw-harbor-lease", "CASE-2026-4k7m2p9qa3xtn6bw"].map(
+      (project): [string, (facts: Doc) => void] => ["project", (facts) => Object.assign(facts, { project })],
+    ),
     ["preparedAt", (facts) => Object.assign(facts, { preparedAt: "2026-02-30T10:00:00Z" })],
     ["bar.capture", (facts) => Object.assign(facts["bar"], { capture: "D" })],
     ["bar.connection", (facts) => Object.assign(facts["bar"], { connection: null })],
@@ -238,6 +242,18 @@ test("a value of the right type and the wrong form is refused at its path", () =
       (facts) => Object.assign(facts["chain"][0]["legs"][0]["target"], { address: "ABC" }),
     ],
     ["team.name", (facts) => Object.assign(facts["team"], { name: "Harbor Watch" })],
+    ["calculations[0].period.value", (facts) => Object.assign(facts["calculations"][0]["period"], { value: "soon" })],
+    ["calculations[0].period", (facts) => Object.assign(facts["calculations"][0], { period: null })],
+    [
+      "calculations[0].terms.measuresOn.value",
+      (facts) => Object.assign(facts["calculations"][0]["terms"]["measuresOn"], { value: "2024-02-30" }),
+    ],
+    [
+      "calculations[0].moneyFacts.withdrawn",
+      (facts) => Object.assign(facts["calculations"][0]["moneyFacts"], { withdrawn: -1 }),
+    ],
+    // No money fact is tied to a workbook's cells.
+    ["calculations[2].moneyFacts", (facts) => Object.assign(facts["calculations"][2], { moneyFacts: null })],
     ["calculations[0].recipe", (facts) => Object.assign(facts["calculations"][0]["recipe"], { output: "none" })],
     // A recipe and a workbook are two engines, and one calculation has one.
     ["calculations[0].workbook", (facts) => Object.assign(facts["calculations"][0], { recipe: null })],

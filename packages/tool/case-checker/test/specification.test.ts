@@ -46,6 +46,13 @@ test("every format held has its specification, which names it, its checks and it
     assert.ok(says(bound), bound);
 });
 
+// canon:a7ncz0 — The id grammar
+test("the ids it shows of a case and a project are opaque, as every one made now is", () => {
+  const shown = TEXT.match(/\b(?:CASE|PROJ)-\d{4}-[a-z0-9-]+/g) ?? [];
+  assert.ok(shown.length > 0);
+  for (const id of shown) assert.match(id, /^(?:CASE|PROJ)-\d{4}-[a-z0-9]{16}$/);
+});
+
 test("it states the path of every kind of file", () => {
   const X = digest("x");
   const entries: { readonly [K in CaseFileEntry["is"]]: Extract<CaseFileEntry, { is: K }> | object } = {

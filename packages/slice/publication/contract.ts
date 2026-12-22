@@ -37,6 +37,7 @@ import type {
   FilesUnavailable,
   FileUpload,
   IdsExhausted,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
   PartMalformed,
@@ -59,12 +60,71 @@ import type {
   Manifest,
   PreviousEdition,
 } from "@civicsmith/slice-case-document";
+import {
+  abandonCarrying as abandonCarryingImpl,
+  beginCarrying as beginCarryingImpl,
+  carryFile as carryFileImpl,
+  carryPart as carryPartImpl,
+  clearEdition as clearEditionImpl,
+  clearEntry as clearEntryImpl,
+  filesOwed as filesOwedImpl,
+  finishCarrying as finishCarryingImpl,
+  readyEdition as readyEditionImpl,
+  readyEntry as readyEntryImpl,
+} from "./src/carry.ts";
+import { armCaseFiles as armCaseFilesImpl } from "./src/case-files.ts";
+import {
+  appendDocketEntry as appendDocketEntryImpl,
+  docketEntryAt as docketEntryAtImpl,
+  docketOf as docketOfImpl,
+  nextDocketEntry as nextDocketEntryImpl,
+} from "./src/docket.ts";
+import {
+  DOCKET_ENTRY_MAX as DOCKET_ENTRY_MAXImpl,
+  DOCKET_FORMAT as DOCKET_FORMATImpl,
+  readDocketEntry as readDocketEntryImpl,
+  writeDocketEntry as writeDocketEntryImpl,
+} from "./src/entry-format.ts";
+import {
+  caseFileOf as caseFileOfImpl,
+  publishedFileSize as publishedFileSizeImpl,
+  readPublishedFile as readPublishedFileImpl,
+  whereIs as whereIsImpl,
+} from "./src/files.ts";
+import { readPosition as readPositionImpl } from "./src/positions.ts";
+import {
+  CASE_PART_BYTES as CASE_PART_BYTESImpl,
+  drawCaseId as drawCaseIdImpl,
+  linkPublished as linkPublishedImpl,
+  publishEdition as publishEditionImpl,
+} from "./src/publish.ts";
+import { PUBLICATION_READINGS as PUBLICATION_READINGSImpl } from "./src/readings.ts";
+import {
+  anyFindingWithheld as anyFindingWithheldImpl,
+  editionAsSigned as editionAsSignedImpl,
+  editionsNaming as editionsNamingImpl,
+  editionsOfFinding as editionsOfFindingImpl,
+  editionsOf as editionsOfImpl,
+  findingAt as findingAtImpl,
+  findingEdition as findingEditionImpl,
+  hasPublished as hasPublishedImpl,
+  movesAfter as movesAfterImpl,
+  nextEdition as nextEditionImpl,
+  publishedCases as publishedCasesImpl,
+  publishedEdition as publishedEditionImpl,
+  restingDocuments as restingDocumentsImpl,
+  signaturesOf as signaturesOfImpl,
+  signingKeys as signingKeysImpl,
+} from "./src/reads.ts";
+import { startPublication as startPublicationImpl } from "./src/start.ts";
+import { CASE_KIND as CASE_KINDImpl, PUBLICATION_PACKAGE as PUBLICATION_PACKAGEImpl } from "./src/tables.ts";
+import { verifyDocketEntry as verifyDocketEntryImpl, verifyEdition as verifyEditionImpl } from "./src/verify.ts";
 
 // ---- starting ----
 
 /** The kind of a case's id, opaque, so that no id tells how many cases a team has prepared. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const CASE_KIND: IdKind<"CASE">;
+export const CASE_KIND: IdKind<"CASE"> = CASE_KINDImpl;
 
 /** What publication declares to the store, the record, ops and the scheduler: its name, the published scope, its tables,
  *  its one id kind and its dependencies. No table is cleared by a purge, and none can be expunged. Each is exported,
@@ -72,7 +132,13 @@ export declare const CASE_KIND: IdKind<"CASE">;
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope>;
+export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = PUBLICATION_PACKAGEImpl;
+
+/** What publication's rows name, for an export: each file of a case file and of the docket, among the published files
+ *  or as a text held in a row of its own; a text too long for one row, by its pieces alone. The composition root
+ *  registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const PUBLICATION_READINGS: OwnerReadings = PUBLICATION_READINGSImpl;
 
 /** Answers the team's display name as it stands, or `null` where the team set none. Given by the composition root
  *  from the package that keeps the team's public face, and read once for each edition, in the commit that publishes
@@ -118,9 +184,10 @@ export type RegistrationRefused = "registration_refused";
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-export declare function startPublication(
+export const startPublication: (
   start: PublicationStart,
-): Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }>;
+) => Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> =
+  startPublicationImpl;
 
 // ---- naming an edition ----
 
@@ -158,7 +225,8 @@ export type PositionUnknown = "position_unknown";
  *  right form that no read gave is taken, and the list goes on from where such an item would stand. Pure, and never
  *  throws. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
-export declare function readPosition(list: PublishedList, text: string): Outcome<PublishedPosition, PositionUnknown>;
+export const readPosition: (list: PublishedList, text: string) => Outcome<PublishedPosition, PositionUnknown> =
+  readPositionImpl;
 
 /** One page of a list: its items, and the position to read the next page after, or `null` when none remain. A read
  *  takes a position (`null` for the start) and a limit, and gives at most the limit, and at most 200 items; a limit
@@ -174,7 +242,7 @@ export type PublishedPage<T> = { readonly items: readonly T[]; readonly next: Pu
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d6fmy1 — The id ledger stays in the head, and an id is minted before the commit that uses it
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
-export declare function drawCaseId(publication: Publication): Outcome<Id<"CASE">, IdsExhausted>;
+export const drawCaseId: (publication: Publication) => Outcome<Id<"CASE">, IdsExhausted> = drawCaseIdImpl;
 
 /** What the next edition of a case must state: its number, one more than the last; the edition before it, to be stated
  *  exactly so, `null` for the first; and, of that edition, what a court order now withholds, whose words the new text
@@ -197,19 +265,22 @@ export type NextEdition = {
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
-export declare function nextEdition(publication: Publication, of: Id<"CASE">): NextEdition;
+export const nextEdition: (publication: Publication, of: Id<"CASE">) => NextEdition = nextEditionImpl;
 
 /** Takes the handle, a question's id and the digest of the text its signature would be over, and returns the number that
  *  text has, or would have, among the published editions of that finding: the one it was first published under, or one
  *  more than the last. One version keeps one number in every case that names it. */
 // canon:6cn64k — A finding serves many cases, and a project may span several
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
-export declare function findingEdition(publication: Publication, finding: Id<"INQ">, sha256: Sha256Hex): number;
+export const findingEdition: (publication: Publication, finding: Id<"INQ">, sha256: Sha256Hex) => number =
+  findingEditionImpl;
 
 // ---- signatures ----
 
 /** The signature does not verify over the statement it must be over, in its namespace, by one key; the detail says why,
- *  and names the finding or the document whose signature it is, or neither for the case's or the entry's. */
+ *  and names the finding or the document whose signature it is, or neither for the case's or the entry's. For a
+ *  member's signed account of a document it names the document and, as `account`, the place of the account among that
+ *  document's attestations, from zero. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 export type SignatureRefused = "signature_refused";
 /** Why a signature was refused: it is not one, it was made for another purpose or by another key, it does not verify, or
@@ -271,19 +342,22 @@ export type CaseChecksFailed = "case_checks_failed";
 /** Takes the handle, the call's context, an edition as signed and the member who signed it, and returns the edition
  *  verified, or refuses, storing nothing. It judges, in this order: the text is a case document, read exactly as
  *  written; it names this team; it passes every document check; the case's signature, then each finding's, then each
- *  document's, is over what this text states and by one key; that key is accepted as the member's now; and the member
- *  owns the project the document names. The checks that need the record are `slice/case-preparation`'s, and are not repeated. */
+ *  document's, is over what this text states and by one key; each member's signed account of a document is over
+ *  `captureAccountStatement` of its digest and the account's words, by the key it carries, which the manifest will
+ *  list (whose key that is, the text can't say, and is judged where the account is recorded); the case's key is
+ *  accepted as the member's now; and the member owns the project the document names. The checks that need the record
+ *  are `slice/case-preparation`'s, and are not repeated. */
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:ben2x2 — A case is committed only under an owner's signature
 // canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
 // canon:36t8tj — The checks before signing
-export declare function verifyEdition(
+export const verifyEdition: (
   publication: Publication,
   ctx: CallContext,
   signed: SignedEdition,
   signer: Actor,
-): Promise<
+) => Promise<
   Outcome<
     VerifiedEdition,
     | CaseFormatUnknown
@@ -305,10 +379,11 @@ export declare function verifyEdition(
       readonly faults?: readonly CheckFault[];
       readonly finding?: string;
       readonly material?: Sha256Hex;
+      readonly account?: number;
       readonly why?: SignatureWhy | KeyUnaccepted | KeyAbsent;
     }
   >
->;
+> = verifyEditionImpl;
 
 // ---- an edition, cleared ----
 
@@ -381,11 +456,11 @@ export type ClearedEdition = Branded<object, "ClearedEdition">;
  *  refusal leaves none of them in the published store. An edition already published with this text and key is cleared. */
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
 // canon:krb8v7 — A published case is revised only as a new edition
-export declare function clearEdition(
+export const clearEdition: (
   publication: Publication,
   edition: VerifiedEdition,
   act: SignedAct,
-): Outcome<ClearedEdition, EditionRefusal, RefusalDetail>;
+) => Outcome<ClearedEdition, EditionRefusal, RefusalDetail> = clearEditionImpl;
 
 // ---- the files that cross ----
 
@@ -406,7 +481,7 @@ export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry 
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare function filesOwed(crossing: ClearedEdition | ClearedEntry): readonly OwedFile[];
+export const filesOwed: (crossing: ClearedEdition | ClearedEntry) => readonly OwedFile[] = filesOwedImpl;
 
 /** The signed act carries no file of that digest. The original of a photo, of a workbook or of a member's document is
  *  refused so, since only its copy travels; so are the original and the text of a standard whose text is not free to
@@ -423,45 +498,45 @@ export type FileNotNamed = "file_not_named";
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export declare function carryFile(
+export const carryFile: (
   publication: Publication,
   crossing: ClearedEdition | ClearedEntry,
   sha256: Sha256Hex,
   bytes: Uint8Array,
-): Promise<Outcome<true, FileNotNamed | DigestMismatch | FilesUnavailable>>;
+) => Promise<Outcome<true, FileNotNamed | DigestMismatch | FilesUnavailable>> = carryFileImpl;
 
 /** Takes what `carryFile` takes but the bytes, and begins carrying the file in parts, as `kernel/store`'s `beginFile`
  *  does, or answers `null` where it is held already. An upload is taken up again in a later run through
  *  `parseFileUpload`. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-export declare function beginCarrying(
+export const beginCarrying: (
   publication: Publication,
   crossing: ClearedEdition | ClearedEntry,
   sha256: Sha256Hex,
-): Promise<Outcome<FileUpload | null, FileNotNamed | FilesUnavailable>>;
+) => Promise<Outcome<FileUpload | null, FileNotNamed | FilesUnavailable>> = beginCarryingImpl;
 
 /** Takes the handle, an upload as it stood after its last part and the next part's bytes, and puts the part, as
  *  `putFilePart` does. */
-export declare function carryPart(
+export const carryPart: (
   publication: Publication,
   upload: FileUpload,
   bytes: Uint8Array,
-): Promise<Outcome<FileUpload, PartMalformed | UploadLost | FilesUnavailable>>;
+) => Promise<Outcome<FileUpload, PartMalformed | UploadLost | FilesUnavailable>> = carryPartImpl;
 
 /** Takes the handle, a cleared edition or entry and an upload whose parts are all put, and holds the whole file, as
  *  `completeFile` does. The act must carry it: an upload begun for another is refused. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-export declare function finishCarrying(
+export const finishCarrying: (
   publication: Publication,
   crossing: ClearedEdition | ClearedEntry,
   upload: FileUpload,
-): Promise<Outcome<true, FileNotNamed | DigestMismatch | UploadLost | FilesUnavailable>>;
+) => Promise<Outcome<true, FileNotNamed | DigestMismatch | UploadLost | FilesUnavailable>> = finishCarryingImpl;
 
 /** Takes the handle and an upload that will not be finished, and drops its parts. */
-export declare function abandonCarrying(
+export const abandonCarrying: (
   publication: Publication,
   upload: FileUpload,
-): Promise<Outcome<true, FilesUnavailable>>;
+) => Promise<Outcome<true, FilesUnavailable>> = abandonCarryingImpl;
 
 // ---- ready to commit ----
 
@@ -483,32 +558,32 @@ export type ReadyEntry = Branded<object, "ReadyEntry">;
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
-export declare function readyEdition(
+export const readyEdition: (
   publication: Publication,
   ctx: CallContext,
   edition: ClearedEdition,
-): Promise<
+) => Promise<
   Outcome<
     ReadyEdition,
     FileNotCarried | KeyNotAccepted | FilesUnavailable | ForeignCode,
     { readonly file?: Sha256Hex; readonly why?: KeyUnaccepted | KeyAbsent }
   >
->;
+> = readyEditionImpl;
 
 /** Takes the handle, the call's context and a cleared entry, and returns it ready to commit, or refuses, as
  *  `readyEdition` does. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-export declare function readyEntry(
+export const readyEntry: (
   publication: Publication,
   ctx: CallContext,
   entry: ClearedEntry,
-): Promise<
+) => Promise<
   Outcome<
     ReadyEntry,
     FileNotCarried | KeyNotAccepted | FilesUnavailable | ForeignCode,
     { readonly file?: Sha256Hex; readonly why?: KeyUnaccepted | KeyAbsent }
   >
->;
+> = readyEntryImpl;
 
 // ---- publishing ----
 
@@ -541,10 +616,10 @@ export type PublishedReceipt = EditionRef & {
 // canon:fp4kz9 — What the case file holds
 // canon:5ph26k — A case has no strength of its own
 // canon:rmtktn — The consequences of a change are written before the record of the change
-export declare function publishEdition(
+export const publishEdition: (
   publication: Publication,
   edition: ReadyEdition,
-): Outcome<PublishedReceipt, EditionRefusal, RefusalDetail>;
+) => Outcome<PublishedReceipt, EditionRefusal, RefusalDetail> = publishEditionImpl;
 
 /** Takes the handle and arms the alarm for the case files still to be written, returning the instant it is set for. One
  *  never armed is still found at the next start of the instance, or at a request, which heals the alarm: the wake of an
@@ -552,7 +627,7 @@ export declare function publishEdition(
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 // canon:8v5qqb — The watchdog, and healing the alarm on a request
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare function armCaseFiles(publication: Publication): Promise<Instant | null>;
+export const armCaseFiles: (publication: Publication) => Promise<Instant | null> = armCaseFilesImpl;
 
 // ---- a reference that becomes a link ----
 
@@ -575,10 +650,20 @@ export type PublishedLink = {
   readonly linkedAt: Instant;
 };
 
+/** A link as it stands while an order withholds the naming of either question it joins: the edition; its finding, or
+ *  `null` where that is what the order withholds; what the other is to it; and the order. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type WithheldLink = {
+  readonly at: EditionRef;
+  readonly finding: Id<"INQ"> | null;
+  readonly as: LinkAs;
+  readonly withheld: OrderRef;
+};
+
 /** The edition names no such finding in its chain. */
 export type FindingUnknown = "finding_unknown";
 /** The edition's text does not say that the finding has a parent, or a sibling, not published; or its parent is linked
- *  already to another. */
+ *  already to another; or the other is linked already as its parent, and given as a sibling, or the reverse. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 export type LinkUnstated = "link_unstated";
 /** The other is in no such published edition, so its id is not named. */
@@ -592,10 +677,10 @@ export type LinkUnpublished = "link_unpublished";
 // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 // canon:ngdkqw — What has already crossed stays crossed
-export declare function linkPublished(
+export const linkPublished: (
   publication: Publication,
   link: Omit<PublishedLink, "linkedAt">,
-): Outcome<PublishedLink, EditionUnknown | FindingUnknown | LinkUnstated | LinkUnpublished>;
+) => Outcome<PublishedLink, EditionUnknown | FindingUnknown | LinkUnstated | LinkUnpublished> = linkPublishedImpl;
 
 // ---- the docket's entries ----
 
@@ -606,11 +691,11 @@ export declare function linkPublished(
 export type DocketFormat = "civicsmith-docket/1";
 
 /** The format a new entry is written in. */
-export declare const DOCKET_FORMAT: DocketFormat;
+export const DOCKET_FORMAT: DocketFormat = DOCKET_FORMATImpl;
 
 /** The most bytes an entry's text may hold. It bounds what a reader takes in from another team, and no entry is cut to
  *  fit. What a reply says is its captured copy, which this does not bound. */
-export declare const DOCKET_ENTRY_MAX: number;
+export const DOCKET_ENTRY_MAX: number = DOCKET_ENTRY_MAXImpl;
 
 /** Whose response an entry lists, by the name shown: the subject named in the case; someone granted standing, with the
  *  number of the entry that granted it; or another. */
@@ -646,11 +731,17 @@ export type EntryDay = string;
  *  withholds it, from its own commit until it is ended, wherever the published record has it, in other editions and
  *  other cases too:
  *
- *  - `edition`: each edition its entry concerns, whole. What another edition carries or says as well stays there;
+ *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
+ *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
  *  - `material`: one document or observation, by its capture's digest: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
- *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it;
- *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text;
+ *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it; and each table or figure a
+ *    calculation was given from it, which holds its words again, with a workbook that is given one. A calculation's
+ *    results are its own, and are named as a part of their own. The words so withheld are withheld too wherever they
+ *    are the whole of a field, as a `field`'s are, but for what the case's list of documents says of it (its title,
+ *    where it came from, whose hands it was in), which may be as true of another document;
+ *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text,
+ *    and what the next edition says of it goes with it, as an `edition`'s does;
  *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
  *    writes one. Where it holds words somebody wrote, the same words are withheld wherever they are the whole of a
  *    field: a claim stated in the next edition, in what that edition says of this one, in another case that names the
@@ -804,7 +895,7 @@ export type DocketEntry = {
 /** Takes an entry and returns its text, the canonical JSON whose digest its signature is over. The same entry always
  *  gives the same bytes. Pure. */
 // canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
-export declare function writeDocketEntry(entry: DocketEntry): string;
+export const writeDocketEntry: (entry: DocketEntry) => string = writeDocketEntryImpl;
 
 /** The text is not a docket entry of a format this package reads, or is past `DOCKET_ENTRY_MAX`; the detail is the path of
  *  the first field that is not as it must be, or `null` for the text as a whole. */
@@ -813,20 +904,19 @@ export type EntryMalformed = "entry_malformed";
 /** Takes a text from outside, another team's included, and returns the entry it is, or refuses it. What it reads is byte
  *  for byte what `writeDocketEntry` writes. It judges the form alone. Pure, and never throws. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export declare function readDocketEntry(
-  text: string,
-): Outcome<DocketEntry, EntryMalformed, { readonly at: string | null }>;
+export const readDocketEntry: (text: string) => Outcome<DocketEntry, EntryMalformed, { readonly at: string | null }> =
+  readDocketEntryImpl;
 
 /** Takes the handle and a case, and returns the number its next entry must bear, the digest of the entry before it, and
  *  the case's newest edition, which an entry on every edition names. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export declare function nextDocketEntry(
+export const nextDocketEntry: (
   publication: Publication,
   of: Id<"CASE">,
-): Outcome<
+) => Outcome<
   { readonly entry: number; readonly previous: Sha256Hex | null; readonly newestEdition: number },
   CaseUnknown
->;
+> = nextDocketEntryImpl;
 
 // ---- placing an entry in public ----
 
@@ -845,18 +935,18 @@ export type VerifiedEntry = Branded<object, "VerifiedEntry">;
  *  the case's project. It judges form, never merit: whether the entry should be public is the owner's. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export declare function verifyDocketEntry(
+export const verifyDocketEntry: (
   publication: Publication,
   ctx: CallContext,
   signed: SignedEntry,
   signer: Actor,
-): Promise<
+) => Promise<
   Outcome<
     VerifiedEntry,
     EntryMalformed | TeamDiffers | CaseUnknown | SignatureRefused | KeyNotAccepted | SignerNotOwner | ForeignCode,
     { readonly at?: string | null; readonly why?: SignatureWhy | KeyUnaccepted | KeyAbsent }
   >
->;
+> = verifyDocketEntryImpl;
 
 /** The entry's number is not the next, the digest it states is not the last entry's, or it concerns every edition
  *  through one that is no longer the newest: another entry or edition was published since. It is written and signed
@@ -911,11 +1001,11 @@ export type ClearedEntry = Branded<object, "ClearedEntry">;
  *  entry already placed with this text is cleared. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export declare function clearEntry(
+export const clearEntry: (
   publication: Publication,
   entry: VerifiedEntry,
   delivered: Delivered,
-): Outcome<ClearedEntry, EntryRefusal, RefusalDetail>;
+) => Outcome<ClearedEntry, EntryRefusal, RefusalDetail> = clearEntryImpl;
 
 /** Takes the handle and an entry ready to commit, and places it on the case's public docket in one commit with every stamp
  *  it puts on an edition, or refuses and stores nothing. A withdrawal stamps the edition it names, or each through the
@@ -929,14 +1019,14 @@ export declare function clearEntry(
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
-export declare function appendDocketEntry(
+export const appendDocketEntry: (
   publication: Publication,
   entry: ReadyEntry,
-): Outcome<
+) => Outcome<
   { readonly entry: number; readonly publishedAt: Instant; readonly placed: "now" | "before" },
   EntryRefusal,
   RefusalDetail
->;
+> = appendDocketEntryImpl;
 
 // ---- what a court order withholds ----
 
@@ -946,7 +1036,8 @@ export declare function appendDocketEntry(
 export type OrderRef = CaseOrderRef;
 
 /** One thing withheld from an edition or an entry: the part as the order names it; the path of the field withheld here,
- *  or `null` where it is not a field; and the order. A withholding is always said, where the thing would have stood. */
+ *  or `null` where it is not a field, but the whole edition, its text or a file of its case file; and the order. A
+ *  withholding is always said, where the thing would have stood. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type Withholding = {
@@ -993,26 +1084,33 @@ export type EditionStanding = {
 
 // ---- reading an edition ----
 
-/** What may be shown of an edition's signed text: all of it, with its signature; or, where an order withholds any field
+/** What may be shown of an edition's signed text: all of it, with its signature, `null` where an order withholds the
+ *  signature's own file; or, where an order withholds any field
  *  of it, by naming the field or a document it speaks of, the facts with each such field replaced by the `Withholding`
  *  in its place, without the text, and without the signature, which is over the whole text and not over these facts; or
  *  nothing, where an order withholds the whole.
  *
  *  The digest of a text withheld is still given, here and in every read. The next edition and the next docket entry
- *  state it inside what is signed, the manifest lists it, and by it whoever holds the text learns that an order
+ *  state it inside what is signed, its manifest states it, and by it whoever holds the text learns that an order
  *  withholds it. Someone who guesses every withheld word exactly can so confirm the guess. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type ShownDocument =
-  | { readonly shown: "whole"; readonly text: string; readonly document: CaseDocument; readonly signature: string }
+  | {
+      readonly shown: "whole";
+      readonly text: string;
+      readonly document: CaseDocument;
+      readonly signature: string | null;
+    }
   | { readonly shown: "in_part"; readonly facts: JsonValue }
   | { readonly shown: "withheld" };
 
 /** A published edition: which; its project, by its opaque id; the digest of its signed text; the key it is signed by;
  *  when it was signed and when it was published; whether its signer's own session delivered it; what the team called
  *  itself when it was published, `null` where it had no display name, which is no part of what was signed and is said
- *  to be so wherever it is shown; what may be shown of its text; what was linked to it since; and how it stands. A
- *  case has no strength of its own, so none is here. */
+ *  to be so wherever it is shown; what may be shown of its text; what was linked to it since, a link that an order
+ *  withholds said to be withheld in its place; and how it stands. A case has no strength of its own, so none is
+ *  here. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 // canon:5ph26k — A case has no strength of its own
@@ -1027,7 +1125,7 @@ export type PublishedEdition = EditionRef & {
   readonly delivered: Delivered;
   readonly displayName: string | null;
   readonly document: ShownDocument;
-  readonly links: readonly PublishedLink[];
+  readonly links: readonly (PublishedLink | WithheldLink)[];
   readonly standing: EditionStanding;
 };
 
@@ -1036,10 +1134,10 @@ export type PublishedEdition = EditionRef & {
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export declare function publishedEdition(
+export const publishedEdition: (
   publication: Publication,
   ref: EditionRef,
-): Outcome<PublishedEdition, EditionUnknown>;
+) => Outcome<PublishedEdition, EditionUnknown> = publishedEditionImpl;
 
 /** The signature of one part of an edition: of a finding of its chain, by key, or of a document or observation, by its
  *  capture's digest; the id and the digest its `ratifyStatement` is over; and the armored signature. */
@@ -1057,10 +1155,10 @@ export type PartSignature = {
  *  them to the public leaves out each that would. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
-export declare function signaturesOf(
+export const signaturesOf: (
   publication: Publication,
   ref: EditionRef,
-): Outcome<readonly PartSignature[], EditionUnknown>;
+) => Outcome<readonly PartSignature[], EditionUnknown> = signaturesOfImpl;
 
 /** Takes the handle and returns every key that signed something published here, an edition or a docket entry, each
  *  once, in the order of their own text, so that the order tells nothing. It is asked at every reading of the team's
@@ -1070,14 +1168,15 @@ export declare function signaturesOf(
  *  manifest. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:ben2x2 — A case is committed only under an owner's signature
-export declare function signingKeys(publication: Publication): readonly SshPublicKey[];
+export const signingKeys: (publication: Publication) => readonly SshPublicKey[] = signingKeysImpl;
 
 /** Takes the handle and an edition, and returns its text and facts as signed, whatever a court order withholds. Internal:
  *  for preparing the next edition and for judging what the record says of this one, never for what a reader is shown. */
-export declare function editionAsSigned(
+export const editionAsSigned: (
   publication: Publication,
   ref: EditionRef,
-): Outcome<{ readonly text: string; readonly document: CaseDocument; readonly sha256: Sha256Hex }, EditionUnknown>;
+) => Outcome<{ readonly text: string; readonly document: CaseDocument; readonly sha256: Sha256Hex }, EditionUnknown> =
+  editionAsSignedImpl;
 
 /** A case as a list shows it: its project, its newest edition, that edition's title, or `null` where it is withheld, when
  *  the first and the newest were published, and how the newest stands. */
@@ -1096,24 +1195,25 @@ export type PublishedCase = {
  *  none give the same empty page. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare function publishedCases(
+export const publishedCases: (
   publication: Publication,
   project: Id<string> | null,
   after: PublishedPosition | null,
   limit: number,
-): PublishedPage<PublishedCase>;
+) => PublishedPage<PublishedCase> = publishedCasesImpl;
 
 /** Takes the handle and a case, and returns every published edition of it, oldest first, with how each stands; none for a
  *  case not published. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
-export declare function editionsOf(
+export const editionsOf: (
   publication: Publication,
   of: Id<"CASE">,
-): readonly { readonly edition: number; readonly publishedAt: Instant; readonly standing: EditionStanding }[];
+) => readonly { readonly edition: number; readonly publishedAt: Instant; readonly standing: EditionStanding }[] =
+  editionsOfImpl;
 
 /** Takes the handle and a project's id, and returns whether it has published a case, one since withdrawn included. */
 // canon:tg3dnr — A project's states
-export declare function hasPublished(publication: Publication, project: Id<string>): boolean;
+export const hasPublished: (publication: Publication, project: Id<string>) => boolean = hasPublishedImpl;
 
 // ---- findings ----
 
@@ -1144,11 +1244,11 @@ export type FindingPublished = {
  *  only rests on is no finding of it, and is refused as unknown. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 // canon:sxt8qr — What a leg may rest on, and nothing else
-export declare function findingAt(
+export const findingAt: (
   publication: Publication,
   ref: EditionRef,
   finding: Id<"INQ">,
-): Outcome<FindingPublished, EditionUnknown | FindingUnknown>;
+) => Outcome<FindingPublished, EditionUnknown | FindingUnknown> = findingAtImpl;
 
 /** Takes the handle, a question, the digest of one version's signed text or `null` for every version, a position and a
  *  limit, and returns a page of the editions the finding is a member of, oldest first. An empty first page says that it
@@ -1158,13 +1258,13 @@ export declare function findingAt(
 // canon:z7fmf4 — A published finding cannot be set down
 // canon:5ph26k — A case has no strength of its own
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare function editionsOfFinding(
+export const editionsOfFinding: (
   publication: Publication,
   finding: Id<"INQ">,
   sha256: Sha256Hex | null,
   after: PublishedPosition | null,
   limit: number,
-): PublishedPage<FindingPublished>;
+) => PublishedPage<FindingPublished> = editionsOfFindingImpl;
 
 /** Takes the handle and returns whether an order now withholds, of any published edition of any case, the whole
  *  edition or what names a question as its finding. Whoever answers a stranger by question says it on every such
@@ -1172,16 +1272,27 @@ export declare function editionsOfFinding(
  *  asked. It is kept as orders begin and end, and walks no case. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare function anyFindingWithheld(publication: Publication): boolean;
+export const anyFindingWithheld: (publication: Publication) => boolean = anyFindingWithheldImpl;
 
 // ---- what the published record rests on ----
 
-/** One edition that names something, what the thing is there, the order that withholds the naming, or `null`, and how the
+/** One edition that names something, what the thing is there (another team's finding it accepted is `imported`, and an
+ *  end of a derived connection an `entity`), the order that withholds the naming, or `null`, and how the
  *  edition stands. */
 export type Naming = {
   readonly at: EditionRef;
   readonly project: Id<string>;
-  readonly as: "case" | "project" | "finding" | "question" | "document" | "calculation" | "standard" | "obligation";
+  readonly as:
+    | "case"
+    | "project"
+    | "finding"
+    | "question"
+    | "imported"
+    | "document"
+    | "calculation"
+    | "standard"
+    | "obligation"
+    | "entity";
   readonly withheld: OrderRef | null;
   readonly standing: EditionStanding;
 };
@@ -1193,12 +1304,12 @@ export type Naming = {
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-export declare function editionsNaming(
+export const editionsNaming: (
   publication: Publication,
   named: { readonly id: Id<string> } | { readonly capture: Sha256Hex },
   after: PublishedPosition | null,
   limit: number,
-): PublishedPage<Naming>;
+) => PublishedPage<Naming> = editionsNamingImpl;
 
 /** A document or observation that a finding rests on in the newest edition of a case, where that is not withdrawn: its id,
  *  the capture cited, and each such finding with its project, whose owners are told. */
@@ -1217,11 +1328,11 @@ export type RestingDocument = {
  *  whoever watches their sources. A finding's whole chain counts, not its own legs alone. A document an order withholds is
  *  among them, since only the findings' owners are told. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
-export declare function restingDocuments(
+export const restingDocuments: (
   publication: Publication,
   after: PublishedPosition | null,
   limit: number,
-): PublishedPage<RestingDocument>;
+) => PublishedPage<RestingDocument> = restingDocumentsImpl;
 
 // ---- files, by digest ----
 
@@ -1256,20 +1367,20 @@ export type FilePlace =
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:wft8ra — Verification is mechanical
-export declare function whereIs(
+export const whereIs: (
   publication: Publication,
   sha256: Sha256Hex,
-): Outcome<readonly FilePlace[], FileUnknown | FileWithheld, { readonly order?: OrderRef }>;
+) => Outcome<readonly FilePlace[], FileUnknown | FileWithheld, { readonly order?: OrderRef }> = whereIsImpl;
 
 /** Takes the handle and a digest, and returns the size of the published file, reading no byte of it, or refuses, as
  *  `readPublishedFile` would. An empty file has a size of 0, and no range of it can be read. It is the size the store
  *  gave before the file was published, so a file lost since still has one. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export declare function publishedFileSize(
+export const publishedFileSize: (
   publication: Publication,
   sha256: Sha256Hex,
-): Outcome<number, FileUnknown | FileWithheld, { readonly order?: OrderRef }>;
+) => Outcome<number, FileUnknown | FileWithheld, { readonly order?: OrderRef }> = publishedFileSizeImpl;
 
 /** Takes the handle, a digest and a range, and returns those bytes of the published file with the whole file's size, or
  *  refuses. It serves every file the published record has: evidence, signed texts, signatures, complete editions,
@@ -1277,22 +1388,23 @@ export declare function publishedFileSize(
  *
  *  It is the one way any bytes of this record leave, so what an order withholds is judged once. A file is withheld
  *  wherever it is carried, in other cases too, and so is any file that holds something withheld: a signed text or a
- *  finding's, a complete edition, an archive or an entry's text. So no file is answered whose words another read
+ *  finding's, a complete edition, an archive or an entry's text, and a manifest, with the archives that hold it, where
+ *  a path it lists is made with a finding's key or a document's digest that is withheld. So no file is answered whose words another read
  *  withholds. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export declare function readPublishedFile(
+export const readPublishedFile: (
   publication: Publication,
   sha256: Sha256Hex,
   range: { readonly offset: number; readonly length: number },
-): Promise<
+) => Promise<
   Outcome<
     { readonly bytes: Uint8Array; readonly size: number },
     FileUnknown | FileWithheld | FileLost | RangeMalformed | FilesUnavailable,
     { readonly order?: OrderRef }
   >
->;
+> = readPublishedFileImpl;
 
 // ---- the case file ----
 
@@ -1303,7 +1415,7 @@ export declare function readPublishedFile(
  *  a team that imports the case, can read every part but one whose only file is itself past that. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
-export declare const CASE_PART_BYTES: number;
+export const CASE_PART_BYTES: number = CASE_PART_BYTESImpl;
 
 /** The archives of a case file: still being written, a passing state that says nothing against the case; written; or stopped,
  *  because a file is confirmed gone from the store. Each is one part as a ZIP file with nothing compressed, its files at
@@ -1329,11 +1441,13 @@ export type CaseFile = {
   readonly archives: CaseArchives;
 };
 
-/** Takes the handle and an edition, and returns its case file. What an order withholds stays listed by digest, and is refused
- *  where it is read. */
+/** Takes the handle and an edition, and returns its case file. What an order withholds stays listed, by path and
+ *  digest, and is refused where it is read. A path may state a finding's key or a document's digest that is withheld, so
+ *  the paths are shown to a reader only where `readPublishedFile` would serve the manifest. */
 // canon:fp4kz9 — What the case file holds
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export declare function caseFileOf(publication: Publication, ref: EditionRef): Outcome<CaseFile, EditionUnknown>;
+export const caseFileOf: (publication: Publication, ref: EditionRef) => Outcome<CaseFile, EditionUnknown> =
+  caseFileOfImpl;
 
 // ---- reading the docket ----
 
@@ -1360,22 +1474,22 @@ export type PublishedEntry = {
 /** Takes the handle, a case and an entry's number, and returns that entry, as a stamp, an order, a move or another entry
  *  points to it, or refuses one the docket does not have. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export declare function docketEntryAt(
+export const docketEntryAt: (
   publication: Publication,
   of: Id<"CASE">,
   entry: number,
-): Outcome<PublishedEntry, CaseUnknown | EntryUnknown>;
+) => Outcome<PublishedEntry, CaseUnknown | EntryUnknown> = docketEntryAtImpl;
 
 /** Takes the handle, a case, a position and a limit, and returns a page of its public docket, oldest first, or refuses a case
  *  not published. An empty first page says that nothing is on it yet. */
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export declare function docketOf(
+export const docketOf: (
   publication: Publication,
   of: Id<"CASE">,
   after: PublishedPosition | null,
   limit: number,
-): Outcome<PublishedPage<PublishedEntry>, CaseUnknown>;
+) => Outcome<PublishedPage<PublishedEntry>, CaseUnknown> = docketOfImpl;
 
 // ---- what moved ----
 
@@ -1408,8 +1522,8 @@ export type Move = { readonly case: Id<"CASE">; readonly project: Id<string>; re
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare function movesAfter(
+export const movesAfter: (
   publication: Publication,
   after: PublishedPosition | null,
   limit: number,
-): { readonly items: readonly Move[]; readonly next: PublishedPosition | null };
+) => { readonly items: readonly Move[]; readonly next: PublishedPosition | null } = movesAfterImpl;

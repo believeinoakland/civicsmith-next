@@ -551,6 +551,8 @@ export function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[
   if (!evaluation.ok) assert.fail(`refused with ${evaluation.code}`);
   return calculationResults(evaluation);
 }
+const terms = { counts: "The rent of each berth", population: null, definition: null, measuresOn: null } as const;
+const period = { value: "2024", precision: "edtf", zone: "America/Los_Angeles" } as const;
 const rents = {
   name: "rents",
   readFrom: [LEASE],
@@ -573,8 +575,11 @@ export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalcul
   const made = {
     calculation: CALCULATION,
     question: "What share of the rent was waived?",
+    terms,
+    period,
     recipe: SHARE,
     settings: { calendar: null, identifiers: [] },
+    moneyFacts: null,
     inputs: [rents],
     results: resultsOf(SHARE, { rents: RENTS }),
     workbook: null,
@@ -601,6 +606,8 @@ export const workbook = (
 ): WorkbookCalculation => ({
   calculation: BY_SHEET,
   question: "What was paid?",
+  terms,
+  period,
   recipe: null,
   inputs: [rents, rate],
   method: "bio-calc/1",

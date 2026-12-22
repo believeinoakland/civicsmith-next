@@ -51,6 +51,7 @@ import type {
   OpeningFault,
   OpeningFormatUnknown,
   OpeningMalformed,
+  SealedWork,
   SealWeek,
 } from "@civicsmith/slice-seal-format";
 import { checkCaseFile as checkCaseFileImpl } from "./src/check.ts";
@@ -790,16 +791,42 @@ export const reweigh: (
 
 /** The opening is of another team, case, edition or project than the case document given beside it. */
 export type OpeningOtherCase = "opening_other_case";
-/** The signed case names no record that the line names; the detail numbers the line from zero. */
+/** The signed case does not name the line's record; the detail numbers the line from zero. A case names what stands in a
+ *  field of its facts that gives an id: itself, a finding or question, a document, a calculation, a standard, a duty, an
+ *  end of a connection, a case or finding cited, or an order's case. Those are what `slice/publication` answers that an
+ *  edition names, by which a week is opened. An id in words that somebody wrote, a title or a sentence, names nothing;
+ *  nor is the project's own id a record, since no line of a seal names the project. */
 export type RecordNotInCase = "record_not_in_case";
 
+/** What no answer about an opening shows, whatever agrees, always every one of them:
+ *  - `authority_not_checked`: that the authority signed the token, which `openssl ts -verify` checks. Anyone can make a
+ *    token that states any instant, so until then nothing says when the list was made;
+ *  - `case_and_edition_not_sealed`: that the week was opened for this case and edition. They are in no digest, so an
+ *    opening of another case of the project's agrees once they are retyped; only the team's own published record says;
+ *  - `work_is_the_teams_word`: that the work was done, or in that week;
+ *  - `other_lists_not_shown`: that this was the week's only list;
+ *  - `maker_not_shown`: who made the list, which names a team and is signed by nobody;
+ *  - `cited_is_not_worked_on`: that a member worked on what a `cited` line names;
+ *  - `openings_not_compared`: that two openings of one week, given together or not, come from one list, or that every
+ *    part was given. Each is judged alone. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+export type SealLimits = readonly [
+  "authority_not_checked",
+  "case_and_edition_not_sealed",
+  "work_is_the_teams_word",
+  "other_lists_not_shown",
+  "maker_not_shown",
+  "cited_is_not_worked_on",
+  "openings_not_compared",
+];
+
 /** What came of checking one opened week beside a case, by its place among those given, from zero: the week, which of
- *  its openings this is, how many lines it opens and the instant its timestamp states; and everything in it that does
- *  not agree, with itself or with the case. None says that a list naming this team, this week and these lines existed
- *  by that instant, and that the lines name what the case does. The limit, which no answer can leave out, is that
- *  nothing else is shown: not that the work was done, that the list was the only one or who made it (`Opening` says
- *  each), nor that the authority signed the token, which `openssl ts -verify` checks. An opening is no part of a case
- *  file: nothing in it counts for or against a finding. */
+ *  its openings this is, each line it opens in its order, with whether the project worked on the record or only cited
+ *  it, and the instant its timestamp states; and everything in it that does not agree, with itself or with the case.
+ *  None says that the token is over a list naming this team, this week and these lines, and that the lines name what
+ *  the case does. With one, the opening does not show even that. The limits, which no answer can leave out, are what is
+ *  not shown either way. An opening is no part of a case file: nothing in it counts for or against a finding. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export type SealCheck = {
@@ -807,14 +834,14 @@ export type SealCheck = {
   readonly week: SealWeek;
   readonly part: number;
   readonly parts: number;
-  readonly lines: number;
+  readonly lines: readonly Pick<SealedWork, "record" | "as">[];
   readonly states: Instant;
   readonly differs: readonly (
     | OpeningFault
     | { readonly fault: OpeningOtherCase }
     | { readonly fault: RecordNotInCase; readonly line: number }
   )[];
-  readonly limit: "shows_only_that_the_list_existed";
+  readonly limits: SealLimits;
 };
 
 /** Takes a case document and openings `readOpening` returned, and checks each beside the case. Whether the document is
@@ -879,7 +906,8 @@ export type CheckerWordKey =
   | `supplied.${UnusedFile["why"]}`
   | "seal.holds"
   | `seal.${SealCheck["differs"][number]["fault"]}`
-  | `seal.${SealCheck["limit"]}`
+  | `seal.line.${SealedWork["as"]}`
+  | `seal.limit.${SealLimits[number]}`
   // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
   | "keys.not_given"
   | "keys.may_be_older"
@@ -905,7 +933,7 @@ export type ProgramHost = {
 };
 
 /** How the program ended. 0: the check ran, and the case has at least one finding, every one recreated, with nothing of
- *  the case as a whole differing or missing, and nothing in an opened seal given beside it that does not agree. 1: the
+ *  the case as a whole differing or missing, and nothing in an opened seal given beside it that does not agree, which `SealLimits` bounds. 1: the
  *  check ran and that is not so; or the case document is the one the manifest lists, and the page a person reads in it
  *  is not what its facts say, which is the case's own fault. 2: it could not check, and that says nothing about the
  *  case. What a lens shows changes none of these. */
@@ -930,7 +958,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
  *  rests on, and always that recreating is not endorsing, whether the
  *  keys were compared with the team's, and that the docket says whether the case still stands. Under a lens it always
- *  prints the limit, and so it does for a seal. `--json` prints the answers themselves instead, as canonical JSON on
+ *  prints the limit. For each seal it prints that it agrees or what does not, then each line it opens, and after
+ *  the last seal, always, every one of `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on
  *  one line: `check`, `parts`, `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed
  *  with every character that is not seen shown by its number and never sent to the terminal, in JSON by its escape.
  *

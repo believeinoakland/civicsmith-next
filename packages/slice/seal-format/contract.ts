@@ -121,10 +121,11 @@ export const OPENING_BYTES: 524288 = OPENING_BYTESImpl;
 export const SEAL_TOKEN_BYTES: 65536 = SEAL_TOKEN_BYTESImpl;
 
 /** A week opened for a published edition: the case and the edition; the team's slug; those lines of the project's
- *  sealed week whose record the edition's signed text names, each with its place in the project's tree; the project's
- *  week, with its place in the team's; the week's root; and the timestamp: the authority asked, the instant the token
- *  states and the token, alone and not the authority's whole response, in base64. `part` numbers the openings of one
- *  edition and week from 1, of `parts`. It never says how many lines stay closed, nor that any does.
+ *  sealed week whose record the edition's signed text names, in a field that gives an id and not in anyone's words,
+ *  each with its place in the project's tree; the project's week, with its place in the team's; the week's root; and
+ *  the timestamp: the authority asked, the instant the token states and the token, alone and not the authority's whole
+ *  response, in base64. `part` numbers the openings of one edition and week from 1, of `parts`. It never says how many
+ *  lines stay closed, nor that any does.
  *
  *  **What it proves.** That a list naming this team, this week and these lines was made by the instant the timestamp
  *  states. That the work was done, and in that week, is the team's word. So is that the list is the only one: a team

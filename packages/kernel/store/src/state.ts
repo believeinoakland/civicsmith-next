@@ -128,6 +128,8 @@ export class Unopened {
 export class RootTransaction {
   isOpen = true;
   wrote = false;
+  /** Whether it wrote in the ledger of ids, which is the head's and not its own scope's. */
+  minted = false;
   /** The full-text tables to make again before the transaction commits, since rows of their package were expunged. */
   readonly remake = new Set<string>();
   readonly store: StoreState;
