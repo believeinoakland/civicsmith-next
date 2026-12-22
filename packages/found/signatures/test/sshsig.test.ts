@@ -7,6 +7,7 @@ import {
   caseRatifyStatement,
   keyOfSignature,
   type Namespace,
+  NS_AI_LIST,
   NS_DOCKET,
   NS_FLEET,
   NS_NOTICE,
@@ -48,6 +49,7 @@ function flipSignatureBit(armored: string, bit: number): string {
 }
 
 const NAMESPACE_EXPORTS = [
+  "NS_AI_LIST",
   "NS_DOCKET",
   "NS_FLEET",
   "NS_NOTICE",
@@ -56,11 +58,20 @@ const NAMESPACE_EXPORTS = [
   "NS_RELEASE_NOTICE",
   "NS_TEAM",
 ];
-const ALL: readonly Namespace[] = [NS_RELEASE, NS_RATIFY, NS_FLEET, NS_NOTICE, NS_DOCKET, NS_RELEASE_NOTICE, NS_TEAM];
+const ALL: readonly Namespace[] = [
+  NS_RELEASE,
+  NS_RATIFY,
+  NS_FLEET,
+  NS_NOTICE,
+  NS_DOCKET,
+  NS_RELEASE_NOTICE,
+  NS_TEAM,
+  NS_AI_LIST,
+];
 const CODES = ["malformed", "wrong-namespace", "unknown-key", "bad-signature", "crypto-unavailable"];
 
 // canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
-test("the seven namespaces are fixed distinct strings, and a signature made in one never verifies in another", async () => {
+test("the eight namespaces are fixed distinct strings, and a signature made in one never verifies in another", async () => {
   assert.equal(NS_RELEASE, "bio-release");
   assert.equal(NS_RATIFY, "bio-ratify");
   assert.equal(NS_FLEET, "bio-release-fleet");
@@ -68,13 +79,14 @@ test("the seven namespaces are fixed distinct strings, and a signature made in o
   assert.equal(NS_DOCKET, "bio-docket");
   assert.equal(NS_RELEASE_NOTICE, "bio-release-notice");
   assert.equal(NS_TEAM, "civicsmith-team");
+  assert.equal(NS_AI_LIST, "civicsmith-ai-list");
   assert.deepEqual(
     Object.keys(contract)
       .filter((k) => k.startsWith("NS_"))
       .sort(),
     NAMESPACE_EXPORTS,
   );
-  assert.equal(new Set(ALL).size, 7);
+  assert.equal(new Set(ALL).size, 8);
   for (const k of NAMESPACE_EXPORTS) assert.equal(Reflect.set(contract, k, "x"), false);
   const msg = enc("one message\n");
   for (const signedIn of ALL) {

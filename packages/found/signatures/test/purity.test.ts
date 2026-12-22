@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as contract from "../contract.ts";
-import { PINNED } from "./fixtures.ts";
+import { PINNED, TOKEN } from "./fixtures.ts";
 
 const CONTRACT = fileURLToPath(new URL("../contract.ts", import.meta.url));
 
@@ -50,6 +50,9 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
       members: [{ member: "m", sha256: "s", bytes: 1, asset: "a", compat: { date: "d", flags: [] } }] });
     const req = s.timestampRequest("0".repeat(64), new Uint8Array(8).fill(3));
     out.parse = s.parseTimestampResponse(req.der, "0".repeat(64)).ok;
+    const token = Uint8Array.from(Buffer.from(${JSON.stringify(TOKEN.der.toString("base64"))}, "base64"));
+    out.instant = s.timestampInstant(token).ok;
+    out.nonce = s.checkTimestampNonce(token, req.nonce).code;
     out.loc = s.archiveLocatorFrom({ headers: new Headers({ location: "/web/1/x" }), url: "" });
     process.stdout.write(JSON.stringify({ calls, out }));
   `;
@@ -62,6 +65,8 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     bad: "malformed",
     notice: "wrong-namespace",
     parse: false,
+    instant: true,
+    nonce: "wrong-nonce",
     loc: "https://web.archive.org/web/1/x",
   });
 });

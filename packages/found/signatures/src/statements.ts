@@ -22,6 +22,7 @@ export const NS_NOTICE = "bio-working-on";
 export const NS_DOCKET = "bio-docket";
 export const NS_RELEASE_NOTICE = "bio-release-notice";
 export const NS_TEAM = "civicsmith-team";
+export const NS_AI_LIST = "civicsmith-ai-list";
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
