@@ -9,6 +9,9 @@
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../../../found/passages"
     }
   ]
 }

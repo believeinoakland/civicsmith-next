@@ -102,13 +102,11 @@ const UNDETERMINED_CAPTURE: Grade = { scale: "capture", letter: null };
  *  holds its figures in that form, so the evaluator reads them in it, never as a number two locales read apart. */
 const CANONICAL_LOCALE = "en";
 
-/** A held table as the evaluator takes it: its fields from its columns, a unit of three capitals read as a currency,
- *  a column that states a locale read in the canonical form its cells are held in, and its rows as objects of their
- *  cells as written, an empty cell empty. */
+/** A held table's fields as the evaluator takes them, from its columns: a unit of three capitals read as a currency,
+ *  and a column that states a locale read in the canonical form its cells are held in. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
-export function tableInput(state: AnalysisState, row: Row): TableInput {
-  const cols = json<readonly Column[]>(row.columns);
-  const fields: TableField[] = cols.map((column) => ({
+export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
+  cols.map((column) => ({
     name: column.name,
     type: column.type,
     ...(column.combinedMeasure ? { composed: "combined_measure" as const } : {}),
@@ -117,10 +115,15 @@ export function tableInput(state: AnalysisState, row: Row): TableInput {
       ? { locale: CANONICAL_LOCALE }
       : {}),
   }));
+
+/** A held table as the evaluator takes it: its fields, and its rows as objects of their cells as written, an empty
+ *  cell empty. */
+export function tableInput(state: AnalysisState, row: Row): TableInput {
+  const cols = json<readonly Column[]>(row.columns);
   const rows = rowsOf(state, text(row.key)).map((one) =>
     Object.fromEntries(cols.map((column, k) => [column.name, one.cells[k] ?? ""])),
   );
-  return { fields, rows };
+  return { fields: fieldsOf(cols), rows };
 }
 
 /** Binds one input for the call, or says why it cannot: not held or not seen (`unknown`), or a figure whose passage

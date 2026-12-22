@@ -161,6 +161,37 @@ export const Cases = casesObject({
       refusedWith(await act(w, addWorkbook, { ...base, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
     },
 
+  // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+  "a cell that states another currency than its source, a percentage, or one end of a range differs": async (s) => {
+    const w = await world(s);
+    const cells = ["$100", "€250", "7%", "7", "7 to 9"].map((text) => [{ text }]);
+    const id = await added(w, spreadsheet([{ name: "Model", rows: cells }]));
+    const t = value(
+      await table(w, "line,amount\r\nfees,100.00\r\nfines,250\r\n", [
+        column("line"),
+        column("amount", "number", { unit: "USD" }),
+      ]),
+    ).written;
+    const bind = (range: string, source: Record<string, unknown>) =>
+      wrote(w, bindWorkbookInput, { calculation: id, sheet: "Model", range, source });
+    const cites = page(captured(w));
+    await bind("A1:A2", { table: t.key, range: "B2:B3" });
+    await bind("A3", { figure: { value: "7", sign: "+", precision: "exact", currency: "USD" }, cites });
+    const range = { low: "7", high: "9", sign: "+", precision: "range" };
+    await bind("A4", { figure: range, cites });
+    await bind("A5", { figure: range, cites });
+    const book = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(
+      book.comparisons.map((one) => [one.agree, one.differing]),
+      [
+        [1, [{ cell: "A2", held: "€250", source: "250" }]],
+        [0, [{ cell: "A3", held: "7%", source: "USD 7" }]],
+        [0, [{ cell: "A4", held: "7", source: "7 to 9" }]],
+        [1, []],
+      ],
+    );
+  },
+
   // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
   "inputs are bound to a table's range or a figure, compared cell for cell, and withdrawn kept": async (s) => {

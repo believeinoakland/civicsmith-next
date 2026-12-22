@@ -31,6 +31,7 @@ const STYLE = [
   "h1,h2,h3,p,li,blockquote{white-space:pre-line;overflow-wrap:anywhere}",
   "blockquote{margin:.75rem 0;padding-left:.75rem;border-left:3px solid #767676}",
   ".notice{font:.8rem/1.4 Helvetica,Arial,sans-serif;border:1px solid #595959;padding:.5rem;overflow-wrap:anywhere}",
+  ".team{font-size:1.2rem;font-weight:bold}",
   ".foot{font-size:.8rem;color:#595959}",
   "@media print{body{max-width:none;padding:0}.pages{display:table;width:100%;table-layout:fixed}",
   ".notice{display:table-header-group;break-inside:avoid;border:0}.pages>main{display:table-row-group}h2,h3{break-after:avoid}}",
@@ -53,14 +54,29 @@ function blockHtml(block: Block): string {
 
 // canon:rmmcdb — Complete edition
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
-export function writeCompleteEdition(document: CaseDocument, sha256: Sha256Hex, keys: readonly SshPublicKey[]): string {
+export function writeCompleteEdition(
+  document: CaseDocument,
+  sha256: Sha256Hex,
+  keys: readonly SshPublicKey[],
+  displayName: string | null,
+): string {
   const say = sayIn(document.format);
   const notice = say("page.notice", {
-    team: document.team.name,
+    team: document.team.slug,
     case: document.case,
     edition: document.edition,
     document: sha256,
   });
+  // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
+  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+  const team = document.team.slug;
+  const head =
+    displayName === null
+      ? [`<p class="team">${escaped(team)}</p>`]
+      : [
+          `<p class="team">${escaped(say("team.named", { name: displayName, team }))}</p>`,
+          `<p class="foot">${escaped(say("team.name_not_signed", { name: displayName, team }))}</p>`,
+        ];
   const sections = sectionsOf(document, [], keys).map(
     ({ section, heading, blocks }) =>
       `<section id="${section}"><h2>${escaped(heading)}</h2>${blocks.map(blockHtml).join("")}</section>`,
@@ -78,6 +94,7 @@ export function writeCompleteEdition(document: CaseDocument, sha256: Sha256Hex, 
     '<body><div class="pages">',
     `<div class="notice">${escaped(notice)}</div>`,
     "<main>",
+    ...head,
     `<h1>${escaped(document.title)}</h1>`,
     ...headOf(document).map(blockHtml),
     `<p>${escaped(say("label.document_digest", { document: sha256 }))}</p>`,

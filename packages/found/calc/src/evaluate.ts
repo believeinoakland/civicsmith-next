@@ -52,6 +52,7 @@ import { parseFigure } from "./parse.ts";
 import {
   answerOf,
   type Cells,
+  counted,
   extendView,
   filterView,
   heldTable,
@@ -61,6 +62,7 @@ import {
   orderView,
   Refused,
   type Row,
+  type Spend,
   stop,
   streamSize,
   streamTable,
@@ -225,7 +227,7 @@ const sameDateTime = (a: DateTime, b: DateTime) =>
   a.value === b.value && a.precision === b.precision && a.zone === b.zone;
 
 /** -1, 0 or 1, or undetermined, for two read values of one field type; a refusal stops the step. */
-function order(type: FieldType, a: unknown, b: unknown, step: string): -1 | 0 | 1 | Undetermined {
+function order(type: FieldType, a: unknown, b: unknown, step: string, spend: Spend): -1 | 0 | 1 | Undetermined {
   if (type === "number" || type === "integer") {
     const r = relate(a as Figure, b as Figure);
     if (isRefusal(r)) return stop("unit_mismatch", step, operandsOf(r));
@@ -238,6 +240,7 @@ function order(type: FieldType, a: unknown, b: unknown, step: string): -1 | 0 | 
     if (sameDateTime(x, y)) return 0;
     // Two whole days in one zone never overlap, so their calendar order is their order; civil time is asked the rest.
     if (x.precision === "day" && y.precision === "day" && x.zone === y.zone) return x.value < y.value ? -1 : 1;
+    spend(CIVIL);
     const r = compareTimes(x, y);
     if (r === "before") return -1;
     if (r === "after") return 1;
@@ -247,8 +250,15 @@ function order(type: FieldType, a: unknown, b: unknown, step: string): -1 | 0 | 
   return a === b ? 0 : 1;
 }
 
-function test(type: FieldType, op: string, cell: unknown, literal: unknown, step: string): boolean | Undetermined {
-  const o = (b: unknown) => order(type, cell, b, step);
+function test(
+  type: FieldType,
+  op: string,
+  cell: unknown,
+  literal: unknown,
+  step: string,
+  spend: Spend,
+): boolean | Undetermined {
+  const o = (b: unknown) => order(type, cell, b, step, spend);
   const settle = (x: -1 | 0 | 1 | Undetermined, pred: (x: number) => boolean) => (typeof x === "number" ? pred(x) : x);
   switch (op) {
     case "eq":
@@ -285,6 +295,16 @@ function test(type: FieldType, op: string, cell: unknown, literal: unknown, step
 
 // ---- evaluating ----
 
+/** What counts for as much as this many cells passed over: a row held, a joined pair or one set aside, and a cell read
+ *  as a number or a date. */
+const HEAVY = 64;
+/** The same, of what civil time is asked: which instants a date covers, or how two stand. */
+const CIVIL = 1024;
+const weightOf = ({ type }: TableField): number => (type === "string" || type === "boolean" ? 1 : HEAVY);
+const weightsOf = (fields: readonly TableField[]): number => fields.reduce((sum, one) => sum + weightOf(one), 0);
+/** How many tables, each made from the one before, a bounded evaluation reads through: every one is a call deeper. */
+const DEEP = 256;
+
 interface Entry {
   readonly kind: Kind;
   readonly value: Table | Figure | Ratio | Undetermined | Relation;
@@ -319,6 +339,7 @@ interface Options {
   readonly resolveId?: (space: string, value: string) => string | null;
   readonly jurisdiction?: EvaluateOptions["jurisdiction"];
   readonly office?: EvaluateOptions["office"];
+  readonly spend: Spend;
 }
 
 function fieldOf(table: Table, name: string, step: string): TableField {
@@ -337,7 +358,14 @@ interface Total {
 // or every row in group 0 when `gid` is null. Two passes, as a total reads: the rule over all of a group's rows first,
 // then its amounts. The first group, in group order, whose total is refused stops the step.
 // canon:8amwgg — Arithmetic on a figure is exact decimal arithmetic, never floating point
-function totals(t: Table, fieldName: string, step: string, gid: readonly number[] | null, groups: number): Total[] {
+function totals(
+  t: Table,
+  fieldName: string,
+  step: string,
+  gid: readonly number[] | null,
+  groups: number,
+  spend: Spend,
+): Total[] {
   const f = fieldOf(t, fieldName, step);
   if (f.type !== "number" && f.type !== "integer") stop("recipe_invalid", step);
   const groupOf = gid ? (i: number) => gid[i] as number : () => 0;
@@ -394,6 +422,7 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
     for (const row of t.scan()) {
       const g = groupOf(i);
       if (g >= 0 && out[g] === undefined && !refused[g]) {
+        spend(HEAVY);
         const c = readCell(f, read(row));
         const s = (set[g] ??= []);
         if (isUndetermined(c)) s.push({ row: i, why: c.why });
@@ -433,7 +462,8 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
   }
   return done;
 }
-const total = (t: Table, fieldName: string, step: string) => totals(t, fieldName, step, null, 1)[0] as Total;
+const total = (t: Table, fieldName: string, step: string, spend: Spend) =>
+  totals(t, fieldName, step, null, 1, spend)[0] as Total;
 
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 function ratioOf(num: Figure, den: Figure, places: number, mode: Rounding["mode"], step: string): Ratio {
@@ -444,10 +474,14 @@ function ratioOf(num: Figure, den: Figure, places: number, mode: Rounding["mode"
 }
 
 // The rows of `index` keyed by any of `keys`, ascending, each once.
-function matches(index: Map<string, number[]>, keys: readonly string[]): readonly number[] {
+function matches(index: Map<string, number[]>, keys: readonly string[], spend: Spend): readonly number[] {
   if (keys.length === 1) return index.get(keys[0] as string) ?? [];
   const js = new Set<number>();
-  for (const k of keys) for (const j of index.get(k) ?? []) js.add(j);
+  for (const k of keys) {
+    const at = index.get(k) ?? [];
+    spend(1 + at.length);
+    for (const j of at) js.add(j);
+  }
   return [...js].sort((a, b) => a - b);
 }
 
@@ -488,6 +522,7 @@ function undecidedSpans<B>(
   by: (a: B, b: B) => number,
   wider: (a: Span<B>, b: Span<B>) => number,
   open: boolean,
+  spend: Spend,
 ): Set<number> {
   const sorted = [...xs].sort((a, b) => by(a.lo, b.lo) || by(a.hi, b.hi));
   const distinct: { span: Span<B>; rows: number[]; aside: boolean }[] = [];
@@ -502,6 +537,7 @@ function undecidedSpans<B>(
     for (let k = j + 1; k < distinct.length; k++) {
       const b = distinct[k] as (typeof distinct)[number];
       if (!reaches(a.span.hi, b.span.lo)) break;
+      spend(1);
       const w = wider(a.span, b.span);
       if (w >= 0) a.aside = true;
       if (w <= 0) b.aside = true;
@@ -539,11 +575,30 @@ function groupKey(v: unknown): string {
   return JSON.stringify(v);
 }
 
+/** What counting the business days between two dates costs: the days between them, each looked up, and the calendar,
+ *  read again each time. */
+function daysAsked(jurisdiction: EvaluateOptions["jurisdiction"]): (a: DateTime, b: DateTime) => number {
+  const holidays: unknown = jurisdiction?.view.holidays;
+  const years = Array.isArray(holidays) ? (holidays as readonly { readonly days?: unknown }[]) : [];
+  const read = years.reduce(
+    (most, one) => Math.max(most, Array.isArray(one?.days) ? one.days.length : 0),
+    years.length,
+  );
+  const dayOf = ({ value }: DateTime): number => {
+    const day = Date.parse(value.slice(0, 10));
+    return Number.isNaN(day) ? Number.parseInt(value, 10) * 366 : day / 86_400_000;
+  };
+  return (a, b) => {
+    const between = Math.abs(dayOf(a) - dayOf(b));
+    return read + (Number.isFinite(between) ? Math.ceil(between) : 0);
+  };
+}
+
 type Run<S> = (st: S, env: Env, opts: Options) => Ran;
 type Ops = { readonly [op in Step["op"]]: Run<Extract<Step, { op: op }>> };
 
 const RUN: Ops = {
-  select(st, env) {
+  select(st, env, { spend }) {
     const t = env.table(st.from);
     const conds = st.where.map((c) => {
       const field = fieldOf(t, c.field, st.as);
@@ -555,11 +610,17 @@ const RUN: Ops = {
       const vs = lits.map((l) => (l as { v: unknown }).v);
       return { c, field, read: t.reader(c.field), literal: many ? vs : vs[0] };
     });
+    // Each literal of a condition may be compared with every row.
+    const compared = conds.reduce(
+      (sum, { field, literal }) => sum + weightOf(field) + (Array.isArray(literal) ? literal.length : 1),
+      0,
+    );
     const kept: (number | Row)[] = [];
     const set: SetAside[] = [];
     let i = -1;
     rows: for (const row of t.scan()) {
       i += 1;
+      spend(compared);
       let open: UndeterminedCode | null = null;
       for (const { c, field, read, literal } of conds) {
         const cell = readCell(field, read(row));
@@ -567,7 +628,7 @@ const RUN: Ops = {
           open = open ?? cell.why;
           continue;
         }
-        const r = test(field.type, c.test, cell.v, literal, st.as);
+        const r = test(field.type, c.test, cell.v, literal, st.as, spend);
         if (r === false) continue rows;
         if (r !== true) open = open ?? "condition_undecided";
       }
@@ -585,9 +646,9 @@ const RUN: Ops = {
     const t = env.table(st.from);
     return { kind: "figure", value: countFigure(t.size), inputRows: t.size, setAside: [] };
   },
-  sum(st, env) {
+  sum(st, env, { spend }) {
     const t = env.table(st.from);
-    const r = total(t, st.field, st.as);
+    const r = total(t, st.field, st.as, spend);
     return { kind: "figure", value: (r.u ?? r.v) as Figure | Undetermined, inputRows: t.size, setAside: r.rows };
   },
   difference(st, env) {
@@ -607,7 +668,7 @@ const RUN: Ops = {
   },
   // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
   // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
-  share(st, env) {
+  share(st, env, { spend }) {
     const part = env.tableOrNot(st.part);
     const whole = env.tableOrNot(st.whole);
     if (isUndetermined(part) || isUndetermined(whole)) {
@@ -629,8 +690,8 @@ const RUN: Ops = {
       num = countFigure(part.size);
       den = countFigure(whole.size);
     } else {
-      const a = total(part, st.field, st.as);
-      const b = total(whole, st.field, st.as);
+      const a = total(part, st.field, st.as, spend);
+      const b = total(whole, st.field, st.as, spend);
       // The part's rows are rows of the whole: the whole's set-aside rows already name them.
       set.push(...b.rows);
       num = (a.u ?? a.v) as Figure | Undetermined;
@@ -652,9 +713,10 @@ const RUN: Ops = {
     const value = ratioOf(num, den, st.places ?? ratioDefault.places, st.mode ?? ratioDefault.mode, st.as);
     return { kind: "ratio", value, inputRows: whole.size, setAside: set };
   },
-  group(st, env) {
+  group(st, env, { spend }) {
     const t = env.table(st.from);
     const by = st.by.map((n) => fieldOf(t, n, st.as));
+    const weight = weightsOf(by);
     const reads = by.map((f) => t.reader(f.name));
     const keys = new Map<string, number>();
     const firsts: unknown[][] = [];
@@ -663,6 +725,7 @@ const RUN: Ops = {
     const gid: number[] | null = st.measure.op === "sum" ? [] : null;
     let i = 0;
     for (const row of t.scan()) {
+      spend(weight);
       const cells = by.map((f, k) => readCell(f, (reads[k] as (r: Row) => unknown)(row)));
       const open = cells.find(isUndetermined);
       let g = -1;
@@ -693,7 +756,9 @@ const RUN: Ops = {
       };
     }
     const sums =
-      gid && st.measure.op === "sum" && firsts.length ? totals(t, st.measure.field, st.as, gid, firsts.length) : null;
+      gid && st.measure.op === "sum" && firsts.length
+        ? totals(t, st.measure.field, st.as, gid, firsts.length, spend)
+        : null;
     const rows = firsts.map((cells, g) => {
       let m: unknown;
       if (!sums) m = String(counts[g]);
@@ -726,11 +791,14 @@ const RUN: Ops = {
     const ra = t.reader(fs.name);
     const rb = t.reader(fe.name);
     // A row's span as a cell, or why not; pure, so a view over a streamed table computes it again on each pass.
+    const days = st.unit === "business days" ? daysAsked(opts.jurisdiction) : null;
     const spanOf = (row: Row): { readonly cell: Figure } | { readonly why: UndeterminedCode } => {
+      opts.spend(CIVIL);
       const a = readCell(fs, ra(row));
       const b = readCell(fe, rb(row));
       if (isUndetermined(a)) return { why: a.why };
       if (isUndetermined(b)) return { why: b.why };
+      if (days !== null) opts.spend(days(a.v as DateTime, b.v as DateTime));
       const r = spanTimes(a.v as DateTime, b.v as DateTime, {
         unit: st.unit,
         jurisdiction: opts.jurisdiction ?? null,
@@ -781,6 +849,7 @@ const RUN: Ops = {
   },
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   join(st, env, opts) {
+    const { spend } = opts;
     const L = env.table(st.left);
     const R = env.table(st.right);
     const lf = fieldOf(L, st.on.left, st.as);
@@ -850,6 +919,8 @@ const RUN: Ops = {
     // A right field named as a left one already is would overwrite its cells: the join is refused, never coerced.
     if (new Set(fields.map((f) => f.name)).size !== fields.length) stop("recipe_invalid", st.as);
     const streamed = L.streamed || R.streamed;
+    // A row made is held as well as read.
+    const made = fields.length + HEAVY;
     const li: number[] = [];
     const rj: number[] = [];
     const rows: ObjectRow[] = [];
@@ -859,7 +930,8 @@ const RUN: Ops = {
       const ks = keyCell(readLeft(lrow), "left");
       if (typeof ks === "string") set.push({ row: i, why: ks, side: "left" });
       else
-        for (const m of matches(index, ks)) {
+        for (const m of matches(index, ks, spend)) {
+          spend(made);
           if (streamed) {
             li.push(i);
             rj.push(m);
@@ -885,7 +957,7 @@ const RUN: Ops = {
     };
   },
   // canon:36ne80 — A sort orders by one numeric or date field, or by a combined measure only for things other than people
-  sort(st, env) {
+  sort(st, env, { spend }) {
     const t = env.table(st.from);
     const f = fieldOf(t, st.by, st.as);
     if (!QUANTITY_TYPES.includes(f.type) || f.composed === "other") stop("sort_not_quantity", st.as);
@@ -899,6 +971,7 @@ const RUN: Ops = {
     const units: Figure[] = [];
     let i = 0;
     for (const row of t.scan()) {
+      spend(HEAVY);
       const c = readCell(f, read(row));
       if (isUndetermined(c)) set.push({ row: i, why: c.why });
       else if (numeric) {
@@ -911,6 +984,7 @@ const RUN: Ops = {
           units.push(g);
         }
       } else {
+        spend(CIVIL);
         const b = boundsOf(c.v as DateTime);
         if (b === null) set.push({ row: i, why: "time_undetermined" });
         else spans.push({ i, ...b });
@@ -927,7 +1001,7 @@ const RUN: Ops = {
     const by = (numeric ? compareDecimals : (a: number, b: number) => a - b) as (a: B, b: B) => number;
     const width = (x: Span<B>): B =>
       numeric ? subDecimals(x.hi as Decimal, x.lo as Decimal) : (x.hi as number) - (x.lo as number);
-    const open = undecidedSpans(spans, by, (a, b) => by(width(a), width(b)), !numeric);
+    const open = undecidedSpans(spans, by, (a, b) => by(width(a), width(b)), !numeric, spend);
     const keyed = spans.filter((x) => {
       if (!open.has(x.i)) return true;
       set.push({ row: x.i, why: numeric ? "readings_overlap" : "time_undetermined" });
@@ -973,7 +1047,7 @@ function fieldsValid(fields: unknown): fields is readonly TableField[] {
   return true;
 }
 
-function bindTable(v: unknown): Table | null {
+function bindTable(v: unknown, spend: Spend | null): Table | null {
   if (!plain(v) || !fieldsValid(v.fields)) return null;
   const fields = v.fields.map(
     (f): Field => (f.locale === undefined ? f : { ...f, [MARKS]: marksOf(f.locale) as Marks }),
@@ -982,7 +1056,7 @@ function bindTable(v: unknown): Table | null {
   if (typeof v.rows !== "function") return null;
   const rows = v.rows as () => unknown;
   const size = streamSize(rows, fields.length);
-  return size === null ? null : streamTable(fields, rows, size);
+  return size === null ? null : streamTable(fields, rows, size, spend);
 }
 
 function refused(
@@ -1005,6 +1079,13 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
   const opts: EvaluateOptions = plain(options) ? options : {};
   const people = new Set(Array.isArray(opts.peopleInputs) ? opts.peopleInputs : []);
   const env = new Map<string, Entry>();
+  const { cells } = opts;
+  let left = cells ?? Number.POSITIVE_INFINITY;
+  const spend: Spend = (n) => {
+    left -= n;
+    if (left < 0) stop("work_over_bound");
+  };
+  const depths = new Map<string, number>();
   for (const inp of checked.recipe.inputs) {
     if (!Object.hasOwn(bound, inp.name)) return refused("input_unbound", null, []);
     const v = bound[inp.name];
@@ -1018,8 +1099,10 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
       });
       continue;
     }
-    const t = bindTable(v);
+    const t = bindTable(v, cells === undefined ? null : spend);
     if (!t) return refused("input_invalid", null, []);
+    left -= t.size * (1 + t.fields.length);
+    if (left < 0) return refused("work_over_bound", null, []);
     env.set(inp.name, { kind: "table", value: t, people: people.has(inp.name), setAside: [] });
   }
   const access: Env = {
@@ -1049,13 +1132,29 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
     ...(typeof opts.resolveId === "function" && { resolveId: opts.resolveId }),
     ...(opts.jurisdiction && { jurisdiction: opts.jurisdiction }),
     ...(opts.office !== undefined && { office: opts.office }),
+    spend,
   };
   const trace: TraceStep[] = [];
   let undeterminedRows = 0;
   for (const st of checked.recipe.steps) {
     let r: Ran;
+    const sources = [
+      "from" in st ? st.from : undefined,
+      "left" in st ? st.left : undefined,
+      "right" in st ? st.right : undefined,
+      "whole" in st ? st.whole : undefined,
+    ].filter((x): x is string => typeof x === "string");
     try {
       r = (RUN[st.op] as Run<Step>)(st, access, runOpts);
+      spend(1 + HEAVY * r.setAside.length);
+      if (cells !== undefined && r.kind === "table" && !isUndetermined(r.value)) {
+        const depth = 1 + Math.max(0, ...sources.map((name) => depths.get(name) ?? 0));
+        if (depth > DEEP) stop("work_over_bound");
+        depths.set(st.as, depth);
+        r = { ...r, value: counted(r.value as Table, spend) };
+        // The answer is read once more by whoever asked: here first, so that the reading is within the bound too.
+        if (st.as === checked.recipe.output) for (const _ of (r.value as Table).scan());
+      }
     } catch (e) {
       if (e instanceof Refused) return refused(e.code, e.step ?? st.as, trace, undefined, e.operands);
       if (e instanceof InputUndetermined)
@@ -1063,12 +1162,6 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
       else throw e;
     }
     // A table keeps the people of every table it was made from.
-    const sources = [
-      "from" in st ? st.from : undefined,
-      "left" in st ? st.left : undefined,
-      "right" in st ? st.right : undefined,
-      "whole" in st ? st.whole : undefined,
-    ].filter((x): x is string => typeof x === "string");
     env.set(st.as, { kind: r.kind, value: r.value, people: access.people(...sources), setAside: r.setAside });
     undeterminedRows += r.setAside.length;
     const output: TraceStep["output"] =
@@ -1077,6 +1170,7 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
         : (r.value as TraceStep["output"]);
     trace.push({ step: st.as, op: st.op, inputRows: r.inputRows, output, setAside: r.setAside, method: methodVersion });
   }
+  left = Number.POSITIVE_INFINITY;
   const out = env.get(checked.recipe.output) as Entry;
   const result =
     out.kind === "table" && !isUndetermined(out.value)

@@ -50,6 +50,8 @@ import type {
   CaseFileEntry,
   CaseFormatUnknown,
   CaseMalformed,
+  CaseMethodUnknown,
+  OrderRef as CaseOrderRef,
   CasePageDiffers,
   CaseTooLarge,
   CheckFault,
@@ -188,9 +190,9 @@ export type NextEdition = {
 
 /** Takes the handle and a case's id and returns what its next edition must state. A case with no published edition,
  *  known or not, is answered as a first edition. In the edition before, a title, and any finding's claim, role or
- *  strength, that an order withholds, by naming it or the whole edition, is given as withheld by that order, by the
- *  case and the docket entry that names it, so a case under an order can still be revised, and says why it does not
- *  say them. Each finding's question is given all the same: it is an id, which is no words of anyone's. */
+ *  strength, that an order withholds, by naming it or the whole edition, is given as `WithheldByOrder`, by the case
+ *  and the docket entry that names it, so a case under an order can still be revised, and says why it does not say
+ *  them. Each finding's question is given all the same: it is an id, which is no words of anyone's. */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -286,6 +288,7 @@ export declare function verifyEdition(
     VerifiedEdition,
     | CaseFormatUnknown
     | CaseTooLarge
+    | CaseMethodUnknown
     | CaseMalformed
     | CasePageDiffers
     | TeamDiffers
@@ -298,6 +301,7 @@ export declare function verifyEdition(
     | ForeignCode,
     {
       readonly at?: string | null;
+      readonly version?: string;
       readonly faults?: readonly CheckFault[];
       readonly finding?: string;
       readonly material?: Sha256Hex;
@@ -723,7 +727,7 @@ export type EntryBody =
       readonly reason: string;
     }
   /** A newer edition, with its statement of what changed, sentence for sentence; in place of a sentence an order
-   *  withholds stand the format's own words for that order, which `slice/case-document` gives. */
+   *  withholds stand the format's own words for that order, `slice/case-document`'s `orderedWords`. */
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | {
       readonly kind: "new_edition";
@@ -936,9 +940,10 @@ export declare function appendDocketEntry(
 
 // ---- what a court order withholds ----
 
-/** A court order as anyone is pointed to it: the case and the docket entry that names it. */
+/** A court order as anyone is pointed to it, as the case document names one: the case and the docket entry that names
+ *  it. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type OrderRef = { readonly case: Id<"CASE">; readonly entry: number };
+export type OrderRef = CaseOrderRef;
 
 /** One thing withheld from an edition or an entry: the part as the order names it; the path of the field withheld here,
  *  or `null` where it is not a field; and the order. A withholding is always said, where the thing would have stood. */

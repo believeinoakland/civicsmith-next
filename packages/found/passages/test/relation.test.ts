@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extent, extentCovers, extentRelation, type Passage, passageWithin, readExtent } from "../contract.ts";
+import {
+  type Extent,
+  extentCovers,
+  extentRelation,
+  extentsBeside,
+  type Passage,
+  passageWithin,
+  readExtent,
+} from "../contract.ts";
 
 const x = (value: Record<string, unknown>): Extent => {
   const r = readExtent({ ref: "r", ...value });
@@ -195,4 +203,30 @@ test("a passage lies within held text when held cells of a sheet or regions of a
   assert.equal(passageWithin(on(P(1, [2, 2, 8, 8])), [on(P(1, [0, 0, 4, 10])), on(P(1, [5, 0, 10, 10]))]), false);
   assert.equal(passageWithin(on(P(1)), regions), false, "the whole page, its box unknown");
   assert.equal(passageWithin(on(P(2, [2, 2, 8, 8])), regions), false, "another page");
+});
+
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+test("the extents beside one, asked together, are those the one relation gives, in their order", () => {
+  const para = (n: number, run?: number) => x({ kind: "doc-para", para: n, ...(run === undefined ? {} : { run }) });
+  const slide = (n: number, shape?: number) =>
+    x({ kind: "slide-shape", slide: n, ...(shape === undefined ? {} : { shape }) });
+  const held = [
+    ...[P(1), P(1, [0, 0, 5, 5]), P(1, [1, 1, 2, 2]), P(1, undefined, 2), P(2), P(1), DOC],
+    ...[C("B2"), C("B2", " S "), C("B2", "Other"), R("A1:C3"), R("B2:B2"), R("A1:C3", "S", 1)],
+    ...[para(1), para(1, 2), para(2, 2), slide(1), slide(1, 0), slide(2, 0), T(0), T(0, "B3"), T(1, "B3")],
+    x({ kind: "image", part: "A.jpg" }),
+    x({ kind: "image", page: 1, rect: [0, 0, 5, 5], space: "user" }),
+    x({ kind: "image", part: "a.jpg", citedAs: "text" }),
+    x({ kind: "doc-part", part: "word/footnotes.xml", element: "fn1" }),
+    { kind: "nothing", ref: "r" } as unknown as Extent,
+  ];
+  const beside = extentsBeside(held);
+  for (const one of held)
+    assert.deepEqual(
+      beside(one),
+      held.flatMap((other, place) =>
+        ["same", "narrower", "wider"].includes(extentRelation(one, other)) ? [place] : [],
+      ),
+      JSON.stringify(one),
+    );
 });

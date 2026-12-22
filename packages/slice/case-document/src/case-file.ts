@@ -23,9 +23,10 @@ import type {
 } from "../contract.ts";
 import { caseFormat, caseId, isFindingKey, teamSlug } from "./document-shape.ts";
 import { withheldDigests } from "./facts.ts";
+import { writeFinding } from "./finding.ts";
 import { CASE_LIMITS, formatOf, parseJson, pastBound } from "./format.ts";
 import { accept, refuse } from "./outcome.ts";
-import { count, digest, isRow, list, matching, object, ordinal, type Shape, text } from "./shape.ts";
+import { count, digest, isRow, list, matching, object, ordinal, orNull, type Shape, text } from "./shape.ts";
 
 export const MANIFEST_PATH = "manifest.json";
 
@@ -39,8 +40,14 @@ const SINGLE = {
   complete_edition: "complete-edition.html",
 } as const;
 const OF_FINDING = { finding: "finding.json", finding_signature: `finding.json${SIGNATURE}` } as const;
-const OF_MATERIAL = { original: "original", extracted_text: "extracted-text.json", copy: "copy" } as const;
+const OF_MATERIAL = {
+  original: "original",
+  extracted_text: "extracted-text.json",
+  copy: "copy",
+  material_signature: `material${SIGNATURE}`,
+} as const;
 const BESIDE_MATERIAL = { attestation: "attestations", container: "containers" } as const;
+const OF_CALCULATIONS = { calculation_input: "inputs", workbook: "workbooks" } as const;
 
 const isDigest = (value: string | undefined): value is Sha256Hex => parseSha256(value).ok;
 const keyOf = <T extends Readonly<Record<string, string>>>(table: T, value: string | undefined): keyof T | null =>
@@ -64,6 +71,7 @@ export function caseFilePath(entry: CaseFileEntry): string {
     case "original":
     case "extracted_text":
     case "copy":
+    case "material_signature":
       return `materials/${segment(entry.material, isDigest(entry.material))}/${OF_MATERIAL[entry.is]}`;
     case "attestation":
     case "container": {
@@ -71,7 +79,8 @@ export function caseFilePath(entry: CaseFileEntry): string {
       return `${beside}/${segment(entry.sha256, isDigest(entry.sha256))}`;
     }
     case "calculation_input":
-      return `calculations/inputs/${segment(entry.sha256, isDigest(entry.sha256))}`;
+    case "workbook":
+      return `calculations/${OF_CALCULATIONS[entry.is]}/${segment(entry.sha256, isDigest(entry.sha256))}`;
   }
 }
 
@@ -92,9 +101,8 @@ export function readCaseFilePath(path: string): CaseFileEntry | null {
     const is = keyOf(BESIDE_MATERIAL, leaf);
     return is === null || !isDigest(last) ? null : { is, material: name, sha256: last };
   }
-  if (folder === "calculations" && name === "inputs" && last === undefined && isDigest(leaf))
-    return { is: "calculation_input", sha256: leaf };
-  return null;
+  const is = keyOf(OF_CALCULATIONS, name);
+  return folder === "calculations" && is !== null && last === undefined && isDigest(leaf) ? { is, sha256: leaf } : null;
 }
 
 // ---- the manifest ----
@@ -118,6 +126,7 @@ const some =
 const manifestShape: Shape<Manifest> = object<Manifest>({
   format: caseFormat,
   team: teamSlug,
+  displayName: orNull(text),
   case: caseId,
   edition: ordinal,
   document: digest,
@@ -145,7 +154,8 @@ export function readManifest(
 
 // ---- a manifest against its case ----
 
-/** Every file a case needs, by its path, with the digest the document states for it, or `null` where it states none. */
+/** Every file a case needs, by its path, with the digest the document states or gives for it, or `null` where it gives
+ *  none. */
 // canon:fp4kz9 — What the case file holds
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, Sha256Hex | null> {
@@ -157,8 +167,15 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
   need({ is: "case_signature" }, null);
   // canon:hps4gm — No case file is "import-only": it always carries the complete edition
   need({ is: "complete_edition" }, null);
-  for (const { key, sha256: stated } of document.findings) {
-    need({ is: "finding", finding: key }, stated);
+  // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  const stated = new Map(document.findings.map((one) => [one.key, one.sha256]));
+  const chain = new Map(document.chain.map((one) => [one.key, one]));
+  for (const key of new Set([...stated.keys(), ...chain.keys()])) {
+    const finding = chain.get(key);
+    // The case states the digest of its own findings' texts alone; what it gives of the others is their whole text.
+    const given = finding === undefined ? null : sha256(writeFinding(finding, document.format));
+    need({ is: "finding", finding: key }, stated.get(key) ?? given);
     need({ is: "finding_signature", finding: key }, null);
   }
   for (const { sha256: material, text: extracted, travels, attestations } of document.materials) {
@@ -166,13 +183,23 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
       need({ is: "original", material }, material);
       if (extracted !== null) need({ is: "extracted_text", material }, extracted);
       if (travels.container !== null) need({ is: "container", material, sha256: travels.container }, travels.container);
-    } else if (travels.as !== "fingerprint") need({ is: "copy", material }, travels.copy);
+    } else if ("copy" in travels) need({ is: "copy", material }, travels.copy);
+    need({ is: "material_signature", material }, null);
     for (const one of attestations)
       if (one.by === "timestamp") need({ is: "attestation", material, sha256: one.token }, one.token);
   }
-  for (const { inputs } of document.calculations)
+  for (const calculation of document.calculations) {
+    const { inputs } = calculation;
     for (const { sha256: input, carried } of inputs)
       if (carried === true) need({ is: "calculation_input", sha256: input }, input);
+    if (calculation.recipe === null)
+      need({ is: "workbook", sha256: calculation.workbook.copy }, calculation.workbook.copy);
+    // Readings tell the identifiers of the tables they were made for, so they stay out with any of those, whatever is
+    // stated of them.
+    else if (inputs.every(({ carried }) => carried === true))
+      for (const { sha256: readings } of calculation.settings.identifiers)
+        if (readings !== null) need({ is: "calculation_input", sha256: readings }, readings);
+  }
   return needed;
 }
 
