@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Socket } from "node:net";
 import { after, test } from "node:test";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { isPublic } from "../container/reach.mts";
@@ -103,7 +104,7 @@ test("a body arrives with the transfer's packing undone, and one that breaks off
   for (const path of ["/short", "/short-gzip"]) {
     const answer = await browser.send(get(path));
     assert.ok(answer.ok);
-    await assert.rejects(textIn(answer.body), path);
+    await assert.rejects(textIn(answer.body), { cause: "broke-off" }, path);
   }
 });
 
@@ -262,6 +263,25 @@ test("a container that ends under a request is told as that, and the next wakes 
   await kill("outlet");
   assert.deepEqual(await under, { ok: false, code: "browser-stopped" });
   assert.ok((await browser.send(get("/"))).ok);
+});
+
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+test("a body cut short because its container ended is told from one that the source broke off", async () => {
+  net.sites.set(HOST, (_, response) => void response.writeHead(200, { "content-length": "100" }).write("half"));
+  const answer = await browser.send(get("/"));
+  assert.ok(answer.ok);
+  await kill("outlet");
+  await assert.rejects(textIn(answer.body), { cause: "browser-stopped" });
+});
+
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+test("a host that no connection is made to in the time allowed cannot be reached", async () => {
+  const network = {
+    resolve: async () => ["93.184.216.34", "93.184.216.35"],
+    dial: () => new Socket(),
+  };
+  const asked = { address: `https://${HOST}/`, method: "GET", headers: [], answerWithinMs: 50 } as const;
+  assert.deepEqual(await sendPlain(network, asked, null, clockOf()), { ok: false, code: "unreachable" });
 });
 
 // canon:56px7a — No test depends on load, and load on a copy never causes an error

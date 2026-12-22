@@ -6,6 +6,7 @@ import type {
   Attempt,
   AttemptOutcome,
   AttemptPosition,
+  FallbackFigures,
   Fetching,
   FetchRefusal,
   PublicAddress,
@@ -44,6 +45,11 @@ export function cameOf(refusal: FetchRefusal): Came | null {
       return came("not_taken", "body_too_large");
     case "host_held":
       return came("held", refusal.why);
+    case "browser_down":
+    case "browser_full":
+      return came("held", refusal.code);
+    case "private_address":
+      return came("failed", refusal.code);
     case "redirect_refused":
       return came(
         refusal.why === "own_host" || refusal.why === "address_not_covered" ? "not_taken" : "failed",
@@ -92,11 +98,24 @@ export function recordAttempt(
 const DAY = 86_400_000;
 
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
-function fallbackDue({ settings, now }: { settings: FetchState["settings"]; now: number }, row: Row): boolean {
+export function fallbackFigures(fetching: Fetching): FallbackFigures {
+  const { settings } = FetchState.of(fetching);
+  return {
+    afterFailures: positive(settings.fallbackAfterFailures) ?? 3,
+    afterFewerFailures: positive(settings.fallbackAfterFewerFailures) ?? 2,
+    afterDays: positive(settings.fallbackAfterDays) ?? 14,
+  };
+}
+
+function fallbackDue(
+  { afterFailures, afterFewerFailures, afterDays }: FallbackFigures,
+  now: number,
+  row: Row,
+): boolean {
   const failures = Number(row.failures);
-  if (failures >= (positive(settings.fallbackAfterFailures) ?? 3)) return true;
-  if (failures < (positive(settings.fallbackAfterFewerFailures) ?? 2)) return false;
-  return now - Date.parse(String(row.first_failure)) >= (positive(settings.fallbackAfterDays) ?? 14) * DAY;
+  if (failures >= afterFailures) return true;
+  if (failures < afterFewerFailures) return false;
+  return now - Date.parse(String(row.first_failure)) >= afterDays * DAY;
 }
 
 const instantOrNull = (value: Row[string] | undefined): Instant | null =>
@@ -111,7 +130,7 @@ export function reachabilityOf(fetching: Fetching, address: PublicAddress): Reac
     firstFailure: instantOrNull(row.first_failure),
     held: Number(row.held),
     lastServed: instantOrNull(row.last_served),
-    fallbackDue: fallbackDue({ settings: state.settings, now: state.now() }, row),
+    fallbackDue: fallbackDue(fallbackFigures(fetching), state.now(), row),
   };
 }
 

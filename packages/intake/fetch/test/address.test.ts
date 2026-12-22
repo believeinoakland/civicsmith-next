@@ -9,7 +9,7 @@ const read = (given: unknown): string => {
   return answer.ok ? answer.value : answer.code;
 };
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("a public address keeps its text but for the case of its scheme and host, a dot that ends the host, a path that goes back and its fragment", () => {
   for (const [given, expected] of [
     ["https://Records.Example.GOV/Minutes?b=2&a=1#page=4", "https://records.example.gov/Minutes?b=2&a=1"],
@@ -23,12 +23,14 @@ test("a public address keeps its text but for the case of its scheme and host, a
     ["https://records.example.gov/a/%2e%2E", "https://records.example.gov/"],
     ["https://records.example.gov/a..b/...?q=a b", "https://records.example.gov/a..b/...?q=a b"],
     ["https://españa.example/actas", "https://xn--espaa-rta.example/actas"],
+    ["HTTP://Old.Example.gov.:80/A/../b#c", "http://old.example.gov/b"],
+    ["http://old.example.gov:8080", "http://old.example.gov:8080"],
   ])
     assert.equal(read(given), expected, given);
 });
 
-test("an address that is not https is refused and never changed into one", () => {
-  for (const given of ["http://records.example.gov/x", "ftp://records.example.gov/x", "javascript:alert(1)"])
+test("an address that is neither https nor http is refused and never changed into one", () => {
+  for (const given of ["ftp://records.example.gov/x", "wss://records.example.gov/x", "javascript:alert(1)"])
     assert.equal(read(given), "address_not_https", given);
 });
 

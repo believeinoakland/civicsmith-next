@@ -55,7 +55,7 @@ function linked(value: string, relation: string): string | null {
 export const ARCHIVE = { name: "web.archive.org", perMinute: 24 } as const;
 
 const WEB = `https://${ARCHIVE.name}/web/`;
-const COPY = /^https:\/\/web\.archive\.org\/web\/(\d{1,14})(?:[a-z]{2}_)?\/(.+)$/s;
+const COPY = /^https?:\/\/web\.archive\.org\/web\/(\d{1,14})(?:[a-z]{2}_)?\/(.+)$/s;
 
 /** A copy as its address names it: when, as far as it says, and of what. */
 export type Copy = { readonly stamp: Stamp; readonly original: string };

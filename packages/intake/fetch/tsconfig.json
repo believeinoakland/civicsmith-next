@@ -2,10 +2,14 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": ".",
+    "types": ["node"]
   },
   "include": ["contract.ts", "src"],
   "references": [
+    {
+      "path": "../../fleet/browser"
+    },
     {
       "path": "../../found/html-capture"
     },
@@ -17,9 +21,6 @@
     },
     {
       "path": "../../kernel/authority"
-    },
-    {
-      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/grammar"

@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name, and members signed in for real where a case needs
 // a session of theirs; a package that captures documents, standing for `intake/capture`; and fetch started over them.
 import assert from "node:assert/strict";
+import { browserNotices, type MemberSecret, type OwnerName } from "@civicsmith/fleet-browser";
 import {
   AUTHORITY_PACKAGE,
   activeMemberReader,
@@ -19,7 +20,6 @@ import {
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
-  bindSecretsPackage,
   CREDENTIALS_PACKAGE,
   mintAiCredential,
   openRun,
@@ -101,6 +101,9 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   type ArchiveSaveChoice,
+  type ArrivalStated,
+  beginSourceSignIn,
+  browserOwner,
   FETCH_PACKAGE,
   type FetchBounds,
   type FetchStart,
@@ -111,9 +114,11 @@ import {
   readPublicAddress,
   registerMandateReader,
   registerUnattendedGate,
-  SOURCE_LOGIN,
+  type SignIn,
+  type SourcePlace,
   startFetch,
 } from "../../contract.ts";
+import { type TeamBrowser, teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
 import { keepTime, START } from "./time.ts";
 
@@ -167,7 +172,7 @@ const session = (name: string): ResolvedCaller => ({
 export const RUN = id("RUN-1");
 
 /** The callers known by name, as if signed in: ann and bo, members who contribute; adm, who administers; the
- *  assistant in a run of ann's; the scheduler, the operator and a stranger. */
+ *  assistant in a run of ann's; what is read for ann while she is away; the scheduler, the operator and a stranger. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
@@ -179,12 +184,13 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
     session: null,
     run: { id: RUN as string as RunId, context: { kind: "question", item: id("QUES-2026-abcdefgh12345678") } },
   },
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   stranger: { caller: actor("stranger"), class: "stranger", actsFor: null, session: null },
 };
 
-export type CallerName = "ann" | "bo" | "adm" | "run" | "scheduler" | "operator" | "stranger";
+export type CallerName = "ann" | "bo" | "adm" | "run" | "away" | "scheduler" | "operator" | "stranger";
 
 export const TIPS = id("PRJ-2026-0001");
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -221,6 +227,8 @@ const ONE_TIME = "the one-time password of the install";
 const PASSWORD = "a long enough password";
 
 export type Options = Partial<Pick<FetchStart, "browser" | "settings" | "signingKey" | "ownHosts">> & {
+  /** What the browser held before, for a copy started again. */
+  readonly kept?: TeamBrowser;
   readonly sealKey?: string | null;
   readonly locale?: string | null;
   /** When it is started, for one made again over the same object: a restart. */
@@ -235,6 +243,8 @@ export type World = Awaited<ReturnType<typeof world>>;
 export async function world(state: DurableObjectState, options: Options = {}) {
   const clock = keepTime(options.startedAt ?? START);
   const net = internet(clock);
+  const team = teamBrowser(net, clock);
+  for (const [owner, member] of options.kept?.members ?? []) team.members.set(owner, member);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
@@ -327,15 +337,14 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     store: fetchStore,
     ops: fetchOps,
     scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-    secrets: value(bindSecretsPackage(credentials.sealed, FETCH_PACKAGE.name, [SOURCE_LOGIN])),
     provenance,
     contribute: (ctx) => (known(String(ctx.caller)) ? !here.idle.has(ctx.caller) : contributes(ctx)),
     activeMember: (member) => (known(String(member)) ? !here.gone.has(member) : active(member)),
     memberContributes: (member) => (known(String(member)) ? !here.idle.has(member) : memberContributes(member)),
     ownHosts: options.ownHosts ?? (() => here.ownHosts),
     locale: () => options.locale ?? null,
-    network: net.network,
-    browser: options.browser ?? null,
+    browser: options.browser ?? team.browser,
+    ownNetwork: net.network,
     signingKey: options.signingKey,
     settings: options.settings ?? {},
     clock,
@@ -369,9 +378,14 @@ export async function world(state: DurableObjectState, options: Options = {}) {
 
   /** The context of a call by a caller, whose browser is their own unless said; one of the interface's class comes
    *  through the door, which alone reads a browser. */
-  async function as(who: CallerName | { readonly session: string }, browser?: string | null): Promise<CallContext> {
+  async function as(
+    who: CallerName | { readonly session: string },
+    browser?: string | null,
+    browserHints?: Readonly<Record<string, string>>,
+  ): Promise<CallContext> {
     const credential = typeof who === "string" ? who : who.session;
-    if (typeof who === "string" && CALLERS[who]?.class !== "interface") return admitted(credential);
+    // What is read for a member who is away comes through no door.
+    if (typeof who === "string" && (CALLERS[who]?.class !== "interface" || who === "away")) return admitted(credential);
     const own = browser === undefined ? (BROWSERS[credential] ?? "Mozilla/5.0 (signed in)") : browser;
     value(
       await serve(ops, {
@@ -381,6 +395,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
         dryRun: undefined,
         target: undefined,
         ...(own === null ? {} : { browser: own }),
+        ...(browserHints === undefined ? {} : { browserHints }),
       }),
     );
     if (taken === undefined) throw new Error("the door made no context");
@@ -452,6 +467,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     observed: Observation,
     archiveSave: ArchiveSaveChoice | null = "team_setting",
     only?: Id<string>,
+    arrival: ArrivalStated = { givenByPerson: false, place: placeIn(observed) },
   ): { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt } {
     const digest = sha256(bytes);
     return inTx((tx) => {
@@ -479,7 +495,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
         value(registerBytes(provenance, tx, ctx, digest, document, []));
       }
       const receipt = value(recordReceipt(provenance, tx, ctx, digest, document, "document", observed));
-      if (archiveSave !== null) oweAttestations(fetching, tx, ctx, digest, document, archiveSave);
+      if (archiveSave !== null) oweAttestations(fetching, tx, ctx, digest, document, archiveSave, arrival);
       return { capture: digest, document, receipt };
     });
   }
@@ -497,6 +513,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     store,
     clock,
     net,
+    team,
     here,
     start,
     fetching,
@@ -516,6 +533,12 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     alarm: () => (alarm === null ? null : at(alarm)),
   };
 }
+
+/** The place an observation's fetch was signed in at, as whoever captures states it: the host itself. */
+const placeIn = (observed: Observation): SourcePlace | null =>
+  "fetch" in observed && observed.fetch !== null && observed.fetch.signedInAs !== null
+    ? { site: new URL(observed.fetch.retrievedFrom).hostname, whose: "own" }
+    : null;
 
 const DOCUMENT = writeDocument(
   {
@@ -582,3 +605,32 @@ export const bounds = (given: Partial<FetchBounds> = {}): FetchBounds => ({
   from: null,
   ...given,
 });
+
+// ---- sign-ins ----
+
+export const SITE = "records.example.gov";
+
+/** Has the member calling sign in at a place, by the way given, and answers what opens it. */
+export async function signedInAt(
+  w: World,
+  ctx: CallContext,
+  given: Partial<SourcePlace> & { readonly charge?: string | null; readonly way?: "page" | "box" | "key" } = {},
+): Promise<Extract<SignIn, { readonly secret: unknown }>> {
+  const { site = SITE, whose = "own", charge = null, way = "page" } = given;
+  const secret = secretOf(value(browserOwner(w.fetching, ctx)));
+  const { ticket } = await w.done(ctx, beginSourceSignIn, {
+    site,
+    whose,
+    page: way === "key" ? null : `https://${site}/sign-in`,
+    window: { width: 1200, height: 800 },
+    told: browserNotices,
+    charge,
+    secret,
+  });
+  w.team.signedIn(ticket, way);
+  return { place: { site, whose }, secret, chargeShown: charge };
+}
+
+/** A member's secret, as these cases make one. */
+export const secretOf = (owner: OwnerName, password = "first"): MemberSecret =>
+  `secret-${password}-${owner}` as MemberSecret;

@@ -224,6 +224,9 @@
       "path": "packages/slice/network/test"
     },
     {
+      "path": "packages/tool/browser-capture/test"
+    },
+    {
       "path": "packages/tool/case-checker/test"
     },
     {
@@ -276,6 +279,9 @@
       },
       {
       "path": "packages/slice/case-preparation/test"
+    },
+    {
+      "path": "packages/slice/case-signing/test"
     }
   ]
 }
