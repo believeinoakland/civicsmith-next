@@ -17,6 +17,7 @@ import type {
   Clock,
   Exposure,
   HeadScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -98,6 +99,7 @@ import {
 } from "./src/start.ts";
 import {
   AUTHORITY_PACKAGE as AUTHORITY_PACKAGEImpl,
+  AUTHORITY_READINGS as AUTHORITY_READINGSImpl,
   MEMBERS_EXPOSURE as MEMBERS_EXPOSUREImpl,
   PROJECT_ID as PROJECT_IDImpl,
 } from "./src/tables.ts";
@@ -234,6 +236,11 @@ export type PositionCode = ProjectAbsent | NotAParticipant | NotJoined | NotAnOw
  *  its dependencies. The composition root binds it once to each. */
 // canon:6f95mq — The head: who is asking, what they may see, and the lists every call needs
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = AUTHORITY_PACKAGEImpl;
+
+/** What authority's rows name, for an export: no file, text or history, stated for each table whose rows travel. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const AUTHORITY_READINGS: OwnerReadings = AUTHORITY_READINGSImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on authority: each member's handle,
  *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never

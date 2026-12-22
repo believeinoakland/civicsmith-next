@@ -6,8 +6,11 @@
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { HeadScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import { INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl } from "./src/declaration.ts";
+import type { HeadScope, OwnerReadings, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import {
+  INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl,
+  INSTANCE_READINGS as INSTANCE_READINGSImpl,
+} from "./src/declaration.ts";
 import {
   OWN_KIND_MAX as OWN_KIND_MAXImpl,
   TEAM_FOCUS_MAX as TEAM_FOCUS_MAXImpl,
@@ -73,6 +76,11 @@ export type PartsProbe = () => Promise<readonly PartReport[]>;
 /** What instance declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
  *  composition root binds it once to each. */
 export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = INSTANCE_PACKAGEImpl;
+
+/** What instance's rows name, for an export: no file, text or history, stated for each table whose rows travel. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const INSTANCE_READINGS: OwnerReadings = INSTANCE_READINGSImpl;
 
 /** Instance's hold for the composition root: where its install act is called and its team reader taken. Held by the
  *  composition root alone. */

@@ -4,12 +4,14 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   append,
+  askHold,
   bindEveryScope,
   bindPackage,
   declareTable,
   type ExportClass,
   type ExportedRows,
   type Exporter,
+  exportPurges,
   exportRows,
   exportTables,
   exportTombstones,
@@ -17,7 +19,9 @@ import {
   nameExporter,
   type PackageStore,
   projectStore,
+  purge,
   type Row,
+  registerHoldCheck,
   run,
   type Scope,
   type Statement,
@@ -26,7 +30,18 @@ import {
   type TableDeclaration,
   transact,
 } from "../../contract.ts";
-import { actor, attribution, entriesTable, notesTable, pkg, refusedWith, storeOver, value } from "./support.ts";
+import {
+  actor,
+  attribution,
+  entriesTable,
+  notesTable,
+  pkg,
+  refusedWith,
+  STORE_NAME,
+  storeOver,
+  testClock,
+  value,
+} from "./support.ts";
 
 const APP = pkg("app-log");
 
@@ -332,7 +347,7 @@ export const Cases = casesObject({
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   // canon:xvmk0h — A source's records are exempt from purge and never leak
   "a removed row's tombstone travels with its table's class, and one whose key may tell what never leaves is withheld":
-    (state) => {
+    async (state) => {
       const store = storeOver(state);
       const open = classed("open", "exported");
       const audit = classed("audit", "administrators_only");
@@ -341,8 +356,10 @@ export const Cases = casesObject({
       for (const table of [open, links, audit]) {
         write(handle, sql`INSERT INTO ${table} (id, body) VALUES ('person-7', 'removed words')`);
         value(
-          transact(handle, attribution(), (tx) =>
-            expunge(tx, table, { id: "person-7" }, { ground: "unlawful_to_hold" }, actor("ana")),
+          await askHold(handle, { form: "whole" }, (hold) =>
+            transact(handle, attribution(), (tx) =>
+              expunge(tx, table, { id: "person-7" }, { ground: "unlawful_to_hold" }, actor("ana"), hold),
+            ),
           ),
         );
       }
@@ -357,6 +374,10 @@ export const Cases = casesObject({
       );
       assert.equal(page.withheld, 1);
       assert.ok(!JSON.stringify(page).includes("source_links"));
+      assert.ok(
+        page.tombstones.every((t) => !("hold" in t)),
+        "what the hold's check answered does not leave",
+      );
       assert.ok(!JSON.stringify(page).includes("removed words"));
       assert.equal(page.next, null, "none remain");
       const undeclared = storeOver(state);
@@ -365,40 +386,41 @@ export const Cases = casesObject({
     },
 
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-  "every tombstone is reached a page at a time, a page of withheld ones and a page cut at a thousand among them": (
-    state,
-  ) => {
-    const store = storeOver(state);
-    const open = classed("open", "exported");
-    const links = classed("source_links", "never");
-    const handle = bind(store, [open, links]);
-    const many = 1001;
-    value(
-      transact(handle, attribution(), (tx) => {
-        for (let i = 0; i < many; i++) {
-          const table = i < 2 ? links : open;
-          value(run(tx, sql`INSERT INTO ${table} (id) VALUES (${`n${i}`})`));
-          value(expunge(tx, table, { id: `n${i}` }, { ground: "confidential" }, actor("ana")));
-        }
-        return { ok: true as const, value: null };
-      }),
-    );
-    const exporter = exporterOf(store);
-    const withheld = value(exportTombstones(exporter, "corpus", 0, 2));
-    assert.deepEqual([withheld.tombstones.length, withheld.withheld], [0, 2]);
-    assert.ok(withheld.next !== null, "a page that carries none is not the last");
-    const cut = value(exportTombstones(exporter, "corpus", 0, 5000));
-    assert.equal(cut.tombstones.length + cut.withheld, 1000);
-    assert.ok(cut.next !== null, "a page cut short of its limit is not the last");
-    const last = value(exportTombstones(exporter, "corpus", cut.next, 1));
-    assert.deepEqual([last.tombstones.map((t) => t.key), last.next], [[{ id: `n${many - 1}` }], null]);
-    for (const limit of [0, -1, 1.5, Number.NaN]) {
-      refusedWith(exportTombstones(exporter, "corpus", 0, limit), "limit_malformed", String(limit));
-    }
-  },
+  "every tombstone is reached a page at a time, a page of withheld ones and a page cut at a thousand among them":
+    async (state) => {
+      const store = storeOver(state);
+      const open = classed("open", "exported");
+      const links = classed("source_links", "never");
+      const handle = bind(store, [open, links]);
+      const many = 1001;
+      value(
+        await askHold(handle, { form: "whole" }, (hold) =>
+          transact(handle, attribution(), (tx) => {
+            for (let i = 0; i < many; i++) {
+              const table = i < 2 ? links : open;
+              value(run(tx, sql`INSERT INTO ${table} (id) VALUES (${`n${i}`})`));
+              value(expunge(tx, table, { id: `n${i}` }, { ground: "unlawful_to_hold" }, actor("ana"), hold));
+            }
+            return { ok: true as const, value: null };
+          }),
+        ),
+      );
+      const exporter = exporterOf(store);
+      const withheld = value(exportTombstones(exporter, "corpus", 0, 2));
+      assert.deepEqual([withheld.tombstones.length, withheld.withheld], [0, 2]);
+      assert.ok(withheld.next !== null, "a page that carries none is not the last");
+      const cut = value(exportTombstones(exporter, "corpus", 0, 5000));
+      assert.equal(cut.tombstones.length + cut.withheld, 1000);
+      assert.ok(cut.next !== null, "a page cut short of its limit is not the last");
+      const last = value(exportTombstones(exporter, "corpus", cut.next, 1));
+      assert.deepEqual([last.tombstones.map((t) => t.key), last.next], [[{ id: `n${many - 1}` }], null]);
+      for (const limit of [0, -1, 1.5, Number.NaN]) {
+        refusedWith(exportTombstones(exporter, "corpus", 0, limit), "limit_malformed", String(limit));
+      }
+    },
 
   // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
-  "the project scope's part holds every project's rows and tombstones": (state) => {
+  "the project scope's part holds every project's rows and tombstones": async (state) => {
     const store = storeOver(state);
     const drafts = notesTable("drafts");
     const scopes = value(
@@ -408,8 +430,10 @@ export const Cases = casesObject({
       const handle = projectStore(scopes, `PROJ-2026-000${n}` as Id<"PROJ">);
       write(handle, sql`INSERT INTO ${drafts} (id) VALUES (${`kept-${n}`}), (${`gone-${n}`})`);
       value(
-        transact(handle, attribution(), (tx) =>
-          expunge(tx, drafts, { id: `gone-${n}` }, { ground: "confidential" }, actor("ana")),
+        await askHold(handle, { form: "whole" }, (hold) =>
+          transact(handle, attribution(), (tx) =>
+            expunge(tx, drafts, { id: `gone-${n}` }, { ground: "unlawful_to_hold" }, actor("ana"), hold),
+          ),
         ),
       );
     }
@@ -425,4 +449,56 @@ export const Cases = casesObject({
       [{ id: "gone-1" }, { id: "gone-2" }],
     );
   },
+
+  // canon:0c6kn6 — Purge
+  // canon:xvmk0h — A source's records are exempt from purge and never leak
+  "the exporter reads when each purge ran in a scope and which tables it cleared, never one whose rows never leave":
+    async (state) => {
+      const clock = testClock(Date.UTC(2026, 11, 22, 8, 0, 0));
+      const store = storeOver(state, clock);
+      value(registerHoldCheck(store, async () => false));
+      const [notes, plain, links] = [notesTable("notes"), classed("plain", "exported"), classed("links", "never")];
+      const handle = bind(store, [notes, plain, links]);
+      const exporter = exporterOf(store);
+      assert.deepEqual(value(exportPurges(exporter, "corpus", 0, 10)), { purges: [], next: 0 });
+      write(handle, sql`INSERT INTO ${notes} (id, bundle) VALUES ('n1', 'B1'), ('n2', 'B2')`);
+      for (const table of [plain, links]) write(handle, sql`INSERT INTO ${table} (id) VALUES ('x')`);
+      const one = { form: "bundle", bundle: "B1" as Id<string> } as const;
+      // canon:xvmk0h — A source's records are exempt from purge and never leak
+      write(handle, sql`INSERT INTO ${links} (id, bundle) VALUES ('p', 'B3')`);
+      value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B3" as Id<string> }));
+      assert.deepEqual(
+        value(exportPurges(exporter, "corpus", 0, 10)).purges,
+        [],
+        "a purge that cleared only rows that never leave is not told",
+      );
+      value(await purge(store, STORE_NAME, one));
+      value(await purge(store, STORE_NAME, one));
+      assert.equal(value(exportPurges(exporter, "corpus", 0, 1)).purges.length, 1, "nor does it end a page early");
+      const first = value(exportPurges(exporter, "corpus", 0, 10));
+      const of = (table: string) => ({ owner: APP, table });
+      assert.deepEqual(first.purges, [{ form: "bundle", at: "2026-12-22T08:00:00.000Z", tables: [of("notes")] }]);
+      clock.advance(60_000);
+      value(await purge(store, STORE_NAME, { form: "whole" }));
+      value(await purge(store, STORE_NAME, { form: "whole" }));
+      const then = value(exportPurges(exporter, "corpus", first.next, 1));
+      assert.deepEqual(then.purges, [
+        { form: "whole", at: "2026-12-22T08:01:00.000Z", tables: [of("notes"), of("plain")] },
+      ]);
+      const last = value(exportPurges(exporter, "corpus", then.next, 10));
+      assert.deepEqual(
+        last.purges.map((each) => each.tables),
+        [[]],
+      );
+      assert.deepEqual(value(exportPurges(exporter, "corpus", last.next, 10)), { purges: [], next: last.next });
+      assert.deepEqual(
+        value(exportPurges(exporter, "meaning", 0, 10)).purges.map((each) => [each.form, each.tables]),
+        [
+          ["whole", []],
+          ["whole", []],
+        ],
+        "a purge of one bundle is told only where it cleared a row",
+      );
+      refusedWith(exportPurges(exporter, "corpus", 0, 0), "limit_malformed");
+    },
 });

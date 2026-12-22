@@ -4,9 +4,11 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   declareTable,
   type HeadScope,
+  type OwnerReadings,
   type PackageDeclaration,
   type PackageName,
   parsePackageName,
+  SAYS_NOTHING,
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
@@ -137,4 +139,17 @@ export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE, DESCRIPTIONS_TABLE]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
+});
+
+/** What the exported rows name: no file, text or history. A table that comes to name one states it here. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const INSTANCE_READINGS: OwnerReadings = Object.freeze({
+  owner: INSTANCE_NAME,
+  tables: Object.freeze({
+    [TEAM_TABLE.name]: SAYS_NOTHING,
+    [PROFILES_TABLE.name]: SAYS_NOTHING,
+    [ZONES_TABLE.name]: SAYS_NOTHING,
+    [FISCAL_YEARS_TABLE.name]: SAYS_NOTHING,
+  }),
+  accounts: () => ({ items: [], texts: [] }),
 });

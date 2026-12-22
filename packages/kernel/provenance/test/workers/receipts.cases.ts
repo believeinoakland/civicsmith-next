@@ -11,6 +11,7 @@ import {
   recordReceipt,
   registerBytes,
   undeterminedRaised,
+  weightOf,
 } from "../../contract.ts";
 import {
   attribution,
@@ -336,6 +337,49 @@ export const Cases = casesObject({
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, bytes), [receipt]);
     }
   },
+
+  // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+  // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+  // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+  "what a member's own browser fetched is received: two stated hops, the member's and the publisher's, and the means":
+    async (s) => {
+      const w = await world(s);
+      const address = "https://portal.example.gov/minutes.pdf";
+      const began = "2026-12-21T09:12:00.000Z" as Instant;
+      const source = { source: "own_browser", began, means: "saved_file", signedInAs: "member" } as const;
+      const observed: Observation = {
+        route: "own_browser",
+        locator: { locator: "address", address },
+        source: { ...source, account: "ann@portal" } as typeof source,
+      };
+      const bytes = digest("from a browser");
+      const held = capture(w, bytes, observed);
+      const { receipt } = held;
+      assert.deepEqual(
+        [receipt.route, receipt.fetched, receipt.fetch, receipt.source, receipt.by],
+        ["own_browser", false, null, source, "ann"],
+      );
+      const asserts = { sha256: bytes, locator: { locator: "address", address }, at: began };
+      assert.deepEqual(
+        receipt.hops.map((hop) => [hop.who, hop.asserts, hop.binding]),
+        [
+          ["ann", asserts, "stated"],
+          ["portal.example.gov", asserts, "stated"],
+        ],
+      );
+      assert.equal(receipt.authority.status, "undetermined");
+      assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, address, 0, 10).receipts, [receipt], "read back whole");
+      const [chain] = value(weightOf(w.provenance, w.ctx.ann, bytes, [])).chainIntegrity;
+      assert.deepEqual([chain?.fetched, chain?.signedInAs, chain?.stated], [false, "member", 2]);
+      const cut = capture(w, digest("cut"), { route: "unpacked", container: bytes, innerPath: "a.pdf" }).receipt;
+      assert.deepEqual([cut.fetched, cut.source, cut.hops.length], [false, source, 3]);
+      for (const ctx of [w.ctx.scheduler, w.ctx.operator]) {
+        refusedWith(receive(w, bytes, held.document, observed, ctx), "observation_malformed", ctx.class);
+      }
+      refusedWith(receive(w, bytes, held.document, observed, w.ctx.assistant), "assistant_capture");
+      const login = { ...observed, locator: { locator: "address", address: "https://ann:pw@portal.example.gov/" } };
+      refusedWith(receive(w, bytes, held.document, login as Observation), "observation_malformed");
+    },
 
   // canon:hpw9ba — The capturing member is never recorded as the source
   "a member's own handle, as the giver or as a knock's receipt, is refused, and nothing is written": async (s) => {

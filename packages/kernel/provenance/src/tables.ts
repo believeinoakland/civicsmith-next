@@ -78,14 +78,15 @@ export const PARTS = table(
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
- *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. It is
- *  never exported while one row holds a giver's name, which is a source's detail, and the act that directed a fetch,
- *  which only those who may see that act are told of. */
+ *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. So that
+ *  it can be exported, it says that a giver, the words on a record made or obtained in person, or a directing act is
+ *  withheld and never which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
 // canon:xvmk0h — A source's records are exempt from purge and never leak
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const RECEIPTS = table(
   "receipts",
-  "never",
+  "exported",
   ["seq"],
   restricted(
     created((t) => [
@@ -95,6 +96,33 @@ export const RECEIPTS = table(
       sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
     ]),
   ),
+);
+
+/** What a receipt holds that may name whoever gave the material, by the receipt's number, each `null` when it has none:
+ *  the giver as stated or the knock's receipt; the custody notes of material held in hand, whoever brought it; and, of a
+ *  record made or obtained in person, the evidence that holds the member's own words on its setting and their
+ *  attestation. A file cut from a container has a row of its own. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export const GIVERS = table(
+  "givers",
+  "never",
+  ["seq"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, name TEXT, custody TEXT, attested TEXT)`,
+  ]),
+);
+
+/** The act that directed a receipt's fetch, by the receipt's number: its kind and its id. A fetch no act directed has
+ *  no row. */
+// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const DIRECTIONS = table(
+  "directions",
+  "never",
+  ["seq"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, act TEXT NOT NULL)`,
+  ]),
 );
 
 /** The number the last receipt was given, which no purge clears and, declaring no key, no expunging reaches: a number
@@ -147,7 +175,7 @@ export const RAISED = table(
 export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, RECEIPT_COUNT, DETERMINATIONS, RAISED]),
+  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, RECEIPT_COUNT, DETERMINATIONS, RAISED]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 }) as PackageDeclaration<CorpusScope>;

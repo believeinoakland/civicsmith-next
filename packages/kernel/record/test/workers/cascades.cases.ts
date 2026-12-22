@@ -2,7 +2,7 @@
 // not reach.
 import assert from "node:assert/strict";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
-import { type PackageStore, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import { askHold, type PackageStore, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addressAnnotation,
@@ -254,12 +254,15 @@ export const Cases = casesObject({
         assert.equal(write(cited, from, base).landed, "promoted");
       }
       value(
-        inTx(store, (tx) =>
-          expungeHistory(hold, tx, w.ctx.ann, {
-            bundle: lost.bundle,
-            versions: [lost.version],
-            ground: { ground: "unlawful_to_hold" },
-          }),
+        await askHold(store, { form: "bundle", bundle: lost.bundle }, (answer) =>
+          inTx(store, (tx) =>
+            expungeHistory(hold, tx, w.ctx.ann, {
+              bundle: lost.bundle,
+              versions: [lost.version],
+              ground: { ground: "unlawful_to_hold" },
+              hold: answer,
+            }),
+          ),
         ),
       );
       assert.deepEqual(replay(w, store, hold, feedOf(w)), [[revised.bundle, lost.bundle].sort()]);
