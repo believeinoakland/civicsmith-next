@@ -16,10 +16,10 @@ Brought up to date on the night of 22 December 2026. The newest "Now" section co
 | `intake/capture`'s second round (items 351 and 357 (c), and what operations, find and following ask), then the code of `file-safety`, then of `acquisition` | `claude/s-capture2`, `s-file-safety`, `s-acquisition` | `intake-code.json` |
 | The code of `intake/sources`, then the contract of our own browser tool (item 359) | `claude/s-sources`, `contract-browser-tool` | the same |
 | `intake/fetch` by our own browser, with its 25 notices | `claude/s-fetch-browser` | `fetch-browser.json` |
-| `fleet/provider-programs` with no token in our hands (item 361); it stops to report if the platform can't | `claude/s-provider-tokens` | `providers.json` |
-| Word before 6, Excel before 5, and structure in pieces | `claude/s-old-formats` | `case-format.json` |
-| The contract of `slice/case-preparation` (`slice/projects`' is written and has landed or is landing) | `claude/contract-projects`, `contract-case-preparation` | `l7.json` |
+| Item 368, and two contracts corrected to Bob's rulings: `slice/case-preparation`, `slice/projects` | `claude/item-368` | |
 | Harvest map §6 item 366, a court's order and a whole edition deleted | `claude/item-366` | |
+
+**Port #5's own notes for its last recording:** item 369, `fleet/provider-programs` (merged, 235; text ends `port/provider-programs-port.md`), with Arch #6's two changes: (g) is with Bob, `q5t6wwpbp` on `mwzw51`; (e) reads "a doubt is shown and refuses nothing; words that plainly rule out unattended use refuse that use alone", decided by the discussion session from item 361 (b), with a fold of `wrnn3d` (one sentence) and a link to `jhjpfs`. Folds `3z91de`, `rkzt3a`, `sppjdb`. No installation turns `PROGRAMS` on before he answers. Then the texts of `s-capture2`, `s-sources`, `s-fetch-browser`, `s-file-safety`, `s-acquisition` and `contract-browser-tool`, on one number.
 
 **Next, yours to start,** in this order (Bob may change it):
 1. **At once,** since none meets the branches above: (a) the contracts of `slice/determinations`, `action`, `filings`, `escalation` and `plans` (`survey/g-action.md`; litigation holds belong with action or plans), and of `slice/case-signing` once `case-preparation`'s has merged; (b) the contracts of `slice/assistant` and `fleet/agent` (`survey/f-assistant.md`, `survey/i-openai.md`: OpenAI comes first, item 335; item 353 (b): a member's unattended work on their own subscription opens its secret by a context that is not `away`, with a test); (c) `DisclosedContradiction` in a published case, with its words, checks and checker (`contracts/contradiction-port.md`), before `case-preparation`'s code.
