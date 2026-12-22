@@ -322,6 +322,7 @@ export type NotTheAuthor = "not_the_author";
 /** Takes a member's connection and a reason, and withdraws it (its author alone), the withdrawal
  *  kept. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export const withdrawConnection: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
@@ -476,6 +477,7 @@ export const attachStepSource: Op<
 /** Takes an attached source and a reason, and withdraws it (the member who attached it alone); the
  *  declared hop is walked as declared again. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export const withdrawStepSource: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
@@ -536,7 +538,8 @@ export const THEME_ID: IdKind<"THEME"> = THEME_IDImpl;
 export type ThemeId = Id<"THEME">;
 
 /** A theme as every reading shows it: its id, name and test as declared (never rewritten), and its declarer's
- *  handle; the declarer's member id reaches an administrator's call alone (`declarer`, otherwise `null`). */
+ *  handle. The declarer's member id and cover are not held here: `kernel/authority`'s member facts give them to an
+ *  administrator's session for a handle. */
 // canon:d2t410 — Theme
 // canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
 // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
@@ -545,7 +548,6 @@ export type Theme = {
   readonly name: string;
   readonly test: string;
   readonly declarerHandle: string;
-  readonly declarer: Actor | null;
   readonly at: Instant;
 };
 
@@ -629,6 +631,7 @@ export const acceptThemeProposal: Op<
  *  rejects a hunch (any member), the act kept. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export const withdrawFromTheme: Op<
   { readonly theme: string; readonly target: unknown; readonly reason: string },
   { readonly theme: ThemeId },
