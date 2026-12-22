@@ -20,6 +20,7 @@ import type {
   PageEntry,
   PageOutOfOrder,
   ReadingsUnready,
+  TableStated,
   Taken,
 } from "../contract.ts";
 import { PAGE_BYTES, PAGE_ROWS } from "./constants.ts";
@@ -40,7 +41,7 @@ import {
 import { namesOf } from "./said.ts";
 import { isScope } from "./shapes.ts";
 import type { ExportState, Query } from "./state.ts";
-import { COMPLETIONS, FILES, NAMES, PACKAGE_NAME, PAGES, PARTS, TALLY, WHOLES } from "./tables.ts";
+import { COMPLETIONS, FILES, LEFT_OUT, NAMES, PACKAGE_NAME, PAGES, PARTS, TALLY, WHOLES } from "./tables.ts";
 import { utf8Size } from "./values.ts";
 
 // ---- what has left ----
@@ -203,6 +204,26 @@ function handPage(
 
 // ---- rows ----
 
+/** Keeps when what an export carries of what members wrote was settled, once a page of the table that settles it is
+ *  handed over: the instant its last page was read, since rows are only added behind it. An earlier page read again
+ *  moves nothing while the pages after it stand, and unsettles it where they are dropped. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+function settleLeftOut(
+  state: ExportState,
+  query: Query,
+  { export: id }: Run,
+  table: TableStated,
+  { last }: Pick<Handed, "last">,
+): void {
+  const { owner } = table;
+  const settled = state.leavesOut.filter((one) => one.owner === owner && one.table === table.table);
+  if (settled.length === 0 || (!last && partsTaken(query, id).get(partOf(table))?.done === true)) return;
+  for (const { what } of settled)
+    query(
+      sql`INSERT OR REPLACE INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${what}, ${last ? state.now() : null})`,
+    );
+}
+
 export type PageArgs = {
   readonly export: string;
   readonly scope: string;
@@ -258,6 +279,7 @@ export function takePageRun(
       };
     });
     if (!handed.ok) return handed;
+    if (run.completed === null) settleLeftOut(state, query, run, table, handed.value);
     const { read, size, fingerprint, last, dropped, same } = handed.value;
     tally(state, query, run.export, { rows: same ? 0 : read.held });
     const page: PageEntry = { entry: "page", ...place, rows: read.held, unread: read.unread, size, fingerprint };

@@ -25,7 +25,8 @@ const count: Judge = (value) => Number.isSafeInteger(value) && (value as number)
 const digest: Judge = (value) => parseSha256(value).ok;
 const instant: Judge = (value) => parseInstant(value).ok;
 const owner: Judge = (value) => parsePackageName(value).ok;
-const table: Judge = (value) => typeof value === "string" && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(value);
+const named: Judge = (value) => typeof value === "string" && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(value);
+const table = named;
 const travels: Judge = (value) => value === "exported" || value === "administrators_only";
 const only =
   (...values: readonly unknown[]): Judge =>
@@ -95,7 +96,7 @@ const COUNTS = record({
   filesAbsent: count,
 });
 
-const MANIFEST = record({
+const MANIFEST: Readonly<Record<string, Judge>> = {
   form: only(EXPORT_FORM),
   export: (value) => parseId(EXPORT_ID, value).ok,
   team: (value) => value === null || parseTeamSlug(value).ok,
@@ -106,9 +107,16 @@ const MANIFEST = record({
   ids: list(record({ prefix: text, year: count, from: (value) => count(value) && value !== 0 })),
   counts: COUNTS,
   parts: list(record({ entries: count, fingerprint: digest })),
-});
+};
 
-export const isManifest = (value: unknown): value is ExportManifest => MANIFEST(value);
+// A copy is read whenever it was made: before exports said what they leave out, or once they leave out something more.
+// canon:k0cnxx — A team can leave
+const MANIFESTS: readonly Judge[] = [
+  record({ ...MANIFEST, leftOut: list(record({ owner, what: named })) }),
+  record(MANIFEST),
+];
+
+export const isManifest = (value: unknown): value is ExportManifest => MANIFESTS.some((judge) => judge(value));
 
 /** The value a canonical JSON text holds, or `undefined` where the text is not canonical JSON. */
 export function readCanonical(body: string): JsonValue | undefined {

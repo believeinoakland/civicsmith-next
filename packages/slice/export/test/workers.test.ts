@@ -6,4 +6,5 @@ workersSuite(new URL("./workers/removals.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/files.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/sealing.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/log.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/left-out.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/rendering.cases.ts", import.meta.url));

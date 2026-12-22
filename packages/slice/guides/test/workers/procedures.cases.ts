@@ -61,7 +61,7 @@ export const Cases = casesObject({
               items: ITEMS,
               status: "researched",
               withheldFromAssistant: null,
-              bases: [{ profile: ELLERY, basis: "TEST" }],
+              bases: [{ profile: ELLERY, basis: "TEST", confirmBy: null }],
             },
           },
         },
@@ -139,14 +139,15 @@ export const Cases = casesObject({
       const w = await world(state);
       const same = profile("test-same", (copy) => {
         copy.procedure_guides[0].basis = notYetReread;
+        copy.procedure_guides[0].confirm_by = "2027-03-01";
       });
       w.now.profiles = [ELLERY, same];
       const agreed = (await guides(w, "ann")).profiles;
       if (agreed.state !== "held") assert.fail(agreed.state);
       const one = given(agreed.guide);
       assert.deepEqual(one.bases, [
-        { profile: ELLERY, basis: "TEST" },
-        { profile: "test-same", basis: notYetReread },
+        { profile: ELLERY, basis: "TEST", confirmBy: null },
+        { profile: "test-same", basis: notYetReread, confirmBy: "2027-03-01" },
       ]);
       const other = profile("test-other", (copy) => copy.procedure_guides[0].items.reverse());
       const ruled = profile("test-ruled", (copy) => {
@@ -164,6 +165,11 @@ export const Cases = casesObject({
           [ELLERY, "researched", [ELLERY, "test-same"]],
           ["test-ruled", "ruled", ["test-ruled"]],
         ],
+      );
+      assert.deepEqual(
+        all[1]?.bases.map((basis) => basis.confirmBy),
+        [null, "2027-03-01"],
+        "each keeps its own date",
       );
       assert.deepEqual(all[0]?.items, [...ITEMS].reverse());
       assert.equal(all[1]?.ref.digest, one.ref.digest);

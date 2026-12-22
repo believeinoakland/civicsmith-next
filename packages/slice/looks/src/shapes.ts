@@ -70,6 +70,9 @@ export const msOf = (at: Instant): number => compareInstants(at, "1970-01-01T00:
 /** The text two equal values share, whatever the order of their fields. */
 export const keyOf = (value: LookAuthority | object): string => canonicalJson(value as unknown as JsonValue);
 
+/** The key every look on a lead has as its subject's. */
+export const leadKey = (lead: string): string => keyOf({ kind: "lead", lead });
+
 function passageOf(value: unknown): { readonly document: string; readonly extent: JsonValue } | null {
   if (!isObject(value) || !said(value.document)) return null;
   const extent = asJson(value.extent);

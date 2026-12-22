@@ -708,7 +708,7 @@ export type RegisterDetection =
 
 /** Takes a register's kind, a page and the jurisdiction, and returns whether the page is that register. */
 // canon:xpkmpa — Register, of a proceeding
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export const detectRegister: (kind: RegisterKind, page: RegisterPage, jurisdiction: Jurisdiction) => RegisterDetection =
   court.detectRegister;
 
@@ -826,7 +826,7 @@ export interface RegisterReading {
 // canon:xpkmpa — Register, of a proceeding
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export const readRegister: (
   kind: RegisterKind,
   page: RegisterPage,

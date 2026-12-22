@@ -311,7 +311,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
-  value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(
+    registerProjectReader(record, (project) =>
+      project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
+    ),
+  );
   const heldFor = new Map<string, string>();
   const inside = new Map<string, boolean | null>();
   value(
@@ -578,7 +582,7 @@ function bundle(
   held: { readonly store: PackageStore; readonly hold: RecordHold },
   w: World,
   type: string,
-  restricted: boolean,
+  restricted: boolean | Id<string>,
 ): string {
   let made: string | null = null;
   value(
@@ -591,7 +595,7 @@ function bundle(
             create: type as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -621,7 +625,8 @@ export async function supplier(w: World, entity: string, number: string): Promis
 }
 
 /** A captured document held in the corpus, restricted to project A where asked; answers its id. */
-export const document = (w: World, restricted = false): string => bundle(w.docs, w, "document", restricted);
+export const document = (w: World, restricted: boolean | Id<string> = false): string =>
+  bundle(w.docs, w, "document", restricted);
 
 /** An inquiry held in the corpus, restricted to project A where asked; answers its id. */
 export const inquiry = (w: World, restricted = false): string => bundle(w.inquiries, w, "inquiry", restricted);

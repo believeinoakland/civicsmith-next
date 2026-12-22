@@ -528,7 +528,7 @@ print(json.dumps([a, s]))`,
   }
 });
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 test("a project held as streams is read as the same project in a file of its own is", async () => {
   const modules = [
     { name: "ThisDocument", source: 'Sub Document_Open()\r\nShell "calc"\r\nEnd Sub\r\n' },

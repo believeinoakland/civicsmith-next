@@ -68,6 +68,10 @@ export class RestoreState {
     return readings !== undefined && Object.hasOwn(readings.tables, table) ? (readings.tables[table] ?? null) : null;
   }
 
+  /** Whether a table whose rows never leave is given some of them again by its owner. */
+  readonly inPart = ({ owner, table }: Pick<RestorableTable, "owner" | "table">): boolean =>
+    this.rebuilds.get(owner)?.inPart?.includes(table) === true;
+
   /** Every table this Civicsmith declares, in every scope. */
   tables(): readonly RestorableTable[] {
     return restorableTables(this.start.restorer);
@@ -106,15 +110,19 @@ export function unreadyIn(state: RestoreState): readonly Fault[] {
     faults.set(`${owner} ${table}`, { owner, table, fault });
   };
   const rebuilt = new Set<string>();
+  const kept = new Set<string>();
   for (const { owner, table, exportClass, derivedFrom, madeByStore } of state.tables()) {
     if (derivedFrom.length > 0) {
       rebuilt.add(`${owner} ${table}`);
       if (!madeByStore && state.rebuilds.get(owner)?.tables.includes(table) !== true)
         add(owner, table, "rebuild_unstated");
-    } else if (exportClass !== "never" && state.reading(owner, table) === null) add(owner, table, "reading_unstated");
+    } else if (exportClass === "never") kept.add(`${owner} ${table}`);
+    else if (state.reading(owner, table) === null) add(owner, table, "reading_unstated");
   }
-  for (const { owner, tables } of state.rebuilds.values())
+  for (const { owner, tables, inPart = [] } of state.rebuilds.values()) {
     for (const table of tables) if (!rebuilt.has(`${owner} ${table}`)) add(owner, table, "rebuild_undeclared");
+    for (const table of inPart) if (!kept.has(`${owner} ${table}`)) add(owner, table, "rebuild_undeclared");
+  }
   return [...faults.values()];
 }
 

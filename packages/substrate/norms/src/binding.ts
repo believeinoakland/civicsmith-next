@@ -2,11 +2,9 @@
 // of it, an adoption, a binding norm that incorporates it, or a held law's imposition, each only while the version is
 // itself in force; otherwise a benchmark or undetermined by its kind. Whom a norm binds, as its read lists it; and
 // whether a norm is a measure.
-import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { AsJson } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseBindsAt, parseNormArgs } from "./declare.ts";
@@ -41,17 +39,26 @@ function adoptionSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   return eventOf(state.given.time, ctx, act.event).ok;
 }
 
-/** The first day an adoption starts, or `null` where its event has no date the call may read. */
+/** The local days an adoption may have started, each `null` where it cannot be told: both where it starts at an event
+ *  with no date the call may read, and the last where a start is stated but the event that adopts has none, as while it
+ *  is put off, since what was to be adopted there is not known to have been. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 function adoptionStart(
   state: NormsState,
   ctx: CallContext,
   row: Row,
 ): { readonly earliest: string | null; readonly latest: string | null } {
   const start = json<{ date?: string; event?: EventId }>(row.start);
-  if (start.date !== undefined) return { earliest: start.date, latest: start.date };
-  const event = eventOf(state.given.time, ctx, start.event);
-  if (!event.ok || event.value.when === null) return { earliest: null, latest: null };
-  return dayBand(event.value.when as AsJson<DateTime>);
+  const when = start.date === undefined ? state.whenOf(ctx, start.event) : null;
+  const stated =
+    start.date !== undefined
+      ? { earliest: start.date, latest: start.date }
+      : when === null
+        ? { earliest: null, latest: null }
+        : dayBand(when);
+  const act = json<{ event?: EventId }>(row.act);
+  return act.event !== undefined && state.whenOf(ctx, act.event) === null ? { ...stated, latest: null } : stated;
 }
 
 type Grounds = {
@@ -93,12 +100,8 @@ function groundsOf(
     const basis = { adoption: text(adoption.id) as C.FactId };
     restsOn.push(basis);
     const start = adoptionStart(state, ctx, adoption);
-    if (start.earliest === null || start.latest === null) {
-      unsure("date_undetermined");
-      continue;
-    }
-    if (date < start.earliest) continue;
-    if (date < start.latest) {
+    if (start.earliest !== null && date < start.earliest) continue;
+    if (start.earliest === null || start.latest === null || date < start.latest) {
       unsure("date_undetermined");
       continue;
     }

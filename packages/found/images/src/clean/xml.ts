@@ -21,14 +21,22 @@ const NS = {
   w: [...OOXML("wordprocessingml/2006/main"), "http://purl.oclc.org/ooxml/wordprocessingml/main"],
   w15: ["http://schemas.microsoft.com/office/word/2012/wordml"],
   w16cex: ["http://schemas.microsoft.com/office/word/2018/wordml/cex"],
+  w16du: ["http://schemas.microsoft.com/office/word/2023/wordml/word16du"],
   p: [...OOXML("presentationml/2006/main"), "http://purl.oclc.org/ooxml/presentationml/main"],
+  p15: ["http://schemas.microsoft.com/office/powerpoint/2012/main"],
   p188: ["http://schemas.microsoft.com/office/powerpoint/2018/8/main"],
+  p1912: ["http://schemas.microsoft.com/office/powerpoint/2019/12/main"],
+  p223: ["http://schemas.microsoft.com/office/powerpoint/2022/03/main"],
+  p228: ["http://schemas.microsoft.com/office/powerpoint/2022/08/main"],
+  cr: ["http://schemas.microsoft.com/office/comments/2020/reactions"],
+  tasks: ["http://schemas.microsoft.com/office/tasks/2019/documenttasks"],
   x: [...OOXML("spreadsheetml/2006/main"), "http://purl.oclc.org/ooxml/spreadsheetml/main"],
   xtc: ["http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"],
   x15ac: ["http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"],
   rel: ["http://schemas.openxmlformats.org/package/2006/relationships"],
   ct: ["http://schemas.openxmlformats.org/package/2006/content-types"],
   meta: ["urn:oasis:names:tc:opendocument:xmlns:meta:1.0"],
+  loext: ["urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"],
   r: [...OOXML("officeDocument/2006/relationships"), "http://purl.oclc.org/ooxml/officeDocument/relationships"],
   editor: [
     "http://www.inkscape.org/namespaces/inkscape",
@@ -144,8 +152,13 @@ const key = ([ns, local]: readonly [string | null, string]): string => `${ns} ${
 /** A qualified name: a namespace key, or "" for an unqualified attribute, and a local name. */
 export type QName = readonly [string, string];
 
-/** The edits to one part: elements removed whole; elements emptied; attributes set to "" or (value null) removed, on
- *  one element or any, when their value passes `when`; elements dropped when their attributes pass `when`; and
+/** The date written where a format requires one, so that the copy opens and tells no time. It is as short as a date and
+ *  time can be, so it never outgrows what it replaces. */
+export const FIXED_DATE = "1980-01-01T00:00:00";
+type Written = "" | typeof FIXED_DATE;
+
+/** The edits to one part: elements removed whole; elements emptied; attributes set to "" or to the fixed date (to "" where
+ *  it would not fit, what stood there being no date) or, value null, removed, on one element or any, when their value passes `when`; elements dropped when their attributes pass `when`; and
  *  namespaces whose every element and attribute is removed. */
 export interface XmlRules {
   readonly remove?: readonly QName[];
@@ -153,7 +166,7 @@ export interface XmlRules {
   readonly attrs?: readonly {
     readonly el?: QName;
     readonly attr: QName;
-    readonly value: "" | null;
+    readonly value: Written | null;
     readonly when?: (v: string) => boolean;
   }[];
   readonly drop?: readonly {
@@ -303,7 +316,7 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
         if (!t.self) skip = { name: t.name, depth: 1, keepEnd: false };
         continue;
       }
-      let edits: Map<Attr, "" | null> | null = null;
+      let edits: Map<Attr, Written | null> | null = null;
       if (wholeNs.size)
         for (const a of t.attrs) {
           const ap = split(a.name)[0];
@@ -321,17 +334,21 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
               (!r.el || (r.el[1] === local && r.el[0] === nsOf(prefix))) &&
               (!r.when || r.when(str(d, a.vs, a.ve))),
           );
-          if (rule && (rule.value === null || a.ve > a.vs)) (edits ??= new Map()).set(a, rule.value);
+          if (!rule) continue;
+          const value = rule.value !== null && rule.value.length > a.ve - a.vs ? "" : rule.value;
+          if (value === null || str(d, a.vs, a.ve) !== value) (edits ??= new Map()).set(a, value);
         }
       if (!edits) copy(lt, t.end);
       else {
         changed = true;
         put(`<${t.name}`);
         for (const a of t.attrs) {
-          if (!edits.has(a)) {
+          const value = edits.get(a);
+          const quote = String.fromCharCode(a.q);
+          if (value === undefined) {
             put(" ");
             copy(a.ns, a.ve + 1);
-          } else if (edits.get(a) !== null) put(` ${a.name}=${String.fromCharCode(a.q, a.q)}`);
+          } else if (value !== null) put(` ${a.name}=${quote}${value}${quote}`);
         }
         put(t.self ? "/>" : ">");
       }

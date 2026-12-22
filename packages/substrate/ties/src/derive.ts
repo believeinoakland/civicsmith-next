@@ -161,7 +161,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       if (best === null || gradeRank(pair.ends.weaker) > gradeRank(best.pair.ends.weaker))
         best = { connection: id, pair };
       runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
-      writeConnection(tx, {
+      writeConnection(state, tx, {
         id,
         kind: "mentioned_together",
         from: pair.first.document,

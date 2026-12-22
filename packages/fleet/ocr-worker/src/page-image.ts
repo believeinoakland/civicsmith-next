@@ -68,9 +68,8 @@ async function factsOf(capture: Capture, page: number): Promise<PageFacts | Bare
   if (over !== null) {
     // The page tree's own count, which is all there is to go by when the file is not read whole; read whole, a file
     // that states fewer pages than it has still gives them all.
-    const first = !cut.ok && cut.why === "page-out-of-range" ? await pageSource(capture, 0) : null;
-    if (capture.failure !== null) throw capture.failure;
-    return first?.ok ? { ok: false, code: "no-such-page", pages: first.pages } : over;
+    const isPastEnd = !cut.ok && cut.why === "page-out-of-range" && cut.pages !== null;
+    return isPastEnd ? { ok: false, code: "no-such-page", pages: cut.pages } : over;
   }
   const doc = await openPdf(await capture.readRange(0, capture.size));
   if (doc === null) return { ok: false, code: "neither-pdf-nor-picture" };

@@ -266,7 +266,7 @@ export interface EndNotInSpace {
  *  the independence of the two systems, then the referent (a fund's names compared; otherwise the caller's reading).
  *  Never throws. */
 // canon:cnh003 — A match counts only when the referent agrees in two independent systems
-// canon:s08k24 — The judgment runs in a fixed order: value, form, independence of the systems, referent
+// canon:s08k24 — The judgment runs in a fixed order: form, value, independence of the systems, referent
 // canon:rdc09k — An identifier matches across forms only through a captured crosswalk with provenance
 // canon:zp2dm6 — Two publications of one source are one system
 // canon:qpehrt — Each space carries its own check that the referent agrees

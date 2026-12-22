@@ -105,12 +105,24 @@ export const RUN_END = table(
   created((t) => [sql`CREATE TABLE ${t} (run TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`]),
 );
 
-/** The one instant the log was first opened, which no purge clears. */
+/** The one instant the log was first opened, which no purge clears, written with the first row that leaves with an
+ *  export; the instant itself is `STARTED`'s. A copy is put back only where every table that travels is empty, so that
+ *  starting looks must write none. */
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export const OPENING = table(
   "opening",
   "append-only",
   { key: ["first"], purge: "exempt" },
+  created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
+);
+
+/** The one instant looks was first started here: when the log was opened, until `OPENING` holds it or a copy put back
+ *  brings another. No purge clears it. */
+export const STARTED = table(
+  "started",
+  "append-only",
+  { key: ["first"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
 );
 
@@ -135,12 +147,14 @@ export const LEAD_ANSWERED = table(
   created(ANSWERED_SHAPE),
 );
 
-/** The last position the feed of answered looks gave, over both tables. No purge clears it and it leaves with an
- *  export, so that a reader's own position never runs ahead of the feed. */
+/** The last position the feed of answered looks gave, over both tables; none in a copy just put back, where the rebuild
+ *  sets it again from the rows. A position is no count, since it follows the clock (`answer`), and this row never leaves,
+ *  so that no export tells that a look on a private lead was answered. No purge clears it. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const FEED_PLACE = table(
   "feed_place",
   "mutable",
-  { key: ["feed"], purge: "exempt" },
+  { key: ["feed"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
@@ -184,6 +198,21 @@ export const SHARE_REASON = table(
   created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, reason TEXT NOT NULL)`]),
 );
 
+/** Everything held of each lead shared with a project, once more, for an export to take: each row of the tables above
+ *  that is of the lead, as JSON (`row`, by its columns), with which of them it is of (`part`), the lead, and what tells
+ *  it from the others of that part and lead (`id`). One table, so that what an export carries of a lead is settled at
+ *  one instant: a lead shared after that is in no page of the copy, by its words or its looks either. A later change to
+ *  the shape of one of those tables changes the rows held here too. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD = table(
+  "shared_lead",
+  "append-only",
+  { key: ["part", "id", "lead"] },
+  created((t) => [
+    sql`CREATE TABLE ${t} (part TEXT NOT NULL, id TEXT NOT NULL, lead TEXT NOT NULL, row TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LOOK,
   LEAD_LOOK,
@@ -193,6 +222,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MESSAGE,
   RUN_END,
   OPENING,
+  STARTED,
   ANSWERED,
   LEAD_ANSWERED,
   FEED_PLACE,
@@ -200,4 +230,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LEAD_WORDS,
   LEAD_SHARE,
   SHARE_REASON,
+  SHARED_LEAD,
 ]);

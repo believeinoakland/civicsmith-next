@@ -30,7 +30,9 @@ import type {
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
+  PackageName,
   PackageStore,
   Randomness,
   Transaction,
@@ -69,6 +71,7 @@ import {
   subjectsLooked as subjectsLookedImpl,
   textStates as textStatesImpl,
 } from "./src/reads.ts";
+import { leadsLeftOut as leadsLeftOutImpl, looksRebuild as looksRebuildImpl } from "./src/shared.ts";
 import {
   registerAuthority as registerAuthorityImpl,
   registerFrontierSource as registerFrontierSourceImpl,
@@ -80,14 +83,18 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them. No look is written into a bundle. Leads, their shares, the looks made on them, the words of those looks and
- *  which of them were answered are never exported; everything else is, the feed of answered looks with its last
- *  position. */
+ *  them. No look is written into a bundle. Every lead, whom it was shared with and why, the looks made on it, their
+ *  words and which of them were answered stand in tables that are never exported. Of a lead shared with a project the
+ *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
+ *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
+ *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
+ *  every table that is exported empty, so that a team's copy can be put back. Everything else is exported. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
 // canon:82rer0 — The log is never written into a record item's own document
 // canon:cntv9f — A lead is readable by its author and those it was shared with
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const LOOKS_PACKAGE: PackageDeclaration<CorpusScope> = LOOKS_PACKAGEImpl;
 
 /** What looks' rows name, for an export, stated for each table whose rows travel: nothing a check follows. A capture a
@@ -95,6 +102,35 @@ export const LOOKS_PACKAGE: PackageDeclaration<CorpusScope> = LOOKS_PACKAGEImpl;
  *  it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const LOOKS_READINGS: OwnerReadings = LOOKS_READINGSImpl;
+
+/** A lead shared with no project, as what an export leaves out. */
+export type PrivateLeads = "private_leads";
+
+/** What looks leaves out of every export, in the form the package that exports the record takes it: the package; the
+ *  code; the table that settles which leads an export carries, a lead that is in none of its rows being left out; and
+ *  the count of a member's leads left out. That takes the member and instants, and returns, for each instant in their
+ *  order, how many leads the member had written by then and had not yet shared with any project. A lead shared later is
+ *  in none of the rows that table held then, by its words or its looks either. One shared at that very
+ *  instant is counted. It counts the member's own leads, and is asked for that member alone. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export type LeadsLeftOut = {
+  readonly owner: PackageName;
+  readonly what: PrivateLeads;
+  readonly table: string;
+  readonly of: (member: Actor, at: readonly Instant[]) => readonly number[];
+};
+
+/** Takes looks' handle, and returns what looks leaves out of every export. The composition root registers it with the
+ *  package that exports the record. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const leadsLeftOut: (looks: Looks) => LeadsLeftOut = leadsLeftOutImpl;
+
+/** Takes looks' handle, and returns what looks does over its own tables once a team's copy is put back: the leads the
+ *  copy carried, with the looks made on them, are written into the tables that are never exported, where every read of
+ *  a lead looks, each of them named as coming back in part; and the feed of answered looks goes on past every position
+ *  the copy carried. The composition root registers it with the package that puts a copy back. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const looksRebuild: (looks: Looks) => OwnerRebuild = looksRebuildImpl;
 
 /** Looks' handle: given by the composition root to the packages that record looks or read them. */
 export type Looks = Branded<object, "Looks">;
@@ -684,7 +720,9 @@ export const textStates: (
 
 // ---- something looked for and found later ----
 
-/** A position in the feed of answered looks, read back only by it. Positions only increase. */
+/** A position in the feed of answered looks, read back only by it. Positions only increase, in a copy put back too, and
+ *  are no count: what lies between two of them tells nothing of how many looks were answered. */
+// canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight
 export type AnsweredPosition = Branded<number, "AnsweredPosition">;
 
 /** An earlier look that found nothing or could not tell, answered by a later one that found its subject present:
@@ -780,10 +818,13 @@ export type NotTheAuthor = "not_the_author";
 export type ProjectNotJoined = "project_not_joined";
 
 /** Takes a lead of the caller's, a project they have joined and why that project is told, and shares the lead with it,
- *  as their act, answering the lead. Its participants then read it, and may record looks on it. It acts on a lead.
+ *  as their act, answering the lead. Its participants then read it, and may record looks on it; and from then on it
+ *  leaves with every full export of the record, with every look made on it, those made before included. It acts on a
+ *  lead.
  *  Shared with the same project again, it stands as first shared, with the first reason. A share is not withdrawn.
  *  A lead whose words are expunged can still be shared. Admits the interface alone. Rung: reasoned. */
 // canon:cntv9f — A lead is readable by its author and those it was shared with
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const shareLead: Op<
   { readonly lead: string; readonly project: string; readonly reason: string },
   Lead,

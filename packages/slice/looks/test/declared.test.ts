@@ -6,9 +6,11 @@ import { FRONTIER_CHANNELS, LOOKS_PACKAGE, LOOKS_READINGS } from "../contract.ts
 const { tables } = LOOKS_PACKAGE;
 
 // canon:cntv9f — A lead is readable by its author and those it was shared with
-test("leads, their shares, the looks made on them and the words of those looks never leave; everything else does", () => {
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+test("the tables that hold every lead, private ones among them, and what they alone could tell of never leave; everything else does", () => {
   const never = tables.filter((table) => table.exportClass === "never").map((table) => String(table.name));
   assert.deepEqual(never.sort(), [
+    "feed_place",
     "lead",
     "lead_answered",
     "lead_look",
@@ -16,6 +18,7 @@ test("leads, their shares, the looks made on them and the words of those looks n
     "lead_share",
     "lead_words",
     "share_reason",
+    "started",
   ]);
   assert.ok(tables.every((table) => table.exportClass !== "administrators_only" && table.derivedFrom.length === 0));
 });
