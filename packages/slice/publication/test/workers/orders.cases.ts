@@ -491,8 +491,11 @@ export const Cases = casesObject({
             {
               calculation,
               question: "How far over the asking rent was it?",
+              terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
+              period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
               recipe,
               settings: { calendar: null, identifiers: [] },
+              moneyFacts: null,
               inputs,
               results: calculationResults(evaluation),
               resultKey: calculationKey(recipe, inputs, "bio-calc/1"),
