@@ -1,6 +1,6 @@
 # For Bob: one question about providers' own programs
 
-Not raised in the canon viewer. The software is built as recommended, and no installed site offers a plan by this route yet.
+**Answered, 22 December 2026: B, with the safeguard that no release goes out if it holds the commands that would reach into a container's files** (harvest map §6 item 370). What follows is the question as it was put.
 
 ## `mwzw51` · kind: question
 

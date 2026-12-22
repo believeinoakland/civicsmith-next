@@ -1,5 +1,5 @@
 // The client: each method is one request over the binding, and an answer is taken only in a shape the contract states.
-// The worker that answers may be another build, so a code this build does not know is refused as unreadable.
+// The keyholder that answers may be another build, so a code this build does not know is refused as unreadable.
 
 import type {
   AnswerEvent,
@@ -23,7 +23,7 @@ import type {
   Updated,
 } from "../contract.ts";
 import { programLimits } from "./programs.ts";
-import { eventOf, isFields, isText, jsonLines, PATHS, type Path, SIGN_IN, textOrNull } from "./wire.ts";
+import { eventOf, isFields, isText, jsonLines, PATHS, type Path, PROGRAMS_HOST, SIGN_IN, textOrNull } from "./wire.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -108,7 +108,7 @@ const isGive = (v: unknown): boolean =>
 
 const STREAM = "ndjson";
 
-/** One request. A status other than 200 and 404 is the platform's, not the worker's. */
+/** One request. A status other than 200 and 404 is the platform's, not the keyholder's. */
 async function send(
   binding: ProgramsBinding | null | undefined,
   path: Path,
@@ -118,7 +118,7 @@ async function send(
   let answer: Answer;
   try {
     answer = await binding.fetch(
-      `https://provider-programs${path}`,
+      `https://${PROGRAMS_HOST}${path}`,
       asked === null ? { method: "GET" } : { method: "POST", body: JSON.stringify(asked) },
     );
   } catch {
@@ -142,7 +142,7 @@ async function ask<Said extends { readonly ok: true }, Code extends string>(
   try {
     said = await answer.json();
   } catch {
-    // A 404 with no answer of the worker's in it is the platform's, for a worker that is not there.
+    // A 404 with no answer of the keyholder's in it is the platform's, for a keyholder that is not there.
     return answer.status === 404 ? unreachable(404) : UNREADABLE;
   }
   if (!isFields(said)) return UNREADABLE;

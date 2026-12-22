@@ -27,7 +27,7 @@ import type { Agent, Bound, Bounds, Desk, StepName } from "@civicsmith/fleet-age
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
 import type { Capturing, RunReader } from "@civicsmith/intake-capture";
-import type { Fetching, MandateReader, SourceLoginId } from "@civicsmith/intake-fetch";
+import type { Fetching, MandateReader, SourcePlace } from "@civicsmith/intake-fetch";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
@@ -764,14 +764,14 @@ export declare const answerWait: Op<
   "authored"
 >;
 
-/** The login is not one the caller may use. */
+/** The caller is not signed in at that place. */
 export type LoginNotCallers = "login_not_callers";
-/** Takes a run of the caller's own and a login of theirs or the team's for a source, and directs the run to use it, or,
- *  with `use` false, no longer. It holds for that run and that login alone, while this session of the caller's is live.
+/** Takes a run of the caller's own and a place they are signed in at, by an account of their own or the team's, and directs
+ *  the run to use that sign-in, or, with `use` false, no longer. It holds for that run and that place alone, while this session of the caller's is live.
  *  Only this act directs it: nothing an AI, a page or a document says does. Rung: reversible. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const directRunLogin: Op<
-  { readonly run: string; readonly login: SourceLoginId; readonly use: boolean },
+  { readonly run: string; readonly login: SourcePlace; readonly use: boolean },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | LoginNotCallers,
   "authored"

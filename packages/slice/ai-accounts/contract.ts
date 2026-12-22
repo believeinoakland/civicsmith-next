@@ -189,7 +189,7 @@ export type PlanSignIn =
 export type SignInEnd = "code_pasted" | "code_shown" | "page_only" | "returned" | "address_pasted" | "token_entered";
 
 /** Takes a way, and returns what whoever connects by it is told before they do, in the order told: the keyholder's own
- *  limits for each way whose credential passes a small program of Civicsmith's, a provider's own program among them,
+ *  limits for each way whose credential passes through it, a provider's own program that it runs among them,
  *  and nothing for the rest. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits: (way: ConnectWay) => readonly KeyholderLimit[] = wayLimitsImpl;
@@ -525,9 +525,10 @@ export type HiddenReader = (
 ) => { readonly hidden: boolean; readonly lastHidden: Instant | null } | null;
 
 /** What reaches outside this package, each given by the composition root: `programs` and `keyholder` are the clients of
- *  `fleet/provider-programs` and `fleet/keyholder`, over this copy's bindings, and `federated` every account its
- *  deployment names. One left `null` is not there in this copy: what needs it refuses with its own code, and everything
- *  else works. `tester` is the client of `fleet/ai-tester`, the locked container that tests a team's own AI. */
+ *  `fleet/provider-programs` and `fleet/keyholder`, both over this copy's one binding to its keyholder, which runs
+ *  providers' programs too, and `federated` every account its deployment names. One left `null` is not there in this
+ *  copy: what needs it refuses with its own code, and everything else works. `tester` is the client of
+ *  `fleet/ai-tester`, the locked container that tests a team's own AI. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiAccountsReach = {
