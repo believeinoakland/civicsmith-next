@@ -583,10 +583,14 @@ const attribution = (who = "ann"): Attribution => ({
   actor: actor(who),
 });
 
-function documentText(type: string, references: readonly { readonly target: string }[] = []): string {
+function documentText(
+  type: string,
+  references: readonly { readonly target: string }[] = [],
+  id = "DOC-2026-0000",
+): string {
   return writeDocument(
     {
-      id: "DOC-2026-0000",
+      id,
       object_type: type,
       schema: `${type}@1`,
       title: "A captured document",
@@ -660,6 +664,24 @@ export function captured(
   value(tx);
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Revises a captured document as Ann: a new live version of the same document, its bytes changed. */
+export function revised(w: World, document: string): void {
+  const view = value(readBundle(w.intake.hold, w.ctx.ann, document as Id<string>));
+  value(
+    transact(w.intake.store, attribution(), (t) =>
+      promote(w.intake.hold, t, w.ctx.ann, {
+        target: { bundle: view.id, base: view.version },
+        writer: { writer: "authored" },
+        files: [
+          { held: "inline", path: "bundle.md", text: documentText("document", [], document), sha256: null },
+          { held: "large", path: "capture.bin", sha256: sha256(`revision ${Math.random()}`), bytes: 1000 },
+        ],
+        resolves: [],
+      }),
+    ),
+  );
 }
 
 /** Withdraws a captured document from use, or releases it again. */

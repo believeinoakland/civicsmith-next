@@ -69,7 +69,7 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
     kind: text(row.kind),
     description,
     caption,
-    captionPlaceUndetermined: caption !== null && Number(row.caption_undetermined) === 1,
+    placeUndetermined: caption !== null && Number(row.caption_undetermined) === 1 ? [caption] : [],
     label,
     by: text(row.author) as Actor,
     at: text(row.made_at) as C.ProceedingFacet["at"],
@@ -133,9 +133,10 @@ type Facet = {
   readonly kind: string;
   readonly description: string;
   readonly caption: CitedPassage | null;
+  readonly reason: string | null;
 };
 
-/** The facet's fields from outside, judged: the member, the texts, the proceeding entity, the forum, the kind and the
+/** The facet's fields from outside, judged: the member, the texts (a correction's reason among them), the proceeding entity, the forum, the kind and the
  *  caption, in that order. */
 function judgedFacet(
   state: JudgmentsState,
@@ -147,12 +148,16 @@ function judgedFacet(
     readonly kind: string;
     readonly description: string;
     readonly caption: unknown;
+    /** A correction's reason; a registration gives none. */
+    readonly reason?: string;
   },
 ): Outcome<Facet, FacetCodes> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const number = memberText(given.number, NUMBER_MAX);
   const description = memberText(given.description, DESCRIPTION_MAX);
-  if (number === null || description === null) return refuse("text_malformed");
+  const reason = given.reason === undefined ? null : memberText(given.reason, REASON_MAX);
+  if (number === null || description === null || (given.reason !== undefined && reason === null))
+    return refuse("text_malformed");
   const caption = given.caption === null ? null : passage(given.caption);
   if (given.caption !== null && caption === null) return refuse("arguments_malformed");
   const proceeding = entityOf(state.given.entities, ctx, given.proceeding);
@@ -170,6 +175,7 @@ function judgedFacet(
     kind: given.kind,
     description,
     caption,
+    reason,
   });
 }
 
@@ -197,7 +203,6 @@ function written(
   state: JudgmentsState,
   ctx: CallContext,
   facet: Facet & { readonly captionUndetermined: boolean },
-  reason: string | null,
   version: (held: Row | null) => Outcome<number, C.ProceedingHeld | C.ProceedingAbsent>,
 ): Outcome<C.ProceedingFacet, C.ProceedingHeld | C.ProceedingAbsent> {
   const at = state.now();
@@ -213,7 +218,7 @@ function written(
       description: facet.description,
       caption: facet.caption === null ? null : JSON.stringify(facet.caption),
       caption_undetermined: facet.captionUndetermined ? 1 : 0,
-      reason,
+      reason: facet.reason,
       author: ctx.caller,
       made_at: at,
     };
@@ -233,7 +238,7 @@ export async function registerProceedingRun(
   if (!args.ok) return args;
   const facet = await citedFacet(state, ctx, args.value);
   if (!facet.ok) return facet;
-  const out = written(state, ctx, facet.value, null, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
+  const out = written(state, ctx, facet.value, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
   if (!out.ok && out.code === "proceeding_absent") throw new TypeError("judgments: a registration found no facet");
   return out as Outcome<C.ProceedingFacet, C.ProceedingHeld>;
 }
@@ -248,9 +253,7 @@ export async function correctProceedingRun(
   const facet = await citedFacet(state, ctx, args.value);
   // An entity of another kind holds no facet, so it is answered as one with none.
   if (!facet.ok) return refuse(facet.code === "not_a_proceeding" ? "proceeding_absent" : facet.code);
-  const reason = memberText(args.value.reason, REASON_MAX);
-  if (reason === null) return refuse("text_malformed");
-  const out = written(state, ctx, facet.value, reason, (held) =>
+  const out = written(state, ctx, facet.value, (held) =>
     held === null ? refuse("proceeding_absent") : accept(Number(held.version) + 1),
   );
   if (!out.ok && out.code === "proceeding_held") throw new TypeError("judgments: a correction found a facet held");

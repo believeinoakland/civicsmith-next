@@ -50,7 +50,8 @@ export const FACT = table(
   ]),
 );
 
-/** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and when. */
+/** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and
+ *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). */
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",
@@ -58,9 +59,12 @@ export const PORTION = table(
   "append-only",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_by_path ON ${t} (norm, path)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
+  }),
 );
 
 /** Confirmed forces, one provision each. */

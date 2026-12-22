@@ -42,6 +42,7 @@ import type {
   NormUnknown,
   NotAMember,
   PassageUnknown,
+  PlaceUndetermined,
   PortionUnknown,
   RegistrationMalformed,
   Relation,
@@ -223,8 +224,8 @@ export const judgmentDetail: (
 
 /** A proceeding's facet as read: the proceeding's entity; its forum, an organisation; its number as the forum writes
  *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
- *  passage, or `null`; whether that passage's place in its document could not be told when it was recorded (the core's
- *  `PlaceUndetermined`; `false` where no caption is answered); its label, composed on each read from the forum's
+ *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
+ *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
  *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. A
  *  caption may also be added as the entity's alias. */
 // canon:xmv4gf — Proceeding
@@ -238,7 +239,7 @@ export type ProceedingFacet = {
   readonly kind: string;
   readonly description: string;
   readonly caption: CitedPassage | null;
-  readonly captionPlaceUndetermined: boolean;
+  readonly placeUndetermined: PlaceUndetermined;
   readonly label: string;
   readonly by: Actor;
   readonly at: Instant;

@@ -232,8 +232,8 @@ export const portionFrom = (state: NormsState, ctx: CallContext, row: Row): C.He
   passage: json(row.passage),
   requires: json(row.requires),
   placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
-  by: text(row.by) as C.HeldPortion["by"],
-  at: text(row.at) as C.HeldPortion["at"],
+  by: textOrNull(row.by) as C.HeldPortion["by"],
+  at: textOrNull(row.at) as C.HeldPortion["at"],
 });
 
 /** The passage a portion points at. */

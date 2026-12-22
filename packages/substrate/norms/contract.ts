@@ -422,14 +422,17 @@ export const registerLayer: (
  *  instant); every one may order an answer, a norm with no value last. Words are matched against the citation, the
  *  issuer and the member's reason; a layer's own detail is not searched. A norm concerns its issuer and each body a
  *  standing adoption, imposition or benchmark declaration names; it rests on the passages its declaration and its
- *  detail name. In days, it holds where the in-force read answers in force on any of them, and is out where it answers
- *  not in force on all. An undetermined instrument, a bound not stated or not dated, and a day compared where the
+ *  detail name. In days, its instrument's versions are read together: it holds where the in-force read answers, on any
+ *  of them, in force by that very norm; it is out where, on each, its own bounds exclude it or the read answers another
+ *  version, or none, in force; and it is undetermined otherwise. An undetermined instrument, a bound not stated or not dated, and a day compared where the
  *  profiles state no zone, are undetermined, save that a bound not stated holds no value.
  *
  *  A norm resting on anything the call may not see (a passage, an event, or a text kept inside the team) is left out
  *  whole and never counted, though `readNorm` answers it with that withheld. One look reads at most `FIND_SCAN_MAX`
  *  norms the call may see, in id order. What is recorded at a passage is answered from the norm's own passages and
- *  those of its portions and standing facts, each as the norm, with who recorded that passage. */
+ *  those of its portions and standing facts, each as the norm, a fact whose detail names anything the call may not see
+ *  being left out too, with who recorded that passage first; a portion whose holder was not kept is not answered.
+ *  A position is read only under the order it was made under. */
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -525,13 +528,15 @@ export type FactWithdrawn = "fact_withdrawn";
 // ---- a passage whose place could not be told ----
 
 /** The passages a fact cites whose place in their document could not be told when it was recorded (the document's text
- *  not yet read, say): cited all the same, and never read as lying outside. Empty where each was found inside. It is
- *  what was known then, not judged again at a read; and, as in every read, one the call may not read is left out. */
+ *  not yet read, say): cited all the same, and never read as lying outside. Empty where each was found inside, and for
+ *  a fact recorded before the record was asked. It is what was known then, not judged again at a read; and, as in
+ *  every read, one the call may not read is left out. The level at which the bound was not checked, and why, are not
+ *  told: `kernel/record`'s passage reader answers only that it cannot tell. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type PlaceUndetermined = readonly CitedPassage[];
 
 /** Takes a layer's hold, the call's context and passages the layer's own act cites beside the core's, and judges each
- *  as the core's acts do: seen by the call, its document in use, and lying inside it. Answers those whose place cannot
+ *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those whose place cannot
  *  be told, for the layer to hold and state, or the first refusal. It waits, so what the layer judged before it is
  *  judged again before the write. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -663,8 +668,9 @@ export type VersionBasis =
 /** A passage of the norm's text as read now: the passage, its document's standing in the record, whether a newer
  *  capture of that document is held, and whether it holds the passage, so a changed text is seen and nothing is moved.
  *  `newerCapture` is `none` only where the address's history was read and the call may see no later capture; `unread`
- *  where it was not read, and in the synchronous reads for the layers, `normOf`, `normsOfKinds` and the ops' pages of
- *  norms, which cannot ask; `readNorm` asks. `newerCaptureHolds` is `null` but where one is held, and there too when
+ *  where it was not read: in `normOf` and `normsOfKinds`, which are synchronous and cannot ask, and in `normsIn` and
+ *  `versionsOf`, which do not, since one answer may hold thousands of passages and asking waits on the documents of
+ *  each. `readNorm` asks. `newerCaptureHolds` is `null` but where one is held, and there too when
  *  the passage reader cannot tell or that capture is not released for use. A newer capture is a later document of the
  *  same address, never a later revision of the document cited (`kernel/record`'s `NewerDocument`); whether it holds the
  *  passage is the passage reader's judgment, the one that answers a passage's sight. All this is answered of a passage
@@ -794,7 +800,8 @@ export const declareNorm: Op<
 // ---- portions ----
 
 /** A portion of a norm as held: its id, its path, the passage it points at, what it requires, each a quoted passage of
- *  the norm's held text, those of them whose place could not be told, the member who held it, and the instant. */
+ *  the norm's held text, those of them whose place could not be told, the member who held it, and the instant (each
+ *  `null` for a portion held before they were kept). */
 // canon:xhmky6 — Portion, of an instrument
 // canon:z0gcss — Requirement, of a norm
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -804,8 +811,8 @@ export type HeldPortion = {
   readonly passage: CitedPassage;
   readonly requires: readonly CitedPassage[];
   readonly placeUndetermined: PlaceUndetermined;
-  readonly by: Actor;
-  readonly at: Instant;
+  readonly by: Actor | null;
+  readonly at: Instant | null;
 };
 
 /** The norm's text is not held: it is cited or not found. */

@@ -26,10 +26,10 @@ All pass. In the full run one norms assertion failed, on the new `newerCapture` 
 | Eight ops of norms (six acts, proposing and taking up); `relateLaw`, `incorporate`, `recordImplements`, `recordOverride`, `linkJudgment`, `recordTreatment`, `registerProceeding`, `correctProceeding` | may refuse `CitationRefused` | K1 | obligations' and analysis' tests call some; none matches on codes |
 | `Norm`, `HeldPortion`, `ProvisionForce`, `Relation`, `Override`, `Adoption`, `Imposition`, `KnownThrough`, `HeldProposal` | gain `placeUndetermined`; `HeldPortion` also `by`, `at` | `g89895`; `recordedAt` must name who recorded | read by obligations and analysis; additive |
 | `PassageStanding` | gains `newerCapture` | `pr6j14` | none outside norms |
-| `ProceedingFacet` | gains `captionPlaceUndetermined` | `g89895` | none |
+| `ProceedingFacet` | gains `placeUndetermined` | `g89895` | none |
 | New: `judgeCited`, `CitationRefused`, `PassageOutsideDocument`, `PlaceUndetermined`, `FIND_SCAN_MAX` | | judgments has no hold on the record | judgments |
 
-Tables: `place_undetermined` is new; `portion` gains `by` and `at`; `proceeding_facet` gains `caption_undetermined`. Nothing is installed, so none has a migration step. New dependency of norms: `found/query`.
+Tables: `place_undetermined` is new; `portion` gains `by` and `at`; `proceeding_facet` gains `caption_undetermined`. Each added column has its own migration step (see Fixes, V3). New dependency of norms: `found/query`.
 
 ## What other packages must do
 - **`substrate/obligations`:** `test/workers/powers.cases.ts:279`, `await writeOverride(...)`. It is the only type error the change leaves in obligations and analysis.
@@ -54,3 +54,31 @@ Tables: `place_undetermined` is new; `portion` gains `by` and `at`; `proceeding_
 ## Questions (technical; recommendations followed meanwhile)
 - `g89895` asks "at which level, and why"; `readPassage` answers only `null`. Recommend that `kernel/record`'s passage reader may answer `checkExtentBounds`' level and reason, and that `PlaceUndetermined` then carry them.
 - `6v3f9w`, `zvg7vw`: should a hold on a project reach a policy captured from its confidential material (decision 10)? Recommend no: its source document is held by the project itself. If yes, `focusOf` must be able to name several projects.
+
+## Fixes
+After the blind check (`below2-norms-verify.md`): ten findings, ten fixed, none rejected; one more defect found beside V3 and fixed. Each has a test that would have caught it, but V8 and V10, which are words.
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | fixed | `heldOver` reads an instrument's versions together, by the same judgment as `inForceOf`, on every day an answer for any of them may change; one instrument is read once in a look. |
+| V2 | fixed | `recordedAt` leaves out a fact whose detail names a passage or an event the caller may not see. `factSeen` is unchanged, since reads of the fact itself withhold the part. |
+| V3 | fixed | `caption_undetermined` moved to a step 2, tested against the table's first shape. An earlier caption reads as told, as every earlier fact of norms does. |
+| V3, also | fixed | `portion` had the same fault: `by` and `at` were in step 1. They are now a step 2. An append-only table's rows are never filled in, so an earlier portion's are `null`, and `recordedAt` does not answer it, having no one to name. |
+| V4 | fixed | Each judgment keeps the version judged; a passage whose document has another live version at the write is asked of again. The check and the write are now one turn. |
+| V5 | fixed | Facts are taken in the order they were recorded (the fact index's write order), after the norm's own passages. |
+| V6 | fixed | A position holds its order's field and direction, and is `position_malformed` under any other. |
+| V7 | fixed | Whether the proposal was taken up is asked before the act is judged again. |
+| V8 | fixed as far as these packages can | One shape now: a facet states `placeUndetermined` as norms does. The contract says the level and reason are not told. Telling them waits on `kernel/record` (Questions, first item). |
+| V9 | fixed | A correction's reason is judged with its other texts, before the record is asked. |
+| V10 | fixed in words | The real reason is stated: a page may hold 200 norms of 50 passages each, and asking waits on each one's documents. `readNorm` asks. |
+
+**In days, against `inForce` (V1).** `inForce` answers for the instrument, a search for each norm. So a norm holds only where it is itself the version in force; one its own bounds exclude is out, even while another version cannot be told; and a cited entry is out where the norm that superseded it holds. `openNorms` now says so. *Cost:* for such norms the two answers differ in form, though never in what is in force.
+
+**Contract changes in this round**
+| Item | Change | Reason | Contracts using it |
+|---|---|---|---|
+| `HeldPortion` (norms) | `by`, `at` may be `null` | V3, also: earlier portions kept neither | none outside norms |
+| `ProceedingFacet` (judgments) | `captionPlaceUndetermined: boolean` became `placeUndetermined: PlaceUndetermined` | V8: one shape | none outside judgments |
+| `openNorms`, `PlaceUndetermined`, `PassageStanding`, `judgeCited` | words only | V1, V2, V6, V8, V10, V4 | |
+
+**Tests.** Norms 169 (8 added), judgments 54 (2 added), law 54, standards 42, policies 57: all pass. One new norms case was wrong in its set-up at first; its file alone was rerun.

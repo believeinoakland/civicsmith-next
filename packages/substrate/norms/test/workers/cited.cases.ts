@@ -40,8 +40,10 @@ import {
   refusedWith,
   released,
   requestId,
+  revised,
   UNSTATED,
   value,
+  versionOf,
   type World,
   whole,
   world,
@@ -288,6 +290,49 @@ export const Cases = casesObject({
     assert.equal(await held(w), 0);
   },
 
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document revised while the record is asked of another passage is judged again on the version cited": async (s) => {
+    const w = await world(s);
+    for (const [holds, answer] of [
+      [false, "passage_outside_document"],
+      [null, "undetermined"],
+      [true, "held"],
+    ] as const) {
+      const [one, two] = [captured(w), captured(w)];
+      let was: string | null = null;
+      w.passages.of = (document) => {
+        if (document === two && was === null) {
+          was = versionOf(w, one);
+          revised(w, one);
+        }
+        return document === one && was !== null ? holds : true;
+      };
+      const made = await act(w, declareNorm, declaration([page(one, 0), page(two, 0)]));
+      assert.notEqual(versionOf(w, one), was, "the document was revised in the wait");
+      if (holds === false) refusedWith(made, answer);
+      else assert.deepEqual(value(made).written.placeUndetermined, holds === null ? [page(one, 0)] : [], answer);
+    }
+    assert.equal(await held(w), 2);
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "judgeCited judges again a passage whose document is revised while another is asked of": async (s) => {
+    const w = await world(s);
+    const [one, two] = [captured(w), captured(w)];
+    let moved = false;
+    w.passages.of = (document) => {
+      if (document === two && !moved) {
+        moved = true;
+        revised(w, one);
+      }
+      return document !== one || !moved;
+    };
+    refusedWith(
+      await judgeCited(w.layers.judgments, w.ctx.ann, [page(one, 0), page(two, 0)]),
+      "passage_outside_document",
+    );
+  },
+
   // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
   "of two members taking a proposal up at once, one makes the norm and the other is told it is adopted": async (s) => {
     const w = await world(s);
@@ -297,6 +342,19 @@ export const Cases = casesObject({
     );
     assert.deepEqual(both.map((one) => (one.ok ? "made" : one.code)).sort(), ["made", "proposal_adopted"]);
     assert.equal(await held(w), 1);
+  },
+
+  // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+  "of two members taking up at once a proposal whose norm supersedes another, the second is told it is adopted": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const old = await norm(w, { citation: "Harbour notice 6" });
+    const { proposal } = value(await act(w, proposeToNorms, proposed(captured(w)), w.ctx.assistant));
+    const taking = { ...accepting(proposal), declaration: { supersedes: old.id } };
+    const both = await Promise.all([w.ctx.ann, w.ctx.bo].map((ctx) => act(w, acceptNormsProposal, taking, ctx)));
+    assert.deepEqual(both.map((one) => (one.ok ? "made" : one.code)).sort(), ["made", "proposal_adopted"]);
+    assert.equal(await held(w), 2);
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

@@ -2,13 +2,16 @@
 // declarations, known-through records, and their withdrawal; each fact's id held to a call only while the call may
 // see what it rests on.
 import assert from "node:assert/strict";
+import { recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { append, bindPackage, declareTable, openStore, parseStoreName, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareBenchmark,
   declareNorm,
   holdPortion,
+  NORMS_PACKAGE,
   readNorm,
   recordAdoption,
   recordForce,
@@ -16,8 +19,10 @@ import {
   recordKnownThrough,
   withdrawFact,
 } from "../../contract.ts";
+import { FACT, PORTION, TABLES } from "../../src/tables.ts";
 import {
   act,
+  actor,
   attestedEvent,
   captured,
   declaration,
@@ -29,6 +34,7 @@ import {
   portion,
   refusedWith,
   released,
+  testClock,
   value,
   whole,
   world,
@@ -422,6 +428,64 @@ export const Cases = casesObject({
     assert.deepEqual(
       value(await act(w, readNorm, { norm: n.id }, w.ctx.bo)).portions.map((one) => one.id),
       [open.id],
+    );
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a portion held before who held it was kept is read on, its holder and instant not stated": async (s) => {
+    // The table as its first step made it.
+    const first = value(
+      declareTable({
+        name: "portion",
+        mode: "append-only",
+        key: ["id"],
+        purge: "clear",
+        exportClass: "exported",
+        bundleColumn: null,
+        migrations: [
+          {
+            step: 1,
+            statements: (t) => [
+              sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL)`,
+              sql`CREATE UNIQUE INDEX ${t}_by_path ON ${t} (norm, path)`,
+            ],
+          },
+        ],
+      }),
+    );
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const store = value(openStore(s.storage, value(parseStoreName("ellery-team")), testClock(), randomness));
+    const tables = TABLES.map((one) => (one === PORTION ? first : one));
+    const own = value(bindPackage(store, { ...NORMS_PACKAGE, tables }));
+    const passage = page("DOC-2026-0001", 1);
+    const [id, on] = ["NRF-2026-9001", "STD-2026-0001"];
+    const attribution = { producedBy: { component: NORMS_PACKAGE.name, version: "0.0.9" }, actor: actor("bo") };
+    value(
+      transact(own, attribution, (tx) => {
+        value(append(tx, FACT, { id, kind: "portion", norm: on }));
+        return append(tx, first, { id, norm: on, path: "1", passage: JSON.stringify(passage), requires: "[]" });
+      }),
+    );
+    // The same store under this release, its document and norm made with the ids the row names.
+    const w = await world(s);
+    const doc = captured(w);
+    assert.equal(doc, passage.document);
+    const n = await norm(w, {}, doc);
+    assert.equal(n.id, on);
+    const later = { norm: n.id, path: "2", passage: page(doc, 2), requires: [] };
+    await wrote(w, holdPortion, later);
+    assert.deepEqual(
+      value(await act(w, readNorm, { norm: n.id })).portions.map((one) => [one.path, one.passage, one.by]),
+      [
+        ["1", passage, null],
+        ["2", page(doc, 2), "ann"],
+      ],
+    );
+    // No one can be named as who recorded the earlier one's passage, so none is.
+    const ask = { document: doc, extents: [page(doc, 1).extent as never, page(doc, 2).extent as never], limit: 5 };
+    assert.deepEqual(
+      value(recordedAtIn(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask)).items.map((one) => one.extent),
+      [page(doc, 2).extent],
     );
   },
 });

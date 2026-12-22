@@ -21,6 +21,7 @@ import {
   declareNorm,
   FIND_SCAN_MAX,
   holdPortion,
+  inForce,
   NORMS_PACKAGE,
   openNorms,
   recordForce,
@@ -339,6 +340,79 @@ export const Cases = casesObject({
       });
     },
 
+  // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  "in days, an instrument's versions are read together: two that both cover each day are undetermined, and one alone on a day holds":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const version = (reason: string, start: string, end: string | null) =>
+        norm(w, { reason, period: period(doc, start, end) }, doc);
+      const first = await version("First.", "2020-01-01", "2025-12-31");
+      const second = await version("Second.", "2025-01-01", "2027-12-31");
+      const during = (from: string, to: string) =>
+        value(find(w, { on: { from, to } })).items.map((one) => [part(one, "reason"), one.undeterminedAt]);
+      const both = [
+        ["First.", true],
+        ["Second.", true],
+      ];
+      assert.deepEqual(during("2025-06-01", "2025-06-01"), both);
+      assert.deepEqual(during("2025-06-01", "2025-12-31"), both);
+      assert.deepEqual(count(w, { on: { from: "2025-06-01", to: "2025-06-01" } }), {
+        n: 0,
+        undetermined: 2,
+        bounded: false,
+      });
+      assert.deepEqual(during("2024-06-01", "2024-06-01"), [["First.", false]]);
+      // The second is alone from the day after the first ends, which is no day of its own.
+      assert.deepEqual(during("2025-06-01", "2026-01-01"), [
+        ["First.", true],
+        ["Second.", false],
+      ]);
+      assert.deepEqual(during("2024-12-31", "2025-06-01"), [
+        ["First.", false],
+        ["Second.", true],
+      ]);
+      for (const n of [first, second])
+        assert.equal(
+          value(inForce(w.norms, w.ctx.ann, { norm: n.id, path: null, date: "2025-06-01" })).answer,
+          "undetermined",
+        );
+      // One whose own end is not known leaves no other the only one that may cover a day; one its bounds exclude is out.
+      await version("Third.", "2027-01-01", null);
+      assert.deepEqual(during("2026-06-01", "2026-06-01"), [["Second.", false]]);
+      assert.deepEqual(during("2027-06-01", "2027-06-01"), [
+        ["Second.", true],
+        ["Third.", true],
+      ]);
+    },
+
+  // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
+  "in days, a cited entry whose text was found is out where that norm holds, and undetermined where it is": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const cited = await wrote(
+      w,
+      declareNorm,
+      declaration([], { reason: "Cited.", held: { state: "cited", citedBy: whole(doc) } }),
+    );
+    const during = (day: string) =>
+      value(find(w, { on: { from: day, to: day } })).items.map((one) => [part(one, "reason"), one.undeterminedAt]);
+    assert.deepEqual(during("2025-06-01"), [["Cited.", true]]);
+    const over = { reason: "Found.", supersedes: cited.id, period: period(doc, "2020-01-01", null) };
+    const found = await norm(w, over, doc);
+    assert.deepEqual(during("2025-06-01"), [
+      ["Cited.", true],
+      ["Found.", true],
+    ]);
+    const known = { norm: found.id, through: "2026-01-01", source: page(doc, 0), reason: "It says so." };
+    await wrote(w, recordKnownThrough, known);
+    assert.deepEqual(during("2025-06-01"), [["Found.", false]]);
+    assert.deepEqual(during("2019-06-01"), []);
+  },
+
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -434,6 +508,15 @@ export const Cases = casesObject({
           assert.deepEqual(paged(order, limit), citations, `${JSON.stringify(order)} by ${limit}`);
       for (const after of ["nowhere", "[1]", '["x",1]', "{}"])
         refusedWith(find(w, { after: after as FindAsk["after"] }), "position_malformed", after);
+      // A position is one only under the order it was made under.
+      const positions = orders.slice(0, 6).map(([order]) => [order, value(find(w, { order, limit: 1 })).next] as const);
+      for (const [order] of positions)
+        for (const [under, after] of positions) {
+          const read = find(w, { order, limit: 1, after });
+          const label = `${JSON.stringify(under)} read under ${JSON.stringify(order)}`;
+          if (order === under) assert.equal(read.ok, true, label);
+          else refusedWith(read, "position_malformed", label);
+        }
     },
 
   // canon:13fwm1 — The tally is bounded and publishes its bound
@@ -526,4 +609,85 @@ export const Cases = casesObject({
       assert.equal(value(recordedAtIn(w.reader, w.ctx.ann, OWNER, ask)).items.length, 1);
       assert.deepEqual(value(recordedAtIn(w.reader, bo, OWNER, ask)), { items: [], bounded: false });
     },
+
+  // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a fact whose detail names what the caller may not see is not told of at the passage it cites": async (s) => {
+    const w = await world(s);
+    const [doc, lawDoc] = [captured(w), captured(w)];
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const secret = await hiddenEvent(w);
+    const reason = "It says so.";
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, doc);
+    const law = await norm(w, {}, lawDoc);
+    const at = (n: number, ctx: CallContext) =>
+      value(
+        recordedAtIn(w.reader, ctx, OWNER, { document: doc, extents: [page(doc, n).extent as never], limit: 5 }),
+      ).items.map((one) => [one.record, one.recordedBy]);
+    const relate = async (n: number, detail: object) =>
+      value(
+        await writeRelation(w.layers.policies, w.ctx.ann, {
+          kind: roleKinds(w.norms).implements as never,
+          from: { norm: policy.id, path: null },
+          to: { norm: law.id, path: null },
+          cites: page(doc, n),
+          effective: null,
+          detail: detail as never,
+          reason,
+          proposal: null,
+        }),
+      );
+    await relate(1, { lone: page(hidden, 0) });
+    await relate(2, { when: secret.id });
+    await relate(3, { lone: page(lawDoc, 0) });
+    const freed = await released(w, whole(doc), { citation: "HSO 5/21" }, async (n) => {
+      await portion(w, n, "1");
+      const force = { norm: n.id, path: "1", force: "discretionary", cites: page(doc, 4), reason };
+      await wrote(w, recordForce, { ...force, detail: { lone: page(hidden, 0) } });
+    });
+    for (const n of [1, 2]) {
+      assert.deepEqual(at(n, w.ctx.ann), [[policy.id, "ann"]], `page ${n}`);
+      assert.deepEqual(at(n, w.ctx.bo), [], `page ${n}`);
+    }
+    assert.deepEqual(at(3, w.ctx.bo), [[policy.id, "ann"]]);
+    assert.deepEqual(at(4, w.ctx.ann), [[freed.id, "ann"]]);
+    assert.deepEqual(at(4, w.ctx.bo), []);
+  },
+
+  "who recorded a passage first is told by when, whichever kinds of fact cite it": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, doc);
+    const law = await norm(w);
+    for (const path of ["1", "2"]) await portion(w, policy, path);
+    const reason = "It says so.";
+    const relation = (n: number) => ({
+      kind: roleKinds(w.norms).implements as never,
+      from: { norm: policy.id, path: null },
+      to: { norm: law.id, path: null },
+      cites: page(doc, n),
+      effective: null,
+      detail: null,
+      reason,
+      proposal: null,
+    });
+    const force = (path: string, n: number) => ({
+      norm: policy.id,
+      path,
+      force: "discretionary",
+      cites: page(doc, n),
+      detail: null,
+      reason,
+    });
+    value(await writeRelation(w.layers.policies, w.ctx.bo, relation(2)));
+    w.clock.advance(86_400_000);
+    await wrote(w, recordForce, force("1", 2));
+    await wrote(w, recordForce, force("2", 3), w.ctx.bo);
+    value(await writeRelation(w.layers.policies, w.ctx.ann, relation(3)));
+    const by = (n: number) =>
+      value(
+        recordedAtIn(w.reader, w.ctx.ann, OWNER, { document: doc, extents: [page(doc, n).extent as never], limit: 5 }),
+      ).items.map((one) => one.recordedBy);
+    assert.deepEqual([by(2), by(3)], [["bo"], ["bo"]]);
+  },
 });

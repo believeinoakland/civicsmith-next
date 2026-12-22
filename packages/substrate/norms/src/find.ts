@@ -28,13 +28,13 @@ import { standingFactsSeen } from "./binding.ts";
 import { COPY_KINDS, NORM_TYPE } from "./declare.ts";
 import { eventsNamed, passagesNamed } from "./declare-norm.ts";
 import { factSeen } from "./facts.ts";
-import { heldOver } from "./inforce.ts";
+import { type HeldOver, heldOver } from "./inforce.ts";
 import { namedEvents, namedPassages, namesOf } from "./named.ts";
 import { textReadable, withdrawalOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
-import { ADOPTION, DETAIL_NAMES, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
+import { ADOPTION, DETAIL_NAMES, FACT, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
 
@@ -272,9 +272,24 @@ function concerns(state: NormsState, ctx: CallContext, row: Row): readonly Id<st
   return [...new Set(issuer === null ? bodies : [issuer, ...bodies])] as Id<string>[];
 }
 
+/** How each norm stands over the days asked, `in` where none are; an instrument's versions are read together once. */
+type Holding = (row: Row) => HeldOver;
+
+function holdingOver(state: NormsState, ctx: CallContext, on: CountAsk["on"]): Holding {
+  if (on === null) return () => "in";
+  const read = new Map<string, HeldOver>();
+  return (row) => {
+    const id = text(row.id);
+    if (!read.has(id)) for (const [one, held] of heldOver(state, ctx, row, on.from, on.to)) read.set(one, held);
+    const held = read.get(id);
+    if (held === undefined) throw new TypeError("norms: a norm is not among its own instrument's versions");
+    return held;
+  };
+}
+
 /** Whether the norm matches the ask, and what of the ask is undetermined for it; `null` where it does not. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function matched(state: NormsState, ctx: CallContext, row: Row, ask: CountAsk): Matched | null {
+function matched(state: NormsState, ctx: CallContext, row: Row, ask: CountAsk, holding: Holding): Matched | null {
   if (ask.terms !== null && !wordsMatch(ask.terms, wordsShown(state, ctx, row))) return null;
   const { documents, entities } = ask;
   if (documents !== null && !restsOn(state, row).some((one) => documents.includes(one.document as Id<string>)))
@@ -286,7 +301,7 @@ function matched(state: NormsState, ctx: CallContext, row: Row, ask: CountAsk): 
     if (met === false) return null;
     if (met === null) undetermined.add(condition.field);
   }
-  const holds = ask.on === null ? "in" : heldOver(state, ctx, row, ask.on.from, ask.on.to);
+  const holds = holding(row);
   if (holds === "out") return null;
   return { undeterminedAt: holds === "undetermined", undetermined: [...undetermined] };
 }
@@ -374,17 +389,30 @@ function first(a: Place, b: Place, descending: boolean): number {
   return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0;
 }
 
-/** A position read back, or `null` where it is not one: the place of a norm the call was shown or could be. */
-function placeRead(cursor: FindCursor): Place | null {
+/** The one field whose values order by number, an instant's; every other's order by text. */
+const NUMBERED = "declared";
+
+/** A place as a position to read after, with the order it was made under, in which alone it is one. */
+const positionOf = ([key, id]: Place, order: FindAsk["order"]): FindCursor =>
+  JSON.stringify([key, id, order?.field ?? null, order?.descending ?? false]) as FindCursor;
+
+/** A position read back, or `null` where it is not one made under the order asked: the place of a norm the call was
+ *  shown or could be. */
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+function placeRead(cursor: FindCursor, order: FindAsk["order"]): Place | null {
   let read: unknown;
   try {
     read = JSON.parse(cursor);
   } catch {
     return null;
   }
-  if (!Array.isArray(read) || read.length !== 2 || typeof read[1] !== "string") return null;
-  const [key] = read as unknown[];
-  return key === null || typeof key === "string" || typeof key === "number" ? (read as unknown as Place) : null;
+  if (!Array.isArray(read) || read.length !== 4) return null;
+  const [key, id, field, descending] = read as unknown[];
+  if (typeof id !== "string" || field !== (order?.field ?? null) || descending !== (order?.descending ?? false))
+    return null;
+  if (key === null) return [null, id];
+  if (order === null || typeof key !== (order.field === NUMBERED ? "number" : "string")) return null;
+  return [key as string | number, id];
 }
 
 /** One page: in id order, looked at from the position until the page is full or the look is cut; in another order,
@@ -392,10 +420,11 @@ function placeRead(cursor: FindCursor): Place | null {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:13fwm1 — The tally is bounded and publishes its bound
 function findNorms(state: NormsState, ctx: CallContext, ask: FindAsk): Outcome<FindPage, ForeignCode> {
-  const after = ask.after === null ? null : placeRead(ask.after);
+  const after = ask.after === null ? null : placeRead(ask.after, ask.order);
   if (ask.after !== null && after === null) return refuse(POSITION_MALFORMED);
   const { order, limit } = ask;
   const descending = order?.descending ?? false;
+  const holding = holdingOver(state, ctx, ask.on);
   const kept: { readonly place: Place; readonly row: Row; readonly found: Matched }[] = [];
   let looked = 0;
   let last: Place | null = null;
@@ -409,7 +438,7 @@ function findNorms(state: NormsState, ctx: CallContext, ask: FindAsk): Outcome<F
     const place = placeOf(state, ctx, row, order);
     last = place;
     if (order !== null && after !== null && first(after, place, descending) >= 0) continue;
-    const found = matched(state, ctx, row, ask);
+    const found = matched(state, ctx, row, ask, holding);
     if (found === null) continue;
     kept.push({ place, row, found });
     if (order === null && kept.length > limit) break;
@@ -420,7 +449,7 @@ function findNorms(state: NormsState, ctx: CallContext, ask: FindAsk): Outcome<F
   const from = kept.length > limit ? (page.at(-1)?.place ?? null) : cut && order === null ? last : null;
   return accept({
     items: page.map((one) => itemOf(state, ctx, one.row, one.found)),
-    next: from === null ? null : (JSON.stringify(from) as FindCursor),
+    next: from === null ? null : positionOf(from, order),
     scanned: cut ? "bounded" : "whole",
   });
 }
@@ -430,10 +459,11 @@ function findNorms(state: NormsState, ctx: CallContext, ask: FindAsk): Outcome<F
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function countNorms(state: NormsState, ctx: CallContext, ask: CountAsk): FindCount {
   let [n, undetermined, looked] = [0, 0, 0];
+  const holding = holdingOver(state, ctx, ask.on);
   for (const row of norms(state, ctx, "")) {
     if (looked === FIND_SCAN_MAX) return { n, undetermined, bounded: true };
     looked += 1;
-    const found = matched(state, ctx, row, ask);
+    const found = matched(state, ctx, row, ask, holding);
     if (found === null) continue;
     if (found.undeterminedAt || found.undetermined.length > 0) undetermined += 1;
     else n += 1;
@@ -445,8 +475,22 @@ function countNorms(state: NormsState, ctx: CallContext, ask: CountAsk): FindCou
 
 type Recorded = { readonly norm: string; readonly by: string; readonly passages: readonly CitedPassage[] };
 
-/** The standing facts beside norms that name the document and that the call may see, each with the norm it is about,
- *  who recorded it and its passages, its detail's included. */
+/** Whether the call may see a fact and every passage and event its detail names; a read of the fact itself withholds
+ *  those parts instead. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function factWholeSeen(state: NormsState, ctx: CallContext, id: string): boolean {
+  if (factSeen(state, ctx, id) === null) return false;
+  const names = namesOf(state, id);
+  return (
+    namedPassages(names).every((one) => state.sees(ctx, one.document)) &&
+    namedEvents(names).every((one) => state.seesEvent(ctx, one))
+  );
+}
+
+/** The standing facts beside norms that name the document and that the call may see whole, in the order they were
+ *  recorded, each with the norm it is about, who recorded it and its passages, its detail's included. A portion held
+ *  before who held it was kept is left out, as no one can be named for it. */
 function factsAt(state: NormsState, ctx: CallContext, document: string): readonly Recorded[] {
   const inDetail = sql`SELECT subject FROM ${DETAIL_NAMES} WHERE instr(names, ${document}) > 0`;
   const named = JSON.stringify(state.rows(inDetail).map((row) => text(row.subject)));
@@ -459,8 +503,13 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     sql`SELECT id, norm, author AS by, cites FROM ${IMPOSITION} WHERE instr(cites, ${document}) > 0`,
     sql`SELECT id, norm, by, source AS cites FROM ${KNOWN} WHERE instr(source, ${document}) > 0`,
   ].flatMap((statement) => state.rows(statement));
-  return rows
-    .filter((row) => withdrawalOf(state, text(row.id)) === null && factSeen(state, ctx, text(row.id)) !== null)
+  const byId = new Map(rows.map((row) => [text(row.id), row]));
+  const ids = JSON.stringify([...byId.keys()]);
+  return state
+    .rows(sql`SELECT id FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${ids})) ORDER BY write_order`)
+    .map((fact) => byId.get(text(fact.id)) as Row)
+    .filter((row) => row.by !== null && withdrawalOf(state, text(row.id)) === null)
+    .filter((row) => factWholeSeen(state, ctx, text(row.id)))
     .map((row) => ({
       norm: text(row.norm),
       by: text(row.by),
@@ -494,6 +543,7 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
   });
   const beside = factsAt(state, ctx, document).filter((one) => normSeen(one.norm) !== null);
   const found = new Map<string, RecordedAt>();
+  // A norm is declared before any fact beside it is recorded, so in this order the first at a passage is the earliest.
   for (const { norm, by, passages } of [...own, ...beside])
     for (const one of passages) {
       const read = one.document === document ? readExtent(one.extent) : null;
