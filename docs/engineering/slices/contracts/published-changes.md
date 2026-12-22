@@ -68,7 +68,7 @@ The fold is `ctk6nxvdy` (`docs/canon-index/population/rulings/fold-316e.json`).
 
 For the coordinator (`RULES.md` 4). Each follows from what was settled.
 
-- A domain also stays shown, for up to three days, while the team's own pace holds its host. The canon names only two causes, requests spent and unreadable addresses; the reason is the same.
+- A domain also stays shown, for up to three days, while the team's own pace holds its host. The canon named only two causes, requests spent and unreadable addresses; the reason is the same, and `j9bded` now names all three (item 320).
 - One line under an order hides the whole opening it is in, up to 100 lines. *Cost:* other lines go with it. An opening can't be cut without being another text.
 - Administrators learn that a week lacks its proof, not which one.
 - An administrator can dismiss the domain's notice but not switch it off for others.

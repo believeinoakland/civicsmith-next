@@ -1,6 +1,6 @@
 # `slice/seal-format`
 
-The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). It is pure: no storage, no clock, no network. It imports only `kernel/grammar` and, with its code, `found/signatures`, and may import nothing that is not pure: `tool/case-checker` bundles it into a stranger's program, which must not carry the store.
+The contract is `contract.ts`; it is this package's only export. It is pure: no storage, no clock, no network. It imports only `kernel/grammar` and `found/signatures`, and may import nothing that is not pure: `tool/case-checker` bundles it into a stranger's program, which must not carry the store.
 
 It holds words in one place, `openingSpecification`, which is part of the published format as `slice/case-document`'s words are. Refusals and faults are codes.
 
@@ -21,8 +21,10 @@ One format, `civicsmith-weekly-seal/1` (`SEAL_FORMAT`). The week: `weekOf`, `wee
 
 `slice/network` seals and opens by it; `slice/public-read` serves the openings and the specification; `tool/case-checker` checks. A digest is never made anywhere else. What an opening does not prove is said once, on `Opening`, and whoever shows one says so.
 
-Its choices: `docs/engineering/slices/contracts/network.md` and `published-changes.md`.
+Its choices: `docs/engineering/slices/contracts/network.md`, `published-changes.md` and `docs/engineering/slices/port/seal-format-port.md`.
+
+The published specification (`src/specification.ts`) states what the code does. A change to how anything is read, digested or checked is a new format, with a new text beside the old one, never an edit to either.
 
 ## Dependencies
 
-`kernel/grammar`; `found/signatures` joins it with the code that reads a timestamp's token. No third-party dependency.
+`kernel/grammar`, and `found/signatures`, which reads a timestamp's token. No third-party dependency.

@@ -361,6 +361,15 @@ test("the command: sync-cites --since and merged run end to end against a local 
   writeFileSync(join(root, "packages/kernel/ops/src/run.ts"), files["packages/kernel/ops/src/run.ts"].replace("An op runs once", "An op runs"));
   assert.match(run("stale", "packages/kernel/ops", "--local"), /now: An op runs once/);
   assert.match(run("notices", keys.b), /found\/signatures\.sign/);
+  // a package is known by its key, its name or its folder, and one the canon does not have is refused, not answered as empty
+  for (const named of ["kernel/ops", "packages/kernel/ops", "packages/kernel/ops/"]) assert.equal(run("notices", named), run("notices", keys.b));
+  assert.match(run("notices", "found/signatures"), /no open notices/);
+  for (const unknown of ["kernel/opps", "ops", keys.r]) assert.throws(() => run("notices", unknown), /no (current )?package entry/);
+  const detail = join(root, "..", `notice-${Date.now()}.txt`);
+  writeFileSync(detail, "sign takes a team");
+  assert.match(run("notice", "found/signatures", "sign", detail, "--kind", "contract", "--packages", "kernel/ops"), new RegExp(`raised for ${keys.b}`));
+  assert.match(run("notices", "kernel/ops", "--take"), /taken by ci/);
+  assert.match(run("notices", "kernel/ops"), /no open notices/);
 });
 
 test("the API: stale, uses and merged", async () => {
