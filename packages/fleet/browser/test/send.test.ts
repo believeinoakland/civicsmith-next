@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { isPublic } from "../container/reach.mts";
+import { sendPlain } from "../container/send.mts";
 import { browserLimits, type PlainRequest } from "../contract.ts";
 import { textIn } from "./hands.ts";
-import { rig, until } from "./rig.ts";
+import { clockOf, rig, sleep, until } from "./rig.ts";
 import { internet } from "./site.ts";
 
 const net = await internet();
-const { browser, close, kill } = rig(net);
+const { browser, close, kill, tick } = rig(net);
 after(async () => {
   await close();
   net.close();
@@ -104,6 +105,24 @@ test("a body arrives with the transfer's packing undone, and one that breaks off
     assert.ok(answer.ok);
     await assert.rejects(textIn(answer.body), path);
   }
+});
+
+test("an answer of no bytes that names a packing is one of no bytes, and harms nothing else under way", async () => {
+  net.sites.set(HOST, (_, response, { path }) => {
+    response.writeHead(Number(path.slice(1)), { "content-encoding": "gzip", etag: '"1"' }).end();
+  });
+  for (const status of [204, 304]) {
+    const asked = { address: `https://${HOST}/${status}`, method: "GET", headers: [], answerWithinMs: 5000 } as const;
+    const answer = await sendPlain(net.network, asked, null, clockOf(), { ca: net.ca });
+    assert.ok("said" in answer);
+    assert.equal(answer.said.body, false);
+    // Whoever asked may be a moment in letting go of it, in which nothing may fail unheard.
+    await sleep(50);
+    answer.body.destroy();
+  }
+  const empty = await browser.send(get("/200"));
+  assert.ok(empty.ok && empty.body !== null);
+  assert.equal(await textIn(empty.body), "");
 });
 
 test("a reader who stops holds the source back, and one who leaves ends the request", async () => {
@@ -243,4 +262,16 @@ test("a container that ends under a request is told as that, and the next wakes 
   await kill("outlet");
   assert.deepEqual(await under, { ok: false, code: "browser-stopped" });
   assert.ok((await browser.send(get("/"))).ok);
+});
+
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
+test("a request that comes as an idle container is being ended wakes the next", async () => {
+  net.sites.set(HOST, (_, response) => void response.end("here"));
+  assert.ok((await browser.send(get("/first"))).ok);
+  // The one before has left its place once its line is closed.
+  await sleep(50);
+  const ending = tick("outlet");
+  const answer = await browser.send(get("/second"));
+  assert.ok(answer.ok, JSON.stringify(answer));
+  await ending;
 });

@@ -1,6 +1,7 @@
 // What a page is kept from by code of ours that runs before any of its own. The engine hands over its page's requests
 // to be judged, but not every way a page can reach a host is a request to it: a call to another browser, a socket, a
-// list of pages to fetch ahead and what is sent once the page has gone leave by themselves.
+// list of pages to fetch ahead and what is sent once the page has gone leave by themselves; and what the engine asks of
+// a host for a payment or for a sign-in with another site, it asks as itself.
 
 /** Where a page's socket is sent in place of its own address: a name that no host can ever have, so it fails as an
  *  address that cannot be reached does. */
@@ -10,20 +11,24 @@ const NOWHERE = "wss://held.invalid/?";
  *  the page runs. */
 export const TOLD = "__asked";
 
+/** What a document alone has. */
+const DOCUMENT_WAYS = `["PublicKeyCredential", "PaymentRequest", "IdentityCredential", "IdentityProvider", "DigitalCredential"]`;
+
 const WAYS = `["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport", "WebSocketStream", "SharedWorker", "fetchLater"]`;
 
 /** Runs in every document of a page, a frame's among them, before the document's own code. It keeps what it replaces
  *  out of the page's reach, and does nothing where the engine runs it a second time.
  *
- *  A passkey answers only on the member's own device, so a page finds none here and offers another way; one that asks
- *  all the same is refused as a member's own refusal would have it. */
+ *  A passkey answers only on the member's own device, so a page finds none here and offers another way, as it does where
+ *  the browser itself can't sign in with another site. One that asks all the same is refused as a member's own refusal
+ *  would have it. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export const HOLD_BACK = `(() => {
   const { String, URL, encodeURIComponent, WebSocket: Socket, DOMException, Promise } = globalThis;
   const { construct, apply } = Reflect;
   const done = Symbol.for("held");
   if (Socket[done]) return;
-  for (const name of [...${WAYS}, "PublicKeyCredential"]) delete globalThis[name];
+  for (const name of [...${WAYS}, ...${DOCUMENT_WAYS}]) delete globalThis[name];
   delete Navigator.prototype.serviceWorker;
   const tell = globalThis.${TOLD};
   delete globalThis.${TOLD};
@@ -32,8 +37,8 @@ export const HOLD_BACK = `(() => {
     const own = of?.[name];
     if (!own) continue;
     of[name] = function (given) {
-      if (!given?.publicKey) return apply(own, this, [given]);
-      tell?.("passkey");
+      if (!given?.publicKey && !given?.identity && !given?.digital) return apply(own, this, [given]);
+      if (given.publicKey) tell?.("passkey");
       return Promise.reject(new DOMException("The operation either timed out or was not allowed.", "NotAllowedError"));
     };
   }

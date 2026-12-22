@@ -7,6 +7,7 @@ import { joined } from "../src/codec.ts";
 import { type Frame, type Line, Room, sendParts, streamLine } from "../src/line.ts";
 import type { Job } from "../src/wire.ts";
 import { Engine, type EngineSettings } from "./engine.mts";
+import type { Given } from "./given.mts";
 import { Overseer } from "./overseer.mts";
 import { Places } from "./places.mts";
 import type { Network } from "./reach.mts";
@@ -15,8 +16,9 @@ import { SignIn } from "./sign-in.mts";
 import { visitIn } from "./visit.mts";
 
 export type ServeSettings = {
-  readonly engine: Omit<EngineSettings, "network">;
+  readonly engine: Omit<EngineSettings, "network" | "given">;
   readonly network: Network;
+  readonly given: Given;
   readonly trust?: Certified;
 };
 
@@ -26,7 +28,7 @@ export type Serving = {
   readonly stop: () => Promise<void>;
 };
 
-export function serve({ engine: settings, network, trust }: ServeSettings): Serving {
+export function serve({ engine: settings, network, given, trust }: ServeSettings): Serving {
   let starting: Promise<Engine> | null = null;
   let places = new Places();
   const signIns = new Map<string, SignIn>();
@@ -37,7 +39,7 @@ export function serve({ engine: settings, network, trust }: ServeSettings): Serv
     const running = await starting?.catch(() => null);
     if (running && !running.ended) return running;
     places = new Places();
-    starting = Engine.start({ ...settings, network });
+    starting = Engine.start({ ...settings, network, given });
     return starting;
   };
 
@@ -46,7 +48,7 @@ export function serve({ engine: settings, network, trust }: ServeSettings): Serv
     if (job.body)
       for (let frame = await line.next(); frame?.head.t === "part"; frame = await line.next())
         parts.push(frame.bytes ?? new Uint8Array());
-    const sent = await sendPlain(network, job.request, job.body ? joined(parts) : null, trust);
+    const sent = await sendPlain(network, job.request, job.body ? joined(parts) : null, given, trust);
     if (!("said" in sent)) return line.send({ t: "answer", answer: sent });
     const room = new Room();
     void (async () => {
@@ -68,7 +70,7 @@ export function serve({ engine: settings, network, trust }: ServeSettings): Serv
   const visit = async (job: Extract<Job, { t: "visit" }>, sealed: Uint8Array | null, line: Line): Promise<void> => {
     const engine = await engineOf().catch(() => null);
     if (engine === null) return line.send({ t: "answer", answer: { ok: false, code: "browser-not-started" } });
-    const overseer = new Overseer(line, job.place === null ? "no-place" : "place");
+    const overseer = new Overseer(line, job.place === null ? "no-place" : "place", given);
     const room = new Room();
     const stop = new AbortController();
     let took: () => void = () => {};
@@ -119,7 +121,7 @@ export function serve({ engine: settings, network, trust }: ServeSettings): Serv
   };
 
   const signIn = async (job: Extract<Job, { t: "sign-in" }>, sealed: Uint8Array | null, line: Line): Promise<void> => {
-    const one = new SignIn(job, () => signIns.delete(job.id));
+    const one = new SignIn(job, given, () => signIns.delete(job.id));
     signIns.set(job.id, one);
     const steered = one.steeredBy(line);
     const engine = await engineOf().catch(() => null);

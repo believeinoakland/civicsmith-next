@@ -60,6 +60,7 @@ class Pooled extends DurableObject<Env> {
       build: env.VERSION || null,
       now,
       setAlarm: (at) => ctx.waitUntil(ctx.storage.setAlarm(at)),
+      later: (work) => ctx.waitUntil(work.catch(() => {})),
     });
   }
 
@@ -119,6 +120,8 @@ export class Member extends DurableObject<Env> {
       build: env.VERSION || null,
       now,
       wait,
+      // What fails says no more here: its message may hold an address.
+      later: (work) => ctx.waitUntil(work.catch(() => {})),
       random: (length) => crypto.getRandomValues(new Uint8Array(length)),
       awake: (owner) => count("take", owner),
       asleep: (owner) => count("leave", owner),

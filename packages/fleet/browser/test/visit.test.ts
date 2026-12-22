@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { browserLimits, type Leaving, type Load, type Visit } from "../contract.ts";
-import { documentAt, overseen, pageAt, textIn, visited } from "./hands.ts";
+import { documentAt, overseen, PRESENTING, pageAt, textIn, visited } from "./hands.ts";
 import { rig, sleep, until } from "./rig.ts";
-import { headerIn, internet, page } from "./site.ts";
+import { headerIn, internet, NEWER, page } from "./site.ts";
 
 const net = await internet();
-const { browser, close, kill, running } = rig(net);
+const { browser, close, kill, pass, running } = rig(net);
 after(async () => {
   await close();
   net.close();
 });
 beforeEach(() => {
   net.sites.clear();
+  net.names.clear();
   net.got.length = 0;
 });
 
@@ -180,11 +181,19 @@ test("the wait a host's pace asks is spent in the ruling, and none of the source
   assert.equal(await visited(browser, documentAt(`${A}/`, { answerWithinMs: 3000 }), paced), "slow");
 });
 
-test("a request nobody rules on in time is stopped", { timeout: 60_000 }, async () => {
+test("a request nobody rules on in time is stopped, and not before", async () => {
   const never = overseen(() => new Promise(() => {}));
-  const began = Date.now();
-  assert.equal(await visited(browser, documentAt(`${A}/`), never), "stopped");
-  assert.ok(Date.now() - began >= browserLimits.rulingMs);
+  let came: string | null = null;
+  const visit = visited(browser, documentAt(`${A}/`), never).then((code) => {
+    came = code;
+  });
+  await until(() => never.asked.length > 0);
+  pass(browserLimits.rulingMs - 1000);
+  await sleep(200);
+  assert.equal(came, null);
+  pass(1000);
+  await visit;
+  assert.equal(came, "stopped");
   assert.deepEqual(net.got, []);
 });
 
@@ -328,6 +337,22 @@ test("a part is asked for as the page would ask, whatever it is, and the page it
   for (const got of net.got) assert.match(headerIn(got, "referer") ?? "", /^https:\/\/a\.records\.test\//);
   assert.equal(headerIn(net.got[0] ?? assert.fail(), "sec-fetch-dest"), "style");
   assert.equal(headerIn(net.got[1] ?? assert.fail(), "sec-fetch-dest"), "image");
+});
+
+test("a part is answered however its address is written, and refused at once where no page would ask for it", async () => {
+  net.sites.set(HOST_A, (_, response, { path }) => {
+    const type = path.endsWith(".svg") ? "image/svg+xml" : "text/html";
+    response.writeHead(200, { "content-type": type }).end(`the bytes of ${path}`);
+  });
+  const part = (address: string) =>
+    visited(browser, { ...documentAt(address), what: "part", page: `${A}/minutes` } as Visit);
+  assert.equal(await part(`${A}/i.svg#icon`), "the bytes of /i.svg");
+  assert.equal(await part("https://A.Records.test/i.svg"), "the bytes of /i.svg");
+  // A page may ask for itself.
+  assert.equal(await part(`${A}/minutes`), "the bytes of /minutes");
+  assert.equal(await part("data:text/plain,hi"), "not-https");
+  // A page that came protected is kept by the browser from a part that would not.
+  assert.equal(await part("http://a.records.test/x.js"), "unreachable");
 });
 
 // ---- a page as rendered ----
@@ -501,6 +526,51 @@ test("what a page could send without being held is kept from it, and a private p
   ]);
 });
 
+// canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+test("nothing a host or a page has the browser ask for by itself leaves without a ruling, or as anything but the member's browser", async () => {
+  // A host that speaks HTTP/2, and names what to load before it answers.
+  for (const host of [HOST_A, HOST_B]) net.names.set(host, [NEWER]);
+  const reports = {
+    "reporting-endpoints": `default="${A}/reported"`,
+    "report-to": `{"group":"default","max_age":86400,"endpoints":[{"url":"${A}/reported-too"}]}`,
+    nel: '{"report_to":"default","max_age":86400,"success_fraction":1.0}',
+    "secure-session-registration": '(ES256);path="/bound";challenge="c"',
+  };
+  net.sites.set(HOST_A, (_, response, { path }) => {
+    if (path !== "/") return void response.writeHead(200, { "content-type": "application/json", ...reports }).end("{}");
+    response.writeEarlyHints({
+      link: ["</early.css>; rel=preload; as=style", `<${B}/early.js>; rel=preload; as=script`],
+    });
+    setTimeout(
+      () =>
+        page(
+          response,
+          `<pre></pre><script type="module">
+            const tries = [
+              () => fetch("/data"),
+              () => navigator.credentials.get({ identity: { providers: [{ configURL: "${A}/config.json", clientId: "1" }] } }),
+              () => IdentityProvider.getUserInfo({ configURL: "${A}/config.json", clientId: "1" }),
+              () => new PaymentRequest([{ supportedMethods: "${A}/pay" }], { total: { label: "x", amount: { currency: "USD", value: "1" } } }).canMakePayment(),
+            ];
+            await Promise.all(tries.map((one) => (async () => one())().catch(() => {})));
+            document.querySelector("pre").textContent = "tried";
+          </script>`,
+          reports,
+        ),
+      200,
+    );
+  });
+  const oversight = overseen(({ address }) => (address === `${B}/early.js` ? { go: false } : undefined));
+  assert.match(await visited(browser, pageAt(`${A}/`), oversight), /<pre>tried<\/pre>/);
+  await sleep(500);
+  const ruled = new Set(oversight.asked.map(({ address }) => address));
+  assert.ok(net.got.some(({ path }) => path === "/data"));
+  for (const got of net.got) {
+    assert.ok(ruled.has(`https://${got.host}${got.path}`), `${got.host}${got.path} was ruled on`);
+    assert.equal(headerIn(got, "user-agent"), PRESENTING.identification, got.path);
+  }
+});
+
 test("a dialog the page opens is dismissed, so that it is shown all the same", async () => {
   net.sites.set(HOST_A, (_, response) =>
     page(response, `<pre></pre><script>document.querySelector("pre").textContent = confirm("Go on?")</script>`),
@@ -639,4 +709,14 @@ test("a container that ends under a visit is told as that", async () => {
   assert.equal(await visited(browser, documentAt(`${A}/`)), "browser-stopped");
   net.sites.set(HOST_A, (_, response) => page(response, "awake again"));
   assert.equal(await visited(browser, documentAt(`${A}/`)), "awake again");
+});
+
+test("an engine that does not start is told as the copy's own failing, and no source is asked", async () => {
+  const none = rig(net, { program: "/bin/false" });
+  assert.deepEqual(await none.browser.visit(documentAt(`${A}/`), overseen()), {
+    ok: false,
+    code: "browser-not-started",
+  });
+  assert.deepEqual(net.got, []);
+  await none.close();
 });

@@ -2,6 +2,7 @@
 // could reach.
 
 import type { Readable, Writable } from "node:stream";
+import type { Given } from "./given.mts";
 
 /** Fields of a message, each checked where it is read. */
 export type Fields = { readonly [name: string]: unknown };
@@ -31,7 +32,8 @@ export type EngineEvent = { readonly method: string; readonly params: Fields; re
 type Waiting = {
   readonly settle: (result: Fields) => void;
   readonly fail: (why: Error) => void;
-  readonly timer: NodeJS.Timeout;
+  /** Takes its time off the clock. */
+  readonly inTime: () => void;
 };
 
 /** How long a command may take, where its caller sets no time of its own. */
@@ -39,6 +41,7 @@ const COMMAND_MS = 10_000;
 
 export class Cdp {
   readonly #to: Writable;
+  readonly #given: Given;
   readonly #waiting = new Map<number, Waiting>();
   #next = 1;
   #held: Buffer[] = [];
@@ -46,8 +49,9 @@ export class Cdp {
   /** What each event is told to, by the session it is of, and all others. */
   readonly #listeners = new Map<string | null, (event: EngineEvent) => void>();
 
-  constructor(to: Writable, from: Readable) {
+  constructor(to: Writable, from: Readable, given: Given) {
     this.#to = to;
+    this.#given = given;
     from.on("data", (chunk: Buffer) => this.#read(chunk));
     from.on("close", () => this.end());
     from.on("error", () => this.end());
@@ -69,11 +73,11 @@ export class Cdp {
     if (this.#ended) return Promise.reject(new EngineFault("ended", true));
     const id = this.#next++;
     return new Promise((settle, fail) => {
-      const timer = setTimeout(() => {
+      const inTime = this.#given.after(withinMs, () => {
         this.#waiting.delete(id);
         fail(new EngineFault(`did not answer ${method}`));
-      }, withinMs);
-      this.#waiting.set(id, { settle, fail, timer });
+      });
+      this.#waiting.set(id, { settle, fail, inTime });
       this.#to.write(
         `${JSON.stringify({ id, method, params, ...(session === null ? {} : { sessionId: session }) })}\0`,
       );
@@ -82,8 +86,8 @@ export class Cdp {
 
   end(): void {
     this.#ended = true;
-    for (const { fail, timer } of [...this.#waiting.values()]) {
-      clearTimeout(timer);
+    for (const { fail, inTime } of [...this.#waiting.values()]) {
+      inTime();
       fail(new EngineFault("ended", true));
     }
     this.#waiting.clear();
@@ -106,7 +110,7 @@ export class Cdp {
       const waiting = this.#waiting.get(message.id);
       this.#waiting.delete(message.id);
       if (waiting === undefined) return;
-      clearTimeout(waiting.timer);
+      waiting.inTime();
       if (message.error === undefined) waiting.settle(fieldsOf(message.result));
       else waiting.fail(new EngineFault(`refused a command`));
       return;

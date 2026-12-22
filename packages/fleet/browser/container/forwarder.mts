@@ -5,6 +5,7 @@
 
 import type { AddressInfo } from "node:net";
 import { createServer, isIPv6, type Socket } from "node:net";
+import type { Given } from "./given.mts";
 import { type Network, reach } from "./reach.mts";
 
 /** A connection the engine has to a host, and whether the host's side of it has ended. */
@@ -68,7 +69,7 @@ function reading<T extends { readonly length: number }>(
 const said = (code: number): Buffer => Buffer.from([5, code, 0, 1, 0, 0, 0, 0, 0, 0]);
 
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export async function startForwarder(network: Network): Promise<Forwarder> {
+export async function startForwarder(network: Network, given: Given): Promise<Forwarder> {
   const admitted = new Set<string>();
   const failed = new Map<string, "private-address" | "unreachable">();
   const open = new Set<Socket>();
@@ -81,7 +82,7 @@ export async function startForwarder(network: Network): Promise<Forwarder> {
     const { host, port } = await reading(client, askedIn);
     const target = `${host}:${port}`;
     if (!admitted.has(target)) return void client.end(said(2));
-    const socket = await reach(network, host, port);
+    const socket = await reach(network, given, host, port);
     if (typeof socket === "string") {
       failed.set(target, socket);
       return void client.end(said(4));

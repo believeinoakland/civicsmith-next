@@ -9,6 +9,7 @@ import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { Cdp, type EngineEvent, EngineFault, type Fields, fieldsOf, textIn } from "./cdp.mts";
 import { type Forwarder, startForwarder } from "./forwarder.mts";
+import type { Given } from "./given.mts";
 import type { Network } from "./reach.mts";
 
 export type EngineSettings = {
@@ -17,6 +18,7 @@ export type EngineSettings = {
   readonly user: { readonly uid: number; readonly gid: number } | null;
   readonly more: readonly string[];
   readonly network: Network;
+  readonly given: Given;
 };
 
 /** What the engine asks for of its own accord is switched off where there is a switch for it; the rest finds
@@ -37,7 +39,10 @@ const SWITCHES = [
   "--disable-default-apps",
   "--disable-domain-reliability",
   "--disable-extensions",
-  "--disable-features=AcceptCHFrame,AutofillServerCommunication,DialMediaRouteProvider,GlobalMediaControls,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,InterestFeedContentSuggestions,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,Prerender2,SpareRendererForSitePerProcess,Translate",
+  "--disable-features=AcceptCHFrame,AutofillServerCommunication,DeviceBoundSessions,DialMediaRouteProvider,EnableEarlyHintsOnHttp11,FedCm,GlobalMediaControls,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,InterestFeedContentSuggestions,MediaRouter,NetworkErrorLogging,NetworkTimeServiceQuerying,OptimizationHints,Prerender2,Reporting,ServiceWorkerPaymentApps,SpareRendererForSitePerProcess,Translate,WebPayments",
+  // Over HTTP/2 a host may name what to load ahead of its answer. The engine then asks for it by itself, held by nothing,
+  // and has no switch for that alone.
+  "--disable-http2",
   "--disable-print-preview",
   "--disable-quic",
   "--disable-speech-api",
@@ -51,16 +56,20 @@ const SWITCHES = [
   // Each context has a way out of its own. For the engine itself there is none: nothing listens here.
   "--proxy-server=socks5://127.0.0.1:1",
   "--use-mock-keychain",
+  // What it presents where no page's own identification was put in its place.
+  "--user-agent=",
 ];
 
-export type Target = { readonly id: string; readonly kind: string; readonly opener: string | null };
+/** A page the engine opened, which waits: its session; its own name; and whether it was opened apart from the page that
+ *  opened it, which it then can't reach, nor that page it. */
+export type Opened = { readonly session: string; readonly id: string; readonly isApart: boolean };
 
 /** A browser of its own within the engine. `opened` is told of each page in it, held before it runs. */
 export type Context = {
   readonly id: string;
   /** Its own way out, which knows what it alone was let reach. */
   readonly forwarder: Forwarder;
-  readonly page: () => Promise<string>;
+  readonly page: () => Promise<Opened>;
   readonly close: () => Promise<void>;
 };
 
@@ -73,29 +82,31 @@ const removed = (folder: string): Promise<void> =>
 
 export class Engine {
   readonly cdp: Cdp;
+  readonly given: Given;
   readonly #network: Network;
   readonly #forwarders = new Set<Forwarder>();
   /** Its name and version. */
   readonly name: string;
   readonly #child: ChildProcess;
   readonly #folder: string;
-  readonly #opened = new Map<string, (target: Target, session: string) => void>();
-  readonly #attached = new Map<string, (session: string) => void>();
+  readonly #opened = new Map<string, (page: Opened) => void>();
+  readonly #attached = new Map<string, (page: Opened) => void>();
   /** The requests let go, by the engine's own names for them. */
   readonly #let = new Set<string>();
   /** What to do when a page is gone, by its session. */
   readonly closed = new Map<string, () => void>();
   ended = false;
 
-  private constructor(cdp: Cdp, network: Network, child: ChildProcess, folder: string, name: string) {
+  private constructor(cdp: Cdp, given: Given, network: Network, child: ChildProcess, folder: string, name: string) {
     this.cdp = cdp;
+    this.given = given;
     this.#network = network;
     this.#child = child;
     this.#folder = folder;
     this.name = name;
   }
 
-  static async start({ program, user, more, network }: EngineSettings): Promise<Engine> {
+  static async start({ program, user, more, network, given }: EngineSettings): Promise<Engine> {
     const folder = await mkdtemp(join(tmpdir(), "engine-"));
     if (user !== null) await chown(folder, user.uid, user.gid);
     const child = spawn(program, [...SWITCHES, `--user-data-dir=${folder}`, ...more], {
@@ -106,11 +117,11 @@ export class Engine {
       ...(user ?? {}),
     });
     child.on("error", () => {});
-    const cdp = new Cdp(child.stdio[3] as Writable, child.stdio[4] as Readable);
+    const cdp = new Cdp(child.stdio[3] as Writable, child.stdio[4] as Readable, given);
     try {
       const version = await cdp.send("Browser.getVersion", {}, null, 25_000);
       const name = `Chromium/${(textIn(version, "product") ?? "").split("/")[1] ?? ""}`;
-      const engine = new Engine(cdp, network, child, folder, name);
+      const engine = new Engine(cdp, given, network, child, folder, name);
       child.once("exit", () => engine.#over());
       cdp.listen(null, (event) => engine.#heard(event));
       // What no page is named as asking for is held at the engine itself.
@@ -124,8 +135,8 @@ export class Engine {
     }
   }
 
-  async context(opened: (target: Target, session: string) => void): Promise<Context> {
-    const forwarder = await startForwarder(this.#network);
+  async context(opened: (page: Opened) => void): Promise<Context> {
+    const forwarder = await startForwarder(this.#network, this.given);
     this.#forwarders.add(forwarder);
     const made = await this.cdp.send("Target.createBrowserContext", {
       proxyServer: `socks5://127.0.0.1:${forwarder.port}`,
@@ -140,8 +151,8 @@ export class Engine {
       id,
       forwarder,
       page: async () => {
-        let settle: (session: string) => void = () => {};
-        const session = new Promise<string>((resolve) => {
+        let settle: (page: Opened) => void = () => {};
+        const made = new Promise<Opened>((resolve) => {
           settle = resolve;
         });
         const target = await this.cdp.send("Target.createTarget", { url: "about:blank", browserContextId: id });
@@ -150,7 +161,7 @@ export class Engine {
         if (early === undefined) this.#attached.set(name, settle);
         else settle(early);
         this.#early.delete(name);
-        return session;
+        return made;
       },
       close: async () => {
         this.#opened.delete(id);
@@ -161,7 +172,7 @@ export class Engine {
     };
   }
   /** Pages of our own making that the engine told of before it answered that they were made. */
-  readonly #early = new Map<string, string>();
+  readonly #early = new Map<string, Opened>();
 
   /** Lets one request go, to be passed at the engine itself. */
   letGo(network: string | null, address: string): void {
@@ -180,13 +191,12 @@ export class Engine {
     const info = fieldsOf(params.targetInfo);
     const [session, id] = [textIn(params, "sessionId"), textIn(info, "targetId")];
     if (session === null || id === null) return;
-    const opener = textIn(info, "openerId");
     const waiting = this.#attached.get(id);
     this.#attached.delete(id);
-    if (waiting !== undefined) return waiting(session);
-    const told = this.#opened.get(textIn(info, "browserContextId") ?? "");
-    if (opener === null) this.#early.set(id, session);
-    else told?.({ id, kind: textIn(info, "type") ?? "", opener }, session);
+    const own: Opened = { session, id, isApart: false };
+    if (waiting !== undefined) return waiting(own);
+    if (textIn(info, "openerId") === null) this.#early.set(id, own);
+    else this.#opened.get(textIn(info, "browserContextId") ?? "")?.({ ...own, isApart: info.canAccessOpener !== true });
   }
 
   /** Rules on a request at the engine itself, where each comes that a page was let make, and with them those no page is

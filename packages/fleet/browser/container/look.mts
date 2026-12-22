@@ -15,12 +15,19 @@ export type Mark = {
   readonly kind: SiteField["kind"];
 };
 
-/** A page as it was looked at: what is shown of it; what each field's mark stands for; the name and password that are
- *  filled in, with their host, which are told to nobody; and the page's texts, by which a new one is known. */
+/** What is in a field, and the host that asks for it. */
+export type Typed = { readonly text: string; readonly host: string };
+
+/** Whether what was saved holds anything for a field of a kind. */
+export const isSaved = (saved: Saved, kind: SiteField["kind"]): boolean =>
+  (kind === "name" && saved.name !== "") || (kind === "password" && saved.password !== "");
+
+/** A page as it was looked at: what is shown of it; what each field's mark stands for; the name and the password that
+ *  are filled in, which are told to nobody; and the page's texts, by which a new one is known. */
 export type Look = {
   readonly shown: Omit<ShownPage, "picture">;
   readonly marks: ReadonlyMap<string, Mark>;
-  readonly typed: Saved | null;
+  readonly typed: { readonly name: Typed | null; readonly password: Typed | null };
   readonly texts: ReadonlySet<string>;
   readonly document: string;
 };
@@ -125,7 +132,7 @@ export async function lookAt(
   const [says, fields] = [[] as (SiteText & { afterFields: number })[], [] as SiteField[]];
   const marks = new Map<string, Mark>();
   const texts = new Set<string>();
-  const typed = { name: "", password: "", host: "" };
+  let typed: Look["typed"] = { name: null, password: null };
 
   /** What holds the text last said: a line broken for its look alone reads as one. */
   let holder: unknown = null;
@@ -159,16 +166,15 @@ export async function lookAt(
     if (kind === "button" && label === "") return;
     const mark = `${session}.${backendNodeId}`;
     marks.set(mark, { session, node: backendNodeId, host: details.host, kind });
-    if (kind === "password" && details.value !== "")
-      Object.assign(typed, { password: details.value, host: details.host });
-    if (kind === "name" && details.value !== "") typed.name = details.value;
+    if ((kind === "password" || kind === "name") && details.value !== "")
+      typed = { ...typed, [kind]: { text: details.value, host: details.host } };
     fields.push({
       field: mark,
       kind,
       label,
       choices: details.choices,
       filled: kind === "tick" ? details.on : kind !== "button" && details.value !== "",
-      saved: saved !== null && (kind === "name" || kind === "password") && details.host === saved.host,
+      saved: saved !== null && isSaved(saved, kind) && details.host === saved.host,
       error: details.error || null,
     });
   };
@@ -223,7 +229,7 @@ export async function lookAt(
   return {
     shown: { shows: "page", address, title: textIn(entry, "title") ?? "", says, fields },
     marks,
-    typed: typed.password === "" ? null : typed,
+    typed,
     texts,
     document,
   };

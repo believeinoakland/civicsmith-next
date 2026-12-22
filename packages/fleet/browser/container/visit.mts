@@ -7,9 +7,10 @@ import { browserLimitsImpl as limits } from "../src/limits.ts";
 import { type Line, type Room, sendParts } from "../src/line.ts";
 import type { PlaceGiven, VisitAnswered, VisitPlain } from "../src/wire.ts";
 import { textIn } from "./cdp.mts";
-import type { Context, Engine } from "./engine.mts";
+import type { Context, Engine, Opened } from "./engine.mts";
+import { sleep } from "./given.mts";
 import { Overseer, withoutQuery } from "./overseer.mts";
-import { type Answered, COMMAND_MS, type Loading, openPage, type Page, type PageRules, sleep } from "./page.mts";
+import { type Answered, asReported, COMMAND_MS, type Loading, openPage, type Page, type PageRules } from "./page.mts";
 import type { OpenPlace, Places } from "./places.mts";
 
 /** How long the bodies still to be handed over may take after the page is at rest, and how many are read at once. */
@@ -55,7 +56,7 @@ function observedOf(page: Page, answered: Answered, asked: string, place: OpenPl
     servedFrom: shown(answered.address),
     status: answered.status,
     headers: answered.headers.filter(tellable),
-    at: page.left ?? new Date().toISOString(),
+    at: page.left ?? new Date(page.given.now()).toISOString(),
   };
 }
 
@@ -106,7 +107,8 @@ class HandingOver {
   readonly #visiting: Visiting;
   readonly #bounds: Rendered["loads"];
   readonly #queue: Loading[] = [];
-  #reading = 0;
+  readonly #reading = new Set<Loading>();
+  #over = false;
   #count = 0;
   #bytes = 0;
   #handing: Promise<void> = Promise.resolve();
@@ -126,19 +128,23 @@ class HandingOver {
     this.#page.finish();
     for (const load of this.#page.loads.values()) if (load.outcome === "still-open") this.#queue.push({ ...load });
     this.#pump();
-    const end = performance.now() + BODIES_MS;
-    while ((this.#queue.length > 0 || this.#reading > 0) && performance.now() < end && !this.#visiting.stop.aborted)
-      await sleep(20);
-    for (const load of this.#queue.splice(0)) this.#hand(load, null);
+    const { given } = this.#page;
+    const end = given.now() + BODIES_MS;
+    while ((this.#queue.length > 0 || this.#reading.size > 0) && given.now() < end && !this.#visiting.stop.aborted)
+      await sleep(given, 20);
+    // What is still being read by now is told of without its bytes, which are let go of when they come.
+    this.#over = true;
+    for (const load of [...this.#reading, ...this.#queue.splice(0)]) this.#hand(load, null);
     await this.#handing;
   }
 
   #pump(): void {
-    while (this.#reading < LANES && this.#queue.length > 0) {
+    while (!this.#over && this.#reading.size < LANES && this.#queue.length > 0) {
       const load = this.#queue.shift() as Loading;
-      this.#reading++;
+      this.#reading.add(load);
       void this.#read(load).then((bytes) => {
-        this.#reading--;
+        if (this.#over) return;
+        this.#reading.delete(load);
         this.#hand(load, bytes);
         this.#pump();
       });
@@ -198,35 +204,38 @@ function originsOf(page: Page): readonly string[] | null {
 
 // ---- the visit ----
 
+/** Puts an element into a page, and ends once it has loaded or could not. */
+const put = (tag: string, fields: string, into = "document.head ?? document.documentElement"): string =>
+  `new Promise((over) => (${into}).append(Object.assign(document.createElement("${tag}"), ${fields}, { onload: over, onerror: over }))).then(() => {})`;
+
 /** How the one part asked for is loaded: as the page's markup would, where its name tells of a kind; and otherwise in a
  *  frame, since the engine gives the bytes of another host's data to no code of a page. */
 function loading(address: string, page: string): string {
   const { pathname, origin } = new URL(address);
   const at = JSON.stringify(address);
-  const put = (tag: string, fields: string): string =>
-    `void (document.head ?? document.documentElement).append(Object.assign(document.createElement("${tag}"), ${fields}))`;
   if (/\.css$/i.test(pathname)) return put("link", `{ rel: "stylesheet", href: ${at} }`);
   if (/\.m?js$/i.test(pathname)) return put("script", `{ src: ${at} }`);
-  if (/\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(pathname))
-    return `void (globalThis.part = new Image(), part.src = ${at})`;
+  if (/\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(pathname)) return put("img", `{ src: ${at} }`);
   if (/\.(?:woff2?|ttf|otf)$/i.test(pathname))
-    return `void new FontFace("part", "url(" + JSON.stringify(${at}) + ")").load().catch(() => {})`;
+    return `new FontFace("part", "url(" + JSON.stringify(${at}) + ")").load().then(() => {}, () => {})`;
   if (origin === new URL(page).origin)
-    return `void fetch(${at}, { mode: "no-cors", credentials: "include" }).catch(() => {})`;
+    return `fetch(${at}, { mode: "no-cors", credentials: "include" }).then(() => {}, () => {})`;
   return put("iframe", `{ src: ${at} }`);
 }
 
 const FRAMED = (address: string): string =>
-  `void document.documentElement.append(Object.assign(document.createElement("iframe"), { src: ${JSON.stringify(address)} }))`;
+  put("iframe", `{ src: ${JSON.stringify(address)} }`, "document.documentElement");
 
 /** Does the visit and answers it on its line. */
 export async function visitIn(visiting: Visiting): Promise<void> {
   const { engine, places, visit, given, sealed, line, room, overseer, stop } = visiting;
+  const asked = URL.canParse(visit.address) ? asReported(visit.address) : visit.address;
   let place: OpenPlace | null = null;
+  let entered: OpenPlace | null = null;
   let own: Context | null = null;
   let page: Page | null = null;
   // A page a visit's page opens is of no use to it, and is closed before it runs.
-  const popup = (_: unknown, session: string) => void engine.cdp.send("Page.close", {}, session).catch(() => {});
+  const popup = ({ session }: Opened) => void engine.cdp.send("Page.close", {}, session).catch(() => {});
   /** Seals the place, if this visit is the last in it, and has the Worker keep it before the visit is answered. */
   const leave = async (): Promise<void> => {
     if (place === null) return;
@@ -243,6 +252,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
     if (given !== null) {
       place = await places.enter(engine, given, sealed ?? new Uint8Array(), popup);
       if (place === null) return await say({ ok: false, code: "not-remembered" });
+      entered = place;
       if (visit.what === "part" && !/^https:/i.test(visit.page)) return await say({ ok: false, code: "not-https" });
     } else own = await engine.context(popup);
     const inPlace = place;
@@ -261,21 +271,23 @@ export async function visitIn(visiting: Visiting): Promise<void> {
       box: async (host, again) => (again || !isTheirs(host) ? null : box),
       arriving: async (address) => inPlace?.arriving(address),
       takesBytes: () => visit.what !== "rendered",
-      ...(visit.what === "part" ? { part: { of: visit.page, sought: visit.address } } : {}),
+      ...(visit.what === "part" ? { part: { of: asReported(visit.page), sought: asked } } : {}),
     };
     page = await openPage(engine, context, rules);
     const opened = page;
     stop.addEventListener("abort", () => opened.close(), { once: true });
     const handing = visit.what === "rendered" ? new HandingOver(page, visiting, visit.loads) : null;
-    if (visit.what === "part") await page.standIn(loading(visit.address, visit.page));
-    else page.go(visit.address, "asked");
+    if (visit.what === "part") {
+      if (!page.mayAsk(asked)) return await say({ ok: false, code: "not-https" });
+      await page.standIn(loading(asked, visit.page));
+    } else page.go(visit.address, "asked");
     let answered = await page.answer(visit.answerWithinMs);
-    if (visit.what === "part" && answered === "unreachable" && context.forwarder.why(visit.address) === null) {
+    if (visit.what === "part" && answered === "unreachable" && context.forwarder.why(asked) === null) {
       // The engine kept the answer from the page, since it is not of the kind its name tells: a frame is given it.
       const again = await openPage(engine, context, rules);
       page.close();
       page = again;
-      await page.standIn(FRAMED(visit.address));
+      await page.standIn(FRAMED(asked));
       answered = await page.answer(visit.answerWithinMs);
     }
     if (typeof answered === "string")
@@ -285,7 +297,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
       await say({ ok: false, code: "sign-in-asked" });
     };
     if (place !== null && answered.status === 401) return await asksAgain();
-    const observed = () => observedOf(page as Page, answered as Answered, visit.address, inPlace);
+    const observed = () => observedOf(page as Page, answered as Answered, asked, inPlace);
     const moved = (): boolean => answered !== null && typeof answered === "object" && answered.led;
 
     if (visit.what === "rendered") {
@@ -341,7 +353,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
       await say({ ok: true, what: visit.what, observed: told, body: true });
     } else {
       // The headers are told of a moment before or after the answer.
-      for (let i = 0; page.sent === null && i < 20; i++) await sleep(10);
+      for (let i = 0; page.sent === null && i < 20; i++) await sleep(page.given, 10);
       await say({ ok: true, what: visit.what, observed: observed(), body: hasBody });
     }
     if (!hasBody) return;
@@ -360,7 +372,9 @@ export async function visitIn(visiting: Visiting): Promise<void> {
   } finally {
     page?.close();
     await leave().catch(() => {});
+    // Only now: what a visit brings is read from its context after its place was sealed and left.
     await own?.close();
+    if (entered !== null) await places.letGo(entered);
   }
 }
 

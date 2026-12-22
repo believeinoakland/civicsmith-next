@@ -4,6 +4,7 @@ import type { Leaving, Ruling } from "../contract.ts";
 import { type Fields, fieldsOf } from "../src/codec.ts";
 import { browserLimitsImpl as limits } from "../src/limits.ts";
 import type { Line } from "../src/line.ts";
+import type { Given } from "./given.mts";
 import type { Asked } from "./page.mts";
 
 /** What is under way: a visit in no one's browser, one in a member's place, or a sign-in. */
@@ -29,15 +30,18 @@ const STOP: Ruling = { go: false };
 
 export class Overseer {
   readonly #under: Under;
+  readonly #given: Given;
   readonly #waiting = new Map<
     number,
-    { readonly asked: Asked; readonly settle: (ruling: Ruling) => void; since: number | null }
+    { readonly asked: Asked; readonly settle: (ruling: Ruling) => void; time: number | null }
   >();
   #line: Line | null;
   #next = 1;
+  #times = 0;
 
-  constructor(line: Line | null, under: Under) {
+  constructor(line: Line | null, under: Under, given: Given) {
     this.#line = line;
+    this.#given = given;
     this.#under = under;
   }
 
@@ -47,7 +51,7 @@ export class Overseer {
   rule(asked: Asked): Promise<Ruling> {
     const n = this.#next++;
     return new Promise((settle) => {
-      this.#waiting.set(n, { asked, settle, since: null });
+      this.#waiting.set(n, { asked, settle, time: null });
       this.#ask(n);
     });
   }
@@ -70,7 +74,7 @@ export class Overseer {
   handTo(line: Line | null): void {
     this.#line = line;
     for (const [n, waiting] of this.#waiting) {
-      waiting.since = null;
+      waiting.time = null;
       this.#ask(n);
     }
   }
@@ -85,12 +89,12 @@ export class Overseer {
     const waiting = this.#waiting.get(n);
     if (waiting === undefined || this.#line === null) return;
     const { asked } = waiting;
-    const since = performance.now();
-    waiting.since = since;
+    const time = ++this.#times;
+    waiting.time = time;
     void this.#line.send({ t: "rule", n, leaving: { ...asked, ...givenOf(asked, this.#under) } });
-    setTimeout(() => {
+    this.#given.after(limits.rulingMs, () => {
       // One asked again of another has its time anew.
-      if (this.#waiting.get(n)?.since === since) this.#settle(n, STOP);
-    }, limits.rulingMs).unref();
+      if (this.#waiting.get(n)?.time === time) this.#settle(n, STOP);
+    });
   }
 }

@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createPlainServer } from "node:http";
+import { createSecureServer, type Http2ServerRequest, type Http2ServerResponse } from "node:http2";
 import { createServer } from "node:https";
 import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
@@ -37,6 +38,10 @@ export type Internet = {
 
 /** A public address, as far as the judging knows; it is dialed here as this machine's own. */
 const PUBLIC = "93.184.216.34";
+/** Another, where the same sites are served over HTTP/2 to a browser that offers it, as large hosts serve theirs. */
+export const NEWER = "93.184.216.35";
+/** And one of the newer kind, which a site may be named by. */
+export const WRITTEN = "2606:4700:4700::1111";
 
 export const page = (
   response: ServerResponse,
@@ -86,7 +91,7 @@ export async function internet(): Promise<Internet> {
     request.on("end", () => {
       const raw = request.rawHeaders;
       const one: Got = {
-        host: (request.headers.host ?? "").replace(/:\d+$/, ""),
+        host: String(request.headers.host ?? request.headers[":authority"] ?? "").replace(/:\d+$/, ""),
         path: request.url ?? "",
         method: request.method ?? "",
         headers: raw.flatMap((name, i) => (i % 2 === 0 ? [[name, raw[i + 1] ?? ""] as const] : [])),
@@ -100,15 +105,29 @@ export async function internet(): Promise<Internet> {
   };
   const server = createServer({ key: keyText, cert: ca }, answer);
   const plain = createPlainServer(answer);
-  for (const one of [server, plain]) await new Promise<void>((resolve) => one.listen(0, "127.0.0.1", resolve));
+  const newer = createSecureServer({ key: keyText, cert: ca, allowHTTP1: true }, (request, response) =>
+    answer(request as Http2ServerRequest & IncomingMessage, response as Http2ServerResponse & ServerResponse),
+  );
+  const sessions = new Set<{ destroy(): void }>();
+  newer.on("session", (session) => {
+    session.on("error", () => {});
+    sessions.add(session);
+  });
+  for (const one of [server, plain, newer]) await new Promise<void>((resolve) => one.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   const { port: plainPort } = plain.address() as AddressInfo;
+  const { port: newerPort } = newer.address() as AddressInfo;
+  const ports: Readonly<Record<string, number>> = {
+    [`${PUBLIC} 443`]: port,
+    [`${PUBLIC} 80`]: plainPort,
+    [`${NEWER} 443`]: newerPort,
+    [`${WRITTEN} 443`]: port,
+  };
   return {
     network: {
       resolve: async (host) => names.get(host) ?? (host.endsWith(".missing") ? [] : [PUBLIC]),
-      // An address the judging let by: only the public one leads anywhere.
-      dial: (address, to) =>
-        connect({ host: "127.0.0.1", port: address === PUBLIC ? (to === 443 ? port : to === 80 ? plainPort : 1) : 1 }),
+      // An address the judging let by: only these lead anywhere.
+      dial: (address, to) => connect({ host: "127.0.0.1", port: ports[`${address} ${to}`] ?? 1 }),
     },
     spki,
     ca,
@@ -121,6 +140,8 @@ export async function internet(): Promise<Internet> {
         one.closeAllConnections();
         one.close();
       }
+      for (const session of sessions) session.destroy();
+      newer.close();
     },
   };
 }

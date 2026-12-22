@@ -2,7 +2,6 @@
 // set once they say that they are signed in. It outlives the connections it is shown over, and the Worker's own line to
 // it.
 
-import { randomBytes } from "node:crypto";
 import type { Header, SignInAct, SignInEnd, SignInShown, Way } from "../contract.ts";
 import type { Fields } from "../src/codec.ts";
 import { browserLimitsImpl as limits } from "../src/limits.ts";
@@ -10,16 +9,21 @@ import type { Frame, Line } from "../src/line.ts";
 import { STILL_MS } from "../src/view.ts";
 import { ViewHost } from "../src/view-host.ts";
 import { type Job, mayNotCarry } from "../src/wire.ts";
-import type { Engine, Target } from "./engine.mts";
-import { digestOf, type Look, lookAt, type Mark, pictureOf } from "./look.mts";
+import type { Engine, Opened } from "./engine.mts";
+import { type Given, sleep, within } from "./given.mts";
+import { digestOf, isSaved, type Look, lookAt, type Mark, pictureOf, type Typed } from "./look.mts";
 import { Overseer } from "./overseer.mts";
-import { type Credentials, openPage, Page, type PageRules, sleep } from "./page.mts";
+import { type Credentials, openPage, Page, type PageRules, type Told } from "./page.mts";
 import { OpenPlace, openSaved, type Saved, sealSaved } from "./places.mts";
 
 export type SignInJob = Extract<Job, { readonly t: "sign-in" }>;
 
 /** How often the page is looked at while someone is there to see it. */
 const LOOK_MS = 300;
+/** How long one act may take before the next is begun: a page that hangs would hold them all. */
+const ACT_MS = 10_000;
+/** How long a page may take to be read before it is taken for one that hangs. */
+const READ_MS = 5000;
 
 const isHeaderName = (name: string): boolean => /^[!#$%&'*+.^_`|~\w-]{1,100}$/.test(name);
 const isHeaderValue = (value: string): boolean =>
@@ -28,7 +32,8 @@ const isHeaderValue = (value: string): boolean =>
 export class SignIn {
   readonly id: string;
   readonly #job: SignInJob;
-  readonly #overseer = new Overseer(null, "sign-in");
+  readonly #given: Given;
+  readonly #overseer: Overseer;
   #engine: Engine | null = null;
   #line: Line | null = null;
   #place: OpenPlace | null = null;
@@ -39,10 +44,15 @@ export class SignIn {
   #look: Look | null = null;
   #digest = "";
   #before: { readonly document: string; readonly texts: ReadonlySet<string> } | null = null;
+  /** The name last typed on a page that asks for one; and the password last typed, with its name. A site may ask for each
+   *  on a page of its own. */
+  #name: Typed | null = null;
   #typed: Saved | null = null;
   /** What the member saved here before, to be filled in when they ask. */
   #saved: Saved | null = null;
   #box: { readonly host: string; readonly answer: (given: Credentials | null) => void } | null = null;
+  /** What the page asks in a dialog, which holds it until the member answers. */
+  #question: Extract<Told, { readonly what: "question" }> | null = null;
   #boxGiven: Credentials | null = null;
   #key: Header | null = null;
   #acting: Promise<void> = Promise.resolve();
@@ -50,7 +60,9 @@ export class SignIn {
   over = false;
   readonly #gone: () => void;
 
-  constructor(job: SignInJob, gone: () => void) {
+  constructor(job: SignInJob, given: Given, gone: () => void) {
+    this.#given = given;
+    this.#overseer = new Overseer(null, "sign-in", given);
     this.id = job.id;
     this.#job = job;
     this.#gone = gone;
@@ -72,19 +84,20 @@ export class SignIn {
     void this.#watch();
   }
 
-  readonly #popup = (_: Target, session: string): void => {
+  readonly #popup = (opened: Opened): void => {
     const [engine, place] = [this.#engine, this.#place];
     if (engine === null || place === null || this.over) return;
     const page = new Page(engine, place.context, this.#rules());
-    void page.take(session).then(
-      () => this.#add(page),
-      () => {},
-    );
+    // A window that the member's own act opens is theirs.
+    if (this.#pages.some(({ isMembers }) => isMembers)) page.byMember();
+    void page.take(opened).catch(() => {});
+    this.#add(page);
   };
 
   #add(page: Page): void {
     this.#pages.push(page);
     this.#engine?.closed.set(page.session, () => {
+      if (this.#question?.session === page.session) this.#question = null;
       const at = this.#pages.indexOf(page);
       if (at > 0) this.#pages.splice(at, 1);
     });
@@ -106,7 +119,13 @@ export class SignIn {
       takesBytes: () => false,
       told: (what) => {
         if (what.what === "dialog") this.#dialog = what.text;
-        else if (what.what === "not-opened") this.#aside({ shows: "not-opened", why: what.why });
+        else if (what.what === "question") {
+          this.#question = what;
+          this.#show({ shows: "question", asks: what.asks, text: what.text });
+        } else if (what.what === "question-over") {
+          this.#question = null;
+          this.#digest = "";
+        } else if (what.what === "not-opened") this.#aside({ shows: "not-opened", why: what.why });
         else this.#aside({ shows: "cannot", why: what.what });
       },
     };
@@ -144,10 +163,10 @@ export class SignIn {
   async #watch(): Promise<void> {
     let failed: unknown = null;
     while (!this.over) {
-      await sleep(LOOK_MS);
+      await sleep(this.#given, LOOK_MS);
       if (this.#engine?.ended === true) return this.#end("browser-stopped");
       const page = this.#pages.at(-1);
-      if (page === undefined || this.#box !== null) continue;
+      if (page === undefined || this.#isHeld) continue;
       if (typeof page.landed === "string") {
         if (failed !== page.outcome) this.#show({ shows: "not-opened", why: page.landed });
         failed = page.outcome;
@@ -155,8 +174,22 @@ export class SignIn {
       }
       if (this.#view === null || page.landed === null) continue;
       await this.#acting;
-      await this.#lookAgain(page).catch(() => {});
+      await within(this.#given, READ_MS, this.#lookAgain(page)).catch(() => {});
     }
+  }
+
+  /** Whether the page waits for an answer of the member's to what is shown in its place. */
+  get #isHeld(): boolean {
+    return this.#box !== null || this.#question !== null;
+  }
+
+  /** Notes what the member typed. A name goes with a password typed on the same host, on whichever page it was asked. */
+  #note({ name, password }: Look["typed"]): void {
+    this.#name = name ?? this.#name;
+    if (password === null) return;
+    const { host, text } = password;
+    const before = this.#typed?.host === host ? this.#typed.name : "";
+    this.#typed = { name: this.#name?.host === host ? this.#name.text : before, password: text, host };
   }
 
   async #lookAgain(page: Page): Promise<void> {
@@ -166,21 +199,43 @@ export class SignIn {
       look = { ...look, shown: { ...look.shown, says } };
     }
     this.#look = look;
-    this.#typed = look.typed ?? this.#typed;
+    this.#note(look.typed);
     const picture = await pictureOf(page, this.#job.window);
     const digest = digestOf(look.shown, picture.jpeg);
-    if (digest === this.#digest || this.over || this.#box !== null || page !== this.#pages.at(-1)) return;
+    if (digest === this.#digest || this.over || this.#isHeld || page !== this.#pages.at(-1)) return;
     this.#digest = digest;
     this.#show({ ...look.shown, picture });
   }
 
   // ---- what the member does ----
 
+  /** Takes what the member did. Acts are done one after another; but none may keep them from leaving, from answering what
+   *  holds the page, or for long from saying that they are signed in. */
+  #did(act: SignInAct): void {
+    if (this.over) return;
+    if (act.act === "leave") return this.#end("left");
+    if (act.act === "answer") return this.#question?.answer(act.yes, act.text);
+    if (act.act !== "done") {
+      this.#acting = this.#acting
+        .then(() => within(this.#given, ACT_MS, this.#act(act)))
+        .then(
+          () => {},
+          () => {},
+        );
+      return;
+    }
+    if (this.#isDone || this.#place === null) return;
+    this.#isDone = true;
+    void within(this.#given, ACT_MS, this.#acting)
+      .then(() => this.#done(act.savePassword))
+      // Nothing could be read of what the site set.
+      .catch(() => this.#end("browser-stopped"));
+  }
+  #isDone = false;
+
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   async #act(act: SignInAct): Promise<void> {
     if (this.over) return;
-    if (act.act === "leave") return this.#end("left");
-    if (act.act === "done") return this.#done(act.savePassword);
     if (act.act === "give-key") return this.#giveKey(act.header, act.key);
     if (this.#box !== null) {
       const { host, answer } = this.#box;
@@ -191,12 +246,13 @@ export class SignIn {
       return;
     }
     const page = this.#pages.at(-1);
-    if (page === undefined) return;
+    if (page === undefined || this.#question !== null) return;
     // What the page says from here on is new.
     if (this.#look !== null) {
       // A name and password typed on the picture are read before the page can send them and clear its fields.
-      this.#look = await lookAt(page, this.#saved, this.#before).catch(() => this.#look);
-      this.#typed = this.#look?.typed ?? this.#typed;
+      const look = await within(this.#given, READ_MS, lookAt(page, this.#saved, this.#before)).catch(() => null);
+      if (look !== null) this.#note(look.typed);
+      this.#look = look ?? this.#look;
       this.#before = this.#look === null ? null : { document: this.#look.document, texts: this.#look.texts };
     }
     this.#dialog = null;
@@ -287,7 +343,7 @@ export class SignIn {
     const saved = this.#saved;
     if (saved === null) return;
     for (const mark of this.#look?.marks.values() ?? [])
-      if (mark.host === saved.host && (mark.kind === "name" || mark.kind === "password"))
+      if (mark.host === saved.host && isSaved(saved, mark.kind))
         await fill(page, mark, mark.kind === "name" ? saved.name : saved.password);
   }
 
@@ -307,8 +363,10 @@ export class SignIn {
     if (place === null) return;
     const page = this.#pages.at(-1);
     if (page !== undefined) {
-      const look = await lookAt(page, null, null).catch(() => null);
-      this.#typed = look?.typed ?? this.#typed;
+      const look = await within(this.#given, READ_MS, lookAt(page, null, null)).catch(() => null);
+      if (look !== null) this.#note(look.typed);
+      // One that hangs, or waits on its own question, would keep what its site stored from being read.
+      else for (const one of this.#pages) one.close();
     }
     const way: Way = this.#job.page === null ? "key" : this.#boxGiven !== null ? "box" : "page";
     await place.read();
@@ -323,9 +381,11 @@ export class SignIn {
     };
     const sealed = await place.sealed({ id: this.#job.as, turn: 1 });
     if (sealed === null) return this.#end("set-too-much");
+    // The member may have left meanwhile.
+    if (this.over) return;
     this.over = true;
     if (way === "page" && savePassword && this.#typed !== null)
-      await this.#line?.send({ t: "saved" }, await sealSaved(this.#job.place, this.#typed));
+      await this.#line?.send({ t: "saved" }, await sealSaved(this.#job.place, this.#typed, this.#given));
     await this.#line?.send({ t: "signed-in", way }, sealed);
   }
 
@@ -342,16 +402,21 @@ export class SignIn {
    *  up, as long as a page may be away. */
   async steeredBy(line: Line): Promise<void> {
     this.#line = line;
-    const still = setInterval(() => this.#view?.host.still(), STILL_MS);
     let ended = false;
+    let read = false;
+    const still = (): void => {
+      this.#view?.host.still();
+      if (!read) this.#given.after(STILL_MS, still);
+    };
+    this.#given.after(STILL_MS, still);
     for (let frame = await line.next(); frame !== null; frame = await line.next())
       if (this.#heard(frame, line)) ended = true;
-    clearInterval(still);
+    read = true;
     if (this.#line !== line) return;
     this.#line = null;
     this.#view = null;
     this.#overseer.handTo(null);
-    if (!ended) await sleep(limits.awayMs);
+    if (!ended) await sleep(this.#given, limits.awayMs);
     if (this.#line === null) await this.close();
   }
 
@@ -370,11 +435,9 @@ export class SignIn {
       case "page-joined": {
         const n = Number(head.n);
         void view?.host.show({ shows: "elsewhere" }).then(() => line.send({ t: "page-close", n: view.n }));
-        const host = new ViewHost(randomBytes(32), {
+        const host = new ViewHost(this.#given.random(32), {
           out: (sealed) => void line.send({ t: "page", n }, sealed),
-          did: (act) => {
-            this.#acting = this.#acting.then(() => this.#act(act as unknown as SignInAct)).catch(() => {});
-          },
+          did: (act) => this.#did(act as unknown as SignInAct),
           ready: () => {
             this.#digest = "";
             void host.show(this.#last);

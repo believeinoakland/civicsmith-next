@@ -55,3 +55,44 @@ No package uses the contract yet (`packages/*/*/contract.ts` and `src` searched)
 
 - **Q1, for Bob, `xy09dq` with `dn5xhj`: may the browser stop telling pages that a program drives it?** Chromium sets `navigator.webdriver` to true. No request carries it, but a page's code can read it, and some sites refuse a sign-in for it. *For switching it off:* the member's own hand signs in, through a tool that acts as they do. *For leaving it:* it is true, and hiding it may look like getting around a refusal (`4bcd76`). *Recommend:* leave it on, and decide once a real sign-in has been tried. *Followed:* on.
 - **Q2, technical, `ef9gr8`: which Chromium may an image we hand out hold?** Google's build for testing is the one given out by version and hash, but handing it on may not be allowed by its terms, which I have not read. *Recommend:* as `ef9gr8` now has it for the program host, the image is made in the team's account from Google's own archive, checked against its hash; else Debian's `chromium`. *Followed:* the Dockerfile fetches it and checks the hash.
+
+## Fixes
+
+22 December 2026, after the blind verification (`browser-verify.md`). All 20 fixed, V18 but for one case; V7 had another cause than was named. None rejected. Every fix has a test but where a row says so. The package now has 106 tests, all passing.
+
+| | | |
+|---|---|---|
+| V1 | fixed | Preloads a host names early have no switch in Chromium 159, so HTTP/2 is off (`--disable-http2`). The browser's own sign-in with another site, payments, device-bound sessions and reports are off by switch, and the first two are taken from pages too. The engine's own identification is empty (seen by probe; no test). |
+| V1, more | found and fixed | A report (`reporting-endpoints` on any part's answer) also left unruled, with the site's cookie. |
+| V2 | fixed | A sign-in being begun is noted before its container is woken. What ends sign-ins ends it, and its ticket is for one that is over. A visit is noted together with its opening's being found to stand. |
+| V3 | fixed | The member's key goes only when nothing kept, standing or being begun needs it; `changeSecret` looks at places first. |
+| V4 | fixed | A name is kept from its own page and joined to the password typed on the same host. A field is `saved` only if something is saved for it. |
+| V5 | fixed | A place's context closes once the last body read from it has ended. |
+| V6 | fixed | Addresses are compared in the engine's form; a part that is not `https` or `http` is refused at once; a page may ask for itself; a part the engine never asks for ends as `unreachable`. |
+| V7 | fixed, other cause | The link's page does name its opener. It answers nothing until it runs, and this program waited for answers first. |
+| V8 | fixed | Leaving a page is not asked about. A yes-or-no or a question for words is shown to the member (contract change). |
+| V9 | fixed | `leave` and an answer wait for nothing, `done` for at most 10 seconds; a page that hangs is closed so that what the site set can be read. |
+| V10 | fixed | A port is refused. An IPv6 host is a site by the contract, so it is now remembered, opened and forgotten by its whole name. |
+| V11 | fixed | A sign-in whose keeping fails ends as `browser-stopped` and gives its page back. What nobody waits for goes to `waitUntil`. A saved password is written with its place or not at all. |
+| V12 | fixed | A request waits for the ending container to be gone and starts the next; the alarm no longer clears what a newcomer set. |
+| V13 | fixed | The member's act counts for one move of the page, within 5 seconds, as long as the engine itself counts it. |
+| V14 | fixed | Nothing is unpacked where there is no body; an empty one is empty; a failure before the body is read is heard. |
+| V15 | fixed in the contract | A preflight can't be held apart from its request, and `Leaving` could not say what it is. |
+| V16 | fixed | Nothing is handed over once the visit is done; what was still being read is told without its bytes. No test: no page of ours could bring it about at the right moment. |
+| V17 | fixed in the contract | The status tells a refusal from a file. |
+| V18 | fixed but for one | Each named case has a test, but `origins: null`: this engine never fails to say. |
+| V19 | fixed | `container/given.mts` is the clock and the randomness, handed to all of the container's program; the ruling's time is now tested by moving the clock. |
+| V20 | fixed | `CLAUDE.md` says what passes both holds and how it is stopped, and how long a place is open. |
+
+**Contract changes.** No package's contract or code uses this one yet (searched again), so no notice is owed.
+
+| Item | Change | Reason |
+|---|---|---|
+| `SignInShown` | gains `question` | V8: a site's question is the member's to answer (`129dhy`) |
+| `SignInAct` | gains `answer` | V8 |
+| `Oversight` | says that a preflight goes with its request | V15 |
+| `RenderedPage` | says that `document` is also `null` for a file, and that the status tells which | V17 |
+
+**Decision, with its tradeoff: no HTTP/2.** *For:* it is the only way found to keep the rule that nothing leaves unruled; the requests it stops carried a member's session cookie. *Against:* pages load slower, and a site that looks closely sees a browser that speaks only HTTP/1.1, as behind some office networks; some may refuse it. The first live request should compare. If sites refuse, the other way is a Chromium built without early hints.
+
+**Not proved, beside what is above:** how real sites take HTTP/1.1; that Cloudflare's `destroy()` settles only once `start()` may be called again.

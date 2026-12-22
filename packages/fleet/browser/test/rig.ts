@@ -5,6 +5,7 @@
 import { existsSync } from "node:fs";
 import { type AddressInfo, connect } from "node:net";
 import { Duplex } from "node:stream";
+import { type Given, machines as real } from "../container/given.mts";
 import { serve } from "../container/serve.mts";
 import type { Browser, BrowserBinding, ViewSocket } from "../contract.ts";
 import { browser } from "../contract.ts";
@@ -91,8 +92,39 @@ export function socketPair(): readonly [End, End] {
 /** An answer that a connection is made, which Node lets nobody build. */
 const upgraded = (theirs: End): Response => ({ status: 101, webSocket: theirs }) as unknown as Response;
 
-/** A Durable Object's storage, of what the Worker's code asks of one, in memory. */
-export function memoryStorage() {
+/** The machine's clock, as a test can move it forward: what was to be done by then is done at once. */
+export function clockOf(): Given & { readonly pass: (ms: number) => void } {
+  const waiting = new Set<{ readonly at: number; readonly work: () => void }>();
+  let ahead = 0;
+  const now = (): number => real.now() + ahead;
+  return {
+    now,
+    random: real.random,
+    after(ms, work) {
+      const one = {
+        at: now() + ms,
+        work: () => {
+          waiting.delete(one);
+          stop();
+          work();
+        },
+      };
+      const stop = real.after(ms, () => one.work());
+      waiting.add(one);
+      return () => {
+        waiting.delete(one);
+        stop();
+      };
+    },
+    pass(ms) {
+      ahead += ms;
+      for (const one of [...waiting].sort((a, b) => a.at - b.at)) if (one.at <= now()) one.work();
+    },
+  };
+}
+
+/** A Durable Object's storage, of what the Worker's code asks of one, in memory. `fails` says which writes do. */
+export function memoryStorage(fails: (name: string) => boolean = () => false) {
   const held = new Map<string, unknown>();
   let alarm: number | null = null;
   const storage = {
@@ -100,8 +132,9 @@ export function memoryStorage() {
       return structuredClone(held.get(key));
     },
     async put(key: string | Record<string, unknown>, value?: unknown) {
-      for (const [name, one] of typeof key === "string" ? [[key, value] as const] : Object.entries(key))
-        held.set(name, structuredClone(one));
+      const entries = typeof key === "string" ? [[key, value] as const] : Object.entries(key);
+      if (entries.some(([name]) => fails(name))) throw new Error("the storage failed");
+      for (const [name, one] of entries) held.set(name, structuredClone(one));
     },
     async delete(key: string | readonly string[]) {
       for (const name of typeof key === "string" ? [key] : key) held.delete(name);
@@ -138,10 +171,14 @@ export type Rig = {
   readonly binding: BrowserBinding;
   /** The clock of the Worker's objects, which a test moves. */
   readonly clock: { ahead: number };
+  /** The clock of the containers' own program, moved forward by so much. */
+  readonly pass: (ms: number) => void;
+  /** Which writes to a member's storage fail; a test sets it. */
+  readonly faults: { put: (name: string) => boolean };
   /** What a member's object keeps, by their name. */
   readonly held: (owner: string) => ReadonlyMap<string, unknown>;
-  /** Fires the alarm of a member's object. */
-  readonly tick: (owner: string) => Promise<void>;
+  /** Fires the alarm of an object, by its name. */
+  readonly tick: (name: string) => Promise<void>;
   /** Ends a member's object, as the platform does with one it moves; its container goes on. */
   readonly evict: (owner: string) => void;
   /** Ends a container under its object, as the platform may. */
@@ -152,9 +189,17 @@ export type Rig = {
   readonly close: () => Promise<void>;
 };
 
-export function rig(internet: Internet, more: { readonly sealingKey?: string | null } = {}): Rig {
-  if (CHROMIUM === undefined) throw new Error("these tests need Chromium: name its program in CHROMIUM");
-  const program = CHROMIUM;
+/** How long the platform takes to end a container it is told to. */
+const ENDS_MS = 50;
+
+export function rig(
+  internet: Internet,
+  more: { readonly sealingKey?: string | null; readonly program?: string } = {},
+): Rig {
+  const program = more.program ?? CHROMIUM;
+  if (program === undefined) throw new Error("these tests need Chromium: name its program in CHROMIUM");
+  const given = clockOf();
+  const faults: Rig["faults"] = { put: () => false };
   const clock = { ahead: 0 };
   const now = (): number => Date.now() + clock.ahead;
   type Machinery = { platform: Platform; stop: () => Promise<void>; kill: () => Promise<void> };
@@ -189,6 +234,7 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
             more: [`--ignore-certificate-errors-spki-list=${internet.spki}`, ...(isRoot ? ["--no-sandbox"] : [])],
           },
           network: internet.network,
+          given,
           trust: { ca: internet.ca },
         });
         const sockets = new Set<{ destroy(): void }>();
@@ -203,7 +249,13 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
         };
       },
       monitor: () => new Promise<void>(() => {}),
-      destroy: kill,
+      // It is told to run until it has gone.
+      async destroy() {
+        await running?.serving.stop();
+        for (const socket of running?.sockets ?? []) socket.destroy();
+        await sleep(ENDS_MS);
+        await kill();
+      },
       setInactivityTimeout: async () => {},
       getTcpPort: () => ({
         connect() {
@@ -226,7 +278,7 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
   const members = new Map<string, Member>();
   const pools = new Map<string, Pool>();
   const storeOf = (owner: string) => {
-    const store = stores.get(owner) ?? memoryStorage();
+    const store = stores.get(owner) ?? memoryStorage((name) => faults.put(name));
     stores.set(owner, store);
     return store;
   };
@@ -247,6 +299,7 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
         build: "build-1",
         now,
         wait: idly,
+        later: (work) => void work.catch(() => {}),
         random: (length) => crypto.getRandomValues(new Uint8Array(length)),
         awake: (name) => awake.take(name),
         asleep: (name) => awake.leave(name),
@@ -259,7 +312,14 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
     async (name) => {
       const pool =
         pools.get(name) ??
-        new Pool({ machine: new Machine(deps(name, size)), most, build: "build-1", now, setAlarm: () => {} });
+        new Pool({
+          machine: new Machine(deps(name, size)),
+          most,
+          build: "build-1",
+          now,
+          setAlarm: () => {},
+          later: (work) => void work.catch(() => {}),
+        });
       pools.set(name, pool);
       const taken = pool.take();
       if (!("leave" in taken)) return json(taken);
@@ -323,8 +383,10 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
     browser: browser(binding),
     binding,
     clock,
+    pass: given.pass,
+    faults,
     held: (owner) => storeOf(owner).held,
-    tick: (owner) => memberOf(owner).tick(),
+    tick: (name) => pools.get(name)?.tick() ?? memberOf(name).tick(),
     evict: (owner) => void members.delete(owner),
     kill: (name) => machineOf(name).kill(),
     running: () => [...machines].filter(([, { platform }]) => platform.running).map(([name]) => name),

@@ -2,9 +2,11 @@
 // redirect of it, waits until it has been judged, and goes out presenting the member's browser.
 
 import type { Header, Leaving, Load, Presenting, RenderEnded, Ruling } from "../contract.ts";
+import { browserLimitsImpl as limits } from "../src/limits.ts";
 import { type EngineEvent, EngineFault, type Fields, fieldsOf, listIn, textIn } from "./cdp.mts";
-import type { Context, Engine } from "./engine.mts";
+import type { Context, Engine, Opened } from "./engine.mts";
 import type { Forwarder, Passing } from "./forwarder.mts";
+import { type Given, sleep } from "./given.mts";
 import { HOLD_BACK, HOLD_BACK_WORKER, socketAddress, TOLD } from "./held-back.mts";
 
 export type Asked = Omit<Leaving, "given">;
@@ -31,15 +33,26 @@ export type PageRules = {
   /** Whether the bytes of a document's answer are taken from it, so that the page never shows it. */
   readonly takesBytes: (head: Answered) => boolean;
   /** Where the page is to load one thing alone, as the page at `of` would: a blank page then stands for it, nothing is
-   *  asked of its host for it, and what is sought takes the place of the page's document. */
+   *  asked of its host for it, and what is sought takes the place of the page's document. Each is written as the engine
+   *  reports it (`asReported`). */
   readonly part?: { readonly of: string; readonly sought: string };
-  /** Told of what only a sign-in shows: a dialog's words, a passkey asked for, another program asked for, a frame's
-   *  document that was not opened, and a page this one opened. */
+  /** Told of what only a sign-in shows: what a page says or asks in a dialog, a passkey asked for, another program asked
+   *  for, and a frame's document that was not opened. */
   readonly told?: (what: Told) => void;
 };
 
 export type Told =
   | { readonly what: "dialog"; readonly text: string }
+  /** The page is held until its question is answered; and then, or once it is gone, the question is over. */
+  | {
+      readonly what: "question";
+      readonly asks: "yes-or-no" | "words";
+      readonly text: string;
+      readonly answer: (yes: boolean, words: string) => void;
+      /** The session of the page or frame that asks. */
+      readonly session: string;
+    }
+  | { readonly what: "question-over" }
   | { readonly what: "passkey" | "other-app" }
   | { readonly what: "not-opened"; readonly why: Failed; readonly address: string };
 
@@ -84,30 +97,37 @@ const QUIET_MS = 500;
 const LONG_OPEN_MS = 4000;
 const POLL_MS = 25;
 export const COMMAND_MS = 5000;
+/** How long after an act of the member's where the page goes is taken as that act's: as long as the engine itself takes
+ *  what a page does for its visitor's doing. */
+const ACT_MS = 5000;
+/** Longer than a page can wait for its first request to be ruled on, with nobody there to rule for a while. */
+const STANDS_MS = limits.signInMs;
 
 export const WINDOW = { width: 1280, height: 800 } as const;
 export const TIME_ZONE = "UTC";
-
-/** Waits so long. It keeps no program alive that has nothing else to do. */
-export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
 
 /** Time that stands still while a request waits for its ruling, so that a host's pace costs a page none of its own. */
 export class Clock {
   #waiting = 0;
   #stood = 0;
   #since = 0;
+  readonly #time: () => number;
+
+  constructor(time: () => number) {
+    this.#time = time;
+  }
 
   now(): number {
-    const at = performance.now();
+    const at = this.#time();
     return at - this.#stood - (this.#waiting > 0 ? at - this.#since : 0);
   }
 
   async standing<T>(work: () => Promise<T>): Promise<T> {
-    if (this.#waiting++ === 0) this.#since = performance.now();
+    if (this.#waiting++ === 0) this.#since = this.#time();
     try {
       return await work();
     } finally {
-      if (--this.#waiting === 0) this.#stood += performance.now() - this.#since;
+      if (--this.#waiting === 0) this.#stood += this.#time() - this.#since;
     }
   }
 }
@@ -136,6 +156,12 @@ const NO_NAME = " ";
 const isData = (address: string): boolean => /^(?:data|blob|about):/i.test(address);
 const isRedirect = (status: number, headers: readonly Header[]): boolean =>
   [301, 302, 303, 307, 308].includes(status) && headers.some(({ name }) => name === "location");
+/** An address as the engine reports it: in the one form it has of each, and without what is never sent of it. */
+export function asReported(address: string): string {
+  const url = new URL(address);
+  url.hash = "";
+  return url.href;
+}
 const hostOf = (address: string): string => (URL.canParse(address) ? new URL(address).hostname : "");
 
 const headerList = (given: Fields): readonly Header[] =>
@@ -167,7 +193,8 @@ export class Page {
   readonly engine: Engine;
   readonly rules: PageRules;
   readonly #forwarder: Forwarder;
-  readonly clock = new Clock();
+  readonly clock: Clock;
+  readonly given: Given;
   readonly loads = new Map<string, Loading>();
   readonly scripts = new Set<string>();
   readonly redirects: Redirect[] = [];
@@ -183,7 +210,12 @@ export class Page {
   #restingSince: number | null = null;
   #over = false;
   #closed = false;
-  #next: "asked" | "member" | "page" = "page";
+  /** Whether what the page goes to next is what the caller asked for. */
+  #isAsked = false;
+  /** Until when where the page goes is taken as the member's doing. */
+  #membersUntil = 0;
+  /** Whether the blank page that stands for a part's own is there. */
+  #stands = false;
   seesScripts = false;
   /** Whether the engine showed the document it was given; it shows nothing of a file it would have saved. */
   shown = true;
@@ -208,6 +240,8 @@ export class Page {
 
   constructor(engine: Engine, context: Context, rules: PageRules) {
     this.engine = engine;
+    this.given = engine.given;
+    this.clock = new Clock(engine.given.now);
     this.#forwarder = context.forwarder;
     this.rules = rules;
     this.outcome = this.#fresh();
@@ -227,61 +261,74 @@ export class Page {
     return this.engine.cdp.send(method, params, session, withinMs);
   }
 
-  #tried(method: string, params: Fields = {}): Promise<boolean> {
-    return this.send(method, params).then(
-      () => true,
-      () => false,
-    );
-  }
-
-  /** Takes a page the engine opened, which waits, and holds it before it runs. */
-  async take(session: string): Promise<void> {
+  /** Takes a page the engine opened, which waits, and holds it before it runs.
+   *
+   *  One that a link opened apart from its own page has nothing yet that could answer what is told it here: that comes
+   *  with its document, which it can only ask for once it runs. So all is told in order, the last being to run, and only
+   *  the hold on its requests, which the engine itself answers for, is waited for before that. */
+  async take({ session, id, isApart }: Opened): Promise<void> {
     this.session = session;
-    this.frames.set(session, "");
+    // A page's first frame goes by the page's own name.
+    this.frame = id;
+    this.frames.set(session, id);
     this.engine.cdp.listen(session, (event) => this.#heard(event));
-    await this.send("Page.enable");
-    const tree = fieldsOf((await this.send("Page.getFrameTree")).frameTree);
-    this.frame = textIn(fieldsOf(tree.frame), "id") ?? "";
-    this.frames.set(session, this.frame);
+    const withinMs = isApart ? STANDS_MS : COMMAND_MS;
+    const tried = (method: string, params: Fields = {}): Promise<boolean> =>
+      this.send(method, params, session, withinMs).then(
+        () => true,
+        () => false,
+      );
     const window = this.rules.window ?? WINDOW;
     const mobile = hinted(this.rules.presenting.hints)?.mobile === true;
-    const sized = await this.#tried("Emulation.setDeviceMetricsOverride", { ...window, deviceScaleFactor: 1, mobile });
     const { locale } = this.rules;
-    const spoken = locale !== null && (await this.#tried("Emulation.setLocaleOverride", { locale }));
-    const zoned = await this.#tried("Emulation.setTimezoneOverride", { timezoneId: TIME_ZONE });
+    const told = Promise.all([
+      tried("Emulation.setDeviceMetricsOverride", { ...window, deviceScaleFactor: 1, mobile }),
+      locale === null ? false : tried("Emulation.setLocaleOverride", { locale }),
+      tried("Emulation.setTimezoneOverride", { timezoneId: TIME_ZONE }),
+      tried("Debugger.enable"),
+      tried("Debugger.setSkipAllPauses", { skip: true }),
+    ]);
+    const { held, all } = this.#guard(session, withinMs);
+    await held;
+    const runs = this.send("Runtime.runIfWaitingForDebugger", {}, session, withinMs);
+    const [[sized, spoken, zoned, seesScripts]] = await Promise.all([told, all, runs]);
+    this.seesScripts = seesScripts;
     this.environment = {
       window: sized ? { width: window.width, height: window.height } : null,
       locale: spoken ? locale : null,
       timeZone: zoned ? TIME_ZONE : null,
     };
-    this.seesScripts = await this.#tried("Debugger.enable");
-    if (this.seesScripts) await this.#tried("Debugger.setSkipAllPauses", { skip: true });
-    await this.#guard(session);
-    await this.send("Runtime.runIfWaitingForDebugger");
   }
 
-  /** Holds every request of a page or frame, and of whatever it starts, before it can send one. */
+  /** Holds every request of a page or frame, and of whatever it starts, before it can send one: `held` once its requests
+   *  are, and `all` once all else is in force. */
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-  async #guard(session: string): Promise<void> {
-    const send = (method: string, params: Fields = {}) => this.send(method, params, session);
+  #guard(session: string, withinMs = COMMAND_MS): { readonly held: Promise<unknown>; readonly all: Promise<unknown> } {
+    const send = (method: string, params: Fields = {}) => this.send(method, params, session, withinMs);
     const { presenting, locale } = this.rules;
     const metadata = hinted(presenting.hints);
-    await send("Network.enable", { maxTotalBufferSize: 256 * 1024 * 1024, maxResourceBufferSize: 64 * 1024 * 1024 });
-    await send("Emulation.setUserAgentOverride", {
-      userAgent: presenting.identification ?? NO_NAME,
-      ...(metadata === null ? {} : { userAgentMetadata: metadata }),
-      ...(locale === null ? {} : { acceptLanguage: locale }),
-    });
-    await send("Fetch.enable", this.rules.part === undefined ? HOLDS : PART_HOLDS);
-    await send("Runtime.addBinding", { name: TOLD });
-    // Only a target told to report on its page runs the code in it, and a frame's page may be there already.
-    await send("Page.enable");
-    await send("Runtime.enable");
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: HOLD_BACK, runImmediately: true });
-    // A socket is no request the engine holds, and the first page shown may open one before this is in force.
-    await send("Network.setBlockedURLs", { urls: ["ws://*", "wss://*"] });
-    await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+    const held = send("Fetch.enable", this.rules.part === undefined ? HOLDS : PART_HOLDS);
+    const all = Promise.all([
+      held,
+      send("Network.enable", { maxTotalBufferSize: 256 * 1024 * 1024, maxResourceBufferSize: 64 * 1024 * 1024 }),
+      send("Emulation.setUserAgentOverride", {
+        userAgent: presenting.identification ?? NO_NAME,
+        ...(metadata === null ? {} : { userAgentMetadata: metadata }),
+        ...(locale === null ? {} : { acceptLanguage: locale }),
+      }),
+      send("Runtime.addBinding", { name: TOLD }),
+      // Only a target told to report on its page runs the code in it, and a frame's page may be there already.
+      send("Page.enable"),
+      send("Runtime.enable"),
+      send("Page.addScriptToEvaluateOnNewDocument", { source: HOLD_BACK, runImmediately: true }),
+      // A socket is no request the engine holds, and the first page shown may open one before this is in force.
+      send("Network.setBlockedURLs", { urls: ["ws://*", "wss://*"] }),
+      send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }),
+    ]);
+    // Each is waited for in its turn, and may fail before it is.
+    all.catch(() => {});
+    return { held, all };
   }
 
   /** Holds a worker of a page's, whose requests the engine hands over with the page's own. */
@@ -294,9 +341,10 @@ export class Page {
 
   /** Has the page go to an address, by whose wish `by` says. */
   go(address: string, by: "asked" | "member"): void {
-    this.#next = by;
+    this.#isAsked = by === "asked";
+    this.#membersUntil = by === "asked" ? 0 : Number.POSITIVE_INFINITY;
     this.outcome = this.#fresh();
-    if (!this.#mayAsk(address)) return this.#settle("not-https");
+    if (!this.mayAsk(address)) return this.#settle("not-https");
     this.send("Page.navigate", { url: address }, this.session, 600_000)
       .then((went) => {
         if (textIn(went, "errorText") !== null && this.landed === null) this.#settle(this.#failure(address));
@@ -305,19 +353,26 @@ export class Page {
   }
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-  #mayAsk(address: string): boolean {
+  mayAsk(address: string): boolean {
     return /^https:/i.test(address) || (this.rules.unprotected && /^http:/i.test(address));
   }
 
-  /** Shows the blank page that stands for the one a part is asked as of, and has it load the part. */
+  /** Shows the blank page that stands for the one a part is asked as of, and has it load the part by code that comes to
+   *  an end once the part was loaded or could not be. */
   async standIn(code: string): Promise<void> {
-    this.#next = "asked";
+    this.#isAsked = true;
     await this.send("Page.navigate", { url: this.rules.part?.of ?? "" });
     // The answer to going there comes before the page is all there.
     await this.evaluate(
       `new Promise((there) => document.readyState === "complete" ? there() : addEventListener("load", there))`,
     );
-    await this.evaluate(code);
+    this.#stands = true;
+    // A page may be kept from loading a part at all, as one whose own connection is protected is from what is not.
+    void this.evaluate(code)
+      .catch(() => {})
+      .then(() => {
+        if (this.#main === null) this.#settle("unreachable");
+      });
   }
 
   #failure(address: string): Failed {
@@ -329,7 +384,7 @@ export class Page {
     const { outcome } = this;
     const late = async (): Promise<Failed> => {
       while (this.landed === null && !this.engine.ended && !this.#closed) {
-        await sleep(POLL_MS);
+        await sleep(this.given, POLL_MS);
         // Counted from the last request of it that left: each redirect is a request of its own.
         if (this.#leftAt !== null && this.clock.now() - this.#leftAt >= withinMs) break;
       }
@@ -353,7 +408,7 @@ export class Page {
       if (this.#loaded && this.#quietSince !== null && now - this.#quietSince >= QUIET_MS) return "settled";
       if (this.#loaded && this.#restingSince !== null && now - this.#restingSince >= QUIET_MS && open.length > 0)
         return "settled-with-open-requests";
-      await sleep(POLL_MS);
+      await sleep(this.given, POLL_MS);
     }
   }
 
@@ -404,7 +459,8 @@ export class Page {
     this.#closed = true;
     this.finish();
     for (const session of this.frames.keys()) this.engine.cdp.forget(session);
-    void this.send("Page.close").catch(() => {});
+    // Closed so, it asks its visitor nothing before it goes. A page's own name is its first frame's.
+    void this.engine.cdp.send("Target.closeTarget", { targetId: this.frame }).catch(() => {});
   }
 
   // ---- what the engine reports ----
@@ -476,9 +532,10 @@ export class Page {
         if (session === this.session) this.#loaded = true;
         return;
       case "Page.javascriptDialogOpening":
-        // A dialog holds the page until it is answered.
-        void this.send("Page.handleJavaScriptDialog", { accept: false }, session).catch(() => {});
-        this.rules.told?.({ what: "dialog", text: textIn(params, "message") ?? "" });
+        this.#asks(textIn(params, "type"), textIn(params, "message") ?? "", session);
+        return;
+      case "Page.javascriptDialogClosed":
+        this.rules.told?.({ what: "question-over" });
         return;
       case "Runtime.bindingCalled":
         if (textIn(params, "name") === TOLD)
@@ -492,11 +549,27 @@ export class Page {
     }
   }
 
+  /** Meets a dialog, which holds the page until it is answered. One that only says something is told and let go. Whether
+   *  to leave a page is never asked: whoever goes on from it means to. Any other question is for whoever is there to
+   *  answer it, and where nobody is, the answer is no. */
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  #asks(kind: string | null, text: string, session: string): void {
+    const answer = (accept: boolean, promptText = ""): void =>
+      void this.send("Page.handleJavaScriptDialog", { accept, promptText }, session).catch(() => {});
+    const { told } = this.rules;
+    if (kind === "beforeunload") return answer(true);
+    if (kind === "alert" || told === undefined) {
+      answer(false);
+      return told?.({ what: "dialog", text });
+    }
+    told({ what: "question", asks: kind === "prompt" ? "words" : "yes-or-no", text, answer, session });
+  }
+
   /** Holds what the page started. A target that cannot be held is left waiting, so it sends nothing. */
   #adopt(session: string, info: Fields): void {
     const frame = textIn(info, "type") === "iframe";
     this.engine.cdp.listen(session, (event) => this.#heard(event));
-    void (frame ? this.#guard(session) : this.#guardWorker(session))
+    void (frame ? this.#guard(session).all : this.#guardWorker(session))
       .then(() => {
         if (frame) this.frames.set(session, textIn(info, "targetId") ?? "");
         return this.send("Runtime.runIfWaitingForDebugger", {}, session);
@@ -512,6 +585,7 @@ export class Page {
     }
     const id = textIn(params, "networkId") ?? textIn(params, "requestId");
     if (this.#main !== null) return id === this.#main;
+    if (!this.#stands) return false;
     return textIn(fieldsOf(params.request), "url") === this.rules.part.sought;
   }
 
@@ -602,7 +676,8 @@ export class Page {
     const first = main && this.#moves++ === 0;
     const redirected = textIn(params, "redirectedRequestId") !== null;
     if (main) this.#arriving(redirected);
-    const ruled = await this.#ruling(params, address, main, first, redirected);
+    const by = redirected ? "redirect" : main ? this.#whose() : "page";
+    const ruled = await this.#ruling(params, address, main, by);
     if (typeof ruled === "string") {
       if (network !== null) this.#stopped.add(network);
       if (main) this.#settle(ruled);
@@ -613,7 +688,7 @@ export class Page {
     }
     if (main) {
       await this.rules.arriving(address);
-      this.left ??= new Date().toISOString();
+      this.left ??= new Date(this.given.now()).toISOString();
       this.#leftAt = this.clock.now();
     }
     this.#forwarder.admit(ruled.to ?? address);
@@ -660,22 +735,33 @@ export class Page {
     params: Fields,
     address: string,
     main: boolean,
-    first: boolean,
-    redirected: boolean,
+    by: Leaving["by"],
   ): Promise<Failed | { readonly to: string | null }> {
-    if (!this.#mayAsk(address)) return "not-https";
-    const by = redirected ? "redirect" : first || (main && this.#next === "member") ? this.#next : "page";
+    if (!this.mayAsk(address)) return "not-https";
     const kind = (textIn(params, "resourceType") ?? "other").toLowerCase();
     const ruling = await this.clock.standing(() =>
       this.rules.rule({ address, for: main && this.rules.part === undefined ? "document" : "part", by, kind }),
     );
     if (!ruling.go) return "stopped";
-    return ruling.to === null || this.#mayAsk(ruling.to) ? { to: ruling.to } : "not-https";
+    return ruling.to === null || this.mayAsk(ruling.to) ? { to: ruling.to } : "not-https";
   }
 
-  /** Has what the member did next be told as theirs. */
+  /** Has where the page goes next be told as the member's doing, who acts on it now. */
   byMember(): void {
-    this.#next = "member";
+    this.#membersUntil = this.clock.now() + ACT_MS;
+  }
+
+  /** Whether the member acted on it just now, and it has gone nowhere since. */
+  get isMembers(): boolean {
+    return this.clock.now() < this.#membersUntil;
+  }
+
+  /** By whose wish the page goes where it is going, which counts for this one going alone. */
+  #whose(): "asked" | "member" | "page" {
+    const by = this.#isAsked ? "asked" : this.isMembers ? "member" : "page";
+    this.#isAsked = false;
+    this.#membersUntil = 0;
+    return by;
   }
 
   /** The headers a request goes out with: the member's browser identification and hints for the engine's own, and a key

@@ -197,9 +197,10 @@ export type Load = {
  *
  *  `rule` is asked of every request before it leaves, redirects and parts included. One not ruled on within
  *  `browserLimits.rulingMs`, or whose ruling throws, is stopped. What a page could send without being held so (a
- *  socket, a call to another browser, a page fetched ahead, a report sent once it has gone) it is kept from. The wait a
- *  host's pace asks of a request may be spent inside its ruling: `rulingMs` is longer than any such wait, and no other
- *  time allowed runs meanwhile.
+ *  socket, a call to another browser, a page fetched ahead, a report sent once it has gone) it is kept from. What a
+ *  browser asks another origin's host before some requests (`OPTIONS`) is not ruled on apart: it leaves once its request
+ *  was let go, for the same address, as part of it. The wait a host's pace asks of a request may be spent inside its
+ *  ruling: `rulingMs` is longer than any such wait, and no other time allowed runs meanwhile.
  *
  *  `answered` is told what each host answered, as it answers, so that a host that refuses is left alone from then on.
  *  The status and its `retry-after` are all it is told. */
@@ -279,10 +280,11 @@ export type Fetched = {
 export type RenderEnded = "settled" | "settled-with-open-requests" | "timed-out";
 
 /** A page as rendered: what was observed of the document it began as or moved to; the document after rendering, as
- *  UTF-8 bytes, `null` where the source refused; how the wait ended; whether it asks for a password, which is seen from
- *  its fields and never from its words; the engine's own name and version; the window, language and time zone it was
- *  shown in, each `null` where the browser did not say; and every origin that supplied its data or ran its code, `null`
- *  where the browser could not say. */
+ *  UTF-8 bytes, `null` where the source refused, which a status of 400 or more says, or gave a file in place of a page,
+ *  which any other says; how the wait ended; whether it asks for a password, which is seen from its fields and never
+ *  from its words; the engine's own name and version; the window, language and time zone it was shown in, each `null`
+ *  where the browser did not say; and every origin that supplied its data or ran its code, `null` where the browser could
+ *  not say. */
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
 export type RenderedPage = {
   readonly ok: true;
@@ -492,6 +494,9 @@ export type SignInShown =
   | { readonly shows: "box"; readonly host: string; readonly saved: boolean }
   | { readonly shows: "key"; readonly host: string }
   | { readonly shows: "cannot"; readonly why: CannotGive }
+  /** The site's page asks something in a box of the browser's own, in the site's words, for a yes or a no, or for words;
+   *  and waits, and is not shown, until the member answers. */
+  | { readonly shows: "question"; readonly asks: "yes-or-no" | "words"; readonly text: string }
   /** A page or part of it was not opened: the main program stopped it, it is not `https`, or its host is not public or
    *  can't be reached. */
   | { readonly shows: "not-opened"; readonly why: Stopped | NotHttps | PrivateAddress | Unreachable | NoAnswer }
@@ -532,6 +537,8 @@ export type SignInAct =
   /** Answer the browser's own box, or give a key. */
   | { readonly act: "answer-box"; readonly name: string; readonly password: string }
   | { readonly act: "give-key"; readonly header: string; readonly key: string }
+  /** Answer what the site's page asks in a box: yes or no, and, where it asks for words and the answer is yes, the words. */
+  | { readonly act: "answer"; readonly yes: boolean; readonly text: string }
   /** Say that they are signed in, and whether to save the name and password they gave, so that they can be filled in
    *  when the site asks again. For a box or a key, what they gave is what is remembered. */
   | { readonly act: "done"; readonly savePassword: boolean }

@@ -49,6 +49,8 @@ export type MemberDeps = {
   readonly build: string | null;
   readonly now: () => number;
   readonly wait: (ms: number) => Promise<void>;
+  /** Keeps the object from being ended before some work is, which nobody here waits for. */
+  readonly later: (work: Promise<unknown>) => void;
   readonly random: (length: number) => Bytes;
   /** Counts this member's browser among those awake, or says when to ask again; and takes it off the count. */
   readonly awake: (owner: string) => Promise<{ readonly ok: true } | { readonly ok: false; readonly until: string }>;
@@ -99,6 +101,10 @@ const placeOf = ({ site, whose }: Place): Place => ({ site, whose });
 /** One visit under way. */
 type Under = { readonly opening: string; readonly at: string; readonly stop: () => void };
 
+/** A sign-in being begun: its container is being woken, so that it stands nowhere yet. `over` is set once what it is in
+ *  was forgotten or closed, or another was begun there. */
+type Beginning = { readonly place: Place; over: "forgotten" | "closed" | "replaced" | null };
+
 type Joining = {
   readonly n: number;
   readonly name: string;
@@ -117,27 +123,33 @@ type Live = {
   over: boolean;
 };
 
+/** Does one thing at a time, so that no two see each other half done. */
+function inOrder(): <T>(work: () => Promise<T>) => Promise<T> {
+  let order: Promise<unknown> = Promise.resolve();
+  return (work) => {
+    const done = order.then(work);
+    order = done.catch(() => {});
+    return done;
+  };
+}
+
 export class Member {
   readonly #owner: string;
   readonly #deps: MemberDeps;
   readonly #under = new Set<Under>();
   readonly #live = new Map<string, Live>();
+  readonly #beginning = new Set<Beginning>();
+  /** How many of the pages this member may have open are taken. */
   #pages = 0;
   #joinings = 0;
   #busyUntil = 0;
   #told = 0;
-  #order: Promise<unknown> = Promise.resolve();
+  readonly #one = inOrder();
+  readonly #counted = inOrder();
 
   constructor(owner: string, deps: MemberDeps) {
     this.#owner = owner;
     this.#deps = deps;
-  }
-
-  /** Does one thing at a time to what is kept, so that no two acts see each other half done. */
-  #one<T>(work: () => Promise<T>): Promise<T> {
-    const done = this.#order.then(work);
-    this.#order = done.catch(() => {});
-    return done;
   }
 
   // ---- keys ----
@@ -177,14 +189,24 @@ export class Member {
     return joined([...held.values()]);
   }
 
-  /** Keeps a place's new seal in place of the one it had. */
-  async #keepSealed(place: Place, row: Omit<Row, "parts">, sealed: Uint8Array, before: Row | undefined): Promise<void> {
+  /** Keeps a place's new seal in place of the one it had, and a saved name and password with it where there are any. */
+  async #keepSealed(
+    place: Place,
+    row: Omit<Row, "parts">,
+    sealed: Uint8Array,
+    before: Row | undefined,
+    saved: Uint8Array | null = null,
+  ): Promise<void> {
     const parts = Math.ceil(sealed.length / PART);
     const entries = Object.fromEntries(
       Array.from({ length: parts }, (_, i) => [sealedAt(row.id, row.turn, i), sealed.slice(i * PART, (i + 1) * PART)]),
     );
     // Written together with nothing awaited between, so that the storage takes all of it or none.
-    const kept = this.#deps.storage.put({ ...entries, [placeAt(place)]: { ...row, parts } satisfies Row });
+    const kept = this.#deps.storage.put({
+      ...entries,
+      ...(saved === null ? {} : { [savedAt(place)]: saved }),
+      [placeAt(place)]: { ...row, parts } satisfies Row,
+    });
     const gone = before === undefined ? Promise.resolve() : this.#dropSealed(before);
     await Promise.all([kept, gone]);
   }
@@ -201,8 +223,9 @@ export class Member {
   async remembered(): Promise<{ readonly ok: true; readonly places: readonly Remembered[] }> {
     const rows = await this.#rows();
     const places = [...rows].map(([name, row]) => {
-      const [, whose, site] = name.split(":");
-      return Member.told({ whose, site } as Place, row);
+      const [, whose, ...site] = name.split(":");
+      // A host written as an address of the newer kind has colons of its own.
+      return Member.told({ whose, site: site.join(":") } as Place, row);
     });
     return { ok: true, places };
   }
@@ -258,7 +281,7 @@ export class Member {
       const ids = opening === null ? [...(await storage.list({ prefix: OPENING })).keys()] : [`${OPENING}${id}`];
       await storage.delete(ids);
       this.#stopVisits((under) => ids.includes(`${OPENING}${under.opening}`));
-      if (opening === null) await this.#endSignIns(() => true);
+      if (opening === null) await this.#endSignIns(() => true, "closed");
       await this.#plan();
     });
     return { ok: true };
@@ -273,7 +296,7 @@ export class Member {
   /** Has the member's container up, or says why it is not. */
   async #wake(): Promise<Unanswered | null> {
     this.#busyUntil = this.#deps.now() + limits.idleMs;
-    const awake = await this.#deps.awake(this.#owner);
+    const awake = await this.#counted(() => this.#deps.awake(this.#owner));
     if (!awake.ok) return { ok: false, code: "browser-full", until: awake.until };
     this.#told = this.#deps.now();
     await this.#plan();
@@ -299,6 +322,7 @@ export class Member {
   // ---- visits ----
 
   async visit(caller: Line): Promise<void> {
+    const { later } = this.#deps;
     const say = (answer: Answer): Promise<void> => caller.send({ t: "answer", answer });
     const first = await caller.next();
     if (first === null) return;
@@ -306,25 +330,28 @@ export class Member {
     const wrong = first.head.t === "visit" ? wrongIn.visit(visit) : null;
     if (first.head.t !== "visit" || wrong !== null || typeof opening !== "string")
       return say({ ok: false, code: "request-unknown", field: wrong, build: this.#deps.build });
-    const opened = await this.#opened(opening);
-    if (opened === null) return say(no("opening-over"));
-    const { id, place, key } = opened;
     let over = false;
     let container: Line | null = null;
-    const under: Under = {
-      opening: id,
-      at: placeAt(place),
-      stop: () => {
-        if (over) return;
-        over = true;
-        void say(no("opening-over")).then(() => caller.close());
-        void container?.send({ t: "stop" });
-      },
+    const stop = (): void => {
+      if (over) return;
+      over = true;
+      later(say(no("opening-over")).then(() => caller.close()));
+      if (container !== null) later(container.send({ t: "stop" }));
     };
-    this.#under.add(under);
+    // Noted at once with its opening's being found to stand, so that whatever ends the one stops the other.
+    const opened = await this.#one(async () => {
+      const found = await this.#opened(opening);
+      if (found === null) return null;
+      const under: Under = { opening: found.id, at: placeAt(found.place), stop };
+      this.#under.add(under);
+      return { ...found, under };
+    });
+    if (opened === null) return say(no("opening-over"));
+    const { place, key, under } = opened;
     try {
       const refused = await this.#wake();
-      if (refused !== null) return over ? undefined : say(refused);
+      if (over) return await this.#plan();
+      if (refused !== null) return say(refused);
       const row = await this.#one(() => this.#using(place, visit.presenting));
       if (row === null) return over ? undefined : say(no("not-remembered"));
       const given: PlaceGiven = { ...place, id: row.id, turn: row.turn, key: base64url(key) };
@@ -336,7 +363,7 @@ export class Member {
       );
       if (container === null) return over ? undefined : say(no("browser-not-started"));
       if (over) await container.send({ t: "stop" });
-      const { answered } = await passing(caller, container, async (frame) => {
+      const { answered } = await passing(caller, container, later, async (frame) => {
         await this.#meet(place, row.id, frame);
         return !over && frame.head.t !== "kept" && frame.head.t !== "asked-again";
       });
@@ -384,22 +411,54 @@ export class Member {
     if (!notices.every((notice) => request.told.includes(notice))) return no("notices-untold");
     if (request.page !== null && !/^https:/i.test(request.page)) return no("not-https");
     const place = placeOf(request);
+    const beginning: Beginning = { place, over: null };
     const member = await this.#one(async () => {
-      await this.#endSignIns((standing) => placeAt(standing) === placeAt(place), true);
+      await this.#endSignIns((at) => placeAt(at) === placeAt(place), "replaced");
       const known = await this.#memberKey(request.secret);
+      if (known === null && (await this.#needsKey())) return null;
+      this.#beginning.add(beginning);
       if (known !== null) return known;
-      const [rows, standing] = await Promise.all([this.#rows(), this.#deps.storage.list({ prefix: SIGN_IN })]);
-      if (rows.size > 0 || standing.size > 0) return null;
       const made = this.#deps.random(32);
-      await this.#keepKey(made, request.secret);
+      await this.#keepKey(made, request.secret).catch((why) => {
+        this.#beginning.delete(beginning);
+        throw why;
+      });
       return made;
     });
     if (member === null) return no("secret-other");
     const page = this.take();
-    if (!("leave" in page)) return page;
+    if (!("leave" in page)) {
+      this.#beginning.delete(beginning);
+      return page;
+    }
+    try {
+      return await this.#begin(request, beginning, member, page.leave);
+    } catch (why) {
+      page.leave();
+      throw why;
+    } finally {
+      this.#beginning.delete(beginning);
+    }
+  }
+
+  /** Whether anything is kept, or may yet be, that only the member's key as it is will open. */
+  async #needsKey(): Promise<boolean> {
+    const [rows, standing] = await Promise.all([this.#rows(), this.#deps.storage.list({ prefix: SIGN_IN })]);
+    return rows.size > 0 || standing.size > 0 || [...this.#beginning].some(({ over }) => over === null);
+  }
+
+  /** Wakes the container and has it begin the sign-in, which stands once this is written, unless what it is in was ended
+   *  meanwhile: its ticket is then for one that is over. */
+  async #begin(
+    request: SignInBegin,
+    beginning: Beginning,
+    member: Bytes,
+    leave: () => void,
+  ): Promise<{ readonly ok: true; readonly ticket: SignInTicket; readonly until: string } | Unanswered> {
+    const { place } = beginning;
     const refused = await this.#wake();
     if (refused !== null) {
-      page.leave();
+      leave();
       return refused;
     }
     const id = base64url(this.#deps.random(16));
@@ -409,6 +468,13 @@ export class Member {
     const key = await this.#placeKey(member, place);
     const [row, saved] = await Promise.all([this.#row(place), this.#deps.storage.get<Uint8Array>(savedAt(place))]);
     const given: PlaceGiven = { ...place, id: row?.id ?? as, turn: row?.turn ?? 0, key: base64url(key) };
+    const ticket = {
+      ok: true,
+      ticket: `${this.#owner}.${id}` as SignInTicket,
+      until: at(now + limits.awayMs),
+    } as const;
+    // Looked for before anything of the place is opened, and again once the sign-in is to be written as standing.
+    if (beginning.over !== null) return this.#neverBegan(id, beginning.over, leave, ticket);
     const line = await this.#deps.machine.line(
       {
         t: "sign-in",
@@ -422,21 +488,50 @@ export class Member {
       row === undefined ? null : await this.#sealedOf(row),
     );
     if (line === null) {
-      page.leave();
+      leave();
       return no("browser-not-started");
     }
+    const dismiss = async (): Promise<void> => {
+      await line.send({ t: "over", result: no("opening-over") });
+      line.close();
+    };
     await line.send({ t: "saved" }, saved ?? null);
-    await this.#deps.storage.put(`${SIGN_IN}${id}`, standing);
-    this.#hold(id, standing, line, page.leave);
+    const stands = await this.#one(async () => {
+      if (beginning.over !== null) return false;
+      await this.#deps.storage.put(`${SIGN_IN}${id}`, standing);
+      this.#hold(id, standing, line, leave);
+      return true;
+    }).catch(async (why) => {
+      await dismiss();
+      throw why;
+    });
+    if (!stands) {
+      await dismiss();
+      return this.#neverBegan(id, beginning.over, leave, ticket);
+    }
     await this.#plan();
-    return { ok: true, ticket: `${this.#owner}.${id}` as SignInTicket, until: at(now + limits.awayMs) };
+    return ticket;
+  }
+
+  /** Ends a sign-in that was over before it stood. Its page is told so where it was closed; of one another took the place
+   *  of, or whose member is gone, nothing is kept, not even that. */
+  async #neverBegan<Ticket>(id: string, over: Beginning["over"], leave: () => void, ticket: Ticket): Promise<Ticket> {
+    leave();
+    if (over === "closed") await this.#noteEnd(id, no("opening-over"));
+    await this.#plan();
+    return ticket;
+  }
+
+  async #noteEnd(id: string, result: SignInResult): Promise<void> {
+    const until = this.#deps.now() + limits.awayMs;
+    await this.#deps.storage.put(`${ENDED}${id}`, { result, until } satisfies Ended);
   }
 
   /** Holds a sign-in's line until the sign-in is over or the line is lost. */
   #hold(id: string, standing: Standing, line: Line, leave: () => void): Live {
     const live: Live = { id, standing, line, joining: null, finished: () => {}, over: false };
     this.#live.set(id, live);
-    void (async () => {
+    const reading = async (): Promise<void> => {
       let saved: Uint8Array | null = null;
       for (let frame = await line.next(); frame !== null; frame = await line.next()) {
         const { head, bytes } = frame;
@@ -448,14 +543,23 @@ export class Member {
         else if (head.t === "finished") live.finished();
         else if (head.t === "saved") saved = bytes;
         else if (head.t === "signed-in") await this.#signedIn(live, head.way as Way, saved, bytes ?? new Uint8Array());
-        else if (head.t === "not-signed-in") void this.#finish(live, no(head.why as SignInEnd));
+        else if (head.t === "not-signed-in") this.#deps.later(this.#finish(live, no(head.why as SignInEnd)));
         else await joining?.overseer.pass(frame);
       }
-      live.finished();
-      if (!live.over) await this.#finish(live, no("browser-stopped"));
-      this.#live.delete(id);
-      leave();
-    })();
+    };
+    // What failed here is this program's own storage, and a sign-in whose outcome cannot be kept has kept nothing: it ends
+    // as one whose container stopped.
+    const held = reading()
+      .catch(() => {})
+      .then(async () => {
+        live.finished();
+        if (!live.over) await this.#finish(live, no("browser-stopped"));
+      })
+      .finally(() => {
+        this.#live.delete(id);
+        leave();
+      });
+    this.#deps.later(held);
     return live;
   }
 
@@ -468,9 +572,10 @@ export class Member {
       const before = await this.#row(place);
       const now = this.#deps.now();
       const { storage } = this.#deps;
-      if (saved !== null) await storage.put(savedAt(place), saved);
-      else if (way !== "page") await storage.delete(savedAt(place));
-      const isSaved = way === "box" || (await storage.get(savedAt(place))) !== undefined;
+      const isSaved =
+        way === "box" ||
+        saved !== null ||
+        (way === "page" && (await storage.get<Uint8Array>(savedAt(place))) !== undefined);
       const row = {
         id: standing.as,
         turn: 1,
@@ -481,21 +586,26 @@ export class Member {
         saved: isSaved,
         presents: standing.presenting,
       };
-      await this.#keepSealed(place, row, sealed, before);
+      await this.#keepSealed(place, row, sealed, before, saved);
+      if (saved === null && way !== "page") await storage.delete(savedAt(place));
       return Member.told(place, { ...row, parts: 0 });
     });
     // Forgotten or closed meanwhile: nothing of it is kept, and it was told so.
     // Not waited for: the page's last word comes over the line whose reader this is.
-    if (remembered !== null) void this.#finish(live, { ok: true, remembered });
+    if (remembered !== null) this.#deps.later(this.#finish(live, { ok: true, remembered }));
   }
 
   /** Ends a sign-in: tells its page, then whoever oversees it, and keeps how it ended for a page that comes back. */
   async #finish(live: Live, result: SignInResult, silently = false): Promise<void> {
     if (live.over) return;
     live.over = true;
-    const { storage, now, wait } = this.#deps;
-    await storage.delete(`${SIGN_IN}${live.id}`);
-    if (!silently) await storage.put(`${ENDED}${live.id}`, { result, until: now() + limits.awayMs } satisfies Ended);
+    const { storage, wait } = this.#deps;
+    try {
+      await storage.delete(`${SIGN_IN}${live.id}`);
+      if (!silently) await this.#noteEnd(live.id, result);
+    } catch {
+      // Its page is told all the same, and what still says that it stands is ended by the alarm.
+    }
     const shown = new Promise<void>((resolve) => {
       live.finished = resolve;
     });
@@ -510,9 +620,11 @@ export class Member {
     await this.#plan();
   }
 
-  /** Ends the sign-ins that `which` names, as what they were in was closed or forgotten; or, where another takes the
-   *  place of one, so that its ticket stands for nothing any more. */
-  async #endSignIns(which: (standing: Standing) => boolean, replaced = false): Promise<void> {
+  /** Ends the sign-ins at the places `which` names, those being begun among them, as what they were in was closed or
+   *  forgotten; or, where another takes the place of one, so that its ticket stands for nothing any more. */
+  async #endSignIns(which: (place: Place) => boolean, over: NonNullable<Beginning["over"]>): Promise<void> {
+    for (const one of this.#beginning) if (which(one.place)) one.over ??= over;
+    const replaced = over === "replaced";
     const standing = await this.#deps.storage.list<Standing>({ prefix: SIGN_IN });
     for (const [name, one] of standing) {
       if (!which(one)) continue;
@@ -571,10 +683,7 @@ export class Member {
     const line = this.#deps.machine.running ? await this.#deps.machine.line({ t: "resume", id }, null) : null;
     if (line === null) {
       await this.#deps.storage.delete(`${SIGN_IN}${id}`);
-      await this.#deps.storage.put(`${ENDED}${id}`, {
-        result: no("browser-stopped"),
-        until: this.#deps.now() + limits.awayMs,
-      } satisfies Ended);
+      await this.#noteEnd(id, no("browser-stopped"));
       return null;
     }
     this.#pages++;
@@ -594,12 +703,13 @@ export class Member {
     if (joining === null) return;
     live.joining = null;
     const { page, n, overseer } = joining;
-    await this.#awaySince(live, this.#deps.now());
+    // Were it not kept since when, the page is let go of all the same.
+    await this.#awaySince(live, this.#deps.now()).catch(() => {});
     await live.line.send({ t: "unruled" });
     await overseer.send({ t: "ended", result: no("still-open") satisfies Refused<StillOpen> });
     overseer.close();
     if (page !== null) this.#leaving.set(n, page);
-    if (taken) void this.#deps.wait(5000).then(() => this.#letGo(n));
+    if (taken) this.#deps.later(this.#deps.wait(5000).then(() => this.#letGo(n)));
     else this.#letGo(n);
     await this.#plan();
   }
@@ -616,7 +726,7 @@ export class Member {
       const host = new ViewHost(this.#deps.random(32), {
         out: (bytes) => socket.send(bytes),
         did: () => {},
-        ready: () => void host.show({ shows: "over", result: late }),
+        ready: () => this.#deps.later(host.show({ shows: "over", result: late })),
       });
       socket.on(
         (bytes) => host.heard(bytes),
@@ -629,12 +739,13 @@ export class Member {
     if (live === undefined || joining === null || joining.page !== null) return false;
     joining.page = socket;
     const { n } = joining;
-    void live.line.send({ t: "page-joined", n });
+    const { later } = this.#deps;
+    later(live.line.send({ t: "page-joined", n }));
     socket.on(
-      (bytes) => void live.line.send({ t: "page", n }, bytes),
+      (bytes) => later(live.line.send({ t: "page", n }, bytes)),
       () => {
-        void live.line.send({ t: "page-left", n });
-        if (live.joining === joining) void this.#part(live);
+        later(live.line.send({ t: "page-left", n }));
+        if (live.joining === joining) later(this.#part(live));
       },
     );
     return true;
@@ -644,7 +755,6 @@ export class Member {
 
   changeSecret(from: MemberSecret, to: MemberSecret): Promise<{ readonly ok: true } | Refused<"secret-other">> {
     return this.#one(async () => {
-      if ((await this.#deps.storage.get(MEMBER)) === undefined) return { ok: true };
       const key = await this.#memberKey(from);
       if (key !== null) await this.#keepKey(key, to);
       // Done before, or nothing is remembered that anything could open.
@@ -677,13 +787,12 @@ export class Member {
     const openings = await storage.list<Held>({ prefix: OPENING });
     await storage.delete([...openings].filter(([, held]) => placeAt(held) === name).map(([key]) => key));
     this.#stopVisits((under) => under.at === name);
-    await this.#endSignIns((standing) => placeAt(standing) === name);
+    await this.#endSignIns((at) => placeAt(at) === name, "closed");
     const row = await this.#row(place);
     await storage.delete([name, savedAt(place)]);
     if (row !== undefined) await this.#dropSealed(row);
     // The last to go takes the member's key with it, so that the next is made under the secret they have then.
-    const [rows, standing] = await Promise.all([this.#rows(), storage.list({ prefix: SIGN_IN })]);
-    if (rows.size === 0 && standing.size === 0) await storage.delete(MEMBER);
+    if (!(await this.#needsKey())) await storage.delete(MEMBER);
     await this.#plan();
     return { ok: true, places: row === undefined ? 0 : 1 };
   }
@@ -694,10 +803,10 @@ export class Member {
       // The key first: whatever is cut off after it, nothing opens any more.
       await storage.delete(MEMBER);
       this.#stopVisits(() => true);
-      await this.#endSignIns(() => true, false);
+      await this.#endSignIns(() => true, "forgotten");
       const places = (await this.#rows()).size;
       await machine.halt();
-      await asleep(this.#owner);
+      await this.#counted(() => asleep(this.#owner));
       await storage.deleteAlarm();
       await storage.deleteAll();
       return { ok: true, places };
@@ -755,17 +864,19 @@ export class Member {
       if (live.joining !== null && live.joining.began + limits.joinMs <= now()) await this.#part(live);
     // A sign-in that waits for its page is in the container alone, whether or not this object has a line to it.
     const waits = (await storage.list({ prefix: SIGN_IN, limit: 1 })).size > 0;
+    // Whoever comes while the container is being ended wakes the next, and is not to be taken for gone with this one.
+    const gone = () => this.#counted(async () => (this.#pages > 0 ? undefined : asleep(this.#owner)));
     if (machine.running && !waits && this.#restAt() <= now()) {
-      await machine.halt();
       this.#busyUntil = 0;
-      await asleep(this.#owner);
+      await machine.halt();
+      await gone();
     } else if (machine.running) {
-      await awake(this.#owner);
+      await this.#counted(() => awake(this.#owner));
       this.#told = now();
     } else if (this.#busyUntil > 0 && this.#pages === 0) {
       // It ended by itself.
       this.#busyUntil = 0;
-      await asleep(this.#owner);
+      await gone();
     } else this.#told = now();
     await this.#plan();
   }

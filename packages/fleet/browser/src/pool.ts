@@ -17,6 +17,8 @@ export type PoolDeps = {
   readonly build: string | null;
   readonly now: () => number;
   readonly setAlarm: (at: number) => void;
+  /** Keeps the object from being ended before some work is, which nobody here waits for. */
+  readonly later: (work: Promise<unknown>) => void;
 };
 
 /** How far a request got before its container was gone: whether it was answered. */
@@ -27,12 +29,14 @@ export type Passed = { readonly answered: boolean };
 export async function passing(
   caller: Line,
   container: Line,
+  later: (work: Promise<unknown>) => void,
   meets: (frame: Frame) => Promise<boolean> = async () => true,
 ): Promise<Passed> {
-  void (async () => {
+  const onward = async (): Promise<void> => {
     for (let frame = await caller.next(); frame !== null; frame = await caller.next()) await container.pass(frame);
     await container.send({ t: "stop" });
-  })();
+  };
+  later(onward());
   let answered = false;
   for (let frame = await container.next(); frame !== null; frame = await container.next()) {
     if (!(await meets(frame))) continue;
@@ -69,7 +73,7 @@ export class Pool {
 
   /** Does what a caller's line asks for. */
   async serve(caller: Line): Promise<void> {
-    const { machine, build } = this.#deps;
+    const { machine, build, later } = this.#deps;
     const say = (answer: Unanswered): Promise<void> => caller.send({ t: "answer", answer });
     const first = await caller.next();
     if (first === null) return;
@@ -77,7 +81,7 @@ export class Pool {
     if (job === null) return say({ ok: false, code: "request-unknown", field: wrong, build });
     const container = (await machine.up()) ? await machine.line(job, null) : null;
     if (container === null) return say({ ok: false, code: "browser-not-started" });
-    const { answered } = await passing(caller, container);
+    const { answered } = await passing(caller, container, later);
     container.close();
     if (!answered) await say({ ok: false, code: "browser-stopped" });
   }

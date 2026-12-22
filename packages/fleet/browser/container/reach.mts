@@ -3,6 +3,7 @@
 
 import { lookup } from "node:dns/promises";
 import { BlockList, connect, isIP, isIPv6, type Socket } from "node:net";
+import type { Given } from "./given.mts";
 
 /** The network, as the container has it. Tests hand in another, behind the same judging. */
 export type Network = {
@@ -62,11 +63,11 @@ export function isPublic(address: string): boolean {
 /** How long one address may take to be connected to before the next is tried. */
 const CONNECT_MS = 5000;
 
-const connected = (socket: Socket): Promise<boolean> =>
+const connected = (given: Given, socket: Socket): Promise<boolean> =>
   new Promise((resolve) => {
-    const timer = setTimeout(() => done(false), CONNECT_MS);
+    const inTime = given.after(CONNECT_MS, () => done(false));
     const done = (is: boolean) => {
-      clearTimeout(timer);
+      inTime();
       socket.off("connect", yes).off("error", no);
       if (!is) socket.on("error", () => {}).destroy();
       resolve(is);
@@ -80,6 +81,7 @@ const connected = (socket: Socket): Promise<boolean> =>
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export async function reach(
   network: Network,
+  given: Given,
   host: string,
   port: number,
 ): Promise<Socket | "private-address" | "unreachable"> {
@@ -88,7 +90,7 @@ export async function reach(
   if (!addresses.every(isPublic)) return "private-address";
   for (const address of addresses) {
     const socket = network.dial(address, port);
-    if (await connected(socket)) return socket;
+    if (await connected(given, socket)) return socket;
   }
   return "unreachable";
 }

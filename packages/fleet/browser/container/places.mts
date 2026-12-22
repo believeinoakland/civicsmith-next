@@ -1,14 +1,14 @@
 // The places of a member's browser that are in use: each opened from its seal when the first page needs it, shared by
 // every page there at once, and sealed again as the last one leaves. Nothing of one is ever on the disk.
 
-import { randomBytes } from "node:crypto";
 import type { Header, Place } from "../contract.ts";
 import { type Bytes, fromBase64url, isFields, parsed, textOf, utf8 } from "../src/codec.ts";
 import { browserLimitsImpl as limits } from "../src/limits.ts";
 import { seal, unseal } from "../src/sealing.ts";
 import type { PlaceGiven } from "../src/wire.ts";
 import { type Fields, listIn, textIn } from "./cdp.mts";
-import type { Context, Engine, Target } from "./engine.mts";
+import type { Context, Engine, Opened } from "./engine.mts";
+import type { Given } from "./given.mts";
 import type { Credentials } from "./page.mts";
 import { READ_STORED, type Stored, writeStored } from "./stored.mts";
 
@@ -33,8 +33,8 @@ export const boundTo = ({ id, turn }: { readonly id: string; readonly turn: numb
 const savedOf = ({ site, whose }: Place): string => `saved/v1|${whose}|${site}`;
 
 /** Seals a name and password by themselves, so that they can be destroyed and the sign-in left. */
-export const sealSaved = (given: PlaceGiven, saved: Saved): Promise<Bytes> =>
-  seal(fromBase64url(given.key) ?? new Uint8Array(), savedOf(given), utf8(JSON.stringify(saved)), randomBytes(12));
+export const sealSaved = (place: PlaceGiven, saved: Saved, { random }: Given): Promise<Bytes> =>
+  seal(fromBase64url(place.key) ?? new Uint8Array(), savedOf(place), utf8(JSON.stringify(saved)), random(12));
 
 export async function openSaved(given: PlaceGiven, sealed: Uint8Array): Promise<Saved | null> {
   const bytes = await unseal(fromBase64url(given.key) ?? new Uint8Array(), savedOf(given), sealed);
@@ -62,7 +62,7 @@ async function inOrigins(
   context: Context,
   work: (run: (origin: string, code: string) => Promise<unknown>) => Promise<void>,
 ): Promise<void> {
-  const session = await context.page();
+  const { session } = await context.page();
   const send = (method: string, params: Fields = {}) => engine.cdp.send(method, params, session);
   engine.cdp.listen(session, ({ method, params }) => {
     if (method !== "Fetch.requestPaused") return;
@@ -97,7 +97,9 @@ export class OpenPlace {
   readonly #key: Bytes;
   /** The origins whose documents were shown here, each with the writing back of what it had stored. */
   readonly #shown = new Map<string, Promise<void>>();
+  /** Those whose visit is under way in it, and those who may still be reading what one brought. */
   users = 0;
+  readers = 0;
 
   private constructor(
     engine: Engine,
@@ -118,7 +120,7 @@ export class OpenPlace {
     engine: Engine,
     given: Pick<PlaceGiven, "id" | "turn" | "key"> & Place,
     sealed: Uint8Array | null,
-    opened: (target: Target, session: string) => void,
+    opened: (page: Opened) => void,
   ): Promise<OpenPlace | null> {
     let kept = NOTHING;
     if (sealed !== null) {
@@ -173,7 +175,7 @@ export class OpenPlace {
   async sealed(as = { id: this.place.id, turn: this.place.turn + 1 }): Promise<Bytes | null> {
     const bytes = utf8(JSON.stringify(this.kept));
     if (bytes.length > limits.placeBytes) return null;
-    return seal(this.#key, boundTo(as), bytes, randomBytes(12));
+    return seal(this.#key, boundTo(as), bytes, this.#engine.given.random(12));
   }
 }
 
@@ -184,22 +186,22 @@ export class Places {
   /** The last sealing made of each place: the Worker may ask for the next visit before it has kept this one. */
   readonly #latest = new Map<string, { readonly turn: number; readonly sealed: Bytes }>();
   /** Told of a page that a page opened, by the name of its place. */
-  readonly #popups = new Map<string, Set<(target: Target, session: string) => void>>();
+  readonly #popups = new Map<string, Set<(page: Opened) => void>>();
 
   /** Joins those who use a place, opening it for the first of them. */
   async enter(
     engine: Engine,
     given: PlaceGiven,
     sealed: Uint8Array,
-    opened: (target: Target, session: string) => void,
+    opened: (page: Opened) => void,
   ): Promise<OpenPlace | null> {
     await this.#leaving.get(given.id);
     let open = this.#open.get(given.id);
     if (open === undefined) {
       const latest = this.#latest.get(given.id);
       const newer = latest !== undefined && latest.turn > given.turn ? latest : { turn: given.turn, sealed };
-      open = OpenPlace.open(engine, { ...given, turn: newer.turn }, newer.sealed, (target, session) => {
-        for (const tell of this.#popups.get(given.id) ?? []) tell(target, session);
+      open = OpenPlace.open(engine, { ...given, turn: newer.turn }, newer.sealed, (page) => {
+        for (const tell of this.#popups.get(given.id) ?? []) tell(page);
       });
       this.#open.set(given.id, open);
     }
@@ -212,6 +214,7 @@ export class Places {
       return null;
     }
     place.users++;
+    place.readers++;
     const popups = this.#popups.get(given.id) ?? new Set();
     this.#popups.set(given.id, popups.add(opened));
     return place;
@@ -234,6 +237,13 @@ export class Places {
     this.#leaving.set(id, over);
     void over.then(() => this.#leaving.delete(id));
     return over;
+  }
+
+  /** Lets go of a place that was left, once all that a visit brought has been read. With the last to do so, what the
+   *  site set is no longer open anywhere here. */
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  async letGo(place: OpenPlace): Promise<void> {
+    if (--place.readers === 0) await place.context.close();
   }
 
   /** Those in use now, for a machine that is about to stop. */

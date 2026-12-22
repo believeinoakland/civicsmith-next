@@ -26,6 +26,7 @@ const AGAIN_MS = 200;
 export class Machine {
   readonly #deps: MachineDeps;
   #starting: Promise<boolean> | null = null;
+  #halting: Promise<void> | null = null;
 
   constructor(deps: MachineDeps) {
     this.#deps = deps;
@@ -47,6 +48,10 @@ export class Machine {
     const { platform, size, now, later } = this.#deps;
     if (platform === undefined) return false;
     const until = now() + limits.startMs;
+    // One that is being ended is no longer there to be asked: the next is started once it has gone.
+    await this.#halting;
+    // One found running may be ending by itself.
+    const found = platform.running;
     try {
       if (!platform.running) {
         const [image] = Object.values(platform.images);
@@ -67,7 +72,7 @@ export class Machine {
       const said = await line?.next();
       line?.close();
       if (said?.head.t === "healthy") return true;
-      if (!platform.running) return false;
+      if (!platform.running) return found && now() < until ? this.#start() : false;
       await this.#deps.wait(AGAIN_MS);
     }
     await this.halt();
@@ -95,6 +100,12 @@ export class Machine {
   }
 
   async halt(): Promise<void> {
-    if (this.running) await this.#deps.platform?.destroy().catch(() => {});
+    if (!this.running) return;
+    this.#halting ??= (this.#deps.platform?.destroy() ?? Promise.resolve())
+      .catch(() => {})
+      .finally(() => {
+        this.#halting = null;
+      });
+    await this.#halting;
   }
 }

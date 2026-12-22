@@ -33,7 +33,8 @@ const isSite: Check = (value) =>
   typeof value === "string" &&
   value.length <= 253 &&
   URL.canParse(`https://${value}/`) &&
-  new URL(`https://${value}/`).host === value &&
+  // A port would be left out of it, and is no part of a site's name.
+  new URL(`https://${value}/`).hostname === value &&
   !value.endsWith(".");
 const isWhose = among("own", "team");
 
