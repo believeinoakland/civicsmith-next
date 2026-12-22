@@ -14,10 +14,11 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Actor, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import type {
   AsJson,
   CitedPassage,
+  DocumentSight,
   Entities,
   EntityId,
   JurisdictionReader,
@@ -50,21 +51,49 @@ import type {
 } from "@civicsmith/substrate-norms";
 import type { Organisations, ProceedingParties } from "@civicsmith/substrate-organisations";
 import type { EventId, Time } from "@civicsmith/substrate-time";
+import { judgeCitations as judgeCitationsImpl } from "./src/citations.ts";
+import {
+  CITED_TEXT_MAX as CITED_TEXT_MAXImpl,
+  checkCitations as checkCitationsImpl,
+  correctProceeding as correctProceedingImpl,
+  DESCRIPTION_MAX as DESCRIPTION_MAXImpl,
+  ENDING_TREATMENTS as ENDING_TREATMENTSImpl,
+  JUDGMENT_FORMS as JUDGMENT_FORMSImpl,
+  JUDGMENT_KINDS as JUDGMENT_KINDSImpl,
+  JUDGMENTS_PACKAGE as JUDGMENTS_PACKAGEImpl,
+  judgmentsIn as judgmentsInImpl,
+  LINK_KINDS as LINK_KINDSImpl,
+  linkJudgment as linkJudgmentImpl,
+  NUMBER_MAX as NUMBER_MAXImpl,
+  proceedings as proceedingsImpl,
+  REPORTERS_MAX as REPORTERS_MAXImpl,
+  readJudgment as readJudgmentImpl,
+  readProceeding as readProceedingImpl,
+  recordTreatment as recordTreatmentImpl,
+  registerProceeding as registerProceedingImpl,
+  stillStanding as stillStandingImpl,
+  TREATMENTS as TREATMENTSImpl,
+} from "./src/declare.ts";
+import { proceedingOf as proceedingOfImpl } from "./src/proceedings.ts";
+import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
+import { standing as standingImpl } from "./src/standing.ts";
+import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
 /** What judgments declares to the store and to ops: its name, the meaning scope, its one table (the proceeding's
  *  facet), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
  *  dependencies. */
-export declare const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = JUDGMENTS_PACKAGEImpl;
 
 /** Judgments' handle: given by the composition root to the packages above that read its own reads, and to the
  *  composition root's reader that fills `substrate/obligations`' proceeding slot from `proceedingOf`. */
 export type Judgments = Branded<object, "Judgments">;
 
 /** What judgments is given at startup: its store handle and ops hold; the handles of the norms core, entities,
- *  organisations (a proceeding's parties) and time (the date of an event a decision's period or a stay rests on); and
- *  the jurisdiction reader (the profiles' proceeding kinds). */
+ *  organisations (a proceeding's parties) and time (the date of an event a decision's period or a stay rests on); the
+ *  jurisdiction reader (the profiles' proceeding kinds); the document sight (a caption's passage); and the clock (when
+ *  a facet was recorded). */
 export type JudgmentsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -73,6 +102,8 @@ export type JudgmentsStart = {
   readonly organisations: Organisations;
   readonly time: Time;
   readonly jurisdiction: JurisdictionReader;
+  readonly documents: DocumentSight;
+  readonly clock: Clock;
 };
 
 /** The registration with the core was refused; the detail carries the core's code. */
@@ -84,7 +115,7 @@ export type RegistrationRefused = "registration_refused";
 // canon:4z0mxm — Judgment, a decision or order of a court, or of a regulator or agency in a proceeding, held as a norm
 // canon:ztny68 — A regulator's or agency's decision in a proceeding is a judgment, with the agency as its forum
 // canon:1tzka4 — A determination may be made against a regulator's or agency's decision held as a judgment
-export declare const JUDGMENT_KINDS: readonly NormKind[];
+export const JUDGMENT_KINDS: readonly NormKind[] = JUDGMENT_KINDSImpl;
 
 /** Takes what judgments is given; registers with the core the kinds `court` and `agency`, its two sets of its own
  *  (`court_link` and `court_treatment`, below, each kind with a hub bound of 1,000) and its detail validators (a
@@ -96,13 +127,13 @@ export declare const JUDGMENT_KINDS: readonly NormKind[];
 // canon:q71nkk — `substrate/judgments`: court, regulator and agency judgments
 // canon:ftvw91 — A judgment is held as a norm, with its text, its period, and passages cited to the paragraph
 // canon:xwdc5d — The judgments dimension covers administrative and quasi-judicial proceedings
-export declare function startJudgments(
+export const startJudgments: (
   start: JudgmentsStart,
-): Outcome<
+) => Outcome<
   Judgments,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
-  { readonly code?: KindsClosed | Claimed | RegistrationMalformed }
->;
+  { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
+> = startJudgmentsImpl;
 
 // ---- a judgment's own detail ----
 
@@ -114,7 +145,7 @@ export declare function startJudgments(
 export type JudgmentForm = "decision" | "order" | "ruling";
 
 /** The forms, in the order above. */
-export declare const JUDGMENT_FORMS: readonly JudgmentForm[];
+export const JUDGMENT_FORMS: readonly JudgmentForm[] = JUDGMENT_FORMSImpl;
 
 /** The proceeding a judgment was made in: a registered proceeding, or the passage of the judgment's own text that
  *  names it, until one is registered. An agency's judgment always names one; a court's may name none. */
@@ -122,18 +153,20 @@ export declare const JUDGMENT_FORMS: readonly JudgmentForm[];
 // canon:dq009p — An agency's rules of general application are law or standards, not judgments
 export type MadeIn = { readonly proceeding: EntityId } | { readonly statedBy: CitedPassage } | null;
 
-/** One reporter citation a judgment is known by: the volume, reporter and page as `found/court-citations` reads them,
- *  and the passage of a held capture that states it, or `null` when the member enters it with none. */
+/** One reporter citation a judgment is known by: the volume, the reporter and the edition (the series the volume is
+ *  in) as `found/court-citations` reads them, so a citation to one series never matches another's, and the page; and
+ *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. */
 // canon:dnz3wt — A court citation is "verified" only when a held capture the viewer may see states it
 export type ReporterCitation = {
   readonly volume: number;
   readonly reporter: string;
+  readonly edition: string;
   readonly page: number;
   readonly statedBy: CitedPassage | null;
 };
 
 /** The most reporter citations one judgment holds. */
-export declare const REPORTERS_MAX: 20;
+export const REPORTERS_MAX: 20 = REPORTERS_MAXImpl;
 
 /** A judgment's own detail, as the core holds it: its form, the proceeding it was made in, its reporter citations,
  *  and, for an order approving an agreement, the contract entity that holds the agreement (`null` for none). The
@@ -147,8 +180,11 @@ export type JudgmentDetail = {
   readonly approves: EntityId | null;
 };
 
-/** Why judgments' validator refuses a judgment's or a treatment's detail; carried in the core's `detail_refused`. */
+/** Why judgments' validators refuse a judgment's detail, a provision's force or a relation's detail; carried in the
+ *  core's `detail_refused`. */
 export type JudgmentsDetailCode =
+  /** The detail is not an object of the four fields, or what it says the judgment was made in is of no shape. */
+  | "detail_malformed"
   /** The form is not one of `JUDGMENT_FORMS`. */
   | "form_unknown"
   /** An agency's judgment names no proceeding it was made in. */
@@ -159,20 +195,26 @@ export type JudgmentsDetailCode =
   | "issuer_not_forum"
   /** A passage named is not part of the judgment's held text, or the judgment's text is not held. */
   | "passage_not_in_text"
-  /** A reporter citation is malformed, its reporter is none `found/court-citations` holds, or more than
-   *  `REPORTERS_MAX` are given. */
+  /** A reporter citation is malformed, its reporter and edition are none `found/court-citations` holds, one is given
+   *  twice, or more than `REPORTERS_MAX` are given. */
   | "reporter_malformed"
   /** The agreement approved is no entity of kind `contract`, or the judgment is not an order. */
   | "approves_refused"
   /** A stay's end is malformed, or an end was given for a treatment that is not a stay. */
-  | "until_malformed";
+  | "until_malformed"
+  /** A `requires` link runs from a judgment whose form is not `order` (a decree's paragraph is an order's). */
+  | "requires_not_order"
+  /** A provision's force is not one a judgment's provision holds (requires, recommends, allows). */
+  | "force_not_judgments"
+  /** A detail was given with a provision's force, or with a link. */
+  | "detail_not_taken";
 
-/** Takes the handle and a judgment, and answers its detail as held. */
-export declare function judgmentDetail(
+/** Takes the handle and a judgment, and answers its detail as held, each passage the call may not see withheld. */
+export const judgmentDetail: (
   judgments: Judgments,
   ctx: CallContext,
   norm: NormId,
-): Outcome<JudgmentDetail, NormUnknown | NotAJudgment>;
+) => Outcome<JudgmentDetail, NormUnknown | NotAJudgment> = judgmentDetailImpl;
 
 // ---- proceedings ----
 
@@ -197,9 +239,9 @@ export type ProceedingFacet = {
 };
 
 /** The longest number, in characters. */
-export declare const NUMBER_MAX: 100;
+export const NUMBER_MAX: 100 = NUMBER_MAXImpl;
 /** The longest description, in characters. */
-export declare const DESCRIPTION_MAX: 300;
+export const DESCRIPTION_MAX: 300 = DESCRIPTION_MAXImpl;
 
 /** The entity is not of kind `proceeding`. */
 export type NotAProceeding = "not_a_proceeding";
@@ -217,7 +259,7 @@ export type ProceedingAbsent = "proceeding_absent";
 /** Takes a proceeding entity, its forum, number, kind, neutral description and caption (or `null`), and records its
  *  facet, as the caller's act. Its parties are recorded as organisations' `party_to` lines, never here. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
-export declare const registerProceeding: Op<
+export const registerProceeding: Op<
   {
     readonly proceeding: string;
     readonly forum: string;
@@ -237,11 +279,11 @@ export declare const registerProceeding: Op<
   | PassageUnknown
   | ProceedingHeld,
   "authored"
->;
+> = registerProceedingImpl;
 
 /** Takes a proceeding with a facet, the same fields and a reason, and records the corrected facet, as the caller's
  *  act; every earlier facet is kept with who recorded it, when and why it changed. */
-export declare const correctProceeding: Op<
+export const correctProceeding: Op<
   {
     readonly proceeding: string;
     readonly forum: string;
@@ -261,7 +303,7 @@ export declare const correctProceeding: Op<
   | PassageUnknown
   | ProceedingAbsent,
   "authored"
->;
+> = correctProceedingImpl;
 
 /** A proceeding as read: its facet, its parties on the date asked (organisations' lines), and the judgments made in
  *  it that the viewer may see, in id order. Nothing of a register is stored or answered here: a register is a
@@ -274,28 +316,31 @@ export type ProceedingRead = {
   readonly judgments: readonly NormId[];
 };
 
-/** Takes a proceeding and a date (or `null` for every party ever held), and answers it as read. */
-export declare const readProceeding: Op<
+/** Takes a proceeding and a date (or `null` for every party ever held), and answers it as read. A calendar date where
+ *  the jurisdiction's profile holds no zone places no party on the day: every party ever held is answered undetermined,
+ *  why `zone_unstated`. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+export const readProceeding: Op<
   { readonly proceeding: string; readonly at: string | null },
   ProceedingRead,
   ArgumentsMalformed | EntityUnknown | ProceedingAbsent | DateMalformed,
   "look"
->;
+> = readProceedingImpl;
 
 /** Takes the handle, the call's context and a proceeding, and answers its facet, or refuses one not registered or not
  *  visible. The composition root fills `substrate/obligations`' `registerProceedingReader` with a reader over it
  *  (found and visible, or not), since obligations, beside judgments at level 4, imports it not: obligations holds a
  *  duty with the proceeding it arises in. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-export declare function proceedingOf(
+export const proceedingOf: (
   judgments: Judgments,
   ctx: CallContext,
   proceeding: EntityId,
-): Outcome<ProceedingFacet, EntityUnknown | ProceedingAbsent>;
+) => Outcome<ProceedingFacet, EntityUnknown | ProceedingAbsent> = proceedingOfImpl;
 
-/** Takes a forum (or `null`), a kind (or `null`), a position and a limit (at most 200), and answers a page of
- *  proceedings' facets, in the order their entities were registered. */
-export declare const proceedings: Op<
+/** Takes a forum (or `null`), a kind (or `null`), a position (a proceeding listed) and a limit (at most 200), and
+ *  answers a page of proceedings' facets, in the order their facets were registered. */
+export const proceedings: Op<
   {
     readonly forum: string | null;
     readonly kind: string | null;
@@ -305,19 +350,20 @@ export declare const proceedings: Op<
   Page<ProceedingFacet>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = proceedingsImpl;
 
 // ---- links from a judgment ----
 
 /** What a judgment's passage does to what it reads: interprets, applies or holds invalid a portion of a held statute,
  *  regulation or ordinance; or requires a portion of a held policy. Each is registered in the set `court_link` as
- *  `court_<link>`, from a court or agency judgment to a portion of a norm of those kinds. */
+ *  `court_<link>`, from a court or agency judgment to a portion of a norm of those kinds; `requires` only from an
+ *  order (a consent decree's paragraph among them), any other form refused `detail_refused` (`requires_not_order`). */
 // canon:s4mh9y — A court's link to the law it reads is interprets, applies or holds invalid, from its passage to a held law's portion
 // canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 export type LinkKind = "interprets" | "applies" | "holds_invalid" | "requires";
 
 /** The kinds, in the order above. */
-export declare const LINK_KINDS: readonly LinkKind[];
+export const LINK_KINDS: readonly LinkKind[] = LINK_KINDSImpl;
 
 /** The link is not one of `LINK_KINDS`. */
 export type LinkUnknown = "link_unknown";
@@ -335,7 +381,7 @@ export type PortionRequired = "portion_required";
 // canon:s4bj31 — A judgment's link is refused when its source is not a judgment
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
-export declare const linkJudgment: Op<
+export const linkJudgment: Op<
   {
     readonly link: string;
     readonly from: { readonly norm: string; readonly path: string | null };
@@ -358,14 +404,15 @@ export declare const linkJudgment: Op<
   | DetailRefused
   | DetailNotTaken,
   "authored"
->;
+> = linkJudgmentImpl;
 
 // ---- treatment ----
 
-/** What a later decision did to an earlier one. To any judgment: reversed, vacated, depublished, overruled, affirmed.
- *  To an agency's judgment also: rehearing granted, modified on petition, stayed, annulled or set aside on review.
- *  Each is registered in the set `court_treatment` as `court_<treatment>`, from the later judgment to the earlier,
- *  the four agency treatments only to a judgment of kind `agency`. */
+/** What a later decision did to an earlier one. To any judgment: reversed, vacated, depublished, overruled, affirmed,
+ *  stayed (a court's decision pending appeal, an agency's on review). To an agency's judgment also: rehearing granted,
+ *  modified on petition, annulled or set aside on review. Each is registered in the set `court_treatment` as
+ *  `court_<treatment>`, from the later judgment to the earlier, rehearing granted, modified, annulled and set aside
+ *  only to a judgment of kind `agency`. */
 // canon:t24bx4 — Treatment, of a decision
 // canon:xh46j3 — A treatment records what a later decision did to an earlier one, citing its passage, effective at its stated start
 export type Treatment =
@@ -381,15 +428,16 @@ export type Treatment =
   | "set_aside";
 
 /** The treatments, in the order above. */
-export declare const TREATMENTS: readonly Treatment[];
+export const TREATMENTS: readonly Treatment[] = TREATMENTSImpl;
 
 /** The treatments that end a decision's standing from their effective date: reversed, vacated, depublished,
  *  overruled, annulled, set aside. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
-export declare const ENDING_TREATMENTS: readonly Treatment[];
+export const ENDING_TREATMENTS: readonly Treatment[] = ENDING_TREATMENTSImpl;
 
-/** Until when a stay holds: a date at day precision with the passage that states it, an event whose date ends it, or
- *  not stated, which reads "not stated in the record", never "until lifted". A treatment's detail is this for a stay
+/** Until when a stay holds: a date at day precision with the passage of the later judgment's held text that states
+ *  it, an event whose date ends it, or not stated, which reads "not stated in the record", never "until lifted". The
+ *  stay holds on the days from its effective date to the day before its end. A treatment's detail is this for a stay
  *  and `null` for every other treatment. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 export type StayUntil =
@@ -408,7 +456,7 @@ export type TreatmentPathRefused = "treatment_path_refused";
 // canon:xh46j3 — A treatment records what a later decision did to an earlier one, citing its passage, effective at its stated start
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
-export declare const recordTreatment: Op<
+export const recordTreatment: Op<
   {
     readonly treatment: string;
     readonly decision: { readonly norm: string; readonly path: string | null };
@@ -434,13 +482,13 @@ export declare const recordTreatment: Op<
   | DetailRefused
   | DetailNotTaken,
   "authored"
->;
+> = recordTreatmentImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave each link and each treatment. */
-export declare function judgmentKinds(judgments: Judgments): {
+export const judgmentKinds: (judgments: Judgments) => {
   readonly links: Readonly<Record<LinkKind, RelationshipKindName>>;
   readonly treatments: Readonly<Record<Treatment, RelationshipKindName>>;
-};
+} = judgmentKindsImpl;
 
 // ---- whether a decision still stands ----
 
@@ -450,7 +498,8 @@ export declare function judgmentKinds(judgments: Judgments): {
  *  rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or affirmance is held, so the
  *  later history is not read; a treatment that would decide rests on a later judgment whose start is not stated, or
  *  on an event with no date; a stay began on or before the date and its end is not stated; or a rehearing granted on
- *  or before the date has no later treatment held. */
+ *  or before the date has no outcome held, an affirmance or an ending treatment effective on or after it and on or
+ *  before the date (a stay, a modification or another rehearing granted is none). */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingReason =
@@ -485,22 +534,22 @@ export type StandingAnswer = {
  *  whether it still stands then; writes nothing. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
-export declare function standing(
+export const standing: (
   judgments: Judgments,
   ctx: CallContext,
   decision: NormId,
   path: PortionPath | null,
   date: string,
-): Outcome<StandingAnswer, NormUnknown | NotAJudgment | PortionUnknown | DateMalformed>;
+) => Outcome<StandingAnswer, NormUnknown | NotAJudgment | PortionUnknown | DateMalformed> = standingImpl;
 
 /** Takes a judgment, a portion's path (or `null`) and a date, and answers whether it still stands then. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
-export declare const stillStanding: Op<
+export const stillStanding: Op<
   { readonly decision: string; readonly path: string | null; readonly date: string },
   StandingAnswer,
   ArgumentsMalformed | NormUnknown | NotAJudgment | PortionUnknown | DateMalformed,
   "look"
->;
+> = stillStandingImpl;
 
 // ---- court citations ----
 
@@ -525,26 +574,26 @@ export type CitationsJudged = {
   readonly unread: readonly { readonly start: number; readonly end: number }[];
 };
 
-/** The longest text judged, in characters. */
-export declare const CITED_TEXT_MAX: 100_000;
+/** The longest text judged, in characters (Unicode code points). */
+export const CITED_TEXT_MAX: 100_000 = CITED_TEXT_MAXImpl;
 
 /** Takes the handle, the call's context and a text (a member's or the machine's), and judges each court citation it
  *  makes against the judgments held; writes nothing. */
 // canon:dnz3wt — A court citation is "verified" only when a held capture the viewer may see states it
 // canon:z24sfy — A citation in machine output that does not resolve to a held opinion is labeled "not verified"
-export declare function judgeCitations(
+export const judgeCitations: (
   judgments: Judgments,
   ctx: CallContext,
   text: string,
-): Outcome<CitationsJudged, TextMalformed>;
+) => Outcome<CitationsJudged, TextMalformed> = judgeCitationsImpl;
 
 /** Takes a text, and judges each court citation it makes. */
-export declare const checkCitations: Op<
+export const checkCitations: Op<
   { readonly text: string },
   CitationsJudged,
   ArgumentsMalformed | TextMalformed,
   "look"
->;
+> = checkCitationsImpl;
 
 // ---- reads ----
 
@@ -563,19 +612,19 @@ export type JudgmentRead = {
 };
 
 /** Takes a judgment, and answers it as read. */
-export declare const readJudgment: Op<
+export const readJudgment: Op<
   { readonly norm: string },
   JudgmentRead,
   ArgumentsMalformed | NormUnknown | NotAJudgment,
   "look"
->;
+> = readJudgmentImpl;
 
 /** The kind named is not one of judgments'. */
 export type KindNotJudgments = "kind_not_judgments";
 
 /** Takes a kind of judgment (or `null` for both), a proceeding (or `null`), an issuer (or `null`), a position and a
  *  limit (at most 200), and answers a page of judgments the viewer may see, in id order. */
-export declare const judgmentsIn: Op<
+export const judgmentsIn: Op<
   {
     readonly kind: string | null;
     readonly proceeding: string | null;
@@ -592,4 +641,4 @@ export declare const judgmentsIn: Op<
   }>,
   ArgumentsMalformed | KindNotJudgments | PositionMalformed,
   "look"
->;
+> = judgmentsInImpl;
