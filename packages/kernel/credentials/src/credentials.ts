@@ -127,6 +127,16 @@ export class Credentials {
     return deactivated !== null && Date.parse(String(issued)) <= Date.parse(String(deactivated));
   }
 
+  /** Whether a session is live: neither ended nor past its term, and its member active and not deactivated since it was
+   *  issued. `active` says whether the member is: as it stands, or, outside a transaction, by `stillActive`. */
+  // canon:szpcqh — A member is never deleted
+  sessionLive(session: string, active = (member: string): boolean => this.active(member)): boolean {
+    const row = this.one(sql`SELECT member, issued_at, ends_at, ended_at FROM ${SESSIONS} WHERE session = ${session}`);
+    if (row === null || row.ended_at !== null || this.past(row.ends_at)) return false;
+    const member = String(row.member);
+    return active(member) && !this.issuedBefore(member, row.issued_at);
+  }
+
   /** Whether any member holds the handle, active or not. */
   held(member: string): boolean {
     return this.one(sql`SELECT member FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`) !== null;

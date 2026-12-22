@@ -1,6 +1,6 @@
 // Starting credentials: its ops provided, and its hold, the resolver, the seam of member secrets, the scheduler's
 // credential, the sealed secrets and the password confirmer given to the composition root; the question check
-// registered, and the issuer of bearers taken from the hold.
+// registered, and the issuer of bearers and the reader of live sessions taken from the hold.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
@@ -11,14 +11,15 @@ import type {
   QuestionCheckRegistered,
   RunBearers,
   SchedulerCredential,
+  SessionReader,
 } from "../contract.ts";
 import { bearersOf, provideAi } from "./ai.ts";
 import { Credentials } from "./credentials.ts";
 import { provideKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
-import { memberSecrets, provideSessions } from "./passwords.ts";
+import { memberSecrets, passwordConfirmer, provideSessions } from "./passwords.ts";
 import { classResolver } from "./resolver.ts";
-import { passwordConfirmer, SEAL_KEY_LEAST, sealedSecretsUnder } from "./sealed.ts";
+import { SEAL_KEY_LEAST, sealedSecretsUnder } from "./sealed.ts";
 import { digestOf } from "./secrets.ts";
 import { liveToken } from "./tokens.ts";
 
@@ -47,6 +48,12 @@ export function registerQuestionCheck(
 
 export function runBearers(root: CredentialsRoot): RunBearers {
   return bearersOf(Credentials.of(root));
+}
+
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export function sessionReader(root: CredentialsRoot): SessionReader {
+  const cr = Credentials.of(root);
+  return (session) => cr.sessionLive(session);
 }
 
 /** Starts credentials as `startCredentials` does, judging the operator's token and the seal key by the live-token test

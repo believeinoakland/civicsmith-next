@@ -101,7 +101,8 @@ export function standInSecrets() {
       kept.set(member, presented);
       return { ok: true, value: true };
     },
-    confirm: async (member, presented) => kept.get(member) === presented,
+    confirm: async (ctx, presented) =>
+      kept.get(ctx.caller) === presented ? { ok: true, value: true } : { ok: false, code: "password_unconfirmed" },
   };
   return { secrets, kept };
 }

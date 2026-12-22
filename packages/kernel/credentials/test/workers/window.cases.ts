@@ -8,7 +8,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { issueRecoveryCodes, issueResetLink, signIn } from "../../contract.ts";
 import { ATTEMPTS } from "../../src/tables.ts";
-import { actor, OTHER_PASSWORD, PASSWORD, world } from "./support.ts";
+import { actor, derivations, OTHER_PASSWORD, PASSWORD, world } from "./support.ts";
 
 const WRONG = "wrong password entirely";
 const MINUTE = 60_000;
@@ -26,25 +26,6 @@ const signingIn = (w: W, handle: string, password: string, source?: string) =>
 
 /** The caller's address for the `n`th of many callers. */
 const address = (n: number) => `198.51.100.${n}`;
-
-// The platform's derivation, counted while one attempt runs: how many PBKDF2 derivations it makes.
-type Derive = (...given: unknown[]) => Promise<ArrayBuffer>;
-const platform = crypto.subtle as unknown as { deriveBits: Derive };
-
-async function derivations(attempt: () => Promise<unknown>): Promise<number> {
-  const original = platform.deriveBits;
-  let made = 0;
-  platform.deriveBits = function (this: unknown, ...given: unknown[]) {
-    made += 1;
-    return original.apply(this, given);
-  };
-  try {
-    await attempt();
-    return made;
-  } finally {
-    platform.deriveBits = original;
-  }
-}
 
 export const Cases = casesObject({
   "ten refused sign-ins on one account pause the next from any caller, the right password too, for ten minutes": async (
@@ -233,13 +214,11 @@ export const Cases = casesObject({
     for (let n = 2; n <= 10; n++)
       await through(w, "reset_password", { link: unknown, password: OTHER_PASSWORD }, address(1));
     const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
-    let answer = "";
-    const paused = await derivations(async () => {
-      answer = await through(w, "reset_password", { link: live, password: OTHER_PASSWORD }, address(1));
-    });
-    assert.equal(answer, "sign_in_paused");
-    assert.equal(paused, refused);
-    assert.equal(paused, 0);
+    const paused = await derivations(() =>
+      through(w, "reset_password", { link: live, password: OTHER_PASSWORD }, address(1)),
+    );
+    assert.deepEqual(paused, { answer: "sign_in_paused", made: 0 });
+    assert.equal(refused.made, 0);
   },
 
   "a paused attempt costs one password derivation, as a judged one does": async (state) => {
@@ -247,17 +226,8 @@ export const Cases = casesObject({
     const fay = await w.founded();
     await w.member("ann", fay);
     for (let n = 1; n <= 10; n++) await signingIn(w, "ann", WRONG, address(n));
-    assert.equal(await derivations(() => signingIn(w, "ann", PASSWORD, address(11))), 1);
-    assert.equal(
-      await derivations(() =>
-        through(
-          w,
-          "recover",
-          { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD },
-          address(12),
-        ),
-      ),
-      1,
-    );
+    assert.equal((await derivations(() => signingIn(w, "ann", PASSWORD, address(11)))).made, 1);
+    const recovery = { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD };
+    assert.equal((await derivations(() => through(w, "recover", recovery, address(12)))).made, 1);
   },
 });

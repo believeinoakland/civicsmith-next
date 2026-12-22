@@ -1,8 +1,15 @@
-// Reading the envelopes every receiving package's ops share: a proposal sent, an acceptance, and what is asked of a read
-// of the proposals still open; and the shapes of two of them, as an op tells a model.
+// Reading the envelopes every receiving package's ops share: a proposal sent, an acceptance, a setting aside, and what is
+// asked of a read of the proposals still open; and the shapes of two of them, as an op tells a model.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type ArgumentShape, type RecordShape, shapes } from "@civicsmith/kernel-ops";
-import type { Acceptance, ArgumentsMalformed, OpenProposalsAsked, Proposed, WorkRequestId } from "../contract.ts";
+import type {
+  Acceptance,
+  ArgumentsMalformed,
+  OpenProposalsAsked,
+  Proposed,
+  SettingAside,
+  WorkRequestId,
+} from "../contract.ts";
 import { parseWorkProposalId, parseWorkRequestId } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre } from "./shapes.ts";
@@ -45,6 +52,20 @@ export function parseAcceptance<P extends JsonValue>(input: unknown): Outcome<Ac
       taken: { uptake: taken.uptake, content: taken.content as unknown as P },
     });
   return refuse("arguments_malformed");
+}
+
+/** The most characters a reason for setting a proposal aside may have. */
+const REASON_MAX = 2000;
+
+export function parseSettingAside(input: unknown): Outcome<SettingAside, ArgumentsMalformed> {
+  if (!isObject(input) || !keysAre(input, ["proposal", "reason"])) return refuse("arguments_malformed");
+  const proposal = parseWorkProposalId(input.proposal);
+  if (!proposal.ok) return refuse("arguments_malformed");
+  if (input.reason === null) return accept({ proposal: proposal.value, reason: null });
+  if (typeof input.reason !== "string") return refuse("arguments_malformed");
+  const reason = input.reason.normalize("NFC").trim();
+  if (reason === "" || reason.length > REASON_MAX) return refuse("arguments_malformed");
+  return accept({ proposal: proposal.value, reason });
 }
 
 /** The most open proposals one read answers. */

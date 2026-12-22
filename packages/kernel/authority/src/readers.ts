@@ -1,6 +1,6 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, the caller's
-// position and whether they are the founder, whether a member is active or has joined a project, every project for the
-// scheduler, and who keeps custody. Each is read from the record at every call.
+// position and whether they are the founder, whether a member is active, contributes or has joined a project, every
+// project, for the scheduler or for no call, and who keeps custody. Each is read from the record at every call.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -8,16 +8,18 @@ import type {
   AuthorityRoot,
   CounselMatterReader,
   CustodyReader,
+  EveryProjectReader,
   FounderReader,
   HiddenReader,
   JoinedReader,
+  MemberContributesReader,
   PositionReader,
   ProjectFence,
   ProjectId,
   ProjectLister,
   ProjectReader,
 } from "../contract.ts";
-import { Authority } from "./authority.ts";
+import { Authority, capabilitiesOf } from "./authority.ts";
 import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
@@ -101,6 +103,12 @@ export function projectLister(root: AuthorityRoot): ProjectLister {
   };
 }
 
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+export function everyProjectReader(root: AuthorityRoot): EveryProjectReader {
+  const auth = Authority.of(root);
+  return () => auth.rows(sql`SELECT project FROM ${PROJECTS} ORDER BY project`).map((row) => row.project as ProjectId);
+}
+
 export function custodyReader(root: AuthorityRoot): CustodyReader {
   const auth = Authority.of(root);
   return () => {
@@ -130,6 +138,15 @@ export function counselMatterReader(root: AuthorityRoot): CounselMatterReader {
 export function activeMemberReader(root: AuthorityRoot): ActiveMemberReader {
   const auth = Authority.of(root);
   return (member) => auth.member(member)?.active === true;
+}
+
+// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+export function memberContributesReader(root: AuthorityRoot): MemberContributesReader {
+  const auth = Authority.of(root);
+  return (handle) => {
+    const member = auth.member(handle);
+    return member?.active === true && capabilitiesOf(member).includes("contribute");
+  };
 }
 
 // canon:xchknf — A member's position in a project

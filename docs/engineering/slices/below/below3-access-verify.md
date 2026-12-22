@@ -1,6 +1,6 @@
 # Access: verification
 
-Commit `4b0c970`, read against the canon, the contracts and "Left open" of `contracts/integration-contracts-l0.md`. The packages' own tests were not run. Three new probes were run in workerd: two show the behaviour in V1 and V2; the third (a secret replaced in the scheduler's call after its member was deactivated: `secret_destroyed`, nothing written) found nothing wrong. The builder's report (`access-port.md`) was opened with the other files, so this check was not fully blind; every finding rests on the source named, not on that report.
+Commit `4b0c970`, read against the canon, the contracts and "Left open" of `contracts/integration-contracts-l0.md`. The packages' own tests were not run. Three new probes were run in workerd: two show the behaviour in V1 and V2; the third (a secret replaced in the scheduler's call after its member was deactivated: `secret_destroyed`, nothing written) found nothing wrong. The builder's report (`below3-access-port.md`) was opened with the other files, so this check was not fully blind; every finding rests on the source named, not on that report.
 
 ## Findings
 

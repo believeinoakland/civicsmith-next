@@ -1,5 +1,5 @@
-// The pause after too many refused attempts: signing in, recovery and using a reset link count their refusals per
-// account and per caller, and an attempt where either count is full is paused, not judged. The limit only refuses or
+// The pause after too many refused attempts: signing in, recovery, using a reset link and giving a password again count
+// their refusals per account and per caller, and an attempt where either count is full is paused, not judged. The limit only refuses or
 // slows abuse: it changes nothing a member may do.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

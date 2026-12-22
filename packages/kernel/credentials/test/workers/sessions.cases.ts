@@ -12,35 +12,17 @@ import {
   recover,
   recoveryCodesLeft,
   resetPassword,
+  type SessionId,
+  sessionReader,
   signIn,
   signOut,
   signOutEverywhere,
   withdrawResetLink,
 } from "../../contract.ts";
 import { PASSWORDS, RECOVERY_CODES, RESET_LINKS, SESSIONS } from "../../src/tables.ts";
-import { actor, DAY, HOUR, OTHER_PASSWORD, PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, DAY, derivations, HOUR, OTHER_PASSWORD, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const SECRET = /^css_[0-9a-f]{64}$/;
-
-// The platform's derivation, counted while one attempt runs and restored after it: how many PBKDF2 derivations the
-// attempt makes, which is what its time costs.
-type Derive = (...given: unknown[]) => Promise<ArrayBuffer>;
-const platform = crypto.subtle as unknown as { deriveBits: Derive };
-
-async function derivations(attempt: () => Promise<unknown>): Promise<number> {
-  const original = platform.deriveBits;
-  let made = 0;
-  platform.deriveBits = function (this: unknown, ...given: unknown[]) {
-    made += 1;
-    return original.apply(this, given);
-  };
-  try {
-    await attempt();
-    return made;
-  } finally {
-    platform.deriveBits = original;
-  }
-}
 
 export const Cases = casesObject({
   // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
@@ -188,16 +170,79 @@ export const Cases = casesObject({
     assert.deepEqual(w.rows(sql`SELECT member FROM ${PASSWORDS} WHERE member = 'ann'`), []);
     await w.done(undefined, enroll, { invitation: made.secret, handle: "ann", password: PASSWORD });
     const { secrets } = w.started;
-    assert.equal(await secrets.confirm(actor("ann"), PASSWORD), true);
-    assert.equal(await secrets.confirm(actor("ann"), OTHER_PASSWORD), false);
-    assert.equal(await secrets.confirm(actor("nobody"), PASSWORD), false);
-    assert.equal(await secrets.confirm(actor("ann"), 7), false);
+    const ann = await w.admit(await w.signedIn("ann"));
+    assert.equal(value(await secrets.confirm(ann, PASSWORD)), true);
+    for (const presented of [OTHER_PASSWORD, 7])
+      refusedWith(await secrets.confirm(ann, presented), "password_unconfirmed", String(presented));
+    refusedWith(await secrets.confirm(await w.admit(undefined), PASSWORD), "not_a_session");
     assert.deepEqual(await secrets.keep(actor("cal"), 12345678901234), { ok: false, code: "password_weak" });
     assert.deepEqual(await secrets.keep(actor("cal"), PASSWORD), { ok: true, value: true });
     assert.deepEqual(await secrets.keep(actor("cal"), OTHER_PASSWORD), { ok: true, value: true }, "replaced");
-    assert.equal(await secrets.confirm(actor("cal"), OTHER_PASSWORD), true);
+    const next = await w.done(fay, inviteMember, { cover: "cover of cal" as Cover, capabilities: ["contribute"] });
+    await w.done(undefined, enroll, { invitation: next.secret, handle: "cal", password: PASSWORD });
+    assert.match(await w.signedIn("cal"), SECRET, "what enrollment kept last");
     await assert.rejects(secrets.keep(actor("ann"), OTHER_PASSWORD), TypeError, "never over a member's own");
-    assert.equal(await secrets.confirm(actor("ann"), PASSWORD), true);
+    assert.equal(value(await secrets.confirm(ann, PASSWORD)), true);
+  },
+
+  // canon:91cyry — Choose a new password
+  "a change of password whose session ended, or whose password was replaced, while it was made changes nothing": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const { link } = await w.done(fay, issueResetLink, { member: actor("ann") });
+    const change = { current: PASSWORD, password: "a thief's long password" };
+    const [changed, reset] = await Promise.all([
+      w.code(ann, changePassword, change),
+      w.code(undefined, resetPassword, { link, password: OTHER_PASSWORD }),
+    ]);
+    assert.deepEqual([changed, reset], ["not_a_session", "accepted"]);
+    assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET, "what the link chose stands");
+
+    const [one, two] = await Promise.all([
+      w.code(fay, changePassword, { current: PASSWORD, password: "the first of two" }),
+      w.code(fay, changePassword, { current: PASSWORD, password: "the second of two" }),
+    ]);
+    assert.deepEqual([one, two].sort(), ["accepted", "password_wrong"]);
+  },
+
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  // canon:szpcqh — A member is never deleted
+  "a session is live until it is signed out, ended with the others, past its term or its member deactivated": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const live = sessionReader(w.started.root);
+    const opened = async () => {
+      const secret = await w.signedIn("ann");
+      const { session } = await w.admit(secret);
+      assert.ok(session !== null && live(session));
+      return { secret, session };
+    };
+    const [out, everywhere, other] = [await opened(), await opened(), await opened()];
+    await w.done(out.secret, signOut, {});
+    assert.deepEqual([live(out.session), live(other.session)], [false, true]);
+    await w.done(everywhere.secret, signOutEverywhere, {});
+    assert.deepEqual([live(everywhere.session), live(other.session)], [false, false]);
+
+    const idle = await opened();
+    w.clock.advance(12 * HOUR - 1);
+    assert.equal(live(idle.session), true);
+    w.clock.advance(1);
+    assert.equal(live(idle.session), false, "asking renewed nothing");
+
+    const gone = await opened();
+    const admin = await w.signedIn("fay");
+    await w.done(admin, deactivateMember, { member: actor("ann"), reason: null });
+    assert.equal(live(gone.session), false);
+    w.clock.advance(1);
+    await w.done(admin, reactivateMember, { member: actor("ann") });
+    assert.equal(live(gone.session), false, "though its member is back");
+    assert.equal(live("0123456789abcdef" as SessionId), false);
   },
 
   // canon:2dn2ej — An administrator's powers over membership
@@ -336,7 +381,7 @@ export const Cases = casesObject({
       ["ann", "wrong password entirely"],
       ["ann", PASSWORD],
     ] as const)
-      tried.push([`sign in ${handle}`, await derivations(() => w.act(undefined, signIn, { handle, password }))]);
+      tried.push([`sign in ${handle}`, (await derivations(() => w.act(undefined, signIn, { handle, password }))).made]);
     for (const [label, handle, code] of [
       ["no member", "nobody", anns[0] as string],
       ["inactive", "bob", bobs[0] as string],
@@ -345,7 +390,7 @@ export const Cases = casesObject({
     ] as const)
       tried.push([
         `recover: ${label}`,
-        await derivations(() => w.act(undefined, recover, { handle, code, password: OTHER_PASSWORD })),
+        (await derivations(() => w.act(undefined, recover, { handle, code, password: OTHER_PASSWORD }))).made,
       ]);
     for (const [label, count] of tried) assert.equal(count, 1, label);
   },

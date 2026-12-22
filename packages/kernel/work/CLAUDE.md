@@ -22,6 +22,8 @@ One request may bring several proposals, and a run a member started directly bri
 
 The accepting act is one shape, not one op: `Acceptance` and `Uptake` (as proposed, edited, own words), checked by `judgeUptake`; each package that receives a kind of proposal offers its own accepting op in that shape, in its own scope (harvest map §6 item 231).
 
+A member who does not want a proposal sets it aside, in one shape too: `SettingAside` (the proposal and a reason, or `null`), read with `parseSettingAside`, and `ProposalSetAside`, what is kept and answered. Each receiving package offers its own authored op in that shape beside its accepting op; it decides the proposal for good, in one transaction that refuses a second decision, and the proposal then leaves the open ones.
+
 Text a machine drafted outside a held proposal carries a `DraftMark` (the draft's id, from `newDraftId`, and whether a member edited it), kept beside the text by whichever package keeps the text and read with `parseDraftMark`; `null` states that no machine drafted it, and a mark left out is refused.
 
 `machineConnectionGrade` gives the grade a machine-proposed connection carries. Work holds no table.

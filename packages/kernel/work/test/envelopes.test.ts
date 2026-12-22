@@ -8,6 +8,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   proposedShape,
 } from "../contract.ts";
 import { type Candidate, refusedWith, value } from "./support.ts";
@@ -70,6 +71,36 @@ test("an acceptance that names no proposal, or a way of taking up that is not on
     { proposal: PROPOSAL, taken: { uptake: "own_words", content: "mine" } },
   ];
   for (const given of malformed) refusedWith(parseAcceptance(given), "arguments_malformed", JSON.stringify(given));
+});
+
+// canon:3c03sk — Proposal
+test("a setting aside is read with the proposal it names and a reason, or a stated lack of one", () => {
+  assert.deepEqual(value(parseSettingAside({ proposal: PROPOSAL, reason: null })), {
+    proposal: PROPOSAL,
+    reason: null,
+  });
+  assert.deepEqual(value(parseSettingAside({ proposal: PROPOSAL, reason: "  not the cafe\u0301 we meant\n" })), {
+    proposal: PROPOSAL,
+    reason: "not the caf\u00e9 we meant",
+  });
+  const longest = "x".repeat(2000);
+  assert.equal(value(parseSettingAside({ proposal: PROPOSAL, reason: ` ${longest} ` })).reason, longest);
+});
+
+test("a setting aside that names no proposal, or does not state its reason as text or none, is refused", () => {
+  const malformed: unknown[] = [
+    null,
+    PROPOSAL,
+    { reason: null },
+    { proposal: PROPOSAL },
+    { proposal: PROPOSAL, reason: undefined },
+    { proposal: REQUEST, reason: null },
+    { proposal: PROPOSAL, reason: " \n" },
+    { proposal: PROPOSAL, reason: ["no"] },
+    { proposal: PROPOSAL, reason: "x".repeat(2001) },
+    { proposal: PROPOSAL, reason: null, taken: { uptake: "as_proposed" } },
+  ];
+  for (const given of malformed) refusedWith(parseSettingAside(given), "arguments_malformed", JSON.stringify(given));
 });
 
 test("a read of open proposals states a request or none, where to read after, and a limit of 1 to 200", () => {
