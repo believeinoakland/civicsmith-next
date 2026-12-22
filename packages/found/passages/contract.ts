@@ -503,8 +503,8 @@ export type InstrumentReference =
   | { readonly kind: "citation"; readonly texts: readonly string[] };
 
 /** Takes the jurisdiction and a reference, and returns the key of the instrument it names, with how it was read, or
- *  null when none can be composed. A code and section names the source whose `code` is that code, the section read from
- *  its first digit as a citation's number is, so either reference to one instrument gives one key. Never throws. */
+ *  null when none can be composed. A code and section names the source whose `code` is that code, the section read
+ *  from its first digit as a citation's number is, so either reference to one instrument gives one key. Never throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 export const referencedInstrument: (
   jurisdiction: Jurisdiction,
