@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type AnswerEvent, type ProgramsBinding, programCatalog, providerPrograms } from "../contract.ts";
+import { answerOf, handle } from "../src/handler.ts";
+import { Hold, type HoldDeps, type Machine } from "../src/hold.ts";
+import { rig } from "./rig.ts";
+
+/** The client, the worker and the program host of an image, joined as a deployment joins them, but for the platform. */
+test("a member signs in, is answered after the container slept, and leaves nothing behind", async () => {
+  const at = await rig("copilot");
+  const holds = new Map<string, Hold>();
+  const stores = new Map<string, Map<string, unknown>>();
+  let running = false;
+  let starts = 0;
+  const machine = {
+    get running() {
+      return running;
+    },
+    images: { copilot: "image" },
+    start() {
+      running = true;
+      starts++;
+    },
+    monitor: () => new Promise<void>(() => {}),
+    async destroy() {
+      running = false;
+    },
+    async interceptOutboundHttps() {},
+    async setInactivityTimeout() {},
+    getTcpPort: () => ({ fetch: (url: string, init?: RequestInit) => fetch(at.url + new URL(url).pathname, init) }),
+  } as unknown as Machine;
+  const random = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
+  const sealKey = "a key of the worker's own, 32 or more";
+  const installed = (program: string) => programCatalog.find((p) => p.program === program)?.version ?? null;
+  const holdOf = (signIn: string): Hold => {
+    const store = stores.get(signIn) ?? new Map<string, unknown>();
+    stores.set(signIn, store);
+    const storage = {
+      get: async (key: string) => store.get(key),
+      put: async (key: string, value: unknown) => void store.set(key, value),
+      setAlarm: async () => {},
+      deleteAlarm: async () => {},
+      deleteAll: async () => store.clear(),
+    } as unknown as HoldDeps["storage"];
+    const hold =
+      holds.get(signIn) ??
+      new Hold(signIn, {
+        storage,
+        machine,
+        gate: () => ({}) as ReturnType<HoldDeps["gate"]>,
+        sealKey,
+        installed,
+        now: () => Date.now(),
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref()),
+        random,
+        later: () => {},
+      });
+    holds.set(signIn, hold);
+    return hold;
+  };
+  const binding: ProgramsBinding = {
+    fetch: (url, init) =>
+      handle(
+        {
+          build: "b",
+          sealKey,
+          installed,
+          random,
+          reach: (signIn, asked) => answerOf(holdOf(signIn), asked) as Promise<Response>,
+        },
+        new Request(url, init),
+      ),
+  };
+  try {
+    const programs = providerPrograms(binding);
+    const opened = await programs.openSignIn({ program: "copilot", member: "member-1" });
+    assert.ok(opened.ok);
+    const ref = { signIn: opened.signIn, member: "member-1", holder: opened.holder };
+    await at.approve();
+    assert.deepEqual(await programs.finishSignIn({ ...ref, code: null }), { ok: true });
+    await holds.get(opened.signIn)?.tick();
+    assert.equal(running, false);
+
+    const answer = await programs.ask({
+      ...ref,
+      ask: { instructions: "Be kind.", prompt: "RENEW. Greet me.", model: null },
+    });
+    assert.ok(answer.ok);
+    const events: AnswerEvent[] = [];
+    for await (const event of answer.events) events.push(event);
+    assert.deepEqual(events, [
+      { kind: "text", text: "Hello" },
+      { kind: "text", text: " there" },
+      { kind: "done", whole: true, use: { input: 11, cached: 2, output: 5 } },
+    ]);
+    assert.equal(starts, 2);
+    const kept = JSON.stringify([...(stores.get(opened.signIn)?.entries() ?? [])]);
+    assert.ok(!/token-|member-1|Greet me|Hello/.test(kept) && !kept.includes(opened.holder));
+
+    const again = await programs.ask({ ...ref, ask: { instructions: "", prompt: "Greet me.", model: null } });
+    assert.ok(again.ok);
+    for await (const _ of again.events);
+    assert.deepEqual(
+      (await at.calls()).map((c) => c.token),
+      ["token-0", "token-1"],
+    );
+
+    assert.deepEqual(await programs.signOut(ref), { ok: true, programSignedOut: false });
+    assert.equal(stores.get(opened.signIn)?.size, 0);
+    assert.deepEqual(await programs.standing(ref), { ok: false, code: "sign-in-unknown" });
+  } finally {
+    await at.close();
+  }
+});
