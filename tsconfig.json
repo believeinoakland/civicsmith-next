@@ -182,6 +182,9 @@
       "path": "packages/fleet/file-scanner/test"
     },
     {
+      "path": "packages/fleet/archive-worker/test"
+    },
+    {
       "path": "packages/slice/basis/test"
     },
     {
