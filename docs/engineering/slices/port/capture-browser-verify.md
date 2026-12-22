@@ -67,7 +67,7 @@ The probes are not in the repository; each is described above closely enough to 
 
 ## Fixes
 
-22 December 2026, on the same branch. All eight were found true at their source and are fixed, each with a case that fails without its fix; one half of C5's mend is rejected. The cases are in `test/workers/connections.cases.ts` and `requests.cases.ts`.
+22 December 2026, on the same branch. All eight were found true at their source and are fixed, each with a case written for it (the cases were not run against the code before the fixes); one half of C5's mend is rejected. The cases are in `test/workers/connections.cases.ts` and `requests.cases.ts`.
 
 - **C1, fixed.** `asking.ts` `leftFor`: a request that goes on signed in, whose document came publicly or was signed in to at another place, is asked for anew from the start. One capture is never part public and part signed in.
 - **C2, fixed.** The parts of a run's page that is held publicly go on publicly, whatever sign-in the run gives (`askForRun`); one that only a login serves then reads as not held. The same fault had a second way in: a part that came with a page signed in to could stand in for a fetch of a public page's (`knownPart`). It no longer stands in for any.
