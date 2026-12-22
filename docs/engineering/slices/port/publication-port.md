@@ -1,6 +1,6 @@
 # `slice/publication`: the port
 
-22 December 2026, branch `claude/s-publication`. Every item of the contract is bound. The package's 66 tests pass, 63 of them in workerd; it type-checks, and Biome is clean.
+22 December 2026, branch `claude/s-publication`. Every item of the contract is bound. The package's 63 tests pass, 60 of them in workerd; it type-checks, and Biome is clean.
 
 **Left out, waiting on Bob:** destroying a published file. An order hides, and nothing is removed.
 
@@ -68,7 +68,7 @@ Answers still awaited elsewhere that would change this package: destroying a fil
 
 ## Fixes
 
-22 December 2026, after the blind verification (`publication-verify.md`). 11 fixed; V9 and V12 are not, and wait on the coordinator. Every finding was checked against the canon and the contract. `slice/publication` (66) and `kernel/store` pass.
+22 December 2026, after the blind verification (`publication-verify.md`). 11 fixed; V9 and V12 are not, and wait on the coordinator. Every finding was checked against the canon and the contract. The tests of `slice/publication` (63) and `kernel/store` pass.
 
 | Finding | Result | Why |
 |---|---|---|
@@ -98,7 +98,7 @@ Answers still awaited elsewhere that would change this package: destroying a fil
 | here | `OrderedPart`, comment | the words an order on a document withholds are withheld elsewhere, and which are not | V1, V2 | none |
 | here | `Withholding`, comment | `at` is also `null` for a file | V3 | `slice/public-read`, which type-checks |
 | here | `LinkUnstated`, comment | one question is not both | V7 | none |
-| `kernel/store` | `allocateId`, comment | an id drawn alone leaves nothing in the caller's scope | V4 | none |
+| `kernel/store` | `allocateId`, comment | an id drawn alone leaves nothing in the caller's scope | V4 | none; the code of 10 packages beside this one calls it, with no change of type or answer |
 
 ### Questions for the coordinator
 
