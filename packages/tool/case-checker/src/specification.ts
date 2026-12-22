@@ -31,7 +31,7 @@ A case file is one or more ZIP archives, called parts. Each part holds, with not
 - the manifest at \`manifest.json\`, the same bytes in every part;
 - each file the manifest lists in that part, at that file's path.
 
-A large case is split into parts and never trimmed. An archive that holds two entries of one name is not read, since two programs could take different files from it. An entry the manifest does not list is no part of the case. A file is known by its digest: a copy that matches the manifest may come from anywhere.
+A large case is split into parts and never trimmed. An archive that holds two entries of one name is not read, since two programs could take different files from it. A part is read only if it is within these bounds: 10,000 entries, the manifest among them; 2,147,483,648 bytes of files in all; 16,777,216 bytes for the archive's own directory; and 4,096 bytes for the name of an entry. One past any of them is not read at all, so a case of more files, or larger, has more parts. An entry the manifest does not list is no part of the case. A file is known by its digest: a copy that matches the manifest may come from anywhere.
 
 ## 3. The manifest
 

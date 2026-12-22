@@ -51,6 +51,34 @@ export type Stream<Why extends string = string> = {
   readonly done: Promise<Ended<Why>>;
 };
 
+/** Bytes read on to their end wherever they are left, even before the first is asked for: a generator closed before it
+ *  is begun does nothing at all, and what waits on its end would wait for good. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export function begunAnyway(
+  inner: AsyncGenerator<Uint8Array, void, void>,
+): AsyncIterableIterator<Uint8Array, void, void> {
+  let isBegun = false;
+  const begin = async (): Promise<void> => {
+    if (!isBegun) await chunks.next();
+  };
+  const chunks: AsyncIterableIterator<Uint8Array, void, void> = {
+    [Symbol.asyncIterator]: () => chunks,
+    next: () => {
+      isBegun = true;
+      return inner.next();
+    },
+    return: async () => {
+      await begin();
+      return inner.return();
+    },
+    throw: async (error: unknown) => {
+      await begin();
+      return inner.throw(error);
+    },
+  };
+  return chunks;
+}
+
 /** A source as a stream. One left early is read on to its end unyielded, so what it was is still told. */
 export function streamOf(source: Source): Stream<SourceUnreadableCode> {
   let settle: (ended: Ended<SourceUnreadableCode>) => void = () => {};
@@ -82,7 +110,7 @@ export function streamOf(source: Source): Stream<SourceUnreadableCode> {
       settle(failed ? { ok: false, why: "source-unreadable" } : { ok: true, sha256: hash.digest(), bytes });
     }
   }
-  return { chunks: read(), done };
+  return { chunks: begunAnyway(read()), done };
 }
 
 /** Reads a stream to its end, keeping its bytes for as long as they are no more than `most`; `bytes` is `null` where

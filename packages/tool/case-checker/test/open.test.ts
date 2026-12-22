@@ -88,6 +88,19 @@ test("a file left before its end is read on, so what it was is still told, and i
   for await (const _ of chunks) assert.fail("a second reading yields nothing");
 });
 
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("a file closed before its first bytes are asked for is told all the same, from an archive or supplied", async () => {
+  const [lacking] = tampered(sound, { [ORIGINAL]: null }) as readonly [Uint8Array];
+  for (const open of [await opened([whole]), await opened([lacking], [utf8("%PDF the minutes")])]) {
+    const { chunks, done } = open.file(ORIGINAL);
+    await chunks[Symbol.asyncIterator]().return?.();
+    const end = await done;
+    assert.ok(end.ok);
+    assert.equal(end.value.sha256, MINUTES);
+    for await (const _ of chunks) assert.fail("a closed reading yields nothing");
+  }
+});
+
 // ---- copies ----
 
 test("an altered file is refused with the digest of what was yielded; a good copy mends it, and the other is named", async () => {
@@ -119,7 +132,62 @@ test("a file the archive cannot give whole is unreadable, never altered, and is 
     ...[...sound.files].map(([name, bytes]) => ({ name, bytes, ...(name === ORIGINAL ? { crc: 7 } : {}) })),
   ];
   const got = await read(await opened([zip(members)]), ORIGINAL);
-  assert.deepEqual(got.done, { ok: false, code: "file_unreadable", why: "crc-mismatch" });
+  assert.deepEqual(got.done, { ok: false, code: "file_unreadable", why: "crc-mismatch", given: 0 });
+});
+
+test("a damaged copy is named by the archive it is in, and opening alone does not find it", async () => {
+  const [first, second] = split.parts as readonly [Uint8Array, Uint8Array];
+  const damaged = zip([{ name: ORIGINAL, bytes: utf8("%PDF the minutes"), crc: 7 }]);
+  const [, lacking] = tampered(split, { [ORIGINAL]: null }) as readonly [Uint8Array, Uint8Array];
+  const open = await opened([first, lacking, damaged]);
+  const refused = { ok: false, code: "file_unreadable", why: "crc-mismatch", given: 2 };
+  assert.deepEqual((await read(open, ORIGINAL)).done, refused);
+  assert.ok(open.parts.every((part) => part.state === "read" && part.unreadable.length === 0));
+  const mended = await read(await opened([first, second, damaged]), ORIGINAL);
+  assert.ok(mended.done.ok);
+  assert.deepEqual(mended.done.value.otherCopies, [2]);
+});
+
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+test("an entry that is encrypted, a link, stated two ways, or past the limits is unreadable as that, and a directory is no file", async () => {
+  const packedAs = (is?: "encrypted" | "symlink" | "ambiguous" | "inflated") =>
+    zip([
+      { name: MANIFEST_PATH, bytes: utf8(writeManifest(sound.manifest)) },
+      ...[...sound.files].map(([name, bytes]) => ({
+        ...{ name, bytes },
+        ...(name === ORIGINAL && is !== undefined ? { is } : {}),
+      })),
+    ]);
+  const cases = [
+    ["encrypted", "member-encrypted"],
+    ["symlink", "symlink"],
+    ["ambiguous", "member-ambiguous"],
+    ["inflated", "over-limit"],
+  ] as const;
+  for (const [is, why] of cases) {
+    const open = await opened([packedAs(is)]);
+    assert.deepEqual(open.parts[0], { given: 0, state: "read", extra: [], unreadable: [{ path: ORIGINAL, why }] });
+    const { done } = await read(open, ORIGINAL);
+    assert.deepEqual(done, { ok: false, code: "file_unreadable", why, given: 0 });
+  }
+  // A directory's name is never a file's, so it is an entry beside the case.
+  const beside = zip([{ name: "materials/", bytes: new Uint8Array() }]);
+  const open = await opened([whole, beside]);
+  assert.deepEqual(open.parts[1], {
+    given: 1,
+    state: "read",
+    extra: [{ name: "materials/", raw: Buffer.from("materials/").toString("hex") }],
+    unreadable: [],
+  });
+});
+
+test("an archive of more entries than one may hold is not read, and is said to be past the limits", async () => {
+  const manifest = { name: MANIFEST_PATH, bytes: utf8(writeManifest(sound.manifest)) };
+  const many = (count: number) =>
+    zip([manifest, ...Array.from({ length: count }, (_, n) => ({ name: `${n}`, bytes: new Uint8Array() }))]);
+  const { code, parts } = await refusal([many(10_000)]);
+  assert.deepEqual([code, parts], ["not_a_case_file", [{ given: 0, state: "unreadable", why: "over-limit" }]]);
+  assert.equal((await opened([whole, many(9_999)])).parts[1]?.state, "read");
 });
 
 test("a supplied file is known by its bytes: a missing file, the original of what is not included, or nothing", async () => {

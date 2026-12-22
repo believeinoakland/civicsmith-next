@@ -96,9 +96,11 @@ export type EntryUnreadable = Exclude<RowVerdict, "ok"> | CorruptDetail | Source
 export type PathRepeated = "path_repeated";
 
 /** One archive given as a part, by its place among those given, from zero: read, with the entries in it the manifest
- *  does not list, which are named, never read and change no result, and the files that could not be read out of it; or
- *  not read at all, with why, and then as if it had not been given. While no manifest is read, no entry can be told to
- *  be beside it, and none is named. An entry's name is `null` where it is not valid text, and `raw` is its bytes in
+ *  does not list, which are named, never read and change no result, and the files that were found on opening not to be
+ *  readable out of it; or not read at all, with why, and then as if it had not been given. While no manifest is read, no entry can be told to
+ *  be beside it, and none is named. A file is read on opening only where opening needs it, so one found damaged later,
+ *  by its checksum say, is not here: whoever reads it, `OpenCaseFile.file` or `Missing`, says which archive it is in. An
+ *  entry's name is `null` where it is not valid text, and `raw` is its bytes in
  *  hexadecimal. */
 export type PartGiven = { readonly given: number } & (
   | {
@@ -133,7 +135,9 @@ export type FileUnreadable = "file_unreadable";
  *  `file` yields a listed file's bytes once, in order, and `done` settles at their end. It takes a copy that is the
  *  file the manifest lists wherever one is given, and names by its archive every other copy given that is not. Where
  *  none is, it yields the first and refuses, with the digest of what it yielded; on any refusal whatever was yielded is
- *  not the file and must be dropped. One exception: a photo's carried copy is verified by its picture, which only
+ *  not the file and must be dropped. A copy that could not be read is named by the archive it is in, from zero, or
+ *  `null` for a supplied one. `done` settles too where `chunks` is closed before its end, or before its first bytes are
+ *  asked for: the rest is read and not yielded. One exception: a photo's carried copy is verified by its picture, which only
  *  `checkCaseFile` judges, so a caller may keep the bytes of one that the check names in `photo_bytes_differ` with that
  *  digest, and in neither `picture_differs` nor `not_checked_here`. `done` never rejects. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
@@ -154,7 +158,7 @@ export type OpenCaseFile = {
           FileNotListed | FileMissing
         >
       | Refused<FileAltered, { readonly sha256: Sha256Hex }>
-      | Refused<FileUnreadable, { readonly why: EntryUnreadable }>
+      | Refused<FileUnreadable, { readonly why: EntryUnreadable; readonly given: number | null }>
     >;
   };
 };
@@ -329,7 +333,7 @@ export type SignatureCheck = {
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export type CalculationParts =
   | { readonly on: "input"; readonly input: string }
-  | { readonly on: "engine"; readonly refused: EvaluationRefusalCode }
+  | { readonly on: "engine"; readonly refused: Exclude<EvaluationRefusalCode, "work_over_bound"> }
   | { readonly on: "result_key" }
   | { readonly on: "results"; readonly at: string }
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
@@ -406,7 +410,8 @@ export type Missing =
       readonly wanted: Sha256Hex;
       readonly part: number;
     }
-  /** A file the manifest lists is in the part that holds it and could not be read out of it, and why. */
+  /** A file the manifest lists is in an archive given and could not be read out of it, and why. `given` is that archive's
+   *  place among those given, from zero, or `null` where a supplied copy could not be read again. */
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
   | {
       readonly code: FileUnreadable;
@@ -414,6 +419,7 @@ export type Missing =
       readonly entry: CaseFileEntry;
       readonly wanted: Sha256Hex;
       readonly part: number;
+      readonly given: number | null;
       readonly why: EntryUnreadable;
     }
   /** The case names a document or observation by its fingerprint, or states only the passages relied on of a standard
@@ -427,12 +433,13 @@ export type Missing =
       readonly archivedCopy: string | null;
     }
   /** A file could not be checked here, which is no fault of the case: it is larger than the caller lets the checker
-   *  hold, or a picture is of a kind or size it does not decode. */
+   *  hold, a picture is of a kind or size it does not decode, or so many passages are cited at so many places of so long
+   *  a text that not all of them were looked for. */
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
   | {
       readonly code: "not_checked_here";
       readonly path: string;
-      readonly why: "file_too_large" | "picture_not_decoded";
+      readonly why: "file_too_large" | "picture_not_decoded" | "passages_too_many";
     }
   /** This computer cannot verify signatures, so this one was not checked. */
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
@@ -463,6 +470,8 @@ export type Unconfirmed =
   /** What a leg states of a standard, an occurrence or a connection, a standard's quoted words included, was not
    *  compared with the documents it is said to be held in. */
   | { readonly code: "stated_not_compared"; readonly finding: string; readonly leg: number }
+  /** What an input of a calculation holds was not compared with the documents it is said to be read from. */
+  | { readonly code: "input_not_compared"; readonly calculation: Id<"CALC">; readonly input: string }
   /** A document is said to have been taken from a container, which was not opened to see. */
   | { readonly code: "container_not_opened"; readonly material: Sha256Hex; readonly container: Sha256Hex }
   /** A photo's carried copy is not, byte for byte, the file the case lists, so it was written again since, and may hold
@@ -486,16 +495,18 @@ export type Unconfirmed =
    *  which. */
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   | { readonly code: "edition_not_checked"; readonly finding: string; readonly leg: number }
-  /** A calculation was not recomputed: one of its inputs may not travel, or its engine is a workbook, whose formulas
-   *  are not run here. A workbook's bindings are compared all the same. */
+  /** A calculation was not recomputed: one of its inputs may not travel; its engine is a workbook, whose formulas are not
+   *  run here, though its bindings are compared all the same; or its recipe would read and make more cells than this
+   *  checker does for one, which says nothing against it. */
+  // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
   // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
   | {
       readonly code: "calculation_not_recomputed";
       readonly calculation: Id<"CALC">;
-      readonly why: "input_not_carried" | "workbook";
+      readonly why: "input_not_carried" | "workbook" | "work_over_bound";
     }
   /** A binding of a workbook was not compared, since the table or figure it is tied to may not travel, or the
-   *  workbook's cells could not be read here. */
+   *  workbook's cells could not be read here, or are more than are compared for one workbook. */
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   | {
       readonly code: "binding_not_compared";
@@ -716,13 +727,15 @@ export type LensDifference = {
  *  as published, moves the published answer, or leaving it as published, all else under the lens, moves the lens's.
  *  Where none did, `together` holds a set that made it only jointly: changing them, all else as published, moves the
  *  published answer, and changing them without any one of them does not. Where several sets would do, it is the one
- *  left by dropping statements, the last in order first, for as long as one can be dropped. One of the two always holds
- *  a statement, and the other is then empty. */
+ *  left by dropping statements, the last in order first, for as long as one can be dropped. One of the two holds a
+ *  statement, and the other is then empty; or both are, and `untold` is true: so many statements bear on so large a
+ *  chain that trying them all was given up. The strengths, and the changes listed, stand all the same. */
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 export type LensMade = {
   readonly axis: Axis;
   readonly alone: readonly StatementRef[];
   readonly together: readonly StatementRef[];
+  readonly untold: boolean;
 };
 
 /** What a finding is worth under each lens: its strength as published and under the lens, both worked out here from the
@@ -763,7 +776,8 @@ export type Reweighing = {
  *  and the analysis held as they are and only the statements applied changed. A finding that rests on another takes it
  *  under the same lens. It reads the document alone and checks nothing of it: whether the document is what was
  *  published is `checkCaseFile`'s answer, which no lens changes. To set a finding against another bar, the caller puts
- *  `under` to `againstBar`. The same arguments give the same answer. Never throws. */
+ *  `under` to `againstBar`. What finding the statements that made the difference may cost is bounded (`LensMade`). The
+ *  same arguments give the same answer. Never throws. */
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 // canon:jkcfra — How regrade and rerun work
 // canon:y1wem8 — An importing team applies its own lens to an imported case
@@ -848,9 +862,11 @@ export type CheckerWordKey =
   | `refused.${OpenRefused["code"] | PublishedKeysMalformed | LensMalformed | LensDoesNotFit}`
   | `refused.${OpeningFormatUnknown | OpeningMalformed}`
   | "refused.document_altered"
+  | `refused.of.${Extract<OpenRefused, { of: string }>["of"]}`
   | `misfit.${LensMisfit["no"]}`
   | `lens.${Lens["is"]}`
   | `lens.${LensDifference["change"]}`
+  | `lens.statement.${StatementRef["of"]}`
   | `lens.made.${Exclude<keyof LensMade, "axis">}`
   | "lens.other_ways"
   | `lens.${Reweighing["limit"]}`
@@ -911,7 +927,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  the case included, it says which and why and ends with 2, having checked nothing.
  *
  *  It prints each finding's result first, then each calculation's, then what differs, what is missing and where to find
- *  it, what the check does not show, the editions it rests on, and always that recreating is not endorsing, whether the
+ *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
+ *  rests on, and always that recreating is not endorsing, whether the
  *  keys were compared with the team's, and that the docket says whether the case still stands. Under a lens it always
  *  prints the limit, and so it does for a seal. `--json` prints the answers themselves instead, as canonical JSON on
  *  one line: `check`, `parts`, `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed

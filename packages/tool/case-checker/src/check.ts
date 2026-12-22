@@ -104,7 +104,8 @@ function judgeText(
   cited: readonly { readonly at: PassageAt; readonly passage: CitedPassage }[],
 ): Judged {
   const text = fromUtf8(bytes);
-  if (text === null) return { is: "text", faults: cited.map(({ at }) => ({ at, why: "extracted_text_malformed" })) };
+  if (text === null)
+    return { is: "text", faults: cited.map(({ at }) => ({ at, why: "extracted_text_malformed" })), tooMany: false };
   const read = checkPassages(
     cited.map(({ passage }) => passage),
     text,
@@ -118,6 +119,7 @@ function judgeText(
         ? []
         : [{ at, why: one.code }];
     }),
+    tooMany: read.some((one) => !one.ok && one.code === "passage_not_looked_for"),
   };
 }
 
@@ -141,7 +143,7 @@ async function lookAt(file: OpenCaseFile, subject: Subject, { path }: ManifestFi
       judged: tooLarge || judge === null || bytes === null ? null : await judge(bytes),
     };
   }
-  if (done.code === "file_unreadable") return { ...nothing, state: "unreadable", why: done.why };
+  if (done.code === "file_unreadable") return { ...nothing, state: "unreadable", why: done.why, given: done.given };
   if (done.code !== "file_altered") return { ...nothing, state: "missing" };
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   const byPicture = entry?.is === "copy" && judge !== null;

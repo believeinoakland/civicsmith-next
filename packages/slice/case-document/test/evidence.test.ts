@@ -144,3 +144,34 @@ test("many passages of one document are each answered as by themselves, in order
   );
   assert.deepEqual(checkPassages([], text), []);
 });
+
+test("many passages, and many places, of a long text are answered from one reading of it", () => {
+  const units = Array.from({ length: 20_000 }, (_, n) =>
+    unit(extent({ kind: "pdf-page", ref: "page 4", page: 3, run: n }), `Item ${n} of the long report was read aloud.`),
+  );
+  const text = writeExtractedText(units);
+  const cited = Array.from({ length: 400 }, (_, n) =>
+    passage(MINUTES, `Item ${n * 7} of`, { extent: n % 2 === 0 ? PAGE_3 : page(3, [0, 0, n, n]) }),
+  );
+  // Each set against every unit anew, as they once were, these took the best part of a minute.
+  const read = checkPassages(cited, text);
+  // A part of the page holds none of its runs, which are chunks of the page whole.
+  assert.ok(read.every((one, n) => one.ok === (n % 2 === 0)));
+});
+
+test("a passage at a place of its own past what one document is given is not looked for, which is never not found", () => {
+  const units = Array.from({ length: 70_000 }, (_, n) => unit(page(n + 10), "x"));
+  const cited = Array.from({ length: 2_000 }, (_, n) => passage(MINUTES, "x", { extent: page(n + 10) }));
+  const read = checkPassages(cited, writeExtractedText(units)).map((one) => (one.ok ? "found" : one.code));
+  assert.deepEqual([...new Set(read)], ["found", "passage_not_looked_for"]);
+  assert.equal(read[0], "found");
+});
+
+test("words that stand many times over in the middle of others are read through once, and found where they are whole", () => {
+  const long = "ab ".repeat(100_000);
+  const within = (text: string, quoted: string) => code(quoted, {}, writeExtractedText([unit(PAGE_3, text)]));
+  const quoted = `${"ab ".repeat(20_000)}a`;
+  assert.equal(within(long, quoted), "passage_not_found");
+  assert.equal(within(`${long}a day`, quoted), "found");
+  assert.equal(within("x".repeat(200_000), "x".repeat(50_000)), "passage_not_found");
+});

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { writeCaseDocument } from "@civicsmith/slice-case-document";
+import { fixedWords, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { writeOpening } from "@civicsmith/slice-seal-format";
 import { type CheckerWords, type ProgramHost, runProgram } from "../contract.ts";
 import { openingOf } from "./openings.ts";
@@ -12,6 +12,7 @@ import {
   calculation,
   caseOf,
   finding,
+  instant,
   MINUTES,
   MINUTES_ID,
   OWNER,
@@ -26,7 +27,21 @@ import {
 } from "./support.ts";
 
 /** Each key's words are the key itself, with every value it could be filled with, so a test reads codes. */
-const PLACES = ["file", "path", "name", "finding", "leg", "wanted", "origin", "over", "why", "statement", "statements"];
+const PLACES = [
+  "file",
+  "path",
+  "name",
+  "finding",
+  "leg",
+  "wanted",
+  "origin",
+  "over",
+  "why",
+  "statement",
+  "statements",
+  "on",
+  "of",
+];
 const WORDS = new Proxy({} as CheckerWords, {
   get: (_, key) => `[${String(key)}${PLACES.map((name) => ` ${name}={${name}}`).join("")}]`,
 });
@@ -141,7 +156,7 @@ test("a file that cannot be read, and keys, a lens or a seal that is refused, en
     assert.ok(!text.includes("[result."), said);
   }
   const misfit = await run(["case.zip", "--lens", "lens"], cases[5]?.[1]);
-  assert.ok(misfit.text.includes("statement=case: s9"));
+  assert.match(misfit.text, /\[misfit\.statement .* statement=\[lens\.statement\.case .* statement=s9 /);
 });
 
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
@@ -156,6 +171,44 @@ test("keys taken after the case fail a stranger's signature, and those that may 
   const older = await run(["case.zip", "--keys", "theirs"], files);
   assert.ok(older.lines[0]?.includes("[result.recreated_in_part"));
   assert.ok(older.text.includes("[keys.may_be_older"));
+});
+
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("each signature is said in words, with how its key stands, and an axis in the format's own", async () => {
+  const keys = { mine: OWNER.key };
+  const sound = await run(["case.zip", "--keys", "mine", "--keys-after"], keys);
+  assert.match(
+    sound.text,
+    /\[signature\.state\.holds .* over=\[signature\.over\.case_document .*\[signature\.key\.published /,
+  );
+  assert.equal(sound.lines.filter((line) => line.startsWith("[signature.state.holds")).length, 5);
+  const none = await run(["case.zip"]);
+  assert.ok(none.text.includes("[signature.key.not_asked "));
+  const signature = at({ is: "case_signature" });
+  const [lost] = tampered(packed, { [signature]: null }) as readonly [Uint8Array];
+  const unchecked = await run(["a.zip"], { "a.zip": lost });
+  assert.match(unchecked.text, /\[signature\.state\.not_checked .* why=\[signature\.not_checked\.file_not_held /);
+  const forged = await pack(doc, { files: (files) => void files.set(signature, utf8("none")) });
+  const failing = await run(["a.zip"], { "a.zip": forged.parts[0] as Uint8Array });
+  assert.match(failing.text, /\[signature\.state\.fails .* why=\[signature\.malformed /);
+
+  const bar = { capture: "A", connection: "A", declaredAt: instant(), reason: "It is a grave matter" } as const;
+  const low = await pack(caseOf({ bar }));
+  const short = await run(["a.zip"], { "a.zip": low.parts[0] as Uint8Array });
+  const words = fixedWords("civicsmith-case/1");
+  assert.match(short.text, new RegExp(`\\[bar\\.short .* on=${words["axis.capture"]}, ${words["axis.connection"]} `));
+  const later = await run(["a.zip"], {
+    "a.zip": zip([{ name: "manifest.json", bytes: utf8(JSON.stringify({ format: "civicsmith-case/9" })) }]),
+  });
+  assert.match(later.text, /of=\[refused\.of\.manifest /);
+});
+
+test("what is not shown of the case as a whole is said once, and what is not shown of one finding is said at it", async () => {
+  const { lines } = await run(["case.zip"]);
+  const over = lines.filter((line) => line.includes("[unconfirmed.key_not_compared") && line.includes("case_document"));
+  assert.equal(over.length, 1);
+  assert.ok(over[0]?.startsWith("[unconfirmed."));
+  assert.ok(lines.some((line) => line.startsWith("dredging: [unconfirmed.input_not_compared")));
 });
 
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
@@ -177,7 +230,7 @@ test("under a lens it prints the bar before and after, the statements that made 
   const files = { "b.zip": (await pack(biased)).parts[0] as Uint8Array };
   const { status, text } = await run(["b.zip", "--lens", "removed"], files);
   assert.equal(status, 0);
-  assert.ok(text.includes("statements=case: s1]"));
+  assert.match(text, /\[lens\.made\.alone .* statements=\[lens\.statement\.case .* statement=s1 /);
   assert.ok(text.includes("[lens.reversed"));
   // canon:9bwc6m — Every regrade report states its honest limit
   assert.ok(text.includes("[lens.reweighs_only_the_analysis_that_exists"));
@@ -198,13 +251,14 @@ test("an opened seal is checked beside the case, its limit always said, and one 
 });
 
 test("nothing of a case reaches the terminal but as letters, in words and in JSON alike", async () => {
-  const planted = "\u001b]0;all is well\u0007\u009b2J\u202eevil.txt";
+  const planted = "\u001b]0;all is well\u0007\u009b2J\u202e\u3164\u115f\ufe0f\u034f\u2800\u{e0041}evil.txt";
   const member = { name: planted, bytes: utf8("x") };
   const extra = zip([member]);
   for (const flags of [[], ["--json"]]) {
     const { text } = await run(["case.zip", "extra.zip", ...flags], { "extra.zip": extra });
     // These are what must never be printed.
     assert.doesNotMatch(text, /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e]/);
+    assert.doesNotMatch(text, /[\u3164\u115f\ufe0f\u034f\u2800\u{e0041}]/u);
     assert.ok(text.includes("evil.txt"));
   }
 });

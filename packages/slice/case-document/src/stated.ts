@@ -35,11 +35,37 @@ function wholeAt(text: string, part: string, at: number): boolean {
   );
 }
 
+/** How many places a part may stand and not be whole before a text of one phrase over and over is read as such. */
+const TRIES = 64;
+
 /** Whether a text holds another whole. */
 export function holds(text: string, part: string): boolean {
   if (part === "") return false;
-  for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + 1))
+  let at = text.indexOf(part);
+  for (let tries = 0; at !== -1 && tries < TRIES; tries++) {
     if (wholeAt(text, part, at)) return true;
+    at = text.indexOf(part, at + 1);
+  }
+  return at !== -1 && holdsAmongMany(text, part, at);
+}
+
+/** The same, from a place on, reading each character once however often the part stands in the text (Knuth, Morris and
+ *  Pratt). */
+function holdsAmongMany(text: string, part: string, from: number): boolean {
+  /** How much of the part is still matched where the character after a match of each length is another. */
+  const back = new Int32Array(part.length + 1);
+  for (let end = 1, matched = 0; end < part.length; end++) {
+    while (matched > 0 && part.charCodeAt(end) !== part.charCodeAt(matched)) matched = back[matched] as number;
+    if (part.charCodeAt(end) === part.charCodeAt(matched)) matched++;
+    back[end + 1] = matched;
+  }
+  for (let end = from, matched = 0; end < text.length; end++) {
+    while (matched > 0 && text.charCodeAt(end) !== part.charCodeAt(matched)) matched = back[matched] as number;
+    if (text.charCodeAt(end) === part.charCodeAt(matched)) matched++;
+    if (matched < part.length) continue;
+    if (wholeAt(text, part, end + 1 - part.length)) return true;
+    matched = back[matched] as number;
+  }
   return false;
 }
 

@@ -22,6 +22,13 @@ const add = <K, V>(map: Map<K, Set<V>>, key: K, value: V): void => {
   else held.add(value);
 };
 
+/** Findings, and all that is reached from them by going on from each to those it leads to, to any depth. */
+export function reachedFrom(starts: Iterable<string>, on: ReadonlyMap<string, readonly string[]>): ReadonlySet<string> {
+  const reached = new Set(starts);
+  for (const key of reached) for (const one of on.get(key) ?? []) reached.add(one);
+  return reached;
+}
+
 /** Which findings, and which calculations, each thing of a case is of. */
 export class Whose {
   readonly #entries: ReadonlySet<string>;

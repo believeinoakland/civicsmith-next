@@ -16,7 +16,7 @@ import {
 import type { EntryUnreadable, OpenCaseFile, OpenRefused, PartGiven, UnusedFile } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import { fromUtf8 } from "./platform.ts";
-import { collect, type Stream, streamOf } from "./sources.ts";
+import { begunAnyway, collect, type Stream, streamOf } from "./sources.ts";
 
 /** One archive that was read, by its place among those given, with its rows by name. */
 type Part = { readonly given: number; readonly source: Source; readonly rows: ReadonlyMap<string, ArchiveRow> };
@@ -144,14 +144,14 @@ function readerOf(manifest: Manifest, parts: readonly Part[], supplied: readonly
         const end = await ended;
         settle(
           !end.ok
-            ? refuse("file_unreadable", { why: end.why })
+            ? refuse("file_unreadable", { why: end.why, given: pickedCopy.copy.given })
             : isListed(listedAs, end)
               ? { ok: true, value: { sha256: end.sha256, bytes: end.bytes, otherCopies: pickedCopy.others } }
               : refuse("file_altered", { sha256: end.sha256 }),
         );
       }
     }
-    return { chunks: read(file), done };
+    return { chunks: begunAnyway(read(file)), done };
   };
 }
 

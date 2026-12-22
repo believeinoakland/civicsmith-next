@@ -26,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { strengthsOf } from "./strengths.ts";
+import { reachedFrom } from "./whose.ts";
 
 const keyOf = ({ of, statement }: StatementRef): string => `${of} ${statement}`;
 type Strengths = (finding: string) => FrozenStrength;
@@ -109,11 +110,19 @@ function statementsOf(document: CaseDocument, lens: Lens, changes: readonly Chan
   });
 }
 
-/** Weighs a chain with some of a lens's changes made and the rest as published. */
+/** The most legs weighed to find which statements made the difference, each time one is weighed counted again. */
+const WEIGHED_LEGS = 2 ** 20;
+
+/** Weighs a chain with some of a lens's changes made and the rest as published, and only as much of it as is asked. */
 class Scales {
   readonly #version: string;
   readonly #facts: ChainFacts;
   readonly #changes = new Map<string, Map<number, Change[]>>();
+  /** The findings each statement is changed on. */
+  readonly #changedOn = new Map<string, Set<string>>();
+  readonly #beneath: ReadonlyMap<string, readonly string[]>;
+  readonly #above = new Map<string, string[]>();
+  #left = WEIGHED_LEGS;
 
   constructor(document: CaseDocument, changes: readonly Change[]) {
     this.#version = document.method.grading;
@@ -124,25 +133,66 @@ class Scales {
       const held = legs.get(one.leg);
       if (held === undefined) legs.set(one.leg, [one]);
       else held.push(one);
+      const key = keyOf(one.by);
+      this.#changedOn.set(key, (this.#changedOn.get(key) ?? new Set()).add(one.finding));
     }
+    const answering = answeringIn(document.chain);
+    this.#beneath = new Map(
+      document.chain.map(({ key, legs }) => [
+        key,
+        [...new Set(legs.flatMap(({ target }) => (target.kind === "inquiry" ? target.inquiry : [])))].flatMap(
+          (inquiry) => answering.get(inquiry) ?? [],
+        ),
+      ]),
+    );
+    for (const [key, on] of this.#beneath)
+      for (const one of on) {
+        const held = this.#above.get(one);
+        if (held === undefined) this.#above.set(one, [key]);
+        else held.push(key);
+      }
   }
 
-  under(statements: readonly StatementRef[]): Strengths {
-    const changed = new Set(statements.map(keyOf));
-    const facts = new Map(this.#facts);
-    for (const [finding, legs] of this.#changes) {
-      const own = facts.get(finding);
-      if (own !== undefined)
-        facts.set(
-          finding,
-          own.map((leg, place) => this.#leg(leg, legs.get(place) ?? [], changed)),
-        );
+  /** The findings a statement can bear on: those it is changed on, and all that rest on them. */
+  bearsOn = (statement: string): ReadonlySet<string> => reachedFrom(this.#changedOn.get(statement) ?? [], this.#above);
+
+  /** Whether a statement is changed on one of these findings. */
+  isChangedOn = (statement: string, findings: ReadonlySet<string>): boolean =>
+    [...(this.#changedOn.get(statement) ?? [])].some((one) => findings.has(one));
+
+  /** These findings and all they come to rest on, which is all that weighing them reads. */
+  under = (findings: Iterable<string>): ReadonlySet<string> => reachedFrom(findings, this.#beneath);
+
+  /** Weighs findings, given with all they rest on, or the whole chain, with the changes of some statements made. */
+  weigh(isChanged: (statement: string) => boolean, findings: Iterable<string> = this.#facts.keys()): Strengths {
+    const facts = new Map<string, readonly LegFacts[]>();
+    for (const finding of findings) {
+      const own = this.#facts.get(finding);
+      if (own === undefined) continue;
+      const legs = this.#changes.get(finding);
+      facts.set(
+        finding,
+        legs === undefined ? own : own.map((leg, place) => this.#leg(leg, legs.get(place) ?? [], isChanged)),
+      );
     }
     return strengthsOf(this.#version, facts);
   }
 
-  #leg(leg: LegFacts, changes: readonly Change[], changed: ReadonlySet<string>): LegFacts {
-    const made = changes.filter(({ by }) => changed.has(keyOf(by)));
+  /** The same, of as many legs as there are still to spend on trying one statement after another, or `null`. */
+  try(isChanged: (statement: string) => boolean, findings: ReadonlySet<string>): Strengths | null {
+    this.#left -= findings.size;
+    for (const finding of findings)
+      for (const { applied, independentOf } of this.#facts.get(finding) ?? [])
+        this.#left -= 1 + applied.length + independentOf.length;
+    return this.#left < 0 ? null : this.weigh(isChanged, findings);
+  }
+
+  get isSpent(): boolean {
+    return this.#left < 0;
+  }
+
+  #leg(leg: LegFacts, changes: readonly Change[], isChanged: (statement: string) => boolean): LegFacts {
+    const made = changes.filter(({ by }) => isChanged(keyOf(by)));
     if (made.length === 0) return leg;
     const reversed = new Set(made.filter(({ change }) => change === "reversed").map(({ by }) => by.statement));
     const applied: readonly AppliedStatement[] = [
@@ -155,19 +205,23 @@ class Scales {
   }
 }
 
+const answeringIn = (chain: readonly ChainFinding[]): ReadonlyMap<string, string> =>
+  new Map(chain.map(({ inquiry, key }) => [inquiry as string, key]));
+
 const isMoved = (from: FrozenStrength, to: FrozenStrength, axis: Axis): boolean =>
   from[axis].state !== to[axis].state || from[axis].letter !== to[axis].letter;
-const without = (one: StatementRef, all: readonly StatementRef[]): readonly StatementRef[] =>
-  all.filter((other) => other !== one);
 
-// Each statement is tried once for the whole chain, since weighing one finding costs what weighing them all does.
+/** Which statements made the difference to each finding, found by trying them. Of the chain, only what a statement bears
+ *  on is weighed again for it, and what that rests on; and a chain too large for that is left untold, and never told in
+ *  part. */
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 function madeIn(
   chain: readonly ChainFinding[],
   statements: readonly StatementRef[],
   scales: Scales,
+  published: Strengths,
+  under: Strengths,
 ): (finding: string) => readonly LensMade[] {
-  const [published, under] = [scales.under([]), scales.under(statements)];
   const moved = new Map(
     chain.map(({ key }) => [
       key,
@@ -177,32 +231,49 @@ function madeIn(
       })),
     ]),
   );
-  for (const one of statements) {
-    const [byItself, allButIt] = [scales.under([one]), scales.under(without(one, statements))];
-    for (const [key, axes] of moved)
-      for (const { axis, alone } of axes)
+  const isAnyMoved = [...moved.values()].some((axes) => axes.length > 0);
+  for (const one of isAnyMoved ? statements : []) {
+    const name = keyOf(one);
+    const on = [...scales.bearsOn(name)].filter((key) => (moved.get(key)?.length ?? 0) > 0);
+    if (on.length === 0) continue;
+    const read = scales.under(on);
+    const byItself = scales.try((key) => key === name, read);
+    const allButIt = scales.try((key) => key !== name, read);
+    if (byItself === null || allButIt === null) break;
+    for (const key of on)
+      for (const { axis, alone } of moved.get(key) ?? [])
         if (isMoved(published(key), byItself(key), axis) || isMoved(under(key), allButIt(key), axis)) alone.push(one);
   }
-  /** What is left of a set that moves the published answer once nothing more can be dropped from it. */
-  const jointly = (key: string, axis: Axis): readonly StatementRef[] => {
-    let together = statements;
+  const isAloneTold = !scales.isSpent;
+
+  /** What is left of a set that moves the published answer once nothing more can be dropped from it, or `null` where
+   *  that is too much to find. One that bears on nothing beneath the finding is dropped untried. */
+  const jointly = (key: string, axis: Axis): readonly StatementRef[] | null => {
+    const read = scales.under([key]);
+    let together = statements.filter((one) => scales.isChangedOn(keyOf(one), read));
     for (let isDropped = true; isDropped; ) {
       isDropped = false;
+      const kept = new Set(together.map(keyOf));
       for (const one of [...together].reverse()) {
-        const rest = without(one, together);
-        if (!isMoved(published(key), scales.under(rest)(key), axis)) continue;
-        together = rest;
-        isDropped = true;
+        const name = keyOf(one);
+        kept.delete(name);
+        const without = scales.try((other) => kept.has(other), read);
+        if (without === null) return null;
+        if (isMoved(published(key), without(key), axis)) isDropped = true;
+        else kept.add(name);
       }
+      together = together.filter((one) => kept.has(keyOf(one)));
     }
     return together;
   };
   return (finding) =>
-    (moved.get(finding) ?? []).map(({ axis, alone }) => ({
-      axis,
-      alone,
-      together: alone.length > 0 ? [] : jointly(finding, axis),
-    }));
+    (moved.get(finding) ?? []).map(({ axis, alone }): LensMade => {
+      const untold = { axis, alone: [], together: [], untold: true };
+      if (!isAloneTold) return untold;
+      if (alone.length > 0) return { axis, alone, together: [], untold: false };
+      const together = jointly(finding, axis);
+      return together === null ? untold : { axis, alone: [], together, untold: false };
+    });
 }
 
 /** A finding beneath another: the way down to it, and whether there is another way. */
@@ -242,11 +313,11 @@ function reweighed(
 ): readonly ReweighedFinding[] {
   const { chain, bar } = document;
   const scales = new Scales(document, changes);
-  const [published, under] = [scales.under([]), scales.under(statements)];
-  const made = madeIn(chain, statements, scales);
+  const [published, under] = [scales.weigh(() => false), scales.weigh(() => true)];
+  const made = madeIn(chain, statements, scales, published, under);
   const roles = new Map(document.findings.map(({ key, role }) => [key, role]));
   const byKey = new Map(chain.map((finding) => [finding.key, finding]));
-  const answering = new Map(chain.map(({ inquiry, key }) => [inquiry as string, key]));
+  const answering = answeringIn(chain);
   const changesOn = new Map<string, Change[]>();
   for (const one of changes) {
     const held = changesOn.get(one.finding);

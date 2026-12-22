@@ -427,3 +427,13 @@ function memberText(b: Uint8Array, name: string): string {
   }
   throw new Error(name);
 }
+
+test("several ranges of one workbook are read together, each as it is read alone", async () => {
+  const b = ods(table("R", row(text("v", 2))) + table("Q", row(text("w", 1))));
+  const extents = [
+    { sheet: "Q", range: null },
+    { sheet: "R", range: "B1" },
+    { sheet: "Gone", range: null },
+  ];
+  assert.deepEqual(await C.readSheets(b, extents), await Promise.all(extents.map((one) => C.readCells(b, one))));
+});

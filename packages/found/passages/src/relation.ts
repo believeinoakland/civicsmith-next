@@ -92,13 +92,18 @@ function imagesUnplaced(a: Loose, b: Loose): boolean {
   return !none(a.page) && a.page === b.page;
 }
 
-// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-// canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
-export function extentRelation(outer: Extent, inner: Extent): ExtentRelation {
-  const a = placed(outer);
-  const b = placed(inner);
-  if (a === null || b === null) return "unreadable";
-  if (canonicalExtent(a as unknown as Extent) === canonicalExtent(b as unknown as Extent)) return "same";
+/** An extent read once to be set against others: where the grammar places it, or null, and its canonical form. */
+type Read = { readonly at: Loose; readonly form: string } | null;
+
+function readOnce(extent: unknown): Read {
+  const at = placed(extent);
+  return at === null ? null : { at, form: canonicalExtent(at as unknown as Extent) };
+}
+
+function relationOf(outer: Read, inner: Read): ExtentRelation {
+  if (outer === null || inner === null) return "unreadable";
+  if (outer.form === inner.form) return "same";
+  const [a, b] = [outer.at, inner.at];
   if (a.kind === "document") return "narrower";
   if (b.kind === "document") return "wider";
   if (imagesUnplaced(a, b)) return "unreadable";
@@ -111,6 +116,64 @@ export function extentRelation(outer: Extent, inner: Extent): ExtentRelation {
   return "disjoint";
 }
 
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+// canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
+export const extentRelation = (outer: Extent, inner: Extent): ExtentRelation =>
+  relationOf(readOnce(outer), readOnce(inner));
+
+/** The page, sheet, slide, paragraph or table an extent is on, outside which only the whole document holds it or is
+ *  held by it. An extent of any other kind stands alone, under its own form. */
+function groundOf({ at, form }: Exclude<Read, null>): string {
+  if (SHEET.has(at.kind as string)) return `sheet ${sheetOf(at)}`;
+  switch (at.kind) {
+    case "pdf-page":
+      return `page ${at.page}`;
+    case "slide-shape":
+      return `slide ${at.slide}`;
+    case "doc-para":
+      return `para ${at.para}`;
+    case "doc-table":
+      return `table ${at.table}`;
+    default:
+      return form;
+  }
+}
+
+/** The form of the whole document. */
+const WHOLE = canonicalExtent({ kind: "document", ref: "-" } as Extent);
+
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export function extentsBeside(held: readonly Extent[]): (extent: Extent) => readonly number[] {
+  type One = { readonly read: Exclude<Read, null>; readonly places: number[] };
+  const byForm = new Map<string, One>();
+  const byGround = new Map<string, One[]>();
+  for (const [place, extent] of held.entries()) {
+    const read = readOnce(extent);
+    if (read === null) continue;
+    const known = byForm.get(read.form);
+    if (known !== undefined) {
+      known.places.push(place);
+      continue;
+    }
+    const one = { read, places: [place] };
+    byForm.set(read.form, one);
+    const ground = groundOf(read);
+    const beside = byGround.get(ground);
+    if (beside === undefined) byGround.set(ground, [one]);
+    else beside.push(one);
+  }
+  const whole = byForm.get(WHOLE);
+  return (extent) => {
+    const read = readOnce(extent);
+    if (read === null) return [];
+    if (read.form === WHOLE) return [...byForm.values()].flatMap(({ places }) => places).sort((a, b) => a - b);
+    const near = (byGround.get(groundOf(read)) ?? []).filter((one) => {
+      const relation = relationOf(read, one.read);
+      return relation === "same" || relation === "narrower" || relation === "wider";
+    });
+    return [...near, ...(whole === undefined ? [] : [whole])].flatMap(({ places }) => places).sort((a, b) => a - b);
+  };
+}
 export function extentCovers(outer: Extent, inner: Extent): boolean {
   const relation = extentRelation(outer, inner);
   return relation === "same" || relation === "narrower";

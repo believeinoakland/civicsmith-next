@@ -41,6 +41,9 @@ test("every format held has its specification, which names it, its checks and it
   assert.ok(says(CASE_LIMITS.documentBytes.toLocaleString("en-US")));
   assert.ok(says(CASE_LIMITS.manifestFiles.toLocaleString("en-US")));
   assert.ok(says(`${CASE_LIMITS.nesting} levels`));
+  // A part past any of these is not read at all.
+  for (const bound of ["10,000 entries", "2,147,483,648 bytes", "16,777,216 bytes", "4,096 bytes"])
+    assert.ok(says(bound), bound);
 });
 
 test("it states the path of every kind of file", () => {

@@ -1,7 +1,7 @@
 // Calculations made again: recipes over what the case carries, and a workbook's cells against their sources.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Recipe, TableInput } from "@civicsmith/found-calc";
+import type { Figure, Recipe, TableInput } from "@civicsmith/found-calc";
 import {
   type CalculationInput,
   calculationKey,
@@ -41,6 +41,9 @@ async function made(one: RecipeCalculation | WorkbookCalculation, bytes: readonl
 /** Where a calculation parts, the publication checks' own faults of it aside. */
 const parts = ({ differs }: Pick<CalculationCheck, "differs">) =>
   differs.flatMap((one) => (one.code === "calculation_differs" ? [one.why] : []));
+/** What is not shown of a calculation but that its inputs were not compared with their documents, true of every one. */
+const unmade = ({ unconfirmed }: Pick<CalculationCheck, "unconfirmed">) =>
+  unconfirmed.filter(({ code }) => code !== "input_not_compared");
 const input = (over: Partial<CalculationInput>): CalculationInput =>
   ({ ...calculation().inputs[0], ...over }) as CalculationInput;
 
@@ -52,9 +55,58 @@ test("a recipe over the inputs carried gives what the case states, and has a res
     result: "recreated",
     differs: [],
     missing: [],
-    unconfirmed: [],
+    // canon:renb8p — Recreating is not endorsing
+    unconfirmed: [{ code: "input_not_compared", calculation: CALCULATION, input: "rents" }],
   });
   assert.equal(finding.result, "recreated");
+  assert.ok(codes(finding.unconfirmed).includes("input_not_compared"));
+});
+
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+test("a recipe that would make more rows than are made for one is not recomputed, which is never said as differing", async () => {
+  const many: TableInput = { fields: [{ name: "k", type: "string" }], rows: () => Array(20_000).fill(["x"]).values() };
+  const pairs: TableInput = {
+    fields: [
+      { name: "from", type: "string" },
+      { name: "to", type: "string" },
+    ],
+    rows: [{ from: "x", to: "x" }],
+  };
+  const recipe: Recipe = {
+    method: "bio-calc/1",
+    inputs: ["left", "right", "pairs"].map((name) => ({ name, kind: "table" })),
+    steps: [
+      {
+        ...{ as: "joined", op: "join", left: "left", right: "right", on: { left: "k", right: "k" } },
+        crosswalk: { input: "pairs", left: "from", right: "to" },
+      },
+    ],
+    output: "joined",
+  };
+  const [rows, crosswalk] = [many, pairs].map(writeCalculationInput) as [string, string];
+  const inputs = [
+    input({ name: "left", sha256: digest(rows) }),
+    input({ name: "right", sha256: digest(rows) }),
+    input({ name: "pairs", sha256: digest(crosswalk) }),
+  ];
+  const step = {
+    step: "joined",
+    op: "join",
+    inputRows: 40_000,
+    apart: [],
+    output: { is: "rows", rows: 400_000_000 },
+  } as const;
+  const results = {
+    output: { is: "table", fields: many.fields, rows: [] },
+    undeterminedRows: 0,
+    steps: [step],
+  } as const;
+  const { answer, finding } = await made(calculation({ recipe, inputs, results }), [rows, crosswalk]);
+  assert.deepEqual(answer.differs, []);
+  assert.deepEqual(unmade(answer), [
+    { code: "calculation_not_recomputed", calculation: CALCULATION, why: "work_over_bound" },
+  ]);
+  assert.deepEqual([answer.result, finding.result], ["recreated_in_part", "recreated"]);
 });
 
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
@@ -94,7 +146,7 @@ test("an input that may not travel leaves the calculation in part and its findin
   const { answer, finding } = await made(
     calculation({ inputs: [input({ sha256: null, carried: { notCarried: LEASE } })] }),
   );
-  assert.deepEqual(answer.unconfirmed, [
+  assert.deepEqual(unmade(answer), [
     { code: "calculation_not_recomputed", calculation: CALCULATION, why: "input_not_carried" },
   ]);
   assert.deepEqual(parts(answer), []);
@@ -108,7 +160,7 @@ test("a recipe the case itself says differs lowers its own result and not its fi
   const { answer, finding } = await made(
     calculation({ results: other, recomputed: "differs", disclosed: "It is off." }),
   );
-  assert.deepEqual(answer.unconfirmed, [
+  assert.deepEqual(unmade(answer), [
     {
       code: "calculation_differs_as_stated",
       calculation: CALCULATION,
@@ -138,7 +190,7 @@ test("an input the case lists no source for is told as the case states it, and o
   };
   const stated = await made(under("unbound"));
   assert.deepEqual(
-    stated.answer.unconfirmed.map((one) => "why" in one && one.why),
+    unmade(stated.answer).map((one) => "why" in one && one.why),
     [{ on: "engine", refused: "input_unbound" }],
   );
   assert.deepEqual(parts((await made(under("agrees"))).answer), [{ on: "engine", refused: "input_unbound" }]);
@@ -225,9 +277,7 @@ test("a workbook's cells are compared by value with their sources, and its formu
   const { answer, finding } = await made(workbook());
   assert.deepEqual([answer.differs, answer.missing], [[], []]);
   // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
-  assert.deepEqual(answer.unconfirmed, [
-    { code: "calculation_not_recomputed", calculation: BY_SHEET, why: "workbook" },
-  ]);
+  assert.deepEqual(unmade(answer), [{ code: "calculation_not_recomputed", calculation: BY_SHEET, why: "workbook" }]);
   assert.deepEqual([answer.result, finding.result], ["recreated_in_part", "recreated"]);
 });
 
@@ -246,7 +296,7 @@ test("the first cell that is not its source's is named, and as the case states i
     workbook({ recomputed: "differs", disclosed: "Two are off." }, { copy, bindings, results: value }),
   );
   assert.deepEqual(parts(stated.answer), []);
-  assert.deepEqual(stated.answer.unconfirmed[0], {
+  assert.deepEqual(unmade(stated.answer)[0], {
     code: "calculation_differs_as_stated",
     calculation: BY_SHEET,
     why: differs,
@@ -297,4 +347,76 @@ test("a missing workbook is said of its file, for the calculation and the findin
   const check = await checked(tampered(packed, { [at({ is: "workbook", sha256: SHEET })]: null }));
   assert.deepEqual(codes(check.calculations[0]?.missing ?? []), ["file_missing"]);
   assert.equal(results(check)["dredging"], "recreated_in_part");
+});
+
+// canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+test("a cell that states another currency, a percentage or an approximation is not its source's, and a bare number is", async () => {
+  const amounts = ["1050000", "3,000,000", "150000.00"];
+  const rateIs = async (text: string) => parts((await made(workbook({}, { copy: sheet(amounts, text) }))).answer);
+  const differs = [{ on: "binding", sheet: "Paid", range: "C1", cell: "C1" }];
+  for (const same of ["93.50", "$93.50", "USD 93.5", "93.5 USD"]) assert.deepEqual(await rateIs(same), [], same);
+  for (const other of ["€93.50", "93.5%", "about 93.5", "93.5 to 500", "-93.5", "93.51"])
+    assert.deepEqual(await rateIs(other), differs, other);
+  // A table's cell takes the currency of its field.
+  const paid = async (text: string) =>
+    parts((await made(workbook({}, { copy: sheet([text, "3000000", "150000"]) }))).answer);
+  assert.deepEqual(await paid("$1,050,000"), []);
+  for (const other of ["€1,050,000", "about 1,050,000"])
+    assert.deepEqual(await paid(other), [{ on: "binding", sheet: "Paid", range: "B2:B4", cell: "B2" }], other);
+});
+
+test("a stated result says neither more nor less than the cell it was read from", async () => {
+  const stated = async (value: string) =>
+    parts((await made(workbook({}, { results: [{ sheet: "Paid", cell: "B3", value }] }))).answer);
+  assert.deepEqual(await stated("3,000,000.0"), []);
+  for (const other of ["3000000%", "$3,000,000", "about 3,000,000", "3 million", "3000000 to 4000000"])
+    assert.deepEqual(await stated(other), [{ on: "results", at: "Paid!B3" }], other);
+});
+
+test("a figure that is a range is its source's cell only with both its ends", async () => {
+  const range: Figure = { low: "93.5", high: "500", sign: "+", precision: "range", currency: "USD" };
+  const text = writeCalculationInput(range);
+  const [rents] = workbook().inputs;
+  assert.ok(rents);
+  const rate = input({ name: "rate", is: "figure", figure: range, sha256: digest(text) } as Partial<CalculationInput>);
+  const under = async (cell: string) => {
+    const copy = sheet(["1050000", "3000000", "150000"], cell);
+    return parts((await made(workbook({ inputs: [rents, rate] }, { copy }), [text])).answer);
+  };
+  assert.deepEqual(await under("93.5 to 500"), []);
+  for (const other of ["93.50", "500", "93.5 to 501"])
+    assert.deepEqual(await under(other), [{ on: "binding", sheet: "Paid", range: "C1", cell: "C1" }], other);
+});
+
+test("many bindings of one workbook are each compared, and a range of whole columns costs what its cells do", async () => {
+  const [amounts, rate] = workbook().workbook.bindings;
+  assert.ok(amounts && rate);
+  const many = Array.from({ length: 3000 }, () => amounts);
+  const { answer } = await made(workbook({}, { bindings: [...many, rate] }));
+  assert.deepEqual([parts(answer), codes(unmade(answer))], [[], ["calculation_not_recomputed"]]);
+  // Nothing is in either past the third column.
+  const whole = { ...amounts, range: "D1:XFC1048576", inputRange: "D1:XFC1048576" };
+  assert.deepEqual(parts((await made(workbook({}, { bindings: [whole] }))).answer), []);
+  const off = { ...amounts, range: "XFE1", inputRange: "C1" };
+  assert.deepEqual(parts((await made(workbook({}, { bindings: [off] }))).answer), [
+    { on: "binding", sheet: "Paid", range: "XFE1", cell: "XFE1" },
+  ]);
+});
+
+test("cells past what is compared for one workbook are said not to be compared, and those before them are", async () => {
+  const table: TableInput = {
+    fields: [{ name: "n", type: "number" }],
+    rows: () => Array(20_000).fill(["7"]).values(),
+  };
+  const text = writeCalculationInput(table);
+  const copy = sheet(Array(20_000).fill("7"));
+  const binding = { sheet: "Paid", range: "B2:B20001", input: "rents", inputRange: "A2:A20001", agreed: true };
+  const one = workbook(
+    { inputs: [input({ sha256: digest(text) })] },
+    { copy, bindings: Array(500).fill(binding), results: [] },
+  );
+  const { answer } = await made(one, [text]);
+  assert.deepEqual(parts(answer), []);
+  const uncompared = answer.unconfirmed.filter(({ code }) => code === "binding_not_compared").length;
+  assert.ok(uncompared > 0 && uncompared < 500);
 });

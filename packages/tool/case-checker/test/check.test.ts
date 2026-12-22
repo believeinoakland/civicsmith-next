@@ -58,6 +58,7 @@ import {
   tokenOver,
   utf8,
   workbook,
+  zip,
 } from "./support.ts";
 
 /** The lease is relied on; the dredging is supporting; the gate is only rested on, by the dredging. */
@@ -152,9 +153,32 @@ test("a good copy beside a damaged one lowers nothing, and the damaged one is na
 test("a file larger than the caller lets the checker hold is not checked here, which is never said as differing", async () => {
   const check = await checked(file.parts, { heldBytes: 40 });
   assert.ok(!Object.values(results(check)).includes("did_not_recreate"));
-  assert.deepEqual(codes(of(check, "gate").missing), ["not_checked_here"]);
+  assert.deepEqual(
+    of(check, "gate").missing,
+    [at({ is: "finding_signature", finding: "gate" }), COPY, at({ is: "material_signature", material: PHOTO })].map(
+      (path) => ({ code: "not_checked_here", path, why: "file_too_large" }),
+    ),
+  );
   assert.deepEqual(codes(of(check, "lease").differs), []);
   assert.ok(check.signatures.every(({ state }) => state === "not_checked"));
+});
+
+test("a file that cannot be read out of its archive leaves its findings in part, and names the archive", async () => {
+  const members = [...file.files].map(([name, bytes]) => ({ name, bytes, ...(name === ORIGINAL ? { crc: 7 } : {}) }));
+  const [lacking] = tampered(file, { [ORIGINAL]: null }) as readonly [Uint8Array];
+  const check = await checked([lacking, zip(members)]);
+  assert.deepEqual(results(check), { ...ALL, lease: "recreated_in_part" });
+  assert.deepEqual(of(check, "lease").missing, [
+    {
+      code: "file_unreadable",
+      path: ORIGINAL,
+      entry: { is: "original", material: MINUTES },
+      wanted: MINUTES,
+      part: 1,
+      given: 1,
+      why: "crc-mismatch",
+    },
+  ]);
 });
 
 // ---- the manifest ----
@@ -460,6 +484,12 @@ test("what no file can show is said where it is: a container, an archive's copy,
     edition: 2,
     finding: "INQ-2025-0001-old-lease",
   });
+  const imported = target({
+    kind: "imported_finding",
+    imported: "IMP-2026-0001-pier-watch",
+    edition: 1,
+    finding: "f1",
+  });
   const doc = caseOf({
     chain: [
       finding({
@@ -476,6 +506,21 @@ test("what no file can show is said where it is: a container, an archive's copy,
             facts: legOn(LOCKED).facts,
             target: theirs,
             published: edition,
+          },
+          {
+            ...rest,
+            facts: legOn(LOCKED).facts,
+            target: imported,
+            accepted: {
+              ...edition,
+              team: "Pier Watch",
+              case: "CASE-9",
+              edition: 1,
+              recreated: "recreated_in_part",
+              missing: ["one letter"],
+              accepted: { by: { level: "project" }, at: instant(), reason: "It recreated but for one letter" },
+              openIssues: [],
+            },
           },
         ],
       }),
@@ -499,7 +544,14 @@ test("what no file can show is said where it is: a container, an archive's copy,
     "text_not_compared",
   ]);
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-  assert.deepEqual(check.restsOn, [{ finding: "lease", leg: 3, target: theirs, edition }]);
+  assert.deepEqual(check.restsOn, [
+    { finding: "lease", leg: 3, target: theirs, edition },
+    { finding: "lease", leg: 4, target: imported, edition },
+  ]);
+  assert.deepEqual(
+    unconfirmed.flatMap((one) => (one.code === "edition_not_checked" ? [one.leg] : [])),
+    [3, 4],
+  );
 });
 
 // ---- the publication checks and the grades ----

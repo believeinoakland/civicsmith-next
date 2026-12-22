@@ -3,7 +3,7 @@
 
 import type { Source } from "@civicsmith/found-formats-container";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { AgainstBar } from "@civicsmith/slice-basis";
+import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
 import { fixedWords } from "@civicsmith/slice-case-document";
 import { type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import type {
@@ -22,6 +22,7 @@ import type {
   ProgramStatus,
   Reweighing,
   SealCheck,
+  SignatureCheck,
   SignedThing,
   StatementRef,
   Unconfirmed,
@@ -83,8 +84,9 @@ function readArguments(args: readonly string[]): Asked | null {
 
 // ---- how it is said ----
 
-// Controls and marks that are not seen can move the cursor, reorder a line or hide in one.
-const UNSEEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/gu;
+// Controls and marks that are not seen can move the cursor, reorder a line or hide in one: so can letters drawn as
+// nothing, variation selectors and the blank of braille.
+const UNSEEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u{2800}]/gu;
 const shown = (text: string): string =>
   text.replace(UNSEEN, (mark) => `\\u{${(mark.codePointAt(0) ?? 0).toString(16)}}`);
 const escaped = (json: string): string =>
@@ -126,7 +128,11 @@ function sayCalculation(say: Say, why: CalculationWhy): string {
   return say(`calculation.${why.on}`, why);
 }
 
-function sayDifference(say: Say, one: Difference): string {
+/** The words a case is printed in, which are its format's. */
+type Fixed = ReturnType<typeof fixedWords>;
+const sayAxes = (words: Fixed, axes: readonly Axis[]): string => axes.map((axis) => words[`axis.${axis}`]).join(", ");
+
+function sayDifference(say: Say, one: Difference, words: Fixed): string {
   switch (one.code) {
     case "file_altered":
       return say("differs.file_altered", one);
@@ -143,8 +149,14 @@ function sayDifference(say: Say, one: Difference): string {
     case "complete_edition_differs":
       return say(`differs.${one.code}`, one.code === "key_signs_nothing" ? { key: one.key } : {});
     case "check_fails": {
-      const { check, leg, sentence, ...at } = one.fault;
-      const values = { ...at, leg: leg === null ? null : nth(leg), sentence: sentence === null ? null : nth(sentence) };
+      const { check, leg, sentence, axis, part, ...at } = one.fault;
+      const values = {
+        ...at,
+        axis: axis === null ? null : sayAxes(words, [axis]),
+        part: part === null ? null : part === "account" ? words["section.account"] : words[`statement.${part}`],
+        leg: leg === null ? null : nth(leg),
+        sentence: sentence === null ? null : nth(sentence),
+      };
       return say("differs.check_fails", { ...values, why: say(`check.${check}`, values) });
     }
     case "passage_differs": {
@@ -172,7 +184,7 @@ function sayDifference(say: Say, one: Difference): string {
   }
 }
 
-function sayMissing(say: Say, one: Missing): string {
+function sayMissing(say: Say, one: Missing, names: readonly string[]): string {
   switch (one.code) {
     case "file_missing":
       return say("missing.file_missing", { path: one.path, wanted: one.wanted, part: one.part });
@@ -181,6 +193,7 @@ function sayMissing(say: Say, one: Missing): string {
         path: one.path,
         wanted: one.wanted,
         part: one.part,
+        file: one.given === null ? null : names[one.given],
         why: say(`entry.${one.why}`),
       });
     case "not_included":
@@ -218,8 +231,21 @@ function sayUnconfirmed(say: Say, one: Unconfirmed): string {
   }
 }
 
-const sayBar = (say: Say, bar: AgainstBar): string =>
-  say(`bar.${bar.stands}`, bar.stands === "short" ? { on: bar.on.join(", ") } : {});
+const sayBar = (say: Say, bar: AgainstBar, words: Fixed): string =>
+  say(`bar.${bar.stands}`, bar.stands === "short" ? { on: sayAxes(words, bar.on) } : {});
+
+/** Whether a signature holds, and how the key that made it stands to the team's published ones. */
+function saySignature(say: Say, one: SignatureCheck): string {
+  const values = { over: sayOver(say, one.over), key: one.key };
+  const why =
+    one.state === "fails"
+      ? say(`signature.${one.fault}`)
+      : one.state === "not_checked"
+        ? say(`signature.not_checked.${one.why}`)
+        : null;
+  const state = say(`signature.state.${one.state}`, { ...values, why });
+  return one.key === null ? state : `${state} · ${say(`signature.key.${one.published}`, values)}`;
+}
 
 function* partLines(say: Say, parts: readonly PartGiven[], names: readonly string[]): Generator<string> {
   for (const part of parts) {
@@ -235,70 +261,86 @@ function* partLines(say: Say, parts: readonly PartGiven[], names: readonly strin
 
 function* refusalLines(say: Say, refused: OpenRefused, names: readonly string[]): Generator<string> {
   const { ok: _, code, parts, ...detail } = refused;
-  yield say(`refused.${code}`, detail as unknown as Values);
+  const values = "of" in detail ? { ...detail, of: say(`refused.of.${detail.of}`) } : detail;
+  yield say(`refused.${code}`, values as unknown as Values);
   if ("altered" in refused && refused.altered) yield say("refused.document_altered");
   yield* partLines(say, parts, names);
 }
 
 function* checkLines(say: Say, open: OpenCaseFile, check: CaseCheck, asked: Asked): Generator<string> {
+  const words = fixedWords(open.document.format);
   for (const { finding, result, role, bar } of check.findings)
     yield [
       `${shown(finding)}: ${say(`result.${result}`)}`,
       say(`role.${role}`),
-      ...(bar === null ? [] : [sayBar(say, bar)]),
+      ...(bar === null ? [] : [sayBar(say, bar, words)]),
     ].join(" · ");
   for (const { calculation, result } of check.calculations) yield `${shown(calculation)}: ${say(`result.${result}`)}`;
 
   const each = function* <One>(
     ofCase: readonly One[],
     of: (one: CaseCheck["findings"][number]) => readonly One[],
-    sayOne: (say: Say, one: One) => string,
+    sayOne: (one: One) => string,
   ): Generator<string> {
-    for (const one of ofCase) yield sayOne(say, one);
+    const said = new Set(ofCase);
+    for (const one of said) yield sayOne(one);
     for (const finding of check.findings)
-      for (const one of of(finding)) if (!ofCase.includes(one)) yield `${shown(finding.finding)}: ${sayOne(say, one)}`;
+      for (const one of of(finding)) if (!said.has(one)) yield `${shown(finding.finding)}: ${sayOne(one)}`;
   };
-  yield* each(check.differs, ({ differs }) => differs, sayDifference);
-  yield* each(check.missing, ({ missing }) => missing, sayMissing);
+  yield* each(
+    check.differs,
+    ({ differs }) => differs,
+    (one) => sayDifference(say, one, words),
+  );
+  yield* each(
+    check.missing,
+    ({ missing }) => missing,
+    (one) => sayMissing(say, one, asked.parts),
+  );
   yield* partLines(say, open.parts, asked.parts);
   for (const { path, given } of check.otherCopies) yield say("part.other_copy", { path, file: asked.parts[given] });
   for (const { given, why } of open.unused) yield say(`supplied.${why}`, { file: asked.documents[given] });
 
   // What is not shown of the case as a whole is held at every finding, and is said here once.
-  const [first] = check.findings;
-  const everywhere = (first?.unconfirmed ?? []).filter((one) =>
-    check.findings.every(({ unconfirmed }) => unconfirmed.includes(one)),
+  const at = new Map<Unconfirmed, number>();
+  for (const { unconfirmed } of check.findings) for (const one of unconfirmed) at.set(one, (at.get(one) ?? 0) + 1);
+  const count = check.findings.length;
+  const ofCase = count > 1 ? [...at].flatMap(([one, findings]) => (findings === count ? [one] : [])) : [];
+  yield* each(
+    ofCase,
+    ({ unconfirmed }) => unconfirmed,
+    (one) => sayUnconfirmed(say, one),
   );
-  const ofCase = check.findings.length > 1 ? everywhere : [];
-  yield* each(ofCase, ({ unconfirmed }) => unconfirmed, sayUnconfirmed);
+  for (const one of check.signatures) yield saySignature(say, one);
   for (const one of check.notJudged) yield say(`not_judged.${one}`);
   for (const { finding, leg, edition } of check.restsOn)
     yield say("rests_on", { finding, leg: nth(leg), manifest: edition.manifest, address: edition.address });
 
   // canon:renb8p — Recreating is not endorsing
-  yield fixedWords(open.document.format)["check.what_it_shows"];
+  yield words["check.what_it_shows"];
   yield say(asked.keys === null ? "keys.not_given" : asked.keysAfter ? "keys.compared" : "keys.may_be_older");
   yield say("docket", { address: open.document.team.address });
 }
 
-const named = ({ of, statement }: StatementRef): string => `${of}: ${statement}`;
+const sayStatement = (say: Say, { of, statement }: StatementRef): string => say(`lens.statement.${of}`, { statement });
+const sayStatements = (say: Say, all: readonly StatementRef[]): string =>
+  all.map((one) => sayStatement(say, one)).join(", ");
 
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 function* lensLines(say: Say, open: OpenCaseFile, { lens, findings, limit }: Reweighing): Generator<string> {
   const words = fixedWords(open.document.format);
   yield say(`lens.${lens}`);
   for (const { finding, bar, made, differences, notWeighed } of findings) {
-    yield `${shown(finding)}: ${say("lens.as_published")}: ${sayBar(say, bar.published)}`;
-    if (lens !== "as_published") yield `${shown(finding)}: ${say(`lens.${lens}`)}: ${sayBar(say, bar.under)}`;
-    for (const { axis, alone, together } of made)
-      yield `  ${words[`axis.${axis}`]}: ${
-        alone.length > 0
-          ? say("lens.made.alone", { statements: alone.map(named).join(", ") })
-          : say("lens.made.together", { statements: together.map(named).join(", ") })
-      }`;
+    yield `${shown(finding)}: ${say("lens.as_published")}: ${sayBar(say, bar.published, words)}`;
+    if (lens !== "as_published") yield `${shown(finding)}: ${say(`lens.${lens}`)}: ${sayBar(say, bar.under, words)}`;
+    for (const { axis, alone, together, untold } of made) {
+      const how = untold ? "untold" : alone.length > 0 ? "alone" : "together";
+      const statements = untold ? null : sayStatements(say, alone.length > 0 ? alone : together);
+      yield `  ${sayAxes(words, [axis])}: ${say(`lens.made.${how}`, { statements })}`;
+    }
     for (const { by, change, path, otherWays } of differences)
       yield `  ${say(`lens.${change}`, {
-        statement: named(by),
+        statement: sayStatement(say, by),
         path: path.map((step) => `${step.finding} ${nth(step.leg)}`).join(" > "),
       })}${otherWays ? ` ${say("lens.other_ways")}` : ""}`;
     for (const one of notWeighed.legs)
@@ -321,7 +363,7 @@ function* sealLines(say: Say, seals: readonly SealCheck[], names: readonly strin
 
 const sayMisfit = (say: Say, one: LensMisfit): string =>
   one.no === "statement"
-    ? say("misfit.statement", { statement: named(one.statement) })
+    ? say("misfit.statement", { statement: sayStatement(say, one.statement) })
     : one.no === "leg"
       ? say("misfit.leg", { finding: one.finding, leg: nth(one.leg) })
       : say("misfit.finding", { finding: one.finding });

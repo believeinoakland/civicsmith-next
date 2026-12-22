@@ -193,9 +193,14 @@ export function evaluationOptions(
   { inputs, settings: { calendar, identifiers } }: RecipeCalculation,
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ): EvaluateOptions {
-  const spaces = new Map(
-    identifiers.map(({ space, sha256 }) => [space, normalsOf(sha256 === null ? null : readings(sha256))]),
+  // Several spaces may be read from one table, which is read once.
+  const read = new Map(
+    [...new Set(identifiers.map(({ sha256 }) => sha256))].map((one) => [
+      one,
+      normalsOf(one === null ? null : readings(one)),
+    ]),
   );
+  const spaces = new Map(identifiers.map(({ space, sha256 }) => [space, read.get(sha256)]));
   return {
     peopleInputs: inputs.filter(({ people }) => people).map(({ name }) => name),
     ...(calendar === null ? {} : { jurisdiction: counting(calendar) }),

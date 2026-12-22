@@ -81,7 +81,7 @@ test("with bias removed, a lowered leg counts as its evidence does, and so does 
   assert.deepEqual(lease?.bar, { published: { stands: "short", on: ["connection"] }, under: { stands: "meets" } });
   assert.deepEqual(beneath?.bar.under, { stands: "meets" });
   assert.deepEqual([lease?.role, beneath?.role], ["relied_on", "supporting"]);
-  assert.deepEqual(madeOf(lease), [{ axis: "connection", alone: theirs("s1"), together: [] }]);
+  assert.deepEqual(madeOf(lease), [{ axis: "connection", alone: theirs("s1"), together: [], untold: false }]);
   assert.deepEqual(lease?.differences, [
     {
       by: { of: "case", statement: "s1" },
@@ -122,7 +122,7 @@ test("a reader's own lens keeps what they hold too, reverses the rest and applie
   const { lease, dredging: beneath } = weighed(rested, lens);
   assert.deepEqual(moved(beneath), ["D", "D"]);
   assert.deepEqual([lease?.published.capture.letter, lease?.under.capture.letter], ["B", "C"]);
-  assert.deepEqual(madeOf(lease), [{ axis: "capture", alone: [reader], together: [] }]);
+  assert.deepEqual(madeOf(lease), [{ axis: "capture", alone: [reader], together: [], untold: false }]);
   assert.deepEqual(
     lease?.differences.map(({ change, by }) => [change, by.statement]),
     [["applied", "mine"]],
@@ -146,14 +146,14 @@ const onGrounds = (...legs: readonly (readonly [ground: string | null, ...applie
 test("two statements that each hold a grade down are both named, though neither moves it by itself as published", () => {
   const doc = onGrounds([null, lowered("s1")], [null, lowered("s2")]);
   assert.deepEqual(madeOf(weighed(doc, REMOVED).lease), [
-    { axis: "connection", alone: theirs("s1", "s2"), together: [] },
+    { axis: "connection", alone: theirs("s1", "s2"), together: [], untold: false },
   ]);
 });
 
 test("one statement on every leg of two sets of reasons is named, changed on all of them at once", () => {
   const every = ["a", "a", "b", "b"].map((ground) => [ground, lowered("s1")] as const);
   assert.deepEqual(madeOf(weighed(onGrounds(...every), REMOVED).lease), [
-    { axis: "connection", alone: theirs("s1"), together: [] },
+    { axis: "connection", alone: theirs("s1"), together: [], untold: false },
   ]);
 });
 
@@ -162,7 +162,37 @@ test("where no statement made it alone, a set is named that did jointly, from wh
   const { lease } = weighed(doc, REMOVED);
   assert.deepEqual(moved(lease), ["D", "A"]);
   // Either set would do: the last in order are dropped first.
-  assert.deepEqual(madeOf(lease), [{ axis: "connection", alone: [], together: theirs("s1", "s2") }]);
+  assert.deepEqual(madeOf(lease), [{ axis: "connection", alone: [], together: theirs("s1", "s2"), untold: false }]);
+});
+
+test("the statements that made it are found on every finding of a long case, each from what bears on it alone", () => {
+  const ids = Array.from({ length: 1000 }, (_, n) => `s${n}`);
+  const doc = caseOf({
+    ...withLens(...ids),
+    chain: ids.map((id, n) =>
+      finding({
+        key: n === 0 ? "lease" : `f-${n}`,
+        inquiry: `INQ-2026-${String(n + 1).padStart(4, "0")}-a-question` as typeof LOCKED,
+        legs: [leg(MINUTES, MINUTES_ID, APPROVED, { facts: under("A", lowered(id)) })],
+      }),
+    ),
+    account: [],
+  });
+  const answer = weighed(doc, REMOVED);
+  for (const [n, id] of ids.entries())
+    assert.deepEqual(madeOf(answer[n === 0 ? "lease" : `f-${n}`]), [
+      { axis: "connection", alone: theirs(id), together: [], untold: false },
+    ]);
+});
+
+test("where too many statements bear on one finding to try them all, that is said, and the strengths stand", () => {
+  const doc = onGrounds(
+    ...Array.from({ length: 4000 }, (_, n) => [n % 2 === 0 ? "a" : "b", lowered(`s${n}`)] as const),
+  );
+  const { lease } = weighed(doc, REMOVED);
+  assert.deepEqual(moved(lease), ["D", "A"]);
+  assert.deepEqual(madeOf(lease), [{ axis: "connection", alone: [], together: [], untold: true }]);
+  assert.equal(lease?.differences.length, 4000);
 });
 
 test("a leg reached by several ways is listed once, by the shortest, and said to have others", () => {
@@ -257,6 +287,26 @@ test("a lens is read from outside field by field, and the first that is none is 
     [{ is: "own" }, "keeps"],
   ];
   for (const [value, at] of bad) assert.deepEqual(readLens(value), { ok: false, code: "lens_malformed", at });
+});
+
+test("a statement that refused an inference, or set a leg aside, is reversed and applied as one that lowers it is", () => {
+  for (const did of ["inference_refused", "excluded"] as const) {
+    const doc = onGrounds([null, { statement: "s1", effect: { did } }]);
+    const { lease } = weighed(doc, REMOVED);
+    assert.deepEqual([lease?.published.connection.state, lease?.under.connection.letter], ["unrated", "A"], did);
+    assert.deepEqual(
+      madeOf(lease).map(({ axis, alone }) => [axis, alone]),
+      ["capture", "connection"].map((axis) => [axis, theirs("s1")]),
+    );
+    assert.deepEqual(lease?.differences[0]?.effect, { did });
+    const by = { of: "reader", statement: "mine" } as const;
+    const mine = own({
+      statements: [{ id: "mine", kind: "scrutiny", subject: "the clerk", text: "Take nothing from this." }],
+      applications: [{ finding: "lease", leg: 0, by, effect: { did } }],
+    });
+    assert.deepEqual(readLens(mine), { ok: true, value: mine });
+    assert.equal(weighed(onGrounds([null]), mine).lease?.under.connection.state, "unrated", did);
+  }
 });
 
 test("a lens changes nothing of what was checked, and its published strengths are the check's", async () => {

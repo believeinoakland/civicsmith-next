@@ -384,12 +384,15 @@ export type Bindings = { readonly [input: string]: TableInput | Figure };
 
 /** What the caller gives an evaluation besides its bindings: the normalizer of identifiers a join through a space
  *  reads (`found/id-spaces`' recognition, given by the caller); the jurisdiction and office business days are
- *  counted on; and the table inputs whose rows are people, which no composed value may order. */
+ *  counted on; the table inputs whose rows are people, which no composed value may order; and, for a recipe from
+ *  outside, `cells`, the most cells it may read and make, all its steps together and the reading of its answer among
+ *  them. With no `cells` nothing is counted. */
 export interface EvaluateOptions {
   readonly resolveId?: (space: string, value: string) => string | null;
   readonly jurisdiction?: Jurisdiction;
   readonly office?: Office;
   readonly peopleInputs?: readonly string[];
+  readonly cells?: number;
 }
 
 /** A row a step set aside as undetermined, and why: its index in its input, and for a join which input it is in. */
@@ -438,7 +441,10 @@ export type EvaluationRefusalCode =
   | "sum_mixed_stage"
   | "sum_mixed_basis"
   | "sum_mixed_currency"
-  | "sum_mixed_period";
+  | "sum_mixed_period"
+  /** It reads or makes more than the `cells` its caller allows, or makes tables one from another past what a bounded
+   *  evaluation follows. It says nothing of the recipe or its answer. */
+  | "work_over_bound";
 
 /** An evaluation refused: its code, the step it stopped at (or `null`), the recipe's faults when it was not in the
  *  grammar, for `unit_mismatch` and `sum_mixed_currency` the unit and currency of the two operands that differ (the

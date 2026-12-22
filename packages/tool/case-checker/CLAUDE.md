@@ -39,6 +39,8 @@ What each publication check says and how a grade is worked out are `slice/case-d
 | `reweigh.ts`, `reader-lens.ts`, `seals.ts`, `keys.ts`                          | the lens, the opened seals, the published keys           |
 | `specification.ts`, `program.ts`                                               | the published words of the format; the program           |
 
+What a hostile case could make endless is bounded where it is done: the cells a recipe makes and a workbook compares (`calculations.ts`), the legs tried under a lens (`reweigh.ts`), and the reading for passages (`slice/case-document`). Past a bound the answer says that something was not checked, never that it differs.
+
 A step finds plain data, and `answer.ts` alone turns it into the answer, so a check that paused gives what one that did not would. A new code goes into its type in the contract, the step that finds it, and `program.ts`, which does not compile without it.
 
 `specification.ts` says what `slice/case-document` does under a format. Change them together, and only as a new format once a case is published.

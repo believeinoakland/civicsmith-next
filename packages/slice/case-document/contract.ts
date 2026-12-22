@@ -1555,6 +1555,10 @@ export type PassageNotFound = "passage_not_found";
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 export type PassageTextNotCarried = "passage_text_not_carried";
+/** The passage was not looked for: the passages before it, at so many places of so long a text, already took all the
+ *  reading one document is given. It says nothing of the passage. */
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+export type PassageNotLookedFor = "passage_not_looked_for";
 
 /** Takes a cited passage and its document's extracted text, `null` where its `Travels` says the case carries none, and
  *  returns whether the passage is where it is said to be, word for word, or refuses. The address is judged either way.
@@ -1568,14 +1572,15 @@ export const checkPassage: (
   checkPassageImpl;
 
 /** Takes the passages cited of one document and its extracted text, and returns for each, in order, what `checkPassage`
- *  gives for it. It reads the text once, so a long document cited many times costs one reading. Never throws. */
+ *  gives for it. It reads the text once, so a long document cited many times costs one reading; and what it spends
+ *  finding them is bounded, past which each passage left is refused as not looked for. Never throws. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkPassages: (
   passages: readonly CitedPassage[],
   extractedText: string | null,
 ) => readonly Outcome<
   true,
-  PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried
+  PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried | PassageNotLookedFor
 >[] = checkPassagesImpl;
 
 // ---- the case file ----

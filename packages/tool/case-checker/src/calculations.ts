@@ -2,8 +2,8 @@
 // read and compared with what they are tied to.
 
 import { evaluate, type Figure, type TableInput } from "@civicsmith/found-calc";
-import { type CellsRead, readCells } from "@civicsmith/found-formats";
-import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type CellsRead, type CellsRefusal, readSheets } from "@civicsmith/found-formats";
+import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type CaseCalculation,
   type CaseFileEntry,
@@ -16,7 +16,7 @@ import {
   type WorkbookCalculation,
 } from "@civicsmith/slice-case-document";
 import type { CalculationParts } from "../contract.ts";
-import { addressOf, cellText, figureText, type Rect, rectOf, sameCell } from "./cells.ts";
+import { addressOf, type Rect, rectOf, type Source, sameCell, sameStated } from "./cells.ts";
 import { fromUtf8 } from "./platform.ts";
 import type { CalculationFound } from "./progress.ts";
 
@@ -58,6 +58,10 @@ function firstApart(stated: JsonValue | undefined, made: JsonValue | undefined, 
 }
 
 // ---- by recipe ----
+
+/** The most cells a recipe may read and make, all its steps together: a join of two small tables can make more rows
+ *  than any computer holds. */
+const RECIPE_CELLS = 2 ** 28;
 
 const NOTHING: CalculationFound = { parts: [], asStated: [], notMade: null, uncompared: [] };
 
@@ -101,80 +105,140 @@ async function byRecipe(calculation: RecipeCalculation, hold: Hold): Promise<Cal
       return input === undefined ? [] : [[name, input]];
     }),
   );
-  const evaluation = evaluate(
-    recipe,
-    bindings,
-    evaluationOptions(calculation, (sha256) => read.get(sha256) ?? null),
-  );
-  if (!evaluation.ok) return againstStated(recomputed, { on: "engine", refused: evaluation.code });
-  const made = JSON.parse(canonicalJson(calculationResults(evaluation) as unknown as JsonValue)) as JsonValue;
+  const evaluation = evaluate(recipe, bindings, {
+    ...evaluationOptions(calculation, (sha256) => read.get(sha256) ?? null),
+    cells: RECIPE_CELLS,
+  });
+  // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+  if (!evaluation.ok) {
+    const { code } = evaluation;
+    return code === "work_over_bound"
+      ? { ...NOTHING, notMade: code }
+      : againstStated(recomputed, { on: "engine", refused: code });
+  }
+  const made = calculationResults(evaluation) as unknown as JsonValue;
   const at = firstApart(calculation.results as unknown as JsonValue, made, "");
   return againstStated(recomputed, at === null ? null : { on: "results", at });
 }
 
 // ---- by workbook ----
 
-/** The texts of a rectangle of a sheet by address, an empty cell as none; what a cell holds that cannot be told is
- *  `null`. */
-function heldIn({
-  rows,
-  rowNumbers,
-  firstColumn,
-  undetermined,
-}: CellsRead): (row: number, column: number) => string | null {
+/** The most cells of one workbook compared with their sources, all its bindings together. */
+const COMPARED_CELLS = 2 ** 23;
+
+/** A sheet read once: a cell's text by its place, an empty one as none, and `null` for one that cannot be told; and the
+ *  last row and column that hold anything. */
+type Sheet = {
+  readonly at: (row: number, column: number) => string | null;
+  readonly bottom: number;
+  readonly right: number;
+};
+
+function sheetOf({ rows, rowNumbers, firstColumn, width, undetermined }: CellsRead): Sheet {
   const byRow = new Map(rowNumbers.map((row, place) => [row, rows[place]]));
   const untold = new Set(undetermined.map(({ row, column }) => addressOf(row, column)));
-  return (row, column) => (untold.has(addressOf(row, column)) ? null : (byRow.get(row)?.[column - firstColumn] ?? ""));
+  return {
+    at: (row, column) => {
+      if (untold.size > 0 && untold.has(addressOf(row, column))) return null;
+      return byRow.get(row)?.[column - firstColumn] ?? "";
+    },
+    bottom: rowNumbers.at(-1) ?? 0,
+    right: firstColumn + width - 1,
+  };
 }
 
-/** What the cells of a binding are tied to, by its place in the rectangle. */
-function sourceOf(
-  input: TableInput | Figure,
-  range: string | null,
-): { readonly rect: Rect; readonly at: (row: number, column: number) => string } | null {
-  if (!isTable(input)) {
-    const text = figureText(input);
-    return range === null ? { rect: { top: 1, left: 1, bottom: 1, right: 1 }, at: () => text } : null;
+/** A sheet or a range the workbook lacks is what the case says of it; anything else is what this reader cannot do. */
+const isAbsent = ({ code }: CellsRefusal): boolean => code === "sheet-absent" || code === "range-invalid";
+
+/** Every sheet named, each read once over all of it that is asked for. */
+async function sheetsOf(
+  workbook: Uint8Array,
+  asked: readonly { readonly sheet: string; readonly rect: Rect | null }[],
+): Promise<ReadonlyMap<string, Sheet | "absent" | "not_read">> {
+  const over = new Map<string, Rect>();
+  for (const { sheet, rect } of asked) {
+    if (rect === null) continue;
+    const held = over.get(sheet) ?? rect;
+    over.set(sheet, {
+      top: Math.min(held.top, rect.top),
+      left: Math.min(held.left, rect.left),
+      bottom: Math.max(held.bottom, rect.bottom),
+      right: Math.max(held.right, rect.right),
+    });
   }
-  const rect = range === null ? null : rectOf(range);
-  if (rect === null) return null;
-  // The names of the fields are its first row.
-  const rows: (readonly JsonValue[])[] = [input.fields.map(({ name }) => name)];
+  const named = [...over].map(([sheet, { top, left, bottom, right }]) => ({
+    sheet,
+    range: `${addressOf(top, left)}:${addressOf(bottom, right)}`,
+  }));
+  const read = await readSheets(workbook, named);
+  return new Map(
+    read.map((cells, place) => [
+      (named[place] as (typeof named)[number]).sheet,
+      cells.ok ? sheetOf(cells) : isAbsent(cells) ? "absent" : "not_read",
+    ]),
+  );
+}
+
+/** What an input is as cells a workbook's are tied to: of a table, its fields' names as row 1; of a figure, one cell. */
+type Grid = {
+  readonly isTable: boolean;
+  readonly at: (row: number, column: number) => Source;
+  readonly bottom: number;
+  readonly right: number;
+};
+
+function gridOf(input: TableInput | Figure): Grid {
+  if (!isTable(input)) return { isTable: false, at: () => ({ value: input, field: null }), bottom: 1, right: 1 };
+  const { fields } = input;
+  const rows: (readonly JsonValue[])[] = [];
   if (typeof input.rows === "function") {
     const pass = input.rows();
-    for (let next = pass.next(); next.done !== true && rows.length < rect.bottom; next = pass.next())
-      rows.push(next.value);
+    for (let next = pass.next(); next.done !== true; next = pass.next()) rows.push(next.value);
   }
-  return { rect, at: (row, column) => cellText(rows[row - 1]?.[column - 1] ?? null) };
+  return {
+    isTable: true,
+    at: (row, column) => {
+      const field = fields[column - 1];
+      return row === 1
+        ? { value: field?.name ?? null, field: null }
+        : { value: rows[row - 2]?.[column - 1] ?? null, field: field ?? null };
+    },
+    bottom: rows.length + 1,
+    right: fields.length,
+  };
 }
 
+const ONE: Rect = { top: 1, left: 1, bottom: 1, right: 1 };
 type Compared = "agrees" | { readonly cell: string } | "not_read";
 
-async function compare(workbook: Uint8Array, binding: WorkbookBinding, input: TableInput | Figure): Promise<Compared> {
-  const { sheet, range, inputRange } = binding;
+function compare(
+  sheet: Sheet | "absent" | "not_read",
+  { range, inputRange }: WorkbookBinding,
+  source: Grid,
+  spend: (cells: number) => boolean,
+): Compared {
   const rect = rectOf(range);
-  const source = sourceOf(input, inputRange);
-  const first = rect === null ? range : addressOf(rect.top, rect.left);
-  if (rect === null || source === null) return { cell: first };
+  if (rect === null) return { cell: range };
+  const first = addressOf(rect.top, rect.left);
+  const from = source.isTable ? (inputRange === null ? null : rectOf(inputRange)) : inputRange === null ? ONE : null;
+  if (from === null) return { cell: first };
   const [height, width] = [rect.bottom - rect.top, rect.right - rect.left];
-  if (source.rect.bottom - source.rect.top !== height || source.rect.right - source.rect.left !== width)
-    return { cell: first };
-  const cells = await readCells(workbook, { sheet, range });
-  if (!cells.ok)
-    // A sheet or a range the workbook lacks is what the case says of it; anything else is what this reader cannot do.
-    return cells.code === "sheet-absent" || cells.code === "range-invalid" ? { cell: first } : "not_read";
-  const held = heldIn(cells);
-  for (let row = 0; row <= height; row++)
-    for (let column = 0; column <= width; column++) {
-      const [at, across] = [rect.top + row, rect.left + column];
-      const cell = held(at, across);
+  if (from.bottom - from.top !== height || from.right - from.left !== width) return { cell: first };
+  if (typeof sheet === "string") return sheet === "absent" ? { cell: first } : sheet;
+  // Past the last cell that either holds, both are empty.
+  const down = Math.min(height, Math.max(sheet.bottom - rect.top, source.bottom - from.top));
+  const across = Math.min(width, Math.max(sheet.right - rect.left, source.right - from.left));
+  if (down < 0 || across < 0) return "agrees";
+  if (!spend((down + 1) * (across + 1))) return "not_read";
+  for (let row = 0; row <= down; row++)
+    for (let column = 0; column <= across; column++) {
+      const cell = sheet.at(rect.top + row, rect.left + column);
       if (cell === null) return "not_read";
-      if (!sameCell(cell, source.at(source.rect.top + row, source.rect.left + column)))
-        return { cell: addressOf(at, across) };
+      if (!sameCell(cell, source.at(from.top + row, from.left + column)))
+        return { cell: addressOf(rect.top + row, rect.left + column) };
     }
   return "agrees";
 }
-
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 async function byWorkbook(calculation: WorkbookCalculation, hold: Hold): Promise<CalculationFound> {
@@ -188,18 +252,39 @@ async function byWorkbook(calculation: WorkbookCalculation, hold: Hold): Promise
   const bytes = await hold({ is: "workbook", sha256: workbook.copy });
   if (bytes === null) return found;
 
-  const read = new Map<string, Read | null>();
+  // An input, and a sheet, is read once however many bindings are on it.
+  const files = new Map<Sha256Hex, Grid | "malformed" | null>();
+  const read = new Map<string, Grid | "malformed" | null>();
   for (const { name, sha256 } of inputs) {
-    const input = sha256 === null ? null : await inputOf(hold, sha256);
+    if (sha256 !== null && !files.has(sha256)) {
+      const input = await inputOf(hold, sha256);
+      files.set(sha256, input === null || input === "malformed" ? input : gridOf(input));
+    }
+    const input = sha256 === null ? null : (files.get(sha256) ?? null);
     read.set(name, input);
     if (input === "malformed") found.parts.push({ on: "input", input: name });
   }
+  const sheets = await sheetsOf(
+    bytes,
+    [...workbook.bindings, ...workbook.results.map(({ sheet, cell }) => ({ sheet, range: cell }))].map(
+      ({ sheet, range }) => ({ sheet, rect: rectOf(range) }),
+    ),
+  );
+  let left = COMPARED_CELLS;
+  const spend = (cells: number): boolean => {
+    if (cells > left) return false;
+    left -= cells;
+    return true;
+  };
   let differing = 0;
   for (const binding of workbook.bindings) {
     const { sheet, range, agreed } = binding;
     const input = read.get(binding.input) ?? null;
     // An input the case does not list is a publication check's to say.
-    const compared = input === null || input === "malformed" ? "not_read" : await compare(bytes, binding, input);
+    const compared =
+      input === null || input === "malformed"
+        ? "not_read"
+        : compare(sheets.get(sheet) ?? "not_read", binding, input, spend);
     if (compared === "not_read") found.uncompared.push({ sheet, range });
     else if (compared === "agrees") {
       if (!agreed) found.parts.push({ on: "stated_otherwise" });
@@ -214,12 +299,11 @@ async function byWorkbook(calculation: WorkbookCalculation, hold: Hold): Promise
     found.parts.push({ on: "stated_otherwise" });
 
   for (const { sheet, cell, value } of workbook.results) {
-    const cells = await readCells(bytes, { sheet, range: cell });
-    const at = rectOf(cell);
-    const absent = !cells.ok && (cells.code === "sheet-absent" || cells.code === "range-invalid");
-    const held = cells.ok && at !== null ? heldIn(cells)(at.top, at.left) : null;
+    const [at, cells] = [rectOf(cell), sheets.get(sheet) ?? "absent"];
     // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
-    if (absent || (held !== null && !sameCell(held, value)))
+    if (cells === "not_read") continue;
+    const held = at === null || cells === "absent" ? undefined : cells.at(at.top, at.left);
+    if (held === undefined || (held !== null && !sameStated(held, value)))
       found.parts.push({ on: "results", at: `${sheet}!${cell}` });
   }
   return found;

@@ -58,6 +58,35 @@ function readers(fields: readonly TableField[]) {
   };
 }
 
+/** Counts cells as they are read and made, and stops the evaluation once they are past what its caller allows. */
+export type Spend = (cells: number) => void;
+
+/** What reading a row counts for: its cells, and a long text by its length, since it is read through each time. */
+function weightOf(row: Row): number {
+  const cells = Array.isArray(row) ? (row as Cells) : Object.values(row as ObjectRow);
+  let weight = 1 + cells.length;
+  for (const cell of cells) if (typeof cell === "string") weight += cell.length >> 6;
+  return weight;
+}
+
+/** A table made by a step, each row of it counted as it is read again. */
+export function counted(t: Table, spend: Spend): Table {
+  function* each(rows: Iterable<Row>): Generator<Row> {
+    for (const row of rows) {
+      spend(weightOf(row));
+      yield row;
+    }
+  }
+  return {
+    ...t,
+    scan: () => each(t.scan()),
+    pick: (idx) => {
+      spend(idx.length);
+      return each(t.pick(idx));
+    },
+  };
+}
+
 /** A table held as row objects: the caller's, or one derived from it. */
 export function objectTable(fields: readonly TableField[], list: readonly ObjectRow[]): Table {
   return {
@@ -126,7 +155,12 @@ function closeSource(it: Iterator<unknown>): void {
 }
 
 /** A streamed input: read again on each pass; a pass that fails, or reads another table, is refused. */
-export function streamTable(fields: readonly TableField[], rows: () => unknown, size: number): Table {
+export function streamTable(
+  fields: readonly TableField[],
+  rows: () => unknown,
+  size: number,
+  spend: Spend | null = null,
+): Table {
   const width = fields.length;
   const bad = (): never => stop("input_invalid");
   function* scan(): Generator<Row> {
@@ -153,6 +187,7 @@ export function streamTable(fields: readonly TableField[], rows: () => unknown, 
         }
         if (!Array.isArray(row) || row.length !== width) bad();
         n += 1;
+        spend?.(weightOf(row));
         yield row;
       }
       done = true;

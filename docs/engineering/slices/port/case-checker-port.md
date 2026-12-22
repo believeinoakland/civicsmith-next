@@ -1,6 +1,6 @@
 # `tool/case-checker`: the port
 
-22 December 2026, branch `claude/tool-case-checker`. Every item of the contract is bound. The package is pure and imports only foundations, `kernel/grammar`, `slice/basis`, `slice/case-document` and `slice/seal-format`. Its 91 tests pass, it type-checks, and Biome is clean.
+22 December 2026, branch `claude/tool-case-checker`. Every item of the contract is bound. The package is pure and imports only foundations, `kernel/grammar`, `slice/basis`, `slice/case-document` and `slice/seal-format`. Its 91 tests passed at the port, it type-checks, and Biome is clean.
 
 ## Needs the coordinator first: the branch holds `claude/slice-seal-format`
 
@@ -64,3 +64,47 @@ Only `slice/public-read` names this contract, and only `CheckerVersion`, which i
 
 1. `rjqgja`, `q6r1jt`: a case measured against a standard whose text is sold is never better than "Recreated in part" until the reader supplies the standard. *Recommend:* keep, since the rule has a result name what is missing; tell Bob in a line, as it is seen by every such case. Built so.
 2. `g3tgmx`: may an edition hold a finding signed by another owner, for one published before? Each edition signs its own, by one key. *Recommend:* no; built so (`other_key`).
+
+## Fixes
+
+22 December 2026, from `case-checker-verify.md`. All 15 findings hold against the canon and the contracts. 15 fixed, none rejected.
+
+| Finding | | What was done |
+|---|---|---|
+| V1 | fixed | `evaluate` takes `cells`, a bound counted over all it reads and makes; past it a recipe is "not recomputed here" (`work_over_bound`), never a difference. Nothing is caught: an exception stays a defect. The results are compared without being written out, which could overflow a string |
+| V2 | fixed | what a cell states beside its number (currency, percentage, approximate, rounded) must be its source's; a bare number still agrees by value, as spreadsheets keep no unit. A stated result may say neither more nor less than its cell |
+| V3 | fixed | a range agrees only with both its ends |
+| V4 | fixed | a statement is tried only on what it bears on, within a bound of legs; past it `LensMade.untold` says so, and the strengths stand |
+| V5 | fixed | `readSheets` opens a workbook once and reads each sheet once; each input is read once; empty cells past both are skipped; at most 8,388,608 cells of a workbook are compared, the rest said not to be |
+| V6 | fixed | `extentsBeside` reads each extent once, and the words beside a place are gathered once; past a bound a passage is "not looked for", which leaves the finding in part. A phrase repeated over and over no longer costs its square |
+| V7 | fixed | the program shows every default-ignorable character and the blank of braille by number |
+| V8 | fixed | the contract says that opening finds only what it reads; a damaged file names its archive (`given`), in `file`, in `Missing` and in the program's `{file}` |
+| V9 | fixed | a reading closed before its first bytes is read on to its end, so `done` settles |
+| V10 | fixed | the program prints each signature, whether it holds and how its key stands |
+| V11 | fixed | axes, parts of the case, whose a statement is and which text was refused are printed in words |
+| V12 | fixed | the specification states the four bounds of a part |
+| V13 | fixed | `input_not_compared`, for each input said to be read from a document |
+| V14 | fixed | what stands at every finding is counted in one pass. No test of its own: only time shows it, and no test may depend on load. What is printed once is tested |
+| V15 | fixed | a test for each promise named. A directory cannot be a listed file, since its name ends in `/`, and is tested as an entry beside the case |
+
+**Measured on this container:** the worst recipes found stop after 0.3 to 15 s, and one of dates only after 40 s, since civil time takes about 0.15 ms for each pair; a lens on 8,000 statements takes 1.9 s; 400 passages over 20,000 units, once the best part of a minute, take 0.5 s.
+
+### Contract changes
+
+| Item | Change | Contracts that use it |
+|---|---|---|
+| `found/calc` `EvaluateOptions.cells`, `EvaluationRefusalCode` `work_over_bound` | additive (V1) | `slice/case-document` (`EvaluateOptions`), this one |
+| `found/formats` `readSheets`, `SheetExtent` | new (V5) | none |
+| `found/passages` `extentsBeside` | new (V6) | none |
+| `slice/case-document` `checkPassages`, `PassageNotLookedFor` | one more refusal (V6); `checkPassage` unchanged | none |
+| here: `Missing.file_unreadable.given`, `OpenCaseFile.file` | V8 | none |
+| here: `not_checked_here` `passages_too_many`, `calculation_not_recomputed` `work_over_bound`, `input_not_compared`, `LensMade.untold` | V6, V1, V13, V4 | none |
+| here: `CheckerWordKey` `lens.statement.*`, `refused.of.*`, and the keys of the codes above | V11 | none; `edge/words` is planned |
+
+`substrate/analysis`, `slice/publication`, `slice/public-read`, `found/reading` and `fleet/sheet-worker` type-check.
+
+### Left
+
+- **`substrate/analysis` has V2 and V3 too:** `src/workbooks.ts` compares cells by the same bare number, so a case may state a binding `agreed` that this checker now finds differing. The two must agree before a case with a workbook is published.
+- A text field's cell that reads as a number (`007` and `7`) is still compared by value, in both packages, where `mq0fdw` says text exactly; and a number written for another locale (`1.050,00`) is read as printed in English. Neither was in the findings.
+- The lens still lists every change at every finding it bears on, so a hostile document can make that list very long (see "Left to others").

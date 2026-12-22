@@ -119,7 +119,13 @@ export const STRANGER = await signer();
 
 // ---- archives ----
 
-export type Member = { readonly name: string | Uint8Array; readonly bytes: Uint8Array; readonly crc?: number };
+export type Member = {
+  readonly name: string | Uint8Array;
+  readonly bytes: Uint8Array;
+  readonly crc?: number;
+  /** What an archive may say of an entry that keeps it from being cut out. */
+  readonly is?: "encrypted" | "symlink" | "ambiguous" | "inflated";
+};
 const le = (value: number, size: 2 | 4): number[] =>
   Array.from({ length: size }, (_, n) => Math.floor(value / 2 ** (8 * n)) & 255);
 /** A ZIP archive with nothing compressed. A member's checksum may be given wrong, as a damaged download has it. */
@@ -131,21 +137,40 @@ export function zip(members: readonly Member[]): Uint8Array {
     out.push(bytes);
     at += bytes.length;
   };
-  for (const { name, bytes, crc } of members) {
+  for (const { name, bytes, crc, is } of members) {
     const named = typeof name === "string" ? utf8(name) : name;
     const facts = [
-      ...[...le(20, 2), ...le(0x0800, 2), ...le(0, 2), ...le(0, 2), ...le(0x21, 2)],
-      ...[...le(crc ?? crc32(bytes), 4), ...le(bytes.length, 4), ...le(bytes.length, 4), ...le(named.length, 2)],
+      ...[
+        ...le(20, 2),
+        ...le(is === "encrypted" ? 0x0801 : 0x0800, 2),
+        ...le(is === "inflated" ? 8 : 0, 2),
+        ...le(0, 2),
+        ...le(0x21, 2),
+      ],
+      ...[...le(crc ?? crc32(bytes), 4), ...le(bytes.length, 4)],
+      ...[...le(is === "inflated" ? 1 << 30 : bytes.length, 4), ...le(named.length, 2)],
       ...le(0, 2),
     ];
     directory.push(
       Uint8Array.from([
-        ...[0x50, 0x4b, 1, 2, ...le(20, 2), ...facts, ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4)],
+        ...[
+          0x50,
+          0x4b,
+          1,
+          2,
+          ...le(is === "symlink" ? 0x0314 : 20, 2),
+          ...facts,
+          ...le(0, 2),
+          ...le(0, 2),
+          ...le(0, 2),
+        ],
+        ...le(is === "symlink" ? 0o120777 * 65536 : 0, 4),
         ...le(at, 4),
         ...named,
       ]),
     );
-    push(Uint8Array.from([0x50, 0x4b, 3, 4, ...facts, ...named]));
+    const local = is === "ambiguous" ? [...le(20, 2), ...le(0x0801, 2), ...facts.slice(4)] : facts;
+    push(Uint8Array.from([0x50, 0x4b, 3, 4, ...local, ...named]));
     push(bytes);
   }
   const start = at;

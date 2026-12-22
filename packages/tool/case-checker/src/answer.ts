@@ -32,7 +32,7 @@ import type { Done, FileFound, Judged } from "./progress.ts";
 import { judgeSignature, signaturesOf } from "./signatures.ts";
 import { strengthsOf } from "./strengths.ts";
 import { CHECKER_VERSIONS } from "./versions.ts";
-import { type One, put, type Said, said, Whose } from "./whose.ts";
+import { type One, put, reachedFrom, type Said, said, Whose } from "./whose.ts";
 
 /** Puts something found with the findings and the calculations it is of; what is of no finding is the case's. */
 type Tell = (one: One, findings: readonly string[], calculations?: readonly string[]) => void;
@@ -59,7 +59,7 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
 
     if (found.state === "missing") to({ missing: { code: "file_missing", path, entry, wanted, part } });
     else if (found.state === "unreadable")
-      to({ missing: { code: "file_unreadable", path, entry, wanted, part, why: found.why } });
+      to({ missing: { code: "file_unreadable", path, entry, wanted, part, given: found.given, why: found.why } });
     else if (found.state === "altered")
       // canon:fdjans — A published rendering that is an image is verified by its pixels
       to(
@@ -76,6 +76,7 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
         const [finding, leg, passage] = at;
         tell({ differs: { code: "passage_differs", finding, leg, passage, why } }, whose.finding(finding));
       }
+      if (judged.tooMany) to({ missing: { code: "not_checked_here", path, why: "passages_too_many" } });
       if (material !== undefined) to({ unconfirmed: { code: "text_not_compared", material: material.sha256 } });
     } else if (material !== undefined && judged.is === "picture") {
       if (judged.found === "not_decoded")
@@ -250,13 +251,6 @@ function tellSignatures(
 
 // ---- the results ----
 
-/** The findings that hold one of these or rest on one, to any depth. */
-function risingFrom(starts: Iterable<string>, above: ReadonlyMap<string, readonly string[]>): ReadonlySet<string> {
-  const reached = new Set(starts);
-  for (const key of reached) for (const one of above.get(key) ?? []) reached.add(one);
-  return reached;
-}
-
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 function findingsOf(
@@ -284,9 +278,9 @@ function findingsOf(
 
   const having = (kind: keyof Said): readonly string[] =>
     chain.map(({ key }) => key).filter((key) => (ofFinding.get(key)?.[kind].length ?? 0) > 0);
-  const differing = risingFrom(having("differs"), above);
-  const lacking = risingFrom(having("missing"), above);
-  const unshown = risingFrom(having("unconfirmed"), above);
+  const differing = reachedFrom(having("differs"), above);
+  const lacking = reachedFrom(having("missing"), above);
+  const unshown = reachedFrom(having("unconfirmed"), above);
   const resultOf = (key: string): FindingResult =>
     ofCase.differs.length > 0 || differing.has(key)
       ? "did_not_recreate"
@@ -359,10 +353,12 @@ export async function answerOf(file: OpenCaseFile, { publishedKeys }: CheckOptio
   tellDocument(file, files, whose, tell);
   const signatures = await judgeSignatures(file, files, publishedKeys);
   tellSignatures(file, signatures, publishedKeys, whose, tell);
-  for (const [place, { calculation }] of document.calculations.entries()) {
+  for (const [place, { calculation, inputs }] of document.calculations.entries()) {
+    const to = (one: One): void => tell(one, whose.calculation(calculation), [calculation]);
+    for (const { name: input, readFrom } of inputs)
+      if (readFrom.length > 0) to({ unconfirmed: { code: "input_not_compared", calculation, input } });
     const made = done.calculations[place];
     if (made === undefined) continue;
-    const to = (one: One): void => tell(one, whose.calculation(calculation), [calculation]);
     for (const why of made.parts) to({ differs: { code: "calculation_differs", calculation, why } });
     for (const why of made.asStated) to({ unconfirmed: { code: "calculation_differs_as_stated", calculation, why } });
     if (made.notMade !== null)

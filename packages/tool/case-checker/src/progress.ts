@@ -11,6 +11,7 @@ import type {
   EntryUnreadable,
   OpenCaseFile,
   SignatureFault,
+  Unconfirmed,
 } from "../contract.ts";
 import { CHECKER_VERSIONS } from "./versions.ts";
 
@@ -27,6 +28,8 @@ export type Judged =
   | {
       readonly is: "text";
       readonly faults: readonly { readonly at: PassageAt; readonly why: PassageNotFound | ExtractedTextMalformed }[];
+      /** Its passages are too many to be looked for here, all of them. */
+      readonly tooMany: boolean;
     }
   | { readonly is: "picture"; readonly found: "same" | "other_pixels" | "not_a_picture" | "not_decoded" }
   /** For each attestation the token is given for, by its place, why it does not hold, or `null`. */
@@ -43,7 +46,7 @@ export type FileFound = (
   | { readonly state: "held" }
   | { readonly state: "missing" }
   | { readonly state: "altered"; readonly sha256: Sha256Hex }
-  | { readonly state: "unreadable"; readonly why: EntryUnreadable }
+  | { readonly state: "unreadable"; readonly why: EntryUnreadable; readonly given: number | null }
 ) & {
   readonly otherCopies: readonly number[];
   /** It must be held whole to be judged, and is larger than the caller lets it be. */
@@ -56,7 +59,7 @@ export type FileFound = (
 export type CalculationFound = {
   readonly parts: readonly (CalculationParts | { readonly on: "stated_otherwise" })[];
   readonly asStated: readonly Extract<CalculationParts, { on: "engine" | "results" | "binding" }>[];
-  readonly notMade: "input_not_carried" | "workbook" | null;
+  readonly notMade: Extract<Unconfirmed, { code: "calculation_not_recomputed" }>["why"] | null;
   readonly uncompared: readonly { readonly sheet: string; readonly range: string }[];
 };
 
