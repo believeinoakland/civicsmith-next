@@ -24,7 +24,7 @@ The old code has neither behaviour, so nothing was ported or dropped. All kept; 
 
 `slice/looks` now depends on `found/html-capture` (`normalizeAddress`), as `intake/fetch` does.
 
-**Notices taken:** none is open on either package.
+**Notices taken,** each ready to close. Provenance: `nev1s10rk` (`wtjztg`: the new exception is of questions, which it holds none of), `nj0dj75my` and `nm5behf5p` (it declares no id kind), `njw8080hk` (`Sight.keptAway`, which it applies already, and now in `removedElsewhere`). Looks, since it changed too: `n2ggf4dbf` (every document a look names is judged by `kernel/record`, which applies `keptAway`, and no project kept away is in `projects`), `na6r19815` and `nmgnmj1w8` (a lead's kind has no earlier form), `nxqzj64h0` (`emxbh9`: the state "being read for the first time", and the count of sources never captured, are `intake/acquisition`'s `textStatesOf`; the comment of `textStates` now says so).
 
 ## What another package must change
 
@@ -49,7 +49,7 @@ The old code has neither behaviour, so nothing was ported or dropped. All kept; 
 
 ## Questions
 
-Both technical, for the coordinator; the recommendation is followed meanwhile.
+Both are technical, for the coordinator; the recommendation is followed meanwhile.
 
 - **`5d3t3q`** says that a log row is never updated and that expunging removes "never the row". `pv4be6`, which is newer, takes the address out of every place that kept it. *Recommend:* add to `5d3t3q` that an address cut back replaces its row by one that says the rest unchanged.
 - **`pv4be6`: does "every place that kept the address" include a sentence a member wrote in a lead?** *Recommend:* no, as decision 11, and say so in the entry.

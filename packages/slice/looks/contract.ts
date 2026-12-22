@@ -719,7 +719,9 @@ export type TextState = IndexedWhole | IndexedPart | NotIndexed | NotExtracted |
  *  whole when both found all, in part when either found part. Each of those looks says how the capture stands after it,
  *  what earlier methods read included, so the latest is the whole answer whatever its method. A reading of text is
  *  given to the log under `extraction` and its indexing under `derivation`, whoever asked for it, as the system's own
- *  look: a look under any other authority is not read here. */
+ *  look: a look under any other authority is not read here. The log knows only attempts made, so a capture whose text
+ *  is being read for the first time stands here as its looks so far leave it: that it is being read, and how far, is
+ *  `intake/acquisition`'s to say beside this (its `textStatesOf`), as is a source cited and never captured. */
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:arfq6z — What each level's looks record
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
