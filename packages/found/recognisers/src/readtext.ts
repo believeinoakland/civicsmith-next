@@ -21,11 +21,13 @@ import type {
 import { viewOf } from "./content/held.ts";
 import { segmentsOver } from "./content/view.ts";
 
-const pdfPageSource = (page: number): SourceRef => ({ kind: "pdf-page", ref: `p.${page + 1}`, page, rect: null });
-// The human form is the producer's own ref whenever it gave one.
+const isCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+
+// A part's name is the producer's own, when it gave one; none is made here (contract `SourceRef`).
+const pdfPageSource = (page: number): SourceRef => ({ kind: "pdf-page", ref: null, page, rect: null });
 const docParaSource = (para: number, ref: unknown): SourceRef => ({
   kind: "doc-para",
-  ref: typeof ref === "string" && ref ? ref : `¶${para + 1}`,
+  ref: typeof ref === "string" && ref ? ref : null,
   para,
   run: null,
 });
@@ -174,13 +176,15 @@ export function flattenText(supplied: unknown): TextFlattened {
   }
   // A producer that itemized but named no part per item had the structure and did not name it.
   if (!segments.length && !positionWhy && source) positionWhy = "items_without_index";
-  // The producer's own count when stated, else summed from its markers; never invented.
+  // The producer's own count when it is a count, else summed from its markers; never invented. A count that is not a
+  // whole number at least zero is outside data that does not say what it claims, and is not taken; a marker's count
+  // is checked the same way, and a marker without a count counts one.
   const markers = (Array.isArray(s.undetermined) ? s.undetermined : []) as Marker[];
   const c = s.counts && typeof s.counts === "object" ? (s.counts as { undetermined?: unknown }) : null;
   const undetermined =
-    c && typeof c.undetermined === "number"
+    c && isCount(c.undetermined)
       ? c.undetermined
-      : markers.reduce((n, m) => n + (m && typeof m.count === "number" ? m.count : 1), 0);
+      : markers.reduce((n, m) => n + (m && isCount(m.count) ? m.count : 1), 0);
   const reasons = [
     ...new Set(
       markers

@@ -13,7 +13,18 @@ const header = (page: Page, name: string): string => {
 
 // A deliberate non-fetch is not an absence: a third party's part was never the document's under any handler.
 const deliberatelyUnfetched = (part: Subresource): boolean =>
-  part.reason === "THIRD_PARTY" || part.reason === "OUTSIDE_THE_DOCUMENT" || part.reason === "COLLAPSED_SRCSET_FAMILY";
+  part.reason === "third_party" || part.reason === "outside_the_document" || part.reason === "collapsed_srcset_family";
+
+// Every pattern below does work linear in the text (contract `NormalisingRule`): a run inside a tag stops at the next
+// `<` or `>` and at most `TAG` characters, and a run between an opening and its closing never crosses the opening of
+// another candidate, so no candidate re-scans what another already scanned.
+const TAG = 1024;
+const inTag = `[^<>]{0,${TAG}}?`;
+/** One `<name ...>` to its next `</name>`, never crossing another `<name`, in three groups. The inside is written as
+ *  runs of characters other than `<`, each `<` that opens neither, so the engine keeps one entry per `<`, not per
+ *  character. */
+const element = (name: string): RegExp =>
+  new RegExp(`(<${name}\\b[^<>]*>)([^<]*(?:<(?!\\/?${name}\\b)[^<]*)*)(<\\/${name}>)`, "gi");
 
 // ---- ASP.NET WebForms ----
 
@@ -60,16 +71,16 @@ export const aspnetWebforms: StackHandler = {
         key: "webforms_page_state",
         region: "mechanical",
         patterns: [
-          new RegExp(`(<input[^>]*\\bname="(?:${VIEWSTATE_FIELDS})"[^>]*\\bvalue=")([^"]*)(")`, "gi"),
+          new RegExp(`(<input${inTag}\\bname="(?:${VIEWSTATE_FIELDS})"${inTag}\\bvalue=")([^"]*)(")`, "gi"),
           // Attribute order is the page author's choice, so the value-first order is read too.
-          new RegExp(`(<input[^>]*\\bvalue=")([^"]*)("[^>]*\\bname="(?:${VIEWSTATE_FIELDS})")`, "gi"),
+          new RegExp(`(<input${inTag}\\bvalue=")([^"]*)("${inTag}\\bname="(?:${VIEWSTATE_FIELDS})")`, "gi"),
         ],
       },
       {
         key: "webforms_antiforgery",
         region: "mechanical",
         patterns: [
-          /(<input[^>]*\bname="__RequestVerificationToken"[^>]*\bvalue=")([^"]*)(")/gi,
+          new RegExp(`(<input${inTag}\\bname="__RequestVerificationToken"${inTag}\\bvalue=")([^"]*)(")`, "gi"),
           /(\bnonce=")([^"]*)(")/gi,
         ],
       },
@@ -88,7 +99,7 @@ export const aspnetWebforms: StackHandler = {
   // The page carries no nav, header or footer elements, only generated control divs, and exactly one `<main>`, which is
   // the document: naming that boundary is one structural fact where cataloguing the furniture is a list of guesses.
   boundary() {
-    return /<main\b[^>]*>([\s\S]*)<\/main>/i;
+    return "main";
   },
   // A stylesheet decides whether the page reads as published; a font, an icon or a background image does not.
   renderCritical(part) {
@@ -156,6 +167,9 @@ function wordpressKind(page: Page): DocumentKind {
   return "page";
 }
 
+// The opening of a block of related stories, up to the word in its class that names it.
+const RELATED = `<(?:div|section)${inTag}\\bclass="[^"]*(?:related|recirc|more-from|trending|newsletter)`;
+
 export const wordpress: StackHandler = {
   key: "wordpress",
   version: 1,
@@ -180,7 +194,7 @@ export const wordpress: StackHandler = {
         key: "wp_nonce",
         region: "mechanical",
         patterns: [
-          /(\bname="_wpnonce"[^>]*\bvalue=")([^"]*)(")/gi,
+          new RegExp(`(\\bname="_wpnonce"${inTag}\\bvalue=")([^"]*)(")`, "gi"),
           /(["'&](?:_wpnonce|_ajax_nonce|nonce)["']?\s*[:=]\s*["'])([A-Za-z0-9]+)(["'])/gi,
           /(\bnonce=")([^"]*)(")/gi,
         ],
@@ -190,7 +204,9 @@ export const wordpress: StackHandler = {
       {
         key: "wp_asset_version",
         region: "mechanical",
-        patterns: [/((?:\/wp-content\/|\/wp-includes\/)[^"'\s>]*[?&]ver=)([^"'&\s>]+)()/gi],
+        patterns: [
+          /((?:\/wp-content\/|\/wp-includes\/)(?:(?!\/wp-(?:content|includes)\/)[^"'\s<>?]){0,1024}\?(?:[^"'\s<>&]{0,128}&){0,16}?ver=)([^"'&\s>]+)()/gi,
+        ],
       },
       {
         key: "wp_ads",
@@ -208,14 +224,17 @@ export const wordpress: StackHandler = {
         {
           key: "wp_chrome",
           region: "presentational",
-          patterns: [/(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/gi, /(<footer\b[^>]*>)([\s\S]*?)(<\/footer>)/gi],
+          patterns: [element("nav"), element("footer")],
         },
         {
           key: "wp_related",
           region: "presentational",
           patterns: [
-            /(<aside\b[^>]*>)([\s\S]*?)(<\/aside>)/gi,
-            /(<(?:div|section)[^>]*\bclass="[^"]*(?:related|recirc|more-from|trending|newsletter)[^"]*"[^>]*>)([\s\S]{0,20000}?)(<\/(?:div|section)>)/gi,
+            element("aside"),
+            new RegExp(
+              `(${RELATED}[^"]*"[^<>]{0,${TAG}}>)((?:(?!${RELATED})[\\s\\S]){0,20000}?)(<\\/(?:div|section)>)`,
+              "gi",
+            ),
           ],
         },
       );
@@ -223,7 +242,7 @@ export const wordpress: StackHandler = {
   },
   // An article's own boundary when the theme marks one, and only on an article.
   boundary(page) {
-    return wordpressKind(page) === "article" ? /<article\b[^>]*>([\s\S]*)<\/article>/i : null;
+    return wordpressKind(page) === "article" ? "article" : null;
   },
   renderCritical(part) {
     return part.kind === "stylesheet";

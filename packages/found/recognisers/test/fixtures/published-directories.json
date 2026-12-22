@@ -1,5 +1,5 @@
 {
- "note": "FW-20, 2026-09-23. Nine REAL documents fetched from s3://cao-94612 (the City of Oakland public website bucket) and read through the plane own op=acquire with the committed pdf-worker bundle bound (bio-plane/scripts/fw20-decode-census.mjs); each text object is the plane op=pdfstructure text field for those bytes, WHOLE, untrimmed. sha256 is of the bytes that were read. The contact details are as the City published them.",
+ "note": "Nine published documents from the City of Oakland's public website bucket, read by PDF text extraction; each text object is the extracted text for those bytes, whole and untrimmed. `sha256` is of the bytes that were read. The contact details are as the City published them.",
  "documents": {
   "directory_nss": {
    "source": "https://cao-94612.s3.amazonaws.com/documents/Neighborhood-Services-Section-Directory-Rev-06-14-22.pdf",

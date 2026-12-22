@@ -1,5 +1,5 @@
 {
- "note": "Captured from the codifier's open JSON API (CodesContent), the way time-law.md §4 measured the code is served: one document per code section, the charter one document per article. `sha256` and `bytes` are of the whole response; `docs` keeps the documents named in capture-codifier.mjs, each exactly as served.",
+ "note": "Captured from the codifier's open JSON API (CodesContent): one document per code section, the charter one document per article. `sha256` and `bytes` are of the whole response; `docs` keeps the documents captured, each exactly as served.",
  "job": {
   "id": 494401,
   "name": "Supplement 103",

@@ -22,9 +22,3 @@ export function utf8(text: string): Uint8Array {
   const TextEncoder = globals().TextEncoder;
   return new TextEncoder().encode(text);
 }
-
-/** `bytes` read as UTF-8, an invalid sequence read as U+FFFD. */
-export function fromUtf8(bytes: Uint8Array): string {
-  const TextDecoder = globals().TextDecoder;
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-}

@@ -1,8 +1,9 @@
-// The port's oracle: over the corpus the old module was measured on (real published documents, the made-up Port Alder
-// documents under four views, the test profile's policy, the 74 captured policies and the codifier's 55 documents),
-// every reading, and every assessment and connection of two readings of one type, is what the old module answered.
-// `fixtures/oracle.json` was recorded from the old module by `oracle/record.mjs`, with the same views passed to both;
-// words, which the old module returned and this one returns as codes, are left out of the comparison.
+// The readings and judgments the module was measured against: over the corpus of real published documents, the
+// made-up Port Alder documents under four views, the test profile's policy, the 74 captured policies and the
+// codifier's 55 documents, every reading, and every assessment and connection of two readings of one type, is what
+// `fixtures/oracle.json` holds, recorded with the same views passed. Words (keys ending in `why`, signals, labels and a
+// source's `ref`) are left out of the comparison; the recorded grade `event` and list `events` are read as this
+// contract's `significant` and `changes`.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,10 +13,9 @@ import { contentRegistry, type Reading, readText, registerContentTypes, stackReg
 import {
   CODIFIER,
   calendarHtml,
+  DIRECTORIES,
   EMPTY,
   FRESH,
-  FW18,
-  FW20,
   HELD,
   LK,
   PA,
@@ -28,11 +28,27 @@ import {
   PE,
   PE_POLICY,
   POLICIES,
+  PUBLISHED,
   servedDocuments,
   textOf,
 } from "./fixtures.ts";
 
-const ORACLE = JSON.parse(readFileSync(new URL("./fixtures/oracle.json", import.meta.url), "utf8"));
+/** A recorded value in this contract's terms: the grade `event` is `significant`, the list `events` is `changes`, and a
+ *  source's `ref`, a word, is left out. */
+function recorded(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(recorded);
+  if (!x || typeof x !== "object") return x;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(x)) {
+    if (k === "ref") continue;
+    out[k === "events" ? "changes" : k] = k === "significance" && v === "event" ? "significant" : recorded(v);
+  }
+  return out;
+}
+const ORACLE = recorded(JSON.parse(readFileSync(new URL("./fixtures/oracle.json", import.meta.url), "utf8"))) as {
+  readonly readings: Record<string, unknown>;
+  readonly assessments: Record<string, unknown>;
+};
 const NOW = "2026-03-20T12:00:00Z";
 const VIEWS: Record<string, View> = { held: HELD, pa: PA, lk: LK, empty: EMPTY, pe: PE };
 
@@ -87,8 +103,9 @@ interface Case {
   readonly locator?: string;
 }
 const cases: Case[] = [];
-for (const [k, d] of Object.entries(FW18)) cases.push({ id: `fw18:${k}`, view: "held", supplied: d.text });
-for (const [k, d] of Object.entries(FW20)) cases.push({ id: `fw20:${k}`, view: "held", supplied: d.text });
+for (const [k, d] of Object.entries(PUBLISHED)) cases.push({ id: `published:${k}`, view: "held", supplied: d.text });
+for (const [k, d] of Object.entries(DIRECTORIES))
+  cases.push({ id: `directories:${k}`, view: "held", supplied: d.text });
 const MADE: Record<string, string> = {
   agenda: PA_AGENDA,
   minutes: PA_MINUTES,
@@ -128,7 +145,7 @@ const readings = new Map(
 );
 
 // canon:x0m0ts — The three axes
-test("every reading of the corpus, its stack, type and what else it is, is what the old module read", () => {
+test("every reading of the corpus, its stack, type and what else it is, is what was recorded", () => {
   assert.equal(cases.length, Object.keys(ORACLE.readings).length);
   assert.equal(cases.length, 168);
   for (const c of cases) {
@@ -159,7 +176,7 @@ test("every reading of the corpus, its stack, type and what else it is, is what 
 });
 
 // canon:j44fan — Change kinds come from one shared catalog
-test("every assessment and connection of two readings of one type under one view is what the old module answered", () => {
+test("every assessment and connection of two readings of one type under one view is what was recorded", () => {
   const pairs = Object.keys(ORACLE.assessments);
   assert.equal(pairs.length, 85);
   const byId = new Map(cases.map((c) => [c.id, c]));
@@ -172,7 +189,8 @@ test("every assessment and connection of two readings of one type under one view
     const v = VIEWS[byId.get(a)?.view ?? "empty"] ?? EMPTY;
     const m = t.assess?.(ra.parsed as Reading, rb.parsed as Reading, { view: v, now: NOW });
     const conns =
-      t.connections?.(ra.parsed as Reading, rb.parsed as Reading, { view: v, now: NOW, events: m?.events ?? [] }) ?? [];
+      t.connections?.(ra.parsed as Reading, rb.parsed as Reading, { view: v, now: NOW, changes: m?.changes ?? [] }) ??
+      [];
     const got = JSON.parse(JSON.stringify(norm({ assess: m, connections: conns })));
     assert.equal(contains(ORACLE.assessments[pair], got, pair), null);
   }

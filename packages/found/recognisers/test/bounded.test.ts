@@ -1,7 +1,6 @@
 // Untrusted texts of any size and shape are read in bounded work: every type's detect and parse count the characters
 // they examine, readings keep at most their stated numbers of references and entries and say where they stopped, and
 // the windowed reading gives the answers a whole-text reading gives. Work is asserted as a count, never as a time.
-// Ported from the old module's tests; each was shown passing on the old code.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -107,7 +106,7 @@ function randomTexts(count: number): string[] {
   return out;
 }
 
-// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
 test("every type's detect and parse count the characters they examine, in work that does not depend on the text's shape", () => {
   const n = 60_000;
   const shapes: Record<string, string> = {

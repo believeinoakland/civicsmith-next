@@ -6,8 +6,8 @@
 
 import { evaluateRule, localDay } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { Assessment, ChangeEvent, Connection, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, Connection, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { unescapeHtml } from "../../stack/digests.ts";
 import { diffEntities, entity, intactCount, referential, temporal } from "../entities.ts";
 import { practiceValue, section } from "../vocab.ts";
@@ -203,9 +203,9 @@ export const meetingCalendar: ContentType = counted({
   assess(a, b): Assessment {
     // A read that found nothing is a failed reader, never an emptied calendar.
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "calendar_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "calendar_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events: ChangeEvent[] = [];
+    const changes: Change[] = [];
     const w = windowOf(b);
     const inWindow = (dateIso: unknown): boolean | null => {
       if (typeof dateIso !== "string" || !dateIso || w.from === null || w.to === null) return null;
@@ -220,15 +220,15 @@ export const meetingCalendar: ContentType = counted({
         scrolled++;
         continue;
       }
-      events.push(event(within === null ? "possibly_delisted" : "delisted", { key: e.key, label: e.label }));
+      changes.push(change(within === null ? "possibly_delisted" : "delisted", { key: e.key, label: e.label }));
     }
     for (const alt of d.altered) {
       const f = new Map(alt.moved.map((m) => [m.fact, m]));
       const status = f.get("status");
       if (status) {
         const now = status.now;
-        events.push(
-          event(now === "cancelled" ? "cancelled" : now === "rescheduled" ? "rescheduled" : "status_changed", {
+        changes.push(
+          change(now === "cancelled" ? "cancelled" : now === "rescheduled" ? "rescheduled" : "status_changed", {
             key: alt.entity.key,
             label: alt.entity.label,
             was: status.was,
@@ -238,28 +238,29 @@ export const meetingCalendar: ContentType = counted({
       }
       const date = f.get("date");
       if (date)
-        events.push(event("moved", { key: alt.entity.key, label: alt.entity.label, was: date.was, now: date.now }));
+        changes.push(change("moved", { key: alt.entity.key, label: alt.entity.label, was: date.was, now: date.now }));
       const body = f.get("body");
-      if (body) events.push(event("renamed", { key: alt.entity.key, was: body.was, now: body.now }));
+      if (body) changes.push(change("renamed", { key: alt.entity.key, was: body.was, now: body.now }));
       // A document appearing is the normal course; one disappearing or swapped is the quiet substitution.
       for (const kind of ["agenda", "minutes"] as const) {
         const m = f.get(kind);
         if (!m) continue;
         const { was, now } = m;
         if (!was && now)
-          events.push(event(`${kind}_published`, { key: alt.entity.key, label: alt.entity.label, document: now }));
-        else if (was && !now) events.push(event(`${kind}_withdrawn`, { key: alt.entity.key, label: alt.entity.label }));
-        else events.push(event(`${kind}_replaced`, { key: alt.entity.key, label: alt.entity.label, was, now }));
+          changes.push(change(`${kind}_published`, { key: alt.entity.key, label: alt.entity.label, document: now }));
+        else if (was && !now)
+          changes.push(change(`${kind}_withdrawn`, { key: alt.entity.key, label: alt.entity.label }));
+        else changes.push(change(`${kind}_replaced`, { key: alt.entity.key, label: alt.entity.label, was, now }));
       }
     }
-    for (const e of d.appeared) events.push(event("scheduled", { key: e.key, label: e.label }));
-    const sorted = bySeverity(events);
+    for (const e of d.appeared) changes.push(change("scheduled", { key: e.key, label: e.label }));
+    const sorted = bySeverity(changes);
     // The confirmation half, kept even when something changed: on a calendar most of it did not.
     const intact = intactCount(a.entities, b.entities);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: intact ? { entries: b.entities.length, intact, window: w.named, scrolledOut: scrolled } : null,
       why: sorted.length || scrolled ? "calendar_changes" : "calendar_unchanged",
       scrolledOut: scrolled,

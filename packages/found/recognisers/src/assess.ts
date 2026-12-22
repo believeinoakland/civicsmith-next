@@ -14,10 +14,16 @@ import type {
   Recognisers,
   TrailEntry,
 } from "../contract.ts";
+import { isMeaningful, worstSignificance } from "./changes.ts";
 import { viewOf } from "./content/held.ts";
-import { isMeaningful, worstSignificance } from "./events.ts";
-import { fromUtf8 } from "./platform.ts";
-import { bytesOf, compare, profileRecord } from "./stack/digests.ts";
+import { compare, decodePage, profileRecord } from "./stack/digests.ts";
+
+// A capture's text as its declared encoding, byte-order mark or own declaration gives it; a capture in an encoding
+// that cannot be decoded has no text to read, and is compared byte for byte.
+const textOf = (bytes: ByteInput, ctx: ChangeContext): string => {
+  const d = decodePage(bytes, ctx);
+  return d.ok ? d.text : "";
+};
 
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
@@ -30,7 +36,7 @@ export function assessChange(
 ): ChangeAssessment {
   const trail: TrailEntry[] = [];
   const note = (e: TrailEntry): void => void trail.push(e);
-  const text = fromUtf8(bytesOf(after));
+  const text = textOf(after, ctx);
   // Layer 1: which stack.
   const id = recognisers.stacks.identify({ ...ctx, text });
   note({
@@ -54,7 +60,7 @@ export function assessChange(
     return out({
       verdict: "unwatchable",
       meaningful: null,
-      events: [],
+      changes: [],
       connections: [],
       why: id.handler.warning ?? "shell_captured",
     });
@@ -65,46 +71,53 @@ export function assessChange(
     cmp = compare(before, after, id.handler, { ...ctx, text }, id.confidence);
   } catch {
     note({ layer: "bytes", note: "not_compared" });
-    return out({ verdict: "undetermined", meaningful: null, events: [], connections: [], why: "not_compared" });
+    return out({ verdict: "undetermined", meaningful: null, changes: [], connections: [], why: "not_compared" });
   }
-  const da = cmp.digests.before;
-  const db = cmp.digests.after;
+  const ids = cmp.identities;
   // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
   if (cmp.verdict === "identical") {
     note({ layer: "bytes", note: "identical_bytes" });
     return out({
       verdict: "identical",
       meaningful: false,
-      events: [],
+      changes: [],
       connections: [],
-      confirmation: { kind: "identical_bytes", hash: db.identity, at: ctx.afterAt ?? null },
+      confirmation: { kind: "identical_bytes", hash: ids.after, at: ctx.afterAt ?? null },
       why: "same_bytes",
     });
   }
-  note({ layer: "bytes", note: "bytes_differ", before: da.identity.slice(0, 12), after: db.identity.slice(0, 12) });
+  note({ layer: "bytes", note: "bytes_differ", before: ids.before.slice(0, 12), after: ids.after.slice(0, 12) });
   if (cmp.verdict === "undetermined") {
     note({ layer: "noteworthy", note: "stack_not_certain" });
-    return out({ verdict: "undetermined", meaningful: null, events: [], connections: [], why: "stack_not_certain" });
+    return out({ verdict: "undetermined", meaningful: null, changes: [], connections: [], why: "stack_not_certain" });
   }
   if (cmp.verdict === "unchanged") {
-    note({ layer: "noteworthy", note: "only_machinery", normalised: da.mechanicalBytes ?? 0 });
+    note({ layer: "noteworthy", note: "only_machinery", normalised: cmp.digests?.before.mechanicalBytes ?? 0 });
     return out({
       verdict: "unchanged",
       meaningful: false,
-      events: [],
+      changes: [],
       connections: [],
-      confirmation: { kind: "same_substance", digest: db.evidentiary, at: ctx.afterAt ?? null },
+      confirmation: {
+        kind: "same_substance",
+        digest: cmp.digests?.after.evidentiary ?? ids.after,
+        at: ctx.afterAt ?? null,
+      },
       why: "only_machinery",
     });
   }
   if (cmp.verdict === "restyled") {
-    note({ layer: "noteworthy", note: "only_surroundings", normalised: da.presentationalBytes ?? 0 });
+    note({ layer: "noteworthy", note: "only_surroundings", normalised: cmp.digests?.before.presentationalBytes ?? 0 });
     return out({
       verdict: "restyled",
       meaningful: false,
-      events: [],
+      changes: [],
       connections: [],
-      confirmation: { kind: "same_substance", digest: db.evidentiary, at: ctx.afterAt ?? null },
+      confirmation: {
+        kind: "same_substance",
+        digest: cmp.digests?.after.evidentiary ?? ids.after,
+        at: ctx.afterAt ?? null,
+      },
       why: "only_surroundings",
     });
   }
@@ -123,7 +136,7 @@ export function assessChange(
     });
   } catch {
     note({ layer: "content_type", note: "type_undecided" });
-    return out({ verdict: "changed", meaningful: null, events: [], connections: [], why: "type_undecided" });
+    return out({ verdict: "changed", meaningful: null, changes: [], connections: [], why: "type_undecided" });
   }
   note({
     layer: "content_type",
@@ -142,7 +155,7 @@ export function assessChange(
     return out({
       verdict: "changed",
       meaningful: null,
-      events: [],
+      changes: [],
       connections: [],
       contentType,
       why,
@@ -170,7 +183,7 @@ export function assessChange(
   let b: Reading;
   let m: Assessment;
   try {
-    a = read(fromUtf8(bytesOf(before)), ctx.beforeAt ?? null);
+    a = read(textOf(before, ctx), ctx.beforeAt ?? null);
     b = read(text, ctx.afterAt ?? null);
   } catch {
     return unread("reader_failed");
@@ -180,16 +193,16 @@ export function assessChange(
   } catch {
     return unread("assess_failed");
   }
-  if (m.meaningful === null || !Array.isArray(m.events)) return unread("reader_undecided", m.why);
-  // Meaningful is derived from the graded events here, never taken as a second fact beside them.
-  const events = m.events;
-  const meaningful = isMeaningful(events);
-  note({ layer: "meaning", note: "type_assessed", events: events.length, meaningful });
+  if (m.meaningful === null || !Array.isArray(m.changes)) return unread("reader_undecided", m.why);
+  // Meaningful is derived from the graded changes here, never taken as a second fact beside them.
+  const changes = m.changes;
+  const meaningful = isMeaningful(changes);
+  note({ layer: "meaning", note: "type_assessed", changes: changes.length, meaningful });
 
   // Layer 6: connections.
   let connections: readonly Connection[] = [];
   try {
-    connections = type.connections ? type.connections(a, b, { view, now: ctx.now, events }) : [];
+    connections = type.connections ? type.connections(a, b, { view, now: ctx.now, changes }) : [];
   } catch {
     note({ layer: "connections", note: "connections_failed" });
     connections = [];
@@ -198,8 +211,8 @@ export function assessChange(
   return out({
     verdict: meaningful ? "changed" : "routine",
     meaningful,
-    significance: worstSignificance(events),
-    events,
+    significance: worstSignificance(changes),
+    changes,
     connections,
     contentType,
     why: "type_assessed",

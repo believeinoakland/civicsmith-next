@@ -1,7 +1,8 @@
 // One bounded pass over a page's text for every stack recognizer. A detect that ran its own `<tag[^>]*...` patterns
 // over the whole text re-scanned to the end from every opening it met (240 KB of `<div` with no `>` took 18 s), so the
 // text is read by a tag walker whose position only moves forward, and once more by one pattern holding every literal
-// marker: each character is examined a constant number of times, at most 4 times in all.
+// marker: each character is examined a constant number of times, at most 4 times in all, and a path marker is read
+// back at most `REFERENCE_BACK` characters.
 
 import type { PageContext, PageFacts, PageMark, WorkCount } from "../../contract.ts";
 
@@ -45,6 +46,52 @@ const MARKER_KEYS: readonly (readonly [RegExp, PageMark])[] = [
   [/^class="[^"]*wp-block-$/i, "wp_block"],
 ];
 
+// A path marker counts only as a reference this site makes to its own files: an attribute value or a CSS `url(` that
+// begins with the marker (root-relative) or with this site's own address. The same path in prose, or in a part hotlinked
+// from another site, is something any page may carry and is no sign of how this one was built.
+const PATH_MARKS: ReadonlySet<PageMark> = new Set<PageMark>(["wp_content", "wp_includes", "wp_json"]);
+const OPENERS = "\"'(";
+// The most characters read back from a marker to the start of its reference: a scheme and a host fit well within it.
+const REFERENCE_BACK = 256;
+const ORIGIN = /^(?:https?:)?\/\/([^/?#:@\s]+)(?::\d+)?$/i;
+
+/** The host a page's address names, without a leading `www.`, lower-cased; null with no address. */
+export function hostOf(locator: unknown): string | null {
+  const m = typeof locator === "string" ? /^https?:\/\/([^/?#:@\s]+)/i.exec(locator) : null;
+  return m?.[1] ? m[1].toLowerCase().replace(/^www\./, "") : null;
+}
+
+const sameSite = (host: string, own: string): boolean => {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return h === own || h.endsWith(`.${own}`) || own.endsWith(`.${h}`);
+};
+
+/** Whether the marker at `at` opens, or follows this site's address in, an attribute value or a CSS `url(`; the
+ *  characters read back are added to `f.chars`. The read stops at `after`, the end of the marker before it: a
+ *  reference reaching back past another marker holds a path before this one, so is not this one's start. Reads
+ *  therefore never overlap, and together examine each character at most once. */
+function ownReference(text: string, at: number, after: number, own: string | null, f: { chars: number }): boolean {
+  const floor = Math.max(0, after, at - REFERENCE_BACK);
+  let s = at;
+  while (s > floor && !OPENERS.includes(text[s - 1] ?? "") && text.charCodeAt(s - 1) > 32) s--;
+  f.chars += at - s + 1;
+  const opener = text[s - 1] ?? "";
+  if (s === 0 || s === after || !OPENERS.includes(opener)) return false;
+  if (opener === "(") {
+    if (!/url$/i.test(text.slice(Math.max(0, s - 4), s - 1))) return false;
+  } else {
+    let b = s - 2;
+    while (b >= 0 && b > s - 10 && text.charCodeAt(b) <= 32) b--;
+    if (text[b] !== "=" && text[b] !== "(") return false;
+  }
+  if (s === at) return true;
+  const host = ORIGIN.exec(text.slice(s, at))?.[1];
+  return !!host && own !== null && sameSite(host, own);
+}
+
+// WordPress's own generator element: its name, then a version or nothing.
+const WORDPRESS_GENERATOR = /^WordPress(?:\s|$)/;
+
 // A tag name is `base` when the name ends there as `\b` would end it: `p` and `p-x`, not `pre`.
 const isTag = (name: string, base: string): boolean =>
   name.length >= base.length && name.startsWith(base) && !/[a-z0-9_]/.test(name.slice(base.length, base.length + 1));
@@ -66,7 +113,7 @@ interface Scan {
   marks: Set<PageMark>;
 }
 
-function scan(text: string): Scan {
+function scan(text: string, own: string | null): Scan {
   const n = text.length;
   const f: Scan = {
     chars: 2 * n,
@@ -171,7 +218,7 @@ function scan(text: string): Scan {
       if (hit) {
         const c = CONTENT.exec(tag);
         const value = c?.[1] ?? null;
-        if (value !== null && /^name=/i.test(hit[0]) && value.includes("WordPress")) f.generator ??= value;
+        if (value !== null && /^name=/i.test(hit[0]) && WORDPRESS_GENERATOR.test(value)) f.generator ??= value;
         else if (value !== null && /^property=/i.test(hit[0])) {
           if (value.toLowerCase() === "article") f.ogArticle = true;
           if (value.toLowerCase() === "website") f.ogWebsite = true;
@@ -182,10 +229,15 @@ function scan(text: string): Scan {
 
   // Every literal marker, in one pattern.
   MARKERS.lastIndex = 0;
+  let after = 0;
   for (let m = MARKERS.exec(text); m; m = MARKERS.exec(text)) {
     const word = m[0];
     const hit = MARKER_KEYS.find(([re]) => re.test(word));
-    if (hit) f.marks.add(hit[1]);
+    const before = after;
+    after = m.index + word.length;
+    if (!hit || f.marks.has(hit[1])) continue;
+    if (PATH_MARKS.has(hit[1]) && !ownReference(text, m.index, before, own, f)) continue;
+    f.marks.add(hit[1]);
   }
   return f;
 }
@@ -198,7 +250,7 @@ export function addWork(work: WorkCount | undefined, n: number): void {
 /** The facts of a page's text, read once; the characters examined are added to `ctx.work`. */
 export function pageFacts(ctx: PageContext): PageFacts {
   const text = typeof ctx.text === "string" ? ctx.text : "";
-  const f = scan(text);
+  const f = scan(text, hostOf(ctx.locator));
   addWork(ctx.work, f.chars);
   return {
     length: text.length,

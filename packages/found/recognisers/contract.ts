@@ -7,6 +7,13 @@ import type { ByteInput } from "@civicsmith/found-formats-container";
 import type { JsonValue, View } from "@civicsmith/found-jurisdictions";
 import { assessChange as assessChangeImpl } from "./src/assess.ts";
 import {
+  bySeverity as bySeverityImpl,
+  changeCatalogue as changeCatalogueImpl,
+  change as changeImpl,
+  isMeaningful as isMeaningfulImpl,
+  worstSignificance as worstSignificanceImpl,
+} from "./src/changes.ts";
+import {
   diffEntities as diffEntitiesImpl,
   entity as entityImpl,
   flatten as flattenImpl,
@@ -17,12 +24,15 @@ import {
   temporal as temporalImpl,
 } from "./src/content/entities.ts";
 import { heldView as heldViewImpl } from "./src/content/held.ts";
-import { contentRegistry as contentRegistryImpl } from "./src/content/registry.ts";
+import {
+  CLASSIFY_LIMITS as classifyLimitsImpl,
+  contentRegistry as contentRegistryImpl,
+} from "./src/content/registry.ts";
 import {
   contentTypes as contentTypesImpl,
   registerContentTypes as registerContentTypesImpl,
 } from "./src/content/types/index.ts";
-import { classificationView as classificationViewImpl, VIEW_LIMITS } from "./src/content/view.ts";
+import { classificationView as classificationViewImpl } from "./src/content/view.ts";
 import {
   allMatches as allMatchesImpl,
   anyMatch as anyMatchImpl,
@@ -37,13 +47,6 @@ import {
   vocabulary as vocabularyImpl,
 } from "./src/content/vocab.ts";
 import { counted as countedImpl } from "./src/content/windows.ts";
-import {
-  bySeverity as bySeverityImpl,
-  eventCatalogue as eventCatalogueImpl,
-  event as eventImpl,
-  isMeaningful as isMeaningfulImpl,
-  worstSignificance as worstSignificanceImpl,
-} from "./src/events.ts";
 import {
   confidenceRank as confidenceRankImpl,
   confidences as confidencesImpl,
@@ -214,6 +217,7 @@ export interface Considered {
   readonly key: string;
   readonly confidence: Confidence | null;
   readonly signals: readonly Signal[];
+  /** The recognizer's detect threw, so it is listed with no confidence and judged nothing. */
   readonly error?: "detect_threw";
 }
 
@@ -264,15 +268,25 @@ export interface PageContext {
 
 /** A literal marker found in a page's text. */
 export type PageMark =
+  /** A reference this site makes to its own `/wp-content/` files, WordPress's themes and uploads. */
   | "wp_content"
+  /** A reference this site makes to its own `/wp-includes/` files, WordPress's core scripts. */
   | "wp_includes"
+  /** A reference this site makes to its own `/wp-json/` interface, WordPress's REST routes. */
   | "wp_json"
+  /** Next.js's `__NEXT_DATA__` payload. */
   | "next_data"
+  /** Angular's `ng-version` attribute. */
   | "ng_version"
+  /** React's `data-reactroot` attribute. */
   | "react_root"
+  /** The `/reporting-classic-app/` path of a client-rendered reporting portal. */
   | "opengov"
+  /** A `window.__NUXT__`, `__INITIAL_STATE__` or `__PRELOADED_STATE__` hydration payload. */
   | "hydration"
+  /** WebForms' `id="aspnetForm"` form. */
   | "aspnet_form"
+  /** A WordPress block editor's `wp-block-` id or class. */
   | "wp_block";
 
 /** The facts of a page's text, read in one bounded pass: its length and its body's, its anchors with an `href`,
@@ -303,7 +317,9 @@ export interface Page {
 /** A page's three kinds of region: its substance, the furniture around it, and machinery rebuilt on every response. */
 export type Region = "evidentiary" | "presentational" | "mechanical";
 
-/** A rule naming one kind of region: each pattern is global with three groups, the middle one normalized. */
+/** A rule naming one kind of region: each pattern is global with three groups, the middle one normalized. A pattern
+ *  must do work linear in the text: no run that can cross the start of another of its matches, and no unbounded
+ *  repetition of more than one character class. A pattern that throws normalizes nothing. */
 export interface NormalisingRule {
   readonly key: string;
   readonly region: Region;
@@ -313,12 +329,22 @@ export interface NormalisingRule {
 /** What a page is, by its address and markup: a record of one thing, an index, an article, a page, a shell. */
 export type DocumentKind = "record" | "index" | "page" | "article" | "shell" | "unknown";
 
-/** A part a page names (a stylesheet, an image), whether it is held, and why not where it was not fetched on purpose. */
+/** Why a part was not fetched on purpose: it was never the document's under any handler. */
+export type NotFetched =
+  /** The part belongs to another party, such as an advertiser. */
+  | "third_party"
+  /** The part lies outside the document, such as a link to another page. */
+  | "outside_the_document"
+  /** The part is one of a `srcset` family of which one member was fetched. */
+  | "collapsed_srcset_family";
+
+/** A part a page names (a stylesheet, an image), whether it is held, and why not: a `NotFetched` code where it was not
+ *  fetched on purpose, any other reason where fetching it failed. */
 export interface Subresource {
   readonly ok: boolean;
   readonly kind?: string;
   readonly url?: string;
-  readonly reason?: string;
+  readonly reason?: NotFetched | (string & {});
 }
 
 /**
@@ -335,8 +361,9 @@ export interface StackHandler extends Recogniser<Page> {
   readonly warning?: "shell_captured";
   kind?(page: Page, confidence: Confidence): DocumentKind | undefined;
   rules?(page: Page): readonly NormalisingRule[];
-  /** The document's own boundary (one group, the document): everything outside it is presentational. */
-  boundary?(page: Page): RegExp | null;
+  /** The element holding the document (`main`, `article`): everything before its first opening tag and after its last
+   *  closing tag is presentational. Null where the handler names none. */
+  boundary?(page: Page): string | null;
   renderCritical?(part: Subresource): boolean;
   ignorable?(part: Subresource): boolean;
 }
@@ -416,15 +443,18 @@ export const digests: (bytes: ByteInput, handler: StackHandler, ctx?: PageContex
  *  handler can say how); changed substance; restyled (only furniture moved); unchanged (only machinery moved). */
 export type ByteVerdict = "identical" | "undetermined" | "changed" | "restyled" | "unchanged";
 
-/** A comparison with whether the evidence changed (null where it cannot be said) and both captures' digests. */
+/** A comparison with whether the evidence changed (null where it cannot be said), both captures' identity digests,
+ *  and both captures' full digests, which are null when the comparison was settled on the raw bytes (identical, or
+ *  undetermined) before anything was decoded or normalized. */
 export interface Comparison {
   readonly verdict: ByteVerdict;
   readonly evidentiaryChange: boolean | null;
   readonly handler: string;
   readonly confidence: Confidence;
+  readonly identities: { readonly before: string; readonly after: string };
   readonly artifacts: readonly string[];
   readonly applied: readonly Applied[];
-  readonly digests: { readonly before: Digests; readonly after: Digests };
+  readonly digests: { readonly before: Digests; readonly after: Digests } | null;
 }
 
 /** Two captures of one address compared under a handler identified at a confidence. */
@@ -472,7 +502,7 @@ export const profileRecord: (id: Identification, at: string) => ProfileRecord = 
 // ---- the shared catalog of change kinds ----
 
 /** A kind of change, each graded once in the catalog. */
-export type EventType =
+export type ChangeKind =
   | "delisted"
   | "possibly_delisted"
   | "cancelled"
@@ -495,37 +525,37 @@ export type EventType =
   | "instrument_changed"
   | "substance_changed";
 
-/** How much a member should be troubled: an event (should look), a notice (recorded, shown on request), routine. */
+/** How much a member should be troubled: significant (should look), a notice (recorded, shown on request), routine. */
 // canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
-export type Significance = "event" | "notice" | "routine";
+export type Significance = "significant" | "notice" | "routine";
 
-/** What an event says beyond its type: the entity's key and label, what it was and is, which facts moved. */
-export interface EventDetail {
+/** What a change says beyond its type: the entity's key and label, what it was and is, which facts moved. */
+export interface ChangeDetail {
   readonly [detail: string]: unknown;
 }
 
 /** One change, its significance the catalog's. */
-export interface ChangeEvent extends EventDetail {
-  readonly type: EventType;
+export interface Change extends ChangeDetail {
+  readonly type: ChangeKind;
   readonly significance: Significance;
 }
 
 /** Each kind of change with its fixed significance. */
 // canon:j44fan — Change kinds come from one shared catalog
-export const eventCatalogue: Readonly<Record<EventType, Significance>> = eventCatalogueImpl;
+export const changeCatalogue: Readonly<Record<ChangeKind, Significance>> = changeCatalogueImpl;
 
-/** An event of a type, its significance drawn from the catalog whatever the detail carries. */
-export const event: (type: EventType, detail?: EventDetail) => ChangeEvent = eventImpl;
+/** A change of a type, its significance drawn from the catalog whatever the detail carries. */
+export const change: (type: ChangeKind, detail?: ChangeDetail) => Change = changeImpl;
 
-/** The worst significance among events, or null when there are none. */
-export const worstSignificance: (events: readonly ChangeEvent[]) => Significance | null = worstSignificanceImpl;
+/** The worst significance among changes, or null when there are none. */
+export const worstSignificance: (changes: readonly Change[]) => Significance | null = worstSignificanceImpl;
 
-/** Whether events are meaningful: exactly when the worst is an event. Derived, never stored beside the grade. */
+/** Whether changes are meaningful: exactly when the worst is significant. Derived, never stored beside the grade. */
 // canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
-export const isMeaningful: (events: readonly ChangeEvent[]) => boolean = isMeaningfulImpl;
+export const isMeaningful: (changes: readonly Change[]) => boolean = isMeaningfulImpl;
 
-/** The events worst first, as a new list, events of one grade keeping their order. */
-export const bySeverity: (events: readonly ChangeEvent[]) => ChangeEvent[] = bySeverityImpl;
+/** The changes worst first, as a new list, changes of one grade keeping their order. */
+export const bySeverity: (changes: readonly Change[]) => Change[] = bySeverityImpl;
 
 // ---- the content-type axis ----
 
@@ -533,11 +563,12 @@ export const bySeverity: (events: readonly ChangeEvent[]) => ChangeEvent[] = byS
  *  whether each still says what it said), or nothing, for a shell. */
 export type Watching = "substance" | "membership" | "unmonitorable";
 
-/** Where in the container a reference was read: a PDF page (no geometry: `rect` null) or an office paragraph. Only a
- *  locator built from the producer's segment map gives one. */
+/** Where in the container a reference was read: a PDF page (no geometry: `rect` null) or an office paragraph, by its
+ *  index from zero. `ref` is the producer's own name for that part where it gave one, else null: a name for a member
+ *  to read is bound at the edge, never made here. Only a locator built from the producer's segment map gives one. */
 export type SourceRef =
-  | { readonly kind: "pdf-page"; readonly ref: string; readonly page: number; readonly rect: null }
-  | { readonly kind: "doc-para"; readonly ref: string; readonly para: number; readonly run: null };
+  | { readonly kind: "pdf-page"; readonly ref: string | null; readonly page: number; readonly rect: null }
+  | { readonly kind: "doc-para"; readonly ref: string | null; readonly para: number; readonly run: null };
 
 /** The container part an offset into the flat text falls in, or null; never throws. */
 export type Locate = (offset: number) => SourceRef | null;
@@ -601,9 +632,9 @@ export interface AssessContext {
   readonly now: string;
 }
 
-/** What connections are derived with: as for judging, and the graded events. */
+/** What connections are derived with: as for judging, and the graded changes. */
 export interface ConnectionContext extends AssessContext {
-  readonly events: readonly ChangeEvent[];
+  readonly changes: readonly Change[];
 }
 
 /** What a type verified unchanged between two readings. */
@@ -614,11 +645,11 @@ export interface Confirmed {
 }
 
 /** A content type's judgment of two readings: whether meaningful (null where nothing may be claimed), the worst grade,
- *  the events, what was verified unchanged, and why. */
+ *  the changes, what was verified unchanged, and why. */
 export interface Assessment {
   readonly meaningful: boolean | null;
   readonly significance: Significance | null;
-  readonly events: readonly ChangeEvent[];
+  readonly changes: readonly Change[];
   readonly confirmed: Confirmed | null;
   readonly why: AssessmentWhy;
   readonly [detail: string]: unknown;
@@ -636,29 +667,41 @@ export type AssessmentWhy =
   | "calendar_unchanged"
   /** The agenda's items could not be read on one side. */
   | "agenda_unread"
+  /** Items were added, pulled or changed. */
   | "agenda_changes"
+  /** Every item is unchanged. */
   | "agenda_unchanged"
   /** The minutes' matters could not be read on one side. */
   | "minutes_unread"
+  /** Matters were added, withdrawn or changed, or their outcomes moved. */
   | "minutes_changes"
+  /** Every matter is unchanged. */
   | "minutes_unchanged"
   /** Nothing could be read from the report on one side. */
   | "report_unread"
+  /** The report's references changed; its recommendation did not. */
   | "report_changes"
   /** Changes, the recommendation among them. */
   | "report_changes_and_recommendation"
+  /** The recommendation and every reference are unchanged. */
   | "report_unchanged"
   /** Nothing could be read from the instrument on one side. */
   | "instrument_unread"
+  /** The instrument's text, sections or references changed. */
   | "instrument_changes"
+  /** The instrument is unchanged. */
   | "instrument_unchanged"
   /** Neither a header nor sections could be compared. */
   | "policy_unread"
+  /** The policy's header fields or sections changed. */
   | "policy_changes"
+  /** Every header field and section compared is unchanged. */
   | "policy_unchanged"
   /** No entry could be read from the directory on one side. */
   | "directory_unread"
+  /** Entries were added, removed or changed. */
   | "directory_changes"
+  /** Every entry is unchanged. */
   | "directory_unchanged";
 
 /** Two documents about each other. */
@@ -712,7 +755,13 @@ export interface ContentType extends Recogniser<ClassifyContext> {
 /** A type registered, or refused: with no key, or with no detect. */
 export type Registered =
   | { readonly ok: true; readonly key: string; readonly replaced: boolean }
-  | { readonly ok: false; readonly code: "no_key" | "no_detect" };
+  | {
+      readonly ok: false;
+      readonly code: /** The type has no key, so a registry could not name it. */
+        | "no_key"
+        /** The type has no detect, so it could never be asked. */
+        | "no_detect";
+    };
 
 /** What a classification is asked about: as a content type is, the view optional (the held profiles' when absent). */
 export type ClassifyInput = Omit<ClassifyContext, "view" | "window" | "work"> & {
@@ -1065,7 +1114,13 @@ export interface ResponsibilityUnread {
   readonly end: number;
   readonly source: SourceRef | null;
   readonly section: readonly string[] | null;
-  readonly why: "no_party_numbering" | "action_unbounded" | "table_no_action" | UnplacedWhy;
+  readonly why: /** A first action stands with no party's name beside it or on the short lines above it. */
+    | "no_party_numbering"
+    /** A party's action runs on to the next party's with no sentence ending it. */
+    | "action_unbounded"
+    /** No numbered action was found under the table's heading. */
+    | "table_no_action"
+    | UnplacedWhy;
 }
 
 /** A period's unit, where the text states it plainly. */
@@ -1169,7 +1224,7 @@ export const classifyLimits: {
   readonly yieldAt: number;
   readonly workFactor: number;
   readonly view: ViewLimits;
-} = Object.freeze({ wholeMax: 2 * 1024 * 1024, yieldAt: 256 * 1024, workFactor: 4, view: VIEW_LIMITS });
+} = classifyLimitsImpl;
 
 /** The view a long text is classified from: sheet heads, the head, and windows of whole lines to its end. */
 export const classificationView: (
@@ -1226,8 +1281,12 @@ export type TextReading =
       readonly stack: Identification;
       readonly classification: Classification;
       readonly parsed: Reading | null;
-      /** The type declares no reader, or its reader threw. */
-      readonly parseError: "no_reader" | "reader_threw" | null;
+      /** Why there is no reading: null where the type read the text. */
+      readonly parseError: /** The type declares no reader. */
+        | "no_reader"
+        /** The type's reader threw. */
+        | "reader_threw"
+        | null;
       readonly classifiedOver?: Omit<ClassificationView, "view">;
       /** Read over a full decode, or over a partial one with its shortfall stated. */
       readonly why: "full_decode" | "partial_decode";
@@ -1250,26 +1309,55 @@ export interface ChangeContext extends PageContext {
 }
 
 /** A layer of the assessment. */
-export type Layer = "stack" | "bytes" | "noteworthy" | "content_type" | "meaning" | "connections";
+export type Layer =
+  /** Which stack built the page. */
+  | "stack"
+  /** Whether any byte differs. */
+  | "bytes"
+  /** Whether the difference is noteworthy. */
+  | "noteworthy"
+  /** What type of content the page is. */
+  | "content_type"
+  /** Whether the change is meaningful for that type. */
+  | "meaning"
+  /** What the change connects to. */
+  | "connections";
 
 /** What a layer said. */
 export type TrailNote =
+  /** The stack was identified, with its handler, confidence and signals. */
   | "stack_identified"
+  /** The captures could not be compared. */
   | "not_compared"
+  /** The two captures are the same bytes. */
   | "identical_bytes"
+  /** The bytes differ, with the start of each identity digest. */
   | "bytes_differ"
+  /** The stack is not certain, so no difference is narrowed. */
   | "stack_not_certain"
+  /** Only machinery differs, with how much was normalized. */
   | "only_machinery"
+  /** Only the surroundings differ, with how much was normalized. */
   | "only_surroundings"
+  /** The substance differs. */
   | "substance_differs"
+  /** The content type could not be decided. */
   | "type_undecided"
+  /** The content type was identified, with its confidence and signals. */
   | "type_identified"
+  /** The type declares no reader or no judgment. */
   | "reader_missing"
+  /** The type's reader threw on a capture. */
   | "reader_failed"
+  /** The type's judgment threw. */
   | "assess_failed"
+  /** The type could not say. */
   | "reader_undecided"
+  /** The type judged the change, with how many changes and whether meaningful. */
   | "type_assessed"
+  /** The type's connections threw, so none are given. */
   | "connections_failed"
+  /** The type found connections, with how many. */
   | "connections_implied";
 
 /** One step of the trail. */
@@ -1318,13 +1406,13 @@ export type Confirmation =
   | { readonly kind: "type_confirmed"; readonly detail: Confirmed; readonly at: string | null };
 
 /** Change between two captures, assessed: the verdict, whether meaningful (null where nothing may be claimed), the
- *  worst grade and the events, the connections, the content type once reached, a confirmation, why, the trail, the
+ *  worst grade and the changes, the connections, the content type once reached, a confirmation, why, the trail, the
  *  layer it stopped at, and the profile of the stack. */
 export interface ChangeAssessment {
   readonly verdict: ChangeVerdict;
   readonly meaningful: boolean | null;
   readonly significance?: Significance | null;
-  readonly events: readonly ChangeEvent[];
+  readonly changes: readonly Change[];
   readonly connections: readonly Connection[];
   readonly contentType?: string;
   readonly confirmation?: Confirmation | null;

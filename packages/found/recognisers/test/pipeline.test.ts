@@ -1,6 +1,5 @@
 // The content registry, reading text from anywhere, and the layered assessment of change, tested with stub content
-// types so the machinery is proved apart from the built-in types. Ported from the old module's tests; each was shown
-// passing on the old code.
+// types so the machinery is proved apart from the built-in types.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -10,6 +9,8 @@ import {
   assessChange,
   type ClassifyContext,
   type ContentType,
+  change,
+  changeCatalogue,
   classificationView,
   classifyLimits,
   codePatterns,
@@ -18,8 +19,6 @@ import {
   enactmentNumber,
   enactmentPatterns,
   entity,
-  event,
-  eventCatalogue,
   flattenText,
   heldView,
   makeLocator,
@@ -27,6 +26,7 @@ import {
   type Reading,
   readAgain,
   readText,
+  type SourceRef,
   stackRegistry,
   vocabPatterns,
   vocabulary,
@@ -210,7 +210,7 @@ test("the verdict is one of the seven, and meaningful is true only for changed, 
   assert.deepEqual(V(CAL, calendarHtml([ROW, ["2", "Select Board", "3/9/2026"]]), calCtx), ["routine", false]);
   const r = assessChange(enc(CAL), enc(calendarHtml([])), calCtx, R);
   assert.deepEqual(
-    [r.contentType, r.verdict, r.meaningful, r.events, r.why, r.typeWhy],
+    [r.contentType, r.verdict, r.meaningful, r.changes, r.why, r.typeWhy],
     ["stub_meetings", "changed", null, [], "reader_undecided", "calendar_unread"],
   );
   // a type whose parse or assess throws, or declares no reader: caught, null, the reason stated
@@ -247,7 +247,7 @@ test("the verdict is one of the seven, and meaningful is true only for changed, 
       withStubs(broken(over as Partial<ContentType>)),
     );
     assert.deepEqual(
-      [b.contentType, b.verdict, b.meaningful, b.events, b.why],
+      [b.contentType, b.verdict, b.meaningful, b.changes, b.why],
       ["stub_broken", "changed", null, [], why],
     );
   }
@@ -264,7 +264,7 @@ test("the verdict is one of the seven, and meaningful is true only for changed, 
         assess: () => ({
           meaningful: false,
           significance: "routine",
-          events: [event("item_added")],
+          changes: [change("item_added")],
           confirmed: null,
           why: "agenda_changes",
         }),
@@ -273,14 +273,14 @@ test("the verdict is one of the seven, and meaningful is true only for changed, 
   );
   assert.deepEqual([c.verdict, c.meaningful, c.connections], ["routine", false, []]);
   assert.equal(c.trail[c.trail.length - 1]?.note, "connections_failed");
-  // meaningful is the events', never a type's claim
+  // meaningful is the changes', never a type's claim
   const d = assessChange(
     enc("<p>BROKEN a</p>"),
     enc("<p>BROKEN b</p>"),
     { now: NOW },
     withStubs(
       broken({
-        assess: () => ({ meaningful: true, significance: null, events: [], confirmed: null, why: "agenda_changes" }),
+        assess: () => ({ meaningful: true, significance: null, changes: [], confirmed: null, why: "agenda_changes" }),
       }),
     ),
   );
@@ -288,7 +288,7 @@ test("the verdict is one of the seven, and meaningful is true only for changed, 
 });
 
 // canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
-test("events come from the one graded catalog, and meaningful is always whether the worst is an event", () => {
+test("changes come from the one graded catalog, and meaningful is always whether the worst is significant", () => {
   const row = [...ROW, null, "11"];
   const pairs = [
     [calendarHtml([row]), calendarHtml([[...ROW, "CANCELLED", "11"]])],
@@ -301,16 +301,16 @@ test("events come from the one graded catalog, and meaningful is always whether 
   const seen = new Set<string>();
   for (const [a, b] of pairs) {
     const r = assessChange(enc(a ?? ""), enc(b ?? ""), calCtx, R);
-    for (const e of r.events) {
-      assert.equal(eventCatalogue[e.type], e.significance);
+    for (const e of r.changes) {
+      assert.equal(changeCatalogue[e.type], e.significance);
       seen.add(e.significance);
     }
-    assert.equal(r.meaningful, worstSignificance(r.events) === "event");
+    assert.equal(r.meaningful, worstSignificance(r.changes) === "significant");
   }
-  assert.deepEqual([...seen].sort(), ["event", "notice", "routine"]);
+  assert.deepEqual([...seen].sort(), ["notice", "routine", "significant"]);
   const g = assessChange(enc("<p>one</p>"), enc("<p>two</p>"), { now: NOW }, R);
   assert.deepEqual(
-    [g.contentType, g.events.map((e) => e.type), g.meaningful],
+    [g.contentType, g.changes.map((e) => e.type), g.meaningful],
     ["stub_fallback", ["substance_changed"], true],
   );
 });
@@ -346,7 +346,7 @@ test("connections are referential or temporal, each in its own shape", () => {
 
 // canon:6ktk56 — A confirmation survives a change: on a list, what did not move is still reported
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
-test("a confirmation states what was verified unchanged, even beside events; a read that found nothing is a failed reader", () => {
+test("a confirmation states what was verified unchanged, even beside changes; a read that found nothing is a failed reader", () => {
   const rows = [ROW, ["2", "Select Board", "3/4/2026"]];
   const r = assessChange(enc(calendarHtml(rows)), enc(calendarHtml([[...ROW, "CANCELLED"], rows[1] ?? []])), calCtx, R);
   assert.equal(r.verdict, "changed");
@@ -373,7 +373,7 @@ test("a confirmation states what was verified unchanged, even beside events; a r
   ] as (string | null)[][][][]) {
     const f = assessChange(enc(calendarHtml(a ?? [])), enc(calendarHtml(b ?? [])), calCtx, R);
     assert.deepEqual(
-      [f.verdict, f.meaningful, f.events, f.connections, f.confirmation],
+      [f.verdict, f.meaningful, f.changes, f.connections, f.confirmation],
       ["changed", null, [], [], undefined],
     );
   }
@@ -498,7 +498,7 @@ test("a determined reading carries its decode, where the text came from, the sta
   assert.deepEqual([t.parsed, t.parseError], [null, "reader_threw"]);
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+// canon:dr9exe — From capture to reading
 test("a decoded character is a glyph, and a size refusal is read as one, with the file's size and the limit", () => {
   const spaced = { document: `ab${" ".repeat(1000)}`, counts: { undetermined: 600 } };
   assert.equal(flattenText(spaced).chars, 2);
@@ -561,10 +561,10 @@ test("the reader is handed a total locator built from the supplied segment map, 
   for (let i = -2; i < flat.text.length + 3; i++) assert.deepEqual(h(i), own(i));
   for (const x of [Number.NaN, Number.POSITIVE_INFINITY]) assert.equal(h(x), null);
   const first = parsedOf(r)?.entities.find((e) => e.key === "PA-101");
-  assert.deepEqual(first?.source, { kind: "pdf-page", ref: "p.1", page: 0, rect: null });
+  assert.deepEqual(first?.source, { kind: "pdf-page", ref: null, page: 0, rect: null });
   assert.deepEqual(
-    first?.occurrences?.map((s) => s?.ref),
-    ["p.1", "p.3"],
+    first?.occurrences?.map((s) => (s?.kind === "pdf-page" ? s.page : null)),
+    [0, 2],
   );
   readText("PROBE PA-101", { view: PA }, P);
   assert.equal((handed as unknown as (o: number) => unknown)(0), null);
@@ -619,8 +619,11 @@ test("a bare string flattens to itself; a document is preferred, with a segment 
         { para: 0, text: "x" },
         { para: 1, text: "y" },
       ],
-    }).segments.map((s) => s.source.ref),
-    ["¶1", "¶2"],
+    }).segments.map((s) => s.source),
+    [
+      { kind: "doc-para", ref: null, para: 0, run: null },
+      { kind: "doc-para", ref: null, para: 1, run: null },
+    ],
   );
   assert.equal(flattenText({ document: "only" }).positionWhy, "document_without_items");
   assert.equal(flattenText(null).positionWhy, "nothing_supplied");
@@ -635,8 +638,8 @@ test("a bare string flattens to itself; a document is preferred, with a segment 
   assert.deepEqual(
     p.segments.map((s) => s.source),
     [
-      { kind: "pdf-page", ref: "p.1", page: 0, rect: null },
-      { kind: "pdf-page", ref: "p.3", page: 2, rect: null },
+      { kind: "pdf-page", ref: null, page: 0, rect: null },
+      { kind: "pdf-page", ref: null, page: 2, rect: null },
     ],
   );
   const q = flattenText({
@@ -650,7 +653,7 @@ test("a bare string flattens to itself; a document is preferred, with a segment 
     q.segments.map((s) => s.source),
     [
       { kind: "doc-para", ref: "¶1", para: 0, run: null },
-      { kind: "doc-para", ref: "¶5", para: 4, run: null },
+      { kind: "doc-para", ref: null, para: 4, run: null },
     ],
   );
   const unnamed = flattenText({ pages: [{ text: "a" }] });
@@ -701,7 +704,8 @@ test("a position is only what the locator returned, one entity per reference wit
   for (const e of placed?.entities ?? []) assert.deepEqual(e.source, locate(flat.text.indexOf(e.key)));
   const e101 = placed?.entities.filter((e) => e.key === "PA-101") ?? [];
   assert.equal(e101.length, 1);
-  assert.deepEqual([e101[0]?.source?.ref, e101[0]?.occurrences?.map((s) => s?.ref)], ["p.1", ["p.1", "p.3"]]);
+  const pageOf = (s: SourceRef | null | undefined): number | null => (s?.kind === "pdf-page" ? s.page : null);
+  assert.deepEqual([pageOf(e101[0]?.source), e101[0]?.occurrences?.map(pageOf)], [0, [0, 2]]);
   assert.ok(placed?.entities.filter((e) => e.key !== "PA-101").every((e) => !("occurrences" in e)));
   const e = entity("k", "item", "k", {}, null);
   assert.ok(!("source" in e));

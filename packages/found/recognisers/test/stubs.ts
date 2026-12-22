@@ -3,15 +3,15 @@
 
 import {
   type Assessment,
-  type ChangeEvent,
+  type Change,
   type Connection,
   type ContentRegistry,
   type ContentType,
+  change,
   contentRegistry,
   diffEntities,
   type Entity,
   entity,
-  event,
   furnitureRecurs,
   inProse,
   isMeaningful,
@@ -59,25 +59,25 @@ export const stubMeetings: ContentType = {
   },
   assess(a, b): Assessment {
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "calendar_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "calendar_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events: ChangeEvent[] = [];
-    for (const g of d.gone) events.push(event("delisted", { entity: g.key }));
-    for (const n of d.appeared) events.push(event("scheduled", { entity: n.key }));
+    const changes: Change[] = [];
+    for (const g of d.gone) changes.push(change("delisted", { entity: g.key }));
+    for (const n of d.appeared) changes.push(change("scheduled", { entity: n.key }));
     for (const x of d.altered)
       for (const mv of x.moved) {
-        if (mv.fact === "status" && mv.now === "CANCELLED") events.push(event("cancelled", { entity: x.entity.key }));
-        else if (mv.fact === "body") events.push(event("renamed", { entity: x.entity.key }));
-        else if (mv.fact === "agenda") events.push(event("agenda_published", { entity: x.entity.key }));
-        else events.push(event("status_changed", { entity: x.entity.key }));
+        if (mv.fact === "status" && mv.now === "CANCELLED") changes.push(change("cancelled", { entity: x.entity.key }));
+        else if (mv.fact === "body") changes.push(change("renamed", { entity: x.entity.key }));
+        else if (mv.fact === "agenda") changes.push(change("agenda_published", { entity: x.entity.key }));
+        else changes.push(change("status_changed", { entity: x.entity.key }));
       }
     const intact = d.beforeCount - d.gone.length - d.altered.length;
     return {
-      meaningful: isMeaningful(events),
-      significance: worstSignificance(events),
-      events,
+      meaningful: isMeaningful(changes),
+      significance: worstSignificance(changes),
+      changes,
       confirmed: intact > 0 ? { entries: d.beforeCount, intact } : null,
-      why: events.length ? "calendar_changes" : "calendar_unchanged",
+      why: changes.length ? "calendar_changes" : "calendar_unchanged",
     };
   },
   connections(_a, b, ctx): Connection[] {
@@ -139,18 +139,18 @@ export const stubItems: ContentType = {
   },
   assess(a, b): Assessment {
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "agenda_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "agenda_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events = [
-      ...d.gone.map((g) => event("item_pulled", { entity: g.key })),
-      ...d.appeared.map((n) => event("item_added", { entity: n.key })),
+    const changes = [
+      ...d.gone.map((g) => change("item_pulled", { entity: g.key })),
+      ...d.appeared.map((n) => change("item_added", { entity: n.key })),
     ];
     return {
-      meaningful: isMeaningful(events),
-      significance: worstSignificance(events),
-      events,
+      meaningful: isMeaningful(changes),
+      significance: worstSignificance(changes),
+      changes,
       confirmed: null,
-      why: events.length ? "agenda_changes" : "agenda_unchanged",
+      why: changes.length ? "agenda_changes" : "agenda_unchanged",
     };
   },
 };
@@ -163,11 +163,11 @@ export const stubFallback: ContentType = {
   detect: () => ({ match: false, confidence: "none" }),
   parse: () => ({ entities: [] }),
   assess() {
-    const events = [event("substance_changed")];
+    const changes = [change("substance_changed")];
     return {
-      meaningful: isMeaningful(events),
-      significance: worstSignificance(events),
-      events,
+      meaningful: isMeaningful(changes),
+      significance: worstSignificance(changes),
+      changes,
       confirmed: null,
       why: "substance_changed_undescribed",
     };

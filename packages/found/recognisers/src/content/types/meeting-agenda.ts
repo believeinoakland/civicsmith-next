@@ -4,8 +4,8 @@
 // A reading is a list of legislation references; what the body did with each is the minutes'.
 
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { Assessment, ChangeEvent, ContentType, Entity, Signal } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, ContentType, Entity, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
 import { anyMatch, lineEnd, vocabPatterns } from "../vocab.ts";
 import { counted, countLines, eachLine, lineTable, spend } from "../windows.ts";
@@ -190,21 +190,21 @@ export const meetingAgenda: ContentType = counted({
   },
   assess(a, b): Assessment {
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "agenda_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "agenda_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events: ChangeEvent[] = [];
+    const changes: Change[] = [];
     // An item removed from a published agenda is the quiet substitution: an agenda is one meeting's list, not a window.
-    for (const e of d.gone) events.push(event("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
     for (const alt of d.altered)
-      events.push(event("item_changed", { key: alt.entity.key, label: alt.entity.label, moved: alt.moved }));
+      changes.push(change("item_changed", { key: alt.entity.key, label: alt.entity.label, moved: alt.moved }));
     // Items arriving is what a supplemental agenda is.
-    for (const e of d.appeared) events.push(event("item_added", { key: e.key, label: e.label }));
-    const sorted = bySeverity(events);
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
+    const sorted = bySeverity(changes);
     const intact = intactCount(a.entities, b.entities);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: intact ? { entries: b.entities.length, intact } : null,
       why: sorted.length ? "agenda_changes" : "agenda_unchanged",
     };

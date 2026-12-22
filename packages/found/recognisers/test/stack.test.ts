@@ -1,16 +1,16 @@
-// The stack axis: identification, the three digests, the byte comparison, fidelity, the profile record, and the
-// catalog of change kinds. Ported from the old module's tests; each was shown passing on the old code.
+// The stack axis: identification, the three digests, the byte comparison, fidelity, the profile record, and the catalog
+// of change kinds.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   bySeverity,
+  change,
+  changeCatalogue,
   compare,
   confidenceRank,
   confidences,
   digests,
-  event,
-  eventCatalogue,
   fidelity,
   isMeaningful,
   makeRegistry,
@@ -289,7 +289,7 @@ test("a declared boundary that misses normalizes nothing beyond the machinery, a
     version: 1,
     textual: true,
     detect: () => ({ match: false, confidence: "none" }),
-    boundary: () => /<main>([\s\S]*)<\/main>/,
+    boundary: () => "main",
     rules: () => [{ key: "chrome", region: "presentational", patterns: [/(<nav>)([\s\S]*?)(<\/nav>)/g] }],
   };
   const m1 = digests(enc("<nav>one</nav><p>x</p>"), both);
@@ -334,8 +334,8 @@ test("compare answers identical, undetermined, changed, restyled or unchanged, e
   assert.deepEqual([un.verdict, un.evidentiaryChange], ["unchanged", false]);
   assert.equal(un.handler, "aspnet_webforms");
   assert.ok(un.artifacts.includes("webforms_page_state"));
-  assert.deepEqual(un.digests.before, digests(base, aspnetWebforms, ctx));
-  assert.deepEqual(un.applied, un.digests.before.applied);
+  assert.deepEqual(un.digests?.before, digests(base, aspnetWebforms, ctx));
+  assert.deepEqual(un.applied, un.digests?.before.applied);
   // the conservative handler is trusted without certainty
   assert.equal(compare(enc(plainHtml()), enc(plainHtml({ nonce: "n9" })), conservative).verdict, "unchanged");
   assert.equal(compare(enc(plainHtml()), enc(plainHtml({ body: "Other." })), conservative).verdict, "changed");
@@ -344,7 +344,7 @@ test("compare answers identical, undetermined, changed, restyled or unchanged, e
 test("fidelity is faithful, degraded or insufficient by what is missing and whether it is critical", () => {
   const css = { ok: false, kind: "stylesheet", url: "/a.css" };
   const icon = { ok: false, kind: "image", url: "/i.png" };
-  const ad = { ok: false, kind: "script", reason: "THIRD_PARTY" };
+  const ad = { ok: false, kind: "script", reason: "third_party" };
   const held = { ok: true, kind: "stylesheet" };
   for (const h of [aspnetWebforms, wordpress, conservative])
     assert.deepEqual(fidelity({ subresources: [held, ad] }, h), { level: "faithful", missing: [], critical: [] });
@@ -399,11 +399,11 @@ test("the profile record names the handler, its version, the confidence, signals
 
 // canon:j44fan — Change kinds come from one shared catalog
 test("every change kind is graded once in the catalog, and a detail never regrades it", () => {
-  const grades = new Set(["event", "notice", "routine"]);
-  for (const [type, significance] of Object.entries(eventCatalogue) as [keyof typeof eventCatalogue, string][]) {
+  const grades = new Set(["significant", "notice", "routine"]);
+  for (const [type, significance] of Object.entries(changeCatalogue) as [keyof typeof changeCatalogue, string][]) {
     assert.ok(grades.has(significance));
-    assert.deepEqual(event(type), { type, significance });
-    assert.deepEqual(event(type, { key: "k1", significance: "routine", type: "other" }), {
+    assert.deepEqual(change(type), { type, significance });
+    assert.deepEqual(change(type, { key: "k1", significance: "routine", type: "other" }), {
       type,
       significance,
       key: "k1",
@@ -412,17 +412,17 @@ test("every change kind is graded once in the catalog, and a detail never regrad
 });
 
 // canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
-test("the worst significance, meaningful derived from it, and events sorted worst first", () => {
-  const e = event("delisted");
-  const n = event("renamed");
-  const r = event("scheduled");
+test("the worst significance, meaningful derived from it, and changes sorted worst first", () => {
+  const e = change("delisted");
+  const n = change("renamed");
+  const r = change("scheduled");
   assert.equal(worstSignificance([]), null);
   assert.equal(isMeaningful([]), false);
-  const rank = { routine: 0, notice: 1, event: 2 } as const;
+  const rank = { routine: 0, notice: 1, significant: 2 } as const;
   for (const list of [[r], [n], [e], [r, n], [n, r], [r, e, n], [n, n], [r, r, e], [e, e]]) {
     const worst = list.reduce((w, x) => (rank[x.significance] > rank[w.significance] ? x : w)).significance;
     assert.equal(worstSignificance(list), worst);
-    assert.equal(isMeaningful(list), worst === "event");
+    assert.equal(isMeaningful(list), worst === "significant");
     const sorted = bySeverity(list);
     assert.notEqual(sorted, list);
     for (let i = 1; i < sorted.length; i++)
@@ -661,7 +661,9 @@ test("identification, at any confidence, changes neither the text nor what a dig
     assert.equal(d.rendition, sha256(text));
     assert.equal(d.evidentiary, sha256(text));
     const cmp = compare(enc(text), enc(`${text} `), id.handler, {}, id.confidence);
-    assert.notEqual(cmp.digests.after.evidentiary, cmp.digests.before.evidentiary);
+    assert.notEqual(cmp.identities.after, cmp.identities.before);
+    if (cmp.digests) assert.notEqual(cmp.digests.after.evidentiary, cmp.digests.before.evidentiary);
+    else assert.equal(cmp.verdict, "undetermined");
   }
   assert.equal(seen.size, 3);
 });

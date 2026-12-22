@@ -6,8 +6,8 @@
 // It cannot see a directory without addresses, and on a two-column page an entry's `line` is that line, never a
 // pairing guessed across columns.
 
-import type { Assessment, ChangeEvent, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
 import { counted, firstLines, flatCount, spend } from "../windows.ts";
 
@@ -120,7 +120,7 @@ export const staffDirectory: ContentType = counted({
       },
     ];
     const seen = cut ? raw.slice(0, read) : raw;
-    // A schedule names its contacts; its rows are events.
+    // A schedule names its contacts; its rows are changes.
     const floor = Math.max(3, atDomain / 2);
     if (flatCount(seen, DATE, Math.ceil(floor)) >= floor) return { match: false, confidence: "none" };
     spend(seen.length);
@@ -191,19 +191,19 @@ export const staffDirectory: ContentType = counted({
   },
   assess(a: Reading, b: Reading): Assessment {
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "directory_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "directory_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events: ChangeEvent[] = [];
-    for (const e of d.gone) events.push(event("item_pulled", { key: e.key, label: e.label }));
-    for (const e of d.appeared) events.push(event("item_added", { key: e.key, label: e.label }));
+    const changes: Change[] = [];
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
     for (const x of d.altered)
-      events.push(event("item_changed", { key: x.entity.key, label: x.entity.label, moved: x.moved }));
-    const sorted = bySeverity(events);
+      changes.push(change("item_changed", { key: x.entity.key, label: x.entity.label, moved: x.moved }));
+    const sorted = bySeverity(changes);
     const intact = intactCount(a.entities, b.entities);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: intact ? { entries: b.entities.length, intact } : null,
       why: sorted.length ? "directory_changes" : "directory_unchanged",
     };

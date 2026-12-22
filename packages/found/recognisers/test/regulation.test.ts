@@ -1,17 +1,16 @@
 // The regulation type's structure readings: its form of law, sections, definitions and exceptions, and what moved in
 // them. The real corpus is a codifier's captures (one code's sections, each its own document, and two charter
-// articles), checked against answers taken from the codifier's markup, not from this reader. Ported from the old
-// module's tests; each was shown passing on the old code.
+// articles), checked against answers taken from the codifier's markup, not from this reader.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { combine, list, type View } from "@civicsmith/found-jurisdictions";
 import {
   type ContentType,
+  changeCatalogue,
   contentTypes,
   type Definition,
   type Exception,
-  eventCatalogue,
   flattenText,
   type Locate,
   makeLocator,
@@ -21,7 +20,6 @@ import {
 import {
   CODIFIER,
   CODIFIER_ANSWERS,
-  FW18,
   HELD,
   LAKEMONT,
   LK,
@@ -30,6 +28,7 @@ import {
   PA_CODE,
   PA_SECTIONS,
   PORT_ALDER,
+  PUBLISHED,
   servedDocuments,
   textOf,
   view,
@@ -78,7 +77,7 @@ test("the form is instrument or code; a code section is certain only on a headin
     assert.ok(!codes(bare.detect).includes("code_headings"));
   }
   assert.equal(parse(PA_BYLAW, PA).form, "instrument");
-  assert.equal(parse(String((FW18.regulation?.text as { document: string }).document), HELD).form, "instrument");
+  assert.equal(parse(String((PUBLISHED.regulation?.text as { document: string }).document), HELD).form, "instrument");
   for (const t of ["4-12\n(a)\nText.", "4-12 mooring fees are set by order.", "4-12 Mooring fees\n(a)\nText."])
     assert.equal(detect(t, PA).match, false, t);
   assert.equal(
@@ -269,7 +268,7 @@ test("a section whose heading, text, definitions or exceptions moved, or that is
   assert.ok(c);
   const a = c.parsed;
   const reread = (t: string): Reading => parse(t, HELD);
-  const evs = (b: Reading) => (assess(a, b)?.events ?? []).filter((e) => e.key === "section");
+  const evs = (b: Reading) => (assess(a, b)?.changes ?? []).filter((e) => e.key === "section");
   assert.deepEqual(evs(reread(c.text)), []);
   const e1 = evs(reread(c.text.replace('"City" means the city of Oakland.', '"City" means the city and its port.')));
   assert.deepEqual(
@@ -279,7 +278,7 @@ test("a section whose heading, text, definitions or exceptions moved, or that is
       ["2.20.030.D", ["text"]],
     ],
   );
-  assert.equal(eventCatalogue.instrument_changed, "event");
+  assert.equal(changeCatalogue.instrument_changed, "significant");
   assert.ok(
     evs(reread(c.text.replace('"On-line" means', '"Online" means'))).some(
       (e) => (e.section as string[]).join(".") === "2.20.030.H" && (e.moved as string[]).includes("definitions"),
@@ -305,7 +304,7 @@ test("a section whose heading, text, definitions or exceptions moved, or that is
       (e) => (e.section as string[]).join(".") === "2.20.030.J" && e.now === null,
     ),
   );
-  const back = (assess(reread(c.text.replace(/\nJ\.\n[^\n]*/, "")), a)?.events ?? []).filter(
+  const back = (assess(reread(c.text.replace(/\nJ\.\n[^\n]*/, "")), a)?.changes ?? []).filter(
     (e) => e.key === "section",
   );
   assert.ok(back.some((e) => (e.section as string[]).join(".") === "2.20.030.J" && e.was === null));
@@ -313,11 +312,11 @@ test("a section whose heading, text, definitions or exceptions moved, or that is
   assert.equal(i.instrument, "bylaw");
   const r = assess(i, structuredClone(i), PA);
   assert.deepEqual([r?.sectionsCompared, r?.sectionsWhy], [false, "no_sections_either"]);
-  assert.ok(!(r?.events ?? []).some((e) => e.key === "section"));
+  assert.ok(!(r?.changes ?? []).some((e) => e.key === "section"));
   const art = CORPUS.find((x) => /ARTICLE II/.test(x.doc.Title));
   assert.ok(art);
   const changed = reread(art.text.replace("Section 209. Quorum.", "Section 209. A quorum."));
-  const ae = (assess(art.parsed, changed)?.events ?? []).filter((e) => e.key === "section");
+  const ae = (assess(art.parsed, changed)?.changes ?? []).filter((e) => e.key === "section");
   assert.deepEqual(
     ae.map((e) => (e.section as string[]).join(".")),
     ["209"],
@@ -345,7 +344,7 @@ test("on the captured codifier sections and charter articles, every section and 
       assert.match(c.text.slice(s.start, nl < 0 ? c.text.length : nl), /^\(?[A-Za-z0-9]{1,4}[.)]$/);
     }
   }
-  const docA = String((FW18.regulation?.text as { document: string }).document);
+  const docA = String((PUBLISHED.regulation?.text as { document: string }).document);
   const A = parse(docA, HELD);
   assert.deepEqual(
     sections(A).map((s) => [s.number, s.heading]),
@@ -353,7 +352,7 @@ test("on the captured codifier sections and charter articles, every section and 
   );
   assert.deepEqual([sections(A)[0]?.start, sections(A)[0]?.end], [docA.indexOf("SECTION 1."), docA.length]);
   assert.deepEqual([A.definitions, A.exceptions], [[], []]);
-  const B = parse(String((FW18.staff_report?.text as { document: string }).document), HELD);
+  const B = parse(String((PUBLISHED.staff_report?.text as { document: string }).document), HELD);
   assert.deepEqual(
     [B.form, B.sections, B.sectionsWhy, B.definitions, B.exceptions],
     ["instrument", [], "no_instrument_heading", [], []],

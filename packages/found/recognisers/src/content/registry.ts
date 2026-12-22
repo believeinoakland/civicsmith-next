@@ -14,7 +14,7 @@ import type {
 } from "../../contract.ts";
 import { confidenceRank } from "../ladder.ts";
 import { viewOf } from "./held.ts";
-import { CLASSIFY_WHOLE_MAX_CHARS, classificationView } from "./view.ts";
+import { CLASSIFY_WHOLE_MAX_CHARS, classificationView, VIEW_LIMITS } from "./view.ts";
 
 /** What a classification answers when no registered type is a fallback: not a content type, it reads nothing, so
  *  reading and assessment claim nothing. */
@@ -31,6 +31,14 @@ export const CLASSIFY_YIELD_AT_CHARS = 256 * 1024;
 /** Every detect of one classification shares a count of characters examined; past this many times the text's length
  *  for each registered type (one type's runaway), no further type is asked, and the answer says which it stopped at. */
 export const CLASSIFY_WORK_FACTOR = 4;
+
+/** The protective bounds of classification, as the contract states them, from the constants the code reads. */
+export const CLASSIFY_LIMITS = Object.freeze({
+  wholeMax: CLASSIFY_WHOLE_MAX_CHARS,
+  yieldAt: CLASSIFY_YIELD_AT_CHARS,
+  workFactor: CLASSIFY_WORK_FACTOR,
+  view: VIEW_LIMITS,
+});
 
 // What the types are handed: the text bounded to the view over the whole-classification bound, which part of the text
 // that is, and the shared work count.

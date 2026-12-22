@@ -1,5 +1,5 @@
 {
- "note": "FW-18 fixtures: REAL Oakland documents, read through bio-plane/src/pdfstructure.mjs Tier-1 extraction on 2026-09-15, TRIMMED to the pages carrying each class's evidence and otherwise unedited. `pages[].page` is the PRODUCER's own index in the WHOLE document, which is why a trimmed fixture still exercises position honestly.",
+ "note": "Published Oakland documents, read by PDF text extraction, trimmed to the pages carrying each class's evidence and otherwise unedited. `pages[].page` is the producer's own index in the whole document, which is why a trimmed fixture still exercises position honestly.",
  "documents": {
   "minutes": {
    "source": "https://oakland.legistar1.com/oakland/meetings/2026/7/9569_M__Rules___Legislation_Committee_26-07-16_Meeting_Minutes.pdf",
@@ -77,7 +77,7 @@
   "agenda": {
    "source": "https://oakland.legistar.com/View.ashx?M=A&ID=1425405",
    "sha256": "16cb1adf6d35116dbc475ae39ac1757f28cd549e7ff5b7f6d5bb7c660503570c",
-   "what": "*Rules & Legislation Committee agenda for 2026-07-16, SUPPLEMENTAL — the document meeting_agenda was measured on (FW-15). Here it is the OVER-STRICTNESS arm.",
+   "what": "*Rules & Legislation Committee agenda for 2026-07-16, SUPPLEMENTAL — the document meeting_agenda was measured on. Here it is the over-strictness arm.",
    "whole_pages": 33,
    "whole_chars": 60865,
    "kept_pages": [

@@ -1,15 +1,14 @@
-// The built-in content types: their order, the view they take every local word from, their events and connections,
-// positions, the calendar's minutes-due date, failed readers, and the staff report's recommendation read whole. Ported
-// from the old module's tests; each was shown passing on the old code.
+// The built-in content types: their order, the view they take every local word from, their changes and connections,
+// positions, the calendar's minutes-due date, failed readers, and the staff report's recommendation read whole.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { View } from "@civicsmith/found-jurisdictions";
 import {
   type ContentType,
+  changeCatalogue,
   contentRegistry,
   contentTypes,
-  eventCatalogue,
   flattenText,
   type Locate,
   makeLocator,
@@ -69,7 +68,7 @@ const reg = (() => {
 })();
 const classify = (text: string, v: View, extra: object = {}) => reg.classify({ text, view: v, ...extra });
 const connections = (r: Reading, v: View, now = NOW) =>
-  typeOf("meeting_calendar").connections?.(r, r, { view: v, now, events: [] }) ?? [];
+  typeOf("meeting_calendar").connections?.(r, r, { view: v, now, changes: [] }) ?? [];
 const minutesDue = (r: Reading, v: View, now = NOW): Temporal | undefined =>
   connections(r, v, now).find(
     (c): c is Temporal => c.connection === "temporal" && c.relation === "minutes_not_yet_published",
@@ -172,7 +171,7 @@ test("each type declares how it is watched: the lists by membership, the rest by
 
 // canon:j44fan — Change kinds come from one shared catalog
 // canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
-test("every event a type emits is the catalog's, and meaningful is whether the worst is an event", () => {
+test("every change a type emits is the catalog's, and meaningful is whether the worst is significant", () => {
   const docs: [string, string, View][] = [
     ["meeting_agenda", PA_AGENDA, PA],
     ["meeting_minutes", PA_MINUTES, PA],
@@ -210,9 +209,9 @@ test("every event a type emits is the catalog's, and meaningful is whether the w
     ] as const) {
       const r = t.assess?.(x, y, { view: v, now: NOW });
       assert.ok(r);
-      for (const e of r.events) assert.equal(e.significance, eventCatalogue[e.type]);
-      if (r.meaningful !== null) assert.equal(r.meaningful, worstSignificance(r.events) === "event", key);
-      else assert.deepEqual(r.events, []);
+      for (const e of r.changes) assert.equal(e.significance, changeCatalogue[e.type]);
+      if (r.meaningful !== null) assert.equal(r.meaningful, worstSignificance(r.changes) === "significant", key);
+      else assert.deepEqual(r.changes, []);
       n++;
     }
   }
@@ -230,7 +229,7 @@ test("every connection is referential or temporal, in its own shape", () => {
     ]),
     PA,
   );
-  const conns = typeOf("meeting_calendar").connections?.(a, b, { now: NOW, view: PA, events: [] }) ?? [];
+  const conns = typeOf("meeting_calendar").connections?.(a, b, { now: NOW, view: PA, changes: [] }) ?? [];
   assert.ok(conns.length >= 5);
   for (const c of conns)
     if (c.connection === "referential")
@@ -266,17 +265,17 @@ test("a type places a reference only where the locator says, once per reference 
   };
   for (const [key, text] of Object.entries(texts)) {
     for (const e of parse(key, text, PA).entities) assert.ok(!("source" in e), key);
-    const given = new Map<string, SourceRef>();
+    const given = new Map<number, SourceRef>();
     const locate: Locate = (off) => {
-      const s: SourceRef = { kind: "pdf-page", ref: `p.${off}`, page: off, rect: null };
-      given.set(s.ref, s);
+      const s: SourceRef = { kind: "pdf-page", ref: null, page: off, rect: null };
+      given.set(off, s);
       return s;
     };
     const placed = parse(key, text, PA, { locate });
     assert.ok(placed.entities.length, key);
     for (const e of placed.entities) {
       const src = e.source as SourceRef & { page: number };
-      assert.equal(given.get(src.ref), src);
+      assert.equal(given.get(src.page), src);
       const needle = String(
         e.facts.number ?? e.facts.section ?? e.facts.file ?? e.facts.address ?? e.key,
       ).toLowerCase();
@@ -298,10 +297,10 @@ test("a type places a reference only where the locator says, once per reference 
   });
   const r = parse("meeting_agenda", flat.text, PA, { locate: makeLocator(flat.segments) });
   const first = r.entities.find((e) => e.key === "PA-101");
-  assert.deepEqual(first?.source, { kind: "pdf-page", ref: "p.1", page: 0, rect: null });
+  assert.deepEqual(first?.source, { kind: "pdf-page", ref: null, page: 0, rect: null });
   assert.deepEqual(
-    first?.occurrences?.map((s) => s?.ref),
-    ["p.1", "p.2"],
+    first?.occurrences?.map((s) => (s?.kind === "pdf-page" ? s.page : null)),
+    [0, 1],
   );
   assert.ok(!("occurrences" in (r.entities.find((e) => e.key === "PA-102") ?? {})));
 });
@@ -409,7 +408,7 @@ test("a reading that found nothing is a failed reader, and no mass removal is re
       [b, b],
     ] as const) {
       const m = t.assess?.(x, y, { view: PA, now: NOW });
-      assert.deepEqual([m?.meaningful, m?.events], [null, []], key);
+      assert.deepEqual([m?.meaningful, m?.changes], [null, []], key);
     }
   }
   const full = parse(
@@ -422,7 +421,7 @@ test("a reading that found nothing is a failed reader, and no mass removal is re
   );
   const empty = parse("meeting_calendar", calendarHtml([]), PA);
   const m = typeOf("meeting_calendar").assess?.(full, empty, { view: PA, now: NOW });
-  assert.deepEqual([m?.meaningful, m?.events, m?.why], [null, [], "calendar_unread"]);
+  assert.deepEqual([m?.meaningful, m?.changes, m?.why], [null, [], "calendar_unread"]);
 });
 
 test("every no says which no", () => {

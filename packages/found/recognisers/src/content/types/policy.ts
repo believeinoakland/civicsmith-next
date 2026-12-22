@@ -2,8 +2,8 @@
 // series reads. Measured first: the header reading was measured on 50 captured policies against a member's reading of
 // each written before any reader existed.
 
-import type { Assessment, ChangeEvent, ContentType, PolicyHeader, Reading } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, ContentType, PolicyHeader, Reading } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { readPolicy } from "../policy.ts";
 import { HEADER_FIELDS, headerAnchored, headerLabels, policySeries, readHeader } from "../policy-header.ts";
 import { counted, spend } from "../windows.ts";
@@ -43,7 +43,7 @@ export const policy: ContentType = counted({
   // A header field or a section that moved, or one read on one side only, each an `instrument_changed` naming it; a
   // reading neither side gave is said, never claimed.
   assess(a: Reading, b: Reading): Assessment {
-    const events: ChangeEvent[] = [];
+    const changes: Change[] = [];
     const ha = (a.header as PolicyHeader | null | undefined) ?? null;
     const hb = (b.header as PolicyHeader | null | undefined) ?? null;
     let headerWhy: "header_one_side" | "header_neither" | null = null;
@@ -54,7 +54,7 @@ export const policy: ContentType = counted({
         const was = va ? (va.date ?? va.text) : null;
         const now = vb ? (vb.date ?? vb.text) : null;
         if (String(was ?? "") !== String(now ?? ""))
-          events.push(event("instrument_changed", { key: `header.${f}`, was, now }));
+          changes.push(change("instrument_changed", { key: `header.${f}`, was, now }));
       }
     } else headerWhy = ha || hb ? "header_one_side" : "header_neither";
     const sa = Array.isArray(a.sections) ? a.sections : [];
@@ -68,23 +68,23 @@ export const policy: ContentType = counted({
           `${r.party}\u0001${r.step}\u0001${r.action}`,
         timeframes: (t: { text: string }) => t.text,
       });
-      for (const e of sec.events) events.push(e);
+      for (const e of sec.changes) changes.push(e);
     } else sectionsWhy = sa.length || sb.length ? "sections_one_side" : "sections_neither";
     if (headerWhy && sectionsWhy)
       return {
         meaningful: null,
         significance: null,
-        events: [],
+        changes: [],
         confirmed: null,
         headerWhy,
         sectionsWhy,
         why: "policy_unread",
       };
-    const sorted = bySeverity(events);
+    const sorted = bySeverity(changes);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: null,
       headerCompared: !headerWhy,
       headerWhy,

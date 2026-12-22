@@ -69,7 +69,9 @@ export function diffEntities(before: readonly Entity[], after: readonly Entity[]
 
 /** How many entities of `a` are in `b` with the same facts. */
 export function intactCount(a: readonly Entity[], b: readonly Entity[]): number {
-  return a.filter((e) => b.some((x) => x.key === e.key && JSON.stringify(x.facts) === JSON.stringify(e.facts))).length;
+  // By key and facts in one map, so the work grows with the number of entities, not with its square.
+  const held = new Set(b.map((x) => `${x.key}\u0000${JSON.stringify(x.facts)}`));
+  return a.filter((e) => held.has(`${e.key}\u0000${JSON.stringify(e.facts)}`)).length;
 }
 
 export function referential(from: string, to: string, relation: string): Referential {

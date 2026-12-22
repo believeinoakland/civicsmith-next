@@ -1,5 +1,5 @@
 {
- "note": "doctypes R35's 50 public policies of the City of Oakland and its Police Department (Administrative Instructions, Departmental General Orders, Special Orders; posted under Penal Code §13650), each fetched from its public address and read as the plane reads a captured PDF: pdf-reader Tier 1, and where Tier 1 read essentially nothing, pdf-worker Tier 2 (unpdf 1.8.0) merged page by page by text-chain's mergeTier2Text; where neither tier read a text layer (an image-only scan), the ocr-worker member's Tier 3 (tesseract-wasm 0.11.0), each page's line regions joined as the reading pipeline joins them. `text` is the reading a type is given (I2's {document, pages}); `sha256` and `bytes` are of the PDF as served. Unedited.",
+ "note": "50 public policies of the City of Oakland and its Police Department (Administrative Instructions, Departmental General Orders, Special Orders; posted under Penal Code §13650), each fetched from its public address and read as a captured PDF is read: the text layer, and where it held essentially nothing, a second extraction merged page by page; where no text layer exists (an image-only scan), recognized text, each page's line regions joined in reading order. `text` is the reading a type is given ({document, pages}); `sha256` and `bytes` are of the PDF as served. Unedited.",
  "documents": [
   {
    "id": "642",

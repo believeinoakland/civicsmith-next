@@ -1,7 +1,6 @@
 // The policy type: recognized by a header naming a view's series with its number; its header block, outline sections,
 // definitions, applicability, responsibilities and timeframes; what moved between two readings; and the measurement on
-// captured policies against a member's reading of each. Ported from the old module's tests; each was shown passing on
-// the old code.
+// captured policies against a member's reading of each.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -323,15 +322,15 @@ test("a header field or a section that moved, or one read on one side only, is n
   const assess = (a: Reading, b: Reading) => policy.assess?.(a, b, { view: PE, now: NOW });
   const a = parse(PE_POLICY);
   const same0 = assess(a, parse(PE_POLICY));
-  assert.deepEqual([same0?.events, same0?.meaningful], [[], false]);
+  assert.deepEqual([same0?.changes, same0?.meaningful], [[], false]);
   const b = parse(
     PE_POLICY.replace("In force from: 3 March 2025", "In force from: 4 March 2025")
       .replace("Request a berth no later than 24 hours", "Request a berth no later than 48 hours")
       .replace("V. RECORDS\nA. The Harbour Office keeps each request for two years.", ""),
   );
   const r = assess(a, b);
-  assert.ok(r?.events.length && r.events.every((e) => e.type === "instrument_changed"));
-  const by = (k: string) => (r?.events ?? []).filter((e) => e.key === k);
+  assert.ok(r?.changes.length && r.changes.every((e) => e.type === "instrument_changed"));
+  const by = (k: string) => (r?.changes ?? []).filter((e) => e.key === k);
   assert.deepEqual([by("header.effective")[0]?.was, by("header.effective")[0]?.now], ["2025-03-03", "2025-03-04"]);
   const iv = by("section").find((e) => (e.section as string[]).join() === "IV");
   for (const m of ["text", "responsibilities", "timeframes"]) assert.ok((iv?.moved as string[]).includes(m));
@@ -340,7 +339,7 @@ test("a header field or a section that moved, or one read on one side only, is n
   const none = parse("a letter about nothing", PE);
   const r2 = assess(none, none);
   assert.deepEqual(
-    [r2?.meaningful, r2?.events, r2?.headerWhy, r2?.sectionsWhy, r2?.why],
+    [r2?.meaningful, r2?.changes, r2?.headerWhy, r2?.sectionsWhy, r2?.why],
     [null, [], "header_neither", "sections_neither", "policy_unread"],
   );
 });

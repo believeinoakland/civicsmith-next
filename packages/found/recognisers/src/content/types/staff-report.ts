@@ -5,8 +5,8 @@
 // who addressed whom, on what, what was recommended, and which instruments and code sections it points at.
 
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { Assessment, ChangeEvent, ContentType, Reading, Signal } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, ContentType, Reading, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, flatten } from "../entities.ts";
 import {
   codePatterns,
@@ -224,25 +224,25 @@ export const staffReport: ContentType = counted({
     // A reading with no recommendation and no references on either side is a failed reader, never a report emptied.
     const readNothing = (x: Reading): boolean => !x.entities.length && !x.recommendation;
     if (readNothing(a) || readNothing(b))
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "report_unread" };
-    const events: ChangeEvent[] = [];
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "report_unread" };
+    const changes: Change[] = [];
     // What staff advised a body to do, changing after publication at the same address, is the record's subject.
     const moved = recommendationOf(a) !== recommendationOf(b);
     if (moved)
-      events.push(event("recommendation_changed", { was: a.recommendation ?? null, now: b.recommendation ?? null }));
+      changes.push(change("recommendation_changed", { was: a.recommendation ?? null, now: b.recommendation ?? null }));
     for (const k of ["to", "from", "subject", "date"] as const)
       if (String(a[k] ?? "") !== String(b[k] ?? ""))
-        events.push(
-          event("item_changed", { key: k, label: k, moved: [{ fact: k, was: a[k] ?? null, now: b[k] ?? null }] }),
+        changes.push(
+          change("item_changed", { key: k, label: k, moved: [{ fact: k, was: a[k] ?? null, now: b[k] ?? null }] }),
         );
     const d = diffEntities(a.entities, b.entities);
-    for (const e of d.gone) events.push(event("item_pulled", { key: e.key, label: e.label }));
-    for (const e of d.appeared) events.push(event("item_added", { key: e.key, label: e.label }));
-    const sorted = bySeverity(events);
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
+    const sorted = bySeverity(changes);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: reportConfirmed(a, b),
       why: sorted.length ? (moved ? "report_changes_and_recommendation" : "report_changes") : "report_unchanged",
     };

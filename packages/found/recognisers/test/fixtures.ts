@@ -1,6 +1,6 @@
 // Fixtures: two made-up jurisdictions, Port Alder and Lakemont, as test profiles in the jurisdictions' shape, differing
 // in every fact a content type reads; documents written in Port Alder's vocabulary; HTML captures; and the captured
-// corpora the old module was measured on (real published documents, kept as provenance, never as a place in code).
+// corpora the module is measured on (real published documents, kept as provenance, never as a place in code).
 
 import { readFileSync } from "node:fs";
 import { combine, list, type View, validate } from "@civicsmith/found-jurisdictions";
@@ -333,8 +333,8 @@ export const PE_POLICY = [
 const json = (f: string): any => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8"));
 
 /** Real published documents, as a text producer gave them. */
-export const FW18: Record<string, { text: unknown }> = json("fw18-doctypes.json").documents;
-export const FW20: Record<string, { text: unknown }> = json("fw20-staff-directory.json").documents;
+export const PUBLISHED: Record<string, { text: unknown }> = json("published-documents.json").documents;
+export const DIRECTORIES: Record<string, { text: unknown }> = json("published-directories.json").documents;
 export const CODIFIER = json("codifier.json");
 export const POLICIES = json("policies.json");
 export const ANSWERS = json("policies-answers.json").answers;

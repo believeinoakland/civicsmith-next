@@ -6,7 +6,7 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type {
   Assessment,
-  ChangeEvent,
+  Change,
   ContentType,
   Entity,
   LawForm,
@@ -15,7 +15,7 @@ import type {
   Section,
   Signal,
 } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { textDigest } from "../../sha256.ts";
 import { diffEntities } from "../entities.ts";
 import { codeHeadingsIn, readDefinitions, readExceptions, readSections } from "../sections.ts";
@@ -85,10 +85,10 @@ export function sectionChanges(
   a: Reading,
   b: Reading,
   shows: Readonly<Record<string, (x: never) => unknown>>,
-): { compared: boolean; events: ChangeEvent[] } {
+): { compared: boolean; changes: Change[] } {
   const sa = sectionsOf(a);
   const sb = sectionsOf(b);
-  if (!sa.length && !sb.length) return { compared: false, events: [] };
+  if (!sa.length && !sb.length) return { compared: false, changes: [] };
   const key = (x: Section): string => x.path.join("/");
   const ma = new Map(sa.map((x) => [key(x), x]));
   const mb = new Map(sb.map((x) => [key(x), x]));
@@ -101,11 +101,11 @@ export function sectionChanges(
     const d = r.sectionDigests as Record<string, string> | undefined;
     return d?.[k] ?? null;
   };
-  const events: ChangeEvent[] = [];
+  const changes: Change[] = [];
   for (const [k, was] of ma) {
     const now = mb.get(k);
     if (!now) {
-      events.push(event("instrument_changed", { key: "section", section: was.path, was: was.number, now: null }));
+      changes.push(change("instrument_changed", { key: "section", section: was.path, was: was.number, now: null }));
       continue;
     }
     const moved: string[] = [];
@@ -114,8 +114,8 @@ export function sectionChanges(
     for (const [list, show] of Object.entries(shows))
       if (inSec(a, list, k, show) !== inSec(b, list, k, show)) moved.push(list);
     if (moved.length)
-      events.push(
-        event("instrument_changed", {
+      changes.push(
+        change("instrument_changed", {
           key: "section",
           section: now.path,
           moved,
@@ -126,8 +126,8 @@ export function sectionChanges(
   }
   for (const [k, now] of mb)
     if (!ma.has(k))
-      events.push(event("instrument_changed", { key: "section", section: now.path, was: null, now: now.number }));
-  return { compared: true, events };
+      changes.push(change("instrument_changed", { key: "section", section: now.path, was: null, now: now.number }));
+  return { compared: true, changes };
 }
 
 // The structure readings of an instrument or a code section.
@@ -263,34 +263,34 @@ export const regulation: ContentType = counted({
       return {
         meaningful: null,
         significance: null,
-        events: [],
+        changes: [],
         confirmed: null,
         sectionsCompared: false,
         why: "instrument_unread",
       };
-    const events: ChangeEvent[] = [];
+    const changes: Change[] = [];
     // An instrument's own text moving at the same address is the serious one: what a body enacted is fixed.
     for (const k of ["instrument", "number", "title"])
       if (s(a, k) !== s(b, k))
-        events.push(event("instrument_changed", { key: k, was: a[k] ?? null, now: b[k] ?? null }));
+        changes.push(change("instrument_changed", { key: k, was: a[k] ?? null, now: b[k] ?? null }));
     if (Number(a.recitals ?? 0) !== Number(b.recitals ?? 0))
-      events.push(event("instrument_changed", { key: "recitals", was: a.recitals ?? null, now: b.recitals ?? null }));
+      changes.push(change("instrument_changed", { key: "recitals", was: a.recitals ?? null, now: b.recitals ?? null }));
     if ((a.form || b.form) && s(a, "form") !== s(b, "form"))
-      events.push(event("instrument_changed", { key: "form", was: a.form ?? null, now: b.form ?? null }));
+      changes.push(change("instrument_changed", { key: "form", was: a.form ?? null, now: b.form ?? null }));
     const sec = sectionChanges(a, b, {
       definitions: (d: { term: string }) => d.term,
       exceptions: (e: { start: number; end: number; cites?: readonly string[] }) =>
         `${e.end - e.start}:${(e.cites ?? []).join(",")}`,
     });
-    for (const e of sec.events) events.push(e);
+    for (const e of sec.changes) changes.push(e);
     const d = diffEntities(a.entities, b.entities);
-    for (const e of d.gone) events.push(event("item_pulled", { key: e.key, label: e.label }));
-    for (const e of d.appeared) events.push(event("item_added", { key: e.key, label: e.label }));
-    const sorted = bySeverity(events);
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
+    const sorted = bySeverity(changes);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: regConfirmed(a, b),
       sectionsCompared: sec.compared,
       ...(sec.compared ? {} : { sectionsWhy: "no_sections_either" }),

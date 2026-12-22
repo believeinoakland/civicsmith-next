@@ -5,8 +5,8 @@
 // the outcome, and a draft is recorded as a draft.
 
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { Assessment, ChangeEvent, ContentType, Entity, Facts, Signal } from "../../../contract.ts";
-import { bySeverity, event, isMeaningful, worstSignificance } from "../../events.ts";
+import type { Assessment, Change, ContentType, Entity, Facts, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, flatten, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
 import { anyMatch, lineEnd, vocabPatterns } from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
@@ -278,28 +278,28 @@ export const meetingMinutes: ContentType = counted({
   },
   assess(a, b): Assessment {
     if (!a.entities.length || !b.entities.length)
-      return { meaningful: null, significance: null, events: [], confirmed: null, why: "minutes_unread" };
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "minutes_unread" };
     const d = diffEntities(a.entities, b.entities);
-    const events: ChangeEvent[] = [];
+    const changes: Change[] = [];
     // A recorded outcome or vote moving is the record's own subject; the item's wording moving is a notice.
     const HEAVY = new Set(["outcome", "result", "vote", "moved_by", "seconded_by"]);
     for (const alt of d.altered) {
       const heavy = alt.moved.filter((m) => HEAVY.has(m.fact));
       const light = alt.moved.filter((m) => !HEAVY.has(m.fact));
       if (heavy.length)
-        events.push(event("outcome_changed", { key: alt.entity.key, label: alt.entity.label, moved: heavy }));
+        changes.push(change("outcome_changed", { key: alt.entity.key, label: alt.entity.label, moved: heavy }));
       if (light.length)
-        events.push(event("item_changed", { key: alt.entity.key, label: alt.entity.label, moved: light }));
+        changes.push(change("item_changed", { key: alt.entity.key, label: alt.entity.label, moved: light }));
     }
     // A matter vanishing from the record of a past meeting has no moving window to excuse it.
-    for (const e of d.gone) events.push(event("item_pulled", { key: e.key, label: e.label }));
-    for (const e of d.appeared) events.push(event("item_added", { key: e.key, label: e.label }));
-    const sorted = bySeverity(events);
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
+    const sorted = bySeverity(changes);
     const intact = intactCount(a.entities, b.entities);
     return {
       meaningful: isMeaningful(sorted),
       significance: worstSignificance(sorted),
-      events: sorted,
+      changes: sorted,
       confirmed: intact ? { entries: b.entities.length, intact } : null,
       why: sorted.length ? "minutes_changes" : "minutes_unchanged",
     };
