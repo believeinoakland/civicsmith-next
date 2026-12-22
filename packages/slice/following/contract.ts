@@ -169,7 +169,15 @@ export type RegistrationRefused = "registration_refused";
  *  Each takes a claim, which expires by itself, before it creates anything; writes what a reading set off before the
  *  reading is marked settled, and marks it settled last; and leaves nothing that a second run would double. Where more
  *  is due than a batch, what has waited longer than one whole cadence of its own goes first, then what serves a
- *  project's open gap, then an aspiration (`FollowOrder`), then what has waited longest. */
+ *  project's open gap, then an aspiration (`FollowOrder`), then what has waited longest.
+ *
+ *  **What each costs a team.** `following`: at each follow's turn, daily at most, one request for a register or a
+ *  dataset, one for each listing page of a portal, and for a body as many as its records take, a first reading several
+ *  for each meeting and matter of its period; two projects that follow one thing pay twice. `policy-watch`: one request
+ *  a week for each policy it watches. Both also keep the bytes of each new version, and ask an archive once for each
+ *  where a member chose that. `following-findings`: no request; it reads each new version once. `following-upkeep`: no
+ *  request; once a day it reads its own rows, the policies held and the calendars of the bodies named. None asks an AI.
+ *  A team that follows nothing and holds no policy from a public address pays nothing, since none is woken. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -181,11 +189,10 @@ export type RegistrationRefused = "registration_refused";
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+// canon:aqe6nw — What a consumer costs a team
 export type FollowingConsumer =
-  /** Reads what is followed and due, and goes on with a body whose reading is not whole (`BodyProgress`). It also ends
-   *  a follow whose last day has passed, once. */
+  /** Reads what is followed and due, and goes on with a body whose reading is not whole (`BodyProgress`). */
   // canon:m7q03v — What hangs on the alarm
-  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
   | "following"
   /** Reads the policies' addresses that are due. */
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
@@ -194,8 +201,10 @@ export type FollowingConsumer =
   // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
   // canon:e7asd4 — How a follow's reads are taken and handed on
   | "following-findings"
-  /** Makes a watch for each policy that has come to need one and ends those whose policy no longer does, within a day;
-   *  and works out the coming meetings of the bodies that documents are watched for (`MeetingsNamed`). */
+  /** Records as ended, once, each follow whose last day has passed; makes a watch for each policy that has come to need
+   *  one and ends those whose policy no longer does, within a day; and works out the coming meetings of the bodies that
+   *  documents are watched for (`MeetingsNamed`). */
+  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   // canon:v4vvtc — What is followed, and how each is read
   | "following-upkeep";
@@ -342,8 +351,16 @@ export type EntityUnknown = "entity_unknown";
 export type BodyUnread = "body_unread";
 /** The period's days are no calendar days, or end before they begin. */
 export type PeriodMalformed = "period_malformed";
-/** The address asks by a person's name: a value of its query, compared folded, is a name the registry holds for a
- *  person. A name the registry does not hold cannot be told here, so the screen states the rule before the act. */
+/** The address asks by a person's name. Its path and its query, decoded and folded, are read for the names the registry
+ *  holds for people: a name of several words is found where all its words stand, in one value or several, in any order;
+ *  and one of a single word where it is a whole value or a whole part of the path. A register's answer for one
+ *  identifier may carry a name beside that identifier, as `/filer/1234-jane-doe` does, unless the name is a whole value
+ *  of its query. This is judged of every kind of subject that has an address, an address that filters a register's or a
+ *  dataset's rows included.
+ *
+ *  Two things cannot be told here, so the screen states the rule before the act: a name the registry does not hold, and
+ *  an address at which one site searches several registers. A follow reads one register's address and asks the same
+ *  thing of no other. */
 // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
 // canon:008bcy — There is never an unattended crawl of, or search for, a person
 export type AsksByName = "asks_by_name";
@@ -430,11 +447,13 @@ export type BodyProgress = {
 /** One follow: its id and the version of its record; what is followed and how; its project, `null` for none; how it was
  *  taken up from a proposal, `null` for one a member wrote; the member behind it; whether it is being read, or why not;
  *  its last day, `null` stating that none is set; its last reading, `null` for none yet; when it last reached the
- *  source; how many readings in a row have not, since when, the team's own holds counted apart; and for a body how far
- *  its reading has come. */
+ *  source; how many readings in a row reached nothing that could be read (`FollowUnreadCode`), since when, the team's
+ *  own holds counted apart; for a body how far its reading has come; and whether an open plan, or a project other than
+ *  its own, relies on it, which is said and never whose. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 export type Follow = {
   readonly follow: FollowId;
   readonly version: VersionKey;
@@ -449,17 +468,19 @@ export type Follow = {
   readonly lastReached: Instant | null;
   readonly failing: { readonly times: number; readonly since: Instant; readonly heldBack: number } | null;
   readonly progress: BodyProgress | null;
+  readonly reliedOn: boolean;
 };
 
 /** Takes what to follow and how, the project it is followed for (`null` for the team at large) and a last day (or
  *  `null`), and follows it. It answers the follow, and whether it `stood` already. Nothing is fetched by this act; it
  *  is due at once.
  *
- *  One subject has one follow in each project, and one of no project: a body is one subject whatever the period, and
- *  so is an address of one kind, compared as `intake/capture` normalizes it. Where that follow stood, it is answered
- *  as it is and nothing else asked for here was taken: `changeFollow` and `setFollowEnd` change it. Where it was
- *  stopped or has ended, it stands again as now asked, the caller behind it, its history kept. That another project
- *  follows the same thing is not said, and no two follows share a fetch.
+ *  One subject has one follow in each project, and one of no project. A body is one subject whatever the period; a
+ *  register or a dataset is known by its address, compared as `intake/capture` normalizes it; a register's answer by
+ *  its address and identifier; and a portal by the first of its listing pages, since many publishers share one host.
+ *  Where that follow stood, it is answered as it is and nothing else asked for here was taken: `changeFollow` and
+ *  `setFollowEnd` change it. Where it was stopped or has ended, it stands again as now asked, the caller behind it, its
+ *  history kept. That another project follows the same thing is not said, and no two follows share a fetch.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeFollow`). */
@@ -488,17 +509,26 @@ export declare const followSubject: Op<
   "authored"
 >;
 
-/** Takes a follow, the version of it the caller read, how it reads and, for a body, its period (`null` for any other,
- *  or the arguments are malformed), and writes them in place of what it says, the earlier kept in its history. What is
- *  followed does not change: another address is another follow. The caller is then the member behind it. It sets no
- *  stopped one going. Admitted to a session of a member who holds contribute and, where the follow is a project's, has
- *  joined it. */
+/** The subject given is another than the one followed, as `followSubject` tells subjects apart, or of another kind. */
+export type OtherSubject = "other_subject";
+
+/** Takes a follow, the version of it the caller read, its subject whole and how it reads, and writes them in place of
+ *  what it says, the earlier kept in its history. What is followed stays the same: a body's period, what a register is
+ *  about, whose an identifier is, a dataset's key, and a portal's prefixes and its listing pages after the first may be
+ *  corrected; another address is another follow. A reading of a body under way ends there, not whole, and the next
+ *  reads as the follow now says. Rows are matched from then on by the key now given, in earlier versions too, and one
+ *  that lacks it is `undetermined`. The caller is then the member behind it. It sets no stopped one going. Admitted to
+ *  a session of a member who holds contribute and, where the follow is a project's, has joined it. */
+// canon:v4vvtc — What is followed, and how each is read
+// canon:e7asd4 — How a follow's reads are taken and handed on
+// canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
+// canon:9vkpjy — Every act on a project checks the actor's own position
 export declare const changeFollow: Op<
   {
     readonly follow: string;
     readonly version: string;
+    readonly subject: FollowSubject;
     readonly settings: FollowSettings;
-    readonly period: FollowPeriod | null;
   },
   Follow,
   | ArgumentsMalformed
@@ -508,7 +538,8 @@ export declare const changeFollow: Op<
   | PolicyStands
   | NotJoined
   | FollowMovedOn
-  | PeriodMalformed,
+  | SubjectRefused
+  | OtherSubject,
   "authored"
 >;
 
@@ -533,9 +564,11 @@ export declare const setFollowEnd: Op<
 >;
 
 /** Takes a follow and a reason, `null` for none, and stops it. What it brought in stays, and so do the events it led
- *  to. Admitted to any session of a member who may see it: stopping is never refused for want of a capability or of
- *  having joined. */
-// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
+ *  to. A screen shows one others rely on (`Follow.reliedOn`) without offering this act; it is not refused here, since
+ *  the member as whom it is read must always be able to end that, and no plan they cannot see may hold them to it.
+ *  Admitted to any session of a member who may see the follow, whatever their capability and whether or not they have
+ *  joined its project. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 // canon:nnapet — The store is accretive
 export declare const stopFollow: Op<
   { readonly follow: string; readonly reason: string | null },
@@ -559,10 +592,10 @@ export declare const takeOverFollow: Op<
 >;
 
 /** Takes which follows to read (all; those being read; whose turn has come, though they are not read; that are not
- *  being read; whose last whole reading found a change), a kind of subject, a project, and a body, proceeding,
- *  standard or other thing they are about (each `null` for any), a position and a limit, and answers them, those due
- *  first, then by when they are next due, and last those with no turn to come. One that is not being read is listed
- *  with why, never left out. Admitted to a member's session and to the assistant. */
+ *  being read; whose last whole reading found a change), a kind of subject, a project, and a body, proceeding, standard
+ *  or other thing they are about (each `null` for any), a position and a limit, and answers them, those due first, then
+ *  by when they are next due, and last those with no turn to come. One that is not being read is listed with why, never
+ *  left out. Admitted to a member's session and to the assistant. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:m3nb22 — A count is a disclosure
 export declare const follows: Op<
@@ -653,17 +686,30 @@ export type HandedOn = {
   readonly leftOut: number;
 };
 
-/** One reading of what is followed: its number, counted for this follow alone; when it began and when it was settled,
- *  `null` while it goes on or waits for a safety check; as whom it presented, or who gave it; why it was made: its turn
- *  came, a member asked there and then, or a member gave a copy they brought in; whether every address of the subject
- *  was read; how many addresses were asked, and how many served something new; what its rows show against the last
- *  whole reading, or why that cannot be told, `null` where nothing new was served or nothing was read before; and what
- *  it handed on, `null` for nothing to hand on. */
+/** The id of one reading of one thing followed: opaque, so that no gap tells of a reading the call may not see. */
+// canon:m3nb22 — A count is a disclosure
+export type FollowReadingId = Branded<string, "FollowReadingId">;
+
+/** One reading of what is followed: its id; when it began and when it was settled, `null` while it goes on or waits for
+ *  a safety check; as whom it began to present, or who gave it, and why it was begun: its turn came, a member asked
+ *  there and then, or a member gave a copy they brought in; whether every address of the subject was read; how many
+ *  addresses were asked, and how many served something new; what its rows show against the last whole reading, or why
+ *  that cannot be told, `null` where nothing new was served or nothing was read before; and what it handed on, `null`
+ *  for nothing to hand on.
+ *
+ *  A body's reading may go on for days, and the member behind the follow may change meanwhile: each look says as whom
+ *  it was made itself (`FollowLook.as`). Readings of one thing are settled in the order they began.
+ *
+ *  Every figure is of the looks the call may see (`followLooks`), and so is every count drawn from readings, an item's
+ *  included. A reading none of whose looks the call may see is answered nowhere, the last reading of a follow or a
+ *  policy's watch being then the last the call may see. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:m3nb22 — A count is a disclosure
 export type FollowReading = {
-  readonly reading: number;
+  readonly reading: FollowReadingId;
   readonly began: Instant;
   readonly settled: Instant | null;
   readonly as: Actor;
@@ -675,37 +721,58 @@ export type FollowReading = {
   readonly handed: HandedOn | null;
 };
 
-/** One look at one address, made in a reading: when; the address asked, and where a redirect led, `null` for nowhere
- *  else; by which route what was found came, `null` where nothing did; what it found, as `slice/operations` says it;
- *  the version served just before and the one it brought or met, each `null` where there is none; and whether that one
- *  was new to the record.
+/** How another version is judged (`FoundChanged.judged` of a look here).
  *
- *  A look is judged against the version served just before, whose bytes may equal it, when nothing new is kept. **A
- *  removal** is confirmed by a second look a day after the first, as there.
+ *  **Where rows are read** (a register, its answer, a dataset, a portal's listing): `routine` where rows were only
+ *  added, `changed` where one is gone or reads otherwise, and `undetermined` where they could not be compared.
  *
- *  **Judging a change.** A register's is `routine` where rows were only added, `changed` where one is gone or reads
- *  otherwise, and `undetermined` where they could not be compared; a policy's, and that of a page with no rows read
- *  here, is as `intake/acquisition`'s `compareCaptures` judges. A dataset's, a listing's and a body's records' is
- *  always `routine`: such a list is meant to change.
+ *  **A body's records**: likewise, field by field, a field filled in that was empty being an addition. Of a matter's
+ *  own record only the number, date and status of its enactment count, since the rest moves with its normal business;
+ *  and a page that does no more than list records is always `routine`.
  *
- *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version served just before
- *  and, for a policy, on the one its text rests on: `modified` for a change judged `changed` or `undetermined`, and
- *  `removed` for a confirmed removal, which flags what cites it; and `unchanged` where a look finds again what one of
- *  those was written for. A matter's own record is written so when its enactment number, date or status reads
- *  otherwise. These are facts of the source, told to everyone who sees the document, never by whose look. An ordinary
- *  confirmation is written only for a follow of no project and for a policy the whole team sees; a project's own is
- *  kept with its looks. */
+ *  **A policy, and a page with no rows read here**: as `intake/acquisition`'s `compareCaptures` judges.
+ *
+ *  A judgment never says what a change means, and does not by itself raise an item: which do, each kind of item
+ *  says. */
+// canon:e7asd4 — How a follow's reads are taken and handed on
+// canon:k96jgc — Following watches and captures, and never says what a change means
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+// canon:v4vvtc — What is followed, and how each is read
+export type FollowJudged = "changed" | "routine" | "undetermined";
+
+/** What a look writes of the source on the document (`intake/capture`'s `recordSourceStatus`), on the version served
+ *  just before and, for a policy, on the one its text rests on. `modified`: a change judged `changed` or
+ *  `undetermined`, of whatever is followed, a dataset and a body's records included; what cites the document is
+ *  flagged. `removed`: a confirmed removal, which flags likewise. `unchanged`: a look finds again what one of those was
+ *  written for; or an ordinary confirmation, which is written only for a follow of no project and for a policy the
+ *  whole team sees, a project's own being kept with its looks.
+ *
+ *  These are facts of the source, told to everyone who sees the document, never by whose look. */
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:m3nb22 — A count is a disclosure
+export type FollowWrote = "modified" | "removed" | "unchanged";
+
+/** One look at one address, made in a reading: when; as whom it presented, or who gave the copy, and why it was made,
+ *  each true of this look whatever began the reading; the address asked, and where a redirect led, `null` for nowhere
+ *  else; by which route what was found came, `null` where nothing did; what it found, as `slice/operations` says it, a
+ *  change being judged as `FollowJudged` says; the version served just before and the one it brought or met, each
+ *  `null` where there is none; whether that one was new to the record; and what it wrote on the document, `null` for
+ *  nothing.
+ *
+ *  A look is judged against the version served just before, whose bytes may equal it, when nothing new is kept. A
+ *  removal is confirmed by a second look a day after the first, as in `slice/operations`. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:sygewt — Every look is recorded, including one that found nothing
-// canon:k96jgc — Following watches and captures, and never says what a change means
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
-// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-// canon:2x4bv8 — Why the evidence is shared and the thinking is not
-// canon:m3nb22 — A count is a disclosure
 export type FollowLook = {
   readonly at: Instant;
+  readonly as: Actor;
+  readonly because: FollowReading["because"];
   readonly address: string;
   readonly movedTo: string | null;
   readonly route: Through["route"] | null;
@@ -713,6 +780,7 @@ export type FollowLook = {
   readonly before: InformationId | null;
   readonly document: InformationId | null;
   readonly isNew: boolean;
+  readonly wrote: FollowWrote | null;
 };
 
 /** Takes a follow or a policy's watch, a position (or `null`) and a limit, and answers its readings, newest first, one
@@ -725,18 +793,18 @@ export declare const followReadings: Op<
   "look"
 >;
 
-/** What is followed has no reading of that number. */
+/** What is followed has no reading of that id, or none the call may see; the two answer alike. */
 export type ReadingUnknown = "reading_unknown";
 
-/** Takes a follow or a policy's watch, one of its readings by number (`null` for all), a position (or `null`) and a
- *  limit, and answers the looks made, newest first, leaving out one that names a document the call may not see.
- *  Admitted to a member's session and to the assistant. */
+/** Takes a follow or a policy's watch, one of its readings (`null` for all), a position (or `null`) and a limit, and
+ *  answers the looks made, newest first, leaving out one that names a document the call may not see. Admitted to a
+ *  member's session and to the assistant. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export declare const followLooks: Op<
   {
     readonly followed: string;
-    readonly reading: number | null;
+    readonly reading: string | null;
     readonly after: string | null;
     readonly limit: number;
   },
@@ -749,11 +817,16 @@ export declare const followLooks: Op<
  *  by `giveReading`. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export type ActRequired = "act_required";
+/** The policy was superseded or withdrawn, or its text rests on no capture of a public address any longer, so its watch
+ *  has ended. */
+// canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+export type PolicyOver = "policy_over";
 
 /** Takes a follow or a policy's watch, and reads it now, in the caller's own call and presenting as them, whether or
  *  not it is due, stopped or paused, and whether or not unattended fetching is. It answers the reading as far as it
- *  came: of a body the first records, the rest going on at the follow's turns if it is being read; and how the pause
- *  stands. New bytes are not settled in this call. Admitted to a session of a member who holds contribute; its effect
+ *  came: of a body the first records, the rest going on at the follow's turns if it is being read, as the member behind
+ *  it; and how the pause stands. Where a reading of a body is under way this goes on with that one, and begins no
+ *  other. New bytes are not settled in this call. Admitted to a session of a member who holds contribute; its effect
  *  outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -765,40 +838,54 @@ export declare const readFollowNow: Op<
   | CapabilityMissing
   | FollowUnknown
   | ActEnded
+  | PolicyOver
   | ActRequired
   | AddressClosed
   | BodyUnread,
   "authored"
 >;
 
-/** The document is not one the caller brought in, by a signed-in capture, their own browser or a file they gave; or it
- *  states another address than the one followed. One whose address was cut back, as a paid result's is, is taken on the
- *  caller's word, and compared by its rows alone. */
+/** The caller never brought the document in, by a signed-in capture, their own browser or a file they gave: bringing in
+ *  again what the record holds counts, whoever brought it in first. Or it states another address than the one followed.
+ *  One whose address was cut back, as a paid result's is, is taken on the caller's word, and compared by its rows
+ *  alone. */
 export type NotAReading = "not_a_reading";
+/** The copy was not taken after the last one served or given here, being an earlier copy or one given already. It stays
+ *  held, and nothing is judged by it. */
+// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+// canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
+export type NotLater = "not_later";
 /** The document is limited to projects, and those who see the follow are others than those who see it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentLimited = "document_limited";
 /** The subject is read at several addresses, so no one document is a reading of it: a body, or a policy portal. */
 export type NotOneDocument = "not_one_document";
 
-/** Takes a follow or a policy's watch, and a document the caller brought in from its address, and counts the document
- *  as a reading of it, settled as any other: how a register behind an account or a fee is read. The next turn is
- *  counted from it. The document is the capture the member's own act made, with the price shown first there
- *  (`intake/capture`'s `captureAddress`), and nothing is fetched here. Admitted to a session of a member who holds
- *  contribute and, where the follow is a project's, has joined it. */
+/** Takes a follow or a policy's watch, a document the caller brought in from its address, and when that copy was taken,
+ *  and counts the document as a reading of it, settled as any other: how a register behind an account or a fee is read.
+ *  The instant is the caller's word for a file they gave, and is `null` for the instant they last brought the document
+ *  in; one later than that is malformed. The reading's looks stand at that instant, and the next turn is counted from
+ *  it. A copy whose bytes equal the last one's is a confirmation, a teammate's document included. The document is the
+ *  capture the member's own act made, with the price shown first there (`intake/capture`'s `captureAddress`), and
+ *  nothing is fetched here. Admitted to a session of a member who holds contribute and, where the follow is a
+ *  project's, has joined it. */
+// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+// canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export declare const giveReading: Op<
-  { readonly followed: string; readonly document: string },
+  { readonly followed: string; readonly document: string; readonly taken: string | null },
   FollowReading,
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | FollowUnknown
   | ActEnded
+  | PolicyOver
   | NotOneDocument
   | DocumentUnknown
   | NotAReading
+  | NotLater
   | DocumentLimited
   | NotJoined,
   "authored"
@@ -816,6 +903,12 @@ export type RowChanged = {
   readonly why: "key_missing" | "key_repeated" | null;
   readonly fields: readonly { readonly field: string; readonly was: JsonValue; readonly now: JsonValue }[];
 };
+
+/** What that read answers is not kept of this kind of subject, which is told so that an empty page always means that
+ *  there is nothing: rows are compared of a register, its answer, a dataset and a portal's listing; rows are handed on
+ *  of a body and of a register about a proceeding; and entries are listed by a portal. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type NotOfThatKind = "not_of_that_kind";
 
 /** The two documents are not two versions this follow was served, or the call may not see one of them. */
 export type VersionsUnknown = "versions_unknown";
@@ -837,7 +930,7 @@ export declare const compareVersions: Op<
     readonly limit: number;
   },
   FollowingPage<RowChanged> & { readonly counts: RowCounts },
-  ArgumentsMalformed | FollowUnknown | VersionsUnknown | RowsUnread | PositionMalformed,
+  ArgumentsMalformed | FollowUnknown | NotOfThatKind | VersionsUnknown | RowsUnread | PositionMalformed,
   "look"
 >;
 
@@ -873,7 +966,7 @@ export type RowLeftOut = {
 export declare const rowsLeftOut: Op<
   { readonly follow: string; readonly after: string | null; readonly limit: number },
   FollowingPage<RowLeftOut>,
-  ArgumentsMalformed | FollowUnknown | PositionMalformed,
+  ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
 >;
 
@@ -902,7 +995,7 @@ export declare const portalEntries: Op<
     readonly limit: number;
   },
   FollowingPage<PortalEntry>,
-  ArgumentsMalformed | FollowUnknown | PositionMalformed,
+  ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
 >;
 
@@ -910,9 +1003,9 @@ export declare const portalEntries: Op<
 
 /** The standing watch of one policy: its id; the policy; the public address its text was captured from, and the
  *  document that text rests on; the member behind it, at first the one who declared the policy; whether it is being
- *  read, or why not; how many versions were served there since the watch began, the policy's own copy counted; its last
- *  reading, `null` for none yet; and when it last reached the source. It is read weekly, whatever the pace of the
- *  policy, and has no last day.
+ *  read, or why not; how many versions were served there since the watch began, the policy's own copy counted and one
+ *  the call may not see left out; its last reading, `null` for none yet; and when it last reached the source. It is
+ *  read weekly, whatever the pace of the policy, and has no last day.
  *
  *  Its readings bring public documents, which everyone sees as any other; that a policy's watch brought one is told
  *  only to whoever sees the policy. */
@@ -933,9 +1026,10 @@ export type PolicyWatch = {
 };
 
 /** Takes which watches to read (as `follows` says), a policy (`null` for any), a position and a limit, and answers the
- *  standing watches of the policies the call sees, those due first; and, with a policy named that has none, why:
- *  `null` where it has one or none was named, else that its text came from no public address, or that it is superseded
- *  or withdrawn. Admitted to a member's session and to the assistant. */
+ *  standing watches of the policies the call sees, those due first; and, with a policy named that has none, why: `null`
+ *  where it has one or none was named, else that its text came from no public address, that it is superseded or
+ *  withdrawn, or that its watch is still to be made, which takes a day at most. Admitted to a member's session and to
+ *  the assistant. */
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export declare const policyWatches: Op<
@@ -945,7 +1039,7 @@ export declare const policyWatches: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  FollowingPage<PolicyWatch> & { readonly none: "no_public_address" | "policy_over" | null },
+  FollowingPage<PolicyWatch> & { readonly none: "no_public_address" | "policy_over" | "not_yet_made" | null },
   ArgumentsMalformed | PolicyUnknown | PositionMalformed,
   "look"
 >;
@@ -954,15 +1048,17 @@ export declare const policyWatches: Op<
 export type PolicyUnknown = "policy_unknown";
 
 /** One version of a policy's published copy, beside the one served before it: the two documents and when each was first
- *  served; how the change was judged; and whether the team holds a later version of the policy, or an override of part
- *  of it, in force from a day between the two, `null` where a date needed is not stated. Neither text is changed. */
+ *  served; how the change was judged; and whether a later version of the policy, or an override of part of it, that the
+ *  call may see is held in force from a day between the two, `null` where a date needed is not stated. One the call may
+ *  not see answers exactly as one not held. Neither text is changed. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:aqwmm5 — A policy's history is rebuilt from captures and productions, and a changed text between two captures of one address is a version
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
 export type PolicyVersion = {
   readonly before: { readonly document: InformationId; readonly at: Instant };
   readonly now: { readonly document: InformationId; readonly at: Instant };
-  readonly judged: "changed" | "routine" | "undetermined";
+  readonly judged: FollowJudged;
   readonly heldChange: boolean | null;
 };
 
@@ -1000,9 +1096,9 @@ export type MeetingUntold =
  *  expected from the body's calendar, with the instant a look before it is due, or why that cannot be told. An event
  *  held governs over the day expected for it, and one canceled earns no look.
  *
- *  It is a fact about the document, seen by whoever sees the document, and not about any watch of it: it says of
- *  nobody that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves
- *  a look that others can read. */
+ *  It is a fact about the document, seen by whoever sees the document, and not about any watch of it: it says of nobody
+ *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
+ *  that others can read. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:9z0z3r — Recurrence
 // canon:m3nb22 — A count is a disclosure
@@ -1065,7 +1161,8 @@ export type WatchRef =
 /** The id of one link between a watch and a plan. */
 export type WatchLinkId = Branded<string, "WatchLinkId">;
 
-/** What a member answered when asked: keep the watch until a day, or stop it; who and when. */
+/** What a member answered when asked: keep the watch until a day, or stop it; who and when. It stands on each link
+ *  whose question it answered (`answerWatchQuestion`), and on no other. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export type WatchAnswer = {
   readonly answer: { readonly keep: string } | "stop";
@@ -1074,9 +1171,10 @@ export type WatchAnswer = {
 };
 
 /** One link: the plan, the matters of it the watch serves (`null` for all), and the watch; who linked them and when;
- *  the watch's last day, `null` for none set, and whether it has ended; whether another open plan or another project
- *  relies on it, which is said and never whose; whether the member is asked now whether to keep it, since when and
- *  why; and the answer, `null` for none. */
+ *  the watch's last day, `null` for none set, and whether it has ended (a duty ends as the obligation does, and its day
+ *  is the one its own link's answer gives); whether another open plan or another project relies on it, which is said
+ *  and never whose; whether the member is asked now whether to keep it, since when and why; and the answer, `null` for
+ *  none. */
 // canon:d3dtqn — Only a member links a watch to the plan that set it running
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
@@ -1154,32 +1252,51 @@ export declare const planWatches: Op<
   "look"
 >;
 
-/** The member is not asked about that link now: its plan is open with a promise still to be met, or the caller is not
- *  whom the question is put to; the two are not told apart. */
+/** The member is not asked about that link now: its plan is open with a promise still to be met, it is of a policy's
+ *  watch, the watch has ended, or the caller is not whom the question is put to; the cases are not told apart. */
 export type NotAsked = "not_asked";
-/** Another open plan or another project relies on the watch, or it is a policy's: it is not offered for stopping. */
+/** Another open plan or another project relies on the watch: it is not offered for stopping. */
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 export type WatchReliedOn = "watch_relied_on";
 
-/** Takes a link whose question is put to the caller, and the answer: keep the watch until a day, or stop it. The answer
- *  is given once and holds for the watch: no link of it is asked about again, whichever plan closes later.
+/** Takes a link whose question is put to the caller, and the answer: keep the watch until a day, or stop it. Each
+ *  link's question is asked once. One answer holds for every link of the watch whose question is then due to the same
+ *  caller, so nobody is asked twice at once; every other link has its own question, asked in its turn while the watch
+ *  still runs, and shows nothing of an answer given elsewhere.
  *
- *  The question is due once the plan is closed, or every promise the link's matters rest on is met, and while the
- *  watch runs. It is put to the member who linked the watch; once they have left the team or see the plan no longer,
- *  to the owners of the plan's project; and where it has none active, to the administrators who see it. A standing
- *  question's is put to its own member alone. A watch another relies on is shown and not asked about, until nobody
- *  else does.
+ *  The question is due once the plan is closed, or every promise the link's matters rest on is met, and while the watch
+ *  runs. None is ever due of a policy's watch, which ends with the policy alone. It is put to the member who linked the
+ *  watch; once they have left the team or see the plan no longer, to those owners of the plan's project who may see the
+ *  watch; and where none active may, to the administrators who see both. While nobody left may see both it waits, and
+ *  the watch goes on. A standing question's is put to its own member alone. A watch another relies on is shown and not
+ *  asked about, until nobody else does.
  *
  *  Keeping sets the watch's last day, and stopping ends it now, by the owner's own act and in the caller's name: here
  *  for what is followed; by `slice/operations`' `setWatchEnd` and `stopAct` for an address; by its owner for a standing
- *  question. Where that owner refuses, its code is passed on and nothing is answered. A duty stays held with all its
- *  occurrences: only being told of it ends, after the day or today (`dutyTold`). Admitted to a member's session. */
+ *  question. Where that owner refuses, its code is passed on and nothing is answered.
+ *
+ *  A duty is the team's and stays held with all its occurrences: only the caller's own being told of it ends, after the
+ *  day or today (`dutyTold`), and every other member is told of it as before.
+ *
+ *  Admitted to a member's session. Stopping needs no capability. Keeping what is followed until a day is
+ *  `setFollowEnd`, and needs what that does: contribute and, where the follow is a project's, having joined it. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+// canon:m3nb22 — A count is a disclosure
+// canon:9vkpjy — Every act on a project checks the actor's own position
 export declare const answerWatchQuestion: Op<
   { readonly link: string; readonly answer: { readonly keep: string } | "stop" },
   WatchLink,
-  ArgumentsMalformed | NotASession | LinkUnknown | NotAsked | WatchReliedOn | DayRefused | ForeignCode,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | NotJoined
+  | LinkUnknown
+  | NotAsked
+  | WatchReliedOn
+  | DayRefused
+  | ForeignCode,
   "authored"
 >;
 
@@ -1196,8 +1313,8 @@ export type ItemUnknown = "item_unknown";
 
 /** Takes an item and whether the caller watches it, and sets or takes off their own private mark, answering whether
  *  that is how it stood already. It sets nothing running: the member is told when something already known of the item
- *  changes (`FOLLOWING_ITEMS`). The mark is read back to that member alone. Admitted to a member's session; it needs
- *  no capability. */
+ *  changes (`FOLLOWING_ITEMS`). The mark is read back to that member alone. Admitted to a member's session; it needs no
+ *  capability. */
 // canon:yjtmcf — Watch mark
 // canon:25nyjs — A watch mark is read back only to the member who set it
 export declare const markWatched: Op<
@@ -1336,8 +1453,8 @@ export declare const openFollowProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and follows what it proposes as the member's own act, as `followSubject` would;
- *  the uptake is kept in the follow's history and, where the follow was made or set going by it, told with it.
- *  Admitted as `followSubject` is. */
+ *  the uptake is kept in the follow's history and, where the follow was made or set going by it, told with it. Admitted
+ *  as `followSubject` is. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export declare const acceptFollow: Op<
@@ -1411,9 +1528,14 @@ export declare const registerStandingQuestions: (
   questions: StandingQuestions,
 ) => Outcome<true, SlotFilled>;
 
+/** What became of a marked thing, in the words every kind of thing shares: its state or stage moved; its own words were
+ *  changed; or something was added to it or taken from it. What exactly, the thing's own page tells. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type MarkableChange = "state_moved" | "words_changed" | "parts_changed";
+
 /** What following reads of a kind of item that members mark and the team flags. `titled` answers an item's title to a
  *  call that may see it, `null` for one with no title, or refuses. `changes` answers what changed in it that the call
- *  may see after the instant given, the latest last, each with a code of the owner's; none where nothing did. */
+ *  may see after the instant given, the latest last; none where nothing did. */
 // canon:yjtmcf — Watch mark
 export type MarkableReader = {
   readonly titled: (ctx: CallContext, id: Id<string>) => Outcome<string | null, ItemUnknown>;
@@ -1421,7 +1543,7 @@ export type MarkableReader = {
     ctx: CallContext,
     id: Id<string>,
     since: Instant,
-  ) => readonly { readonly at: Instant; readonly what: ForeignCode }[];
+  ) => readonly { readonly at: Instant; readonly what: MarkableChange }[];
 };
 /** Another reader answers for that kind, or it is one read here. */
 export type MarkableKindTaken = "markable_kind_taken";
@@ -1451,9 +1573,9 @@ export declare const registerFollowOrder: (following: Following, order: FollowOr
 /** Takes the handle, and returns the reader by which `substrate/time` asks whether a body is followed for a period,
  *  which is asked of a proceeding too, since a register is followed for one. It answers `true` where follows together
  *  cover every day asked: a body's each for its period, and a proceeding's for every day; one that has ended or was
- *  stopped counts only for the days before it did. In the scheduler's call every follow counts, whoever made it; in
- *  any other only those the call may see. `importSourceRows` writes facts every reader of the documents may see, and
- *  never whose follow led to them. */
+ *  stopped counts only for the days before it did. In the scheduler's call every follow counts, whoever made it; in any
+ *  other only those the call may see. `importSourceRows` writes facts every reader of the documents may see, and never
+ *  whose follow led to them; that somebody follows the body can be told from their standing at all. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:m3nb22 — A count is a disclosure
 export declare const followReader: (following: Following) => FollowReader;
@@ -1472,13 +1594,16 @@ export declare const standingBehind: (following: Following) => PauseReader;
 // canon:m3nb22 — A count is a disclosure
 export declare const watchedReader: (following: Following) => WatchedReader;
 
-/** Takes the handle and a duty, and answers from when members are no longer told of it because its watch was stopped or
- *  its last day passed: the last day it is told on, and since when that has held; or `null` while it is told as ever:
- *  no plan set it running, or a link of it is not answered. The duty itself stands whatever this says. It is for the
+/** Takes the handle, a member and a duty, and answers from when that member is no longer told of it, because they
+ *  answered so when a plan of theirs ended: the last day they are told on, and since when that has held; or `null`
+ *  while they are told as ever, having answered nothing of it, or having linked it since to a plan whose question they
+ *  have not answered. It says nothing of any other member, and the duty itself stands whatever this says. It is for the
  *  packages that put a duty's dates before members. Internal: it applies no sight. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
+// canon:m3nb22 — A count is a disclosure
 export declare const dutyTold: (
   following: Following,
+  member: Actor,
   duty: Id<string>,
 ) => { readonly until: string; readonly since: Instant } | null;
 
@@ -1512,8 +1637,8 @@ export declare const publisherRoutes: (view: ViewReader) => OtherRoutes;
 
 /** What an item about something followed says: how many rows of a register were added, are gone or read otherwise; that
  *  its bytes differ and nobody could tell how; that the page is gone, which may be concealment; or how many policies a
- *  portal newly lists that the team does not hold. The last two say how it was derived: by comparing two held versions,
- *  or by two looks a day apart. */
+ *  portal newly lists of which the reader sees no copy. The last two say how it was derived: by comparing two held
+ *  versions, or by two looks a day apart. */
 export type FollowChangedCode =
   "rows_changed" | "differs_untold" | "removed" | "newly_listed" | "by_comparison" | "by_two_looks";
 /** What an item about a policy's published copy says: that it reads otherwise than before; that its bytes differ and
@@ -1521,81 +1646,133 @@ export type FollowChangedCode =
 export type PolicyChangedCode =
   "policy_reads_otherwise" | "differs_untold" | "removed" | "by_comparison" | "by_two_looks";
 /** What an item about something a member marked says: how many things changed in it, and of what kind: a newer copy, a
- *  source changed or gone, documents that name it, a follow that found a change, or what its owner says. */
+ *  source changed or gone, documents that name it, a follow that found a change, or what its owner tells
+ *  (`MarkableChange`). The last four say how it was derived: by comparing two held versions; by two looks a day apart;
+ *  by what the record holds of it; or that it cannot be shown in one way, the day's changes having been found in
+ *  several, so that the thing itself shows each. */
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 export type MarkedChangedCode =
-  "marked_changed" | "newer_copy" | "source_changed" | "source_gone" | "named_in" | "follow_changed" | "owners_code";
+  | "marked_changed"
+  | "newer_copy"
+  | "source_changed"
+  | "source_gone"
+  | "named_in"
+  | "follow_changed"
+  | MarkableChange
+  | "by_comparison"
+  | "by_two_looks"
+  | "by_the_record"
+  | "found_in_several_ways";
 /** What an item about a paused follow says: which of the two, and that the member behind it has left. */
 export type FollowPausedCode = "follow" | "policy_watch" | "member_gone";
 /** What an item that asks whether to keep a watch says: why it is asked. */
 export type KeepOrStopCode = "plan_closed" | "promises_met";
 /** What an item about a register behind an account or a fee says: that a new copy is due, by a member's act. */
 export type CopyDueCode = "copy_due" | "account" | "fee";
-/** What an item about something not read says: that it is overdue, that its source does not answer or refuses, that the
- *  team's own pacing holds it back, or why it is not being read, where a member can end that. */
+/** What an item about something not read says: that it is overdue; that its source does not answer or refuses; that it
+ *  leads to an address the follow does not cover, which is stated; that it serves only an application's shell; that
+ *  what it serves is held from use, or could not be taken in; that the team's own pacing holds it back; or why it is
+ *  not being read, where a member can end that. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
+// canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export type FollowUnreadCode =
   | "overdue"
   | "unreachable"
   | "refused"
+  | "leads_elsewhere"
+  | "shell_only"
+  | "held_from_use"
+  | "not_taken"
   | "held_by_our_pacing"
   | Extract<NotRead, "browser_unread" | "body_unread" | "address_closed">;
 
-/** The kinds of item following puts before members, for the composition root to bind to the catalog. Each is seen only
- *  by who may see the follow or policy, and the documents, that it is about, and names no other follow of the same
- *  thing.
+/** Something followed changed: a Noticed item. One for each settled reading of a register or of a register's answer
+ *  that found a change, once, with the counts, whatever number of rows changed; for a confirmed removal of any page
+ *  followed; and for each reading of a portal that newly lists what the reader sees no copy of, counted for each reader
+ *  as `portalEntries` answers them, so that a copy limited to others tells nobody of itself. A portal's first reading
+ *  raises one, of all it lists so; a register's first has nothing to compare and raises none.
  *
- *  A Noticed item for each settled reading of a register or of a register's answer that found a change, once, with the
- *  counts, whatever number of rows changed; for a confirmed removal of any page followed; and for each reading of a
- *  portal that newly lists what the team does not hold. It bears on the follow's project and is told to all who see it;
- *  one of no project is told to the member behind it alone. It offers `compareVersions` or `portalEntries`, and for a
- *  standard's page the declaring of a norm. A difference in a dataset raises none, nor does a body's records changing,
- *  and none says what a change means.
- *
- *  A Noticed item for each version of a policy's published copy judged `changed` or `undetermined`, and for its
- *  confirmed removal, told to all who see the policy, for a member to review. It offers `compareCaptures`, the
- *  declaring of a new version, and `policyVersions`.
- *
- *  A Noticed item for something a member marked, told to that member alone, once for each day on which it changed,
- *  with every change of the day that they may see. It is quieted by their mute or by taking the mark off.
- *
- *  A To-do for each follow or policy's watch that paused because the member behind it left: a project's to its owners,
- *  any other to nobody yet; whoever may take it over sees it. It leaves by `takeOverFollow`, for a follow by
- *  `stopFollow` too, or by itself once it is read again.
- *
- *  A To-do for each link whose question is due and whose watch nobody else relies on, addressed as
- *  `answerWatchQuestion` says. It leaves by that act, or by itself once the watch has ended or others rely on it
- *  again.
- *
- *  A Status item for each follow of an address not open whose turn has come, told to the member behind it alone; it
- *  offers `captureAddress`, `giveReading` and `setFollowEnd`.
- *
- *  A Status item for each follow or policy's watch overdue by more than one whole cadence, whose last look could not
- *  reach the source or was held back, or that is not read for a reason a member can end. It offers `readFollowNow`,
- *  `followLooks` and, where their browser was never read, `takeOverFollow`. None is raised while fetching is paused,
- *  nor beside a To-do above.
- *
- *  An open flag for a second look is shown where its item is and among those browsed, and raises none. */
+ *  It bears on the follow's project and is told to all who see it; one of no project is told to the member behind it
+ *  alone. It offers `compareVersions` or `portalEntries`, and for a standard's page the declaring of a norm. A
+ *  difference in a dataset raises none, nor does a body's records changing, though either is written on the document
+ *  (`FollowWrote`); and none says what a change means. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:dnexe7 — The member follows the court's register
 // canon:yg0twv — The member asks to be told when a named register changes for them
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-// canon:ksnvxc — Each held policy's published copy is watched on a schedule, and a change is shown "Noticed" for a member to review
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
-// canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:yhdy2t — One check across many instances is one item with many instances
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+// canon:m3nb22 — A count is a disclosure
+export declare const FOLLOW_CHANGED: ItemKind<FollowChangedCode>;
+
+/** A policy's published copy changed: a Noticed item for each version judged `changed` or `undetermined`, and for its
+ *  confirmed removal, told to all who see the policy, for a member to review. It offers `compareCaptures`, the
+ *  declaring of a new version, and `policyVersions`. */
+// canon:ksnvxc — Each held policy's published copy is watched on a schedule, and a change is shown "Noticed" for a member to review
+// canon:e7asd4 — How a follow's reads are taken and handed on
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+export declare const POLICY_CHANGED: ItemKind<PolicyChangedCode>;
+
+/** Something a member marked changed: a Noticed item told to that member alone, once for each day on which it changed,
+ *  with every change of the day that they may see. It leaves out a change that `FOLLOW_CHANGED` or `POLICY_CHANGED`
+ *  tells the same member, and is not raised for those alone, so nobody is told of one change twice. A difference
+ *  between two versions of a dataset is no change here either, whether the follow or a version of it was marked; that
+ *  its source is gone is. It is quieted by their mute or by taking the mark off. */
+// canon:yjtmcf — Watch mark
+// canon:25nyjs — A watch mark is read back only to the member who set it
+// canon:k96jgc — Following watches and captures, and never says what a change means
+// canon:yhdy2t — One check across many instances is one item with many instances
+// canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+export declare const MARKED_CHANGED: ItemKind<MarkedChangedCode>;
+
+/** A follow or a policy's watch paused because the member behind it left: a To-do. A project's follow goes to its
+ *  owners; a watch of a policy limited to projects, to the owners of each; any other to nobody yet. Whoever may take it
+ *  over sees it. It leaves by `takeOverFollow`, for a follow by `stopFollow` too, or by itself once it is read
+ *  again. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export declare const FOLLOW_PAUSED: ItemKind<FollowPausedCode>;
+
+/** A plan that relied on a watch ended: a To-do for each link whose question is due and whose watch nobody else relies
+ *  on, those one answer would settle being one item, addressed as `answerWatchQuestion` says. It leaves by that act, or
+ *  by itself once the watch has ended or others rely on it again. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:yhdy2t — One check across many instances is one item with many instances
+export declare const KEEP_OR_STOP: ItemKind<KeepOrStopCode>;
+
+/** A new copy is due of an address behind an account or a fee: a Status item for each such follow whose turn has come,
+ *  told to the member behind it alone. It offers `captureAddress`, `giveReading` and `setFollowEnd`. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+export declare const COPY_DUE: ItemKind<CopyDueCode>;
+
+/** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
+ *  one whole cadence; whose last reading reached nothing it could read, at any address, or was held back; or that is
+ *  not read for a reason a member can end. It offers `readFollowNow`, `followLooks`, for a follow that leads elsewhere
+ *  `followSubject`, by which a member follows the address it leads to, and where the browser of the member behind it
+ *  was never read `takeOverFollow`. None is raised while fetching is paused, nor beside `FOLLOW_PAUSED`, `KEEP_OR_STOP`
+ *  or `COPY_DUE`. */
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export declare const FOLLOW_UNREAD: ItemKind<FollowUnreadCode>;
+
+/** The kinds of item following puts before members, for the composition root to bind to the catalog. Each is seen only
+ *  by who may see the follow or policy, and the documents, that it is about, and names no other follow of the same
+ *  thing. An open flag for a second look is shown where its item is and among those browsed, and raises none. */
+// canon:m3nb22 — A count is a disclosure
+// canon:crnvxr — Find
 export declare const FOLLOWING_ITEMS: readonly [
-  ItemKind<FollowChangedCode>,
-  ItemKind<PolicyChangedCode>,
-  ItemKind<MarkedChangedCode>,
-  ItemKind<FollowPausedCode>,
-  ItemKind<KeepOrStopCode>,
-  ItemKind<CopyDueCode>,
-  ItemKind<FollowUnreadCode>,
+  typeof FOLLOW_CHANGED,
+  typeof POLICY_CHANGED,
+  typeof MARKED_CHANGED,
+  typeof FOLLOW_PAUSED,
+  typeof KEEP_OR_STOP,
+  typeof COPY_DUE,
+  typeof FOLLOW_UNREAD,
 ];
