@@ -132,7 +132,7 @@ Two limits apply. The keyholder is software Civicsmith wrote. And whoever contro
 
 ## Data, against the seven privacy checks
 
-Few accounts plainly pass. "For stated causes" means that people may read what is sent only for reasons such as suspected abuse, support or a legal demand. Whether that passes the check "nobody there reads it by default" is Bob's to decide.
+Few accounts plainly pass. "For stated causes" means that people may read what is sent only for reasons such as suspected abuse, support or a legal demand. Civicsmith only suggests these checks: each team decides which it requires, and whether stated exceptions are acceptable to it (harvest map §6 item 357).
 
 | Provider | Trains on what is sent | People there may read it | How long kept | Who it's passed to | Chinese developer |
 |---|---|---|---|---|---|
