@@ -10,7 +10,13 @@
       "path": "../../found/signatures"
     },
     {
+      "path": "../../intake/fetch"
+    },
+    {
       "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
     },
     {
       "path": "../../kernel/ops"
@@ -34,7 +40,13 @@
       "path": "../case-document"
     },
     {
+      "path": "../network"
+    },
+    {
       "path": "../publication"
+    },
+    {
+      "path": "../seal-format"
     }
   ]
 }

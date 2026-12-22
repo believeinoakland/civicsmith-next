@@ -1,6 +1,6 @@
 # `slice/publication`
 
-The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/publication.md`.
+The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/publication.md` and `published-changes.md`.
 
 ## Keys this package implements
 
@@ -24,7 +24,7 @@ The published record, in the published scope: editions of cases and findings, th
 
 Everything enters under a signed act verified here again, in five steps, each taking what the one before made: `verifyEdition` or `verifyDocketEntry`; `clearEdition` or `clearEntry`, which judges every refusal and stores nothing; `carryFile` (or `beginCarrying`, `carryPart`, `finishCarrying`) for each of `filesOwed`; `readyEdition` or `readyEntry`, which asks the store for each file and asks the key again; then `publishEdition` or `appendDocketEntry`, each one synchronous commit. Before that, preparation asks `drawCaseId`, `nextEdition` and `findingEdition`. `linkPublished` adds the one thing no new signature covers. The docket entry's format is here (`DocketEntry`, `writeDocketEntry`, `readDocketEntry`); its rules of who files and what is due are `slice/docket`'s.
 
-Reads take no caller, since everything held is public: `publishedEdition`, `signaturesOf`, `publishedCases`, `editionsOf`, `hasPublished`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `whereIs`, `readPublishedFile`, `caseFileOf`, `docketOf`, `docketEntryAt`, and the feed `movesAfter`. Six give something a court order withholds, serve the packages that judge by the record, and are never shown to a reader as they stand: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming` and `restingDocuments`. What an order reaches is said once, on `OrderedPart`. It provides no op: `slice/public-read` is the door.
+Reads take no caller, since everything held is public: `publishedEdition`, `signaturesOf`, `publishedCases`, `editionsOf`, `hasPublished`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `signingKeys`, `anyFindingWithheld`, `whereIs`, `publishedFileSize`, `readPublishedFile`, `caseFileOf`, `docketOf`, `docketEntryAt`, and the feed `movesAfter`. Six give something a court order withholds, serve the packages that judge by the record, and are never shown to a reader as they stand: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming` and `restingDocuments`. What an order reaches is said once, on `OrderedPart`. A position that came back from outside goes through `readPosition` before any read. It provides no op: `slice/public-read` is the door.
 
 One consumer, `case-files`, writes the archives. The case file itself, its manifest and every digest, is fixed in the publishing commit.
 

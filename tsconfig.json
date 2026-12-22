@@ -182,6 +182,9 @@
       "path": "packages/slice/publication/test"
     },
     {
+      "path": "packages/slice/seal-format/test"
+    },
+    {
       "path": "packages/slice/network/test"
     },
     {
