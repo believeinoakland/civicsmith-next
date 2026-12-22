@@ -267,19 +267,19 @@ export const Cases = casesObject({
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const doc = captured(w);
     const why = "The minutes cite it.";
-    const taken = (n: number, detail: unknown, ctx = w.ctx.ann) =>
+    const taken = (proposal: string, detail: unknown, ctx = w.ctx.ann) =>
       act(
         w,
         acceptNormsProposal,
         {
-          request: requestId(n),
+          proposal,
           taken: { uptake: "as_proposed" },
           declaration: { detail },
           reason: "We hold them to it.",
         },
         ctx,
       );
-    value(
+    const adopted = value(
       await act(
         w,
         proposeToNorms,
@@ -298,11 +298,11 @@ export const Cases = casesObject({
         },
         w.ctx.assistant,
       ),
-    );
-    refusedWith(await taken(1, { lone: whole(hidden) }, w.ctx.bo), "passage_unknown");
-    refusedWith(await taken(1, { lone: whole(hidden) }), "restriction_refused");
+    ).proposal;
+    refusedWith(await taken(adopted, { lone: whole(hidden) }, w.ctx.bo), "passage_unknown");
+    refusedWith(await taken(adopted, { lone: whole(hidden) }), "restriction_refused");
     const { n, doc: text } = await policy(w);
-    value(
+    const forced = value(
       await act(
         w,
         proposeToNorms,
@@ -312,10 +312,10 @@ export const Cases = casesObject({
         },
         w.ctx.assistant,
       ),
-    );
-    refusedWith(await taken(2, { list: [whole(hidden)] }, w.ctx.bo), "passage_unknown");
-    refusedWith(await taken(2, { list: [whole(hidden)] }), "restriction_refused");
-    value(await taken(2, { list: [whole(text)] }));
+    ).proposal;
+    refusedWith(await taken(forced, { list: [whole(hidden)] }, w.ctx.bo), "passage_unknown");
+    refusedWith(await taken(forced, { list: [whole(hidden)] }), "restriction_refused");
+    value(await taken(forced, { list: [whole(text)] }));
     assert.deepEqual(value(await act(w, readNorm, { norm: n.id })).forces[0]?.detail, { list: [whole(text)] });
   },
 

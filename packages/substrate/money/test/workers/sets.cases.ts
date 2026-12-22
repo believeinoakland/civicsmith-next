@@ -5,7 +5,9 @@ import {
   acceptMoneyProposal,
   actInSet,
   createSet,
+  factsFromPassage,
   fundTypeOf,
+  openMoneyProposals,
   proposeToMoney,
   readFact,
   readSet,
@@ -17,12 +19,14 @@ import {
   document,
   entity,
   fact,
+  failUptakes,
   looked,
   onPage,
   PROJECT_A,
   PROJECT_B,
   refusedWith,
   requestId,
+  value,
   world,
   wrote,
   ZONE,
@@ -237,19 +241,21 @@ export const Cases = casesObject({
         period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
         passage: onPage(doc, 3),
       };
-      assert.deepEqual(
-        await looked(w, proposeToMoney, { request: requestId(1), proposal: { fact: proposed } }, w.ctx.assistant),
-        { held: true },
+      const { proposal: factProposal } = await looked(
+        w,
+        proposeToMoney,
+        { request: requestId(1), proposal: { fact: proposed } },
+        w.ctx.assistant,
       );
-      await looked(
+      const { proposal: inclusion } = await looked(
         w,
         proposeToMoney,
         { request: requestId(2), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
         w.ctx.assistant,
       );
       assert.deepEqual(
-        (await looked(w, readSet, { set, at: null })).proposed.map((one) => one.fact),
-        [a],
+        (await looked(w, readSet, { set, at: null })).proposed.map((one) => [one.proposal, one.fact]),
+        [[inclusion, a]],
       );
       assert.deepEqual((await looked(w, readSet, { set, at: null })).included, []);
       refusedWith(
@@ -290,50 +296,104 @@ export const Cases = casesObject({
         "arguments_malformed",
       );
       refusedWith(
-        await act(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }, w.ctx.assistant),
+        await act(
+          w,
+          acceptMoneyProposal,
+          { proposal: factProposal, taken: { uptake: "as_proposed" } },
+          w.ctx.assistant,
+        ),
         "assistant_fenced",
       );
       refusedWith(
         await act(
           w,
           acceptMoneyProposal,
-          { request: requestId(1), taken: { uptake: "as_proposed" } },
+          { proposal: factProposal, taken: { uptake: "as_proposed" } },
           w.ctx.sessionless,
         ),
         "not_a_member",
       );
-      const made = await wrote(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      const made = await wrote(w, acceptMoneyProposal, { proposal: factProposal, taken: { uptake: "as_proposed" } });
       const read = await looked(w, readFact, { fact: made.made });
       assert.deepEqual([read.fact.figure.asRead, read.fact.method, read.fact.by], ["$12,000", "reader", "ann"]);
       refusedWith(
-        await act(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptMoneyProposal, { proposal: factProposal, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
       );
-      assert.deepEqual(
-        await wrote(w, acceptMoneyProposal, { request: requestId(2), taken: { uptake: "as_proposed" } }),
-        { made: null },
-      );
+      assert.deepEqual(await wrote(w, acceptMoneyProposal, { proposal: inclusion, taken: { uptake: "as_proposed" } }), {
+        made: null,
+      });
       const after = await looked(w, readSet, { set, at: null });
       assert.deepEqual([after.included.map((one) => one.fact), after.proposed], [[a], []]);
-      await looked(w, proposeToMoney, { request: requestId(4), proposal: { fact: proposed } }, w.ctx.assistant);
+      const { proposal: lent } = await looked(
+        w,
+        proposeToMoney,
+        { request: requestId(4), proposal: { fact: proposed } },
+        w.ctx.assistant,
+      );
       refusedWith(
         await act(w, acceptMoneyProposal, {
-          request: requestId(4),
+          proposal: lent,
           taken: { uptake: "edited", content: { fact: { ...proposed, kind: "loan" } } },
         }),
         "vocabulary_unknown",
       );
-      await looked(
+      const { proposal: again } = await looked(
         w,
         proposeToMoney,
         { request: requestId(5), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
         w.ctx.assistant,
       );
       refusedWith(
-        await act(w, acceptMoneyProposal, { request: requestId(5), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptMoneyProposal, { proposal: again, taken: { uptake: "as_proposed" } }),
         "act_standing",
       );
     },
+
+  // canon:3c03sk — Proposal
+  // canon:g27nkw — The machine may propose trail inclusions, labeled
+  "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const facts = [
+      await fact(w, doc),
+      await fact(w, doc, { figure: "$7.00" }),
+      await fact(w, doc, { figure: "$8.00" }),
+    ];
+    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const ids: string[] = [];
+    for (const [n, one] of facts.entries()) {
+      const request = n < 2 ? requestId(1) : null;
+      const proposal = { inclusion: { set, fact: one, reason: `job ${n}` } };
+      ids.push((await looked(w, proposeToMoney, { request, proposal }, w.ctx.assistant)).proposal);
+    }
+    const proposed = async () => (await looked(w, readSet, { set, at: null })).proposed;
+    assert.deepEqual(
+      (await proposed()).map((one) => [one.proposal, one.fact]),
+      facts.map((one, n) => [ids[n], one]),
+    );
+    assert.equal(new Set(ids).size, 3);
+    for (const [n, left] of [
+      [1, [ids[0], ids[2]]],
+      [2, [ids[0]]],
+    ] as const) {
+      await wrote(w, acceptMoneyProposal, { proposal: ids[n], taken: { uptake: "as_proposed" } });
+      assert.deepEqual(
+        (await proposed()).map((one) => one.proposal),
+        left,
+      );
+    }
+    const { included } = await looked(w, readSet, { set, at: null });
+    assert.deepEqual(
+      new Map(included.map((one) => [one.fact, one.reason])),
+      new Map([
+        [facts[1], "job 1"],
+        [facts[2], "job 2"],
+      ] as never),
+    );
+  },
 
   "an exclusion after a proposal decides it as an inclusion would": async (s) => {
     const w = await world(s);
@@ -364,11 +424,11 @@ export const Cases = casesObject({
       const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
       const propose = (request: number, inclusion: Record<string, unknown>) =>
         act(w, proposeToMoney, { request: requestId(request), proposal: { inclusion } }, w.ctx.assistant);
-      await propose(1, { set, fact: a, reason: "the same paving job" });
-      await propose(2, { set, fact: b, reason: "the same paving job" });
-      await wrote(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      const first = value(await propose(1, { set, fact: a, reason: "the same paving job" })).proposal;
+      const second = value(await propose(2, { set, fact: b, reason: "the same paving job" })).proposal;
+      await wrote(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } });
       await wrote(w, acceptMoneyProposal, {
-        request: requestId(2),
+        proposal: second,
         taken: { uptake: "edited", content: { inclusion: { set, fact: b, reason: "the second invoice of that job" } } },
       });
       const read = await looked(w, readSet, { set, at: null });
@@ -390,4 +450,116 @@ export const Cases = casesObject({
       });
       refusedWith(await propose(3, { set: attribution.set, fact: a, reason: "paid on it" }), "arguments_malformed");
     },
+
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside":
+    async (s) => {
+      const w = await world(s);
+      const read = (doc: string) => ({
+        fact: {
+          figure: "$12,000",
+          kind: "expenditure",
+          phase: "adopted",
+          stage: null,
+          basis: "budgetary",
+          period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+          passage: onPage(doc, 3),
+        },
+      });
+      const send = async (request: string | null, proposal: unknown, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToMoney, { request, proposal }, ctx)).proposal;
+      const open = async (request: string | null, after: string | null = null, limit = 10, ctx = w.ctx.ann) =>
+        value(await act(w, openMoneyProposals, { request, after, limit }, ctx));
+      const secret = read(document(w, true));
+      const plain = read(document(w));
+      const first = await send(requestId(1), secret);
+      const second = await send(requestId(1), plain, w.ctx.ann);
+      const again = await send(null, plain);
+      assert.notEqual(again, second, "the same sent again is held again, under its own id");
+      assert.deepEqual((await open(requestId(1))).items, [
+        {
+          id: first,
+          request: requestId(1),
+          proposal: secret,
+          by: "ai-1",
+          machine: true,
+          at: (await open(null)).items[0]?.at,
+        },
+        {
+          id: second,
+          request: requestId(1),
+          proposal: plain,
+          by: "ann",
+          machine: false,
+          at: (await open(null)).items[1]?.at,
+        },
+      ]);
+      const ids = async (...asked: Parameters<typeof open>) => {
+        const { items, next } = await open(...asked);
+        return [items.map((one) => one.id), next];
+      };
+      assert.deepEqual(await ids(null, null, 2), [[first, second], second]);
+      assert.deepEqual(await ids(null, second, 2), [[again], null]);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[second, again], null], "neither listed nor counted");
+      refusedWith(
+        await act(w, openMoneyProposals, { request: null, after: first, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+      );
+      refusedWith(await act(w, openMoneyProposals, { request: null, after: null, limit: 0 }), "arguments_malformed");
+      for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
+        refusedWith(
+          await act(w, acceptMoneyProposal, { proposal: first, taken }, w.ctx.bo),
+          "proposal_unknown",
+          taken.uptake,
+        );
+      value(await act(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const a = await fact(w, document(w));
+      const inclusion = { inclusion: { set, fact: a, reason: "the same paving job" } };
+      const including = await send(requestId(2), inclusion);
+      assert.deepEqual(await ids(requestId(2)), [[including], null]);
+      w.clock.advance(5);
+      await wrote(w, actInSet, { set, fact: a, act: "exclude", reason: "another job" });
+      assert.deepEqual(await ids(requestId(2)), [[], null], "a member's own act in the trail decided it");
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances at once make one act, and an act whose uptake is not kept is not kept either": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const a = await fact(w, doc);
+    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const read = (doc: string) => ({
+      fact: {
+        figure: "$12,000",
+        kind: "expenditure",
+        phase: "adopted",
+        stage: null,
+        basis: "budgetary",
+        period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        passage: onPage(doc, 3),
+      },
+    });
+    const proposals = [read(doc), { inclusion: { set, fact: a, reason: "the same paving job" } }];
+    const held = async () => [
+      (await looked(w, factsFromPassage, { passage: onPage(doc, 3), limit: 10 })).facts.length,
+      (await looked(w, readSet, { set, at: null })).acts.length,
+    ];
+    for (const proposal of proposals) {
+      const id = (await looked(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant)).proposal;
+      const accept = () => act(w, acceptMoneyProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const before = await held();
+      const mend = failUptakes(s);
+      await assert.rejects(accept(), TypeError);
+      mend();
+      assert.deepEqual(await held(), before, `nothing of the act stands: ${Object.keys(proposal)}`);
+      const both = await Promise.all([accept(), accept()]);
+      assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+    }
+    assert.deepEqual(await held(), [1, 1]);
+  },
 });

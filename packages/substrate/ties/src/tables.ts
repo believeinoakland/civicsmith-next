@@ -2,19 +2,20 @@
 // place. A connection joins two ends and so names no one bundle: a single document's purge leaves its rows, which no
 // read answers once the record no longer holds that document; a whole-store purge clears them. A placement names the
 // document its target lies in, so that document's purge takes it.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   bundleColumn: string | null,
   migrations: readonly Migration[],
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
@@ -26,6 +27,7 @@ const table = (
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 export const CONNECTION = table(
   "connection",
+  "exported",
   "mutable",
   [],
   null,
@@ -44,6 +46,7 @@ export const CONNECTION = table(
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 export const CHOICE = table(
   "choice",
+  "exported",
   "mutable",
   [],
   null,
@@ -58,6 +61,7 @@ export const CHOICE = table(
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const RULE = table(
   "rule",
+  "exported",
   "append-only",
   ["rule", "version"],
   null,
@@ -71,6 +75,7 @@ export const RULE = table(
 // canon:r5ex3z — Grade is improvable
 export const SHARED = table(
   "shared",
+  "exported",
   "mutable",
   [],
   null,
@@ -83,6 +88,7 @@ export const SHARED = table(
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const FILE_JUDGMENT = table(
   "file_judgment",
+  "exported",
   "append-only",
   ["connection", "n"],
   null,
@@ -96,6 +102,7 @@ export const FILE_JUDGMENT = table(
 // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
 export const THEME = table(
   "theme",
+  "exported",
   "append-only",
   ["id"],
   null,
@@ -105,21 +112,24 @@ export const THEME = table(
 );
 
 /** Every placement in a theme: its target (as JSON, with its key and document), whether it stands as membership or a
- *  hunch, who placed it and who proposed it with their notes, the request a proposal answered and how it was taken
- *  up, and how it ended (withdrawn or rejected) with who, when and why. At most one stands per theme and target. */
+ *  hunch, who placed it and who proposed it with their notes, the proposal it was held as a hunch under with the
+ *  request that answered (both `null` where there was none) and how it was taken up, and how it ended (withdrawn,
+ *  rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and, for the first two,
+ *  why. At most one stands per theme and target. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(
   "placement",
+  "exported",
   "mutable",
   [],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_theme ON ${t} (theme, standing, seq)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (theme, target_key)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_proposal ON ${t} (proposal)`,
   ]),
 );
 
@@ -129,6 +139,7 @@ export const PLACEMENT = table(
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export const DERIVATION = table(
   "derivation",
+  "exported",
   "mutable",
   [],
   null,
@@ -140,6 +151,7 @@ export const DERIVATION = table(
 /** How far the consumer has read entities' feed of changed resolutions. */
 export const FEED = table(
   "feed",
+  "exported",
   "mutable",
   [],
   null,

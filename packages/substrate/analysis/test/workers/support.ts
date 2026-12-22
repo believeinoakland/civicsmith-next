@@ -30,6 +30,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -49,6 +50,7 @@ import {
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -352,6 +354,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const missingPassages = new Set<string>();
   value(registerPassageReader(kernel, (passage) => !missingPassages.has(JSON.stringify(passage.extent))));
+  value(registerUseReader(kernel, () => ({ use: "released" })));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -361,6 +364,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
@@ -910,4 +914,17 @@ export async function heldUses(
     events.push(one);
   }
   return { clerk, events, power: power.obligation };
+}
+
+/** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
+export function failUptakes(state: DurableObjectState): () => void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_proposal' ESCAPE '\\'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of proposals is held");
+  db.exec(
+    `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
+  );
+  return () => void db.exec("DROP TRIGGER fail_uptakes");
 }

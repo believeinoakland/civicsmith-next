@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptObligationsProposal, proposeToObligations, readObligation } from "../../contract.ts";
+import {
+  acceptObligationsProposal,
+  obligationsOf,
+  openObligationsProposals,
+  proposeToObligations,
+  readObligation,
+} from "../../contract.ts";
 import {
   act,
   captured,
@@ -14,6 +20,7 @@ import {
   page,
   refusedWith,
   requestId,
+  UNHELD_PROPOSAL,
   value,
   world,
 } from "./support.ts";
@@ -21,6 +28,7 @@ import {
 export const Cases = casesObject({
   // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+  // canon:3c03sk — Proposal
   // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
   "a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's":
     async (s) => {
@@ -34,18 +42,15 @@ export const Cases = casesObject({
         from: page(charter, 2),
         why: "the charter says the clerk shall",
       });
-      value(await act(w, proposeToObligations, { request: requestId(1), proposal: proposal() }, w.ctx.assistant));
-      value(
-        await act(
-          w,
-          proposeToObligations,
-          { request: requestId(2), proposal: proposal({ modality: "power" }) },
-          w.ctx.assistant,
-        ),
-      );
-      value(await act(w, proposeToObligations, { request: requestId(3), proposal: proposal() }, w.ctx.assistant));
+      // The three answer one request, or none: each is held under its own id, and none replaces another.
+      const propose = async (request: string | null, given: unknown) =>
+        value(await act(w, proposeToObligations, { request, proposal: given }, w.ctx.assistant)).proposal;
+      const first = await propose(requestId(1), proposal());
+      const second = await propose(requestId(1), proposal({ modality: "power" }));
+      const third = await propose(null, proposal());
+      assert.equal(new Set([first, second, third]).size, 3);
       const asProposed = value(
-        await act(w, acceptObligationsProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }),
       ).written.obligation;
       const read = await looked(w, readObligation, { obligation: asProposed, at: "2026-03-01" });
       assert.deepEqual(read.proposedBy, { by: "ai-1", machine: true, why: "the charter says the clerk shall" });
@@ -53,7 +58,7 @@ export const Cases = casesObject({
       assert.equal(read.adoption.clause, "Charter § 4: the clerk keeps the minutes");
       const edited = value(
         await act(w, acceptObligationsProposal, {
-          request: requestId(2),
+          proposal: second,
           taken: {
             uptake: "edited",
             content: { ...proposal({ modality: "power" }), clause: "Charter § 4(b), as I read it" },
@@ -65,7 +70,7 @@ export const Cases = casesObject({
       assert.equal(power.adoption.clause, "Charter § 4(b), as I read it");
       value(
         await act(w, acceptObligationsProposal, {
-          request: requestId(3),
+          proposal: third,
           taken: {
             uptake: "own_words",
             content: proposal({ performance: { act: "keep the minutes", moneyFacts: [], reaches: [] } }),
@@ -73,12 +78,12 @@ export const Cases = casesObject({
         }),
       );
       refusedWith(
-        await act(w, acceptObligationsProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
         "already decided",
       );
       refusedWith(
-        await act(w, acceptObligationsProposal, { request: requestId(9), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptObligationsProposal, { proposal: UNHELD_PROPOSAL, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
       );
     },
@@ -110,35 +115,30 @@ export const Cases = casesObject({
     );
     refusedWith(await propose({}, { from: page(hidden) }, w.ctx.bo), "passage_unknown");
     // What only a member's adoption judges is judged then: a proposal resting on a held source is kept.
-    value(
+    const held = value(
       await propose({
         obligor: await entity(w, "office", "Harbour Master"),
         due: { basis: "rule", rule: "none", office: null },
       }),
-    );
+    ).proposal;
     refusedWith(
-      await act(w, acceptObligationsProposal, { request: requestId(7), taken: { uptake: "as_proposed" } }),
+      await act(w, acceptObligationsProposal, { proposal: held, taken: { uptake: "as_proposed" } }),
       "rule_unknown",
     );
     refusedWith(
-      await act(
-        w,
-        acceptObligationsProposal,
-        { request: requestId(7), taken: { uptake: "as_proposed" } },
-        w.ctx.sessionless,
-      ),
+      await act(w, acceptObligationsProposal, { proposal: held, taken: { uptake: "as_proposed" } }, w.ctx.sessionless),
       "not_a_member",
     );
     refusedWith(
       await act(w, acceptObligationsProposal, {
-        request: requestId(7),
+        proposal: held,
         taken: { uptake: "edited", content: { clause: "c" } },
       }),
       "arguments_malformed",
     );
     refusedWith(
       await act(w, acceptObligationsProposal, {
-        request: requestId(7),
+        proposal: held,
         taken: {
           uptake: "edited",
           content: { fields: fields(clerk, n), clause: " ", from: page(captured(w)), why: "w" },
@@ -147,10 +147,10 @@ export const Cases = casesObject({
       "text_malformed",
     );
     refusedWith(
-      await act(w, acceptObligationsProposal, { request: "x", taken: { uptake: "as_proposed" } }),
-      "work_request_id_malformed",
+      await act(w, acceptObligationsProposal, { proposal: "x", taken: { uptake: "as_proposed" } }),
+      "arguments_malformed",
     );
-    refusedWith(await act(w, acceptObligationsProposal, { request: requestId(7), taken: {} }), "arguments_malformed");
+    refusedWith(await act(w, acceptObligationsProposal, { proposal: held, taken: {} }), "arguments_malformed");
   },
   // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
   // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
@@ -180,14 +180,14 @@ export const Cases = casesObject({
         why: "the bylaw proposed says so",
       });
       const pending = { kind: "norm_proposal", proposal: proposed, path: null };
-      value(
+      const held = value(
         await act(w, proposeToObligations, { request: requestId(1), proposal: proposal(pending) }, w.ctx.assistant),
-      );
-      const take = () => act(w, acceptObligationsProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      ).proposal;
+      const take = () => act(w, acceptObligationsProposal, { proposal: held, taken: { uptake: "as_proposed" } });
       refusedWith(await take(), "norm_unknown", "its source is still a proposal");
       value(
         await act(w, acceptNormsProposal, {
-          request: requestId(41),
+          proposal: proposed,
           taken: { uptake: "as_proposed" },
           declaration: null,
           reason: "We hold them to it.",
@@ -199,7 +199,131 @@ export const Cases = casesObject({
       assert.deepEqual(read.fields.source, { kind: "norm", norm: adopted, path: null });
       const propose = (source: unknown) =>
         act(w, proposeToObligations, { request: requestId(2), proposal: proposal(source) }, w.ctx.assistant);
-      refusedWith(await propose({ ...pending, proposal: "STDP-2026-9999" }), "norm_unknown");
+      refusedWith(await propose({ ...pending, proposal: UNHELD_PROPOSAL }), "norm_unknown");
       refusedWith(await propose({ ...pending, colour: 1 }), "arguments_malformed");
     },
+
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const read = (doc: string, why: string) => ({
+        fields: fields(clerk, n),
+        clause: "§ 4: the clerk keeps the minutes",
+        from: page(doc),
+        why,
+      });
+      const send = async (request: string | null, proposal: unknown, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToObligations, { request, proposal }, ctx)).proposal;
+      const open = async (request: string | null, after: string | null = null, limit = 10, ctx = w.ctx.ann) =>
+        value(await act(w, openObligationsProposals, { request, after, limit }, ctx));
+      const secret = read(captured(w, true), "the hidden charter says so");
+      const plain = read(captured(w), "the charter says so");
+      const first = await send(requestId(1), secret);
+      const second = await send(requestId(1), plain, w.ctx.ann);
+      const again = await send(null, plain);
+      assert.notEqual(again, second, "the same sent again is held again, under its own id");
+      assert.deepEqual((await open(requestId(1))).items, [
+        {
+          id: first,
+          request: requestId(1),
+          proposal: secret,
+          by: "ai-1",
+          machine: true,
+          at: (await open(null)).items[0]?.at,
+        },
+        {
+          id: second,
+          request: requestId(1),
+          proposal: plain,
+          by: "ann",
+          machine: false,
+          at: (await open(null)).items[1]?.at,
+        },
+      ]);
+      const ids = async (...asked: Parameters<typeof open>) => {
+        const { items, next } = await open(...asked);
+        return [items.map((one) => one.id), next];
+      };
+      assert.deepEqual(await ids(null, null, 2), [[first, second], second]);
+      assert.deepEqual(await ids(null, second, 2), [[again], null]);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[second, again], null], "neither listed nor counted");
+      refusedWith(
+        await act(w, openObligationsProposals, { request: null, after: first, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+      );
+      refusedWith(
+        await act(w, openObligationsProposals, { request: null, after: null, limit: 0 }),
+        "arguments_malformed",
+      );
+      for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
+        refusedWith(
+          await act(w, acceptObligationsProposal, { proposal: first, taken }, w.ctx.bo),
+          "proposal_unknown",
+          taken.uptake,
+        );
+      value(await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "why an obligation was proposed is read only by a member who may see what it was read from; an edit names only what its member may see":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const read = (doc: string) => ({
+        fields: fields(clerk, n),
+        clause: "§ 4: the clerk keeps the minutes",
+        from: page(doc),
+        why: "the charter says so",
+      });
+      const send = async (doc: string) =>
+        value(await act(w, proposeToObligations, { request: null, proposal: read(doc) }, w.ctx.assistant)).proposal;
+      const hidden = captured(w, true);
+      const held = await send(hidden);
+      const taken = { uptake: "own_words", content: { ...read(captured(w)), clause: "in Ann's words" } };
+      const { obligation } = value(await act(w, acceptObligationsProposal, { proposal: held, taken })).written;
+      const why = async (ctx = w.ctx.ann) =>
+        (await looked(w, readObligation, { obligation, at: "2026-03-01" }, ctx)).proposedBy;
+      assert.deepEqual(await why(), { by: "ai-1", machine: true, why: "the charter says so" });
+      assert.deepEqual(await why(w.ctx.bo), { by: "ai-1", machine: true, why: null });
+      const open = await send(captured(w));
+      refusedWith(
+        await act(
+          w,
+          acceptObligationsProposal,
+          { proposal: open, taken: { uptake: "edited", content: read(hidden) } },
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances of one proposal at once hold one obligation": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const proposal = { fields: fields(clerk, n), clause: "§ 4", from: page(captured(w)), why: "read so" };
+    const id = value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+    const accept = () => act(w, acceptObligationsProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+    const both = await Promise.all([accept(), accept()]);
+    assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+    const { items } = await looked(w, obligationsOf, {
+      entity: clerk,
+      as: "obligor",
+      modalities: null,
+      at: "2026-03-01",
+      withdrawn: true,
+      after: null,
+      limit: 10,
+    });
+    assert.equal(items.length, 1);
+  },
 });

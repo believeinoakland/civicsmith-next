@@ -16,14 +16,16 @@ import {
   parsePackageName,
 } from "@civicsmith/kernel-store";
 import {
-  type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
   type WorkKind,
-  type WorkRequestIdMalformed,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -174,6 +176,8 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
+const MODEL_USES = modelUses({ modalities: MODALITIES, places: PLACES });
+
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -189,6 +193,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: MODEL_USES[name],
     }),
     `the op ${name}`,
   );
@@ -294,49 +299,13 @@ export const linkUse: typeof C.linkUse = authoredOp("link_use_of_power", parseLi
 
 // ---- what the assistant proposes ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.ObligationsProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.ObligationsProposal } };
-}
-
-/** Reads an acceptance from outside: the request whose proposal is taken up, in the form `kernel/work` makes, and how. */
-export function parseAcceptance(
-  input: unknown,
-): Outcome<Acceptance<C.ObligationsProposal>, C.ArgumentsMalformed | WorkRequestIdMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok) return request;
-  const taken = input.taken;
-  if (!isObject(taken)) return { ok: false, code: "arguments_malformed" };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: {
-        request: request.value,
-        taken: { uptake: taken.uptake, content: taken.content as unknown as C.ObligationsProposal },
-      },
-    };
-  return { ok: false, code: "arguments_malformed" };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
 export const proposeToObligations: typeof C.proposeToObligations = must(
   declareOp<
     Proposed<C.ObligationsProposal>,
     "one",
-    { readonly held: true },
+    { readonly proposal: WorkProposalId },
     C.ArgumentsMalformed | C.PassageUnknown | C.NormUnknown | C.ClauseUnknown | C.EntityUnknown,
     ProposeNature
   >({
@@ -348,14 +317,20 @@ export const proposeToObligations: typeof C.proposeToObligations = must(
     dryRun: false,
     nature: "propose",
     parse: parseProposed,
+    model: MODEL_USES.propose_to_obligations,
   }),
   "the op propose_to_obligations",
+);
+
+export const openObligationsProposals: typeof C.openObligationsProposals = lookOp(
+  "open_obligations_proposals",
+  parseOpenProposalsAsked,
 );
 
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptObligationsProposal: typeof C.acceptObligationsProposal = authoredOp(
   "accept_obligations_proposal",
-  parseAcceptance,
+  parseAcceptance<C.ObligationsProposal>,
 );
 
 const workKind = (name: string) =>

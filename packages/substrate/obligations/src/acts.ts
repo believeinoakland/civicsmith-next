@@ -17,9 +17,9 @@ import { OBLIGATION, RUN, VERSION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** The proposal an adoption was taken up from: its request, who proposed it, whether the machine did, and why. */
+/** The proposal an adoption was taken up from: its id, who proposed it, whether the machine did, and why. */
 export type FromProposal = {
-  readonly request: string;
+  readonly id: string;
   readonly by: string;
   readonly machine: boolean;
   readonly why: string | null;
@@ -64,7 +64,7 @@ export function holdObligation(
   const at = state.now();
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.request ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
   );
   must(
     append(tx, VERSION, {

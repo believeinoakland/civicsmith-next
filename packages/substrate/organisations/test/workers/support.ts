@@ -30,6 +30,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -299,6 +300,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
@@ -671,3 +673,19 @@ export const fireOnce = (w: World) => fire(w.scheduler);
 
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
+
+/** A proposal's id in the form work makes, under which nothing is held. */
+export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;
+
+/** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
+export function failUptakes(state: DurableObjectState): () => void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%organisations%\\_proposal' ESCAPE '\\'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of proposals is held");
+  db.exec(
+    `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
+  );
+  return () => void db.exec("DROP TRIGGER fail_uptakes");
+}

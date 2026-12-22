@@ -9,11 +9,11 @@ import type { MoneyState } from "./state.ts";
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
-/** Runs the work, which refuses nothing, as one transaction in money's scope, attributed to the caller. */
-export function inTransaction<T>(
+/** Runs the work as one transaction in money's scope, attributed to the caller. */
+export function inTransaction<T, C extends string = never>(
   state: MoneyState,
   ctx: CallContext,
-  work: (tx: Transaction) => Outcome<T, never>,
-): Outcome<T, never> {
+  work: (tx: Transaction) => Outcome<T, C>,
+): Outcome<T, C> {
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
 }

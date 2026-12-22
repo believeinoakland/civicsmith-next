@@ -62,6 +62,7 @@ import { relationOf } from "./relations.ts";
 import { idText, LIST_MAX, memberText, text } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -137,6 +138,7 @@ export async function holdEventRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
+  taking: Taking | null = null,
 ): Answer<
   Event,
   | "arguments_malformed"
@@ -182,6 +184,7 @@ export async function holdEventRun(
     holdEventRow(state, tx, ctx, { kind, status, where, within }, id);
     addConcerns(tx, id, holdAttestation(state, tx, ctx, id, attestation), concerns);
     rebuildWhen(state, tx, id);
+    if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
     return accept(id);
   });
   return id.ok ? accept(readBack(state, ctx, id.value)) : id;
@@ -392,17 +395,49 @@ export async function addParticipantRun(
   if (attestation === undefined || !attestationOfEventSeen(state, ctx, event, attestation.id))
     return refuse("part_unknown");
   const role = args.value.role;
-  const made = inTransaction(state, ctx, (tx) => {
-    const [held] = runIn(
-      tx,
-      sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} AND entity = ${entity} AND role = ${role} AND attestation = ${text(attestation.id)} AND vote IS ${vote} AND replaced_by IS NULL`,
-    );
-    if (held !== undefined) return accept(participantOf(held));
-    const id = holdParticipant(state, tx, ctx, { event, entity, role, attestation: text(attestation.id), vote });
+  return inTransaction(state, ctx, (tx) => {
+    const id = participantIn(state, tx, ctx, { event, entity, role, attestation: text(attestation.id), vote });
     const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
     return accept(participantOf(row ?? {}));
   });
-  return made;
+}
+
+/** Holds a participant in the transaction, or finds the standing one that is the same; returns its id. */
+function participantIn(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  part: Parameters<typeof holdParticipant>[3],
+): ParticipantId {
+  const [held] = runIn(
+    tx,
+    sql`SELECT id FROM ${PARTICIPANT} WHERE event = ${part.event} AND entity = ${part.entity} AND role = ${part.role} AND attestation = ${part.attestation} AND vote IS ${part.vote} AND replaced_by IS NULL`,
+  );
+  return held === undefined ? holdParticipant(state, tx, ctx, part) : (text(held.id) as ParticipantId);
+}
+
+/** Takes up a proposed participant, already judged: attests the event with the attestation given, unless it holds the
+ *  same, and adds the participant citing it, the proposal marked taken up, in one transaction; returns the
+ *  participant's id. */
+// canon:vehp3e — Each participant cites the attestation that states it
+export function attestParticipant(
+  state: TimeState,
+  ctx: CallContext,
+  part: { readonly event: EventId; readonly entity: string; readonly role: string },
+  given: GivenAttestation,
+  taking: Taking,
+): ParticipantId {
+  const held = inTransaction(state, ctx, (tx) => {
+    let attestation = sameAttestation(tx, part.event, given);
+    if (attestation === null) {
+      attestation = holdAttestation(state, tx, ctx, part.event, given);
+      rebuildWhen(state, tx, part.event);
+    }
+    const id = participantIn(state, tx, ctx, { ...part, attestation, vote: null });
+    must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
+    return accept(id);
+  });
+  return must(held, "a participant taken up");
 }
 
 /** Corrects a participant forward to the entity it now resolves to: the corrected participant stays, replaced, with
@@ -602,6 +637,7 @@ export async function relateEventsRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
+  taking: Taking | null = null,
 ): Answer<
   EventRelation,
   | "arguments_malformed"
@@ -636,8 +672,12 @@ export async function relateEventsRun(
     return refuse("order_settled");
   if (kind === "within" && withinLoops(state, null, from, to)) return refuse("arguments_malformed");
   return inTransaction(state, ctx, (tx) => {
+    const answer = (id: string) => {
+      if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
+      return accept(relationOf(state, tx, id));
+    };
     const held = sameRelation(tx, { kind, from, to }, attestation);
-    if (held !== null) return accept(relationOf(state, tx, held));
+    if (held !== null) return answer(held);
     const att = holdAttestation(state, tx, ctx, null, attestation);
     const seq = nextSeq(tx, RELATION);
     const id = `rel-${seq}`;
@@ -645,7 +685,7 @@ export async function relateEventsRun(
       tx,
       sql`INSERT INTO ${RELATION} (seq, id, kind, from_event, to_event, attestation, author, made_at) VALUES (${seq}, ${id}, ${kind}, ${from}, ${to}, ${att}, ${ctx.caller}, ${state.now()})`,
     );
-    return accept(relationOf(state, tx, id));
+    return answer(id);
   });
 }
 

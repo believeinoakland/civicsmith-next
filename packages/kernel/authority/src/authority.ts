@@ -21,6 +21,7 @@ import type {
   AuthorityRoot,
   Capability,
   CapabilityMissing,
+  KeepAwayReader,
   MemberSecrets,
   NotAnAdministrator,
   NotASession,
@@ -80,6 +81,7 @@ export class Authority {
   readonly clock: Clock;
   readonly randomness: Randomness;
   secrets: MemberSecrets | null = null;
+  keepAway: KeepAwayReader | null = null;
   /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same
    *  object can choose them meanwhile. Each is released when its request ends; nothing stays between requests. */
   private readonly pending = new Set<string>();

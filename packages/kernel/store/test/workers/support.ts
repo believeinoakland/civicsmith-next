@@ -90,6 +90,7 @@ export function notesTable(name = "notes"): TableDeclaration {
       mode: "mutable",
       key: ["id"],
       purge: "clear",
+      exportClass: "exported",
       bundleColumn: "bundle",
       migrations: [
         {
@@ -110,6 +111,7 @@ export function entriesTable(name = "entries"): TableDeclaration {
       mode: "append-only",
       key: ["bundle", "entry"],
       purge: "clear",
+      exportClass: "exported",
       bundleColumn: "bundle",
       migrations: [
         {

@@ -23,7 +23,16 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
+  OwnWordsRequired,
+  Proposed,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -56,6 +65,7 @@ import {
   MONEY_SET_ID as MONEY_SET_IDImpl,
   MONEY_WORK_KINDS as MONEY_WORK_KINDSImpl,
   moneyOf as moneyOfImpl,
+  openMoneyProposals as openMoneyProposalsImpl,
   proposeToMoney as proposeToMoneyImpl,
   readFact as readFactImpl,
   readSet as readSetImpl,
@@ -804,7 +814,7 @@ export type SetAct = {
 /** A set as read at a moment: its id, purpose and label; what it concerns (for an attribution, its one contract); the
  *  project it names as its focus, shown only to who may see the project; who made it and when; the facts it includes,
  *  each read "attributed by a member" with its reason for an attribution; every act, oldest first; and the
- *  machine's proposed inclusions, labeled, not yet decided. */
+ *  machine's proposed inclusions, labeled, not yet decided, each with the proposal `acceptMoneyProposal` takes up. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:te25x3 — An attribution concerns exactly one contract
@@ -819,7 +829,11 @@ export type MoneySet = {
   readonly at: Instant;
   readonly included: readonly SetAct[];
   readonly acts: readonly SetAct[];
-  readonly proposed: readonly { readonly fact: MoneyFactId; readonly at: Instant }[];
+  readonly proposed: readonly {
+    readonly proposal: WorkProposalId;
+    readonly fact: MoneyFactId;
+    readonly at: Instant;
+  }[];
 };
 
 /** No set has that id, or the call's sight may not see it. */
@@ -1206,17 +1220,32 @@ export type MoneyProposal =
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+ *  sent twice is held twice. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | PassageUnknown | SetUnknown | FactUnknown,
   "propose"
 > = proposeToMoneyImpl;
 
-/** No proposal is held for the request, or it is already decided. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
+ *  one that names anything the call may not see is neither listed nor counted. An inclusion a member has since decided
+ *  by an act of their own in the trail is not among them. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openMoneyProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<MoneyProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openMoneyProposalsImpl;
+
+/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact

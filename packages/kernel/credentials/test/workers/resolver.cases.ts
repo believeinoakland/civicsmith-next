@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, createOps, type ResolvedCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { CREDENTIALS_PACKAGE, liveToken, mintAiCredential, startCredentials } from "../../contract.ts";
+import { CREDENTIALS_PACKAGE, liveToken, startCredentials } from "../../contract.ts";
 import { startJudgingTokens } from "../../src/start.ts";
 import { liveAgainst } from "../../src/tokens.ts";
-import { OPERATOR_TOKEN, PASSWORD, refusedWith, testClock, value, world } from "./support.ts";
+import { OPERATOR_TOKEN, PASSWORD, QUESTION, refusedWith, testClock, value, world } from "./support.ts";
 
 const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
 
@@ -26,11 +26,18 @@ export const Cases = casesObject({
     const session = await resolved(fay);
     assert.deepEqual([session.caller, session.class, session.actsFor], ["fay", "interface", "fay"]);
     assert.notEqual(session.session, null);
-    const minted = await w.done(fay, mintAiCredential, { principal: "self", scope: "look", days: 7 });
-    const ai = await resolved(minted.secret);
+    // canon:4d7cme — A run names its context, a question or a project
+    const minted = await w.assistant(fay);
+    const ai = await resolved(minted.bearer);
     assert.deepEqual(
       { ...ai },
-      { caller: `ai:${minted.credential.id}`, class: "assistant", actsFor: "fay", session: null },
+      {
+        caller: `ai:${minted.credential.id}`,
+        class: "assistant",
+        actsFor: "fay",
+        session: null,
+        run: { id: minted.run.id, context: { kind: "question", item: QUESTION } },
+      },
     );
   },
 

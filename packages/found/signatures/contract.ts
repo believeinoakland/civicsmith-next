@@ -28,7 +28,8 @@ export type Namespace =
   | typeof NS_FLEET
   | typeof NS_NOTICE
   | typeof NS_DOCKET
-  | typeof NS_RELEASE_NOTICE;
+  | typeof NS_RELEASE_NOTICE
+  | typeof NS_TEAM;
 
 // ---- refusals ----
 
@@ -258,6 +259,8 @@ export const NS_NOTICE: "bio-working-on" = statements.NS_NOTICE;
 export const NS_DOCKET: "bio-docket" = statements.NS_DOCKET;
 /** The namespace of a release notice. */
 export const NS_RELEASE_NOTICE: "bio-release-notice" = statements.NS_RELEASE_NOTICE;
+/** What the team's copy states for itself, such as its receipt of an archive's copy, signed by the team's own key. */
+export const NS_TEAM: "civicsmith-team" = statements.NS_TEAM;
 
 // ---- signatures ----
 

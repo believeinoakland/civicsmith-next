@@ -14,7 +14,6 @@ import {
   type Norms,
   openNorms,
   PASSAGES_MAX,
-  PROPOSAL_ID,
   RELATION_ROLES,
   readNorm,
   registerCommitmentsReader,
@@ -40,13 +39,13 @@ import {
 } from "./support.ts";
 
 export const Cases = casesObject({
-  "the core declares its three id kinds, its bundle type, its work kind, the roles and its limit": async () => {
+  "the core declares its two id kinds, its bundle type, its work kind, the roles and its limit": async () => {
     assert.deepEqual(
-      [NORM_ID.prefix, NORM_ID.form, PROPOSAL_ID.prefix, PROPOSAL_ID.form, FACT_ID.prefix, FACT_ID.form],
-      ["STD", "sequential", "STDP", "sequential", "NRF", "opaque"],
+      [NORM_ID.prefix, NORM_ID.form, FACT_ID.prefix, FACT_ID.form],
+      ["STD", "sequential", "NRF", "opaque"],
     );
     assert.equal(NORMS_PACKAGE.scope, "meaning");
-    assert.deepEqual(NORMS_PACKAGE.idKinds, [NORM_ID, PROPOSAL_ID, FACT_ID]);
+    assert.deepEqual(NORMS_PACKAGE.idKinds, [NORM_ID, FACT_ID]);
     assert.equal(NORM_BUNDLE.name, "norm");
     assert.equal(NORM_BUNDLE.kind, NORM_ID);
     assert.equal(NORMS_WORK_KIND.name, "norms_proposal");

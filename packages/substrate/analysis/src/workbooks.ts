@@ -12,9 +12,9 @@ import {
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type {
   BindingComparison,
@@ -59,7 +59,8 @@ const DIFFERING_LISTED = 20;
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
 
-/** A workbook as captured, as analysis keeps it. */
+/** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
+ *  other value. */
 type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
@@ -67,6 +68,7 @@ type Envelope = {
     readonly cell: string;
     readonly formula: string;
     readonly cached: string | null;
+    readonly stored: string | null;
     readonly volatile: boolean;
   }[];
   readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
@@ -459,11 +461,12 @@ export async function addWorkbookRun(
   if (cells > bound) return refuse("workbook_over", { size: cells, bound });
   const envelope: Envelope = {
     sheets: read.sheets.map((sheet) => sheet.name),
-    formulas: read.formulas.map(({ sheet, cell, formula, cached, volatile }) => ({
+    formulas: read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, volatile }) => ({
       sheet,
       cell,
       formula,
       cached,
+      stored: cachedKind === "date" ? cachedStored : null,
       volatile,
     })),
     constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
@@ -669,36 +672,31 @@ export async function recomputeRun(
   } else {
     const captured = await state.captures(ctx, text(held.book.capture) as never, boundOf("workbook", "bytes"));
     if (!captured.ok) return refuse("port_refused", { portCode: captured.code });
+    // The capture is read for the caller's sight of it and its size; the worker reads its bytes for itself.
     const over = captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes");
-    const inputs = bindingsOf(state, calculation)
-      .filter((one) => one.withdrawn === null)
-      .flatMap((binding) => {
-        const rect = rectOf(binding.range);
-        if (rect === null) return [];
-        const cells = cellsOf(rect);
-        const values = sourceValues(state, binding.source, cells.length);
-        return cells.map((cell, i) => ({ sheet: binding.sheet, cell: addressOf(cell), value: values[i] ?? "" }));
-      });
-    const answer = over ? null : await engine.recompute(captured.value.bytes, inputs);
-    if (answer === null || !answer.ok) {
+    const answer = over ? null : await engine.recompute(text(held.book.capture) as Sha256Hex);
+    const cells = answer?.cells ?? null;
+    if (cells === null || !cells.ok) {
       recompute = {
         outcome: "not_recomputed_here",
         counts,
         cannotCompute: [],
         volatile,
-        why: answer === null ? { why: "over_bound", code: null } : { why: "worker_refused", code: answer.code },
-        engine: engine.identity,
+        why: cells === null ? { why: "over_bound", code: null } : { why: "worker_refused", code: cells.code },
+        engine: answer?.engine ?? null,
         ...base,
       };
     } else {
-      const computed = new Map(answer.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
+      const computed = new Map(cells.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
       const cannot: { sheet: string; cell: string; cause: ForeignCode }[] = [];
+      const found: { sheet: string; cell: string }[] = [];
       for (const formula of envelope.formulas) {
-        if (formula.volatile) {
+        const one = computed.get(`${formula.sheet}!${formula.cell}`);
+        if (formula.volatile || one?.volatile === true) {
           counts.volatile++;
+          found.push({ sheet: formula.sheet, cell: formula.cell });
           continue;
         }
-        const one = computed.get(`${formula.sheet}!${formula.cell}`);
         if (one === undefined || one.cannotCompute !== null || one.value === null) {
           counts.cannotCompute++;
           cannot.push({
@@ -708,18 +706,26 @@ export async function recomputeRun(
           });
           continue;
         }
-        if (formula.cached !== null && ERROR_VALUE.test(formula.cached.trim()) && !ERROR_VALUE.test(one.value.trim()))
+        // The engine gives a date as the number the file stores, which the cached text is a reading of.
+        if (formula.cached !== null && agrees(formula.stored ?? formula.cached, one.value)) counts.agree++;
+        else if (one.doubt !== null) {
+          counts.cannotCompute++;
+          cannot.push({ sheet: formula.sheet, cell: formula.cell, cause: one.doubt });
+        } else if (
+          formula.cached !== null &&
+          ERROR_VALUE.test(formula.cached.trim()) &&
+          !ERROR_VALUE.test(one.value.trim())
+        )
           counts.staleCache++;
-        else if (formula.cached !== null && agrees(formula.cached, one.value)) counts.agree++;
         else counts.differ++;
       }
       recompute = {
         outcome: counts.differ > 0 ? "differs" : counts.cannotCompute > 0 ? "partial" : "agrees",
         counts,
         cannotCompute: cannot,
-        volatile,
+        volatile: found,
         why: null,
-        engine: engine.identity,
+        engine: answer?.engine ?? null,
         ...base,
       };
     }
@@ -799,44 +805,64 @@ export async function readWorkbookRun(
 
 /** Records a note of what kind against a workbook, kept with who and when. */
 function note(state: AnalysisState, ctx: CallContext, calculation: string, what: string, content: object): Instant {
+  return state.write(ctx, (tx) => noteIn(state, tx, ctx, calculation, what, content));
+}
+
+/** Keeps a note on a workbook, in the transaction, numbered in the order made; returns when. */
+function noteIn(
+  state: AnalysisState,
+  tx: Transaction,
+  ctx: CallContext,
+  calculation: string,
+  what: string,
+  content: object,
+): Instant {
   const at = state.now();
-  state.write(ctx, (tx) => {
-    const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation}`);
-    must(
-      append(tx, WORKBOOK_NOTE, {
-        calculation,
-        seq: Number(count?.n ?? 0),
-        what,
-        content: JSON.stringify(content),
-        author: ctx.caller,
-        made_at: at,
-      }),
-      "a workbook's note",
-    );
-  });
+  const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation}`);
+  must(
+    append(tx, WORKBOOK_NOTE, {
+      calculation,
+      seq: Number(count?.n ?? 0),
+      what,
+      content: JSON.stringify(content),
+      author: ctx.caller,
+      made_at: at,
+    }),
+    "a workbook's note",
+  );
   return at;
 }
 
-/** Records the member's note against a lint finding; lint itself changes nothing. */
-// canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
-export async function noteLintRun(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<
-  LintFinding,
+type LintNoteCode =
   | "arguments_malformed"
   | "text_malformed"
   | "not_a_member"
   | "workbook_unknown"
   | "vocabulary_unknown"
-  | "finding_unknown"
+  | "finding_unknown";
+
+/** Judges a member's note against a lint finding, and returns the finding and what writes the note in a transaction:
+ *  the act `noteLint` and an adopted explanation perform. */
+export function judgeLintNote(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Outcome<
+  {
+    readonly calculation: string;
+    readonly kind: string;
+    readonly sheet: string;
+    readonly cell: string;
+    readonly write: (tx: Transaction) => void;
+  },
+  LintNoteCode,
+  OffendingItems
 > {
   const args = parseNoteLint(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const text_ = memberText(args.value.note);
-  if (text_ === null) return refuse("text_malformed", { detail: "note" });
+  const words = memberText(args.value.note);
+  if (words === null) return refuse("text_malformed", { detail: "note" });
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
   if (!oneOf(LINT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "lint_kinds" });
@@ -845,8 +871,25 @@ export async function noteLintRun(
     (one) => one.kind === kind && one.sheet === sheet && one.cell === cell,
   );
   if (!found) return refuse("finding_unknown");
-  note(state, ctx, text(held.calc.id), "lint", { kind, sheet, cell, note: text_ });
-  const read = await readWorkbookRun(state, ctx, { calculation: text(held.calc.id) });
+  const calculation = text(held.calc.id);
+  const write = (tx: Transaction): void => {
+    noteIn(state, tx, ctx, calculation, "lint", { kind, sheet, cell, note: words });
+  };
+  return accept({ calculation, kind, sheet, cell, write });
+}
+
+/** Records the member's note against a lint finding; lint itself changes nothing. */
+// canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+export async function noteLintRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<LintFinding, LintNoteCode> {
+  const judged = judgeLintNote(state, ctx, given);
+  if (!judged.ok) return judged;
+  const { calculation, kind, sheet, cell, write } = judged.value;
+  state.write(ctx, write);
+  const read = await readWorkbookRun(state, ctx, { calculation });
   const finding = read.ok
     ? read.value.lint.find((one) => one.kind === kind && one.sheet === sheet && one.cell === cell)
     : undefined;

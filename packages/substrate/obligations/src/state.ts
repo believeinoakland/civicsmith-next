@@ -159,12 +159,12 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
-/** Runs the work, which refuses nothing, as one transaction in obligations' scope, attributed to the caller. */
-export function inTransaction<T>(
+/** Runs the work as one transaction in obligations' scope, attributed to the caller. */
+export function inTransaction<T, C extends string = never>(
   state: ObligationsState,
   ctx: CallContext,
-  work: (tx: Transaction) => Outcome<T, never>,
-): Outcome<T, never> {
+  work: (tx: Transaction) => Outcome<T, C>,
+): Outcome<T, C> {
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
 }
 

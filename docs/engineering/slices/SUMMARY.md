@@ -24,6 +24,7 @@
 
 - **A file no scanner can clear**, such as one with a password, stays out of use. The member is told what to try next.
 - **Removing confidential material under a litigation hold** waits until the hold is lifted, because you ruled that nothing named in a hold is purged. Three removals still go ahead: a court order, a lawful demand, and material that is illegal to hold. The last is a member's own judgment, so the hold is noted on it, and whoever placed the hold and the administrators are told. An old session's note said an ordered removal needs the hold lifted first; I depart from that, since lifting a hold frees everything else it covers.
+- **A statement of fact in a case that cites nothing.** Every such sentence, in the account or in what the case says about itself, must be tied to evidence or removed before signing. It may cite what the team did, such as a request it sent, a search it made or what it left out. A team's own reason, such as why it chose the subject, needs no citation and is shown as the team's own words.
 - **An administrator can't withdraw** a connection, source or placement another member made (your ruling today).
 
 ## Details I settled, so you can object
@@ -40,9 +41,12 @@
 
 ## What comes later
 
-- **Before the beta, but not in the first build:** redacting a document inside Civicsmith; reading mail, calendar and the other extra file types you ruled in; fetching through a member's own browser, which still has to be designed.
-- **After the beta, as you ruled:** publishing at a set time, "working on" notices, and team translations.
-- **After the beta, my recommendation:** a team testing its own unlisted AI.
+Only what you ruled comes later:
+
+- **After the beta:** publishing at a set time, "working on" notices, team translations, and rebuilding and judging the route a document took to reach the team.
+- **After the first full release:** audio, video and discussion-forum formats.
+
+An earlier version of this page also put off redacting a document inside Civicsmith, the extra file types (mail, calendar and others), fetching through a member's own browser, and a team testing its own unlisted AI. Those were the sessions' choices, not yours, and are withdrawn: all four are in the build. How a fetch through a member's browser works is still to be designed.
 
 **One gap to know about.** Your rule says no part of the assistant reaches members until its AI passes a test. That test, and the small service that publishes the approved list of AIs, aren't in the plan yet. I'll add them before the assistant's turn.
 

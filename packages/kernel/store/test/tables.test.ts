@@ -12,6 +12,7 @@ const base = {
   mode: "append-only",
   key: ["bundle", "entry"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [create, index],
 } as const;
@@ -22,6 +23,8 @@ test("a table is declared with its name, mode, key, purge, bundle column and mig
   assert.equal(table.mode, "append-only");
   assert.deepEqual(table.key, ["bundle", "entry"]);
   assert.equal(table.purge, "clear");
+  assert.equal(table.exportClass, "exported");
+  assert.deepEqual(table.derivedFrom, []);
   assert.equal(table.bundleColumn, "bundle");
   assert.deepEqual(table.migrations, [create, index]);
   const mutable = value(declareTable({ ...base, mode: "mutable", key: [], bundleColumn: null, purge: "exempt" }));
@@ -49,6 +52,24 @@ test("migration steps run 1, 2, 3 without a gap, in the order given", () => {
   refusedWith(declareTable({ ...base, migrations: [index] }), "migrations_out_of_order");
   refusedWith(declareTable({ ...base, migrations: [create, { ...index, step: 3 }] }), "migrations_out_of_order");
   assert.ok(declareTable({ ...base, migrations: [] }).ok);
+});
+
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+test("a table that states no export class, or one of its own invention, is a defect", () => {
+  const { exportClass: _, ...unstated } = base;
+  assert.throws(() => declareTable(unstated as never), TypeError);
+  assert.throws(() => declareTable({ ...base, exportClass: "public" as never }), TypeError);
+  for (const exportClass of ["exported", "administrators_only", "never"] as const) {
+    assert.equal(value(declareTable({ ...base, exportClass })).exportClass, exportClass);
+  }
+});
+
+test("a derivable table names tables or packages it is rebuilt from", () => {
+  const derivedFrom = ["texts", "@civicsmith/kernel-record"];
+  assert.deepEqual(value(declareTable({ ...base, derivedFrom })).derivedFrom, derivedFrom);
+  for (const source of ["Texts", "", "kernel-record", "@other/record"]) {
+    refusedWith(declareTable({ ...base, derivedFrom: [source] }), "name_malformed", source);
+  }
 });
 
 // canon:f7yeyk — An exposure is declared in the owner's contract, and its columns are then interface

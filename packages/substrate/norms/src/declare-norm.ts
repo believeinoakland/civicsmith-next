@@ -217,7 +217,12 @@ function basisOf(value: unknown): Judged<C.VersionBasis | null> {
 }
 
 /** Every passage a declaration names. */
-function passagesNamed(held: C.Held, copy: C.Copy, period: C.Period, basis: C.VersionBasis | null): CitedPassage[] {
+export function passagesNamed(
+  held: C.Held,
+  copy: C.Copy,
+  period: C.Period,
+  basis: C.VersionBasis | null,
+): CitedPassage[] {
   const out: CitedPassage[] = [];
   if (held.state === "text") out.push(...held.text);
   if (held.state === "cited" && held.citedBy !== null) out.push(held.citedBy);
@@ -236,7 +241,7 @@ function passagesNamed(held: C.Held, copy: C.Copy, period: C.Period, basis: C.Ve
 }
 
 /** Every event a declaration names. */
-function eventsNamed(period: C.Period, basis: C.VersionBasis | null): string[] {
+export function eventsNamed(period: C.Period, basis: C.VersionBasis | null): string[] {
   const out: string[] = [];
   for (const bound of [period.start, period.end]) if (bound.stated && "event" in bound) out.push(bound.event);
   if (basis !== null && "enactment" in basis && "event" in basis.enactment) out.push(basis.enactment.event);

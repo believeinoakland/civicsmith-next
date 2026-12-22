@@ -1,6 +1,7 @@
 // The contract of `kernel/store`: the database handle, and a handle per package for its own scope's tables.
 // Reads and writes are synchronous: a handle reaches only the storage object the call runs in. Purge, which may reach
-// every object, and the scheduler's memory, which the runtime keeps beside the alarm, are asynchronous.
+// every object, the scheduler's memory, which the runtime keeps beside the alarm, and files, which are held outside
+// the storage object, are asynchronous.
 
 import type {
   Branded,
@@ -9,6 +10,8 @@ import type {
   Instant,
   JsonValue,
   Outcome,
+  Sha256Hex,
+  Sha256Snapshot,
   Slug,
   SlugMismatch,
   YearMalformed,
@@ -19,7 +22,29 @@ import {
   openStore as openStoreImpl,
   projectStore as projectStoreImpl,
 } from "./src/bind.ts";
+import { acquireClaim as acquireClaimImpl, releaseClaim as releaseClaimImpl } from "./src/claims.ts";
+import {
+  exportRows as exportRowsImpl,
+  exportTables as exportTablesImpl,
+  exportTombstones as exportTombstonesImpl,
+  nameExporter as nameExporterImpl,
+} from "./src/export.ts";
 import { expunge as expungeImpl, tombstones as tombstonesImpl } from "./src/expunge.ts";
+import {
+  abandonFile as abandonFileImpl,
+  beginFile as beginFileImpl,
+  completeFile as completeFileImpl,
+  deleteFile as deleteFileImpl,
+  FILE_PART_MIN as FILE_PART_MINImpl,
+  fileKey as fileKeyImpl,
+  fileSize as fileSizeImpl,
+  hasFile as hasFileImpl,
+  openFiles as openFilesImpl,
+  parseFileUpload as parseFileUploadImpl,
+  putFile as putFileImpl,
+  putFilePart as putFilePartImpl,
+  readFile as readFileImpl,
+} from "./src/files.ts";
 import { allocateId as allocateIdImpl, recordId as recordIdImpl } from "./src/ids.ts";
 import { acquireLease as acquireLeaseImpl, releaseLease as releaseLeaseImpl } from "./src/leases.ts";
 import { schedulerMemory as schedulerMemoryImpl } from "./src/memory.ts";
@@ -191,6 +216,19 @@ export type PurgeClears = "clear";
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 export type PurgeExempt = "exempt";
 
+/** The table's rows travel in a full export. */
+export type Exported = "exported";
+/** The table's rows travel in a full export marked for administrators alone: security and audit rows. */
+export type AdministratorsOnly = "administrators_only";
+/** The table's rows never leave: the export names the table and carries no row of it. Secrets, digests of secrets, a
+ *  source's details and their logs. */
+export type NeverExported = "never";
+
+/** How a table's rows may leave the team, which every table states. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+export type ExportClass = Exported | AdministratorsOnly | NeverExported;
+
 /** The table a migration changes, as the migration's statements interpolate it; the store gives it when it runs the
  *  migration, so a migration names its table as every statement does, never by text. */
 export type MigratingTable = Branded<object, "MigratingTable">;
@@ -206,21 +244,40 @@ export type Migration = {
 };
 
 /** A table as its owner declares it: its name, whether it is append-only and its key columns where it is, whether purge
- *  clears it, the column that names the bundle a row belongs to (which a single-bundle purge reads), and its
- *  migrations. Declaring a table is all that makes it reachable, and only by its owner. */
+ *  clears it, its export class, what it can be rebuilt from, the column that names the bundle a row belongs to (which a
+ *  single-bundle purge reads), and its migrations. Declaring a table is all that makes it reachable, and only by its
+ *  owner.
+ *
+ *  `derivedFrom` names what every row of the table can be rebuilt from: tables of the same package by their names, or
+ *  another package by its own; empty for a table that cannot be rebuilt. A derivable table's rows never travel in an
+ *  export, only this rule.
+ *
+ *  A mutable table may be a full-text index, created by its migration with `CREATE VIRTUAL TABLE ${t} USING fts5(…)` and
+ *  searched with `MATCH`. It holds its own text, or indexes the rows of one other table of its package
+ *  (`content='${other}'`): it then indexes every row of that table, states that it is derived from it, and holds no
+ *  rows of its own, so a purge counts none cleared and an expunging names the other table's rows. Whenever purge or an
+ *  expunging removes rows, every full-text table of that package in that scope is made again in the same commit from
+ *  the rows that remain, so a removed word is gone from the index's own tables too; the cost grows with the index. A
+ *  row removed by a statement leaves its words there until the engine merges them. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:sp4px8 — The text index is kept inside the protected store
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type TableDeclaration = Branded<
   {
     readonly name: TableName;
     readonly mode: MutableTable | AppendOnlyTable;
     readonly key: readonly ColumnName[];
     readonly purge: PurgeClears | PurgeExempt;
+    readonly exportClass: ExportClass;
+    readonly derivedFrom: readonly (TableName | PackageName)[];
     readonly bundleColumn: ColumnName | null;
     readonly migrations: readonly Migration[];
   },
   "TableDeclaration"
 >;
 
-/** A table name, a column name or a key is not lower-case words of `[a-z0-9]` joined by underscores. */
+/** A table name, a column name or a key is not lower-case words of `[a-z0-9]` joined by underscores, or a name a table
+ *  is derived from is neither that nor a package's. */
 export type NameMalformed = "name_malformed";
 /** An append-only table names no key columns. */
 export type KeyMissing = "key_missing";
@@ -228,12 +285,15 @@ export type KeyMissing = "key_missing";
 export type MigrationsOutOfOrder = "migrations_out_of_order";
 
 /** Takes a table's declaration and returns it as one the store accepts, or refuses it. The owner passes the result to
- *  `bindPackage`. */
+ *  `bindPackage`. A declaration that states no export class is a defect and throws; one that states nothing to derive
+ *  the table from (`derivedFrom` left out) declares it not derivable. */
 export const declareTable: (table: {
   readonly name: string;
   readonly mode: MutableTable | AppendOnlyTable;
   readonly key: readonly string[];
   readonly purge: PurgeClears | PurgeExempt;
+  readonly exportClass: ExportClass;
+  readonly derivedFrom?: readonly string[];
   readonly bundleColumn: string | null;
   readonly migrations: readonly Migration[];
 }) => Outcome<TableDeclaration, NameMalformed | KeyMissing | MigrationsOutOfOrder> = declareTableImpl;
@@ -303,8 +363,15 @@ export type PackageBound = "package_bound";
 export type TableDuplicated = "table_duplicated";
 /** An id kind's prefix is already declared by another package; the detail names it. */
 export type PrefixTaken = "prefix_taken";
-/** A migration failed against the stored data; nothing of that package's migrations is kept. */
+/** A migration failed against the stored data, or made a virtual table the store cannot clear of a removed word: one
+ *  that is not a full-text index, is append-only, keeps no text to be made again from (a contentless one), or indexes
+ *  rows other than those of a table of its package it says it is derived from, or columns that table lacks, as after a
+ *  column is renamed there alone; or left a table whose columns take all three names the engine reads its row number by
+ *  (`rowid`, `_rowid_` and `oid`). Nothing of that package's migrations is kept. */
 export type MigrationFailed = "migration_failed";
+/** A table says it is derived from itself, directly or through other tables of its package, or from a table its package
+ *  does not declare. */
+export type SourceUndeclared = "source_undeclared";
 
 /** Takes the database handle and a package's declaration, runs the package's outstanding migrations in order, and
  *  returns the package's handle, or refuses. Called once per package by the composition root, at startup. */
@@ -314,7 +381,7 @@ export const bindPackage: <S extends Scope>(
   declaration: PackageDeclaration<S>,
 ) => Outcome<
   BoundStore<S>,
-  PackageBound | TableDuplicated | MigrationFailed | PrefixTaken,
+  PackageBound | TableDuplicated | SourceUndeclared | MigrationFailed | PrefixTaken,
   { readonly heldBy?: PackageName }
 > = bindPackageImpl;
 
@@ -348,7 +415,7 @@ export const bindEveryScope: (
   declaration: EveryScopeDeclaration,
 ) => Outcome<
   EveryScopeStores,
-  EveryScopeTaken | PackageBound | TableDuplicated | MigrationFailed | PrefixTaken,
+  EveryScopeTaken | PackageBound | TableDuplicated | SourceUndeclared | MigrationFailed | PrefixTaken,
   { readonly heldBy?: PackageName }
 > = bindEveryScopeImpl;
 
@@ -525,7 +592,8 @@ export type Lease = { readonly holder: Actor; readonly expires: Instant };
 /** Another actor holds a live lease on the bundle; the detail names the holder and when it expires. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export type LeaseHeld = "lease_held";
-/** The term given is not a positive whole number of milliseconds. */
+/** The term given is not a positive whole number of milliseconds, or ends after the year 9999, past every instant that
+ *  can be written. */
 export type TermMalformed = "term_malformed";
 
 /** Takes a package's handle, a bundle's id, the actor and a term in milliseconds, and leases the bundle to the actor
@@ -546,6 +614,42 @@ export const acquireLease: (
  *  whether one was ended. A lease another actor holds is left as it is. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export const releaseLease: (store: PackageStore, bundle: Id<string>, actor: Actor) => boolean = releaseLeaseImpl;
+
+// ---- claims ----
+
+/** A claim held on a key: the key, its holder, when it expires, and the mark that tells it from every other claim ever
+ *  made on the key. A plain value its holder may keep and give back. */
+export type Claim = { readonly key: string; readonly holder: Actor; readonly expires: Instant; readonly mark: string };
+
+/** A live claim stands on the key; the detail names its holder and when it expires. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+export type ClaimHeld = "claim_held";
+/** The key given is not a string of 1 to 512 characters. */
+export type ClaimKeyMalformed = "claim_key_malformed";
+
+/** Takes a package's handle, a key naming what is claimed (an id, a digest or a code, never words or content, since no
+ *  purge clears it), the actor and a term in milliseconds, and claims the key until the term ends, or refuses while any
+ *  claim on it is live, the same actor's included: two runs of one operation act under one name, and only one may
+ *  proceed. A claim expires by itself, and is never renewed, so its term is longer than its holder can run. The key is
+ *  the package's own, in the handle's scope (and project); another package's claim on the same key is another claim. A
+ *  bundle is held with `acquireLease`, never with this. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+// canon:amzw46 — A claim carries its time and expires by itself
+export const acquireClaim: (
+  store: PackageStore,
+  key: string,
+  actor: Actor,
+  termMilliseconds: number,
+) => Outcome<
+  Claim,
+  ClaimHeld | ClaimKeyMalformed | TermMalformed,
+  { readonly heldBy?: Actor; readonly until?: Instant }
+> = acquireClaimImpl;
+
+/** Takes a package's handle and a claim it made, and ends that claim, returning whether it was live. A later claim on
+ *  the same key is left as it is. */
+// canon:amzw46 — A claim carries its time and expires by itself
+export const releaseClaim: (store: PackageStore, claim: Claim) => boolean = releaseClaimImpl;
 
 // ---- the scheduler's memory ----
 
@@ -623,7 +727,8 @@ export const expunge: (
 ) => Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> = expungeImpl;
 
 /** Takes a package's handle, a position to read after (0 for the start) and a limit, and returns the tombstones of the
- *  package's scope in the order written, with the position to read the next page after. */
+ *  package's scope in the order written, at most 1,000 whatever the limit, with the position to read the next page
+ *  after. None remain once a page holds none; a limit that is not a positive whole number reads none. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const tombstones: (
   store: PackageStore,
@@ -678,3 +783,246 @@ export const purge: (
   confirm: StoreName,
   target: WholeStore | OneBundle,
 ) => Promise<Outcome<PurgeReport, NameMismatch | HoldInPlace | HoldUnknown>> = purgeImpl;
+
+// ---- the export ----
+
+/** The one reader of every declared table, held by the package the composition root names. It reads and never writes. */
+export type Exporter = Branded<object, "Exporter">;
+
+/** An exporter is already named; the detail names the package. */
+export type ExporterNamed = "exporter_named";
+
+/** Takes the database handle and the package that exports the record, and returns the reader that package is given.
+ *  One package is named, once, by the composition root; while none is, no table is read but by its owner. Whether a
+ *  call may export is judged before it reaches here. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
+export const nameExporter: (
+  store: Store,
+  consumer: PackageName,
+) => Outcome<Exporter, ExporterNamed, { readonly heldBy?: PackageName }> = nameExporterImpl;
+
+/** A declared table as an export states it: its owner, its name, its class, the columns its rows are read in the order
+ *  of, and what it is rebuilt from (empty for a table that cannot be). */
+export type ExportedTable = {
+  readonly owner: PackageName;
+  readonly table: TableName;
+  readonly exportClass: ExportClass;
+  readonly key: readonly string[];
+  readonly derivedFrom: readonly (TableName | PackageName)[];
+};
+
+/** Takes the exporter and a scope, and returns every table the bound packages keep there, in the order declared, those
+ *  whose rows do not travel among them. The store's own tables are not declared tables and are not listed. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
+export const exportTables: (exporter: Exporter, scope: Scope) => readonly ExportedTable[] = exportTablesImpl;
+
+/** No bound package keeps a table of that name in that scope. */
+export type TableUnknown = "table_unknown";
+/** The table's rows do not travel: its class is `never`, or it is derivable and travels as its rule. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export type RowsWithheld = "rows_withheld";
+/** The position given is not one a page of that table answered. */
+export type PositionMalformed = "position_malformed";
+/** The limit given is not a positive whole number. */
+export type LimitMalformed = "limit_malformed";
+
+/** One page of a table's rows: the table's class, which marks every row of it; the rows, each with every column
+ *  (`write_order` included); and the position to read the next page after, or `null` when no row remains. */
+export type ExportedRows = {
+  readonly exportClass: Exported | AdministratorsOnly;
+  readonly rows: readonly Row[];
+  readonly next: string | null;
+};
+
+/** Takes the exporter, a scope, a table by its owner and name, the position to read after (`null` for the start) and a
+ *  limit, and returns the next rows in the order of the table's key: its primary key, else its declared key, else the
+ *  order the engine keeps its rows in, which also orders rows of one key. A page holds at most the limit, at most 1,000
+ *  rows, and at most 256 KiB of values, save a single larger row, which travels alone. While the table does not change,
+ *  one position and limit always answer the same page, so each is read, checked and resumed alone. In the project
+ *  scope it reads the rows of every project the storage object holds. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export const exportRows: (
+  exporter: Exporter,
+  scope: Scope,
+  owner: PackageName,
+  table: string,
+  after: string | null,
+  limit: number,
+) => Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> = exportRowsImpl;
+
+/** A tombstone as it travels, with the class of the table it stands in. */
+export type ExportedTombstone = Tombstone & { readonly exportClass: Exported | AdministratorsOnly };
+
+/** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the position
+ *  to read the next page after, or `null` when none remain. */
+export type ExportedTombstones = {
+  readonly tombstones: readonly ExportedTombstone[];
+  readonly withheld: number;
+  readonly next: number | null;
+};
+
+/** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
+ *  tombstones, every project's in the project scope, in the order written. A page passes over at most the limit, and at
+ *  most 1,000. A tombstone in a table whose class is `never`, or that no bound package declares, is withheld and
+ *  counted, since its key alone may tell what never leaves. */
+// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export const exportTombstones: (
+  exporter: Exporter,
+  scope: Scope,
+  after: number,
+  limit: number,
+) => Outcome<ExportedTombstones, LimitMalformed> = exportTombstonesImpl;
+
+// ---- files ----
+
+/** The files the team captured. */
+export type CapturedFiles = "captured";
+/** The files the team published, which no act removes. */
+export type PublishedFiles = "published";
+/** Which of a team's two file stores: they are never mixed, even where one bucket holds both. */
+// canon:ddhejm — Three storage roles: the record, blobs and bulk
+export type FileKind = CapturedFiles | PublishedFiles;
+
+/** A team's captured files or its published files, held outside the record by the digest of their bytes: what is read
+ *  under a digest was put under it as the bytes it is the digest of. Opened by the composition root alone, which gives
+ *  each to the package that owns those files. */
+// canon:ddhejm — Three storage roles: the record, blobs and bulk
+export type FileStore = Branded<object, "FileStore">;
+
+/** Takes the name of a team's store, a kind and a digest, and returns the key the file is held under in its bucket.
+ *  The main program composes every file's key here, and gives a worker of the fleet the key beside the digest: a worker
+ *  composes none.
+ *  The name comes from the installed instance's bindings, never from a file. A digest that is not one is a defect and
+ *  throws. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+// canon:ye16js — No instance shares another's file stores
+export const fileKey: (name: StoreName, kind: FileKind, digest: Sha256Hex) => string = fileKeyImpl;
+
+/** Takes the runtime's binding of a bucket, the name of the team's store and a kind, and returns that file store, or
+ *  refuses a binding it cannot use. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const openFiles: (binding: unknown, name: StoreName, kind: FileKind) => Outcome<FileStore, BindingUnusable> =
+  openFilesImpl;
+
+/** The file was stored. */
+export type FileStored = "stored";
+/** The file was already held; nothing was written. */
+export type FileHeld = "held";
+
+/** The bucket failed or could not be reached. Nothing is known of the file: it is neither held nor absent on this
+ *  answer. */
+export type FilesUnavailable = "files_unavailable";
+/** No file is held under the digest. */
+export type FileAbsent = "file_absent";
+/** The bytes given are not those the digest is of; they are not held. */
+export type DigestMismatch = "digest_mismatch";
+
+/** Takes a file store, a digest and the bytes, and holds them under it, or refuses bytes that are not its own. */
+// canon:ddhejm — Three storage roles: the record, blobs and bulk
+export const putFile: (
+  files: FileStore,
+  digest: Sha256Hex,
+  bytes: Uint8Array,
+) => Promise<Outcome<FileStored | FileHeld, DigestMismatch | FilesUnavailable>> = putFileImpl;
+
+/** A file being put in parts, as it stands after its last part: the digest it is put under, its parts so far with their
+ *  sizes, the bytes so far, and what taking it up again needs. A plain JSON value: its owner keeps it between parts, in
+ *  whichever run the next arrives, and gives it back through `parseFileUpload`, unchanged: the digest of the whole is taken up from it, so an upload altered
+ *  between parts could put other bytes under the digest. Made only here. */
+export type FileUpload = Branded<
+  {
+    readonly digest: Sha256Hex;
+    readonly size: number;
+    readonly parts: readonly { readonly size: number; readonly tag: string }[];
+    readonly hash: Sha256Snapshot;
+    readonly upload: string;
+  },
+  "FileUpload"
+>;
+
+/** A value given as an upload is seen not to be one the store made: its fields do not fit together. */
+export type UploadMalformed = "upload_malformed";
+
+/** Takes a value from outside, such as a stored upload, and returns it as an upload, or refuses it. */
+export const parseFileUpload: (value: unknown) => Outcome<FileUpload, UploadMalformed> = parseFileUploadImpl;
+
+/** Takes a file store and the digest of a whole file, and begins putting it in parts, or answers that it is held. An
+ *  upload neither completed nor abandoned holds its parts until the platform drops them. */
+export const beginFile: (
+  files: FileStore,
+  digest: Sha256Hex,
+) => Promise<Outcome<FileUpload | FileHeld, FilesUnavailable>> = beginFileImpl;
+
+/** The fewest bytes a part may hold, save a file's last: 5 MiB. */
+export const FILE_PART_MIN = FILE_PART_MINImpl;
+
+/** The part cannot follow those put. A file's parts are all of one size, at least `FILE_PART_MIN`, save its last, which
+ *  is no larger and never empty; and are at most 10,000. */
+export type PartMalformed = "part_malformed";
+/** The bucket no longer holds the upload, or holds a part other than as recorded: the file is begun again. */
+export type UploadLost = "upload_lost";
+
+/** Takes a file store, an upload as it stood after its last part, and the next part's bytes, and puts the part, returning
+ *  the upload as it now stands. Nothing is held under the digest yet. A part whose answer was lost is put again from
+ *  the same upload. */
+export const putFilePart: (
+  files: FileStore,
+  upload: FileUpload,
+  bytes: Uint8Array,
+) => Promise<Outcome<FileUpload, PartMalformed | UploadLost | FilesUnavailable>> = putFilePartImpl;
+
+/** Takes a file store and an upload whose parts are all put, and holds the whole file under its digest, or, where the
+ *  parts in order are not the digest's bytes, abandons the upload and refuses; while the bucket cannot be reached to
+ *  abandon it, it answers only that. Completing one already completed answers
+ *  that the file is held. An empty file has no part and is put whole. */
+export const completeFile: (
+  files: FileStore,
+  upload: FileUpload,
+) => Promise<Outcome<FileStored | FileHeld, DigestMismatch | UploadLost | FilesUnavailable>> = completeFileImpl;
+
+/** Takes a file store and an upload, and drops the parts it holds. One already gone is accepted. */
+export const abandonFile: (files: FileStore, upload: FileUpload) => Promise<Outcome<true, FilesUnavailable>> =
+  abandonFileImpl;
+
+/** Takes a file store and a digest, and returns whether a file is held under it, or `null` when the bucket cannot
+ *  tell. */
+export const hasFile: (files: FileStore, digest: Sha256Hex) => Promise<boolean | null> = hasFileImpl;
+
+/** Takes a file store and a digest, and returns the size in bytes of the file held under it. */
+export const fileSize: (
+  files: FileStore,
+  digest: Sha256Hex,
+) => Promise<Outcome<number, FileAbsent | FilesUnavailable>> = fileSizeImpl;
+
+/** The range does not begin at a byte the file holds, or is not an offset of zero or more and a length of one or more,
+ *  both whole numbers. */
+export type RangeMalformed = "range_malformed";
+
+/** Takes a file store, a digest and a range, and returns those bytes with the whole file's size, reading no other byte.
+ *  A range past the file's end is cut there. */
+export const readFile: (
+  files: FileStore,
+  digest: Sha256Hex,
+  range: { readonly offset: number; readonly length: number },
+) => Promise<
+  Outcome<{ readonly bytes: Uint8Array; readonly size: number }, FileAbsent | RangeMalformed | FilesUnavailable>
+> = readFileImpl;
+
+/** The store is of published files, which stay. */
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export type FilesStand = "files_stand";
+
+/** Takes the captured files and a digest, and removes the file for an expunging, returning whether one was held. It
+ *  removes the bytes alone: the caller has expunged the rows that name them, which leaves the tombstone, and has seen
+ *  that no other document is of the same bytes; it calls again until this accepts. The store keeps no list of uploads,
+ *  and one still open keeps its parts and could hold the file again, so the caller first abandons every open upload of
+ *  the digest (`abandonFile`). */
+// canon:2fvj3r — Expunging
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const deleteFile: (
+  files: FileStore,
+  digest: Sha256Hex,
+) => Promise<Outcome<boolean, FilesStand | FilesUnavailable>> = deleteFileImpl;

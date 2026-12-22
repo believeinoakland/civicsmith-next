@@ -35,6 +35,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -377,6 +378,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
@@ -905,3 +907,6 @@ export async function declared(
 
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
+
+/** A proposal's id in the form work makes, under which nothing is held. */
+export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;

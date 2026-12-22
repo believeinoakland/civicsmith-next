@@ -3,7 +3,7 @@
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { Randomness } from "@civicsmith/kernel-store";
 
-// The platform's WebCrypto and text encoder, typed for the one derivation this package makes; Workers and Node both
+// The platform's WebCrypto and text encoder, typed for deriving a password's hash; Workers and Node both
 // provide them on `globalThis`, read at each call.
 interface Subtle {
   importKey(
@@ -34,7 +34,8 @@ const subtle = (): Subtle => (globalThis as unknown as { readonly crypto: { read
 /** The iterations a password is derived with: the most the Workers runtime allows. */
 export const ITERATIONS = 100_000;
 
-const hex = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+/** Lower-case hexadecimal text of the bytes. */
+export const hex = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Lower-case hexadecimal text of `count` random bytes, from the randomness given. */
 export function drawHex(randomness: Randomness, count: number): string {

@@ -1,5 +1,5 @@
 // Runs credentials' cases inside workerd, where it runs.
 import { workersSuite } from "@civicsmith/workers-test";
 
-for (const cases of ["sessions", "resolver", "keys", "ai", "window", "reactivation"])
+for (const cases of ["sessions", "resolver", "keys", "ai", "window", "reactivation", "sealed", "confirm"])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

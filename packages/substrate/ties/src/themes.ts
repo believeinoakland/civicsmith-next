@@ -1,11 +1,18 @@
 // Themes: a member declares one with its test; members place documents and passages in it; a proposal is held as a
 // hunch apart from membership until a member takes it up; a placement is withdrawn or rejected with its act kept. A
 // theme is never an entity and never evidence: its id is its own kind, and no act here writes a bundle or an edge.
-import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import { type Acceptance, judgeUptake, type Proposed } from "@civicsmith/kernel-work";
+import {
+  type Acceptance,
+  judgeUptake,
+  newProposalId,
+  type Proposed,
+  type Uptake,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
@@ -68,6 +75,7 @@ export function placementOf(row: Row): Placement {
     byHandle: text(member ? row.placed_by : row.proposed_by),
     note: textOrNull(member ? row.note : row.proposal_note),
     at: text(member ? row.placed_at : row.proposed_at) as Instant,
+    proposal: textOrNull(row.proposal) as WorkProposalId | null,
   };
 }
 
@@ -109,7 +117,8 @@ export async function declareThemeRun(
 }
 
 /** Places the target in the theme as the member's act, in the transaction: a hunch standing there becomes membership,
- *  keeping who proposed it; a membership standing there is answered as it is. */
+ *  keeping who proposed it, and how it was taken up where the act is the acceptance of its proposal; a membership
+ *  standing there is answered as it is. */
 function placeIn(
   tx: Transaction,
   state: TiesState,
@@ -117,7 +126,7 @@ function placeIn(
   theme: string,
   target: CitedPassage,
   note: string | null,
-  uptake: JsonValue,
+  uptake: Uptake<ThemeProposal> | null = null,
 ): Placement {
   const targetKey = keyOf(target);
   const at = state.now();
@@ -126,12 +135,12 @@ function placeIn(
   if (standing !== null)
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET standing = 'member', placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET standing = 'member', placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
     );
   else
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, placed_by, placed_at, note, uptake) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, 'member', ${ctx.caller}, ${at}, ${note}, ${JSON.stringify(uptake)})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, 'member', ${ctx.caller}, ${at}, ${note})`,
     );
   const placed = standingAt(tx, theme, targetKey);
   if (placed === null) throw new TypeError("ties: a placement written was not read back");
@@ -153,7 +162,7 @@ export async function placeRun(
   const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
   if (args.note !== null && note === null) return refuse("text_malformed");
   return transact(state.store, state.attribution(ctx), (tx) =>
-    accept(placeIn(tx, state, ctx, args.theme, target, note, null)),
+    accept(placeIn(tx, state, ctx, args.theme, target, note)),
   );
 }
 
@@ -167,7 +176,8 @@ function proposalOf(value: unknown): ThemeProposal | null {
 }
 
 /** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
- *  is and never demoted; a hunch standing there is answered as it is. */
+ *  is and never demoted; a hunch standing there is answered as it is, under the proposal that
+ *  made it, so one target never shows two placements. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export async function proposeRun(
@@ -185,7 +195,7 @@ export async function proposeRun(
     if (standing !== null) return accept(placementOf(standing));
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${args.request})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
     );
     const held = standingAt(tx, proposal.theme, targetKey);
     if (held === null) throw new TypeError("ties: a hunch written was not read back");
@@ -193,10 +203,13 @@ export async function proposeRun(
   });
 }
 
-/** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words; the content is placed,
- *  a hunch standing at its target becoming membership, and how it was taken up is kept on the placement. */
+/** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words. The content is placed,
+ *  and how the proposal was taken up is kept on the row it was held in, in the same transaction: a hunch at the
+ *  content's target becomes the membership; one the member placed elsewhere ends as taken up, and no longer stands as a
+ *  hunch. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3c03sk — Proposal
 export async function acceptRun(
   state: TiesState,
   ctx: CallContext,
@@ -210,19 +223,29 @@ export async function acceptRun(
   if (ctx.class !== "interface") return refuse("not_a_member");
   const judged = judgeUptake(THEME_PLACEMENT_WORK, args.taken);
   if (!judged.ok) return refuse(judged.code as ForeignCode);
-  const [proposed] = state.rows(sql`SELECT * FROM ${PLACEMENT} WHERE request = ${args.request} ORDER BY seq LIMIT 1`);
-  if (proposed === undefined) return refuse("proposal_unknown");
-  const placed: ThemeProposal = content ?? {
-    theme: text(proposed.theme),
-    target: JSON.parse(text(proposed.target)) as CitedPassage,
-    note: text(proposed.proposal_note),
-  };
-  if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
-  if (!state.sees(ctx, placed.target.document)) return refuse("passage_unknown");
-  const uptake: JsonValue = { request: args.request, uptake: String(taken.uptake) };
-  return transact(state.store, state.attribution(ctx), (tx) =>
-    accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, uptake)),
-  );
+  const uptake = judged.value;
+  type Refusal = ProposalUnknown | ThemeUnknown | PassageUnknown;
+  return transact<Placement, Refusal>(state.store, state.attribution(ctx), (tx) => {
+    const [hunch] = runIn(
+      tx,
+      sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${args.proposal} AND standing = 'hunch' AND ended IS NULL`,
+    );
+    if (hunch === undefined || !state.sees(ctx, text(hunch.document))) return refuse("proposal_unknown");
+    const placed: ThemeProposal = content ?? {
+      theme: text(hunch.theme),
+      target: JSON.parse(text(hunch.target)) as CitedPassage,
+      note: text(hunch.proposal_note),
+    };
+    if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
+    if (!state.sees(ctx, placed.target.document)) return refuse("passage_unknown");
+    if (placed.theme === hunch.theme && keyOf(placed.target) === hunch.target_key)
+      return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, uptake));
+    runIn(
+      tx,
+      sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.now()} WHERE seq = ${Number(hunch.seq)}`,
+    );
+    return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note));
+  });
 }
 
 /** Withdraws a membership (its placer, or an administrator) or rejects a hunch (any member), the act kept with who,
