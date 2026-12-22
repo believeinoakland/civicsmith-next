@@ -90,7 +90,7 @@ async function contextOpen(
 /** Whether an AI credential may still be used: not revoked, within its term, and not from before its member's latest
  *  deactivation. Not for use inside a transaction. */
 // canon:szpcqh — A member is never deleted
-function live(cr: Credentials, row: Row): boolean {
+export function live(cr: Credentials, row: Row): boolean {
   if (row.revoked_at !== null || cr.past(row.expires_at)) return false;
   if (row.principal === null) return true;
   const principal = String(row.principal);

@@ -45,9 +45,11 @@ import {
   parsePackageName,
   parseStoreName,
   read,
+  run,
   type Statement,
   sql,
   type TableDeclaration,
+  transact,
 } from "@civicsmith/kernel-store";
 import {
   CREDENTIALS_PACKAGE,
@@ -62,7 +64,7 @@ import {
   signIn,
   startCredentials,
 } from "../../contract.ts";
-import { ATTEMPT_KEY, ATTEMPTS } from "../../src/tables.ts";
+import { ATTEMPT_KEY, ATTEMPTS, PRODUCED_BY } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -81,6 +83,17 @@ export const actor = (name: string): Actor => value(parseActor(name));
 
 /** A question's id, and whether the stand-in for the check of questions knows it: it knows this one, for everyone. */
 export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
+
+/** Changes credentials' own rows at once, as no call through the contract does: as someone past the contract could, or
+ *  as another call's write lands while one is awaited. */
+export function tamper(own: PackageStore, statement: Statement): void {
+  value(
+    transact(own, { producedBy: PRODUCED_BY, actor: actor("intruder") }, (tx) => {
+      value(run(tx, statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
+}
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -102,6 +115,9 @@ export const OTHER_PASSWORD = "another long enough password";
 /** The operator's bearer token, as the environment gives it in these cases: made up, never published. */
 export const OPERATOR_TOKEN = "operator token of these cases only";
 
+/** The key outside secrets are sealed under in these cases: made up, never published. */
+export const SEAL_KEY = "a seal key of these cases only, long enough";
+
 /** An ssh-ed25519 public key's bare base64, its 32 key bytes all `seed`: the wire form, whatever point it names. */
 export function keyFor(seed: number): SigningKey {
   const type = [..."ssh-ed25519"].map((c) => c.charCodeAt(0));
@@ -114,7 +130,7 @@ export function keyFor(seed: number): SigningKey {
  *  bound; `questions` false leaves the check of questions unregistered. */
 export function world(
   state: DurableObjectState,
-  options: { readonly operatorToken?: unknown; readonly questions?: boolean } = {},
+  options: { readonly operatorToken?: unknown; readonly sealKey?: unknown; readonly questions?: boolean } = {},
 ) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -135,7 +151,8 @@ export function world(
   );
   const authority = value(startAuthority(authorityStore, authorityHold, clock, randomness));
   const operatorToken = "operatorToken" in options ? options.operatorToken : OPERATOR_TOKEN;
-  const started = value(startCredentials(own, hold, clock, randomness, operatorToken));
+  const sealKey = "sealKey" in options ? options.sealKey : SEAL_KEY;
+  const started = value(startCredentials(own, hold, clock, randomness, operatorToken, sealKey));
   value(registerClassResolver(ops, started.resolver));
   value(registerSightProducer(ops, authority.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
