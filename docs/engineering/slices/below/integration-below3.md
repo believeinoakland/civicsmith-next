@@ -1,4 +1,4 @@
-# What the slices' level 0 needs, below the substrate: integration
+# What the slices' level 0 needs, in the kernel, the foundations and the substrate: integration
 
 Branch `claude/below3` starts from `claude/below2` and merges, in order, `claude/below3-access`, `-store` and `-found`. Each has its report (`access-port.md`, `store-port.md`, `found-port.md`) and its blind verification beside this file. The merges had no conflict; no unit added a package, so the root `tsconfig.json` and `pnpm-lock.yaml` are unchanged.
 
@@ -16,6 +16,15 @@ The whole tree type-checks and Biome is clean on what changed. Two branches chan
 
 `origin/main` was merged; its one conflict, two comments of `slice/looks` on what a purge leaves, takes `main`'s fuller words. Then `claude/below2` as it stands with its last four units (`82ec0cf`): one conflict, a blank line in `kernel/dimension`'s `src/grounds.ts`. The tree type-checks. `substrate/organisations` is the one package both sides changed; its tests were run once and pass (108). `../BELOW.md` marks the hold on expunging done.
 
+## The substrate's own changes
+
+`claude/below3-substrate` merged with no conflict (`substrate-port.md`, `substrate-verify.md`). Then `origin/main`, with one conflict and the lockfile regenerated.
+
+- **`slice/looks`, contract.** Both sides had changed `expungeWords`. A lead or a look is refused by the litigation hold (`5qbxm3`); by something purged, the answer stays `not_said` even where a hold kept the words, since a refusal would tell that there were some (`arfayn`; `../contracts/looks.md`).
+- **`substrate/time`.** A stage's placed items listed a restricted document's id to a call that may not see it, which the substrate's report found and left. Such a document is now left out as an event is, and the stage reads as if it were not placed (`p80hn5`). *Cost:* a member who may not see the minutes reads them as overdue, as was already so for an event. One case added.
+
+The tree type-checks and Biome is clean on what changed. The substrate's branch ran the tests of the eleven packages it changed. Only `substrate/time` changed after that; its tests were run once and pass (151).
+
 ## Left open
 
 **Small**
@@ -30,10 +39,14 @@ The whole tree type-checks and Biome is clean on what changed. Two branches chan
 - `slice/guides`: ten kinds of action have no guide, since no source held here states their routes.
 - `AI_LIST_KEYS` is empty until the list key is made; every list is refused until then.
 
-**Folds** (technical; the code follows each recommendation): `y830vm` and `vkm3zt` to name who the team is; `vh1bas` to ask a guide only for a kind whose routes a source states; `5qbxm3` for rows of no bundle; `y1p6hn` with `5cnh6y`, the directing act never leaving.
+- The composition root registers `lateStage(time)` with bias, a suggestions reader with analysis (until then every member's suggestions are off), and the ten substrate readings with the exporter.
+- What hands derivations to looks passes over one that considered no document, since `UnderDerivation` wants at least one.
+
+**Folds** (technical; the code follows each recommendation): `y830vm` and `vkm3zt` to name who the team is; `vh1bas` to ask a guide only for a kind whose routes a source states; `5qbxm3` for rows of no bundle; `y1p6hn` with `5cnh6y`, the directing act never leaving; `jh23xx`, a meeting with no minutes held counts as undetermined.
 
 ## For the coordinator
 
 1. **The list key** (`t1np75`, `ryhj7v`): Bob makes it before the first release that ships a list of AIs.
 2. **The five procedure guides** (`vh1bas`): should Bob read them once before the first release? They are legal information in Civicsmith's name. Recommended: yes.
 3. **A hold anywhere in the team** stops a confidential expunging of a line, person fact, source link, lead or look's words, since these belong to no bundle. Built so, by `6v3f9w`'s rule for what cannot be determined. Members will meet the refusal, so Bob should be told.
+4. **A postponed meeting on its old date** (`0sqc31` names only a canceled one): does it owe minutes? Recommended: nothing is overdue for it, and the measure of lateness answers "cannot be told". Today both the stage reader and the measure count it on the old date.

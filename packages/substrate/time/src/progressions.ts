@@ -270,8 +270,8 @@ type PlacedItem = {
   readonly grade: Grade;
 };
 
-/** An item as the call may see it, or `null` for an event it may not see: an event's when only where it may see the
- *  governing attestation, and its grade likewise. */
+/** An item as the call may see it, or `null` for an event or a document it may not see: an event's when only where it may
+ *  see the governing attestation, and its grade likewise. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: string): PlacedItem | null {
   const event = eventIdOf(item) === null ? null : standing(state, item);
@@ -286,6 +286,7 @@ function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: 
       grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
     };
   }
+  if (!state.sees(ctx, item)) return null;
   const strongest = strongestByDocument(state.entities, ctx, entity, PAGE_MAX);
   const resolution = strongest.ok ? strongest.value.documents.find((doc) => doc.document === item) : undefined;
   return {

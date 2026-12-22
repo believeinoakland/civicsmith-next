@@ -1189,13 +1189,15 @@ export const readProgression: Op<
 export type StageUndetermined =
   "order_undetermined" | "anchor_undated" | "calendar_undetermined" | "basis_undetermined";
 
-/** What a stage of an instance reads, derived on every read and never stored: its placed items; its state, which is
- *  present, not yet due, overdue (on the local day, from the event's own date, a question and never a violation),
- *  missing while a later stage is present, skipped with its exception document, owed nothing because the event it
- *  follows did not happen, or undetermined (with why, a code) where no date settles it; its due date; and, for a state
- *  that is an absence (missing, overdue, skipped without exception), the search level it was found at, which is the
- *  record's meaning: placements the team made, never a search of content or documents (`null` for any other state).
- *  `unchecked` is of the exception document's passage, on a stage skipped with one the call may see. */
+/** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
+ *  the call may not see left out as if it were not placed; its state, which is present, not yet due, overdue (on the
+ *  local day, from the event's own date, a question and never a violation), missing while a later stage is present,
+ *  skipped with its exception document, owed nothing because the event it follows did not happen, or undetermined (with
+ *  why, a code) where no date settles it; its due date; and, for a state that is an absence (missing, overdue, skipped
+ *  without exception), the search level it was found at, which is the record's meaning: placements the team made, never a
+ *  search of content or documents (`null` for any other state). `unchecked` is of the exception document's passage, on a
+ *  stage skipped with one the call may see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
