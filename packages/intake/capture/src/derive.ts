@@ -15,6 +15,7 @@ import type {
   FilesUnavailable,
   NotAPage,
   NotDerivedYet,
+  PageOverBound,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
 import { fileHeldFrom } from "./held.ts";
@@ -22,6 +23,8 @@ import { keep, loosen, readHeld } from "./keep.ts";
 import { pageText } from "./kinds.ts";
 import { judgeLinks } from "./links.ts";
 import { accept, refuse } from "./outcome.ts";
+import { notePage, pageOf } from "./parts.ts";
+import { isPaused } from "./requests.ts";
 import { documentRow, seenRow, useOf } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
 import { COMPANION, DIGEST, DOCUMENT, FILE, LINK, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
@@ -39,15 +42,16 @@ const NOWHERE = "about:blank";
 const BY_BYTES = "bytes/1";
 
 /** Makes what a document owes, where it is in use; `false` where the files could not be reached and it is tried
- *  again. A document that has just come out of use, or whose parts are still coming, is told of again. */
+ *  again. A document that has just come out of use is told of again, and so is a page as its parts stop coming
+ *  (`remake`); while they wait for a member it is made of what is held. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 export async function derive(state: CaptureState, ctx: CallContext, document: string): Promise<boolean> {
   const row = documentRow(state, document);
   if (row === null || row.capture === null || useOf(state, ctx, document)?.inUse !== true) return true;
-  const coming = state.row(
-    sql`SELECT request FROM ${REQUEST} WHERE document = ${document} AND work IS NOT NULL AND state <> 'needs_login' LIMIT 1`,
-  );
-  if (coming !== null) return true;
+  const coming = state
+    .rows(sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND work IS NOT NULL AND state <> 'needs_login'`)
+    .some((request) => !isPaused(state, request));
+  if (coming) return true;
   if (row.page === null) {
     const capture = String(row.capture);
     state.write(null, (tx) =>
@@ -100,17 +104,23 @@ async function derivePage(state: CaptureState, row: Row): Promise<boolean> {
       ? null
       : finishCapture(begun.plan, html, { fence: fenceOf(state.given.fetching), primarySha: capture, at });
   const looked = page === null ? null : new Platform.TextEncoder().encode(page.companion);
-  const digest = looked === null ? null : await keep(state, looked, "derived");
+  const digest = looked === null ? null : await keep(state, looked, `page:${document}`, "derived");
   if (digest === "files_unavailable") return false;
   const host = hostOf(address);
-  state.write(null, (tx) => {
+  return state.write(null, (tx) => {
     const [alive] = runIn(tx, sql`SELECT document FROM ${DOCUMENT} WHERE document = ${document}`);
-    if (alive === undefined) return;
+    if (alive === undefined) return true;
+    // Another page that looked the same may have been removed meanwhile, and the copy with it: it is made again.
+    const kept = runIn(tx, sql`SELECT going FROM ${FILE} WHERE capture = ${digest} AND kind = 'derived'`)[0]?.going;
+    if (digest !== null && kept !== 0) return false;
     runIn(
       tx,
       sql`INSERT INTO ${DIGEST} (document, rendition, evidentiary, normalized, method) VALUES (${document}, ${made.rendition}, ${made.evidentiary}, ${written(normalized)}, ${`${handler.key}/${handler.version}`}) ON CONFLICT (document) DO UPDATE SET rendition = excluded.rendition, evidentiary = excluded.evidentiary, normalized = excluded.normalized, method = excluded.method`,
     );
-    if (page === null || digest === null) return;
+    if (page === null || digest === null) {
+      notePage(tx, document, { unmade: true });
+      return true;
+    }
     for (const old of runIn(tx, sql`SELECT digest FROM ${COMPANION} WHERE document = ${document}`))
       loosen(tx, String(old.digest), "derived");
     runIn(
@@ -127,8 +137,8 @@ async function derivePage(state: CaptureState, row: Row): Promise<boolean> {
         sql`INSERT INTO ${LINK} (document, place, written, address, address_key, sort, refused, host, in_furniture, at) VALUES (${document}, ${place}, ${link.ref}, ${link.address}, ${link.address === null ? null : keyOf(link.address)}, ${sort}, ${refused}, ${host}, ${link.chrome ? 1 : 0}, ${at}) ON CONFLICT (document, place) DO UPDATE SET sort = excluded.sort, refused = excluded.refused`,
       );
     });
+    return true;
   });
-  return true;
 }
 
 // canon:2c79mb — Every link is put in one of four partitions
@@ -170,14 +180,16 @@ export async function companionOf(
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-): Promise<Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | FilesUnavailable>> {
+): Promise<
+  Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound | FilesUnavailable>
+> {
   const state = CaptureState.of(capturing);
   const row = seenRow(state, ctx, document);
   if (row === null) return refuse("document_unknown");
   if (row.page === null) return refuse("not_a_page");
   if (useOf(state, ctx, document)?.inUse !== true) return refuse("document_not_in_use");
   const made = state.row(sql`SELECT * FROM ${COMPANION} WHERE document = ${document}`);
-  if (made === null) return refuse("not_derived_yet");
+  if (made === null) return refuse(pageOf(row)?.unmade === true ? "page_over_bound" : "not_derived_yet");
   const digest = String(made.digest) as Sha256Hex;
   const size = numberOrNull(
     state.row(sql`SELECT bytes FROM ${FILE} WHERE capture = ${digest} AND kind = 'derived'`)?.bytes,

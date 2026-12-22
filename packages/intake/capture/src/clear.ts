@@ -4,9 +4,9 @@
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { abandonFile, deleteFile, parseFileUpload, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { remainingOf } from "./expunge.ts";
-import { unname } from "./keep.ts";
+import { namedBy, unname } from "./keep.ts";
 import { type CaptureState, runIn } from "./state.ts";
-import { COMPANION, FILE, HELD_FILE, NAMED_FILE, REMAINS, SWEEP, UPLOAD, WAITING_FILE } from "./tables.ts";
+import { COMPANION, FILE, NAMED_FILE, REMAINS, SWEEP, UPLOAD } from "./tables.ts";
 import { drop } from "./uploads.ts";
 import { jsonOrNull } from "./values.ts";
 
@@ -15,15 +15,12 @@ const DAY = 86_400_000;
 const REMOVED_MOST = 50;
 const LOOKED_MOST = 2000;
 
-/** Whether anything still names a file. */
-function isNamed(tx: Transaction, capture: string, kind: string): boolean {
-  const [named] = runIn(
-    tx,
-    kind === "derived"
-      ? sql`SELECT 1 AS named FROM ${COMPANION} WHERE digest = ${capture} LIMIT 1`
-      : sql`SELECT 1 AS named FROM ${HELD_FILE} WHERE capture = ${capture} UNION ALL SELECT 1 FROM ${WAITING_FILE} WHERE capture = ${capture} UNION ALL SELECT 1 FROM ${NAMED_FILE} WHERE capture = ${capture} LIMIT 1`,
-  );
-  return named !== undefined;
+/** What names a file of either kind, as `namedBy` says. */
+function naming(tx: Transaction, capture: string, kind: string): "work" | number | null {
+  if (kind !== "derived") return namedBy(tx, capture);
+  return runIn(tx, sql`SELECT 1 AS named FROM ${COMPANION} WHERE digest = ${capture} LIMIT 1`).length > 0
+    ? "work"
+    : null;
 }
 
 /** When there is next something to clear. */
@@ -56,6 +53,7 @@ export async function clear(state: CaptureState, until: number): Promise<boolean
     state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${REMAINS} WHERE position = ${position}`));
     did = true;
   }
+  state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${NAMED_FILE} WHERE until_ms <= ${now}`));
   if (sweepOn(state)) did = true;
   const loose = state.rows(
     sql`SELECT * FROM ${FILE} WHERE loose = 1 AND kept_until <= ${now} ORDER BY kept_until LIMIT ${REMOVED_MOST}`,
@@ -80,7 +78,7 @@ function sweepOn(state: CaptureState): boolean {
       sql`SELECT capture, kind FROM ${FILE} WHERE capture > ${from} ORDER BY capture LIMIT ${LOOKED_MOST}`,
     );
     for (const { capture, kind } of rows)
-      if (!isNamed(tx, String(capture), String(kind)))
+      if (naming(tx, String(capture), String(kind)) !== "work")
         runIn(tx, sql`UPDATE ${FILE} SET loose = 1 WHERE capture = ${capture as string} AND kind = ${kind as string}`);
     const reached = rows.length < LOOKED_MOST ? null : String(rows.at(-1)?.capture);
     const began = going ? Number(sweep.began) : now;
@@ -93,38 +91,46 @@ function sweepOn(state: CaptureState): boolean {
 }
 
 /** Removes one file, where nothing names it at this moment. Its row says that it is going while it goes, so that the
- *  same bytes arriving meanwhile are not taken for held. */
+ *  same bytes arriving meanwhile are not taken for held, and a large file that did is made whole once this one is gone. */
 async function remove(state: CaptureState, row: Row): Promise<boolean> {
   const capture = String(row.capture) as Sha256Hex;
   const kind = String(row.kind);
-  const going = state.write(null, (tx) => {
-    if (isNamed(tx, capture, kind)) {
+  const [going] = state.write(null, (tx) => {
+    const named = naming(tx, capture, kind);
+    if (named === "work") {
       runIn(tx, sql`UPDATE ${FILE} SET loose = 0, going = 0 WHERE capture = ${capture} AND kind = ${kind}`);
-      return false;
+      return [];
     }
-    unname(tx, `file:${capture}`);
-    return (
-      runIn(
-        tx,
-        sql`UPDATE ${FILE} SET going = 1 WHERE capture = ${capture} AND kind = ${kind} AND kept_until <= ${state.now()} RETURNING capture`,
-      ).length > 0
+    if (named !== null) {
+      runIn(tx, sql`UPDATE ${FILE} SET kept_until = ${named} WHERE capture = ${capture} AND kind = ${kind}`);
+      return [];
+    }
+    const gone = runIn(
+      tx,
+      sql`UPDATE ${FILE} SET going = 1, due = NULL, mark = NULL WHERE capture = ${capture} AND kind = ${kind} AND kept_until <= ${state.now()} RETURNING putting`,
     );
+    if (gone.length > 0 && kind === "captured") unname(tx, `file:${capture}`);
+    return gone;
   });
-  if (!going) return false;
+  if (going === undefined) return false;
   const { files, derived } = state.given;
   const store = kind === "derived" ? derived : files;
   // An upload still open could hold the file again, so it is given up first.
-  const putting = jsonOrNull<{ readonly put?: unknown }>(row.putting);
+  const putting = jsonOrNull<{ readonly put?: unknown }>(going.putting);
   const upload = putting?.put === undefined ? null : parseFileUpload(putting.put);
   const abandoned = upload?.ok === true ? await abandonFile(store, upload.value) : null;
   const gone = abandoned?.ok === false ? abandoned : await deleteFile(store, capture);
-  state.write(null, (tx) =>
-    gone.ok
-      ? runIn(tx, sql`DELETE FROM ${FILE} WHERE capture = ${capture} AND kind = ${kind} AND going = 1`)
-      : runIn(
-          tx,
-          sql`UPDATE ${FILE} SET kept_until = ${state.now() + 60_000} WHERE capture = ${capture} AND kind = ${kind}`,
-        ),
-  );
+  state.write(null, (tx) => {
+    runIn(
+      tx,
+      gone.ok
+        ? sql`DELETE FROM ${FILE} WHERE capture = ${capture} AND kind = ${kind} AND going = 1`
+        : sql`UPDATE ${FILE} SET kept_until = ${state.now() + 60_000} WHERE capture = ${capture} AND kind = ${kind} AND going = 1`,
+    );
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET going = 0, due = CASE WHEN state = 'parts' THEN ${state.now()} ELSE due END WHERE capture = ${capture} AND kind = ${kind} AND going = 2`,
+    );
+  });
   return gone.ok;
 }

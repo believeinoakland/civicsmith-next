@@ -16,7 +16,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntryState, InformationId } from "../contract.ts";
 import { type Filing, fileArrival, openHome } from "./filing.ts";
-import { readHeld, TERM_MS } from "./keep.ts";
+import { strongest } from "./grade.ts";
+import { readHeld, TERM_MS, unname } from "./keep.ts";
 import { CAPTURE_LIMITS, type Opened } from "./kinds.ts";
 import { limitedTo } from "./sight.ts";
 import { type CaptureState, idOf, runIn } from "./state.ts";
@@ -217,7 +218,9 @@ async function cut(state: CaptureState, ctx: CallContext, given: Cutting): Promi
     chunks: AsyncIterable<Uint8Array>,
     done: Promise<Proof>,
   ): Promise<"on" | "later" | "memory"> => {
-    const took = await takeIn(state, piecesOf(chunks), {
+    // What is left of a file over its limit is never read, so nothing is told to stop.
+    const took = await takeIn(state, piecesOf(chunks).next, {
+      holder: entriesOf(document),
       mediaType: null,
       stated: "size" in row ? row.size : row.uncompressed,
       until: null,
@@ -230,19 +233,18 @@ async function cut(state: CaptureState, ctx: CallContext, given: Cutting): Promi
     if (end.code === "source-unreadable") return "later";
     if (end.code === "over-inline-bound") return "memory";
     if (!end.ok) {
-      stand(state, document, row.index, { state: "not_filed", why: end.code ?? "member-corrupt" });
+      stand(state, given, row.index, { state: "not_filed", why: end.code ?? "member-corrupt" });
       return "on";
     }
     if ("over" in took) {
-      stand(state, document, row.index, { state: "not_filed", why: "over-limit", limit: took.limit });
+      stand(state, given, row.index, { state: "not_filed", why: "over-limit", limit: took.limit });
       return "on";
     }
     if ("partly" in took) return "later";
     fileEntry(state, ctx, given, row, took.took);
     return "on";
   };
-  const claimHolds = (): boolean =>
-    state.row(sql`SELECT mark FROM ${ARCHIVE} WHERE document = ${document} AND mark = ${mark}`) !== null;
+  const claimHolds = (): boolean => state.write(null, (tx) => isClaimed(tx, given));
   const after = (end: "on" | "later" | "memory"): "done" | "time" | "later" | null => {
     if (end === "memory") {
       state.write(null, (tx) => settle(tx, document, mark, { due: null, state: "memory" }));
@@ -274,8 +276,19 @@ async function cut(state: CaptureState, ctx: CallContext, given: Cutting): Promi
   return finish();
 }
 
-function stand(state: CaptureState, document: string, place: number, to: Stands): void {
-  state.write(null, (tx) => standIn(tx, document, place, to));
+/** What the files being cut from an archive are kept for until each is filed. */
+const entriesOf = (document: string): string => `entry:${document}`;
+
+/** Whether a cut's claim on its archive stands: another run may have taken it up since, or the archive be gone. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+const isClaimed = (tx: Transaction, { document, mark }: Cutting): boolean =>
+  runIn(tx, sql`SELECT mark FROM ${ARCHIVE} WHERE document = ${document} AND mark = ${mark}`).length > 0;
+
+function stand(state: CaptureState, given: Cutting, place: number, to: Stands): void {
+  state.write(null, (tx) => {
+    unname(tx, entriesOf(given.document));
+    if (isClaimed(tx, given)) standIn(tx, given.document, place, to);
+  });
 }
 
 function standIn(tx: Transaction, document: string, place: number, to: Stands): void {
@@ -295,14 +308,17 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
   const member = String(held.brought_by) as Actor;
   const inner = row.name === null || row.name.trim() === "" ? entryName(state, document, row.index) : row.name;
   state.write(null, (tx) => {
+    // Nothing of an archive that is gone, or that another run cuts, is filed; what was put of it is let go.
+    if (!isClaimed(tx, given)) return unname(tx, entriesOf(document));
     const limits = limitedTo(state, document);
     const open = limits === null ? null : openHome(state, tx, taken.capture);
-    if (open !== null)
-      return standIn(tx, document, row.index, { state: "already_held", filed: open, capture: taken.capture });
-    if (taken.capture === capture) {
-      // An archive that holds its own bytes says so and is not cut again.
-      return standIn(tx, document, row.index, { state: "already_held", filed: document, capture });
+    // An archive that holds its own bytes says so and is not cut again.
+    const known = open ?? (taken.capture === capture ? document : null);
+    if (known !== null) {
+      standIn(tx, document, row.index, { state: "already_held", filed: known, capture: taken.capture });
+      return unname(tx, entriesOf(document));
     }
+    const { letter, by } = strongest(state, document);
     const [arrival] = runIn(
       tx,
       sql`SELECT at, signed_in FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 ORDER BY turn LIMIT 1`,
@@ -327,7 +343,7 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
       signedIn: arrival === undefined || arrival.signed_in === null ? null : Number(arrival.signed_in) === 1,
       member,
       evidence: "document",
-      letter: { letter: null, by: null, rests: "container" },
+      letter: { letter, by, rests: "container" },
       weighing: null,
       purpose: { question: null, project: null },
       asker: member,
@@ -341,12 +357,13 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
     };
     const done = fileArrival(state, tx, ctx, filing);
     if (!done.ok) throw new TypeError(`capture: a file of an archive was refused (${done.code})`);
-    const { document: filed, held: known } = done.value;
-    return standIn(tx, document, row.index, {
-      state: known === null ? "filed" : "already_held",
+    const { document: filed, held: sighted } = done.value;
+    standIn(tx, document, row.index, {
+      state: sighted === null ? "filed" : "already_held",
       filed,
       capture: taken.capture,
     });
+    unname(tx, entriesOf(document));
   });
 }
 

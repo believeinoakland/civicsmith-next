@@ -17,7 +17,7 @@ import type {
   RowVerdict,
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
-import type { LinkRecord, PartKind, PartReason } from "@civicsmith/found-html-capture";
+import type { LinkRecord, PageRefusal, PartKind, PartReason } from "@civicsmith/found-html-capture";
 import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
 import type {
   ActiveMemberReader,
@@ -495,13 +495,15 @@ export const gradeOf: (
 export type AddressCutBack = "address_cut_back";
 
 /** Why a part of a page is not held: as `found/html-capture` says for one the page names, or what became of what the
- *  page loaded as it was rendered; or that the page's address was cut back first. */
+ *  page loaded as it was rendered; or that the page's address was cut back first; or that the page names more parts, or
+ *  carries more links, than a page is read for, so that none of its parts was taken up. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
-export type PartNotHeld = PartReason | Exclude<RenderLoad["outcome"], "completed"> | AddressCutBack;
+export type PartNotHeld =
+  PartReason | Exclude<RenderLoad["outcome"], "completed"> | AddressCutBack | PageRefusal["code"];
 
 /** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
- *  rendered; how many of its parts are held, and how many are not, with why; how many are still to come; and whether
- *  it is only an application's shell, which is not the document. Only a file someone brought can be one: a shell the
+ *  rendered; how many of its parts are held, and how many are not, with why (for a page that names more than it is read
+ *  for, how many parts it names, or links it carries); how many are still to come; and whether it is only an application's shell, which is not the document. Only a file someone brought can be one: a shell the
  *  system fetched is never filed (`PageAs`). */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 // canon:mqs8ht — A failed supporting file is recorded as failed
@@ -1364,8 +1366,8 @@ export type SourceStatus = {
 export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
 /** A held document, as the call may see it: its id, its capture and size (`null` for a source cited and not captured,
- *  with why); the name and media type it came with, each a statement; the note a stranger sent with it, shown as their
- *  words and never as evidence that they are so, `null` for none; the address it is of, and whether that was cut back
+ *  with why); the name and media type it came with, each a statement; the first note a stranger sent with it, shown
+ *  as their words and never as evidence that they are so, `null` for none; the address it is of, and whether that was cut back
  *  as a paid result's is (`cutPaidAddress`), when it says where the document came from and names no one document; when
  *  it entered; its state, and whether it is set aside; its weighing; its grade note; for a page how whole it is; how
  *  its source stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees,
@@ -1498,13 +1500,16 @@ export const newerDocuments: (capturing: Capturing) => (document: Id<string>) =>
 /** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, a
  *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
  *  copy, a member's own hand or an imported case; and whether the bytes came or the source said
- *  they were unchanged. It names no member, no act and no archive. */
+ *  they were unchanged; and the note a stranger sent with them, shown as their words, `null` for none. It names no
+ *  member, no act and no archive. */
 // canon:wb1a0r — Observation
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 export type ObservationNoted = {
   readonly at: Instant;
   readonly route: Through["route"] | Observation["route"];
+  readonly note: string | null;
   readonly confirmed: AlreadyHeld["confirmed"];
 };
 
@@ -1587,7 +1592,7 @@ export type PartUnknown = "part_unknown";
 export const fileOnItsOwn: Op<
   { readonly page: string; readonly part: string; readonly weighing: Weighing },
   Captured | AlreadyHeld,
-  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | PartUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | PartUnknown | FilesUnavailable,
   "authored"
 > = fileOnItsOwnImpl;
 
@@ -1595,6 +1600,10 @@ export const fileOnItsOwn: Op<
 export type NotDerivedYet = "not_derived_yet";
 /** The document is not a page. */
 export type NotAPage = "not_a_page";
+/** The page names more parts, or carries more links, than a page is read for (`PartNotHeld`), so no copy of it is made
+ *  and its links are not listed. It is held whole all the same. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export type PageOverBound = "page_over_bound";
 /** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live
  *  link. Each part it shows is named by the digest of a held file. It is never evidence, and nothing cites it. */
 // canon:vvhtje — Render companion
@@ -1616,21 +1625,23 @@ export const companionOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Promise<Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | FilesUnavailable>> =
-  companionOfImpl;
+) => Promise<
+  Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound | FilesUnavailable>
+> = companionOfImpl;
 
 // ---- an archive's files ----
 
-/** Where one file of a captured archive stands. */
+/** Where one file of a captured archive stands. The document of one that is held is `null` where it is held no more, or
+ *  the call may not see it: the archive still states the file, and nothing else is told. */
 // canon:2r9zeb — Archive
 export type EntryState =
   /** It is a document of its own, held for review beside the archive. */
-  | { readonly entry: "filed"; readonly document: InformationId }
+  | { readonly entry: "filed"; readonly document: InformationId | null }
   /** The record already held its bytes: in a document the arrival is a second sighting of, as `AlreadyHeld` says; or,
    *  for a file of a limited archive, in one open to the team, where nothing is recorded, since every member would
    *  read there of an arrival nobody they can see made. The archive's own entries alone say it. */
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  | { readonly entry: "already_held"; readonly document: InformationId }
+  | { readonly entry: "already_held"; readonly document: InformationId | null }
   /** It could not be cut out unambiguously, or is over a limit, and is not filed at any grade: why, as
    *  `found/formats-container` says, with the limit. */
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
@@ -1821,7 +1832,13 @@ export type PageLink = {
 export const linksOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   CapturePage<PageLink>,
-  ArgumentsMalformed | DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PositionMalformed,
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | NotAPage
+  | DocumentNotInUse
+  | NotDerivedYet
+  | PageOverBound
+  | PositionMalformed,
   "look"
 > = linksOfImpl;
 
@@ -2148,7 +2165,7 @@ export type SuggestionDismissed = "suggestion_dismissed";
 
 /** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked
  *  and nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only
- *  for something else. Admitted to the assistant, for what its run may see. */
+ *  for something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered. Admitted to the assistant, for what its run may see. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 export const suggestHeldCapture: Op<
@@ -2510,7 +2527,8 @@ export type RedactionApproved = "redaction_approved";
  *
  *  The original stays as it is, seen by whoever could already see it; what may not be held at all is expunged
  *  (`expungeDocument`). Opening a copy of limited material is refused to whoever could not open the material
- *  (`openToTeam`). The same member may redact and approve. Admitted to a session of a member who holds contribute; it
+ *  (`openToTeam`), and a copy that is to stay limited is refused where the team already holds the same bytes openly
+ *  (`HeldOpenly`). The same member may redact and approve. Admitted to a session of a member who holds contribute; it
  *  cannot be undone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:xq84nv — Unredacted originals need no restricted tier of their own
@@ -2529,6 +2547,8 @@ export const approveRedaction: Op<
   | CopyNotInUse
   | NotTheReceiver
   | ProjectsUnreadable
+  | HeldOpenly
+  | FilesUnavailable
   | WordsMalformed,
   "authored"
 > = approveRedactionImpl;
@@ -2676,7 +2696,7 @@ export type DocumentForgetterUnexpected = "document_forgetter_unexpected";
 /** Takes the handle, a package's name and what that package offers to remove all it holds of a document: `intake/
  *  file-safety` its notes, views and copies, `intake/acquisition` the text and its place in the index, and whichever
  *  packages above them keep any of it. There is one for each package. All are called in the transaction that expunges
- *  a document or gives an original up, in the order of `CaptureStart.forgetters`, so that nothing outlives what it was
+ *  a document, in the order of `CaptureStart.forgetters`, so that nothing outlives what it was
  *  drawn from. While any package named there has registered none, no document is removed: the act throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const registerDocumentForgetter: (

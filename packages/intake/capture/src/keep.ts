@@ -27,7 +27,7 @@ export const UPLOAD_PART_BYTES = 8_388_608;
 /** One part of a file: its digest and size. */
 export type Piece = { readonly capture: Sha256Hex; readonly bytes: number };
 
-/** How long a file no row names yet is kept from being cleared: longer than any call that put it can run. */
+/** How long the work that put a file keeps it from being cleared before it names it: longer than any call can run. */
 // canon:amzw46 — A claim carries its time and expires by itself
 const SPARED_MS = 3_600_000;
 
@@ -38,8 +38,20 @@ const storeOf = (state: CaptureState, kind: FileKept): FileStore =>
   kind === "captured" ? state.given.files : state.given.derived;
 type FileKept = "captured" | "derived";
 
-/** Keeps a digest's file from being cleared for a while; `false` where it is being removed at this moment. */
-export function spare(state: CaptureState, capture: Sha256Hex, bytes: number, kind: FileKept = "captured"): boolean {
+/** What the files that a request's work puts and names are kept for. */
+export const forRequest = (request: string): string => `request:${request}`;
+
+/** Keeps a digest's file from being cleared until the work that puts it names it, lets go of it (`unname`) or is long
+ *  over; `false` where the file is being removed at this moment. What is derived is made again if it is lost, so it is
+ *  only kept a while. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+export function spare(
+  state: CaptureState,
+  capture: Sha256Hex,
+  bytes: number,
+  holder: string,
+  kind: FileKept = "captured",
+): boolean {
   return state.write(null, (tx) => {
     const until = state.now() + SPARED_MS;
     runIn(
@@ -47,46 +59,68 @@ export function spare(state: CaptureState, capture: Sha256Hex, bytes: number, ki
       sql`INSERT INTO ${FILE} (capture, kind, bytes, state, kept_until, loose) VALUES (${capture}, ${kind}, ${bytes}, 'whole', ${until}, 1) ON CONFLICT (capture, kind) DO UPDATE SET kept_until = max(kept_until, ${until}), loose = 1 WHERE going = 0`,
     );
     const [held] = runIn(tx, sql`SELECT going FROM ${FILE} WHERE capture = ${capture} AND kind = ${kind}`);
-    return Number(held?.going) === 0;
+    if (Number(held?.going) !== 0) return false;
+    if (kind === "derived") return true;
+    const named = runIn(
+      tx,
+      sql`UPDATE ${NAMED_FILE} SET until_ms = max(until_ms, ${until}) WHERE holder = ${holder} AND capture = ${capture} RETURNING place`,
+    );
+    if (named.length === 0)
+      runIn(
+        tx,
+        sql`INSERT INTO ${NAMED_FILE} (holder, place, capture, bytes, until_ms) SELECT ${holder}, coalesce(max(place), -1) + 1, ${capture}, ${bytes}, ${until} FROM ${NAMED_FILE} WHERE holder = ${holder}`,
+      );
+    return true;
   });
 }
 
-/** Holds bytes under their digest. They are kept for a while with no row naming them, so that a call stopped before
- *  its commit leaves nothing for good. */
+/** Holds bytes under their digest for the work named, which keeps them until it names them or is over, so that a call
+ *  stopped before its commit leaves nothing for good. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 export async function keep(
   state: CaptureState,
   bytes: Uint8Array,
+  holder: string,
   kind: FileKept = "captured",
 ): Promise<Sha256Hex | FilesUnavailable> {
   const digest = sha256(bytes);
-  if (!spare(state, digest, bytes.length, kind)) return "files_unavailable";
+  if (!spare(state, digest, bytes.length, holder, kind)) return "files_unavailable";
   const put = await putFile(storeOf(state, kind), digest, bytes);
   if (put.ok) return digest;
   if (put.code === "files_unavailable") return "files_unavailable";
   throw new TypeError("capture: bytes were not those of their own digest");
 }
 
-/** Names the files work under way holds, in place of those it named before. */
+/** Names the files work under way holds, in place of those it named or put before. */
 export function nameFiles(tx: Transaction, holder: string, files: readonly Piece[]): void {
-  unname(tx, holder);
+  const before = runIn(tx, sql`DELETE FROM ${NAMED_FILE} WHERE holder = ${holder} RETURNING capture`);
   files.forEach(({ capture, bytes }, place) => {
     runIn(
       tx,
       sql`INSERT INTO ${NAMED_FILE} (holder, place, capture, bytes) VALUES (${holder}, ${place}, ${capture}, ${bytes})`,
     );
   });
+  for (const { capture } of before) if (namedBy(tx, String(capture)) !== "work") loosen(tx, String(capture));
 }
 
-/** Names nothing for work that is over; what it named is looked at by the next clearing. */
-export function unname(tx: Transaction, holder: string): void {
-  for (const { capture } of runIn(tx, sql`DELETE FROM ${NAMED_FILE} WHERE holder = ${holder} RETURNING capture`))
-    loosen(tx, String(capture));
+/** Names nothing for work that is over; what it named, where nothing else does, is looked at by the next clearing. */
+export const unname = (tx: Transaction, holder: string): void => nameFiles(tx, holder, []);
+
+/** Whether a captured file is named, by a row of the record's or by work under way; or else until when work that put it
+ *  may still name it, `null` for none. */
+export function namedBy(tx: Transaction, capture: string): "work" | number | null {
+  const [named] = runIn(
+    tx,
+    sql`SELECT 1 AS named FROM ${HELD_FILE} WHERE capture = ${capture} UNION ALL SELECT 1 FROM ${WAITING_FILE} WHERE capture = ${capture} UNION ALL SELECT 1 FROM ${NAMED_FILE} WHERE capture = ${capture} AND until_ms IS NULL LIMIT 1`,
+  );
+  if (named !== undefined) return "work";
+  const [put] = runIn(tx, sql`SELECT max(until_ms) AS until FROM ${NAMED_FILE} WHERE capture = ${capture}`);
+  return put?.until === null || put?.until === undefined ? null : Number(put.until);
 }
 
 /** Has the next clearing look at whether anything still names a file. */
 export function loosen(tx: Transaction, capture: string, kind: FileKept = "captured"): void {
-  runIn(tx, sql`UPDATE ${FILE} SET loose = 1 WHERE capture = ${capture} AND kind = ${kind}`);
+  runIn(tx, sql`UPDATE ${FILE} SET loose = 1, kept_until = 0 WHERE capture = ${capture} AND kind = ${kind}`);
 }
 
 /** Says, in the transaction that names a file, that it is held: whole, or in the parts it came in, to be made whole.
@@ -100,15 +134,21 @@ export function hold(
   parts: readonly Piece[],
 ): void {
   const now = state.now();
-  const [held] = runIn(tx, sql`SELECT state, loose FROM ${FILE} WHERE capture = ${capture} AND kind = 'captured'`);
+  const [held] = runIn(
+    tx,
+    sql`SELECT state, loose, going FROM ${FILE} WHERE capture = ${capture} AND kind = 'captured'`,
+  );
   const listed = parts.length === 0 ? null : written(parts);
   // A file spared and named by nothing may not have been put yet, so one that came in parts is made whole all the same.
   const unsure = parts.length > 0 && Number(held?.loose) === 1;
+  // One being removed at this moment is made whole from its parts once it is gone, or in a while if that is never told.
+  const going = Number(held?.going ?? 0) !== 0;
   if (held?.state !== "whole" || unsure) {
-    if (held?.state === "parts" && parts.length > 0) return;
+    if (held?.state === "parts" && parts.length > 0 && !going) return;
+    const due = listed === null ? null : going ? now + TERM_MS : now;
     runIn(
       tx,
-      sql`INSERT INTO ${FILE} (capture, kind, bytes, state, parts, kept_until, due) VALUES (${capture}, 'captured', ${bytes}, ${listed === null ? "whole" : "parts"}, ${listed}, 0, ${listed === null ? null : now}) ON CONFLICT (capture, kind) DO UPDATE SET state = excluded.state, parts = excluded.parts, putting = NULL, due = excluded.due, mark = NULL`,
+      sql`INSERT INTO ${FILE} (capture, kind, bytes, state, parts, kept_until, due) VALUES (${capture}, 'captured', ${bytes}, ${listed === null ? "whole" : "parts"}, ${listed}, 0, ${due}) ON CONFLICT (capture, kind) DO UPDATE SET state = excluded.state, parts = excluded.parts, putting = NULL, due = excluded.due, mark = NULL, going = CASE WHEN going = 0 THEN 0 ELSE 2 END`,
     );
     if (listed === null) unname(tx, `file:${capture}`);
     else nameFiles(tx, `file:${capture}`, parts);
@@ -244,7 +284,7 @@ export async function makeWhole(state: CaptureState, capture: Sha256Hex, until: 
     (tx) =>
       runIn(
         tx,
-        sql`UPDATE ${FILE} SET due = ${state.now() + TERM_MS}, mark = ${mark} WHERE capture = ${capture} AND kind = 'captured' AND state = 'parts' AND due <= ${state.now()} RETURNING parts, putting`,
+        sql`UPDATE ${FILE} SET due = ${state.now() + TERM_MS}, mark = ${mark}, going = 0 WHERE capture = ${capture} AND kind = 'captured' AND state = 'parts' AND due <= ${state.now()} RETURNING parts, putting`,
       )[0],
   );
   if (claimed === undefined) return false;
@@ -263,6 +303,12 @@ export async function makeWhole(state: CaptureState, capture: Sha256Hex, until: 
   const later = (): true => {
     note(putting, state.now() + 60_000);
     return true;
+  };
+  // What the bucket holds under the digest is not its bytes: it is put again from the parts, which are kept until it is.
+  const putAgain = async (): Promise<true> => {
+    putting = null;
+    await deleteFile(files, capture);
+    return later();
   };
   const pause = (): true => {
     note(putting, state.now());
@@ -336,13 +382,10 @@ export async function makeWhole(state: CaptureState, capture: Sha256Hex, until: 
       return pause();
     }
     const read = await readFile(files, capture, { offset: at, length: UPLOAD_PART_BYTES });
-    if (!read.ok) return later();
+    // A file shorter than its digest's, or gone, is no more its bytes than one that reads otherwise.
+    if (!read.ok) return read.code === "files_unavailable" ? later() : putAgain();
     stream.update(read.value.bytes);
     at += read.value.bytes.length;
   }
-  if (stream.digest() === capture) return settle(true);
-  // What the bucket holds under the digest is not its bytes: it is put again from the parts, which are kept until it is.
-  putting = null;
-  await deleteFile(files, capture);
-  return later();
+  return stream.digest() === capture ? settle(true) : putAgain();
 }

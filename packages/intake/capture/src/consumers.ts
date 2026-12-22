@@ -10,9 +10,9 @@ import { openArchive } from "./archives.ts";
 import { clear, clearDue } from "./clear.ts";
 import { derive } from "./derive.ts";
 import { readFolder } from "./frontier.ts";
-import { makeWhole, TERM_MS, unname } from "./keep.ts";
+import { forRequest, makeWhole, TERM_MS, unname } from "./keep.ts";
 import { must } from "./outcome.ts";
-import { claimRequest, endRequest } from "./requests.ts";
+import { claimRequest, endRequest, resumable } from "./requests.ts";
 import { useOf } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
 import { ARCHIVE, DOCUMENT, FILE, REQUEST } from "./tables.ts";
@@ -53,13 +53,15 @@ const consumer = (
 
 // ---- finishing what was begun ----
 
-const continueDue = (state: CaptureState): number | null =>
-  earliest(state, [
+const continueDue = (state: CaptureState): number | null => {
+  if (resumable(state).length > 0) return state.now();
+  return earliest(state, [
     sql`SELECT min(due) AS due FROM ${REQUEST} WHERE due IS NOT NULL`,
     sql`SELECT min(expires) AS due FROM ${REQUEST} WHERE expires IS NOT NULL AND document IS NULL`,
     sql`SELECT min(due) AS due FROM ${FILE} WHERE due IS NOT NULL`,
     sql`SELECT min(due) AS due FROM ${ARCHIVE} WHERE due IS NOT NULL`,
   ]);
+};
 
 /** Finishes what was begun: files made whole, then what has waited longest of the requests and the archives. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -67,6 +69,10 @@ const continueDue = (state: CaptureState): number | null =>
 async function goOn(state: CaptureState, ctx: CallContext, until: number): Promise<boolean> {
   const now = state.now();
   let did = expireRuns(state);
+  for (const request of resumable(state))
+    state.write(null, (tx) =>
+      runIn(tx, sql`UPDATE ${REQUEST} SET state = 'waiting', due = ${now} WHERE request = ${request}`),
+    );
   for (const row of state.rows(sql`SELECT capture FROM ${FILE} WHERE due <= ${now} ORDER BY due LIMIT 20`)) {
     did = (await makeWhole(state, String(row.capture) as Sha256Hex, until)) || did;
     if (state.now() >= until) return did;
@@ -102,7 +108,7 @@ function expireRuns(state: CaptureState): boolean {
   );
   for (const row of over)
     state.write(null, (tx) => {
-      unname(tx, `request:${String(row.request)}`);
+      unname(tx, forRequest(String(row.request)));
       endRequest(state, tx, String(row.request), "expired", { inCall: false });
     });
   return over.length > 0;

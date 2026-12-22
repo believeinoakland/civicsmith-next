@@ -26,15 +26,18 @@ import type {
   DocumentForgetter,
   DocumentForgetterRegistered,
   DocumentForgetterUnexpected,
+  DocumentUnknown,
   HolderTold,
   InformationId,
 } from "../contract.ts";
 import { viewOf } from "./bundle.ts";
-import { loosen, unname } from "./keep.ts";
+import { strongest } from "./grade.ts";
+import { forRequest, loosen, unname } from "./keep.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentRow, limitedTo, seenId } from "./sight.ts";
 import { CaptureState, idOf, runIn } from "./state.ts";
 import {
+  ARRIVAL,
   COMPANION,
   DOCUMENT,
   ENTRY,
@@ -81,7 +84,7 @@ export function expungeIn(
   tx: Transaction,
   ctx: CallContext,
   removing: Removing,
-): Outcome<Expunged, GroundIncomplete | HoldInPlace | HoldUnknown> {
+): Outcome<Expunged, DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown> {
   const { document, ground, reason, hold } = removing;
   const forget = forgettersOf(state);
   const bundle = document as Id<string>;
@@ -90,9 +93,18 @@ export function expungeIn(
     return refuse(hold.stands === true ? "hold_in_place" : "hold_unknown");
   const row = documentRow(state, document);
   const view = viewOf(state, ctx, document);
-  if (row === null || view === null) throw new TypeError("capture: a document to remove is not held");
+  // Another call may have removed it while this one waited for the hold to be asked.
+  if (row === null || view === null) return refuse("document_unknown");
   const capture = textOrNull<Sha256Hex>(row.capture);
   const limits = limitedTo(state, document);
+
+  // What was cut from it keeps the letter it was cut at.
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const { letter, by, lowered } = strongest(state, document);
+  runIn(
+    tx,
+    sql`UPDATE ${ARRIVAL} SET letter = ${letter}, letter_by = ${by}, lowered = ${lowered ? 1 : 0} WHERE rests = 'container' AND from_document = ${document}`,
+  );
 
   const deleted = deleteBundle(record, tx, ctx, { bundle, base: view.version, reason });
   if (!deleted.ok) throw new TypeError(`capture: a document's deletion was refused (${deleted.code})`);
@@ -120,7 +132,7 @@ export function expungeIn(
     tx,
     sql`UPDATE ${REQUEST} SET work = NULL, outstanding = 0, due = NULL, mark = NULL WHERE document = ${document} RETURNING request`,
   ))
-    unname(tx, `request:${String(request.request)}`);
+    unname(tx, forRequest(String(request.request)));
   forgetDocument(fetching, tx, bundle);
   for (const each of forget) each(tx, bundle, ground, ctx.caller);
 
@@ -177,7 +189,7 @@ export async function expungeOne(
   document: string,
   ground: ExpungeGround,
   reason: string,
-): Promise<Outcome<DocumentExpunged, GroundIncomplete | HoldInPlace | HoldUnknown>> {
+): Promise<Outcome<DocumentExpunged, DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown>> {
   const over = { form: "bundle", bundle: document as Id<string> } as const;
   let stood = false;
   const done = await askHold(state.given.store, over, (hold) => {

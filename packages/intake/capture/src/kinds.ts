@@ -41,7 +41,8 @@ export type Shown = {
   readonly page: boolean;
 };
 
-const SHEETS: readonly (FormatKey | UnreadFormat)[] = ["xlsx", "xls", "ods", "legacy-excel", "xlsb"];
+// canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
+const SHEETS: readonly (FormatKey | UnreadFormat)[] = ["xlsx", "xls", "ods", "legacy-excel", "xlsb", "delimited"];
 const PICTURES: readonly (FormatKey | UnreadFormat)[] = [
   "jpeg",
   "png",
@@ -65,7 +66,6 @@ const TEXTS: readonly (FormatKey | UnreadFormat)[] = [
   "text",
   "json",
   "xml",
-  "delimited",
   "rtf",
   "email",
   "legacy-word",
@@ -99,14 +99,18 @@ export async function shownBy(source: Source, mediaType: string | null, bytes: n
   };
 }
 
-/** The kind a file's first bytes show, or `null` where only the whole can: a ZIP may be a document, a spreadsheet or
- *  an archive, and its directory is at its end. */
-export async function shownByHead(head: Uint8Array, total: number | null): Promise<SizedKind | null> {
+/** The kind a file's first bytes show, beside the media type it came with, or `null` where only the whole can: a ZIP
+ *  may be a document, a spreadsheet or an archive, and its directory is at its end. */
+export async function shownByHead(
+  head: Uint8Array,
+  total: number | null,
+  mediaType: string | null,
+): Promise<SizedKind | null> {
   const source: RangeSource = {
     size: total ?? head.length,
     read: (offset, length) => head.subarray(offset, offset + length),
   };
-  const found = await detectFormat(source, null);
+  const found = await detectFormat(source, mediaType);
   if (!found.ok) return null;
   const sized = sizedAs(found.format ?? found.unread);
   return found.format === "zip" ? null : sized;

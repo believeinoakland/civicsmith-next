@@ -1,11 +1,13 @@
 // Archives as the cases make them: a ZIP of stored files, a TAR, and either compressed as gzip.
 import { crc32 } from "@civicsmith/found-formats-container";
 
-/** One file put in an archive; `bad` states a checksum that is not its own, `over` a size, `link` where it leads. */
+/** One file put in an archive; `bad` states a checksum that is not its own, `states` a size it unpacks to that is not its
+ *  own, `link` where it leads. */
 export type Put = {
   readonly name: string;
   readonly body?: string | Uint8Array;
   readonly bad?: true;
+  readonly states?: number;
   readonly link?: string;
   readonly locked?: true;
 };
@@ -37,19 +39,19 @@ export function zip(...files: readonly Put[]): Uint8Array {
   const parts: Uint8Array[] = [];
   const directory: Uint8Array[] = [];
   let at = 0;
-  for (const { name, body = "", bad, link, locked } of files) {
+  for (const { name, body = "", bad, states, link, locked } of files) {
     const bytes = encoded(link ?? body);
     const label = encoded(name);
     const crc = (crc32(bytes) ^ (bad ? 1 : 0)) >>> 0;
     const flags = locked ? 0x801 : 0x800;
     const common = [
       [2, flags],
-      [2, 0],
+      [2, states === undefined ? 0 : 8],
       [2, 0],
       [2, 0x5a21],
       [4, crc],
       [4, bytes.length],
-      [4, bytes.length],
+      [4, states ?? bytes.length],
       [2, label.length],
       [2, 0],
     ] as const;

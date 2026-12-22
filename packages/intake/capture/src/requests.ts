@@ -189,12 +189,27 @@ export const isOpen = (state: CaptureState, row: Row): boolean =>
   OPEN.includes(String(row.state)) ||
   (row.state === "captured" && (row.work !== null || outstandingOf(state, row) > 0));
 
-/** Whether a member's request stands still because they left the team. */
+/** Whether a request stands still once its member has left: something is still to be asked of its source. */
+const wouldPause = (row: Row): boolean => OPEN.includes(String(row.state)) || row.work !== null;
+
+/** Whether a member's request stands still because they left the team, asked at each use: one written down as paused
+ *  goes on once its member is back. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const isPaused = (state: CaptureState, row: Row): boolean =>
-  (OPEN.includes(String(row.state)) || row.work !== null) &&
-  (row.state === "paused" ||
-    (row.asker === "member" && state.given.activeMember(String(row.member) as Actor) === false));
+export function isPaused(state: CaptureState, row: Row): boolean {
+  if (!wouldPause(row)) return false;
+  if (row.asker !== "member") return row.state === "paused";
+  const active = state.given.activeMember(String(row.member) as Actor);
+  return active === false || (active === null && row.state === "paused");
+}
+
+/** The members' requests written down as standing still whose member is back. Nothing says when a member comes back, so
+ *  it is looked at with whatever else is due. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const resumable = (state: CaptureState): readonly string[] =>
+  state
+    .rows(sql`SELECT request, member FROM ${REQUEST} WHERE asker = 'member' AND state = 'paused'`)
+    .filter(({ member }) => state.given.activeMember(String(member) as Actor) === true)
+    .map(({ request }) => String(request));
 
 /** Whether the call may see either half of what a request was for, or it was for nothing. */
 const seesEither = (state: CaptureState, ctx: CallContext, row: Row): boolean => {
@@ -227,7 +242,7 @@ const askedBy = (row: Row): AskedBy =>
 /** Where a request stands now: claimed work is being worked, for as long as its claim lasts. */
 function stateOf(state: CaptureState, row: Row): RequestState {
   if (isPaused(state, row)) return "paused";
-  const held = String(row.state) as RequestState;
+  const held = row.state === "paused" ? "waiting" : (String(row.state) as RequestState);
   return held === "waiting" && row.mark !== null && Number(row.due) > state.now() ? "working" : held;
 }
 
@@ -265,11 +280,12 @@ export function seenRequest(state: CaptureState, ctx: CallContext, request: stri
   return row !== null && seesRequest(state, ctx, row) ? accept(row) : refuse("request_unknown");
 }
 
-/** Where a page of requests begins, newest first: before the one last told. */
-function before(state: CaptureState, after: string | null): number | null {
+/** Where a page of requests begins, newest first: before the one last told, which is one the read may tell. */
+// canon:m3nb22 — A count is a disclosure
+function before(state: CaptureState, after: string | null, tells: (row: Row) => boolean): number | null {
   if (after === null) return Number.MAX_SAFE_INTEGER;
   const row = requestRow(state, after);
-  return row === null ? null : Number(row.seq);
+  return row === null || !tells(row) ? null : Number(row.seq);
 }
 
 function told(
@@ -294,7 +310,7 @@ export function listRequests(
   after: string | null,
   limit: number,
 ): Outcome<CapturePage<CaptureRequest>, PositionMalformed> {
-  const from = before(state, after);
+  const from = before(state, after, (row) => seesRequest(state, ctx, row));
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
     ctx.class === "assistant"
@@ -313,7 +329,7 @@ export function requestsUnder(
   limit: number,
 ): Outcome<CapturePage<CaptureRequest>, PositionMalformed> {
   const state = CaptureState.of(capturing);
-  const from = before(state, after);
+  const from = before(state, after, (row) => row.act_kind === act.kind && row.act === act.act);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
     sql`SELECT * FROM ${REQUEST} WHERE act_kind = ${act.kind} AND act = ${act.act} AND seq < ${from} ORDER BY seq DESC`,
@@ -329,12 +345,13 @@ export function requestsToPause(
   limit: number,
 ): Outcome<CapturePage<CaptureRequest>, PositionMalformed> {
   const state = CaptureState.of(capturing);
-  const from = before(state, after);
+  const tells = (row: Row): boolean => row.member === member && wouldPause(row) && seesEither(state, ctx, row);
+  const from = before(state, after, tells);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
     sql`SELECT * FROM ${REQUEST} WHERE asker = 'member' AND member = ${member} AND seq < ${from} ORDER BY seq DESC`,
   );
-  return accept(told(state, ctx, rows, limit, (row) => isOpen(state, row) && seesEither(state, ctx, row)));
+  return accept(told(state, ctx, rows, limit, tells));
 }
 
 /** The feed of ended requests of runs and of other packages' acts. */
@@ -358,7 +375,8 @@ export function requestsEnded(capturing: Capturing, after: CaptureFeedPosition |
 // ---- how a request ends ----
 
 /** Says where a request ends, once, in the order requests end. A captured one ends when its document is filed, though
- *  its parts may still be coming. */
+ *  its parts may still be coming; one that had brought nothing and was tried again ends again, later than whatever ended
+ *  since. */
 export function endRequest(
   state: CaptureState,
   tx: Transaction,
@@ -372,10 +390,14 @@ export function endRequest(
   },
 ): void {
   const { document = null, outcome = null, refusal = null, inCall } = how;
+  runIn(
+    tx,
+    sql`DELETE FROM ${REQUEST_ENDED} WHERE request IN (SELECT request FROM ${REQUEST} WHERE request = ${request} AND document IS NULL)`,
+  );
   runIn(tx, sql`INSERT INTO ${REQUEST_ENDED} (request) VALUES (${request}) ON CONFLICT DO NOTHING`);
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, expires = NULL, ended = coalesce(ended, ${ends}), stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
   );
   if (ends !== "captured") {
     runIn(

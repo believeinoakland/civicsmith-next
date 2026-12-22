@@ -12,7 +12,7 @@ import { msOf } from "./values.ts";
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 export const keyOf = (address: string): string => normalizeAddress(address);
 
-/** One document of an address: when it was first served there and last, in milliseconds. */
+/** One document of an address: when it was first served there and last, or, where no source served it, when it came. */
 export type Version = {
   readonly document: string;
   readonly capture: string;
@@ -39,10 +39,14 @@ export function versionsOf(rows: readonly Row[]): readonly Version[] {
       found.set(document, { document, capture: String(row.capture), seq: Number(row.seq), by, first: at, last: at });
       continue;
     }
-    if (served(held.by) && !served(by)) continue;
+    const ranked = (RANK[by] ?? 3) < (RANK[held.by] ?? 3) ? by : held.by;
+    if (!served(by)) {
+      if (!served(held.by)) found.set(document, { ...held, by: ranked });
+      continue;
+    }
     found.set(document, {
       ...held,
-      by: (RANK[by] ?? 3) < (RANK[held.by] ?? 3) ? by : held.by,
+      by: ranked,
       first: msOf(at) < msOf(held.first) ? at : held.first,
       last: msOf(at) > msOf(held.last) ? at : held.last,
     });

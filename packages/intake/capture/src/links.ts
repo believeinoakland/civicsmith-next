@@ -14,6 +14,7 @@ import type {
   NotAPage,
   NotDerivedYet,
   PageLink,
+  PageOverBound,
   PositionMalformed,
   VerdictBasis,
   VerdictGiven,
@@ -22,10 +23,11 @@ import { arrivalsAt, versionsOf } from "./address.ts";
 import { viewOf, writeEdges } from "./bundle.ts";
 import { attested } from "./grade.ts";
 import { accept, refuse } from "./outcome.ts";
+import { pageOf as keptOf } from "./parts.ts";
 import { documentRow, seenByAllWhoSee, seenId, seenRow, sees, useOf } from "./sight.ts";
 import { add, type CaptureState, idOf, runIn } from "./state.ts";
 import { ARRIVAL, COMPANION, LINK, LINK_SAID, VERDICT } from "./tables.ts";
-import { json, msOf, pageOf, textOrNull, written } from "./values.ts";
+import { msOf, pageOf, textOrNull } from "./values.ts";
 
 /** The most links of one page the record holds as edges; the page's own list keeps every one. */
 const EDGES_MAX = 2000;
@@ -58,10 +60,11 @@ export function furnitureOf(state: CaptureState, ctx: CallContext, row: Row): Fu
     : { furniture: null, basis: null, by: null, at };
 }
 
-const verdictOf = (row: Row): VerdictGiven => ({
+/** A verdict as it is told, its target held: what it rests on is the target's own capture. */
+const verdictOf = (state: CaptureState, row: Row): VerdictGiven => ({
   verdict: String(row.verdict) as LinkVerdict,
   basis: textOrNull<VerdictBasis>(row.basis),
-  rests: json<readonly Sha256Hex[]>(row.rests),
+  rests: Number(row.rests) === 1 ? [String(documentRow(state, String(row.target))?.capture) as Sha256Hex] : [],
   at: String(row.at) as Instant,
 });
 
@@ -93,13 +96,14 @@ function readable(
   state: CaptureState,
   ctx: CallContext,
   document: string,
-): Outcome<true, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet> {
+): Outcome<true, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound> {
   const row = seenRow(state, ctx, document);
   if (row === null) return refuse("document_unknown");
   if (row.page === null) return refuse("not_a_page");
   if (useOf(state, ctx, document)?.inUse !== true) return refuse("document_not_in_use");
   const made = state.row(sql`SELECT document FROM ${COMPANION} WHERE document = ${document}`);
-  return made === null ? refuse("not_derived_yet") : accept(true);
+  if (made !== null) return accept(true);
+  return refuse(keptOf(row)?.unmade === true ? "page_over_bound" : "not_derived_yet");
 }
 
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
@@ -110,7 +114,10 @@ export function linksOf(
   document: string,
   after: string | null,
   limit: number,
-): Outcome<CapturePage<PageLink>, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PositionMalformed> {
+): Outcome<
+  CapturePage<PageLink>,
+  DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound | PositionMalformed
+> {
   const may = readable(state, ctx, document);
   if (!may.ok) return may;
   if (after !== null && !/^\d{1,15}$/.test(after)) return refuse("position_malformed");
@@ -132,7 +139,7 @@ export function linksOf(
           refused: textOrNull<NonNullable<PageLink["refused"]>>(row.refused),
           furniture: furnitureOf(state, ctx, row),
           target,
-          verdict: target === null || latest === null ? null : verdictOf(latest),
+          verdict: target === null || latest === null ? null : verdictOf(state, latest),
         };
       },
       (row) => String(row.place),
@@ -164,7 +171,7 @@ export function linkVerdicts(
   place: number,
 ): Outcome<readonly VerdictGiven[], DocumentUnknown | NotAPage | LinkUnknown> {
   const link = seenLink(state, ctx, document, place);
-  return link.ok ? accept(verdictsSeen(state, ctx, document, place).map(verdictOf)) : link;
+  return link.ok ? accept(verdictsSeen(state, ctx, document, place).map((row) => verdictOf(state, row))) : link;
 }
 
 // canon:07z5wt — Site furniture is a classification on a link, never a deletion
@@ -204,26 +211,37 @@ export function classifyLink(
 type Judged = {
   readonly verdict: LinkVerdict;
   readonly basis: VerdictBasis | null;
-  readonly rests: readonly string[];
+  /** Whether it rests on the target's capture. */
+  readonly rests: boolean;
   readonly target: string | null;
 };
 
 const sameDay = (one: number, other: number): boolean =>
   Math.floor(one / 86_400_000) === Math.floor(other / 86_400_000);
 
-/** Whether the document held for a link is the version the page pointed at, by the strongest route that shows it.
- *  Only what was looked at says anything: a target first captured after the page may be what it pointed at or not. */
+/** Whether the document held for a link is the version the page pointed at, by the strongest route that shows it, given
+ *  when the page was retrieved, `null` where that is not known. Only what was looked at says anything: a target first
+ *  captured after the page may be what it pointed at or not. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:216a0t — Whether the held target is the version the page pointed at has three answers
 // canon:59fezs — Verdicts are dated and appended, never overwritten
-function judge(state: CaptureState, ctx: CallContext, address: string, key: string, page: number): Judged | null {
+function judge(
+  state: CaptureState,
+  ctx: CallContext,
+  address: string,
+  key: string,
+  page: number | null,
+): Judged | null {
   const arrivals = arrivalsAt(state, key).filter((row) => row.served_by === "publisher" || row.served_by === "archive");
   const versions = versionsOf(arrivals);
-  if (versions.length === 0) return null;
+  const [newest] = versions;
+  if (newest === undefined) return null;
+  const unsaid: Judged = { verdict: "undetermined", basis: null, rests: false, target: newest.document };
+  if (page === null) return unsaid;
   const rest = (version: (typeof versions)[number], basis: VerdictBasis): Judged => ({
     verdict: "contemporaneous",
     basis,
-    rests: [version.capture],
+    rests: true,
     target: version.document,
   });
   const watched = (from: number, to: number): boolean | null => {
@@ -260,15 +278,14 @@ function judge(state: CaptureState, ctx: CallContext, address: string, key: stri
   if (archived !== undefined) return rest(versionOf(archived.document), "archive");
   if (before !== null && after !== null && before.document === after.document)
     return rest(versionOf(before.document), "both_sides");
-  const newest = versions[0] as (typeof versions)[number];
   if (before === null && after !== null && unchangedAfter === false)
     return {
       verdict: "superseded",
       basis: "watched",
-      rests: [versionOf(after.document).capture],
+      rests: true,
       target: after.document,
     };
-  return { verdict: "undetermined", basis: null, rests: [], target: newest.document };
+  return unsaid;
 }
 
 /** Judges the links of a page, and the links of other pages to a document, now that it is in use: a verdict is added
@@ -291,8 +308,11 @@ export function judgeLinks(state: CaptureState, ctx: CallContext, document: stri
 function judgePage(state: CaptureState, ctx: CallContext, page: string): void {
   const links = state.rows(sql`SELECT * FROM ${LINK} WHERE document = ${page} AND sort = 'deferred' ORDER BY place`);
   if (links.length === 0 || useOf(state, ctx, page)?.inUse !== true) return;
-  const arrived = state.row(sql`SELECT served_at FROM ${ARRIVAL} WHERE document = ${page} ORDER BY turn LIMIT 1`);
-  const at = msOf(String(arrived?.served_at ?? documentRow(state, page)?.entered));
+  // When a page that a member brought was retrieved is not known: only a source's or an archive's serving says it.
+  const served = state.row(
+    sql`SELECT served_at FROM ${ARRIVAL} WHERE document = ${page} AND served_by IN ('publisher', 'archive') ORDER BY turn LIMIT 1`,
+  );
+  const at = served === null ? null : msOf(String(served.served_at));
   const known = new Map<string, Judged | null>();
   const targets: string[] = [];
   const given: { readonly place: number; readonly judged: Judged }[] = [];
@@ -310,10 +330,10 @@ function judgePage(state: CaptureState, ctx: CallContext, page: string): void {
         tx,
         sql`SELECT * FROM ${VERDICT} WHERE document = ${page} AND place = ${place} ORDER BY turn DESC LIMIT 1`,
       );
-      const rests = written(judged.rests);
-      if (last !== undefined && last.verdict === judged.verdict && last.basis === judged.basis && last.rests === rests)
-        continue;
       const { verdict, basis, target } = judged;
+      const rests = judged.rests ? 1 : 0;
+      const same = last?.verdict === verdict && last.basis === basis && last.rests === rests;
+      if (same && (rests === 0 || last.target === target)) continue;
       add(tx, VERDICT, {
         document: page,
         place,

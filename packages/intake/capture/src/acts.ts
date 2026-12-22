@@ -19,6 +19,7 @@ import type {
   ContentHash,
   DocumentNotInUse,
   DocumentUnknown,
+  FilesUnavailable,
   HeldDocument,
   InformationId,
   InformationState,
@@ -47,12 +48,10 @@ import type {
 import { viewOf, writeEdges } from "./bundle.ts";
 import { fileArrival, weigh } from "./filing.ts";
 import { attested, isCoAttested } from "./grade.ts";
-import { asideOf, heldOf, notInABatch, weighingOf } from "./held.ts";
-import { readHeld } from "./keep.ts";
-import { shownBy } from "./kinds.ts";
+import { asideOf, heldOf, noteWith, notInABatch, weighingOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
-import type { PartServedAs } from "./parts.ts";
+import { lacks, type PartServedAs } from "./parts.ts";
 import { documentRow, limitedTo, mustBePresent, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
 import { add, CaptureState, digestOver, idOf, nextTurn, runIn } from "./state.ts";
 import {
@@ -71,6 +70,7 @@ import {
   REDACTION,
   WEIGHING,
 } from "./tables.ts";
+import { judgeTaken } from "./take.ts";
 import { jsonOrNull, oneSentence, pageOf, textOrNull } from "./values.ts";
 
 type Items = { readonly items?: readonly Id<string>[] };
@@ -248,18 +248,13 @@ export function review(state: CaptureState, ctx: CallContext, document: string):
   const cautions: ReleaseCaution[] = [];
   if (!isCoAttested(attests) && matched.length === 0) cautions.push("neither_co_attested_nor_corroborated");
   if (held.weighing.by === null) cautions.push("never_weighed");
-  if (held.page !== null && (held.page.partsNotHeld.some(({ why }) => isMissing(why)) || held.page.outstanding > 0))
-    cautions.push("page_incomplete");
+  if (held.page !== null && lacks(held.page)) cautions.push("page_incomplete");
   if (held.page?.shell === true) cautions.push("shell");
   const shown = { held, cautions, notInABatch: notInABatch(state, ctx, document), attestations, matched };
   const { repeatedBy: _, ...told } = held;
   const seen = digestOver({ ...shown, held: told } as unknown as JsonValue) as string as ReviewSeen;
   return accept({ ...shown, refusals: releaseRefused(state, ctx, held, false), seen });
 }
-
-/** Whether a part not held leaves the page less than whole: one that was never the document's does not. */
-const isMissing = (why: string): boolean =>
-  !["third_party", "outside_the_document", "collapsed_srcset_family", "refused_scheme"].includes(why);
 
 // canon:1kvxym — Release asserts only that a document appears to be what it claims to be
 // canon:p8n46s — Verifying a captured item is a named member's act
@@ -456,7 +451,7 @@ export async function addAccount(
   ctx: CallContext,
   document: string,
   given: { readonly words: string; readonly signature: string; readonly key: SigningKey },
-): Promise<Outcome<CaptureAccount, SignatureRefused>> {
+): Promise<Outcome<CaptureAccount, SignatureRefused | DocumentUnknown>> {
   const { words, signature, key } = given;
   const capture = textOrNull<Sha256Hex>(documentRow(state, document)?.capture);
   if (capture === null) return refuse("signature_refused");
@@ -466,11 +461,13 @@ export async function addAccount(
   const verified = await verifySshsig(signature, statement, NS_RATIFY, [String(key)]);
   if (!verified.ok) return refuse("signature_refused");
   const at = state.instant();
-  state.write(ctx.caller, (tx) => {
+  return state.commit(ctx.caller, (tx) => {
+    // The document may have been removed while the key was asked about.
+    if (documentRow(state, document) === null) return refuse("document_unknown");
     const turn = nextTurn(tx, ACCOUNT, document);
     add(tx, ACCOUNT, { document, turn, by_member: ctx.caller, at, words, signature, public_key: String(key) });
+    return accept({ by: ctx.caller, at, words, signature, key });
   });
-  return accept({ by: ctx.caller, at, words, signature, key });
 }
 
 /** Whether a member captured a document, or it was captured for them. */
@@ -490,13 +487,14 @@ export const accountsOf = (state: CaptureState, document: string): readonly Capt
 
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export async function filePart(
   state: CaptureState,
   ctx: CallContext,
   page: string,
   part: string,
   weighing: Weighing,
-): Promise<Outcome<Captured | AlreadyHeld, PartUnknown>> {
+): Promise<Outcome<Captured | AlreadyHeld, DocumentUnknown | PartUnknown | FilesUnavailable>> {
   const row = state.row(
     sql`SELECT * FROM ${PART} WHERE document = ${page} AND capture = ${part} ORDER BY served IS NULL, place LIMIT 1`,
   );
@@ -510,23 +508,19 @@ export async function filePart(
   const capture = String(row.capture) as Sha256Hex;
   const bytes = Number(row.bytes);
   const mediaType = textOrNull(row.media_type);
-  const read = async (offset: number, length: number) =>
-    (await readHeld(state, capture, offset, length)) ?? new Uint8Array(0);
-  const shown = await shownBy({ size: bytes, read }, mediaType, bytes);
   const address = String(row.address);
+  const file = { capture, bytes, parts: [] };
+  const judged = await judgeTaken(state, file, null, { mediaType, address });
+  if (judged === "files_unavailable") return refuse(judged);
   const archived = arrival.served_by === "archive";
   const came = jsonOrNull<PartServedAs>(row.served);
   const at = String(arrival.at) as Instant;
-  const filedNow = state.write(ctx.caller, (tx) => {
+  const filedNow = state.commit(ctx.caller, (tx) => {
+    // The page may have been removed while its part was read.
+    if (documentRow(state, page) === null) return refuse("document_unknown");
     const done = fileArrival(state, tx, ctx, {
-      taken: {
-        capture,
-        bytes,
-        parts: [],
-        sized: shown === "unreadable" ? "other" : shown.sized,
-        archive: null,
-        page: null,
-      },
+      // A part is far smaller than the largest file of any kind.
+      taken: "took" in judged ? judged.took : { ...file, sized: judged.over, archive: null, page: null },
       name: null,
       mediaType,
       note: null,
@@ -565,10 +559,11 @@ export async function filePart(
     });
     if (!done.ok) throw new TypeError(`capture: a page's part was refused (${done.code})`);
     runIn(tx, sql`UPDATE ${PART} SET filed = ${done.value.document} WHERE document = ${page} AND capture = ${capture}`);
-    return done.value;
+    return done;
   });
+  if (!filedNow.ok) return filedNow;
   await armAttestations(state.given.fetching);
-  return accept(filedOutcome(state, ctx, filedNow.document, filedNow.held));
+  return accept(filedOutcome(state, ctx, filedNow.value.document, filedNow.value.held));
 }
 
 const hostOf = (address: string): string => /^[a-z]+:\/\/([^/?#:]+)/i.exec(address)?.[1]?.toLowerCase() ?? address;
@@ -671,7 +666,7 @@ function tellsOf(state: CaptureState, row: Row): readonly OpeningTells[] {
     ["giver", cut || some("given", "pulled")],
     ["receiver", true],
     ["custody", cut || some("given", "in_person")],
-    ["note", row.note !== null],
+    ["note", noteWith(state, document) !== null],
     ["name", row.name !== null],
     ["setting", cut || some("in_person")],
     ["accounts", has(sql`SELECT document FROM ${ACCOUNT} WHERE document = ${document} LIMIT 1`)],

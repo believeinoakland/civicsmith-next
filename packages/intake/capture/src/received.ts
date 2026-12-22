@@ -28,7 +28,7 @@ import { keyOf } from "./address.ts";
 import { createDocument } from "./bundle.ts";
 import { arrive, askFor, type Filing, fileArrival, weigh } from "./filing.ts";
 import { noteOf } from "./grade.ts";
-import { loosen, spare } from "./keep.ts";
+import { loosen, spare, unname } from "./keep.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
 import { ownSession, seesPurpose } from "./sight.ts";
@@ -48,7 +48,8 @@ export function waitingFiles(capturing: Capturing): WaitingFiles {
   return Object.freeze({
     put: async (digest, bytes) => {
       if (sha256(bytes) !== digest) return refuse("digest_mismatch");
-      if (!spare(state, digest, bytes.length)) return refuse("files_unavailable");
+      const holder = `waiting:${digest}`;
+      if (!spare(state, digest, bytes.length, holder)) return refuse("files_unavailable");
       const put = await putFile(state.given.files, digest, bytes);
       if (!put.ok) return put;
       // What it is is told now, while its bytes are at hand: a pull joins the inbox's own transaction and reads none.
@@ -56,12 +57,13 @@ export function waitingFiles(capturing: Capturing): WaitingFiles {
       const end = await judgeTaken(state, file, bytes, { mediaType: null, address: null });
       if (end === "files_unavailable") return refuse(end);
       const waited: Waited = "over" in end ? { over: overCode(end) } : { took: end.took };
-      state.write(null, (tx) =>
+      state.write(null, (tx) => {
         runIn(
           tx,
           sql`INSERT INTO ${WAITING_FILE} (capture, bytes, taken) VALUES (${digest}, ${bytes.length}, ${written(waited)}) ON CONFLICT DO NOTHING`,
-        ),
-      );
+        );
+        unname(tx, holder);
+      });
       return accept(true);
     },
     drop: async (digest) => {
@@ -178,17 +180,20 @@ export async function admitImported(
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   let came = 0;
   const pieces = piecesOf(file);
-  const took = await takeIn(
-    state,
-    async () => {
-      const piece = await pieces();
-      if (piece instanceof Uint8Array) came += piece.length;
-      return piece;
-    },
-    { mediaType, stated: null, until: null, from: null, address: observed.locator.address },
-  );
-  if (took === "files_unavailable") return refuse(took);
-  if ("over" in took) return refuse(overCode(took), { bytes: came });
+  const holder = `import:${state.drawn()}`;
+  const next = async () => {
+    const piece = await pieces.next();
+    if (piece instanceof Uint8Array) came += piece.length;
+    return piece;
+  };
+  const how = { holder, mediaType, stated: null, until: null, from: null, address: observed.locator.address };
+  // A file stopped before its end is told so, whatever stopped it.
+  const took = await takeIn(state, next, how).finally(pieces.stop);
+  const drop = () => state.write(null, (tx) => unname(tx, holder));
+  if (took === "files_unavailable" || "over" in took) {
+    drop();
+    return took === "files_unavailable" ? refuse(took) : refuse(overCode(took), { bytes: came });
+  }
   if ("partly" in took) throw new TypeError("capture: an imported file broke off without saying so");
   const { address } = observed.locator;
   const filing: Filing = {
@@ -217,8 +222,13 @@ export async function admitImported(
     rendered: null,
     redacted: null,
   };
-  const filed = state.commit(ctx.caller, (tx) => fileArrival(state, tx, ctx, filing));
+  const filed = state.commit(ctx.caller, (tx) => {
+    const done = fileArrival(state, tx, ctx, filing);
+    if (done.ok) unname(tx, holder);
+    return done;
+  });
   if (!filed.ok) {
+    drop();
     if (filed.code === "observation_malformed") return refuse(filed.code);
     throw new TypeError(`capture: an imported file was refused (${filed.code})`);
   }
@@ -271,6 +281,7 @@ export function recordUncaptured(
         served: { by: address === null ? "no_address" : "stated", at: null },
         route: "cited",
         came: "cited",
+        note: null,
         parent: null,
         signedIn: null,
         letter: { letter: "C", by: null, rests: "cited_only" },

@@ -27,7 +27,9 @@ const brought = async (w: World, bytes: Uint8Array, given = {}): Promise<string>
 async function within(w: World, archive: string, name: string): Promise<string> {
   const { entries: page } = await entries(w, "ann", archive);
   const found = page.items.find((entry) => entry.name === name)?.state;
-  return found !== undefined && "document" in found ? found.document : assert.fail(`${name} is not held`);
+  return found !== undefined && "document" in found && found.document !== null
+    ? found.document
+    : assert.fail(`${name} is not held`);
 }
 
 export const Cases = casesObject({

@@ -35,14 +35,14 @@ import type {
 } from "../contract.ts";
 import { arrivalsAt, keyOf, versionsOf } from "./address.ts";
 import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
-import { keep, loosen, nameFiles, type Piece, TERM_MS, unname } from "./keep.ts";
+import { forRequest, keep, nameFiles, type Piece, TERM_MS, unname } from "./keep.ts";
 import { isShell, LARGEST, PAGE_READ_MAX, pageText } from "./kinds.ts";
 import { must } from "./outcome.ts";
-import { type Loaded, type PartsWork, startParts, takeParts } from "./parts.ts";
+import { giveUpParts, isPlanned, type Loaded, type PartsWork, remake, startParts, takeParts } from "./parts.ts";
 import { endRequest, orderFor, requestRow } from "./requests.ts";
-import { limitedTo } from "./sight.ts";
+import { documentRow, limitedTo } from "./sight.ts";
 import { type CaptureState, idOf, runIn } from "./state.ts";
-import { ARRIVAL, COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
+import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
 
@@ -112,6 +112,8 @@ type Step = {
 type Next = "on" | "stop";
 
 const requestOf = ({ row }: Step): string => String(row.request);
+/** What the files a request's work puts and names are kept for. */
+const holderOf = (step: Step): string => forRequest(requestOf(step));
 
 /** Works a claimed request as far as the time allows. The answer is an order's refusal where the fetch may not be made
  *  at all, which is the asker's to be told and is no attempt. */
@@ -128,9 +130,20 @@ export async function advance(
     if (row === null || row.mark !== mark || row.work === null) return null;
     const step: Step = { state, ctx, row, mark, going, order: orderFor(row, going.signIn, going.thereAndThen) };
     const work = json<Work>(row.work);
+    // Which parts a page has is read from its file, and so before anything is asked of its source, login or none.
+    if (work.stage === "parts" && work.plan === null && documentRow(state, work.document) !== null) {
+      const ready = await startParts(state, work);
+      if (ready === "files_unavailable") {
+        wait(step, work, state.now() + MINUTE);
+        return null;
+      }
+      keepWork(step, ready);
+      continue;
+    }
     // What came signed in asks the source nothing more but with a login: only what is held already goes on.
     // canon:drdgpk — Supply your own source login so a refused capture can succeed
-    if (Number(row.signed) === 1 && going.signIn === null && work.stage !== "file") {
+    const asks = work.stage === "parts" ? isPlanned(state, work) : work.stage !== "file";
+    if (Number(row.signed) === 1 && going.signIn === null && asks) {
       wait(step, work, null, { outstanding: Number(row.outstanding) });
       return null;
     }
@@ -191,24 +204,32 @@ function wait(
   const asks = work.stage !== "file";
   const login = Number(row.signed) === 1 && asks;
   state.write(null, (tx) => {
-    nameFiles(tx, `request:${requestOf(step)}`, filesOf(work));
-    leave(step, tx, work, {
+    const ours = leave(step, tx, work, {
       ...more,
       due: login ? null : (until ?? state.now()),
       until,
       state: row.document !== null && !login ? "captured" : login ? "needs_login" : "waiting",
     });
+    // A request that was stopped, or taken up by another run, meanwhile is not this call's to name files for.
+    if (!ours) return;
+    nameFiles(tx, holderOf(step), filesOf(work));
     if (login)
       runIn(
         tx,
         sql`UPDATE ${REQUEST} SET stood_at = ${state.instant()}, answered = ${going.inCall ? 1 : 0} WHERE request = ${requestOf(step)} AND state = 'needs_login'`,
       );
+    // While its parts wait for a member, the page is made of what is held of it.
+    if (login && row.document !== null) deriveSoon(state, tx, String(row.document));
   });
   return "stop";
 }
 
+/** Has what is made of a document looked at again at the consumer's next run. */
+export const deriveSoon = (state: CaptureState, tx: Transaction, document: string): void =>
+  void runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${document}`);
+
 /** The files a request's work holds that no document names yet. */
-function filesOf(work: Work): readonly Piece[] {
+export function filesOf(work: Work): readonly Piece[] {
   if (work.stage === "fetch") return work.body?.partly.parts ?? [];
   const loaded = (loads: readonly Loaded[]) => loads.flatMap(({ held }) => (held === null ? [] : [held]));
   const whole = ({ capture, bytes, parts }: Piece & { readonly parts: readonly Piece[] }) =>
@@ -249,6 +270,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
       return "interrupted";
     },
     {
+      holder: holderOf(step),
       mediaType: observed.mediaType,
       stated: observed.statedBytes,
       until:
@@ -306,8 +328,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
 /** Keeps the work as it stands, still claimed. */
 function keepWork(step: Step, work: Work): void {
   step.state.write(null, (tx) => {
-    nameFiles(tx, `request:${requestOf(step)}`, filesOf(work));
-    leave(step, tx, work, {});
+    if (leave(step, tx, work, {})) nameFiles(tx, holderOf(step), filesOf(work));
   });
 }
 
@@ -389,7 +410,7 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
     const kind = LOADED_AS[load.kind.toLowerCase()] ?? "other";
     let held: Piece | null = null;
     if (load.outcome === "completed" && load.bytes !== null && load.bytes.length > 0) {
-      const capture = await keep(state, load.bytes);
+      const capture = await keep(state, load.bytes, holderOf(step));
       if (capture === "files_unavailable") unkept = true;
       else held = { capture, bytes: load.bytes.length };
     }
@@ -426,7 +447,7 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
   const { document } = page.value;
   const text = document.length <= PAGE_READ_MAX ? pageText(document, "utf-8") : null;
   if (text === null || isShell(text, order.address)) return unrendered(step, found, shell, "render_empty");
-  const capture = await keep(state, document);
+  const capture = await keep(state, document, holderOf(step));
   if (capture === "files_unavailable") return unavailable(step, work);
   const { ended, hostAlone, otherOrigins, made, engine, viewport, locale, timeZone, at } = page.value;
   const whole: Found = {
@@ -513,7 +534,10 @@ async function filed(step: Step, found: Found): Promise<Next> {
         : ({ ended: found.rendered.ended, with: found.rendered.engine } as unknown as JsonValue),
     redacted: null,
   };
-  const earlier = versionsOf(arrivalsAt(state, keyOf(address)));
+  // What a member only states was published there was never looked at.
+  const earlier = versionsOf(arrivalsAt(state, keyOf(address))).filter(
+    ({ by }) => by === "publisher" || by === "archive",
+  );
   const done = state.write(ctx.caller, (tx) => {
     const [ours] = runIn(
       tx,
@@ -533,13 +557,13 @@ async function filed(step: Step, found: Found): Promise<Next> {
         held !== null && earlier[0]?.document === document ? "unchanged" : before.length > 0 ? "changed" : "first",
       status: transport.status,
     });
-    unname(tx, `request:${requestOf(step)}`);
+    unname(tx, holderOf(step));
     endRequest(state, tx, requestOf(step), "captured", {
       document,
       outcome: { how: held === null ? "captured" : "already_held", confirmed: held } satisfies Filed,
       inCall: going.inCall,
     });
-    if (parts !== null) nameFiles(tx, `request:${requestOf(step)}`, filesOf(parts));
+    if (parts !== null) nameFiles(tx, holderOf(step), filesOf(parts));
     leave(
       { ...step, row: { ...row, state: "captured" } },
       tx,
@@ -645,6 +669,7 @@ async function saidUnchanged(
         served: { by: "publisher", at: null },
         route: through.route,
         came: "fetched",
+        note: null,
         parent: null,
         signedIn: made.signedInAs !== null,
         letter: { letter: "B", by: null, rests: "fetched" },
@@ -657,7 +682,7 @@ async function saidUnchanged(
       false,
     );
     askFor(tx, document, purposeOf(row), made.onBehalfOf, at);
-    runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${document}`);
+    deriveSoon(state, tx, document);
     look(step, tx, {
       state: "present",
       document: idOf<"INFO">(document),
@@ -700,7 +725,7 @@ function ended(step: Step, refusal: NotCaptured, looked: Partial<Looked> = {}): 
     );
     if (ours === undefined) return;
     look(step, tx, { ...lookedOf(refusal), ...looked });
-    unname(tx, `request:${requestOf(step)}`);
+    unname(tx, holderOf(step));
     endRequest(state, tx, requestOf(step), "refused", { refusal, inCall: going.inCall });
   });
   return "stop";
@@ -735,7 +760,7 @@ function unavailable(step: Step, work: Work): "stop" {
   if (isLater(step)) return wait(step, work, step.state.now() + MINUTE);
   const { state, row, going } = step;
   state.write(null, (tx) => {
-    unname(tx, `request:${requestOf(step)}`);
+    unname(tx, holderOf(step));
     if (row.mark === step.mark)
       endRequest(state, tx, requestOf(step), "refused", {
         refusal: { ...NOTHING, why: "files_unavailable" },
@@ -801,20 +826,25 @@ function refusedOrder(step: Step, work: Work, code: OrderCode): Next | OrderCode
   const { state, row, going } = step;
   if (isLater(step) && code === "unattended_paused") return wait(step, work, state.now() + HOUR);
   if (isLater(step) && code === "member_gone" && row.asker !== "run") {
-    state.write(null, (tx) =>
-      leave(step, tx, work, { due: state.now() + DAY, state: row.document === null ? "paused" : "captured" }),
-    );
+    state.write(null, (tx) => {
+      leave(step, tx, work, { due: state.now() + DAY, state: row.document === null ? "paused" : "captured" });
+      if (row.document !== null) deriveSoon(state, tx, String(row.document));
+    });
     return "stop";
   }
   // The call that asked is answered so, and its request stands as it did before.
   if (going.inCall && (row.document === null || going.signIn !== null)) return code;
   if (row.document !== null) {
     // The page is held; what is left of it can be asked for no more, and says so.
-    state.write(null, (tx) => leave(step, tx, null, { due: null, outstanding: 0 }));
+    state.write(null, (tx) => {
+      if (!leave(step, tx, null, { due: null, outstanding: 0 })) return;
+      if (work.stage === "parts") giveUpParts(state, tx, work, code);
+      unname(tx, holderOf(step));
+    });
     return "stop";
   }
   state.write(null, (tx) => {
-    unname(tx, `request:${requestOf(step)}`);
+    unname(tx, holderOf(step));
     endRequest(state, tx, requestOf(step), "refused", { refusal: code, inCall: going.inCall });
   });
   return "stop";
@@ -903,24 +933,24 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
   const alive = state.row(sql`SELECT document FROM ${DOCUMENT} WHERE document = ${work.document}`);
   if (alive === null) {
     state.write(null, (tx) => {
-      unname(tx, `request:${requestOf(step)}`);
+      unname(tx, holderOf(step));
       leave(step, tx, null, { due: null, outstanding: 0 });
     });
     return "stop";
   }
-  const ready = work.plan === null ? await startParts(state, work) : work;
-  if (ready === "files_unavailable") return wait(step, work, state.now() + MINUTE);
-  const end = await takeParts(state, ctx, order, ready, going.until);
-  if (typeof end === "string") return refusedOrder(step, ready, end as OrderCode);
-  const { work: left, outstanding, wait: later } = end;
+  const end = await takeParts(state, ctx, order, work, going.until, holderOf(step));
+  const { work: left, outstanding, wait: later, refused } = end;
+  if (refused !== undefined) {
+    // What came before the refusal stays taken up.
+    const now = { ...step, row: { ...step.row, outstanding } };
+    keepWork(now, left);
+    return refusedOrder(now, left, refused);
+  }
   if (outstanding > 0) return wait(step, left, later, { outstanding });
   state.write(null, (tx) => {
     if (!leave(step, tx, null, { due: null, outstanding: 0, state: "captured" })) return;
-    unname(tx, `request:${requestOf(step)}`);
-    // What was made of the page while some of its parts were wanting is made again.
-    for (const made of runIn(tx, sql`DELETE FROM ${COMPANION} WHERE document = ${work.document} RETURNING digest`))
-      loosen(tx, String(made.digest), "derived");
-    runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${work.document}`);
+    unname(tx, holderOf(step));
+    remake(state, tx, work.document);
   });
   return "stop";
 }

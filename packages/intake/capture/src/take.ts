@@ -50,11 +50,17 @@ export const overOf = (sized: SizedKind, bytes: number): Over | null =>
 /** The next piece of a file, `null` at its end, or that it broke off. */
 export type Pieces = () => Promise<Uint8Array | null | "interrupted">;
 
-export const piecesOf = (file: AsyncIterable<Uint8Array>): Pieces => {
+/** A file as its pieces are asked for, and a way to say that no more of it will be. */
+export const piecesOf = (
+  file: AsyncIterable<Uint8Array>,
+): { readonly next: Pieces; readonly stop: () => Promise<void> } => {
   const each = file[Symbol.asyncIterator]();
-  return async () => {
-    const next = await each.next();
-    return next.done === true ? null : next.value;
+  return {
+    next: async () => {
+      const next = await each.next();
+      return next.done === true ? null : next.value;
+    },
+    stop: async () => void (await each.return?.()),
   };
 };
 
@@ -70,6 +76,8 @@ const joined = (pieces: readonly Uint8Array[], size: number): Uint8Array => {
 };
 
 export type TakeHow = {
+  /** The work the file is taken in for, which keeps it until it is named (`keep`). */
+  readonly holder: string;
   readonly mediaType: string | null;
   /** The size stated, where one was, for a file that says what it is only at its end. */
   readonly stated: number | null;
@@ -95,7 +103,7 @@ export async function takeIn(state: CaptureState, next: Pieces, how: TakeHow): P
   const flush = async (size: number): Promise<boolean> => {
     const all = joined(pending, held);
     const part = all.slice(0, size);
-    const capture = await keep(state, part);
+    const capture = await keep(state, part, how.holder);
     if (capture === "files_unavailable") return false;
     parts.push({ capture, bytes: size });
     stream.update(part);
@@ -120,7 +128,7 @@ export async function takeIn(state: CaptureState, next: Pieces, how: TakeHow): P
     if (!judged && held >= Math.min(UPLOAD_PART_BYTES, 65_536)) {
       const all = joined(pending, held);
       pending = [all];
-      sized = await shownByHead(all, how.stated);
+      sized = await shownByHead(all, how.stated, how.mediaType);
       judged = true;
     }
     const most = sized === null ? LARGEST : CAPTURE_LIMITS[sized];
@@ -132,7 +140,7 @@ export async function takeIn(state: CaptureState, next: Pieces, how: TakeHow): P
   }
   if (parts.length === 0) {
     const whole = joined(pending, held);
-    const capture = await keep(state, whole);
+    const capture = await keep(state, whole, how.holder);
     if (capture === "files_unavailable") return "files_unavailable";
     return judgeTaken(state, { capture, bytes, parts: [] }, whole, how);
   }

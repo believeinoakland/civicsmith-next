@@ -227,15 +227,17 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   bo: { projects: [TIPS], skeleton: [], administers: false },
   cy: { projects: [DUES], skeleton: [], administers: false },
   adm: { projects: [], skeleton: [], administers: true },
+  eve: { projects: "all", skeleton: [], administers: false },
 };
 
-/** The callers known by name, as if signed in: ann, bo and cy, members who contribute; adm, who administers; the
- *  assistant in a run of ann's over a project; the scheduler and the operator. */
+/** The callers known by name, as if signed in: ann, bo and cy, members who contribute; adm, who administers; eve, who
+ *  sees every project; the assistant in a run of ann's over a project; the scheduler and the operator. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
   cy: session("cy"),
   adm: session("adm"),
+  eve: session("eve"),
   run: run("ai-1", "ann"),
   loose: { caller: actor("ai-2"), class: "assistant", actsFor: actor("ann"), session: null },
   // Ann, while she is away.
@@ -245,7 +247,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 };
 /** A session a member signed in to. */
 export type Session = { readonly session: string };
-export type CallerName = "ann" | "bo" | "cy" | "adm" | "away" | "run" | "loose" | "scheduler" | "operator";
+export type CallerName = "ann" | "bo" | "cy" | "adm" | "eve" | "away" | "run" | "loose" | "scheduler" | "operator";
 
 /** An op through which a case takes the context the door makes, with the browser the request carried. */
 const TAKE_CONTEXT = value(
@@ -287,7 +289,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   // Every case of a file shares one bucket, so each keeps its files under a name of its own.
-  const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+  const filesOf = filesName(state);
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const stores = {
     authority: value(bindPackage(store, AUTHORITY_PACKAGE)),
@@ -743,6 +745,38 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     alarm: () => (alarm === null ? null : at(alarm)),
     fire: () => fire(scheduler),
   };
+}
+
+/** Has the team's files tell of each use made of one, before it is made: by what, and of which key. A throw is a bucket
+ *  that could not be reached. */
+export function watchFiles(w: World, used: (how: string, key: string) => unknown): void {
+  const bucket = new Proxy(timeless(w.env.FILES), {
+    get: (target, name) => {
+      const held = Reflect.get(target, name) as unknown;
+      // Taking an upload up again asks the bucket nothing.
+      if (typeof held !== "function" || name === "resumeMultipartUpload") return held;
+      return async (...given: readonly unknown[]) => {
+        await used(String(name), typeof given[0] === "string" ? given[0] : "");
+        return Reflect.apply(held, target, given) as unknown;
+      };
+    },
+  });
+  Object.assign(w.start, { files: value(openFiles(bucket, filesName(w.state), "captured")) });
+}
+
+/** The name the files of a case are kept under. */
+export const filesName = (state: DurableObjectState) =>
+  value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+
+/** What the tables of capture hold whose names end so. */
+export function rowsOf(w: World, table: string): readonly Readonly<Record<string, unknown>>[] {
+  const names = w.state.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => name.includes("capture") && name.endsWith(table));
+  if (names.length === 0) assert.fail(`no table ${table}`);
+  return names.flatMap((name) => w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray());
 }
 
 // ---- arguments ----

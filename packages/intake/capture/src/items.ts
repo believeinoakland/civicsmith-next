@@ -18,11 +18,11 @@ import { remainingOf, toldOf } from "./expunge.ts";
 import { noteOf } from "./grade.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { completenessOf } from "./parts.ts";
+import { completenessOf, lacks } from "./parts.ts";
 import { isPaused, seesRequest } from "./requests.ts";
 import { documentRow, ownSession, purposeTold, sees, seesProject } from "./sight.ts";
 import type { CaptureState } from "./state.ts";
-import { ARCHIVE, GONE, REMAINS, REQUEST } from "./tables.ts";
+import { ARCHIVE, ENTRY, GONE, REMAINS, REQUEST } from "./tables.ts";
 import { json, pageOf, textOrNull } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -103,6 +103,22 @@ const readBy =
 
 // ---- a member's own request that came to a stand ----
 
+/** Whether a file of an archive, or of one held inside it, is not held; `false` for what is no archive. */
+// canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
+function isShort(state: CaptureState, document: string, seen: Set<string> = new Set()): boolean {
+  if (seen.has(document)) return false;
+  seen.add(document);
+  const lacking = state.row(
+    sql`SELECT 1 AS lacks FROM ${ARCHIVE} WHERE document = ${document} AND state = 'refused' UNION ALL SELECT 1 FROM ${ENTRY} WHERE document = ${document} AND state = 'not_filed' LIMIT 1`,
+  );
+  if (lacking !== null) return true;
+  return state
+    .rows(
+      sql`SELECT DISTINCT e.filed FROM ${ENTRY} e JOIN ${ARCHIVE} a ON a.document = e.filed WHERE e.document = ${document}`,
+    )
+    .some(({ filed }) => isShort(state, String(filed), seen));
+}
+
 /** What an item says of a request that came to a stand: what it brought, and whether it is whole. */
 function endedCode(state: CaptureState, row: Row): CaptureEndedCode {
   if (row.state === "needs_login") return "needs_login";
@@ -110,9 +126,7 @@ function endedCode(state: CaptureState, row: Row): CaptureEndedCode {
   if (document === null || row.outcome === null) return "brought_nothing";
   const held = documentRow(state, document);
   const page = held === null ? null : completenessOf(state, held);
-  const lacks = page?.partsNotHeld.some(({ why }) => why !== "third_party" && why !== "outside_the_document") === true;
-  const archive = state.row(sql`SELECT state FROM ${ARCHIVE} WHERE document = ${document}`);
-  if (lacks || archive?.state === "refused") return "not_whole";
+  if ((page !== null && lacks(page)) || isShort(state, document)) return "not_whole";
   return json<{ readonly how: "captured" | "already_held" }>(row.outcome).how;
 }
 

@@ -29,10 +29,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Completeness, FilesUnavailable, PagePart, PartNotHeld } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { fileFor, hold, keep, type Piece, readHeld } from "./keep.ts";
+import { fileFor, hold, keep, loosen, type Piece, readHeld, spare } from "./keep.ts";
 import { pageText } from "./kinds.ts";
 import { type CaptureState, runIn } from "./state.ts";
-import { DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
+import { COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { json, jsonOrNull, written } from "./values.ts";
 
 /** One thing a page loaded as it was rendered. */
@@ -87,16 +87,64 @@ async function htmlOf(state: CaptureState, work: PartsWork): Promise<string | nu
   return bytes === null || bytes.length !== work.bytes ? null : pageText(bytes, work.charset);
 }
 
-/** Plans a page's parts. A page that names more than is planned for keeps none, and is held all the same. */
+/** What is kept of a page beside its file: whether it is a shell, how it was rendered; why none of its parts was taken
+ *  up, with how many; and whether nothing can be made of it, since it names more than a page is read for. */
+type PageKept = {
+  readonly shell: boolean;
+  readonly rendered: { readonly ended: Completeness["rendered"] } | null;
+  readonly untaken?: { readonly why: PartNotHeld; readonly count: number };
+  readonly unmade?: true;
+};
+
+export const pageOf = (row: Row): PageKept | null => jsonOrNull<PageKept>(row.page);
+
+/** Adds to what is kept of a page. */
+export function notePage(
+  tx: Transaction,
+  document: string,
+  noted: Partial<Pick<PageKept, "untaken" | "unmade">>,
+): void {
+  const [row] = runIn(tx, sql`SELECT page FROM ${DOCUMENT} WHERE document = ${document}`);
+  const page = row === undefined ? null : pageOf(row);
+  if (page !== null)
+    runIn(tx, sql`UPDATE ${DOCUMENT} SET page = ${written({ ...page, ...noted })} WHERE document = ${document}`);
+}
+
+/** Has what is made of a page made again, once it is known which of its parts are held. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function remake(state: CaptureState, tx: Transaction, document: string): void {
+  for (const made of runIn(tx, sql`DELETE FROM ${COMPANION} WHERE document = ${document} RETURNING digest`))
+    loosen(tx, String(made.digest), "derived");
+  runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${document}`);
+}
+
+/** Plans a page's parts. A page that names more than is planned for keeps none, says so, and is held all the same. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
 export async function startParts(state: CaptureState, work: PartsWork): Promise<PartsWork | FilesUnavailable> {
   const html = await htmlOf(state, work);
   if (html === null) return "files_unavailable";
   const begun = beginCapture({ html, base: work.base });
-  return { ...work, plan: begun.ok ? planJson(begun.plan) : false };
+  if (begun.ok) return { ...work, plan: planJson(begun.plan) };
+  if (!("size" in begun)) throw new TypeError(`capture: a page's parts could not be planned (${begun.code})`);
+  state.write(null, (tx) => notePage(tx, work.document, { untaken: { why: begun.code, count: begun.size } }));
+  return { ...work, plan: false };
 }
 
-type PartsEnd = { readonly work: PartsWork; readonly outstanding: number; readonly wait: number | null };
+/** Whether a page's plan names a part still to be asked for. */
+export function isPlanned(state: CaptureState, work: PartsWork): boolean {
+  const read = work.plan === null || work.plan === false ? null : readPlan(work.plan);
+  if (read === null || !read.ok) return false;
+  if (work.spent === true) resumeCapture(read.plan);
+  return nextFetch(read.plan, { fence: fenceOf(state.given.fetching), at: state.instant() }) !== null;
+}
+
+/** What is left of a page's parts, how many, and when they go on; or that the order for them is let out no more. */
+type PartsEnd = {
+  readonly work: PartsWork;
+  readonly outstanding: number;
+  readonly wait: number | null;
+  readonly refused?: OrderCode;
+};
 
 /** Takes up a page's parts as far as the time allows, writing down what became of each as it goes. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
@@ -107,7 +155,8 @@ export async function takeParts(
   order: Order,
   given: PartsWork,
   until: number,
-): Promise<PartsEnd | OrderCode> {
+  holder: string,
+): Promise<PartsEnd> {
   const { fetching } = state.given;
   const read = given.plan === false ? null : readPlan(given.plan);
   if (read !== null && !read.ok) throw new TypeError("capture: a page's plan kept here could not be read");
@@ -135,6 +184,7 @@ export async function takeParts(
     const outstanding = note();
     return { work, outstanding, wait };
   };
+  const refused = (code: OrderCode): PartsEnd => ({ ...stopped(null), refused: code });
   const failed = (reason: string, status: number | null = null) =>
     settleFetch(plan, { outcome: "failed", status, reason, fetchedAt: state.instant() });
 
@@ -159,8 +209,10 @@ export async function takeParts(
     // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
     const known = work.archived ? null : knownPart(state, step.url);
     const reuse = known === null ? null : reuseDecision(step.reference, known, { now: state.now() });
-    if (known !== null && reuse?.reuse === true) {
-      const bytes = await readHeld(state, known.sha256 as Sha256Hex, 0, Math.max(1, known.size ?? 1));
+    const size = known?.size ?? 0;
+    // The copy is kept from here on, whatever becomes of the pages that hold it before this one does.
+    if (known !== null && reuse?.reuse === true && spare(state, known.sha256 as Sha256Hex, size, holder)) {
+      const bytes = await readHeld(state, known.sha256 as Sha256Hex, 0, Math.max(1, size));
       if (bytes !== null) {
         settleFetch(plan, { outcome: "reused", known, bytes });
         continue;
@@ -187,8 +239,7 @@ export async function takeParts(
             failed("visit_over");
             break;
           }
-          note();
-          return visit.code as OrderCode;
+          return refused(visit.code as OrderCode);
         }
         case "host_held":
           if (work.waited < HOLDS_MAX) {
@@ -221,8 +272,7 @@ export async function takeParts(
         case "no_part_left":
           return stopped(null);
         default:
-          note();
-          return part.code;
+          return refused(part.code);
       }
     } else {
       const { observed, through, body } = part.value;
@@ -239,7 +289,7 @@ export async function takeParts(
           fetchedAt: observed.at,
         });
         if (kept) {
-          if ((await keep(state, bytes)) === "files_unavailable") {
+          if ((await keep(state, bytes, holder)) === "files_unavailable") {
             // The part is asked for again with the plan as it was last written down.
             return { work, outstanding: 1, wait: state.now() + 60_000 };
           }
@@ -329,17 +379,27 @@ type PartsTaken = {
 const write = (state: CaptureState, work: PartsWork, taken: PartsTaken | null): number =>
   state.write(null, (tx) => writeParts(state, tx, work, taken));
 
-/** Gives up what is left of a page's parts, where its address was cut back, so that it names another page, or its
- *  asker stopped the request: each reads as not held. */
+/** Gives up what is left of a page's parts, where its address was cut back, so that it names another page, its asker
+ *  stopped the request, or the act behind it stands no more (`why` is then the order's refusal): each reads as not
+ *  held, and one stands for all where nobody had read yet which there are. */
+// canon:mqs8ht — A failed supporting file is recorded as failed
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function giveUpParts(
   state: CaptureState,
   tx: Transaction,
   work: PartsWork,
-  why: "address_cut_back" | "withdrawn",
+  why: "address_cut_back" | "withdrawn" | OrderCode,
 ): void {
+  remake(state, tx, work.document);
   const read = work.plan === null || work.plan === false ? null : readPlan(work.plan);
-  if (read === null || !read.ok) return;
+  if (read === null || !read.ok) {
+    if (work.plan === null)
+      notePage(tx, work.document, {
+        untaken: { why: why === "address_cut_back" ? why : "fetch_failed", count: 1 },
+      });
+    writeParts(state, tx, work, null);
+    return;
+  }
   const { plan } = read;
   const at = state.instant();
   if (work.spent === true) resumeCapture(plan);
@@ -429,10 +489,7 @@ function writeParts(state: CaptureState, tx: Transaction, work: PartsWork, taken
 /** How whole a captured page is, or `null` for what is no page. */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 export function completenessOf(state: CaptureState, row: Row): Completeness | null {
-  const page = jsonOrNull<{
-    readonly shell: boolean;
-    readonly rendered: { readonly ended: Completeness["rendered"] } | null;
-  }>(row.page);
+  const page = pageOf(row);
   if (page === null) return null;
   const document = String(row.document);
   const counts = state.rows(
@@ -441,13 +498,31 @@ export function completenessOf(state: CaptureState, row: Row): Completeness | nu
   const [work] = state.rows(
     sql`SELECT outstanding FROM ${REQUEST} WHERE document = ${document} AND work IS NOT NULL ORDER BY seq LIMIT 1`,
   );
+  // A part held back reads as still to come only while something will come for it.
+  const comes = (why: unknown): boolean => work !== undefined && (why === "deferred" || why === "platform_limit");
   return {
     rendered: page.rendered?.ended ?? null,
     partsHeld: Number(counts.find(({ why }) => why === null)?.parts ?? 0),
-    partsNotHeld: counts
-      .filter(({ why }) => why !== null && why !== "deferred" && why !== "platform_limit")
-      .map(({ why, parts }) => ({ why: String(why) as PartNotHeld, count: Number(parts) })),
+    partsNotHeld: [
+      ...counts
+        .filter(({ why }) => why !== null && !comes(why))
+        .map(({ why, parts }) => ({ why: String(why) as PartNotHeld, count: Number(parts) })),
+      ...(page.untaken === undefined ? [] : [page.untaken]),
+    ],
     outstanding: Number(work?.outstanding ?? 0),
     shell: page.shell,
   };
 }
+
+/** Whether a page lacks a part: one that was never the document's, and one candidate of an image held in another, are
+ *  not lacking. */
+// canon:61jach — A rendered capture's completeness is stated apart from its grade
+export const lacks = ({ partsNotHeld, outstanding }: Completeness): boolean =>
+  outstanding > 0 || partsNotHeld.some(({ why }) => !NOT_LACKING.includes(why));
+
+const NOT_LACKING: readonly PartNotHeld[] = [
+  "third_party",
+  "outside_the_document",
+  "collapsed_srcset_family",
+  "refused_scheme",
+];

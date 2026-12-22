@@ -43,7 +43,8 @@ function isPaid(state: CaptureState, document: string, row: Row): boolean {
 function earnedBy(state: CaptureState, document: string, row: Row): Earned {
   if (row.rests === "container") {
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-    const outer = strongest(state, String(row.from_document));
+    const archive = String(row.from_document);
+    const outer = documentRow(state, archive) === null ? lastOf(row) : strongest(state, archive);
     return { ...outer, rests: "container" };
   }
   const letter = String(row.letter) as ReceivedLetter;
@@ -56,6 +57,14 @@ function earnedBy(state: CaptureState, document: string, row: Row): Earned {
     lowered,
   };
 }
+
+/** What an archive that is gone was last worth, as the arrival of a file cut from it keeps it. */
+const lastOf = (row: Row): Earned => ({
+  letter: (textOrNull(row.letter) ?? "C") as ReceivedLetter,
+  rests: "container",
+  by: textOrNull<Actor>(row.letter_by),
+  lowered: Number(row.lowered) === 1,
+});
 
 /** The arrival of the page a part was served with, by which that fetch is judged; the part's own where it is gone. */
 function pageArrival(state: CaptureState, document: string, row: Row): readonly [string, Row] {

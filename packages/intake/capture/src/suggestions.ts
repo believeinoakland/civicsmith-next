@@ -47,8 +47,15 @@ export function suggest(
   const before = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document} AND question = ${question}`);
   const standing = before.find((row) => row.answered === null);
   if (standing !== undefined) return accept(told(standing));
-  const known = new Set(before.flatMap((row) => json<string[]>(row.connects)));
-  if (before.length > 0 && connects.every((one) => known.has(one))) return refuse("suggestion_dismissed");
+  /** Whether the suggestions answered so were for everything that connects the two now. */
+  const isKnown = (rows: readonly Row[]): boolean => {
+    const known = new Set(rows.flatMap((row) => json<string[]>(row.connects)));
+    return rows.length > 0 && connects.every((one) => known.has(one));
+  };
+  if (isKnown(before.filter((row) => row.answered === "dismissed"))) return refuse("suggestion_dismissed");
+  // One a member took up is not put to them again.
+  const taken = before.findLast((row) => row.answered === "taken");
+  if (taken !== undefined && isKnown(before)) return accept(told(taken));
   const suggestion = `suggestion-${state.drawn()}`;
   state.write(ctx.caller, (tx) =>
     runIn(

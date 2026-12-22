@@ -46,6 +46,8 @@ import { isPast, json, jsonOrNull, said, saidOrNull, written } from "./values.ts
 const KEPT_MS = 7 * 86_400_000;
 
 const holderOf = (upload: string): string => `upload:${upload}`;
+/** The part of an upload a call has put and not counted yet. */
+const putFor = (upload: string): string => `put:${upload}`;
 
 type BeginCode =
   | "words_malformed"
@@ -196,14 +198,14 @@ export async function putPart(
   }
   if (index !== held) return refuse("part_malformed");
   if (index === 0) {
-    const kind = await shownByHead(bytes, stated.bytes);
+    const kind = await shownByHead(bytes, stated.bytes, stated.mediaType);
     const over = kind === null ? null : overOf(kind, stated.bytes);
     if (over !== null) {
       state.write(ctx.caller, (tx) => drop(tx, upload));
       return refuse(overCode(over));
     }
   }
-  const capture = await keep(state, bytes);
+  const capture = await keep(state, bytes, putFor(upload));
   if (capture === "files_unavailable") return refuse(capture);
   const hash = startSha256(String(row.hash) as Sha256Snapshot).update(bytes);
   const put = state.write(ctx.caller, (tx) => {
@@ -217,6 +219,7 @@ export async function putPart(
       tx,
       sql`INSERT INTO ${NAMED_FILE} (holder, place, capture, bytes) VALUES (${holderOf(upload)}, ${index}, ${capture}, ${bytes.length})`,
     );
+    unname(tx, putFor(upload));
     return next;
   });
   if (put !== null) return accept(openOf(put));
@@ -233,6 +236,7 @@ const piecesOf = (state: CaptureState, upload: string): readonly Piece[] =>
 /** Drops an upload with its parts. */
 export function drop(tx: Transaction, upload: string): void {
   unname(tx, holderOf(upload));
+  unname(tx, putFor(upload));
   runIn(tx, sql`DELETE FROM ${UPLOAD} WHERE upload = ${upload}`);
 }
 
@@ -272,7 +276,7 @@ export async function wholeUpload(
   }
   const parts = piecesOf(state, upload);
   // An empty file came in no part.
-  if (parts.length === 0 && (await keep(state, new Uint8Array(0))) === "files_unavailable")
+  if (parts.length === 0 && (await keep(state, new Uint8Array(0), putFor(upload))) === "files_unavailable")
     return refuse("files_unavailable");
   return accept({
     upload,

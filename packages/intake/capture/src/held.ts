@@ -103,6 +103,14 @@ export function repeated(state: CaptureState, document: string): string | null {
   return null;
 }
 
+/** The words a stranger sent with a document first, or `null`. */
+// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+export const noteWith = (state: CaptureState, document: string): string | null =>
+  textOrNull(
+    state.row(sql`SELECT note FROM ${ARRIVAL} WHERE document = ${document} AND note IS NOT NULL ORDER BY turn LIMIT 1`)
+      ?.note,
+  );
+
 /** The documents that repeat one, newest first, whoever may see them. */
 function repeating(state: CaptureState, document: string): readonly string[] {
   const own = state.row(sql`SELECT rendition, method FROM ${DIGEST} WHERE document = ${document}`);
@@ -132,7 +140,7 @@ export function heldOf(state: CaptureState, ctx: CallContext, row: Row): HeldDoc
     uncaptured: textOrNull(row.uncaptured),
     name: textOrNull(row.name),
     mediaType: textOrNull(row.media_type),
-    note: textOrNull(row.note),
+    note: noteWith(state, document),
     address: textOrNull(row.address),
     addressCut: Number(row.address_cut) === 1,
     entered: String(row.entered) as Instant,
@@ -153,10 +161,11 @@ export function heldOf(state: CaptureState, ctx: CallContext, row: Row): HeldDoc
   };
 }
 
-/** Where a page of documents goes on from: after the one last told. */
-const placeOf = (state: CaptureState, after: string | null, start: number): number | null => {
+/** Where a page of documents goes on from: after the one last told, which is one the call may see. */
+// canon:m3nb22 — A count is a disclosure
+const placeOf = (state: CaptureState, ctx: CallContext, after: string | null, start: number): number | null => {
   if (after === null) return start;
-  const row = documentRow(state, after);
+  const row = seenRow(state, ctx, after);
   return row === null ? null : Number(row.seq);
 };
 
@@ -168,7 +177,7 @@ export function repeatsOf(
   limit: number,
 ): Read<CapturePage<InformationId>, DocumentUnknown | PositionMalformed> {
   if (seenRow(state, ctx, document) === null) return refuse("document_unknown");
-  const from = placeOf(state, after, Number.MAX_SAFE_INTEGER);
+  const from = placeOf(state, ctx, after, Number.MAX_SAFE_INTEGER);
   if (from === null) return refuse("position_malformed");
   const later = repeating(state, document).filter((other) => Number(documentRow(state, other)?.seq) < from);
   return accept(
@@ -240,7 +249,7 @@ export function observationsOf(
   const from = turnOf(after, Number.MAX_SAFE_INTEGER);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
-    sql`SELECT turn, at, route, confirmed FROM ${ARRIVAL} WHERE document = ${document} AND turn > 1 AND turn < ${from} ORDER BY turn DESC`,
+    sql`SELECT turn, at, route, note, confirmed FROM ${ARRIVAL} WHERE document = ${document} AND turn > 1 AND turn < ${from} ORDER BY turn DESC`,
   );
   return accept(
     pageOf(
@@ -249,6 +258,7 @@ export function observationsOf(
       (row) => ({
         at: String(row.at) as Instant,
         route: String(row.route) as ObservationNoted["route"],
+        note: textOrNull(row.note),
         confirmed: String(row.confirmed) as ObservationNoted["confirmed"],
       }),
       (row) => String(row.turn),
@@ -330,15 +340,13 @@ type Entries = {
   readonly entries: CapturePage<ArchiveEntry>;
 };
 
-/** Where an entry stands, as the call may see it. A file held only in a document the call may not see is told as its
- *  archive told it: the entry is the archive's own statement, and names no document. */
-function entryState(state: CaptureState, ctx: CallContext, row: Row): EntryState | null {
+/** Where an entry stands, as the call may see it. A file whose document is gone, or is one the call may not see, is told
+ *  as its archive told it: the entry is the archive's own statement, and names no document. */
+function entryState(state: CaptureState, ctx: CallContext, row: Row): EntryState {
   switch (row.state) {
     case "filed":
-    case "already_held": {
-      const document = seenId(state, ctx, row.filed);
-      return document === null ? null : { entry: row.state, document };
-    }
+    case "already_held":
+      return { entry: row.state, document: seenId(state, ctx, row.filed) };
     case "not_filed":
       return {
         entry: "not_filed",
@@ -371,10 +379,7 @@ export function archiveEntries(
   const from = turnOf(after, -1);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE document = ${document} ORDER BY place`);
-  const told = rows.flatMap((row) => {
-    const stands = entryState(state, ctx, row);
-    return stands === null ? [] : [{ row, stands }];
-  });
+  const told = rows.map((row) => ({ row, stands: entryState(state, ctx, row) }));
   const counts = Object.fromEntries(
     ENTRY_STATES.map((one) => [one, told.filter(({ stands }) => stands.entry === one).length]),
   ) as Entries["counts"];
@@ -465,7 +470,7 @@ export function heldCaptures(
   if (whose !== null && "project" in whose && !seesProject(state, ctx, whose.project)) return refuse("purpose_unknown");
   if (whose !== null && "question" in whose && !seesQuestion(state, ctx, whose.question))
     return refuse("purpose_unknown");
-  const from = placeOf(state, after, 0);
+  const from = placeOf(state, ctx, after, 0);
   if (from === null) return refuse("position_malformed");
   /** Whether a document is an item of this list by itself. */
   const isListed = (row: Row): boolean => {

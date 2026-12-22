@@ -169,7 +169,7 @@ export function fileArrival(
   const page = taken.page === null ? null : { shell: taken.page.shell, rendered: filing.rendered };
   runIn(
     tx,
-    sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, name, name_from_address, media_type, note, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, derive_due) VALUES (${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.note}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${state.now()})`,
+    sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, name, name_from_address, media_type, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, derive_due) VALUES (${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${state.now()})`,
   );
   arrive(tx, document, filing, at, "same_bytes", true);
   if (filing.weighing !== null) weigh(tx, document, filing.weighing, at, null);
@@ -247,7 +247,7 @@ export function arrive(
   document: string,
   filing: Pick<
     Filing,
-    "address" | "served" | "route" | "came" | "parent" | "signedIn" | "letter" | "transport" | "validators"
+    "note" | "address" | "served" | "route" | "came" | "parent" | "signedIn" | "letter" | "transport" | "validators"
   > & { readonly member: string | null },
   at: Instant,
   confirmed: AlreadyHeld["confirmed"],
@@ -257,7 +257,7 @@ export function arrive(
   const signed = filing.signedIn === null ? null : bit(filing.signedIn);
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (document, turn, at, by_member, came, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified) VALUES (${document}, ${nextTurn(tx, ARRIVAL, document)}, ${at}, ${filing.member}, ${filing.came}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null})`,
+    sql`INSERT INTO ${ARRIVAL} (document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified) VALUES (${document}, ${nextTurn(tx, ARRIVAL, document)}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null})`,
   );
 }
 

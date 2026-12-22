@@ -43,7 +43,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 export const DOCUMENT = table("document", { key: ["document"], exportClass: "exported" }, (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, name TEXT, name_from_address INTEGER NOT NULL, media_type TEXT, note TEXT, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, entered TEXT NOT NULL, sized TEXT, archive TEXT, page TEXT, evidence TEXT, brought_by TEXT NOT NULL, captured_by TEXT NOT NULL, parent TEXT, made TEXT, redacted TEXT, limited INTEGER NOT NULL, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, derive_due INTEGER)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, name TEXT, name_from_address INTEGER NOT NULL, media_type TEXT, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, entered TEXT NOT NULL, sized TEXT, archive TEXT, page TEXT, evidence TEXT, brought_by TEXT NOT NULL, captured_by TEXT NOT NULL, parent TEXT, made TEXT, redacted TEXT, limited INTEGER NOT NULL, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, derive_due INTEGER)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
   sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
   sql`CREATE INDEX ${t}_by_parent ON ${t} (parent)`,
@@ -52,12 +52,14 @@ export const DOCUMENT = table("document", { key: ["document"], exportClass: "exp
 ]);
 
 /** Each arrival of a document, numbered within it: who brought it or whom the fetch presented as; how it came; the
- *  letter it earns by itself and what that rests on; the address it came at; when the source, or the archive, served
- *  it; what was observed of its fetch; and whether provenance holds a receipt of it. */
+ *  letter it earns by itself and what that rests on; the words a stranger sent with it; the address it came at; when
+ *  the source, or the archive, served it; what was observed of its fetch; and whether provenance holds a receipt of it.
+ *  Of a file cut from an archive, `letter` is what the archive's was as the file was cut, or as the archive was
+ *  removed (`lowered`, whether that was lowered): it counts once the archive is gone. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 export const ARRIVAL = table("arrival", { key: ["arrival"], exportClass: "exported" }, (t) => [
-  sql`CREATE TABLE ${t} (arrival INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, turn INTEGER NOT NULL, at TEXT NOT NULL, by_member TEXT, came TEXT NOT NULL, from_document TEXT, from_at TEXT, signed_in INTEGER, route TEXT NOT NULL, confirmed TEXT NOT NULL, receipt INTEGER NOT NULL, letter TEXT, letter_by TEXT, rests TEXT NOT NULL, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT NOT NULL, served_at TEXT NOT NULL, transport TEXT, etag TEXT, last_modified TEXT)`,
+  sql`CREATE TABLE ${t} (arrival INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, turn INTEGER NOT NULL, at TEXT NOT NULL, by_member TEXT, came TEXT NOT NULL, note TEXT, from_document TEXT, from_at TEXT, signed_in INTEGER, route TEXT NOT NULL, confirmed TEXT NOT NULL, receipt INTEGER NOT NULL, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, rests TEXT NOT NULL, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT NOT NULL, served_at TEXT NOT NULL, transport TEXT, etag TEXT, last_modified TEXT)`,
   sql`CREATE UNIQUE INDEX ${t}_by_turn ON ${t} (document, turn)`,
   sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
 ]);
@@ -179,13 +181,14 @@ export const LINK_SAID = table(
   ],
 );
 
-/** Every verdict given on whether a link's target is the version the page pointed at. */
+/** Every verdict given on whether a link's target is the version the page pointed at; `rests`, whether it rests on the
+ *  target's capture, which is read from the target, so that no digest of a removed document stays here. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 export const VERDICT = table(
   "verdict",
   { key: ["document", "place", "turn"], exportClass: "exported", mode: "append-only" },
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, place INTEGER NOT NULL, turn INTEGER NOT NULL, verdict TEXT NOT NULL, basis TEXT, rests TEXT NOT NULL, target TEXT, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, place INTEGER NOT NULL, turn INTEGER NOT NULL, verdict TEXT NOT NULL, basis TEXT, rests INTEGER NOT NULL, target TEXT, at TEXT NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_by_turn ON ${t} (document, place, turn)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (target)`,
   ],
@@ -269,8 +272,8 @@ export const COPY_REFUSED = table("copy_refused", { key: ["document", "member"],
 
 /** Each captured file: its size, and whether it is `whole` under its digest, still in `parts`, or `unsound`. While it
  *  is in parts, `parts` lists them, `putting` says how far making it whole has come, and `due` when that goes on.
- *  `kept_until` keeps a file whose row is still to come from being cleared; `going` marks one being removed. It
- *  outlives a purge, so that the files whose rows a purge cleared are found and removed. */
+ *  A `loose` one is looked at by the next clearing after `kept_until`. `going` is 1 while it is being removed, and 2
+ *  where the same bytes arrived again meanwhile. It outlives a purge, so that the files whose rows a purge cleared are found and removed. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export const FILE = table(
@@ -304,12 +307,13 @@ export const WAITING_FILE = table(
   (t) => [sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, taken TEXT NOT NULL)`],
 );
 
-/** The files named by work under way: an upload, a request, or a file still in parts. */
+/** The files named by work under way: an upload, a request, or a file still in parts; and, until `until_ms`, one that a
+ *  call has put and not named yet, by the work it put it for. */
 export const NAMED_FILE = table(
   "named_file",
   { key: ["holder", "place"], exportClass: "never", ofDocument: false },
   (t) => [
-    sql`CREATE TABLE ${t} (holder TEXT NOT NULL, place INTEGER NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, PRIMARY KEY (holder, place))`,
+    sql`CREATE TABLE ${t} (holder TEXT NOT NULL, place INTEGER NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, until_ms INTEGER, PRIMARY KEY (holder, place))`,
     sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
   ],
 );

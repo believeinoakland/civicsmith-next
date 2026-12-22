@@ -19,9 +19,9 @@ import type {
   Weighing,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { advance, type Work } from "./advance.ts";
+import { advance, deriveSoon, filesOf, type Work } from "./advance.ts";
 import { CAPTURE_REQUEST_ID } from "./ids.ts";
-import { TERM_MS, unname } from "./keep.ts";
+import { forRequest, nameFiles, TERM_MS, unname } from "./keep.ts";
 import { accept, refuse } from "./outcome.ts";
 import { outcomeOf } from "./outcomes.ts";
 import { giveUpParts } from "./parts.ts";
@@ -40,9 +40,10 @@ import {
 } from "./requests.ts";
 import { mustBePresent, runMember, seesPurpose } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
-import { REQUEST, REQUEST_ENDED } from "./tables.ts";
-import { jsonOrNull, written } from "./values.ts";
+import { REQUEST } from "./tables.ts";
+import { json, jsonOrNull, written } from "./values.ts";
 
+const DAY = 86_400_000;
 /** How long an answer waits for a capture before it goes on by itself. */
 const ANSWER_MS = 8_000;
 /** How long a call goes on with what must be asked signed in: as long as a call may run. */
@@ -88,8 +89,7 @@ export async function captureNow(
   await state.arm();
   const until = state.now() + (signIn === null ? ANSWER_MS : SIGNED_MS);
   const refused = await advance(state, ctx, request, mark, { until, signIn, thereAndThen: true, inCall: true });
-  // A page filed before its parts were refused stays, and its request with it.
-  if (refused !== null && requestRow(state, request)?.document === null) {
+  if (refused !== null && !staysHeld(state, request)) {
     unmake(state, request);
     return refuse(refused);
   }
@@ -98,7 +98,25 @@ export async function captureNow(
 
 /** Takes back a request nothing was sent for. */
 const unmake = (state: CaptureState, request: string): void =>
-  state.write(null, (tx) => void runIn(tx, sql`DELETE FROM ${REQUEST} WHERE request = ${request}`));
+  state.write(null, (tx) => {
+    unname(tx, forRequest(request));
+    runIn(tx, sql`DELETE FROM ${REQUEST} WHERE request = ${request}`);
+  });
+
+/** Whether a call that was refused had brought its document in first: a page filed before its parts were refused stays,
+ *  and what is left of its request waits for a login that is let out. */
+function staysHeld(state: CaptureState, request: string): boolean {
+  const document = requestRow(state, request)?.document ?? null;
+  if (document === null) return false;
+  state.write(null, (tx) => {
+    runIn(
+      tx,
+      sql`UPDATE ${REQUEST} SET state = 'needs_login', due = NULL, mark = NULL, until_ms = NULL, stood_at = ${state.instant()}, answered = 1 WHERE request = ${request} AND work IS NOT NULL`,
+    );
+    deriveSoon(state, tx, String(document));
+  });
+  return true;
+}
 
 // canon:y550ez — Add
 export async function askLater(
@@ -187,7 +205,8 @@ export async function askForRun(
   return accept(told(state, ctx, request));
 }
 
-/** Goes on with a request in this call, signed in. Where the order is refused the request stands as it did. */
+/** Goes on with a request in this call, signed in. Where the order is refused the request stands as it did, but for the
+ *  document and the parts that came first. */
 async function goOnSigned(
   state: CaptureState,
   ctx: CallContext,
@@ -200,17 +219,21 @@ async function goOnSigned(
   await state.arm();
   const going = { until: state.now() + SIGNED_MS, signIn, thereAndThen: false, inCall: true };
   const refused = await advance(state, ctx, request, mark, going);
-  if (refused !== null)
-    state.write(null, (tx) =>
-      runIn(
-        tx,
-        sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${before.work ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, ended = ${before.ended ?? null}, stood_at = ${before.stood_at ?? null} WHERE request = ${request}`,
-      ),
+  if (refused === null || (before.document === null && staysHeld(state, request))) return null;
+  const work = before.document === null ? before.work : requestRow(state, request)?.work;
+  state.write(null, (tx) => {
+    nameFiles(tx, forRequest(request), work === null || work === undefined ? [] : filesOf(json<Work>(work)));
+    runIn(
+      tx,
+      sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${work ?? null}, expires = ${before.expires ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, stood_at = ${before.stood_at ?? null} WHERE request = ${request}`,
     );
+  });
   return refused;
 }
 
-/** Puts a request to work again: from where it stood, or from the start where it brought nothing. */
+/** Puts a request to work again: from where it stood, or from the start where it brought nothing. How it ended before
+ *  is told until it ends again (`endRequest`), and a run's that brought nothing expires a day on once more. */
+// canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 function reopen(
   state: CaptureState,
   request: string,
@@ -218,14 +241,9 @@ function reopen(
   how: { readonly signed: boolean; readonly mark: string | null },
 ): void {
   const due = how.mark === null ? state.now() : state.now() + TERM_MS;
-  // One that brought nothing ends again, later than whatever ended since.
   runIn(
     tx,
-    sql`DELETE FROM ${REQUEST_ENDED} WHERE request IN (SELECT request FROM ${REQUEST} WHERE request = ${request} AND document IS NULL)`,
-  );
-  runIn(
-    tx,
-    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, ended = CASE WHEN document IS NULL THEN NULL ELSE ended END WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, expires = CASE WHEN asker = 'run' AND document IS NULL THEN coalesce(expires, ${state.now() + DAY}) ELSE expires END WHERE request = ${request}`,
   );
 }
 
@@ -277,7 +295,7 @@ export function withdraw(
   const work = jsonOrNull<Work>(row.work);
   state.write(ctx.caller, (tx) => {
     if (work?.stage === "parts") giveUpParts(state, tx, work, "withdrawn");
-    unname(tx, `request:${request}`);
+    unname(tx, forRequest(request));
     endRequest(state, tx, request, "withdrawn", { inCall: true });
   });
   return accept(told(state, ctx, request));
