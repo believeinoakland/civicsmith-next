@@ -369,6 +369,7 @@ Covers the free plan, API usage included in plans, open weights and the open-sou
 
 ## L. Documents not read, and why
 
+- Read in part: EEA consumer terms (compared with the other consumer terms on accounts, combination and training only), Additional Product Terms, Data Processing Addendum, Privacy Policy, Work with the Vibe CLI and Programmatic mode (word search).
 - Mistral help centre (help.mistral.ai), including the articles on training opt-out, zero retention and student discounts: the host is not allowed by this session's network settings.
 - Mistral Discovery and startup programme pages: the addresses tried returned HTTP 404.
 - Partner-served deployment terms, connector terms, licence notice, cookie policy: not opened.

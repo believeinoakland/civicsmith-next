@@ -42,7 +42,7 @@ Those of each unit stand in its report. These are the ones a later reader is lik
 
 For Bob to know, not to answer: 4, 5, 7, 8 and 10 change what members see. No question here is only his, so there is no page of questions for him.
 
-**For the coordinator:** may a case carry a timestamp's token on a withheld source's document? `bas156` says "never the time", which the token file tells; `pzvs1j` says that co-attestations travel. Built: allowed, the document stating the day alone, and whoever prepares the case leaves out a token that could tell when the material came in. *Recommended:* keep it so, and say it in `bas156`.
+**For the coordinator:** may a case carry a timestamp's token on a withheld source's document? `bas156` says "never the time", which the token file tells; `pzvs1j` says that co-attestations travel. Built: allowed, the document stating the day alone, and whoever prepares the case leaves out a token that could tell when the material came in. *Recommended:* keep it so, and say it in `bas156`. **Decided otherwise by harvest map §6 item 343:** a second timestamp is asked after the day has ended, and is the only one such a case carries (`../contracts/unnamed-source-time.md`).
 
 ## In no unit yet
 

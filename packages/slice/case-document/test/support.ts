@@ -822,3 +822,13 @@ export function everyForm(): CaseDocument {
   });
   return { ...doc, findings: [member(doc, "lease"), member(doc, "dredging", "supporting")] };
 }
+
+/** Starts counting this process' processor time, and returns the reading of it since, in milliseconds: a busy machine,
+ *  as where many packages are tested at once, changes nothing of it. */
+export const processorTime = (): (() => number) => {
+  const from = process.cpuUsage();
+  return () => {
+    const { user, system } = process.cpuUsage(from);
+    return (user + system) / 1000;
+  };
+};
