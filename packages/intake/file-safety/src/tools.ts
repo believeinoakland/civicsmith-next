@@ -23,8 +23,8 @@ import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@c
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
-  addSecurityTool,
   AsData,
+  addSecurityTool,
   HandlingSeen,
   ScannerAbsent,
   ScannerUnreachable,
@@ -37,8 +37,8 @@ import type {
   ToolUnknown,
 } from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { TOOL_KEY } from "./keys.ts";
 import { limitedTo, sees } from "./files.ts";
+import { TOOL_KEY } from "./keys.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { runIn, type SafetyState } from "./state.ts";
 import { FILE, LEFT, TOOL, USED } from "./tables.ts";

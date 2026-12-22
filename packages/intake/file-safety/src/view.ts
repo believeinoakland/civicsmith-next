@@ -27,7 +27,7 @@ import { cellsOf, type From, redrawn, type Shows, showsOf, textOf } from "./kind
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { VIEW } from "./tables.ts";
-import { ANSWER_MS, json, jsonOrNull, numberOrNull, retryAfter, textOrNull, TRIES_MOST, written } from "./values.ts";
+import { ANSWER_MS, json, jsonOrNull, numberOrNull, retryAfter, TRIES_MOST, textOrNull, written } from "./values.ts";
 
 /** What a view is of: a file of a document, or the file that waits with an inbox item. Each has its own view, so that
  *  none tells by being there that the same bytes came before. */

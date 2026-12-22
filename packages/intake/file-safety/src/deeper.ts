@@ -1,6 +1,7 @@
 // Deeper checks: asking for one, running its parts one after another, asking the sandboxes for what they found, and
 // ending it. Each part's word is noted as it comes, and the check is marked as ended last.
 import { differentEngines, type OfferedToolId, type VerdictTool } from "@civicsmith/fleet-file-scanner";
+import type { NotTheReceiver } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -9,11 +10,10 @@ import type {
   DeeperCheckId,
   DocumentUnknown,
   FileUnknown,
-  NoteResult,
   NoTool,
+  NoteResult,
   ToolsChanged,
 } from "../contract.ts";
-import type { NotTheReceiver } from "@civicsmith/intake-capture";
 import { areThose, CHECKING, isNotTheirs, toolsAsked, toolsFor } from "./asked.ts";
 import { claimDue } from "./claims.ts";
 import { askedFile, type FileRow, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";

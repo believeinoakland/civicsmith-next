@@ -1,7 +1,7 @@
 // The threat grade: how risky a file is to open, worked out each time from its receipts, what is noted of its
 // structure and its addresses, its holds and, for an archive, its files.
 import { archiveEntries } from "@civicsmith/intake-capture";
-import { call, type CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { ActivePart, ThreatGrade, ThreatReason } from "../contract.ts";
 import { sourceRisk } from "./addresses.ts";
 import { type FileRow, rowOf } from "./files.ts";

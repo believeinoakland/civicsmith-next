@@ -2,12 +2,12 @@
 // each file's structure, the tools that work on every file, and the lookups of web addresses.
 import { scannerLimits, type Verdict } from "@civicsmith/fleet-file-scanner";
 import { type FileArrived, filesArrived, useJudged } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { addressesDue, lookUp } from "./addresses.ts";
 import { markAltered } from "./altered.ts";
-import { copiesDue, doCopies, begin as beginCopy } from "./copy.ts";
+import { begin as beginCopy, copiesDue, doCopies } from "./copy.ts";
 import { submit, toolNotes } from "./deeper.ts";
 import { ARRIVALS, type FileRow, fileOf, limitedTo, sourceOf, targetOf } from "./files.ts";
 import { changing, isUnchecked, judged } from "./judge.ts";

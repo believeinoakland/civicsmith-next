@@ -3,7 +3,7 @@
 import type { CountKind, CountsRecord } from "@civicsmith/fleet-file-scanner";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type OwnFigure, FIGURES_KEPT_MS, runIn, type SafetyState, setMark } from "./state.ts";
+import { FIGURES_KEPT_MS, type OwnFigure, runIn, type SafetyState, setMark } from "./state.ts";
 import { COUNT, NOTE, TOOL } from "./tables.ts";
 import { type ToolRow, toolsOn } from "./tool-rows.ts";
 import { callFor } from "./tools.ts";

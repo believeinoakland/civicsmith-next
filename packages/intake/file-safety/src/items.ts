@@ -1,12 +1,13 @@
 // What file safety puts before members: a hold placed, a file whose every address is listed, a hold that waits for its
 // second word; and before administrators, a tool in trouble and a copy left behind. Each is worked out at each read.
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+
 import { arrivalsOf } from "@civicsmith/intake-capture";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
+  type AnyOp,
   declareItemKind,
   type Item,
   type ItemAct,
-  type AnyOp,
   type ItemKind,
   type ItemPage,
   type ItemProducerSpec,
@@ -15,7 +16,7 @@ import {
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AddressListedCode, CopyLeftCode, HoldPlacedCode, SecondWordCode, ToolTroubleCode } from "../contract.ts";
-import { fileSafetyOf, HOLD_KIND, releaseHold, removeSecurityTool, testSecurityTool, TOOL_KIND } from "./declare.ts";
+import { fileSafetyOf, HOLD_KIND, releaseHold, removeSecurityTool, TOOL_KIND, testSecurityTool } from "./declare.ts";
 import { fileOf, ownSession, rowOf, sees } from "./files.ts";
 import { type Hold, holdOf, liveWord } from "./hold-rows.ts";
 import { PACKAGE_NAME } from "./names.ts";

@@ -90,12 +90,12 @@ import type {
 } from "@civicsmith/kernel-store";
 
 import {
-  FILE_SAFETY_PACKAGE as FILE_SAFETY_PACKAGEImpl,
   addSecurityTool as addSecurityToolImpl,
   askDeeperCheck as askDeeperCheckImpl,
   askSafeCopy as askSafeCopyImpl,
   askSafeView as askSafeViewImpl,
   askWaitingView as askWaitingViewImpl,
+  FILE_SAFETY_PACKAGE as FILE_SAFETY_PACKAGEImpl,
   fetchSignatures as fetchSignaturesImpl,
   fileSafetyOf as fileSafetyOfImpl,
   releaseHold as releaseHoldImpl,

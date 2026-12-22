@@ -10,8 +10,8 @@ import type {
   DerivedOpened,
   DocumentUnknown,
   FileUnknown,
-  NotMade,
   NoTool,
+  NotMade,
   NoVerdict,
   SafeCopy,
   ScanNotFresh,
@@ -28,7 +28,7 @@ import { type Noted, note, noteRow, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { COPY } from "./tables.ts";
-import { isOutsideCompany, toolRow, toolsOn } from "./tool-rows.ts";
+import { isOutsideCompany, toolsOn } from "./tool-rows.ts";
 import { sendTo } from "./tools.ts";
 import { ANSWER_MS, DAY, json, numberOrNull, OPENING_MS, retryAfter, TRIES_MOST, WEEK, written } from "./values.ts";
 import { noted, notLooked, silenceOf } from "./verdicts.ts";

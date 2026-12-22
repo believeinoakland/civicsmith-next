@@ -1,13 +1,13 @@
 // The files this package derives, views and copies: put under their digest, read back in pieces, and removed once
 // nothing names them.
-import { sha256, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   beginFile,
   completeFile,
   deleteFile,
   type FileHeld,
-  type FileUpload,
   type FilesUnavailable,
+  type FileUpload,
   putFile,
   putFilePart,
   readFile,
