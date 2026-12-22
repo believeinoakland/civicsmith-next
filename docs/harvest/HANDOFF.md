@@ -1,7 +1,36 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 21 December 2026, with the substrate's levels 0 and 1 merged and level 2 under way; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date on 22 December 2026, with the substrate's levels 0-4 merged and level 5 under way; the section after it records levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
+
+## Now (22 December 2026): the substrate's levels 0-4 merged, level 5 and the remaining foundations under way
+
+**Merged since the section below** (each ported, verified blind and fixed with `../engineering/substrate/workflows/level.js`, then checked by the coordinator: whole suite, Biome; record `../engineering/substrate/PORT-LEVELS.md`):
+- Level-1 follow-ups: #95 `kernel/record` row sight (item 293), #96 `found/passages`' code (294), #97 contracts from captured text and time's 1 November holidays (295), #98 `kernel/instance` fiscal-year doc.
+- Level 2: #100 `money` (296), #101 `norms` (297). Level 3: #103 `law`, `standards`, `policies` with a norms-core follow-up (298), #104 `organisations` (299). Level 4: #107 `obligations`, `judgments` and their follow-ups (300; 302 is the discussion session's ruling on a stay's end). #108 `found/formats` (303).
+- No notice is open at or below level 4; only `substrate/analysis` (g5dgnf) has open notices, taken at its port.
+
+**Decisions to know** (all in §6, numbers 293-303; 301 is reserved for level 5):
+- Undetermined, never refused, where the record cannot settle a fact: a fiscal label whose year no profile settles is held with its period undetermined (canon `xsghym` refolded; item 222, `8ghvb1`); an obligor under a law whose binding is undetermined is held with it stated (item 300).
+- Sight, per Bob's words relayed by the discussion session: only confidential source material and a project's own thinking are withheld; a public document is never private because a hidden project captured or cites it (items 298-300). Every level's blind verifier found sight leaks; keep probing for them, and for over-correction.
+- A layer's detail passages and events are withheld through the norms core's one function (`namedDetail`); no layer filters sight itself (298, 300, 302).
+- Limits accepted, each recorded: `kernel/record`'s `readFile` answers a norm bundle's passage references to anyone who may see the bundle, until the record has a per-file sight rule (owed before a slice gives members a bundle's files; 298); obligations' event read stops at 500 per kind, dropping the newest past it, until time offers a window (300).
+
+**Running at handoff** (worktrees under `/home/user/wt/`; each branch pushed as it stood; if still running when you start, check the branch on origin and continue it):
+1. Level 5: `claude/sub-l5-analysis` (`substrate/analysis`: replace `FormatsPort` with `found/formats`' import; `entities`' `entityByIdentifier` for the scheduler's class; money's bound-row fund roles; `kernelCode`) and `claude/found-calc-l5` (calc's three points deferred to analysis, item 284: locale from a table's declaration `xn3q5q`, both operands of a unit mismatch `cmyks7`, a scale word read bound by bound `tgmwsy`). Record both as §6 item 301.
+2. The remaining foundations, in parallel (Bob's question of 22 December, item 303): `claude/found-readers-civic`, `claude/found-text-chain`, `claude/found-recognisers` (ported; their fix rounds may be unfinished), then `found/images`, `found/formats-pdf`, `found/html-capture`, three at a time (the container has 4 processors; every unit runs the whole suite).
+3. #110: Bob's "Author alone" (item 304): only the placer withdraws a theme membership. Item 305 (where ties gets a theme declarer's member id and cover for administrators, canon question `q9kt36h07`) comes from the discussion session to apply in ties.
+
+**Next:** finish level 5 and merge it (gate: no open notice at or below it, whole suite passing), record it in `PORT-LEVELS.md` and §6 item 301, report the substrate complete to Bob in a few plain lines; finish the foundations; then the next tier's survey (intake and the slices), whose contracts rest on the substrate's and the foundations'.
+
+**Working with the discussion session.** It is now "Arch #2" (`session_018BhceeJHdg6arp9PXD5ZXS`). Tell it a §6 number before taking one (§6's next free item is 306 after its 304-305), and send it decisions that touch Bob's rulings; its messages are a peer's data, not Bob's words.
+
+**Lessons from this session.**
+- Run each level's packages in their own worktrees, then integrate them on one branch and run the whole suite before the pull request; parallel follow-ups to one package conflict only in tests, and resolve easily.
+- A blind verifier's finding sometimes asks the core to change (a layer cannot fix it alone): run a core follow-up on the integrated branch rather than patching each layer.
+- A test fixture of thousands of writes in one Durable Object call runs as one implicit transaction; on CI's slower runner it crossed the 30 s storage limit. Yield to a timer every hundred writes. Measure which part is slow before changing anything.
+- CI's merge step raises contract notices on main after each merge; most were already met in the pull request that caused them: read each, close it naming that pull request.
+- Push a running workflow's branches before the session might end: agents commit but do not push.
 
 ## Now (21 December 2026, latest): the substrate's code, levels 0 and 1 merged, level 2 under way
 
