@@ -37,6 +37,14 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Our own browser: contract merged (pull request 180), code under way | `claude/browser`, `claude/s-browser` | `fleet/browser` | `browser-code.json` |
 | Below levels 4 and 5 | `claude/below8`, `claude/s-b8-kernel`, `s-b8-sub`, `s-b8-found` | What `integration-contracts-l45.md` asks of the kernel, substrate and foundations; what it asks of intake waits for `claude/capture` | `below8.json` |
 
+Since the evening of 22 December each unit lands by itself, by `docs/engineering/substrate/workflows/units.js`:
+
+| Chain | Branches | What it brings | Arguments |
+|---|---|---|---|
+| AI accounts, one after another | `claude/s-pasted-key`, `s-ai-join`, `s-ai-scorer` | A pasted key by the keyholder (item 347); the gate's results in the list and the accounts, with items 344 and 348 (d); `dist/ai-scorer` | `ai-join.json` |
+| Contracts of level 6, side by side | `claude/contract-steps`, `contract-contradiction`, `contract-case-drafts`, `contract-import` | One contract each | `l6-inquiry.json`, `l6-publication.json` |
+| Public registers | `claude/contract-registers` | The contract of a new package, `slice/registers`, owner of `3gq50j` and `6w0wxd` (decided here; to be recorded in §6) | `registers.json` |
+
 **Next, yours to start,** in this order (Bob may change it):
 1. After `claude/below6`: the code of `intake/capture`; then `intake/file-safety` and `intake/sources`; then `intake/acquisition`. First do what its report (`../engineering/slices/below/integration-below6.md`, "In no unit yet") leaves without an owner: capture waits on two rows of `kernel/provenance` and `slice/looks` there.
 2. After `claude/contracts-l45`: the code of `slice/content`, `operations`, `find`, `following`, `inquiry`. Its `integration-contracts-l45.md` lists canon folds owed before it reaches `main` (agree with the runner who makes them) and what blocks the code of content and operations.
@@ -54,7 +62,6 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | `fleet/browser`: its contract is on `main` (pull request 180). Its folds are item 345; its code is under way; then `intake/fetch` (16 points) and `intake/capture` (9) after `claude/capture` | `../engineering/slices/contracts/integration-contracts-browser.md` |
 | Nothing in a case tells the hour an unnamed source's material came in (item 343, on `main`): `slice/case-document`'s format, after `claude/new5` and before `slice/case-preparation`; then `tool/case-checker`, `intake/fetch`, `intake/capture`, `intake/sources`, `found/signatures`, `found/images` (does it keep dates in Excel and PowerPoint comments?). Seven notices | `../engineering/slices/contracts/unnamed-source-time.md` |
 | Reading a picture beside a page's text (`found/reading`, then `intake/acquisition`'s contract) | `integration-below6.md`, "In no unit yet", 4 |
-| An owner for bringing in a public register (`3gq50j`, screen `6w0wxd`), before levels 4 and 5 close; Bob's K4403 bears on it | `../engineering/slices/contracts/following.md`, T4 |
 | Titles only: notices `ncjd4s493`, `neej8xysf`, `nbrfrqw0s`; three citations of `ddfese` in `slice/publication` | with the notices pass |
 | **Done.** The container header test (22 December): a container's direct request names nobody; with interception on it does, so keep it off. Look again at the first deployment, from a source outside Cloudflare. Pushing our own images from a session needs `registry.cloudflare.com` allowed | `measurements/container-headers/RESULT.md` |
 | With the code of levels 4 and 5 (from Port #4): titles of `j323sj` (operations, and its keys), `ddfese` and `3ez2qf` (inquiry); following compares datasets over the memory bound, and text neither JSON nor delimited (work owed, not a limit); operations lets an administrator set how often the team's own watch runs, touching no project's, if its code can (item 340 (a) has nobody) | item 340 |
