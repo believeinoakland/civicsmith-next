@@ -1,13 +1,24 @@
 // The register readers, one per publishing system, and the size bound every page is held to.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { OverLimit, RegisterDetection, RegisterKind, RegisterPage, RegisterReading } from "../../contract.ts";
+import type {
+  OverLimit,
+  RegisterDetection,
+  RegisterKind,
+  RegisterPage,
+  RegisterReading,
+  Sealing,
+} from "../../contract.ts";
 import { isObj, overLimit, utf8Length } from "../shared.ts";
+import { sealingOf as sealingIn, sealingWords } from "./common.ts";
 import * as courtlistener from "./courtlistener.ts";
 import * as cpuc from "./cpuc.ts";
 import * as ecourt from "./ecourt.ts";
 
-export { compareRegisters, sealingOf } from "./common.ts";
+export { compareRegisters } from "./common.ts";
+
+/** Whether a row's text states a document sealed or unsealed, in the jurisdiction's words for it. */
+export const sealingOf = (text: string | null, j: Jurisdiction): Sealing => sealingIn(text, sealingWords(j));
 
 export const MAX_REGISTER_BYTES: number = readBounds.monitoring.docket_read_bytes.standard;
 

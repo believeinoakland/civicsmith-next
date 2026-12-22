@@ -2,9 +2,12 @@
 // its own rows; a roster, an organization chart, a roster table's columns and a staff directory's names read as the
 // document states them; a proceeding's register read from its publishing system's page; and a government's financial
 // documents read as tables with every figure as printed. Each reader parses the bytes or text it is given and fetches
-// nothing; each comparison of two readings reports what differs, by code, and grades nothing. Every local word each
-// item names comes from the jurisdiction given; the English words that read a document's structure are held in code.
-// Pure: no storage, no clock, no words; every refusal is a returned code.
+// nothing; each comparison of two readings reports what differs, by code, and grades nothing. Every word a reader reads
+// by comes from the jurisdiction given: the words its clerks, staff and systems write are its profiles' document-word
+// keys, and the words of its language (month names, function, unit, scale and street words, currency signs) are the
+// shared list of the view's language with what its profiles add. A reader whose words the jurisdiction lacks answers
+// its stated code. Pure: no storage, no clock, no words; every refusal is a returned code.
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 
 import type { Jurisdiction, Recognized, SystemUnknown } from "@civicsmith/found-id-spaces";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
@@ -359,7 +362,9 @@ export type RosterNoMatchCode =
   /** The median line is longer than a box label. */
   | "lines_long"
   /** The document names itself, with the jurisdiction's words, only as the other kind. */
-  | "named_other_kind";
+  | "named_other_kind"
+  /** The jurisdiction names no language, so no name, address or date in words can be read. */
+  | "no_language";
 
 /** A text matched as a roster or chart, or not: the counts the decision read, and for a match the self-naming line,
  *  whose presence raises `likely` to `certain` and which is never sufficient alone. */
@@ -653,6 +658,9 @@ export type RegisterNoMatchCode =
   | "search_page"
   /** A page without the register's own structure. */
   | "not_register"
+  /** A page without the register's structure, which cannot be told apart further: the jurisdiction gives no
+   *  `register_words` for the system. */
+  | "no_register_words"
   /** An account-gated register in a capture a member did not make in their own browser. */
   | "not_member_capture";
 
@@ -807,10 +815,11 @@ export const readRegister: (
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareRegisters: (before: RegisterReading, after: RegisterReading) => Comparison = court.compareRegisters;
 
-/** Takes a row's text, and returns whether it states a document sealed or unsealed; a request to seal states
- *  neither. */
+/** Takes a row's text and the jurisdiction, and returns whether the text states a document sealed or unsealed in the
+ *  jurisdiction's `register_words` for it; a request to seal states neither, and a jurisdiction giving no such words
+ *  finds neither. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
-export const sealingOf: (text: string | null) => Sealing = court.sealingOf;
+export const sealingOf: (text: string | null, jurisdiction: Jurisdiction) => Sealing = court.sealingOf;
 
 // ---- financial documents ----
 

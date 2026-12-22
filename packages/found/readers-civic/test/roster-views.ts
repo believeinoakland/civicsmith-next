@@ -1,6 +1,7 @@
 // The roster suites' jurisdictions and documents. FIRST holds the roster words proposed for the first profile, each
 // measured on the fixture documents; HARBOR is a made-up place in another vocabulary, so a test can show a reader
-// following the jurisdiction it is given and nothing else; EMPTY holds no words. The documents are real: rosters,
+// following the jurisdiction it is given and nothing else; EMPTY holds no local words. Each names the language its
+// documents are written in, whose words are the shared list's; NONE names none. The documents are real: rosters,
 // charts and their look-alikes captured for the old roster reader, and copies of two corpora of staff directories and
 // substance documents.
 import type { CivicText } from "../contract.ts";
@@ -12,7 +13,10 @@ const fact = (re: string, flags?: string, extra?: object) => ({
   ...(extra ?? {}),
 });
 
+const ENGLISH = { value: "en", basis: "TEST" };
+
 export const FIRST = jurisdictionOf({
+  language: ENGLISH,
   vocabulary: {
     roster_words: [
       fact("\\brosters?\\b", "i", { kind: "roster" }),
@@ -37,6 +41,7 @@ export const FIRST = jurisdictionOf({
 });
 
 export const HARBOR = jurisdictionOf({
+  language: ENGLISH,
   vocabulary: {
     roster_words: [
       fact("\\bregister of officers\\b", "i", { kind: "roster" }),
@@ -52,7 +57,8 @@ export const HARBOR = jurisdictionOf({
   },
 });
 
-export const EMPTY = jurisdictionOf({ vocabulary: {} });
+export const EMPTY = jurisdictionOf({ language: ENGLISH, vocabulary: {} });
+export const NONE = jurisdictionOf({ vocabulary: {} });
 
 type Doc = Captured & { readonly [k: string]: unknown };
 export const ROSTER_DOCS: { documents: Record<string, Doc>; note: string } = fixture("roster/roster-documents.json");

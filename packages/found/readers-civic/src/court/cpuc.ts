@@ -4,7 +4,9 @@
 // Filing Date, Category, Current Status, Description and Staff (a line per role, "ROLE: Name (Assigned …)"). The
 // documents report is an interactive report: a table whose header cells are FILING_DATE, DOCUMENT_TYPE, FILED_BY and
 // DESCRIPTION, a row per document, the type linking to it, and a label "first - last of total". A row has no id of its
-// own, so it is keyed by the composite of its four fields and its document link.
+// own, so it is keyed by the composite of its four fields and its document link. The field labels, the staff line's
+// assignment word and the pagination's are the jurisdiction's `register_words` for this system; the item and column
+// names are the application's own.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type {
   RegisterDetection,
@@ -15,7 +17,19 @@ import type {
   RegisterRow,
 } from "../../contract.ts";
 import { at } from "../shared.ts";
-import { detection, type Pagination, proceedingNumber, reading, row } from "./common.ts";
+import {
+  detection,
+  fieldBy,
+  type Pagination,
+  proceedingNumber,
+  reading,
+  row,
+  sealingWords,
+  wordPiece,
+} from "./common.ts";
+
+const SYSTEM = "cpuc_proceeding";
+
 import { type Element, elements, linksIn, Markup, TAG, upToLast, written } from "./markup.ts";
 
 const CARD_FIELD = /\bid\s*=\s*["']P[0-9]+_(FILED_BY|FILING_DATE|CATEGORY|STATUS|DESCRIPTION|STAFF|INDUSTRY)["']/gi;
@@ -81,19 +95,24 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const heading = h1 ? written(h1[1]) : null;
   const numberWritten = (heading ? /^(\S+)\s+-\s+\S/.exec(heading)?.[1] : null) ?? null;
   const fields = cardFields(markup);
-  const value = (k: string): string | null => fields.get(k)?.value ?? null;
+  const value = (use: string): string | null => fieldBy(j, SYSTEM, fields, use)?.field.value ?? null;
   const n = proceedingNumber(j, numberWritten);
   const card = cardFieldCount(html) >= 3;
 
   const parties: RegisterParty[] = [];
-  const filedBy = fields.get("Filed By");
-  if (filedBy?.value)
-    parties.push({ name: filedBy.value, roleAsWritten: "Filed By", source: at(page.locate, filedBy.at) });
-  const staff = fields.get("Staff");
+  const filedBy = fieldBy(j, SYSTEM, fields, "field_filed_by");
+  if (filedBy?.field.value)
+    parties.push({
+      name: filedBy.field.value,
+      roleAsWritten: filedBy.label,
+      source: at(page.locate, filedBy.field.at),
+    });
+  const staff = fieldBy(j, SYSTEM, fields, "field_staff")?.field;
+  const staffLine = new RegExp(`^([^:]+):\\s*(.+?)(?:\\s*\\(${wordPiece(j, SYSTEM, "assigned")}\\s+([^)]+)\\))?$`);
   if (staff)
     for (const line of staff.html.split(/<br\s*\/?>/i).map(written)) {
       if (!line) continue;
-      const m = /^([^:]+):\s*(.+?)(?:\s*\(Assigned\s+([^)]+)\))?$/.exec(line);
+      const m = staffLine.exec(line);
       parties.push(
         m?.[1] && m[2]
           ? { name: m[2], roleAsWritten: m[1], assignedAsWritten: m[3] ?? null, source: at(page.locate, staff.at) }
@@ -103,6 +122,7 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
 
   const report = hasReport(html);
   const rows: RegisterRow[] = [];
+  const sealing = sealingWords(j, SYSTEM);
   let pagination: Pagination = {
     page: { n: null, of: null, mayContinue: false },
     complete: false,
@@ -135,21 +155,27 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
       const filer = v("FILED_BY");
       const text = v("DESCRIPTION");
       rows.push(
-        row({
-          key: [date, kind, filer, text, links.length ? links.map((l) => l.href).join(" ") : "-"]
-            .map((x) => x ?? "")
-            .join("|"),
-          entryId: null,
-          date,
-          text,
-          filer,
-          kindAsWritten: kind,
-          links,
-          source: at(page.locate, base + tr.start),
-        }),
+        row(
+          {
+            key: [date, kind, filer, text, links.length ? links.map((l) => l.href).join(" ") : "-"]
+              .map((x) => x ?? "")
+              .join("|"),
+            entryId: null,
+            date,
+            text,
+            filer,
+            kindAsWritten: kind,
+            links,
+            source: at(page.locate, base + tr.start),
+          },
+          sealing,
+        ),
       );
     }
-    const pl = /a-IRR-pagination-label[^<>]*>\s*([0-9,]+)\s*-\s*([0-9,]+)\s+of\s+([0-9,]+)/i.exec(html);
+    const pl = new RegExp(
+      `a-IRR-pagination-label[^<>]*>\\s*([0-9,]+)\\s*-\\s*([0-9,]+)\\s+${wordPiece(j, SYSTEM, "page_of")}\\s+([0-9,]+)`,
+      "i",
+    ).exec(html);
     if (pl) {
       const [first, last, total] = pl.slice(1).map((x) => Number((x ?? "").replace(/,/g, ""))) as [
         number,
@@ -172,12 +198,12 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
       number: n.number,
       numberWhy: n.why,
       numberAsWritten: numberWritten,
-      caption: value("Description"),
+      caption: value("field_caption"),
       // The page names its forum only in its banner image, so none is read.
       forumAsWritten: null,
-      kindAsWritten: value("Category"),
-      statusAsWritten: value("Current Status"),
-      filed: value("Filing Date"),
+      kindAsWritten: value("field_kind"),
+      statusAsWritten: value("field_status"),
+      filed: value("field_filed"),
       fieldsAsWritten: Object.fromEntries([...fields].map(([k, f]) => [k, f.value])),
       source: h1 ? at(page.locate, h1.index) : null,
     },

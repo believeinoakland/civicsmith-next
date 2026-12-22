@@ -35,6 +35,7 @@ import {
   rulingRef,
   templateIdRe,
 } from "./checks.ts";
+import { wordValueOk } from "./languages/words.ts";
 import {
   amendingRelations,
   budgetColumns,
@@ -47,6 +48,7 @@ import {
   dataVocabulary,
   dayCounts,
   demandCovers,
+  documentWordUses,
   dutyHolders,
   evidenceStandardMax,
   factStatuses,
@@ -57,6 +59,7 @@ import {
   idSpaces,
   issuerSectors,
   kindShapes,
+  languageWordKinds,
   lawLevels,
   legalFactTriggers,
   localNameKinds,
@@ -535,6 +538,15 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           } else if (key === "file_numbers") {
             fields(ea, e, ["pattern", "system", "basis"]);
             if (!isStr(e.system) || !origins.has(e.system)) err(`${ea}.system`, "system_unknown");
+          } else if (own(documentWordUses, key)) {
+            // A document word names what it marks; only a register word may name the system that prints it.
+            fields(
+              ea,
+              e,
+              key === "register_words" ? ["use", "pattern", "system", "basis"] : ["use", "pattern", "basis"],
+            );
+            if (!oneOf((documentWordUses as Raw)[key], e.use)) err(`${ea}.use`, "value_invalid");
+            if (own(e, "system") && (!isStr(e.system) || !origins.has(e.system))) err(`${ea}.system`, "system_unknown");
           } else fields(ea, e, ["pattern", "basis"]);
           pattern(`${ea}.pattern`, e.pattern);
           basis(ea, e);
@@ -635,6 +647,40 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       fields("locale", l, ["value", "basis"]);
       if (!isLocale(l.value)) err("locale.value", "value_invalid");
       basis("locale", l);
+    }
+  }
+
+  // The language the profile's documents are written in: a primary language subtag (the locale says how dates and
+  // numbers are written, and is judged apart). Its words are the shared list's for it, with what the profile adds.
+  // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+  if (own(p, "language")) {
+    const l = p.language;
+    if (!isObj(l)) err("language", "value_invalid");
+    else {
+      fields("language", l, ["value", "basis"]);
+      if (typeof l.value !== "string" || !/^[a-z]{2,3}$/.test(l.value)) err("language.value", "locale_invalid");
+      basis("language", l);
+    }
+  }
+  if (own(p, "language_words")) {
+    if (!isObj(p.language_words)) err("language_words", "value_invalid");
+    else {
+      if (!own(p, "language")) err("language_words", "value_invalid");
+      for (const [kind, entries] of Object.entries(p.language_words)) {
+        const at = `language_words.${kind}`;
+        if (!oneOf(languageWordKinds, kind)) {
+          err(at, "unknown_vocabulary");
+          continue;
+        }
+        list(at, entries).forEach((e: Raw, i: Raw) => {
+          const ea = `${at}[${i}]`;
+          if (!entry(ea, e)) return;
+          fields(ea, e, ["pattern", "value", "basis"]);
+          pattern(`${ea}.pattern`, e.pattern);
+          if (!wordValueOk(kind, e.value)) err(`${ea}.value`, "value_invalid");
+          basis(ea, e);
+        });
+      }
     }
   }
 

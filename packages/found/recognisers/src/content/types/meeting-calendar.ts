@@ -10,7 +10,7 @@ import type { Assessment, Change, Connection, ContentType, Entity, Reading, Sign
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { unescapeHtml } from "../../stack/digests.ts";
 import { diffEntities, entity, intactCount, referential, temporal } from "../entities.ts";
-import { practiceValue, section } from "../vocab.ts";
+import { hasKey, languageRegex, practiceValue, section, usePiece, useRegex } from "../vocab.ts";
 import { counted, spend } from "../windows.ts";
 
 interface CalendarWindow {
@@ -113,6 +113,11 @@ const DOC_KINDS: Readonly<Record<string, "agenda" | "minutes" | "packet">> = {
 const windowOf = (r: Reading): CalendarWindow =>
   (r.window as CalendarWindow | undefined) ?? { named: null, relative: true, from: null, to: null };
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+// The jurisdiction's calendar words: the range control's label, the document columns' heads, and the status words.
+const W = "calendar_words";
+// A status word standing as a word in a line.
+const wordIn = (re: RegExp | null, s: string): boolean =>
+  !!re && new RegExp(`\\b(?:${re.source})\\b`, re.flags).test(s);
 
 export const meetingCalendar: ContentType = counted({
   key: "meeting_calendar",
@@ -128,12 +133,18 @@ export const meetingCalendar: ContentType = counted({
     if (links) signals.push({ code: "meeting_detail_links" });
     const loc = String(ctx.locator ?? "");
     if (/\bCalendar\.aspx/i.test(loc) || /\bcalendar\b/i.test(loc)) signals.push({ code: "calendar_address" });
-    if (/Date Range Dropdown|lstYears_Input/i.test(t)) signals.push({ code: "date_range_control" });
-    if (/>\s*(?:Agenda|Minutes)\s*</i.test(t)) signals.push({ code: "agenda_minutes_columns" });
+    // The range control by its element id, or by the label the jurisdiction's system prints on it; the document
+    // columns by the words its system heads them with.
+    if (/lstYears_Input/i.test(t) || useRegex(ctx.view, W, "date_range")?.test(t))
+      signals.push({ code: "date_range_control" });
+    const column = usePiece(ctx.view, W, "document_column");
+    if (new RegExp(`>\\s*${column}\\s*<`, "i").test(t)) signals.push({ code: "agenda_minutes_columns" });
     // A page listing meetings by id is a meeting calendar whatever it is called.
     if (links && signals.length >= 2) return { match: true, confidence: "certain", signals };
     if (signals.length >= 2) return { match: true, confidence: "likely", signals };
-    return { match: false, confidence: "none" };
+    return hasKey(ctx.view, W)
+      ? { match: false, confidence: "none" }
+      : { match: false, confidence: "none", why: "no_calendar_words" };
   },
   // Every entity is emitted with no source: an HTML page's element reference has no producer, the unescaped and
   // narrowed text's offsets are not the ones the locator answers, and a calendar arrives as a bare decoded string.
@@ -157,12 +168,18 @@ export const meetingCalendar: ContentType = counted({
     const namedValue = named?.[1];
     const window: CalendarWindow = {
       named: namedValue !== undefined ? namedValue.trim() : null,
-      relative:
-        namedValue !== undefined ? /this|next|last|current|upcoming|past|month|year|week/i.test(namedValue) : true,
+      relative: namedValue !== undefined ? !!languageRegex(ctx.view, "relative_periods", "i")?.test(namedValue) : true,
       from: first === null ? null : nan ? Number.NaN : first,
       to: last === null ? null : nan ? Number.NaN : last,
     };
     const entities: Entity[] = [];
+    // The status the vendor writes into a meeting's title, in the jurisdiction's words.
+    const cancelled = useRegex(ctx.view, W, "cancelled");
+    const rescheduled = useRegex(ctx.view, W, "rescheduled");
+    const statusWords = new RegExp(
+      `[\\s-]*\\b(?:${usePiece(ctx.view, W, "cancelled")}|${usePiece(ctx.view, W, "rescheduled")})\\b[\\s-]*`,
+      "gi",
+    );
     for (const row of rowsOf(scope)) {
       const id = /MeetingDetail\.aspx\?ID=(\d+)/i.exec(row);
       if (!id) continue;
@@ -182,17 +199,13 @@ export const meetingCalendar: ContentType = counted({
       // cancellation would also read as a rename.
       const body = (flat.split(/\d{1,2}\/\d{1,2}\/\d{4}/)[0] ?? "")
         .replace(/^[*\s]+/, "")
-        .replace(/[\s-]*\b(?:CANCELL?ED|RESCHEDULED)\b[\s-]*/gi, " ")
+        .replace(statusWords, " ")
         .trim();
       entities.push(
         entity(id[1] ?? "", "meeting", flat.slice(0, 160), {
           body,
           date: iso(when),
-          status: /\bCANCELL?ED\b/i.test(flat)
-            ? "cancelled"
-            : /\bRESCHEDULED\b/i.test(flat)
-              ? "rescheduled"
-              : "scheduled",
+          status: wordIn(cancelled, flat) ? "cancelled" : wordIn(rescheduled, flat) ? "rescheduled" : "scheduled",
           agenda: docs.agenda ?? null,
           minutes: docs.minutes ?? null,
         }),

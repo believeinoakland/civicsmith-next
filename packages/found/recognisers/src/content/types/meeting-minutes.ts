@@ -7,43 +7,42 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Facts, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
+import { longDate, longDateLine, monthDayYearLine } from "../dates.ts";
 import { diffEntities, entity, flatten, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
-import { anyMatch, lineEnd, vocabPatterns } from "../vocab.ts";
+import { anyMatch, hasKey, languagePiece, lineEnd, usePatterns, useRegex, vocabPatterns } from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
-import { fileKey, longDate } from "./meeting-agenda.ts";
+import { fileKey, labelOf } from "./meeting-agenda.ts";
 
-// The masthead, line-anchored, with any qualifier the clerk appends; "There Are No Minutes To Be Approved" is an
-// agenda's line and does not match.
-const MINUTES_MASTHEAD = /^(?:Meeting\s+)?Minutes(?:\s*[-–—]\s*\S.*)?$/i;
+// The jurisdiction's minutes words: the masthead (line-anchored, with any qualifier the clerk appends, so that "There
+// Are No Minutes To Be Approved", an agenda's line, does not match), the outcome language (matched over the flattened
+// text because those phrases wrap), the retrospective frame, the attendance labels, the print furniture, the labeled
+// item blocks, and the motion, disposition and tally a recorded outcome is read from.
+const W = "minutes_words";
 const fileLines = (view: View): RegExp[] => vocabPatterns(view, "file_numbers", (re) => `^\\s*(${re})\\s*$`);
 // An item number starts at one: a `0` alone on a line is the tally under a `NO VOTE:` label.
 const ITEM_LINE = /^[1-9]\d*(?:\.\d+)*$/;
-// Outcome language, matched over the flattened text because these phrases wrap.
-const MOTION_MADE = /\bA motion was made by\b/i;
-const MOTION_RESULT = /\bThe motion (carried|failed)\b/i;
-const TALLY_LABEL = /\b(Aye|Ayes|Noe|Noes|No|Abstain|Abstained|Excused|Absent|Recused)\s*:/i;
-// The retrospective frame, case-insensitive: the measured documents are set in title case.
-const CONVENED = /\bconvened\s+at\s+\d{1,2}:\d{2}\s*[AaPp]\.?\s*[Mm]\.?/i;
-const ADJOURNED = /\badjourned\b[^.]{0,80}?\bat\s+\d{1,2}:\d{2}\s*[AaPp]\.?[Mm]\.?/i;
-const ROSTER_LABEL = /^(Present|Absent|Excused|Abstained|Recused)$/i;
-// Page furniture skipped when scanning back for a heading; an unrecognized line is treated as substance.
-const FURNITURE = [
-  /^Page \d+$/i,
-  /^Printed on /i,
-  /^View Report$/i,
-  /^View Legislation$/i,
-  /^View (Attachment|Supplemental)\b/i,
-  /^Attachments:$/i,
-  /^Sponsors:$/i,
-  MINUTES_MASTHEAD,
-  /^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}$/,
-  /^[A-Z][a-z]+ \d{1,2}, \d{4}$/,
-];
+// Page furniture skipped when scanning back for a heading; an unrecognized line is treated as substance. The print
+// furniture is the minutes' own, the masthead, and a dated line in the view's language.
 const furnitureOf = (view: View): ((l: string) => boolean) => {
+  const masthead = useRegex(view, W, "masthead");
+  const print = [
+    ...usePatterns(view, W, "furniture"),
+    ...(masthead ? [masthead] : []),
+    longDateLine(view),
+    monthDayYearLine(view),
+  ];
   const local = vocabPatterns(view, "furniture");
-  return (l) => FURNITURE.some((re) => re.test(l)) || anyMatch(local, l);
+  return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
 };
-const clockOf = (text: string, re: RegExp): string | null => flatFirst(text, re)?.m[0] ?? null;
+const clockOf = (text: string, re: RegExp | null): string | null => (re ? (flatFirst(text, re)?.m[0] ?? null) : null);
+const never = /(?!)/;
+const firstExec = (pats: readonly RegExp[], s: string): RegExpExecArray | null => {
+  for (const re of pats) {
+    const m = re.exec(s);
+    if (m) return m;
+  }
+  return null;
+};
 
 export const meetingMinutes: ContentType = counted({
   key: "meeting_minutes",
@@ -53,6 +52,8 @@ export const meetingMinutes: ContentType = counted({
   // attendance roster. None of the signals minutes share with an agenda of the same meeting appears among them.
   detect(ctx) {
     const t = String(ctx.text ?? "");
+    if (!hasKey(ctx.view, W)) return { match: false, confidence: "none", why: "no_minutes_words" };
+    const v = ctx.view;
     const signals: Signal[] = [];
     let made = false;
     let carried = false;
@@ -60,13 +61,14 @@ export const meetingMinutes: ContentType = counted({
     let convened = false;
     let adjourned = false;
     scanFlatMany(t, [
-      { re: MOTION_MADE, on: () => void (made = true) },
-      { re: MOTION_RESULT, on: () => void (carried = true) },
-      { re: TALLY_LABEL, on: () => void tallies++ },
-      { re: CONVENED, on: () => void (convened = true) },
-      { re: ADJOURNED, on: () => void (adjourned = true) },
+      { re: useRegex(v, W, "motion_made") ?? never, on: () => void (made = true) },
+      { re: useRegex(v, W, "motion_result") ?? never, on: () => void (carried = true) },
+      { re: useRegex(v, W, "tally_label") ?? never, on: () => void tallies++ },
+      { re: useRegex(v, W, "convened") ?? never, on: () => void (convened = true) },
+      { re: useRegex(v, W, "adjourned") ?? never, on: () => void (adjourned = true) },
     ]);
-    const named = countLines(t, MINUTES_MASTHEAD);
+    const masthead = useRegex(v, W, "masthead");
+    const named = masthead ? countLines(t, masthead) : 0;
     const furniture = named >= furnitureRecurs;
     if (furniture) signals.push({ code: "self_named_furniture", count: named });
     else if (named) signals.push({ code: "self_named_once", count: named });
@@ -76,7 +78,8 @@ export const meetingMinutes: ContentType = counted({
     const outcome = motion || tallies >= 2;
     const frame = convened && adjourned;
     if (frame) signals.push({ code: "convened_adjourned" });
-    const roster = countLines(t, ROSTER_LABEL) >= 2;
+    const attendanceLabel = useRegex(v, W, "attendance_label");
+    const roster = !!attendanceLabel && countLines(t, attendanceLabel) >= 2;
     if (roster) signals.push({ code: "attendance_roster" });
     // Certain needs the masthead at furniture rate and one other family: an agenda packet quoting last meeting's
     // motions is the failure this guards. Likely on two other families, which a one-page set of minutes can give.
@@ -94,11 +97,13 @@ export const meetingMinutes: ContentType = counted({
     const isFurniture = furnitureOf(ctx.view);
     const bodyEnds = vocabPatterns(ctx.view, "bodies", lineEnd);
     const memberTitles = vocabPatterns(ctx.view, "member_titles");
+    const v = ctx.view;
     let date: string | null = null;
+    const dateLine = longDateLine(v, true);
     for (let i = 0; i < Math.min(L.length, 80); i++) {
       const l = L.get(i);
-      if (/^[A-Za-z]+day, [A-Za-z]+ \d{1,2}, \d{4}$/.test(l)) {
-        date = longDate(l);
+      if (dateLine.test(l)) {
+        date = longDate(v, l);
         break;
       }
     }
@@ -106,6 +111,8 @@ export const meetingMinutes: ContentType = counted({
     // over lines repeats every one of its lines, so a line whose line above is itself a recurring non-furniture line is
     // a wrapped tail and declined; picking one line out of a wrapped name named a body the document never names.
     let body: string | null = null;
+    // A line opening with a word that continues a sentence is a wrapped tail, never a body's name.
+    const continuation = new RegExp(`^${languagePiece(v, "continuation_words")}\\b`, "i");
     {
       const recurs = new Map<string, boolean>();
       const recursAt = (l: string): boolean => {
@@ -123,7 +130,7 @@ export const meetingMinutes: ContentType = counted({
         const l = L.get(i);
         if (!l || l.length > 80) continue;
         if (!anyMatch(bodyEnds, l)) continue;
-        if (/^(and|or|of|the)\b/i.test(l) || /^[a-z]/.test(l)) continue;
+        if (continuation.test(l) || /^[a-z]/.test(l)) continue;
         if (anyMatch(memberTitles, l) || isFurniture(l)) continue;
         if (!recursAt(l)) continue;
         let prev: string | null = null;
@@ -136,13 +143,14 @@ export const meetingMinutes: ContentType = counted({
         body = l.replace(/^[*\s]+/, "").trim();
       }
     }
-    const convened = clockOf(raw, CONVENED);
-    const adjourned = clockOf(raw, ADJOURNED);
+    const convened = clockOf(raw, useRegex(v, W, "convened"));
+    const adjourned = clockOf(raw, useRegex(v, W, "adjourned"));
+    const masthead = useRegex(v, W, "masthead");
     // Draft is a fact about the record a member would be citing: minutes not yet approved can still change.
     let status: string | null = null;
     for (let i = 0; i < L.length; i++) {
       const l = L.get(i);
-      if (!MINUTES_MASTHEAD.test(l)) continue;
+      if (!masthead?.test(l)) continue;
       const q = /[-–—]\s*(\S.*)$/.exec(l);
       status = q ? (q[1] ?? "").trim() : "unqualified";
       break;
@@ -150,11 +158,12 @@ export const meetingMinutes: ContentType = counted({
     // Attendance is a fact, not entities: a person's name is not a key the source assigned, and a re-spelling would
     // read as a person leaving the body.
     const roster: Record<string, string> = {};
-    for (let i = 0; i < L.length; i++) {
-      const lab = ROSTER_LABEL.exec(L.get(i));
+    const attendanceLabel = useRegex(v, W, "attendance_label");
+    for (let i = 0; i < L.length && attendanceLabel; i++) {
+      const lab = attendanceLabel.exec(L.get(i));
       if (!lab) continue;
       const above = L.get(i - 1);
-      if (!above || isFurniture(above) || ROSTER_LABEL.test(above)) continue;
+      if (!above || isFurniture(above) || attendanceLabel.test(above)) continue;
       const key = (lab[1] ?? "").toLowerCase();
       if (!roster[key]) roster[key] = above;
     }
@@ -164,6 +173,11 @@ export const meetingMinutes: ContentType = counted({
     let pendingFrom: string | null = null;
     let pendingItem: string | null = null;
     let expect: string | null = null;
+    const subjectLabel = usePatterns(v, W, "subject_label");
+    const fromLabel = usePatterns(v, W, "from_label");
+    const motionRecord = usePatterns(v, W, "motion_record");
+    const disposition = usePatterns(v, W, "disposition");
+    const voteTally = usePatterns(v, W, "vote_tally", null, "g");
     for (let i = 0; i < L.length; i++) {
       const line = L.get(i);
       if (!line) continue;
@@ -172,17 +186,20 @@ export const meetingMinutes: ContentType = counted({
         pendingItem = line;
         continue;
       }
-      const lab = /^(Subject|From):\s*(.*)$/.exec(line);
-      if (lab) {
-        if (lab[2]) {
-          if (lab[1] === "Subject") pendingSubject = lab[2];
-          else pendingFrom = lab[2];
+      const subjectAt = labelOf(subjectLabel, line);
+      const fromAt = subjectAt === null ? labelOf(fromLabel, line) : null;
+      if (subjectAt !== null || fromAt !== null) {
+        const value = subjectAt ?? fromAt ?? "";
+        const which = subjectAt !== null ? "subject" : "from";
+        if (value) {
+          if (which === "subject") pendingSubject = value;
+          else pendingFrom = value;
           expect = null;
-        } else expect = lab[1] ?? null;
+        } else expect = which;
         continue;
       }
       if (expect) {
-        if (expect === "Subject") pendingSubject = line;
+        if (expect === "subject") pendingSubject = line;
         else pendingFrom = line;
         expect = null;
         continue;
@@ -220,11 +237,10 @@ export const meetingMinutes: ContentType = counted({
       const span: string[] = [];
       for (let j = i + 1; j < end; j++) span.push(L.get(j));
       const window = flatten(span.join("\n"));
-      const mo =
-        /\bA motion was made by\s+(.+?),\s*seconded by\s+(.+?),\s*that\s+this matter be\s+(.+?)\.\s*The motion\s+(carried|failed)\b/i.exec(
-          window,
-        );
-      const di = /\bThis\s+([A-Z][\w ]{2,40}?)\s+be\s+([^.]{2,90})\./.exec(window);
+      // The motion as recorded (who moved, who seconded, what, and its result in groups 1 to 4), else the disposition
+      // line (what, and what was done with it, in groups 1 and 2).
+      const mo = firstExec(motionRecord, window);
+      const di = mo ? null : firstExec(disposition, window);
       let outcome: string | null = null;
       let movedBy: string | null = null;
       let secondedBy: string | null = null;
@@ -237,12 +253,12 @@ export const meetingMinutes: ContentType = counted({
       } else if (di) outcome = `${(di[1] ?? "").trim()} ${(di[2] ?? "").trim()}`.trim();
       // The vote as recorded: each tally label with the count after it, never summed.
       const vote: Record<string, number> = {};
-      for (const m of window.matchAll(
-        /\b(Aye|Ayes|Noe|Noes|No|Abstain|Abstained|Excused|Absent|Recused|NO VOTE)\s*:\s*(.*?)(?=\b(?:Aye|Ayes|Noe|Noes|No|Abstain|Abstained|Excused|Absent|Recused|NO VOTE)\s*:|$)/gi,
-      )) {
-        const n = /(\d+)\s*-/.exec(m[2] ?? "");
-        if (n) vote[(m[1] ?? "").toLowerCase()] = Number(n[1]);
-      }
+      // Each tally (its label in group 1, what follows it in group 2).
+      for (const re of voteTally)
+        for (const m of window.matchAll(re)) {
+          const n = /(\d+)\s*-/.exec(m[2] ?? "");
+          if (n) vote[(m[1] ?? "").toLowerCase()] = Number(n[1]);
+        }
       const label = pendingSubject ?? heading;
       // A null outcome means this reader could not say, never that nothing happened.
       const facts: Facts = {

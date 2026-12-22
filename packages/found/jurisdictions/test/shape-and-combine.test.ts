@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { documentWordUses } from "../contract.ts";
 import {
   applyForm,
   combine,
@@ -1946,6 +1947,14 @@ test("The test profile: test true, every basis TEST, every section and vocabular
   const differs = (e: any) => (e.pattern ? e.pattern.re : JSON.stringify({ ...e, basis: undefined }));
   for (const key of Object.keys(f.vocabulary)) {
     assert.ok(t.vocabulary[key] && t.vocabulary[key].length, key);
+    // A document-word key holds the words of the language the documents are written in and of the systems that print
+    // them, the same in any place writing that language on those systems: the test profile gives every use the first
+    // gives, not other words.
+    if (Object.hasOwn(documentWordUses, key)) {
+      const uses = (p: any) => new Set(p.vocabulary[key].map((e: any) => `${e.use}/${e.system ?? ""}`));
+      assert.deepEqual(uses(t), uses(f), key);
+      continue;
+    }
     const fr = new Set(f.vocabulary[key].map(differs));
     for (const e of t.vocabulary[key]) assert.ok(!fr.has(differs(e)), `${key} ${differs(e)}`);
   }

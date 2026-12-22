@@ -18,7 +18,7 @@ import type {
   SuppliedText,
 } from "../../contract.ts";
 import { canonical, change, isObj, ordered, overLimit } from "../shared.ts";
-import { classify } from "./figures.ts";
+import { classify, type FigureWords, figureWords } from "./figures.ts";
 import { findHeader, headerLineMatches, readLines, sheetRows } from "./lines.ts";
 import { readTables } from "./tables.ts";
 import { KEYS, patterns } from "./words.ts";
@@ -84,10 +84,10 @@ const isSheet = (d: FinancialDocument): boolean =>
   /\.(?:csv|xlsx|xlsm|xls|ods)(?:[?#]|$)/i.test(d.locator ?? "") ||
   Array.isArray(d.supplied?.sheets);
 
-function figureLines(text: string): number {
+function figureLines(fw: FigureWords, text: string): number {
   let n = 0;
   for (const l of text.split("\n")) {
-    const k = classify(l).kind;
+    const k = classify(fw, l).kind;
     if (k === "row" || k === "figures") n++;
   }
   return n;
@@ -112,7 +112,7 @@ export function detectFinancialDocument(
     .replace(/\s+/g, " ");
   const title = ps.map((p) => p.re.exec(opening)?.[0].trim()).find((t) => t) ?? null;
   if (!title) return no("not_titled");
-  const lines = figureLines(String(doc.text ?? ""));
+  const lines = figureLines(figureWords(j), String(doc.text ?? ""));
   if (lines < FIGURE_LINE_FLOOR) return no("below_floor");
   return { match: true, confidence: "certain", title, figureLines: lines, columns: [] };
 }

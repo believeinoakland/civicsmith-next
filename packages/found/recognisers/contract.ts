@@ -1,7 +1,10 @@
 // The contract of `found/recognisers`: the recognizers of how a page was built (its host stack), of what kind of
 // document a text is (its content type), and the layered judgment of change between two captures of one address that
 // rests on both. Every axis has one recognizer shape and one registry shape; a registry is made by the caller and
-// holds what the caller registers. Pure: no storage, no clock, no words; a refusal is a returned code.
+// holds what the caller registers. A content type reads a document by the words of the view it is given: the words a
+// jurisdiction's clerks, staff and systems write are its profiles' document-word keys, and the words of its language
+// are the shared list for the view's language; a type whose words the view lacks answers no with its stated code.
+// Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
 import type { JsonValue, View } from "@civicsmith/found-jurisdictions";
@@ -196,7 +199,17 @@ export type DetectWhy =
   /** No line opens with a policy series the view names, beside its header labels. */
   | "no_series_line"
   /** The header names a series but carries no number that series reads. */
-  | "no_series_number";
+  | "no_series_number"
+  /** The view gives no `agenda_words`: no agenda's masthead, furniture or blocks can be recognized. */
+  | "no_agenda_words"
+  /** The view gives no `minutes_words`: no minutes' masthead, outcome language, frame or roster can be recognized. */
+  | "no_minutes_words"
+  /** The view gives no `report_words` and nothing else recognized a report: no memorandum header or sign-off. */
+  | "no_report_words"
+  /** The view gives no `calendar_words` and nothing else recognized a calendar: no range label or document column. */
+  | "no_calendar_words"
+  /** The view gives no `law_words` and nothing else recognized an instrument: no enacting voice. */
+  | "no_law_words";
 
 /**
  * A recognizer: one question about a capture, answered with how sure it is. `key` is its machine name and the code a
@@ -970,7 +983,8 @@ export const enactmentPatterns: (
 export const enactmentNumber: (forms: readonly EnactmentForm[], text: string | undefined | null) => string | null =
   enactmentNumberImpl;
 
-/** The view's codes of law, each a recognizer for a citation of one of its parts (the part in group `sec`). */
+/** The view's codes of law, each a recognizer for a citation of one of its parts (the part in group `sec`) by the word
+ *  the view's `law_words` give a part (`code_part`); none where the view gives no such word. */
 export const codePatterns: (view: View) => TaggedPattern<{ readonly key: string; readonly label: string }>[] =
   codePatternsImpl;
 

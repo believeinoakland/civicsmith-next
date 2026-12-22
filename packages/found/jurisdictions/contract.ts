@@ -5,6 +5,7 @@ import { isLocale as isLocaleImpl, notYetReread as notYetRereadImpl } from "./sr
 import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
+import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import * as lists from "./src/lists.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -205,6 +206,8 @@ export type ConflictCode =
   | "practice"
   /** The locale. */
   | "locale"
+  /** The language the documents are written in. */
+  | "language"
   /** The time zone. */
   | "time_zone"
   /** The records-request help. */
@@ -410,3 +413,53 @@ export type DutyHolder = (typeof dutyHolders)[number];
 export const legalFactTriggers = lists.legalFactTriggers;
 /** A moment a legal fact is shown at. */
 export type LegalFactTrigger = (typeof legalFactTriggers)[number];
+
+/** The keys of a profile's `vocabulary` that hold the words its jurisdiction's own clerks, staff and systems write to
+ *  mark a document or its parts, each with the uses an entry `{use, pattern, basis}` names (a `register_words` entry
+ *  may also name the `system` printing it). A reader asked for a use the view lacks answers its own stated code, never
+ *  a word of its own. */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+export const documentWordUses = lists.documentWordUses;
+/** A document-word key. */
+export type DocumentWordKey = keyof typeof documentWordUses;
+
+/** The kinds of word in a language's shared list: the words of the language itself (month and weekday names, number
+ *  words, function words, unit, scale and street words, currency signs), never a place's. */
+export const languageWordKinds = lists.languageWordKinds;
+/** A kind of word in a language's shared list. */
+export type LanguageWordKind = (typeof languageWordKinds)[number];
+
+/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone) and,
+ *  for the kinds that carry one, its value: a month's or weekday's number (Monday 1), a number word's value, the unit
+ *  a time word is (`minutes`, `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is
+ *  (`and`, `or`), or the part of a date a blank stands for (`any`, `day`, `month`, `year`). */
+export interface LanguageWord {
+  readonly pattern: { readonly re: string; readonly flags?: string };
+  readonly value?: number | string;
+}
+
+/** The words of a view's language by kind: the shared list held for it (`held` false where none is), then what each of
+ *  the view's profiles adds, in the view's order. */
+export interface LanguageWords {
+  readonly language: string;
+  readonly held: boolean;
+  readonly words: { readonly [K in LanguageWordKind]: readonly LanguageWord[] };
+}
+
+/** Why a view has no language words. */
+export type LanguageWordsCode =
+  /** The view names no language, or its profiles disagree on it and it is withheld. */
+  "no_language";
+
+/** A view's language words, or why there are none. */
+export type LanguageWordsResult =
+  { readonly ok: true; readonly words: LanguageWords } | { readonly ok: false; readonly code: LanguageWordsCode };
+
+/**
+ * The words of the view's language: one shared list per language, held once here beside the profiles, with what the
+ * view's profiles add to it (`language_words`, each entry with its basis). A profile names its language in `language`
+ * (`{value, basis}`, a primary language subtag). Never throws.
+ */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+export const languageWords: (view: View) => LanguageWordsResult = languageWordsImpl;

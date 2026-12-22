@@ -1,7 +1,7 @@
 // What every reader shares: the jurisdiction's words read as patterns, the refusal for size, and the diff of two
 // readings' rows by key.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
-import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { type JsonValue, type LanguageWordKind, languageWords } from "@civicsmith/found-jurisdictions";
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import type { Change, ChangeCode, Locate, OverLimit, Position } from "../contract.ts";
 
@@ -66,6 +66,69 @@ export function patterns(
   }
   return out;
 }
+
+// The words a jurisdiction's clerks, staff and systems write are its profiles' document-word keys, one use at a time;
+// the words of its language are the shared list for the view's language, with what its profiles add. Neither is ever
+// this package's.
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+
+/** The entries of one use of a document-word key, in the profiles' order; with `system`, only those naming no system
+ *  or that one. */
+export function useEntries(jurisdiction: Jurisdiction, key: string, use: string, system?: string): readonly Obj[] {
+  return vocabulary(jurisdiction, key).filter(
+    (e) => e.use === use && (system === undefined || e.system === undefined || e.system === system),
+  );
+}
+
+// Pattern sources that compile, as one non-capturing alternation, or a group that never matches.
+const alternation = (srcs: readonly string[]): string =>
+  srcs.length ? `(?:${srcs.map((x) => `(?:${x})`).join("|")})` : "(?!)";
+const sourcesOf = (entries: readonly Obj[]): string[] =>
+  entries
+    .map((e) => e.pattern)
+    .filter((p): p is { re: string } => compile(p) !== null)
+    .map((p) => p.re);
+const flagsOf = (entries: readonly Obj[]): string =>
+  entries.map((e) => (isObj(e.pattern) ? String(e.pattern.flags ?? "") : "")).join("");
+
+/** One use of a document-word key as one non-capturing group to compose into a reader's own pattern (the reader gives
+ *  the flags), or a group that never matches when the jurisdiction has none. */
+export function usePiece(jurisdiction: Jurisdiction, key: string, use: string, system?: string): string {
+  return alternation(sourcesOf(useEntries(jurisdiction, key, use, system)));
+}
+
+/** One use of a document-word key read as one pattern, its entries' flags united with the reader's; null when none. */
+export function useRegex(
+  jurisdiction: Jurisdiction,
+  key: string,
+  use: string,
+  extra = "",
+  system?: string,
+): RegExp | null {
+  const entries = useEntries(jurisdiction, key, use, system);
+  const srcs = sourcesOf(entries);
+  return srcs.length
+    ? compile({ re: srcs.map((x) => `(?:${x})`).join("|"), flags: flagsOf(entries) }, null, extra)
+    : null;
+}
+
+/** The words of one kind of the jurisdiction's language with their values, or none when its view names no language. */
+export function languageEntries(
+  jurisdiction: Jurisdiction,
+  kind: LanguageWordKind,
+): readonly { readonly pattern: { readonly re: string; readonly flags?: string }; readonly value?: number | string }[] {
+  const r = jurisdiction?.view ? languageWords(jurisdiction.view) : null;
+  return r?.ok ? r.words.words[kind] : [];
+}
+
+/** The words of one kind of the jurisdiction's language as one non-capturing group, or one that never matches. */
+export function languagePiece(jurisdiction: Jurisdiction, kind: LanguageWordKind): string {
+  return alternation(sourcesOf(languageEntries(jurisdiction, kind) as readonly Obj[]));
+}
+
+/** Whether the jurisdiction's view names a language whose words can be read. */
+export const hasLanguage = (jurisdiction: Jurisdiction): boolean =>
+  !!jurisdiction?.view && languageWords(jurisdiction.view).ok;
 
 /** A pattern placed inside prose: bounded by anything but a letter or digit. */
 export const IN_PROSE = (re: string): string => `(?<![A-Za-z0-9])(${re})(?![A-Za-z0-9])`;

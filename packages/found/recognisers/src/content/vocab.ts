@@ -1,10 +1,12 @@
-// Local vocabulary comes from the view of the active jurisdiction profiles, never from here. What stays in code is
-// what any jurisdiction's documents share: the words of a kind (minutes, agenda, ordain, WHEREAS), a publishing
-// vendor's page shapes, and measured structural floors. A view without a fact means no local recognition, never a
-// default. A pattern is used as its profile wrote it, anchors and all, wherever it names a whole thing a line may be;
-// a reader wraps it only where the reader supplies the position. A pattern that does not compile is skipped.
-
-import type { View } from "@civicsmith/found-jurisdictions";
+// Local vocabulary comes from the view of the active jurisdiction profiles, never from here: the words a jurisdiction's
+// clerks, staff and systems write to mark a document or its parts are its profiles' document-word keys, and the words
+// of the language itself (month names, number words, time units) are the shared list of the view's language, with what
+// its profiles add. What stays in code is a publishing vendor's page shapes and measured structural floors. A view
+// without a fact means no recognition, said by a code, never a default. A pattern is used as its profile wrote it,
+// anchors and all, wherever it names a whole thing a line may be; a reader wraps it only where the reader supplies the
+// position. A pattern that does not compile is skipped.
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+import { type LanguageWordKind, languageWords, type View } from "@civicsmith/found-jurisdictions";
 import type { EnactmentForm, Pattern, PracticeValue, TaggedPattern, VocabularyEntry } from "../../contract.ts";
 
 /** A section of the view as a plain object, or null. */
@@ -56,6 +58,78 @@ export function vocabPatterns(
     if (re) out.push(re);
   }
   return out;
+}
+
+/** The compiled patterns of one use of a document-word key, each wrapped the same way, in the profiles' order. */
+export function usePatterns(
+  view: View,
+  key: string,
+  use: string,
+  wrap?: ((source: string) => string) | null,
+  extra?: string,
+): RegExp[] {
+  const out: RegExp[] = [];
+  for (const e of vocabulary(view, key)) {
+    if (e.use !== use) continue;
+    const re = vocabRegex(e.pattern, wrap, extra);
+    if (re) out.push(re);
+  }
+  return out;
+}
+
+// Several patterns read as one: each source a group of one alternation, the flags their union with the reader's.
+function joined(pats: readonly { re: string; flags?: string | undefined }[], extra?: string): RegExp | null {
+  const ok = pats.filter((p) => vocabRegex(p) !== null);
+  if (!ok.length) return null;
+  const flags = ok.map((p) => p.flags ?? "").join("");
+  return vocabRegex({ re: ok.map((p) => `(?:${p.re})`).join("|"), flags }, null, extra);
+}
+
+/** One use of a document-word key read as one pattern: its entries' alternation, their flags united; null when the
+ *  view holds none. For a use whose groups a reader reads, `usePatterns` keeps each entry's own. */
+export function useRegex(view: View, key: string, use: string, extra?: string): RegExp | null {
+  const pats: { re: string; flags?: string }[] = [];
+  for (const e of vocabulary(view, key)) if (e.use === use && isPattern(e.pattern)) pats.push(e.pattern);
+  return joined(pats, extra);
+}
+
+/** One use of a document-word key as one non-capturing group to compose into a reader's own pattern (its entries'
+ *  flags are the reader's to give), or a group that never matches when the view holds none. */
+export function usePiece(view: View, key: string, use: string): string {
+  const srcs: string[] = [];
+  for (const e of vocabulary(view, key))
+    if (e.use === use && isPattern(e.pattern) && vocabRegex(e.pattern) !== null) srcs.push(e.pattern.re);
+  return srcs.length ? `(?:${srcs.map((x) => `(?:${x})`).join("|")})` : "(?!)";
+}
+
+/** Whether the view holds any entry of a document-word key: without one, a type reading it answers with its code. */
+export const hasKey = (view: View, key: string): boolean => vocabulary(view, key).length > 0;
+
+/** The words of one kind of the view's language, with their values, or an empty list when the view names no language
+ *  or its language has none of that kind. */
+export function languageEntries(
+  view: View,
+  kind: LanguageWordKind,
+): { readonly pattern: Pattern; readonly value?: number | string }[] {
+  const r = languageWords(view);
+  return r.ok ? r.words.words[kind].filter((w) => isPattern(w.pattern)) : [];
+}
+
+/** The words of one kind of the view's language read as one pattern (see `useRegex`), or null. */
+export function languageRegex(view: View, kind: LanguageWordKind, extra?: string): RegExp | null {
+  return joined(
+    languageEntries(view, kind).map((w) => w.pattern),
+    extra,
+  );
+}
+
+/** The words of one kind of the view's language as one non-capturing group to compose into a reader's own pattern, or
+ *  a group that never matches when there are none. */
+export function languagePiece(view: View, kind: LanguageWordKind): string {
+  const srcs = languageEntries(view, kind)
+    .map((w) => w.pattern.re)
+    .filter((re) => vocabRegex({ re }) !== null);
+  return srcs.length ? `(?:${srcs.map((s) => `(?:${s})`).join("|")})` : "(?!)";
 }
 
 /** A body's name ending a line. */
@@ -175,15 +249,18 @@ export function enactmentNumber(forms: readonly EnactmentForm[], text: string | 
   return null;
 }
 
-/** The codes of law the view names, each as a recognizer for a citation of one of its parts (group `sec`); the tag
- *  carries the code's key and label. */
+/** The codes of law the view names, each as a recognizer for a citation of one of its parts (group `sec`) by the word
+ *  the view's `law_words` give a part (`code_part`); the tag carries the code's key and label. With no such word there
+ *  is none. */
 export function codePatterns(view: View): TaggedPattern<{ readonly key: string; readonly label: string }>[] {
   const out: TaggedPattern<{ readonly key: string; readonly label: string }>[] = [];
+  const part = usePiece(view, "law_words", "code_part");
+  if (part === "(?!)") return out;
   for (const c of vocabulary(view, "codes")) {
     if (typeof c.key !== "string" || !c.key) continue;
     const re = vocabRegex(
       c.pattern,
-      (s) => `(?<![A-Za-z0-9])(?:${piece(s)})\\s+(?:Section|Chapter|Sec\\.)\\s+(?<sec>\\d[\\d.]*[\\w.]*)`,
+      (s) => `(?<![A-Za-z0-9])(?:${piece(s)})\\s+${part}\\s+(?<sec>\\d[\\d.]*[\\w.]*)`,
       "g",
     );
     if (re) out.push({ re, tag: { key: c.key, label: typeof c.label === "string" && c.label ? c.label : c.key } });
