@@ -754,6 +754,7 @@ export const Cases = casesObject({
     refusedWith(release(w.ctx.assistant), "release_not_owner", "an assistant acting for the owner");
     refusedWith(release(w.ctx.scheduler), "release_not_owner", "the scheduler");
     refusedWith(release(w.ctx.ann, secret.bundle, "  "), "reason_missing");
+    refusedWith(release(w.ctx.ann, secret.bundle, "Half of a pair: \ud83c"), "reason_missing");
     refusedWith(release(w.ctx.ann, landed(term(w, terms)).bundle), "release_unrestricted");
     refusedWith(readBundle(terms.hold, w.ctx.bo, secret.bundle), "bundle_unknown", "before the release");
 

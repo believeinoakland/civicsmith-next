@@ -1,12 +1,14 @@
 // The contract of `fleet/ai-tester`: the container that runs the first test gate against an AI, as the main program uses
 // it. A team starts it against an AI Civicsmith does not list; Civicsmith starts the same program, on its own account,
 // against the AIs it does. It asks `found/ai-gate`'s items of the AI, has the gate score what came back, and seals the
-// results where they were made. Importing this contract brings in none of that. A refusal is a returned code, and nothing
+// results where they were made. It never holds the AI's key: `fleet/keyholder` takes that from the browser of whoever
+// enters it, keeps it for the one test, and adds it to the calls the tester sends through it. Importing this contract brings in none of that. A refusal is a returned code, and nothing
 // here carries a sentence a person reads. No provider is named but in `TEST_ADAPTERS`.
 //
 // Its types stand where `slice/ai-accounts` states a tester (`AiTester`): that package's own values pass here as they
 // are, and this package, a foundation, imports none of them.
 
+import type { GiveForm, Keyholder } from "@civicsmith/fleet-keyholder";
 import type { AiPart, JsonValue, Measure, PartResult, Run } from "@civicsmith/found-ai-gate";
 import { TEST_ADAPTERS as TEST_ADAPTERSImpl } from "./src/adapters.ts";
 import { aiTester as aiTesterImpl } from "./src/client.ts";
@@ -59,14 +61,14 @@ export type OwnRun = {
   readonly settings: { readonly [field: string]: JsonValue } | null;
 };
 
-/** A test to run. `test` is the caller's id for it, new for each: 1 to 128 letters, digits, `-` or `_`. `key` is what the
- *  AI's address asks for, or `null` where it asks for none. `parts` are those to try, at least one; one that reads
+/** A test to run. `test` is the caller's id for it, new for each: 1 to 128 letters, digits, `-` or `_`. `withKey`:
+ *  whether the AI's address asks for a key, which is given by the form that `start` answers. `parts` are those to try, at least one; one that reads
  *  pictures is left out for an AI that takes none. `team` is the team's name, only where the team agreed to be named with
  *  its results. */
 export type TestAsked = {
   readonly test: string;
   readonly ai: AiTested;
-  readonly key: string | null;
+  readonly withKey: boolean;
   readonly parts: readonly AiPart[];
   readonly ceiling: Money;
   readonly team?: string | null;
@@ -95,6 +97,11 @@ export type EndedEarly =
   | "key_refused"
   /** The provider says that the account has no credit left. */
   | "credit_spent"
+  /** The keyholder holds no key for the test: none was given in the time there was, it was destroyed, or
+   *  the one there is goes to another address. */
+  | "key_absent"
+  /** The keyholder, through which every call under a key goes, did not answer, however long it was tried. */
+  | "keyholder_unreachable"
   /** The address knows no such model, or is not the adapter's form of address. */
   | "model_unknown"
   /** The provider did not answer, or was too busy to, however long it was tried. */
@@ -111,8 +118,8 @@ export type TestFailed =
   | "form_refused"
   /** `stop` ended it. */
   | "stopped"
-  /** The container was lost with the test in it, or its program failed. The key was in that container alone, so it cannot
-   *  go on. What it spent is what it was last known to have. */
+  /** The container was lost with the test in it, or its program failed. All that was asked and answered was in that
+   *  container alone, so it cannot go on. What it spent is what it was last known to have. */
   | "tester_lost";
 
 // ---- what it found ----
@@ -128,7 +135,7 @@ export type Disclosure = { readonly said: string; readonly replied: string | nul
  *  so that every score can be made anew from `runs`; `secret` is `null` where the caller gave it, and `set` then says
  *  whose it is. `ai.at` is the host its address names, and no more of the address. `answeredAs` are the names of the
  *  models that answered. `leftOut` are the parts asked for whose form of request the provider would not take. It never
- *  holds the key, where that is long enough to be one (12 characters). Of the team it holds the name it agreed to give,
+ *  holds the key, which never reaches the tester. Of the team it holds the name it agreed to give,
  *  and what it says of its AI: `ai.name` and `ai.host` in the team's own words, and `ai.at`, which for a server of its own
  *  may say whose it is. */
 // canon:jg6v82 — Test an AI that isn't listed
@@ -216,13 +223,21 @@ export type TestState =
 
 // ---- the client ----
 
+/** The form by which the browser of whoever enters the key sends it straight to the keyholder, as `GiveForm` says, and
+ *  when it lapses. The page draws it; what is typed in it never comes to this program or to the tester. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export type KeyForm = { readonly form: GiveForm; readonly lapses: string };
+
+/** This copy has no keyholder, or it did not answer or was not installed for this; so no key can be given, and nothing
+ *  was started. A test of an AI that asks for no key needs none. */
+export type KeyRouteUnavailable = "key_route_unavailable";
 /** The tester could not be started or reached. Nothing was asked of the AI. */
 export type TesterUnavailable = "tester_unavailable";
 /** The tester did not answer, so the test may have begun. `read` tells once it answers, and `stop` ends one that did. */
 export type StartUnknown = "start_unknown";
 /** The tester's release speaks through no adapter of that name. */
 export type AdapterUnknown = "adapter_unknown";
-/** The address is not `https` with a host by name, or has a sign-in in it. */
+/** The address is not `https` with a public host by name, or has a sign-in in it. */
 export type AddressRefused = "address_refused";
 /** The prices are not stated for what is sent and what is written, or not in the ceiling's currency, or one is of something
  *  that `PriceLine` does not name, so no ceiling could be kept to. */
@@ -230,13 +245,15 @@ export type PricesUnstated = "prices_unstated";
 /** The request is not in the form `TestAsked` states, or adds a setting that is not taken. */
 export type TestMalformed = "test_malformed";
 
-/** Whether a test was started. */
+/** Whether a test was started, with the form its key is given by: `null` where it needs none, was given it already,
+ *  or has ended. */
 export type Started =
-  | { readonly ok: true; readonly value: true }
+  | { readonly ok: true; readonly value: KeyForm | null }
   | {
       readonly ok: false;
       readonly code:
         | TesterUnavailable
+        | KeyRouteUnavailable
         | StartUnknown
         | AdapterUnknown
         | AddressRefused
@@ -245,32 +262,43 @@ export type Started =
     };
 
 /** What a running tester says of itself: the build of its worker, `null` where it was installed with none stated; whether
- *  it was installed with its container; whether it can seal results, and reach Civicsmith's service. `null` in place of
+ *  it was installed with its container; whether it is bound to the keyholder; whether it can seal results, and reach
+ *  Civicsmith's service. `null` in place of
  *  all where it did not answer. The image's own build is in each result it makes. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export type TesterVersion = {
   readonly build: string | null;
   readonly container: boolean;
+  readonly keyholder: boolean;
   readonly seals: "ready" | "no_results_key" | "results_key_malformed";
   readonly service: boolean;
 };
 
 /** The tester as the main program calls it. No call throws. */
 export type AiTester = {
-  /** Starts a test in a container of its own, which holds the key for that run alone and in memory, reaches the AI's host
-   *  and Civicsmith's service and nothing else, and is destroyed when the test ends. A test already started under the id
-   *  is left as it is and answers as started.
+  /** Starts a test in a container of its own, which reaches the AI's host and Civicsmith's service and nothing else, and
+   *  is destroyed when the test ends. A test already started under the id is left as it is and answers as started.
+   *
+   *  Where the AI asks for a key, the keyholder is first told of the test and of the one address its calls go to, and the
+   *  form it answers is given on. The test then waits for the key, 15 minutes at most, before it asks the AI anything.
+   *  The container's calls go to the keyholder, which adds the key and sends them to that address alone. The key is
+   *  destroyed when the test ends, however it ends, and by the keyholder itself once it has heard nothing of the test for
+   *  half an hour. So a test under a key needs the keyholder up from its start to its end, and its result rests on two
+   *  programs of the team's account: whoever altered its keyholder could alter what the tester is answered.
    *
    *  No call is made that could take the spending past the ceiling: each is weighed first at the most it could cost, by
    *  the prices stated, with every byte sent taken for a token and the AI writing all it may. A call whose cost is never
    *  learned counts at that most. It rests on the prices being the provider's, and on the provider keeping to the most
    *  the AI is told to write. An AI that is busy is waited for and asked again. */
+  // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   readonly start: (test: TestAsked) => Promise<Started>;
   /** Answers how far a test is, or `null` where the tester knows no test of that id. What a test found is kept for 30
    *  days after it ended. */
   readonly read: (test: string) => Promise<TestState | null>;
-  /** Ends a test and its container, one that is still starting too, and answers whether the tester was reached: where it
-   *  was not, the test goes on, to its ceiling at most. One that ended already keeps what it found. */
+  /** Ends a test and its container, one that is still starting too, has the keyholder destroy its key, and answers
+   *  whether the tester was reached: where it was not, the test goes on, to its ceiling at most, but no further than its
+   *  next call where it had a key and the keyholder was reached. One that ended already keeps what it found. */
   readonly stop: (test: string) => Promise<boolean>;
   /** Asks the tester which build answers and what it was installed with. */
   readonly version: () => Promise<TesterVersion | null>;
@@ -285,5 +313,10 @@ export type TesterBinding = {
   ) => Promise<{ readonly headers: { get(name: string): string | null }; json(): Promise<unknown> }>;
 };
 
-/** Takes the binding, or `null` where this copy has no tester, which every call then says; and returns the tester. */
-export const aiTester: (binding: TesterBinding | null) => AiTester = aiTesterImpl;
+/** Takes the binding, or `null` where this copy has no tester, which every call then says; and the keyholder's client,
+ *  or `null` where it has none, of which the two calls on a test's key are used; and returns the tester. The tester's own
+ *  Worker is bound to the same keyholder. */
+export const aiTester: (
+  binding: TesterBinding | null,
+  keyholder: Pick<Keyholder, "beginTest" | "endTest"> | null,
+) => AiTester = aiTesterImpl;

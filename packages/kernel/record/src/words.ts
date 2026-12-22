@@ -27,10 +27,14 @@ export function utf8Length(text: string): number {
 /** The longest a reason given as one sentence may be. */
 export const SENTENCE_MAX = 500;
 
-/** Whether the text is one sentence as a reason is given: not empty once trimmed, on one line, and no longer than
+/** Whether the text is one sentence as a reason is given: a reason as `isReason` says, on one line, and no longer than
  *  `SENTENCE_MAX` characters. The line is one as front matter is written, which U+2028 and U+2029 end too. */
 export const isOneSentence = (text: unknown): text is string =>
-  typeof text === "string" && text.trim() !== "" && !/[\r\n\u2028\u2029]/.test(text) && text.length <= SENTENCE_MAX;
+  isReason(text) && !/[\r\n\u2028\u2029]/.test(text) && text.length <= SENTENCE_MAX;
+
+/** Whether the text can be kept as a reason: stated, and holding no half of a surrogate pair, which would be stored as
+ *  another character. */
+export const isReason = (text: unknown): text is string => isStated(text) && !/\p{Surrogate}/u.test(text);
 
 /** Whether the text is given at all: not empty once trimmed. */
 export const isStated = (text: unknown): text is string => typeof text === "string" && text.trim() !== "";

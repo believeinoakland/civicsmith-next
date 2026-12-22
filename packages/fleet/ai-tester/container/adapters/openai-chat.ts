@@ -3,7 +3,7 @@
 
 import type { JsonValue } from "@civicsmith/found-ai-gate";
 import { type Fields, isFields } from "../../src/wire.ts";
-import { type Adapter, base64, bearer, count, list, parsed, shapeOf, text, uncached } from "./adapter.ts";
+import { type Adapter, base64, count, list, parsed, shapeOf, text, uncached } from "./adapter.ts";
 
 /** A message's words: a text, or a list of parts of which some are texts. */
 const wordsOf = (content: unknown): string =>
@@ -15,8 +15,7 @@ const wordsOf = (content: unknown): string =>
         .join("");
 
 export const openaiChat: Adapter = {
-  path: "/chat/completions",
-  headers: bearer,
+  headers: {},
   said(messages) {
     const parts = messages.flatMap((message): JsonValue[] => {
       if (message.kind === "words") return [{ type: "text", text: message.text }];

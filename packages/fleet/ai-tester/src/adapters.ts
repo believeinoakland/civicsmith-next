@@ -1,3 +1,4 @@
+import type { TestCredential } from "@civicsmith/fleet-keyholder";
 import type { TestAdapter } from "../contract.ts";
 
 export const TEST_ADAPTERS = Object.freeze([
@@ -7,6 +8,13 @@ export const TEST_ADAPTERS = Object.freeze([
 ] as const satisfies readonly TestAdapter[]);
 
 export type AdapterName = (typeof TEST_ADAPTERS)[number]["name"];
+
+/** Where each form's calls go after the AI's address, and how they carry a key. */
+export const CALLS: { readonly [N in AdapterName]: { readonly path: string; readonly credential: TestCredential } } = {
+  "openai-responses": { path: "/responses", credential: "bearer" },
+  "openai-chat": { path: "/chat/completions", credential: "bearer" },
+  "anthropic-messages": { path: "/messages", credential: "x-api-key" },
+};
 
 /** The settings an own run may add, in each adapter's form: those known to change nothing of what a call may cost at
  *  most, and those the test itself always sets, which change nothing. */

@@ -1192,7 +1192,8 @@ export type TieAttestation = {
 
 /** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and
  *  for what, the area it addresses, a statement, its exclusions, a section of the complete edition none of these is
- *  in, or one finding, by its key in the chain. */
+ *  in, or one finding, by its key in the chain. The type admits statements that no machine drafts, such as what was left
+ *  out and the acknowledgment of bias: the package that keeps the drafts never marks one as drafted. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type DraftablePart =
   | "title"

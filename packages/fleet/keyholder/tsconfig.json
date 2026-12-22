@@ -5,5 +5,13 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "files": ["contract.ts", "src/client.ts", "src/configuration.ts", "src/limits.ts", "src/providers.ts", "src/wire.ts"]
+  "files": [
+    "contract.ts",
+    "src/client.ts",
+    "src/configuration.ts",
+    "src/limits.ts",
+    "src/providers.ts",
+    "src/test-client.ts",
+    "src/wire.ts"
+  ]
 }

@@ -4,11 +4,12 @@
 import assert from "node:assert/strict";
 import { deactivateMember, installClaim } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { admitPackageCaller } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { issueRecoveryCodes, issueResetLink, signIn } from "../../contract.ts";
+import { awayCredentials, issueRecoveryCodes, issueResetLink, signIn } from "../../contract.ts";
 import { ATTEMPT_COUNTS, ATTEMPTS } from "../../src/tables.ts";
-import { actor, derivations, ONE_TIME, OTHER_PASSWORD, PASSWORD, value, world } from "./support.ts";
+import { actor, derivations, ONE_TIME, OTHER_PASSWORD, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const WRONG = "wrong password entirely";
 const MINUTE = 60_000;
@@ -168,6 +169,22 @@ export const Cases = casesObject({
       ],
       "the claim, and the sign-in, each accepted within an hour of its pause",
     );
+  },
+
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  "a call made for a member who is away counts no attempt, on the founder's claim or on their own account": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const away = value(await admitPackageCaller(w.desk, awayCredentials(w.started.root)(actor("ann"))));
+    const before = w.everything();
+    assert.throws(() => w.started.secrets.claiming(away), /away/);
+    refusedWith(await w.started.confirmPassword(away, WRONG), "not_a_session");
+    refusedWith(await w.started.secrets.confirm(away, WRONG), "not_a_session");
+    assert.equal(w.counted(), 0);
+    assert.equal(w.everything(), before, "nothing is kept");
   },
 
   "unknown reset links count for their caller alone": async (state) => {

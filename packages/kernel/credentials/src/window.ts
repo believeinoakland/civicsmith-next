@@ -4,7 +4,7 @@
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { type Credentials, exec } from "./credentials.ts";
+import { type Credentials, exec, notAway } from "./credentials.ts";
 import { STRANGER } from "./names.ts";
 import { accept } from "./outcome.ts";
 import { drawHex } from "./secrets.ts";
@@ -52,10 +52,12 @@ export const FOUNDER_CLAIM: unique symbol = Symbol("the founder's claim");
  *  in the same transaction that judged the counts, before anything is awaited, so attempts made at once cannot all pass
  *  a count none of them has yet been added to. An accepted attempt takes its own rows back (`release`). A caller that
  *  carries no source counts with every other that carries none. The security tally counts the attempt too, or its
- *  pause. Rows that can no longer count are dropped here, by the next attempt judged after they lapse. */
+ *  pause. Rows that can no longer count are dropped here, by the next attempt judged after they lapse. Throws for a
+ *  call made for a member who is away. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export function claim(cr: Credentials, ctx: CallContext, account: string | typeof FOUNDER_CLAIM | null): Claim {
+  notAway(ctx);
   const key = keyOf(cr);
   const caller = bucketOf(key, "caller", ctx.source ?? "");
   const named = account === FOUNDER_CLAIM ? bucketOf(key, "claim", "") : bucketOf(key, "account", account ?? "");
