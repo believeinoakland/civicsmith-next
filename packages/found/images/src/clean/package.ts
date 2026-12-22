@@ -102,10 +102,19 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
             ["w16du", "dateUtc"],
           ] as QName[]
         ).map((attr) => ({ attr, value: null })),
+        // Who reacted to a comment, and when.
+        ...named(["cr", "reactionInfo"], ["dateUtc"], null),
+        ...named(["cr", "user"], ["userId", "userName", "userProvider"]),
       ],
       remove: n === "word/settings.xml" ? [["w", "attachedTemplate"]] : [],
     };
-  if (n === "ppt/commentauthors.xml") return { attrs: named(["p", "cmAuthor"], ["name", "initials"]) };
+  if (n === "ppt/commentauthors.xml")
+    return {
+      attrs: [
+        ...named(["p", "cmAuthor"], ["name", "initials"]),
+        ...named(["p15", "presenceInfo"], ["userId", "providerId"]),
+      ],
+    };
   if (n === "ppt/authors.xml")
     return { attrs: named(["p188", "author"], ["name", "initials", "userId", "providerId"]) };
   if (/^ppt\/comments\/[^/]+\.xml$/.test(n))
@@ -114,7 +123,9 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
         ...named(["p", "cm"], ["dt"], null),
         ...named(["p188", "cm"], ["created"], FIXED_DATE),
         ...named(["p188", "reply"], ["created"], FIXED_DATE),
+        ...named(["p1912", "event"], ["time"], FIXED_DATE),
         ...named(["p228", "event"], ["time"], FIXED_DATE),
+        ...named(["p223", "instance"], ["time"], FIXED_DATE),
       ],
     };
   if (/^xl\/(?:comments[^/]*|comments\/[^/]+)\.xml$/.test(n)) return { empty: [["x", "author"]], authorRuns: true };
@@ -140,11 +151,14 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
   return null;
 }
 
-// The elements emptied in every ODF part but the meta and the manifest: an annotation's or a change's author and date.
+// The elements emptied in every ODF part but the meta and the manifest: an annotation's or a change's author and date,
+// a date in words too, and the initials under the name LibreOffice gave them before OpenDocument had one.
 const ODF_EMPTIED: readonly QName[] = [
   ["dc", "creator"],
   ["dc", "date"],
   ["meta", "creator-initials"],
+  ["meta", "date-string"],
+  ["loext", "sender-initials"],
 ];
 
 // A settings item naming the printer: its `config:name`, under whatever prefix the part declares.

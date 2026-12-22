@@ -852,6 +852,64 @@ test("a Word document's changes tell no time in universal time either, nor do it
   assert.ok(text(r.bytes, "word/documenttasks/documenttasks2.xml").includes(' time=""'));
 });
 
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("who reacted to a comment and when, who wrote a classic one, and an older task history's times are gone from a copy", async () => {
+  const w16cex = "http://schemas.microsoft.com/office/word/2018/wordml/cex";
+  const word = await copy(
+    docx({
+      extra: [
+        {
+          name: "word/commentsExtensible.xml",
+          data: `<w16cex:commentsExtensible xmlns:w16cex="${w16cex}" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml"><w16cex:commentExtensible w16cex:durableId="1" w16cex:dateUtc="${DATED}Z"><w16cex:extLst><w16:ext w16:uri="{U}"><cr:reactions xmlns:cr="http://schemas.microsoft.com/office/comments/2020/reactions"><cr:reaction reactionType="1"><cr:reactionInfo dateUtc="${DATED}Z"><cr:user userId="S::COMMENTERSECRET" userProvider="AD" userName="COMMENTERSECRET"/></cr:reactionInfo></cr:reaction></cr:reactions></w16:ext></w16cex:extLst></w16cex:commentExtensible></w16cex:commentsExtensible>`,
+        },
+      ],
+    }),
+  );
+  const reaction = text(word.bytes, "word/commentsExtensible.xml");
+  assert.deepEqual(secretsIn(part(word.bytes, "word/commentsExtensible.xml").data), []);
+  assert.ok(reaction.includes('<cr:reaction reactionType="1"><cr:reactionInfo><cr:user userId=""'), reaction);
+  assert.ok(!reaction.includes("dateUtc") && reaction.includes('userName=""'));
+
+  const deck = await copy(
+    pptx([
+      {
+        name: "ppt/commentAuthors.xml",
+        data: `<p:cmAuthorLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cmAuthor id="1" name="COMMENTERSECRET" initials="CS" lastIdx="1" clrIdx="0"><p:extLst><p:ext uri="{U}"><p15:presenceInfo xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main" userId="S::COMMENTERSECRET" providerId="AD"/></p:ext></p:extLst></p:cmAuthor></p:cmAuthorLst>`,
+      },
+      {
+        name: "ppt/comments/modernComment_100_0.xml",
+        data: `<p188:cmLst ${P188}><p188:cm id="{1}" authorId="{A}" created="${DATED}"><p188:txBody>Is it right?</p188:txBody><p188:extLst><p223:reactions xmlns:p223="http://schemas.microsoft.com/office/powerpoint/2022/03/main"><p223:rxn type="like"><p223:instance time="${DATED}" authorId="{A}"/></p223:rxn></p223:reactions><p1912:taskHistoryDetails xmlns:p1912="http://schemas.microsoft.com/office/powerpoint/2019/12/main" id="{T}"><p1912:history><p1912:event time="${DATED}" id="{E}"/></p1912:history></p1912:taskHistoryDetails></p188:extLst></p188:cm></p188:cmLst>`,
+      },
+    ]),
+  );
+  for (const p of partsOf(deck.bytes)) assert.deepEqual(secretsIn(p.data), [], p.name);
+  assert.ok(text(deck.bytes, "ppt/commentAuthors.xml").includes(' userId="" providerId=""'));
+  const comment = text(deck.bytes, "ppt/comments/modernComment_100_0.xml");
+  assert.ok(!comment.includes(DATED) && comment.includes("Is it right?"));
+  assert.equal(comment.split("1980-01-01T00:00:00").length - 1, 3);
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("an ODF comment's date in words, and its initials under LibreOffice's older name, are emptied", async () => {
+  const dated = makeZip(
+    partsOf(odf("odt")).map((p) => ({
+      name: p.name,
+      method: p.method,
+      data:
+        p.name === "content.xml"
+          ? latin(p.data).replace(
+              "<meta:creator-initials>",
+              '<meta:date-string>4 March 2019, 09:41</meta:date-string><loext:sender-initials xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0">QZ</loext:sender-initials>$&',
+            )
+          : p.data,
+    })),
+  );
+  const content = text((await copy(dated)).bytes, "content.xml");
+  assert.ok(content.includes("<meta:date-string></meta:date-string>") && !content.includes("09:41"));
+  assert.ok(content.includes("></loext:sender-initials>") && !content.includes("QZ"));
+  assert.ok(content.includes("Check this figure"));
+});
+
 test("an ODF copy: meta.xml's named fields removed and the part kept, annotations' and changes' creator and date emptied, their text kept", async () => {
   for (const f of ["odt", "ods", "odp"] as const) {
     const r = await copy(odf(f));
