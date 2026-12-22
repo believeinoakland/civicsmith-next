@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import { registry } from "@civicsmith/kernel-scheduler";
+import { bindPackage, declareTable, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { addParticipant, attest, type Event, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,6 +12,7 @@ import {
   LINE_ROLES,
   lineKinds,
   lineReader,
+  ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   overlapKinds,
   partyReader,
@@ -322,5 +324,43 @@ export const Cases = casesObject({
     const contract = await entity(w, "contract", "Paving contract");
     for (let n = 0; n < 501; n++) await event(w, "signing", "2026-03-01", [contract]);
     refusedWith(read(w.ctx.ann, contract), "signatories_unread");
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "tables made before a search read them keep their rows and gain the indexes it reads by": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const clock = { now: () => Date.UTC(2026, 11, 1) };
+    // Every table as its first step made it.
+    const tables = ORGANISATIONS_PACKAGE.tables.map((one) =>
+      value(declareTable({ ...one, migrations: one.migrations.slice(0, 1) } as never)),
+    );
+    const store = value(openStore(s.storage, value(parseStoreName("harbor-team")), clock, randomness));
+    value(bindPackage(store, { ...ORGANISATIONS_PACKAGE, tables }));
+    const db = s.storage.sql;
+    const named = (type: string, end: string) =>
+      db
+        .exec(
+          `SELECT name FROM sqlite_master WHERE type = '${type}' AND name LIKE '%organisations%\\_${end}' ESCAPE '\\'`,
+        )
+        .toArray()
+        .map((one) => String(one.name));
+    const added = ["line_by_made", "line_by_document", "claim_by_made", "fact_by_made", "fact_by_document"];
+    const held = ["line", "identity\\_claim", "person\\_fact"].map(
+      (end) => named("table", end)[0] ?? assert.fail(`no table ${end}`),
+    );
+    for (const table of held) {
+      const columns = db
+        .exec(`SELECT name FROM pragma_table_info('${table}') WHERE "notnull" = 1`)
+        .toArray()
+        .map((one) => String(one.name));
+      db.exec(`INSERT INTO "${table}" (${columns.join(", ")}) VALUES (${columns.map(() => "'x'").join(", ")})`);
+    }
+    assert.deepEqual(
+      added.flatMap((end) => named("index", end)),
+      [],
+    );
+    await world(s);
+    for (const end of added) assert.equal(named("index", end).length, 1, end);
+    for (const table of held) assert.equal(db.exec(`SELECT count(*) AS n FROM "${table}"`).one().n, 1, table);
   },
 });

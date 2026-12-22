@@ -17,7 +17,7 @@ import {
 import type { Page } from "@civicsmith/substrate-entities";
 import type { CitationRefused, MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS } from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
@@ -101,7 +101,10 @@ export async function proposeToMoneyRun(
   const id = newProposalId(state.work);
   const set = "inclusion" in proposal ? proposal.inclusion.set : null;
   const fact = "inclusion" in proposal ? proposal.inclusion.fact : null;
+  const cites = "fact" in proposal ? [proposal.fact.passage.document] : [];
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, cites);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
@@ -196,9 +199,10 @@ export async function acceptMoneyProposalRun(
     });
     if (!fact.ok) return fact;
     return inTransaction(state, ctx, (tx) => {
-      const made = holdFact(state, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
-      const taken = takeUp(state, tx, ctx, taking, made);
-      return taken.ok ? accept({ made }) : taken;
+      const made = holdFact(state, ctx, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
+      if (!made.ok) return made;
+      const taken = takeUp(state, tx, ctx, taking, made.value);
+      return taken.ok ? accept({ made: made.value }) : taken;
     });
   }
   const { set, fact, reason } = content.inclusion;

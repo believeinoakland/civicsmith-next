@@ -43,7 +43,7 @@ import {
   reviseRecord,
   versionCount,
 } from "./bundle.ts";
-import { citePassage, documentInUse } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
@@ -171,8 +171,9 @@ export async function holdTermsRun(
     // The first text is not an amendment; every later one is.
     if ((latest === 0) !== (amendedBy === null)) return refuse("arguments_malformed");
     if (!cited.ok) return cited;
-    const amending = amendedBy === null ? null : documentInUse(state.record, ctx, amendedBy);
-    if (amending !== null && !amending.ok) return amending;
+    const rests = [...cited.value.map((one) => one.document), ...(amendedBy === null ? [] : [amendedBy])];
+    const used = documentsInUse(state.record, ctx, rests);
+    if (!used.ok) return used;
     let instrument = index.instrument;
     if (instrument === null) {
       const jurisdiction = state.jurisdiction();
@@ -195,6 +196,9 @@ export async function holdTermsRun(
   });
 }
 
+type HoldClauseCode =
+  ArgumentsMalformed | NotAContract | RecordAbsent | CitationRefused | VersionUnknown | ClauseNotInText | ClauseHeld;
+
 /** Holds a clause in a held version: its path, its passage and its requirements, each a passage of that version's
  *  text in a document the call may see. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
@@ -205,10 +209,7 @@ export async function holdClauseRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  ClauseRef,
-  ArgumentsMalformed | NotAContract | RecordAbsent | CitationRefused | VersionUnknown | ClauseNotInText | ClauseHeld
-> {
+): Answer<ClauseRef, HoldClauseCode> {
   const args = parseClause(given);
   if (!args.ok) return args;
   const parsed = parsePortionPath(args.value.path);
@@ -223,7 +224,7 @@ export async function holdClauseRun(
   const cited = await citeAll(state, ctx, [at, ...requires.map((one) => one.quoted)]);
   if (!cited.ok) return cited;
   const quoted = cited.value;
-  return transact(state.store, attribution(ctx), (tx) => {
+  return transact<ClauseRef, HoldClauseCode>(state.store, attribution(ctx), (tx) => {
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
     const number = args.value.version;
@@ -232,6 +233,9 @@ export async function holdClauseRun(
     const version = heldVersion(state, ctx, index.bundle, number);
     if (!quoted.every((one) => heldWithin(one, version.text))) return refuse("clause_not_in_text");
     if (version.clauses.some((clause) => clause.path === path)) return refuse("clause_held");
+    const rests = quoted.map((one) => one.document);
+    const used = documentsInUse(state.record, ctx, rests);
+    if (!used.ok) return used;
     const [held = at, ...required] = quoted;
     const clause = { path, passage: held, requires: required.map((one) => ({ quoted: one })), by: ctx.caller };
     const revised: HeldVersion = { ...version, clauses: [...version.clauses, clause] };
@@ -256,7 +260,7 @@ function clauseBound(
   if (index.instrument === null || version > count) return refuse("clause_unknown");
   const clause = heldVersion(state, ctx, index.bundle, version).clauses.find((one) => one.path === path);
   if (clause === undefined) return refuse("clause_unknown");
-  const used = documentInUse(state.record, ctx, clause.passage.document);
+  const used = documentsInUse(state.record, ctx, [clause.passage.document]);
   if (!used.ok && used.code === "document_not_in_use") return refuse(used.code, { items: used.items ?? [] });
   if (!used.ok) return refuse("clause_unknown");
   const cites: ClauseRef = { instrument: index.instrument, version: version as VersionNumber, path };

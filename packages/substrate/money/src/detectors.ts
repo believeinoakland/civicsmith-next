@@ -19,7 +19,7 @@ import type {
   Population,
 } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -272,7 +272,10 @@ export async function defineDetectorRun(
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
   const stated = parameters.map((p) => ({ ...p, check: detector }));
+  const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
   const done = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, cites);
+    if (!used.ok) return used;
     must(
       append(tx, DETECTOR_VERSION, {
         detector,

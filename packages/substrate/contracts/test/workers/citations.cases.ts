@@ -59,6 +59,14 @@ async function each(w: World, set: () => void, doc: string, code: string | null,
   }
 }
 
+/** Puts the document out of use each time the record's reader of passages is asked, once its use was judged. */
+function heldWhileJudged(w: World, doc: string): void {
+  w.inside.has = () => {
+    w.heldFor.set(doc, "threat_found");
+    return false;
+  };
+}
+
 export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
@@ -75,10 +83,11 @@ export const Cases = casesObject({
     await each(w, () => w.inside.set(doc, false), doc, "passage_outside_document", [doc]);
   },
 
-  "with no reader of passages registered, no text is held": async (s) => {
+  "with no reader of passages registered, no act cites one": async (s) => {
     const w = await world(s, undefined, { passageReader: false });
     const made = await contract(w);
     refusedWith(await act(w, holdTerms, terms(made, [whole(captured(w))])), "passages_unreadable");
+    refusedWith(await act(w, holdClause, clause(made, page(captured(w), 0))), "passages_unreadable");
     const sub = await contract(w);
     const join = { subcontract: sub, contract: made, cites: whole(captured(w)) };
     refusedWith(await act(w, joinSubcontract, join), "passages_unreadable");
@@ -137,5 +146,17 @@ export const Cases = casesObject({
       passage: mark(page(untold, 0)),
       requires: [{ quoted: page(told, 1) }, { quoted: mark(page(untold, 1)) }],
     });
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document put out of use while an act waits is not cited by it, whichever act it is": async (s) => {
+    const w = await world(s);
+    const [doc, good] = [captured(w), captured(w)];
+    const all = await acts(w, doc, good);
+    heldWhileJudged(w, doc);
+    for (const [what, run] of Object.entries(all)) {
+      w.heldFor.delete(doc);
+      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+    }
   },
 });

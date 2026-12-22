@@ -20,7 +20,7 @@ import type {
   LineKind,
 } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import {
   CLAIM_KINDS,
   IDENTITY_CLAIM_ID,
@@ -188,9 +188,19 @@ export function claimOf(row: Row): IdentityClaim {
   };
 }
 
-/** Whether the call may see a claim: every document its basis cites. */
-export const claimSeen = (state: OrgState, ctx: CallContext, row: Row): boolean =>
-  json<string[]>(row.documents).every((document) => state.sees(ctx, document));
+/** Whether the call may see a claim: every document its basis cites, and each line it names as corroborating it, which
+ *  earned its grade. A line no longer held (expunged) hides nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function claimSeen(state: OrgState, ctx: CallContext, row: Row): boolean {
+  if (!json<string[]>(row.documents).every((document) => state.sees(ctx, document))) return false;
+  const basis = json<ClaimBasis>(row.basis);
+  if (!("corroborated" in basis)) return true;
+  return [basis.corroborated.fact.a, basis.corroborated.fact.b].every((id) => {
+    const line = lineRow(state, id);
+    return line === null || lineView(state, ctx, line, "no ties") !== null;
+  });
+}
 
 /** The standing claims naming a record, as the call sees them. */
 export function claimsOn(state: OrgState, ctx: CallContext, person: string): readonly IdentityClaim[] {
@@ -269,6 +279,8 @@ export async function claimIdentityRun(
   };
   const kind = args.value.kind;
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, documents);
+    if (!used.ok) return used;
     const id = must(allocateId(tx, IDENTITY_CLAIM_ID, state.year(), null), "a claim's id") as IdentityClaimId;
     runIn(
       tx,

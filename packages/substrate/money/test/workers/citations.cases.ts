@@ -99,6 +99,14 @@ async function each(w: World, doc: string, code: string | null, named = false): 
   }
 }
 
+/** Puts the document out of use each time the record's reader of passages is asked, once its use was judged. */
+function heldWhileJudged(w: World, doc: string): void {
+  w.inside.has = () => {
+    w.heldFor.set(doc, "threat_found");
+    return false;
+  };
+}
+
 /** A payer and a payee with supplier numbers, and a row paying the one from the other. */
 async function row(w: World) {
   await supplier(w, await entity(w, "institution", "Harbor Finance"), "V-100");
@@ -255,5 +263,72 @@ export const Cases = casesObject({
     assert.deepEqual((await looked(w, readFact, { fact: made })).fact.source, {
       passage: { ...onPage(doc), within: "undetermined" },
     });
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document put out of use while an act waits is not cited by it, whichever act it is": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const fund = await entity(w, "fund", "General Fund");
+    const { proposal } = await looked(w, proposeToMoney, proposed(doc), w.ctx.assistant);
+    heldWhileJudged(w, doc);
+    const take = { proposal, taken: { uptake: "as_proposed" } };
+    const all = { ...acts(w, fund, doc), "an uptake": () => act(w, acceptMoneyProposal, take) };
+    for (const [what, run] of Object.entries(all)) {
+      w.heldFor.delete(doc);
+      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+    }
+    const at = { passage: whole(doc), limit: 10 };
+    assert.deepEqual(await looked(w, factsFromPassage, at), { facts: [], more: false });
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a table's document that goes out of use as its rows are written refuses each row left, by name": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const [table, binding] = [hex("a"), hex("b")];
+    w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all", passage: whole(doc) });
+    const first = await row(w);
+    // Asked as the call starts, then as each row is judged and as it is written.
+    for (const released of [1, 2, 3]) {
+      let asked = 0;
+      w.heldFor.get = () => (++asked > released ? "threat_found" : undefined);
+      const rows = [first, { ...first, row: "2" }].map((one) => ({ ...one, row: `${released}${one.row}` }));
+      const answers = await wrote(w, writeFactsFromTable, { table, binding, rows });
+      const refused = (n: string) => ({ row: `${released}${n}`, refused: "document_not_in_use", detail: doc });
+      assert.deepEqual(answers.slice(1), [refused("2")]);
+      if (released < 3) assert.deepEqual(answers[0], refused("1"));
+      else assert.ok(answers[0] !== undefined && "written" in answers[0]);
+    }
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a fact from a table whose binding names no document says its use is undetermined; one named says nothing": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [table, binding] = [hex("a"), hex("b")];
+    const key = `${table}:${binding}`;
+    w.bindings.set(key, { by: "ann", seenBy: "all" });
+    const [written] = await wrote(w, writeFactsFromTable, { table, binding, rows: [await row(w)] });
+    const id = written !== undefined && "written" in written ? written.written : assert.fail("the row was written");
+    const read = async (fact: string) => (await looked(w, readFact, { fact })).fact.source;
+    const marked = { tableRow: { table, row: "1", binding, use: "undetermined" } };
+    assert.deepEqual(await read(id), marked);
+    w.bindings.set(key, { by: "ann", seenBy: "all", passage: whole(document(w)) });
+    const again = await fact(w, "", { source: marked, method: "table_binding" });
+    assert.deepEqual(await read(again), { tableRow: { table, row: "1", binding } }, "the mark given is set aside");
+    assert.deepEqual(await read(id), marked, "what was so when it was written stands");
+  },
+
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a proposal whose passage is since found outside its document is not taken up": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const { proposal } = await looked(w, proposeToMoney, proposed(doc), w.ctx.assistant);
+    w.inside.set(doc, false);
+    const answer = await act(w, acceptMoneyProposal, { proposal, taken: { uptake: "as_proposed" } });
+    assert.deepEqual(answer, { ok: false, code: "passage_outside_document", items: [doc] });
   },
 });

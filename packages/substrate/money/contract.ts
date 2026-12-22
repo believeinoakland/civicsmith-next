@@ -243,8 +243,9 @@ export type BindingKey = Sha256Hex;
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
  *  passage of the captured document the table was read from, the member who adopted it and when. Analysis's own
  *  record, held opaque here but for the passage: no new fact is written from a table whose document is not in use, and
- *  a search finds the table's facts by it. Absent, analysis names none; a search by document then misses those facts,
- *  and whether the table's document is in use is analysis' to have asked. */
+ *  a search finds the table's facts by it, and shows them only to a call that sees that document. Absent, analysis names
+ *  none; a search by document then misses those facts, and each says that its document's use is undetermined
+ *  (`FactSource`). */
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
@@ -436,12 +437,23 @@ export const BALANCE_FAMILIES: Readonly<Record<FundType, readonly BalanceClass[]
 // ---- a money fact ----
 
 /** A fact's one source, which is the basis it carries: a passage of captured content, a row of a table derived from
- *  captured bytes under a binding a member adopted, or another money fact. Never a calculation. */
+ *  captured bytes under a binding a member adopted, or another money fact. Never a calculation. A table's row carries
+ *  `use` only where the binding named no document when the fact was written, so whether it was in use could not be
+ *  asked; a row given to an act may carry it, and it is then set aside. */
 // canon:gcc1fk — Each money fact cites exactly one source
 // canon:9t1783 — A money fact's source is never a calculation
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type FactSource =
   | { readonly passage: HeldPassage }
-  | { readonly tableRow: { readonly table: TableKey; readonly row: string; readonly binding: BindingKey } }
+  | {
+      readonly tableRow: {
+        readonly table: TableKey;
+        readonly row: string;
+        readonly binding: BindingKey;
+        readonly use?: "undetermined";
+      };
+    }
   | { readonly fact: MoneyFactId };
 
 /** How the figure was read: typed by a member, or read by a machine (a reader, a scan, a table's binding), which is
@@ -535,12 +547,14 @@ export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`). A fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
+ *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
 /** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
- *  document (`items`). */
+ *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutside = "passage_outside_document";
 /** The record has no passage reader yet, so no passage can be judged and none is cited. */
@@ -791,7 +805,7 @@ export const MONEY_FACT_TYPE: ObjectTypeName = MONEY_FACT_TYPEImpl;
 // canon:13fwm1 — The tally is bounded and publishes its bound
 export const MONEY_LOOK_MAX: 2000 = MONEY_LOOK_MAXImpl;
 
-/** The fields a search may ask of a money fact: its `amount`, compared exactly, undetermined where a range or a figure
+/** The fields a search may ask of a money fact: its `amount`, signed and compared exactly, undetermined where a range or a figure
  *  not exact in print does not settle it; its `currency`, `kind`, `phase`, `stage`, `basis`, `debt_part`,
  *  `balance_class` and `method`; the entities, funds and accounts of its `payer` and `payee`; the `event`s and `line`s
  *  it concerns, as far as the call sees them; the `grade` of its reading; and when it was `recorded`.
@@ -799,7 +813,9 @@ export const MONEY_LOOK_MAX: 2000 = MONEY_LOOK_MAXImpl;
  *  Only standing facts are answered, each as the call's sight allows, and never a set, a check or a detector's result.
  *  Their texts are the parties and what was bought, as written, the figure as printed and the fiscal label. The days
  *  asked are set against the accounting period, which is undetermined where the fact's is; an amount's date is its
- *  event's, and is not searched here. A fact resting on another cites that one's passage. */
+ *  event's, and is not searched here. A fact resting on another, or on a table, is answered as resting on the passage
+ *  beneath it, and a search by document finds it. "Find in this" names only the facts read at a passage themselves,
+ *  never one resting on another or on a table, whose one source is not a passage. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted

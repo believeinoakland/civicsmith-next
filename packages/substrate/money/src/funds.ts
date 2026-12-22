@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type { CitationRefused, FundType, FundTypeRead } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { FUND_TYPES, oneOf, parseFundTypeOf, parseSetFundType } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, passage, text } from "./shapes.ts";
@@ -50,6 +50,8 @@ export async function setFundTypeRun(
   if (cited !== null && !cited.ok) return cited;
   const basis = cited === null ? { memberWord: true } : { passage: cited.value };
   const done = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, cited === null ? [] : [cited.value.document]);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${FUND_TYPE} (fund, type, basis, author, made_at) VALUES (${fund}, ${type}, ${JSON.stringify(basis)}, ${ctx.caller}, ${state.now()})`,

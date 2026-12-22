@@ -6,7 +6,16 @@
 import type { InstrumentKey } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type GivenFile, type Promoted, promote, readBundle, readFile, readOwnFile } from "@civicsmith/kernel-record";
+import {
+  bundleHistory,
+  type GivenFile,
+  type Promoted,
+  promote,
+  type Revision,
+  readBundle,
+  readFile,
+  readOwnFile,
+} from "@civicsmith/kernel-record";
 import { type Actor, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type {
@@ -36,8 +45,8 @@ export type HeldRecord = {
   readonly period: Period;
 };
 
-/** A clause as its version's file holds it, with who held it. */
-export type HeldClause = Clause & { readonly by: Actor };
+/** A clause as its version's file holds it, with who held it; a clause held before files said so names no one. */
+export type HeldClause = Clause & { readonly by?: Actor };
 
 /** What a version's file holds; who held it and when are the version table's. */
 export type HeldVersion = {
@@ -209,6 +218,47 @@ export const clauseOf = ({ by: _by, ...clause }: HeldClause): Clause => clause;
 /** One version's file. */
 export function heldVersion(state: ContractsState, ctx: CallContext, bundle: Id<string>, version: number): HeldVersion {
   return fileOf(state, ctx, bundle, termsPath(version)) as HeldVersion;
+}
+
+/** How many revisions one read of a bundle's history takes. */
+const REVISIONS = 200;
+
+/** Each clause of a version with who held it. A clause that names no one was held by the author of the revision that
+ *  added it: a version's file is written once with no clause, then again for each clause, in their order. Once
+ *  any of the bundle's history is expunged that can no longer be told, and such a clause is left out. */
+export function clausesHeld(
+  state: ContractsState,
+  ctx: CallContext,
+  bundle: Id<string>,
+  version: number,
+): readonly { readonly clause: HeldClause; readonly by: Actor }[] {
+  const { clauses } = heldVersion(state, ctx, bundle, version);
+  const authors = clauses.every((one) => one.by !== undefined) ? [] : writersOf(state, ctx, bundle, termsPath(version));
+  return clauses.flatMap((clause, at) => {
+    const by = clause.by ?? authors[at + 1];
+    return by === undefined ? [] : [{ clause, by }];
+  });
+}
+
+/** Who wrote each new text of a file, oldest first; none where any of the bundle's history was expunged, since the
+ *  count would then name the wrong author. */
+function writersOf(state: ContractsState, ctx: CallContext, bundle: Id<string>, path: string): readonly Actor[] {
+  const revisions: Revision[] = [];
+  for (let after = 0; ; ) {
+    const page = bundleHistory(state.record, ctx, bundle, after, REVISIONS);
+    if (!page.ok || page.value.expunged.length > 0) return [];
+    if (page.value.revisions.length === 0) break;
+    revisions.push(...page.value.revisions);
+    after = page.value.next;
+  }
+  const writers: Actor[] = [];
+  let last: string | undefined;
+  for (const revision of revisions.reverse()) {
+    const text = revision.files.find((one) => one.path === path)?.sha256;
+    if (text !== undefined && text !== last) writers.push(revision.by);
+    last = text;
+  }
+  return writers;
 }
 
 /** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. */

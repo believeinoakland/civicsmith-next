@@ -24,7 +24,7 @@ import type {
   TextMalformed,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { PACKAGE_NAME, PRODUCED_BY, parseJoin, parseWithdraw } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { passage } from "./passages.ts";
@@ -78,14 +78,21 @@ export async function joinSubcontractRun(
   const cited = await citePassage(state.record, ctx, stated);
   if (!cited.ok) return cited;
   const cites = cited.value;
-  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-    if (standing(tx, subcontract, contract) !== null) return refuse("subcontract_held");
-    runIn(
-      tx,
-      sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller})`,
-    );
-    return accept({ subcontract, contract });
-  });
+  type Joined = { readonly subcontract: EntityId; readonly contract: EntityId };
+  return transact<Joined, SubcontractHeld | CitationRefused>(
+    state.store,
+    { producedBy: PRODUCED_BY, actor: ctx.caller },
+    (tx) => {
+      if (standing(tx, subcontract, contract) !== null) return refuse("subcontract_held");
+      const used = documentsInUse(state.record, ctx, [cites.document]);
+      if (!used.ok) return used;
+      runIn(
+        tx,
+        sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller})`,
+      );
+      return accept({ subcontract, contract });
+    },
+  );
 }
 
 /** Withdraws a standing join, keeping it with who withdrew it and why. */

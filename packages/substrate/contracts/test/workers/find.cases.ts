@@ -10,6 +10,7 @@ import {
   recordedAtIn,
 } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -23,7 +24,22 @@ import {
   setPeriod,
   withdrawSubcontract,
 } from "../../contract.ts";
-import { act, captured, contract, day, page, refusedWith, value, type World, whole, world } from "./support.ts";
+import { clauseOf, heldRecord, heldVersion, indexed, reviseRecord } from "../../src/bundle.ts";
+import { ContractsState } from "../../src/state.ts";
+import {
+  act,
+  actor,
+  captured,
+  contract,
+  day,
+  entity,
+  page,
+  refusedWith,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 const CONTRACTS = CONTRACTS_PACKAGE.name;
 const ASK: FindAsk = {
@@ -233,5 +249,76 @@ export const Cases = casesObject({
     assert.deepEqual([cut.items, cut.scanned], [[], "bounded"]);
     const on = pageOf(w, { entities: [last as EntityId], after: cut.next });
     assert.deepEqual([ids(on.items), on.next, on.scanned], [[last], null, "whole"]);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a join names its subcontract at a passage only where that contract's record is one the caller finds": async (s) => {
+    const w = await world(s);
+    const [doc, hidden] = [captured(w), captured(w, true)];
+    const main = await contract(w);
+    const bare = await entity(w);
+    const unseen = await held(w, "franchise", "001", hidden);
+    const seen = await contract(w);
+    for (const [n, subcontract] of [bare, unseen, seen].entries())
+      value(await act(w, joinSubcontract, { subcontract, contract: main, cites: page(doc, n) }));
+    const at = (ctx: CallContext) =>
+      value(
+        recordedAtIn(w.reader, ctx, CONTRACTS, { document: doc, extents: [whole(doc).extent], limit: 10 } as never),
+      ).items.map((one) => one.record);
+    assert.deepEqual(at(w.ctx.bo), [seen]);
+    assert.deepEqual(at(w.ctx.ann), [unseen, seen]);
+  },
+
+  // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
+  "the document that amended a contract finds it, is cited whole and is named with who held the version": async (s) => {
+    const w = await world(s);
+    const [doc, amending] = [captured(w), captured(w)];
+    const made = await held(w, "franchise", "001", doc);
+    const next = { contract: made, citation: "", text: [whole(doc)], amendedBy: amending, follows: 1 };
+    value(await act(w, holdTerms, next, w.ctx.bo));
+    const [item] = found(w, { documents: [amending] });
+    assert.deepEqual([item?.record, item?.grounds.basis.cites], [made, [doc, amending]]);
+    assert.deepEqual(item?.cites, [whole(doc), page(doc, 0), whole(amending)]);
+    assert.equal(counted(w, { documents: [amending] }).n, 1);
+    const at = (extent: unknown) =>
+      value(recordedAtIn(w.reader, w.ctx.ann, CONTRACTS, { document: amending, extents: [extent], limit: 10 } as never))
+        .items;
+    assert.deepEqual(at(whole(amending).extent), [
+      { record: made, type: "contract", extent: whole(amending).extent, recordedBy: "bo" },
+    ]);
+    assert.deepEqual(at(page(amending, 0).extent), [], "no part of it is cited");
+  },
+
+  "a contract is not found by its name, which is its entity's": async (s) => {
+    const w = await world(s);
+    await contract(w, "franchise", "Harbor dredging");
+    assert.deepEqual(found(w, { terms: { op: "term", text: "dredging", prefix: false } }), []);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a clause held before its file said by whom is named with the member whose write added it": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const made = await held(w, "franchise", "001", doc);
+    const second = { contract: made, version: 1, path: "2", passage: page(doc, 1), requires: [] };
+    value(await act(w, holdClause, second, w.ctx.bo));
+    const state = ContractsState.of(w.contracts);
+    const bundle = indexed(state, made)?.bundle ?? assert.fail("the contract is indexed");
+    const version = heldVersion(state, w.ctx.ann, bundle, 1);
+    // The version's file as it was written before a clause kept its holder.
+    const before = { ...version, clauses: version.clauses.map(clauseOf) };
+    value(
+      transact(w.own, { producedBy: { component: CONTRACTS, version: "test" }, actor: actor("ann") }, (tx) => {
+        reviseRecord(state, tx, w.ctx.ann, bundle, heldRecord(state, w.ctx.ann, bundle), [before]);
+        return { ok: true as const, value: null };
+      }),
+    );
+    value(await act(w, holdClause, { ...second, path: "3", passage: page(doc, 2) }, w.ctx.bo));
+    const at = { document: doc, extents: [0, 1, 2].map((n) => page(doc, n).extent), limit: 10 };
+    assert.deepEqual(
+      value(recordedAtIn(w.reader, w.ctx.ann, CONTRACTS, at as never)).items.map((one) => one.recordedBy),
+      ["ann", "bo", "bo"],
+    );
   },
 });

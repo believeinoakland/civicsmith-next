@@ -88,6 +88,14 @@ async function each(w: World, doc: string, code: string | null, items?: readonly
   }
 }
 
+/** Puts the document out of use each time the record's reader of passages is asked, once its use was judged. */
+function heldWhileJudged(w: World, doc: string): void {
+  w.inside.has = () => {
+    w.heldFor.set(doc, "threat_found");
+    return false;
+  };
+}
+
 export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
@@ -164,5 +172,41 @@ export const Cases = casesObject({
     for (const { id } of open.items) assert.equal((await take(id)).ok, true);
     const of = { entity: c.pat, kinds: null, direction: "from", withdrawn: false, after: null, limit: 10 };
     assert.equal((await looked(w, linesOf, of)).items.length, 1);
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document put out of use while an act waits is not cited by it, whichever act it is": async (s) => {
+    const w = await world(s);
+    const [c, doc, good] = [await cast(w), document(w), document(w)];
+    for (const proposal of [proposedLine(c, doc), proposedPerson(doc)]) await proposing(w, proposal);
+    const open = await looked(w, openOrganisationsProposals, { request: null, after: null, limit: 10 });
+    heldWhileJudged(w, doc);
+    const uptakes = open.items.map(({ id }, n): [string, () => Promise<unknown>] => [
+      `uptake ${n}`,
+      () => act(w, acceptOrganisationsProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
+    ]);
+    for (const [what, run] of Object.entries({ ...acts(w, c, doc, good), ...Object.fromEntries(uptakes) })) {
+      w.heldFor.delete(doc);
+      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+    }
+    assert.equal(
+      (await looked(w, openOrganisationsProposals, { request: null, after: null, limit: 10 })).items.length,
+      2,
+    );
+  },
+
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a proposal whose passage is since found outside its document is not taken up": async (s) => {
+    const w = await world(s);
+    const [c, doc] = [await cast(w), document(w)];
+    for (const proposal of [proposedLine(c, doc), proposedPerson(doc)]) await proposing(w, proposal);
+    const open = await looked(w, openOrganisationsProposals, { request: null, after: null, limit: 10 });
+    w.inside.set(doc, false);
+    for (const { id } of open.items)
+      assert.deepEqual(await act(w, acceptOrganisationsProposal, { proposal: id, taken: { uptake: "as_proposed" } }), {
+        ok: false,
+        code: "passage_outside_document",
+        items: [doc],
+      });
   },
 });

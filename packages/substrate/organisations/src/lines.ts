@@ -7,7 +7,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
 import type { Attribution, Capacity, CitationRefused, Line, LineBasis, LineId, LineKind } from "../contract.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
@@ -123,6 +123,10 @@ export type Cited = Awaited<ReturnType<typeof citePassage>> | null;
  *  written between what an act reads and what it holds. */
 export const citedBy = async (state: OrgState, ctx: CallContext, basis: LineBasis): Promise<Cited> =>
   "passage" in basis ? await citePassage(state.record, ctx, basis.passage) : null;
+
+/** Whether the document a basis cites, if any, is in use as the line is written, or the refusal. */
+export const basisInUse = (state: OrgState, ctx: CallContext, basis: LineBasis) =>
+  documentsInUse(state.record, ctx, "passage" in basis ? [basis.passage.document] : []);
 
 /** Takes a line's fields from outside, and judges them, or names why they are refused: the kind, capacity, role and
  *  title against the closed lists; the ends against what the kind takes; the validity in the common form; and the

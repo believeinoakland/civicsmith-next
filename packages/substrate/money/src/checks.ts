@@ -27,7 +27,7 @@ import type {
   Noticed,
 } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { factSeen, withdrawnOf } from "./facts.ts";
 import { eventsConcerning, eventsRelated } from "./flows.ts";
@@ -292,6 +292,8 @@ export async function stateParameterRun(
   if (contract === "not_a_contract") return refuse("not_a_contract");
   const at = state.now();
   const done = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, "passage" in cited ? [cited.passage.document] : []);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${CHECK_PARAMETER} (check_name, name, value, cites, contract, author, made_at) VALUES (${check}, ${name}, ${JSON.stringify(value)}, ${JSON.stringify(cited)}, ${contract ?? ""}, ${ctx.caller}, ${at})`,

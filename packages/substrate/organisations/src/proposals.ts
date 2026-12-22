@@ -17,9 +17,9 @@ import {
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { CitationRefused, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
+import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -84,6 +84,14 @@ async function citedProposal(
   );
 }
 
+/** The documents a proposal cites. */
+const documentsOf = (proposal: OrganisationsProposal): readonly string[] =>
+  "person" in proposal
+    ? [proposal.person.passage.document]
+    : "line" in proposal
+      ? [proposal.line.passage.document]
+      : [];
+
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
 
@@ -117,6 +125,8 @@ export async function proposeToOrganisationsRun(
   const proposal = cited.value;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, documentsOf(proposal));
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
@@ -196,7 +206,7 @@ export async function acceptOrganisationsProposalRun(
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
   if ("person" in content) {
     const cited = await citedProposal(state, ctx, content);
-    return cited.ok ? await registerPerson(state, ctx, content.person.label, taking) : cited;
+    return cited.ok ? await registerPerson(state, ctx, content.person, taking) : cited;
   }
   if (!("line" in content)) {
     const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
@@ -217,6 +227,8 @@ export async function acceptOrganisationsProposalRun(
   const hypothesis = hypothesisIn(state, p);
   if (!hypothesis.ok) return hypothesis;
   return inTransaction(state, ctx, (tx) => {
+    const used = basisInUse(state, ctx, line.basis);
+    if (!used.ok) return used;
     const made = holdLine(
       state,
       tx,
@@ -236,10 +248,19 @@ export async function acceptOrganisationsProposalRun(
 async function registerPerson(
   state: OrgState,
   ctx: CallContext,
-  label: string,
+  { label, passage: cited }: Extract<OrganisationsProposal, { person: unknown }>["person"],
   taking: Taking,
-): Promise<Outcome<{ readonly made: EntityId }, "arguments_malformed" | "text_malformed" | "proposal_unknown">> {
-  const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
+): Promise<
+  Outcome<
+    { readonly made: EntityId },
+    "arguments_malformed" | "text_malformed" | "proposal_unknown" | CitationRefused,
+    OffendingItems
+  >
+> {
+  const taken = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, [cited.document]);
+    return used.ok ? takeUp(state, tx, ctx, taking, null) : used;
+  });
   if (!taken.ok) return taken;
   let person: EntityId | null = null;
   try {

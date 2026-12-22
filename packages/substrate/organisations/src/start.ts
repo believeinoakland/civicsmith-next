@@ -34,7 +34,13 @@ import {
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { organisationsFind } from "./find.ts";
-import { claimIdentityRun, identityOfRun, samePersonCandidatesRun, withdrawIdentityClaimRun } from "./identity.ts";
+import {
+  claimIdentityRun,
+  claimSeen,
+  identityOfRun,
+  samePersonCandidatesRun,
+  withdrawIdentityClaimRun,
+} from "./identity.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
@@ -103,8 +109,8 @@ export function startOrganisations(
       return row !== null && !isTie(row) && lineView(state, ctx, row, "no ties") !== null;
     }),
     registerRowKind(state.record, D.IDENTITY_CLAIM_ID, (id, ctx) => {
-      const [row] = state.rows(sql`SELECT documents FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
-      return row !== undefined && (JSON.parse(String(row.documents)) as string[]).every((doc) => state.sees(ctx, doc));
+      const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
+      return row !== undefined && claimSeen(state, ctx, row);
     }),
     registerRowKind(state.record, D.PERSON_FACT_ID, (id, ctx) => {
       const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${id}`);

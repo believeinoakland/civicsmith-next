@@ -35,6 +35,7 @@ import {
 import { text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { IDENTITY_CLAIM, LINE, PERSON_FACT } from "./tables.ts";
+import { inOrder } from "./validity.ts";
 
 export const ORGANISATIONS_LOOK_MAX = 2000 as const;
 
@@ -95,7 +96,7 @@ function lineRead(line: Line): Read {
     }),
     grade: line.assertion,
     ...(line.ends === null ? {} : { ends: line.ends }),
-    valid: line.valid as unknown as Validity,
+    valid: inOrder(line.valid) as unknown as Validity,
   };
 }
 
@@ -264,7 +265,15 @@ function* recordedIn(state: OrgState, ctx: CallContext, document: string): Itera
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const organisationsFind = (state: OrgState): FindDeclaration => ({
   fields: ORGANISATIONS_FIND_FIELDS,
-  find: (ctx, ask) => find(records(state.serve(), ctx), ask, state.zone(), ORGANISATIONS_LOOK_MAX, /^[0-2] \d{4}-/),
+  find: (ctx, ask) =>
+    find(
+      records(state.serve(), ctx),
+      ask,
+      state.zone(),
+      ORGANISATIONS_LOOK_MAX,
+      /^[0-2] \d{4}-/,
+      ORGANISATIONS_FIND_FIELDS,
+    ),
   count: (ctx, ask) => ({
     ok: true,
     value: count(records(state.serve(), ctx), ask, state.zone(), ORGANISATIONS_LOOK_MAX),

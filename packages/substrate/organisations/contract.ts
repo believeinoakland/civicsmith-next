@@ -590,12 +590,14 @@ export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`). A fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
+ *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
 /** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
- *  document (`items`). */
+ *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutside = "passage_outside_document";
 /** The record has no passage reader yet, so no passage can be judged and none is cited. */
@@ -972,7 +974,9 @@ export const ORGANISATIONS_LOOK_MAX: 2000 = ORGANISATIONS_LOOK_MAXImpl;
  *
  *  Only standing records are answered, each as the call's sight allows: lines first, then claims, then person facts.
  *  Their texts are a line's title and stated testimony, a claim's note and a member's word for it, and a person fact's
- *  value. The days asked are set against each one's validity, a bound not stated leaving it undetermined. A person fact
+ *  value. The days asked are set against each one's validity, a bound not stated leaving it undetermined; a line whose
+ *  events have since moved its end before its start is answered with neither bound. A claim is answered only where the
+ *  call sees the lines corroborating it too. A person fact
  *  carries no grade of its own, so a search reads it undetermined. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:p80hn5 — A fact from a public document follows that document's visibility

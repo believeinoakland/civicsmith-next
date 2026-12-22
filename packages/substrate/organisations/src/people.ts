@@ -8,7 +8,7 @@ import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import type { CitationRefused, PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import {
   oneOf,
   PERSON_FACT_ID,
@@ -102,6 +102,8 @@ export async function recordPersonFactRun(
   if (!hypothesis.ok) return hypothesis;
   const kind = args.value.kind;
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, [cites.document]);
+    if (!used.ok) return used;
     const id = must(allocate(tx, PERSON_FACT_ID, state.year(), null), "a person fact's id") as PersonFactId;
     runIn(
       tx,

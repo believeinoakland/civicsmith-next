@@ -7,7 +7,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import type { ContractRecord, HeldPassage, PeriodBound, TermsVersion } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { heldVersion, indexed, recordOf } from "./bundle.ts";
+import { clausesHeld, indexed, recordOf } from "./bundle.ts";
 import { CONTRACT_KINDS, CONTRACT_TYPE } from "./declare.ts";
 import { isObject } from "./passages.ts";
 import {
@@ -52,6 +52,15 @@ const passagesOf = (version: TermsVersion): readonly HeldPassage[] => [
   ...version.clauses.flatMap((clause) => [clause.passage, ...clause.requires.map((one) => one.quoted)]),
 ];
 
+/** Every passage a version rests on: those it cites, and the document that amended the text, which is named with no part
+ *  of it and so is cited whole. */
+// canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
+const restsOn = (version: TermsVersion): readonly CitedPassage[] => [...passagesOf(version), ...amending(version)];
+const amending = ({ amendedBy }: TermsVersion): readonly CitedPassage[] =>
+  amendedBy === null || amendedBy === "withheld"
+    ? []
+    : [{ document: amendedBy, extent: { kind: "document", ref: "the whole document" } }];
+
 /** The record of a contract, where the call may see everything it rests on: the passages and the amending document of
  *  every version of its terms, among which are the clauses its period cites. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
@@ -61,10 +70,7 @@ function seenWhole(state: ContractsState, ctx: CallContext, contract: string): C
   const index = entity === null ? null : indexed(state, entity);
   if (entity === null || index === null) return null;
   const record = recordOf(state, ctx, entity, index);
-  const documents = (record.terms?.versions ?? []).flatMap((version) => [
-    ...passagesOf(version).map((one) => one.document),
-    ...(version.amendedBy === null || version.amendedBy === "withheld" ? [] : [version.amendedBy]),
-  ]);
+  const documents = (record.terms?.versions ?? []).flatMap(restsOn).map((one) => one.document);
   return [...new Set(documents)].every((document) => state.sees(ctx, document)) ? record : null;
 }
 
@@ -84,7 +90,7 @@ function candidate(record: ContractRecord): Candidate {
   const versions = terms?.versions ?? [];
   const latest = versions.at(-1);
   const instrument = typeof terms?.instrument === "string" ? terms.instrument : null;
-  const cited = new Map(versions.flatMap(passagesOf).map((one) => [JSON.stringify(one.extent) + one.document, one]));
+  const cited = new Map(versions.flatMap(restsOn).map((one) => [JSON.stringify(one.extent) + one.document, one]));
   const stated = (bound: PeriodBound) => (bound.stated === true ? bound.value.value : null);
   return {
     place: { at: "", id: contract },
@@ -156,9 +162,9 @@ const contracts = (state: ContractsState, ctx: CallContext): Source =>
     for (const record of recordsSeen(state, ctx, after?.id ?? "")) yield candidate(record);
   };
 
-/** What is recorded at a document's passages: the text of each version, by who held the version; each clause and its
- *  requirements, by who held the clause; and each standing join of a subcontract, by who joined it, as the
- *  subcontract's. */
+/** What is recorded at a document's passages: the text of each version and the whole of the document amending it, by who
+ *  held the version; each clause and its requirements, by who held the clause; and each standing join of a subcontract,
+ *  by who joined it, as the subcontract's, where the call sees that contract's record whole. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 function* recordedIn(state: ContractsState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document as Id<string>)) return;
@@ -169,18 +175,24 @@ function* recordedIn(state: ContractsState, ctx: CallContext, document: string):
   for (const record of recordsSeen(state, ctx, "")) {
     const bundle = indexed(state, record.contract)?.bundle;
     for (const version of record.terms?.versions ?? []) {
-      for (const one of version.text) yield* at(record.contract, one, version.by);
-      const held = bundle === undefined ? [] : heldVersion(state, ctx, bundle, Number(version.version)).clauses;
-      for (const clause of held)
+      for (const one of [...version.text, ...amending(version)]) yield* at(record.contract, one, version.by);
+      const held = bundle === undefined ? [] : clausesHeld(state, ctx, bundle, Number(version.version));
+      for (const { clause, by } of held)
         for (const one of [clause.passage, ...clause.requires.map((required) => required.quoted)])
-          yield* at(record.contract, one, clause.by);
+          yield* at(record.contract, one, by);
     }
   }
   const joins: readonly Row[] = state.rows(
     sql`SELECT subcontract, cites, author FROM ${SUBCONTRACT} WHERE withdrawn_by IS NULL ORDER BY seq`,
   );
-  for (const row of joins)
-    yield* at(text(row.subcontract) as EntityId, JSON.parse(text(row.cites)) as CitedPassage, text(row.author));
+  for (const row of joins) {
+    const [joined] = at(
+      text(row.subcontract) as EntityId,
+      JSON.parse(text(row.cites)) as CitedPassage,
+      text(row.author),
+    );
+    if (joined !== undefined && seenWhole(state, ctx, joined.record) !== null) yield joined;
+  }
 }
 
 /** What contracts declares to a search. */
@@ -192,7 +204,8 @@ export function contractsFind(state: ContractsState): FindDeclaration {
   };
   return {
     fields: CONTRACTS_FIND_FIELDS,
-    find: (ctx, ask) => find(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX, /^$/),
+    find: (ctx, ask) =>
+      find(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX, /^$/, CONTRACTS_FIND_FIELDS),
     count: (ctx, ask) => ({
       ok: true,
       value: count(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX),

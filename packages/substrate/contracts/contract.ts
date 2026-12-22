@@ -105,7 +105,8 @@ export const startContracts: (
 
 /** A passage as a held fact cites it: the passage, and `within`, there only where the record could not tell, when the
  *  passage was cited, whether its extent lies inside the document. It says what was so at the citing and is not judged
- *  again at a read. A passage given to an act may carry it, and it is then set aside: each act judges for itself. */
+ *  again at a read. Neither the level nor the reason is said: the record's passage reader answers only that it cannot
+ *  tell. A passage given to an act may carry it, and it is then set aside: each act judges for itself. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type HeldPassage = CitedPassage & { readonly within?: "undetermined" };
 
@@ -243,12 +244,14 @@ export type KindUnknown = "kind_unknown";
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`). A fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
+ *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
 /** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
- *  document (`items`). */
+ *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutside = "passage_outside_document";
 /** The record has no passage reader yet, so no passage can be judged and none is cited. */
@@ -469,8 +472,11 @@ export const CONTRACTS_LOOK_MAX: 500 = CONTRACTS_LOOK_MAXImpl;
  *
  *  The days asked are set against the period from its start to its end. A record is answered only where the call may
  *  see every passage, amending document and clause it rests on; otherwise it is left out and not counted, though
- *  `readContract` shows its parts in sight. "Find in this" also answers the standing joins of a subcontract at a
- *  passage, each named by its subcontract. The record holds no grade of its own, so a search reads it undetermined. */
+ *  `readContract` shows its parts in sight. The only text words are matched against is the instrument's key, so a
+ *  contract is not found by its name, which is its entity's, nor by the words of its captured text. A document asked
+ *  finds the records that quote it or were amended by it; an amending document, held with no passage, is cited whole.
+ *  "Find in this" also answers the standing joins of a subcontract at a passage, each named by its subcontract where
+ *  that contract has a record the call sees so. The record holds no grade of its own, so a search reads it undetermined. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8ghvb1 — Undetermined is a first-class answer

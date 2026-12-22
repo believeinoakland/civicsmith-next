@@ -4,7 +4,10 @@
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
-const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+/** A table's migrations: the statements that made it, then each later change to its shape, in the order made. */
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+const created = (...steps: readonly Migration["statements"][]): readonly Migration[] =>
+  steps.map((statements, at) => ({ step: at + 1, statements }));
 
 const table = (
   name: string,
@@ -31,14 +34,19 @@ export const LINE = table(
   "never",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_entity TEXT, from_member TEXT, to_entity TEXT NOT NULL, role TEXT, capacity TEXT, title TEXT, valid TEXT NOT NULL, from_event TEXT, to_event TEXT, basis TEXT NOT NULL, basis_form TEXT NOT NULL, document TEXT, source_key TEXT, assertion TEXT NOT NULL, ends TEXT, attribution TEXT, machine INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, kind)`,
-    sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, kind)`,
-    sql`CREATE INDEX ${t}_by_member ON ${t} (from_member)`,
-    sql`CREATE INDEX ${t}_by_source ON ${t} (source_key)`,
-    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_entity TEXT, from_member TEXT, to_entity TEXT NOT NULL, role TEXT, capacity TEXT, title TEXT, valid TEXT NOT NULL, from_event TEXT, to_event TEXT, basis TEXT NOT NULL, basis_form TEXT NOT NULL, document TEXT, source_key TEXT, assertion TEXT NOT NULL, ends TEXT, attribution TEXT, machine INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, kind)`,
+      sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, kind)`,
+      sql`CREATE INDEX ${t}_by_member ON ${t} (from_member)`,
+      sql`CREATE INDEX ${t}_by_source ON ${t} (source_key)`,
+    ],
+    (t) => [
+      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+  ),
 );
 
 /** Each line's withdrawal: who, when and why. The line itself stays. */
@@ -142,12 +150,14 @@ export const IDENTITY_CLAIM = table(
   "exported",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
-    sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
-    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
+      sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
+    ],
+    (t) => [sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`],
+  ),
 );
 
 /** Every person fact, in the order recorded (`seq`; its id is opaque): the person, kind and value as the document states it, its validity and citation (as JSON) with
@@ -159,11 +169,16 @@ export const PERSON_FACT = table(
   "never",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
-    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
+    ],
+    (t) => [
+      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+  ),
 );
 
 /** The governing link from each source to a person: its evidence, the members who may read it (as JSON), who linked

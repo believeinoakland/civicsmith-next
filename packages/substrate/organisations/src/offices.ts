@@ -7,7 +7,7 @@ import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
 import type { CitationRefused, Sector, SectorHeld, SeededOffice } from "../contract.ts";
 import { administers, inTransaction, isMember } from "./acts.ts";
-import { citePassage } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
 import { entityAt, markDue } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -44,6 +44,8 @@ export async function setSectorRun(
   const basis = cited === null ? null : cited.value;
   const at = state.now();
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, basis === null ? [] : [basis.document]);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${SECTOR} (entity, sector, basis, author, made_at) VALUES (${entity.id}, ${sector}, ${basis === null ? null : JSON.stringify(basis)}, ${ctx.caller}, ${at})`,

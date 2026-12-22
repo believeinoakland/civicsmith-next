@@ -10,11 +10,15 @@ import {
   recordedAtIn,
 } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import { attest, chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   claimIdentity,
   declareTie,
+  expunge,
   IDENTITY_CLAIM_TYPE,
+  identityOf,
   LINE_TYPE,
   ORGANISATIONS_FIND_FIELDS,
   ORGANISATIONS_LOOK_MAX,
@@ -26,9 +30,12 @@ import {
   withdrawPersonFact,
 } from "../../contract.ts";
 import {
+  act,
+  dated,
   days,
   document,
   entity,
+  event,
   hiddenEvent,
   line,
   looked,
@@ -328,5 +335,74 @@ export const Cases = casesObject({
     assert.deepEqual([cut.items, cut.scanned], [[], "bounded"]);
     const on = page(w, { ...ask, after: cut.next });
     assert.deepEqual([ids(on.items), on.next, on.scanned], [[h.fact], null, "whole"]);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a line whose event moved past its end is answered with its days undetermined, and the rest of the page with it":
+    async (s) => {
+      const w = await world(s);
+      const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+      const appointed = await event(w, "appointment", "2020-01-01");
+      const valid = {
+        valid: { from: { event: appointed.id, edge: "start" }, to: "2021-01-01", precision: "day", zone: ZONE },
+      };
+      const moved = await line(w, pat, office, { valid });
+      w.clock.advance(1000);
+      const beside = await line(w, pat, office);
+      const later = await wrote(w, attest, {
+        event: appointed.id,
+        attestation: { testimony: { basis: "The minutes say so.", date: "2022-01-01" } },
+      });
+      const second = later.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: appointed.id, attestation: second, reason: "The minutes." });
+      const on = { from: "2020-06-01", to: "2020-06-01" };
+      assert.deepEqual(
+        found(w, { on }).map((one) => [one.record, one.undeterminedAt]),
+        [
+          [moved, true],
+          [beside, false],
+        ],
+      );
+      assert.deepEqual(counted(w, { on }), { n: 1, undetermined: 1, bounded: false });
+      assert.deepEqual(found(w, {})[0]?.valid, { valid: { from: null, to: null, precision: "day", zone: ZONE } });
+      assert.equal((await looked(w, readLine, { line: moved })).valid.valid.to, "2021-01-01");
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a claim corroborated by lines the caller may not see is not found, counted, named at its passage or read": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [early, late, hidden] = [document(w), document(w), document(w, true)];
+    await dated(w, early, "2015-03-01");
+    await dated(w, late, "2016-03-01");
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const office = await entity(w, "office", "Town Clerk");
+    const basis = { passage: onPage(hidden) };
+    const a = await line(w, pat, office, { basis, valid: days("2014-01-01", "2015-12-31") });
+    const b = await line(w, kim, office, { basis, valid: days("2016-01-01", "2017-12-31") });
+    const { id } = await wrote(w, claimIdentity, {
+      a: pat,
+      b: kim,
+      kind: "same_as",
+      basis: { corroborated: { a: onPage(early), b: onPage(late), fact: { a, b } } },
+      grade: "B",
+      note: "One clerk.",
+    });
+    const at = { document: early as never, extents: [{ kind: "document", ref: "all" }] as never, limit: 10 };
+    const seen = async (ctx: CallContext) => [
+      ids(found(w, { types: [IDENTITY_CLAIM_TYPE] }, ctx)),
+      counted(w, {}, ctx).n,
+      value(recordedAtIn(w.reader, ctx, ORGANISATIONS, at)).items.length,
+      (await looked(w, identityOf, { person: pat }, ctx)).claims.length,
+    ];
+    assert.deepEqual(await seen(w.ctx.ann), [[id], 3, 1, 1]);
+    assert.deepEqual(await seen(w.ctx.bo), [[], 0, 0, 0]);
+    refusedWith(await act(w, withdrawIdentityClaim, { claim: id, reason: "x" }, w.ctx.bo), "claim_unknown");
+    const expunging = { item: { claim: id }, ground: { ground: "court_order", order: "x" } };
+    refusedWith(await act(w, expunge, expunging, w.ctx.bo), "claim_unknown");
+    assert.equal(heldAndVisible(w.docs.hold, w.ctx.bo, id as never).ok, false);
+    assert.equal(heldAndVisible(w.docs.hold, w.ctx.ann, id as never).ok, true);
   },
 });

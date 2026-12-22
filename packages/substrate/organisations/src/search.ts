@@ -240,19 +240,29 @@ const itemOf = (candidate: Candidate, judged: NonNullable<ReturnType<typeof judg
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 type Position = { readonly key: string | number | null; readonly id: string };
 
-const cursorOf = (at: Position): FindCursor => JSON.stringify([at.key, at.id]) as FindCursor;
+type Order = FindAsk["order"];
 
-/** A position this read made, or `null`. */
-function positionOf(cursor: FindCursor): Position | null {
+/** A position as it is given out: in a field's order it names that order too, which its key means nothing without. */
+const cursorOf = (at: Position, order: Order): FindCursor =>
+  JSON.stringify([at.key, at.id, ...(order === null ? [] : [order.field, order.descending])]) as FindCursor;
+
+/** A position this read made in the order asked, its key one `keyed` takes, or `null`. */
+function positionOf(cursor: FindCursor, order: Order, keyed: (key: unknown) => boolean): Position | null {
   try {
     const read: unknown = JSON.parse(cursor);
-    if (!Array.isArray(read) || read.length !== 2 || typeof read[1] !== "string") return null;
-    const [key, id] = read as [unknown, string];
-    return key === null || typeof key === "string" || typeof key === "number" ? { key, id } : null;
+    if (!Array.isArray(read) || typeof read[1] !== "string" || !keyed(read[0])) return null;
+    const made = { key: read[0] as Position["key"], id: read[1] };
+    return cursorOf(made, order) === cursor ? made : null;
   } catch {
     return null;
   }
 }
+
+/** Whether a key is one a field's order gives: a number where the field holds numbers or dates, else a text; or none. */
+const keyedBy =
+  (field: FindField | undefined) =>
+  (key: unknown): boolean =>
+    key === null || typeof key === (field?.holds === "number" || field?.holds === "date" ? "number" : "string");
 
 const MALFORMED = { ok: false, code: "position_malformed" as ForeignCode } as const;
 
@@ -289,8 +299,10 @@ function inOrder(a: Position, b: Position, descending: boolean): number {
 
 /** A page of the records asked for, in the source's own order or in a field's. In the source's own order a look takes up
  *  where the last one ended, so a bounded page is followed by the rest. In a field's, the records of one look are
- *  ordered, and what lies past its bound is not among them on any page, which each page says. A position whose key is not
- *  of the form `places` states is none this read made. */
+ *  ordered, and what lies past its bound is not among them on any page, which each page says. A position made in another
+ *  order, or whose key is not of the form `places` states or the field of `fields` ordered by holds, is none this read
+ *  made. */
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export function find(
   source: Source,
@@ -298,21 +310,27 @@ export function find(
   zone: string | null,
   most: number,
   places: RegExp,
+  fields: readonly FindField[],
 ): Outcome<FindPage, ForeignCode> {
-  const after = ask.after === null ? null : positionOf(ask.after);
+  const { order } = ask;
+  const keyed =
+    order === null
+      ? (key: unknown) => typeof key === "string" && places.test(key)
+      : keyedBy(fields.find((one) => one.name === order.field));
+  const after = ask.after === null ? null : positionOf(ask.after, order, keyed);
   if (ask.after !== null && after === null) return MALFORMED;
-  if (ask.order !== null) return { ok: true, value: ordered(source, ask, ask.order, after, zone, most) };
-  if (after !== null && !(typeof after.key === "string" && places.test(after.key))) return MALFORMED;
+  if (order !== null) return { ok: true, value: ordered(source, ask, order, after, zone, most) };
   const items: FindItem[] = [];
   let place = after as { readonly key: string; readonly id: string } | null;
   let looked = 0;
   for (const candidate of source(place === null ? null : { at: place.key, id: place.id })) {
-    if (looked === most) return { ok: true, value: { items, next: cursorOf(place as Position), scanned: "bounded" } };
+    if (looked === most)
+      return { ok: true, value: { items, next: cursorOf(place as Position, null), scanned: "bounded" } };
     looked++;
     const judged = judge(candidate, ask, zone);
     if (judged !== null) {
       if (items.length === ask.limit)
-        return { ok: true, value: { items, next: cursorOf(place as Position), scanned: "whole" } };
+        return { ok: true, value: { items, next: cursorOf(place as Position, null), scanned: "whole" } };
       items.push(itemOf(candidate, judged));
     }
     place = { key: candidate.place.at, id: candidate.place.id };
@@ -323,7 +341,7 @@ export function find(
 function ordered(
   source: Source,
   ask: FindAsk,
-  order: NonNullable<FindAsk["order"]>,
+  order: NonNullable<Order>,
   after: Position | null,
   zone: string | null,
   most: number,
@@ -348,7 +366,7 @@ function ordered(
   const last = page.at(-1);
   return {
     items: page.map((one) => one.item()),
-    next: found.length > page.length && last !== undefined ? cursorOf(last.at) : null,
+    next: found.length > page.length && last !== undefined ? cursorOf(last.at, order) : null,
     scanned: bounded ? "bounded" : "whole",
   };
 }

@@ -57,21 +57,25 @@ export const MONEY_FIND_FIELDS: readonly FindField[] = Object.freeze([
   field("recorded", "date"),
 ]);
 
-/** A number as its decimal digits, never in powers of ten. */
+/** A number's size as its decimal digits, without its sign and never in powers of ten. */
 function digits(asked: number): string {
-  const [mantissa = "0", power] = String(asked).split("e");
+  const [mantissa = "0", power] = String(Math.abs(asked)).split("e");
   if (power === undefined) return mantissa;
-  const [whole = "", part = ""] = mantissa.replace("-", "").split(".");
+  const [whole = "", part = ""] = mantissa.split(".");
   const at = whole.length + Number(power);
   const all = whole + part;
-  const written =
-    at <= 0
-      ? `0.${"0".repeat(-at)}${all}`
-      : at >= all.length
-        ? all.padEnd(at, "0")
-        : `${all.slice(0, at)}.${all.slice(at)}`;
-  return asked < 0 ? `-${written}` : written;
+  return at <= 0
+    ? `0.${"0".repeat(-at)}${all}`
+    : at >= all.length
+      ? all.padEnd(at, "0")
+      : `${all.slice(0, at)}.${all.slice(at)}`;
 }
+
+/** A figure's value as a signed decimal, a range's by its low bound: a figure holds a single value unsigned, with its
+ *  sign beside it, and a range's bounds signed. */
+// canon:vhcgef — Every amount has an explicit sign
+const signed = (figure: Figure): string =>
+  "low" in figure ? figure.low : figure.sign === "-" ? `-${figure.value}` : figure.value;
 
 /** How a figure stands to a number asked, in the figure's own currency and by the one comparison of figures. */
 // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
@@ -79,7 +83,7 @@ function digits(asked: number): string {
 function amountHolding(figure: Figure): Holding {
   return {
     holds: "number",
-    order: Number("low" in figure ? figure.low : figure.value),
+    order: Number(signed(figure)),
     stands: (asked) => {
       const exact = parseDecimal(digits(asked));
       if (exact === null) return "undetermined";
@@ -156,7 +160,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
     valid: () => validityOf(period as DateTime | null),
     shown: () =>
       parts({
-        ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: figure.value }),
+        ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: signed(figure) }),
         as_printed: figure.asRead,
         currency: text(row.currency),
         kind: text(row.kind),
@@ -224,7 +228,7 @@ function* recordedIn(state: MoneyState, ctx: CallContext, document: string): Ite
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const moneyFind = (state: MoneyState): FindDeclaration => ({
   fields: MONEY_FIND_FIELDS,
-  find: (ctx, ask) => find(facts(state.serve(), ctx), ask, state.zone(), MONEY_LOOK_MAX, /^\d{4}-/),
+  find: (ctx, ask) => find(facts(state.serve(), ctx), ask, state.zone(), MONEY_LOOK_MAX, /^\d{4}-/, MONEY_FIND_FIELDS),
   count: (ctx, ask) => ({ ok: true, value: count(facts(state.serve(), ctx), ask, state.zone(), MONEY_LOOK_MAX) }),
   recordedAt: (ctx, ask) => ({
     ok: true,

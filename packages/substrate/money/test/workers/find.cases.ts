@@ -13,6 +13,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MONEY_FACT_TYPE, MONEY_FIND_FIELDS, MONEY_LOOK_MAX, readFact, withdrawFact } from "../../contract.ts";
 import {
+  act,
   document,
   entity,
   event,
@@ -368,5 +369,98 @@ export const Cases = casesObject({
       fields: [{ field: "recorded", is: "=", value: "2026-12-21" }],
     });
     assert.deepEqual([item?.record, item?.undeterminedAt, item?.undetermined], [id, true, ["recorded"]]);
+  },
+
+  // canon:vhcgef — Every amount has an explicit sign
+  // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+  "a negative amount is shown, ordered and asked for as one": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const five = await next(w, doc, { figure: "$500" });
+    const back = await next(w, doc, { figure: "($500)" });
+    const one = await next(w, doc, { figure: "$100" });
+    const order = (descending: boolean) => ids(found(w, { order: { field: "amount", descending } }));
+    assert.deepEqual(
+      [order(false), order(true)],
+      [
+        [back, one, five],
+        [five, one, back],
+      ],
+    );
+    assert.deepEqual(found(w, {})[1]?.shown.slice(0, 2), [
+      { part: "amount", value: "-500" },
+      { part: "as_printed", value: "($500)" },
+    ]);
+    const asked = (is: string, value: number) => {
+      const items = found(w, { fields: [{ field: "amount", is, value } as never] });
+      assert.ok(items.every((item) => item.undetermined.length === 0));
+      return ids(items);
+    };
+    assert.deepEqual(asked("=", -500), [back]);
+    assert.deepEqual(asked("=", 500), [five]);
+    assert.deepEqual(asked("<", -100), [back]);
+    assert.deepEqual(asked(">", -500), [five, one]);
+    assert.deepEqual(asked("<=", -0.5), [back]);
+  },
+
+  // canon:m6svhy — A money fact follows its source's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a fact from a table read from a document the caller may not see is not theirs to read, find or count": async (s) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const [table, binding] = [hex("a"), hex("b")];
+    w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all", passage: whole(hidden) });
+    const source = { tableRow: { table, row: "1", binding } };
+    const id = await fact(w, "", { source, method: "table_binding" });
+    const resting = await next(w, "", { source: { fact: id } });
+    assert.deepEqual(ids(found(w, {})), [id, resting]);
+    assert.deepEqual([found(w, {}, w.ctx.bo), counted(w, {}, w.ctx.bo).n], [[], 0]);
+    refusedWith(await act(w, readFact, { fact: id }, w.ctx.bo), "fact_unknown");
+  },
+
+  // canon:gcc1fk — Each money fact cites exactly one source
+  "a fact resting on another or on a table is found by the document, and is not named as recorded at its passage":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const own = await next(w, doc);
+      const resting = await next(w, doc, { source: { fact: own } });
+      const [table, binding] = [hex("a"), hex("b")];
+      w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all", passage: whole(doc) });
+      const row = await next(w, doc, { source: { tableRow: { table, row: "1", binding } }, method: "table_binding" });
+      assert.deepEqual(ids(found(w, { documents: [doc as never] })), [own, resting, row]);
+      const at = { document: doc as never, extents: [whole(doc).extent as never], limit: 10 };
+      assert.deepEqual(
+        value(recordedAtIn(w.reader, w.ctx.ann, MONEY, at)).items.map((one) => one.record),
+        [own],
+      );
+    },
+
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  "a position made in another order, or of another form, is refused in every order": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    for (const figure of ["$1", "$2"]) await next(w, doc, { figure });
+    const by = (field: string, descending = false) => ({ field, descending });
+    const cursor = (order: FindAsk["order"]) => page(w, { order, limit: 1 }).next ?? assert.fail("a page follows");
+    const orders = [null, by("amount"), by("amount", true), by("kind"), by("recorded")];
+    for (const made of orders)
+      for (const asked of orders) {
+        const answer = findIn(w.reader, w.ctx.ann, MONEY, { ...ASK, order: asked, after: cursor(made) });
+        const what = JSON.stringify([made, asked]);
+        if (made === asked) assert.equal(value(answer).items.length, 1, what);
+        else refusedWith(answer, "position_malformed", what);
+      }
+    for (const [order, after] of [
+      [by("amount"), '["zz","q"]'],
+      [by("amount"), '["zz","q","amount",false]'],
+      [by("kind"), '[7,"q","kind",false]'],
+      [by("amount"), '[1,"q","amount",false,1]'],
+    ] as const)
+      refusedWith(
+        findIn(w.reader, w.ctx.ann, MONEY, { ...ASK, order, after: after as never }),
+        "position_malformed",
+        after,
+      );
   },
 });

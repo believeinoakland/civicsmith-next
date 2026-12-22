@@ -59,3 +59,37 @@ Tables: an index on the time recorded, on four. `found/passages` and `found/quer
 - `3h8fv8`: a person fact and a contract's record hold no grade, so a search reads them undetermined. Recommend a person fact earn C, as a single reading does in money.
 - `p80hn5`: contracts' walk answers a subcontract join to a caller who may not see the document stating it, with no citation (older than this work, left as it is). Recommend leaving the join out.
 - `t144kd`: fields that may hold several values are not sortable, as in find's report.
+
+## Fixes
+From the blind verification (`below2-money-org-verify.md`): 14 fixed, 2 not. V12 and V16 are real, and need packages this work may not change.
+
+- **V1** fixed: a line whose event moved past its end is answered to a search with neither bound, so its days are undetermined. `readLine` still shows it as held.
+- **V2** fixed: an amount is shown, ordered and compared with its sign, and a negative number can be asked for.
+- **V3** fixed: a claim is seen only by who sees each held line corroborating it. The same test now serves the search, `identityOf`, the walk, withdrawal, expunging and the record's resolver of a claim's id. A line since expunged hides nothing.
+- **V4** fixed: a join is named by its subcontract only where that contract has a record the call sees whole.
+- **V5** fixed: every citing act asks `documentsInUse` again in the transaction that writes. Money's facts ask it at their one write site.
+- **V6** fixed by stating it: a row written under a binding that names no passage carries `use: "undetermined"` in its source. Refusing would stop every write from a table until analysis names the passage. *Cost:* until then, such a fact may rest on a document out of use, and says so.
+- **V7** fixed: a table's fact is seen only by who sees the document its binding names, in every read.
+- **V8** fixed in the contract: "find in this" names the facts read at a passage. A fact on a fact, or on a table, has another source (`gcc1fk`), so it does not cite the passage; the survey names `factsFromPassage` as this read, which answers the same facts.
+- **V9** fixed: an amending document is cited whole (`twyb3n`), so a search and "find in this" find the contract by it.
+- **V10** fixed in the contract: the instrument's key is the only text matched. A contract's name is its entity's.
+- **V11** fixed: the indexes are step 2 of their tables, tested on tables made by step 1. A clause that names no holder is named by the author of the revision that added it, read from the bundle's history; where that history was expunged, it is left out.
+- **V12** not fixed here: the record's passage reader gives no figure, level or reason, and `kernel/ops` drops `heldFor`. The contracts now say what is missing. The citations stay, since a change to those entries changes this code.
+- **V13** fixed: a position in a field's order carries that order, and its key must be of the field's kind. The three copies are still the same.
+- **V14** fixed: a line and a person fact are indexed by document. Claims keep their documents in a list and are still read whole.
+- **V15** fixed: each case named now has a test.
+- **V16** not fixed here: the file belongs in `kernel/dimension` or `found/query`, which this work may not change; no package here is a home for it.
+
+**Two assertions changed.** In `money/test/workers/facts.cases.ts`, two cases write from a binding with no passage, so the source they expect now includes `use: "undetermined"` (V6). Each still compares the whole source.
+
+**Contract changes**
+
+| Item | Change | Used by the contracts of |
+|---|---|---|
+| `FactSource` (money) | `tableRow.use?: "undetermined"`, new and optional (V6) | none by type; obligations names `MoneyFact` in a comment. All dependents type-check |
+| `AdoptedBinding`, `MONEY_FIND_FIELDS`, `ORGANISATIONS_FIND_FIELDS`, `CONTRACTS_FIND_FIELDS`, `HeldPassage`, `DocumentNotInUse`, `PassageOutside` | the doc comment only | no type changed |
+
+**What other packages must do**
+- `substrate/analysis`: name `passage` in its binding resolver. Then money asks whether the document is in use, and `passage` can be made required and the mark dropped.
+- `kernel/record` and `kernel/ops`: the figure, level and reason of a bound, and `heldFor` (V12).
+- `kernel/dimension` or `found/query`: take `src/search.ts` (V16).

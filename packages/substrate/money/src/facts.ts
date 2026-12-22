@@ -41,14 +41,15 @@ export function factRow(state: MoneyState, id: unknown, tx: Transaction | null =
 }
 
 /** Whether the call may see a fact: the document its source rests on, or the binding of the table its source is a row
- *  of, as `substrate/analysis` answers it. With no resolver registered, a fact from a table is seen by no one. */
+ *  of, as `substrate/analysis` answers it, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
 // canon:m6svhy — A money fact follows its source's visibility
 export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean {
   if (row.sight_document !== null) return state.sees(ctx, text(row.sight_document));
   const resolver = state.slots.bindings;
   if (resolver === null || row.sight_table === null || row.sight_binding === null) return false;
   const bound = resolver(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
-  return bound.ok && bound.value !== null;
+  if (!bound.ok || bound.value === null) return false;
+  return bound.value.passage === undefined || state.sees(ctx, bound.value.passage.document);
 }
 
 /** The passage of the captured document the table a fact rests on was read from, as `substrate/analysis` names it to the

@@ -13,14 +13,16 @@ import type {
   BalanceClass,
   CitationRefused,
   DebtPart,
+  DocumentNotInUse,
   FactSource,
   MoneyFactId,
   MoneyKind,
   Party,
+  PassageUnknown,
   Phase,
   Stage,
 } from "../contract.ts";
-import { citePassage, documentInUse } from "./citations.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import {
   BALANCE_CLASSES,
   BALANCE_FAMILIES,
@@ -101,6 +103,8 @@ export type Judged = {
   readonly sight: { readonly document: string | null; readonly table: string | null; readonly binding: string | null };
   readonly sourceFact: string | null;
   readonly sourceDocument: string | null;
+  /** The document the source rests on in the end, or `null` where none is named. */
+  readonly restsOn: string | null;
   readonly method: string;
   readonly inquiry: string | null;
 };
@@ -207,7 +211,7 @@ async function readSource(
   state: MoneyState,
   ctx: CallContext,
   value: unknown,
-): Promise<Judging<Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument">>> {
+): Promise<Judging<Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument" | "restsOn">>> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("source_not_one");
   if ("passage" in value) {
     const given = passageOf(value.passage);
@@ -219,11 +223,12 @@ async function readSource(
       sight: { document: given.document, table: null, binding: null },
       sourceFact: null,
       sourceDocument: given.document,
+      restsOn: given.document,
     };
   }
   if ("tableRow" in value) {
     const row = value.tableRow;
-    if (!isObject(row) || !keysAre(row, ["table", "row", "binding"])) return refuse("arguments_malformed");
+    if (!isObject(row) || !keysAre(row, ["table", "row", "binding"], ["use"])) return refuse("arguments_malformed");
     const table = typeof row.table === "string" && /^[0-9a-f]{64}$/.test(row.table) ? row.table : null;
     const binding = typeof row.binding === "string" && /^[0-9a-f]{64}$/.test(row.binding) ? row.binding : null;
     const key = typeof row.row === "string" && /^(0|[1-9]\d{0,9})$/.test(row.row) ? row.row : null;
@@ -232,23 +237,26 @@ async function readSource(
     if (resolver === null) return refuse("bindings_unreadable");
     const adopted = resolver(ctx, table as never, binding as never);
     if (!adopted.ok || adopted.value === null) return refuse("binding_refused");
-    if (adopted.value.passage !== undefined) {
-      const used = documentInUse(state.record, ctx, adopted.value.passage.document);
-      if (!used.ok) return used;
-    }
+    const document = adopted.value.passage?.document ?? null;
+    const used = documentsInUse(state.record, ctx, document === null ? [] : [document]);
+    if (!used.ok) return used;
+    const cited = { table: table as never, row: key, binding: binding as never };
     return {
-      source: { tableRow: { table: table as never, row: key, binding: binding as never } },
+      // Where no document is named, no one can say whether it is in use, and the source says so.
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      source: { tableRow: document === null ? { ...cited, use: "undetermined" } : cited },
       sight: { document: null, table, binding },
       sourceFact: null,
       sourceDocument: null,
+      restsOn: document,
     };
   }
   if ("fact" in value) {
     const held = seenRow(state, ctx, value.fact);
     if (held === null) return refuse("fact_unknown");
     const document = restsOn(state, ctx, held);
-    const used = document === null ? null : documentInUse(state.record, ctx, document);
-    if (used !== null && !used.ok) return used;
+    const used = documentsInUse(state.record, ctx, document === null ? [] : [document]);
+    if (!used.ok) return used;
     return {
       source: { fact: text(held.id) as MoneyFactId },
       sight: {
@@ -258,6 +266,7 @@ async function readSource(
       },
       sourceFact: text(held.id),
       sourceDocument: null,
+      restsOn: document,
     };
   }
   return refuse("source_not_one");
@@ -376,17 +385,22 @@ const partyIds = (party: Party) =>
 export type Matched = { readonly payer: boolean; readonly payee: boolean };
 
 /** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched, and
- *  marks the detectors due; answers its id. The figure is held as `found/calc` read it, never as a number. */
+ *  marks the detectors due; answers its id, or refuses where the document it rests on went out of use since it was
+ *  judged. The figure is held as `found/calc` read it, never as a number. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export function holdFact(
   state: MoneyState,
+  ctx: CallContext,
   tx: Transaction,
   fact: Judged,
   by: string,
   machine: boolean,
   rowKey: string | null,
   matched: Matched,
-): MoneyFactId {
+): Outcome<MoneyFactId, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  const used = documentsInUse(state.record, ctx, fact.restsOn === null ? [] : [fact.restsOn]);
+  if (!used.ok) return used;
   const id = must(allocateId(tx, MONEY_FACT_ID, state.year(), null), "a fact's id") as MoneyFactId;
   const [payerEntity, payerFund, payerAccount] = partyIds(fact.payer);
   const [payeeEntity, payeeFund, payeeAccount] = partyIds(fact.payee);
@@ -397,7 +411,7 @@ export function holdFact(
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
   markDetectorsDue(state, tx);
-  return id;
+  return accept(id);
 }
 
 /** Marks that the detectors must run again, idempotently. */
