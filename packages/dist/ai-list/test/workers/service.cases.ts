@@ -1,0 +1,806 @@
+import assert from "node:assert/strict";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { AiId, Day, ListedStanding, SendToService } from "@civicsmith/slice-ai-accounts";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  AI_LIST_ROUTES,
+  askChallenge,
+  listActs,
+  listSource,
+  type PublishedAi,
+  type ResultGiven,
+  SEALED_MAX,
+  sendToService,
+} from "../../contract.ts";
+import {
+  ai,
+  type Bench,
+  bench,
+  DAY,
+  did,
+  each,
+  ends,
+  facts,
+  from,
+  KEYS,
+  listing,
+  NORTH,
+  own,
+  plan,
+  refused,
+  SOUTH,
+  southAi,
+  VERSION,
+  value,
+} from "./support.ts";
+
+const NOWHERE = "0".repeat(64) as Sha256Hex;
+
+const standing = async (made: Bench, id: AiId = NORTH): Promise<ListedStanding | undefined> =>
+  (await made.list()).ais.find((held) => held.ai === id)?.standing;
+
+/** Sends sealed results made for a new challenge, and records what was found in them. */
+async function fromTeam(made: Bench, sealed: string, given: Partial<ResultGiven> = {}): Promise<Sha256Hex> {
+  const asked = await askChallenge(made.reach);
+  assert.ok(asked !== null);
+  const receipt = await made.send(sealed);
+  const source = { kind: "team", receipt, challenge: asked.challenge } as const;
+  value(await made.keeper.recordResult({ ...own(sealed), source, answeredAs: [], ...given }));
+  return receipt;
+}
+
+/** Names of three bytes to the character: few characters, and long as they are kept and sent. */
+const wideNames = (count: number) => Array.from({ length: count }, (_, i) => `${"\u6f22".repeat(150)}${i}`);
+
+/** A use of an AI, for a job's or a part's typical cost. */
+const use = (low: string, high: string, currency = "USD") => ({
+  calls: { low: 1, high: 4 },
+  tokens: { low: 100, high: 900 },
+  money: { low: { amount: low, currency }, high: { amount: high, currency } },
+  over: 10,
+});
+
+export const Cases = casesObject({
+  // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
+  "an AI is published once Bob admits its exact version, and by no other credential": async (state) => {
+    const made = await bench(state);
+    const waits = { number: null, waits: "no_ai_admitted" } as const;
+    assert.deepEqual(value(await made.keeper.setFacts(facts())), waits);
+    assert.equal(await listSource(made.reach)(), null);
+    assert.deepEqual(
+      value(await made.keeper.state()).candidates.map((held) => held.ai),
+      [NORTH, SOUTH],
+    );
+    refused(await made.keeper.admitAi({ ai: NORTH, model: VERSION }), "not_authorised");
+    refused(await listActs(made.reach, "guessed").admitAi({ ai: NORTH, model: VERSION }), "not_authorised");
+    refused(await listActs(made.reach, "guessed").state(), "not_authorised");
+    refused(await made.bob.admitAi({ ai: from("nobody"), model: VERSION }), "entry_unknown");
+    refused(await made.bob.admitAi({ ai: NORTH, model: "north-large-2026-11-01" }), "version_differs");
+    const published = value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal(published.waits, null);
+    const list = await made.list();
+    assert.equal(list.number, published.number);
+    assert.deepEqual(
+      list.ais.map((held) => [held.ai, held.standing.standing]),
+      [[NORTH, "listed"]],
+    );
+    assert.deepEqual(
+      list.plans.map((held) => held.standing.standing),
+      ["listed"],
+    );
+  },
+
+  "with no list key nothing is published, and what was decided stands": async (state) => {
+    const made = await bench(state, { hasKey: false });
+    value(await made.keeper.setFacts(facts()));
+    const published = value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.deepEqual(published, { number: null, waits: "list_key_absent" });
+    const held = value(await made.keeper.state());
+    assert.equal(held.listKey, null);
+    assert.deepEqual(
+      held.standings.map((one) => [one.of, one.id, one.standing]),
+      [
+        ["plan", KEYS, "listed"],
+        ["ai", NORTH, "listed"],
+      ],
+    );
+  },
+
+  "the state names the key's public line, and says a release does not hold it yet": async (state) => {
+    const made = await listing(state);
+    const held = value(await made.keeper.state());
+    assert.deepEqual(held.listKey, { line: made.line, isShipped: false });
+    assert.equal(held.issued, (await made.list()).issued);
+  },
+
+  "the state says that a release holds the key": async (state) => {
+    const made = await bench(state, { isShipped: true });
+    assert.deepEqual(value(await made.keeper.state()).listKey, { line: made.line, isShipped: true });
+  },
+
+  "facts are held to the list's own form, and nobody states a standing or a result": async (state) => {
+    const made = await bench(state);
+    refused(await made.keeper.setFacts(facts({ plans: [] })), "arguments_malformed", `ais.${NORTH}.plans`);
+    const moving = ai({ model: "north-large-latest" });
+    refused(await made.keeper.setFacts(facts({ ais: [moving] })), "arguments_malformed", "ais[0].model");
+    const strange = plan({ kind: "barter" as never });
+    refused(await made.keeper.setFacts(facts({ plans: [strange] })), "arguments_malformed", "plans[0].kind");
+    const passed = { ...ai(), parts: {} };
+    refused(await made.keeper.setFacts(facts({ ais: [passed] })), "arguments_malformed", "ais[0].parts");
+    const long = ai({ adapter: { name: "north", atLeast: 1, settings: "x".repeat(1_000_000) } });
+    refused(await made.keeper.setFacts(facts({ ais: [long] })), "list_too_long");
+    const wide = ai({ adapter: { name: "north", atLeast: 1, settings: "\u6f22".repeat(300_000) } });
+    refused(await made.keeper.setFacts(facts({ ais: [wide] })), "list_too_long");
+    assert.deepEqual(value(await made.keeper.state()).candidates, []);
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "an admitted AI is neither left out nor made another version, and a candidate may be": async (state) => {
+    const made = await listing(state);
+    const other = ai({ model: "north-large-2026-11-01" });
+    refused(await made.keeper.setFacts(facts({ ais: [other] })), "admitted_ai_changed", NORTH);
+    refused(await made.keeper.setFacts(facts({ ais: [southAi()] })), "admitted_ai_changed", NORTH);
+    value(await made.keeper.setFacts(facts({ ais: [ai({ name: "North Large 1" })] })));
+    assert.equal((await made.list()).ais[0]?.name, "North Large 1");
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "a test of one version is never another's, even under one id": async (state) => {
+    const made = await listing(state);
+    const old = { ai: SOUTH, name: "South One", model: "south-one-1.4", answeredAs: ["south-one-1.4"] };
+    value(await made.keeper.recordResult(own("run-1", old)));
+    const next = ai({ ai: SOUTH, name: "South One", model: "south-one-2.0", answersAs: [] });
+    value(await made.keeper.setFacts(facts({ ais: [ai(), next] })));
+    refused(await made.keeper.recordResult(own("run-2", old)), "version_differs");
+    value(await made.bob.admitAi({ ai: SOUTH, model: "south-one-2.0" }));
+    const listed = (await made.list()).ais.find((held) => held.ai === SOUTH);
+    assert.deepEqual(listed?.parts.ask, { verdict: "not_tested", limits: [], tested: null });
+    value(await made.keeper.recordResult(own("run-3", { ...old, model: next.model, answeredAs: [next.model] })));
+    assert.deepEqual(
+      (await made.results()).map((result) => [result.ai, result.figures.ask[0]?.tried]),
+      [
+        [SOUTH, 100],
+        [null, 100],
+      ],
+    );
+  },
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "a plan may be left out of the facts until a list named it, and not after": async (state) => {
+    const made = await bench(state);
+    const extra = plan({ plan: from("extra") });
+    value(await made.keeper.setFacts(facts({ plans: [plan(), plan({ plan: from("typo") })] })));
+    value(await made.keeper.setFacts(facts({ plans: [plan(), extra] })));
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    refused(await made.keeper.setFacts(facts()), "published_plan_left_out", "extra");
+    assert.equal((await made.list()).plans.length, 2);
+  },
+
+  "a list's number only grows, and nothing new to say makes no new list": async (state) => {
+    const made = await listing(state);
+    const first = (await made.list()).number;
+    made.world.now += DAY;
+    await made.service.upkeep();
+    assert.equal((await made.list()).number, first);
+    made.world.now -= 2 * DAY;
+    value(await made.keeper.setFacts(facts({ ais: [ai({ name: "North Large 1" })] })));
+    assert.ok((await made.list()).number > first);
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "a mark narrows, is published at once and told to Bob, and only he brings the AI back": async (state) => {
+    const made = await listing(state);
+    const entry = { of: "ai", id: NORTH } as const;
+    value(await made.keeper.mark({ entry, standing: "lapsed", because: "errors_reported" }));
+    const at = (await standing(made))?.from;
+    assert.deepEqual(await standing(made), { standing: "lapsed", from: at, because: "errors_reported" });
+    assert.deepEqual(made.told, [{ of: "ai", id: NORTH, standing: "lapsed", because: "errors_reported", at }]);
+    refused(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }), "not_narrower");
+    const unknown = { of: "ai", id: SOUTH } as const;
+    refused(await made.keeper.mark({ entry: unknown, standing: "watch", because: "answers_changed" }), "entry_unknown");
+    refused(
+      await made.keeper.mark({ entry, standing: "retired", because: "other" as never }),
+      "arguments_malformed",
+      "because",
+    );
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed");
+    assert.equal(made.told.length, 1);
+  },
+
+  "a plan is marked and brought back in the same way": async (state) => {
+    const made = await listing(state);
+    const entry = { of: "plan", id: KEYS } as const;
+    value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
+    assert.equal((await made.list()).plans[0]?.standing.standing, "retired");
+    refused(await made.keeper.restorePlan({ plan: KEYS }), "not_authorised");
+    refused(await made.bob.restorePlan({ plan: from("nothing") }), "entry_unknown");
+    value(await made.bob.restorePlan({ plan: KEYS }));
+    assert.equal((await made.list()).plans[0]?.standing.standing, "listed");
+  },
+
+  "Bob is told of a mark later where he could not be told at once, and once": async (state) => {
+    const made = await listing(state);
+    made.world.hears = false;
+    const entry = { of: "ai", id: NORTH } as const;
+    value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
+    made.world.hears = false;
+    assert.equal(value(await made.keeper.state()).untold, 1);
+    made.world.hears = true;
+    await made.service.upkeep();
+    await made.service.upkeep();
+    assert.equal(made.told.length, 1);
+    assert.equal(value(await made.keeper.state()).untold, 0);
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "Bob is told once of a mark while another act runs, and one message that fails holds up no other": async (state) => {
+    const made = await listing(state);
+    const entry = { of: "ai", id: NORTH } as const;
+    made.world.onTell = () => made.service.upkeep();
+    value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
+    assert.equal(made.told.length, 1);
+    made.world.hears = ({ of }) => of === "ai";
+    const onPlan = { of: "plan", id: KEYS } as const;
+    value(await made.keeper.mark({ entry: onPlan, standing: "watch", because: "provider_retires_it" }));
+    value(await made.keeper.mark({ entry, standing: "lapsed", because: "errors_reported" }));
+    assert.deepEqual(
+      made.told.map((mark) => mark.standing),
+      ["watch", "lapsed"],
+    );
+    assert.equal(value(await made.keeper.state()).untold, 1);
+  },
+
+  // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
+  "what stood when Bob brought an AI back marks it no more, and what is new does": async (state) => {
+    const made = await listing(state);
+    const parts = (passed: number) =>
+      each<ResultGiven["parts"]["ask"]>(null, {
+        ask: did(passed, 100),
+        draft: did(passed, 100),
+        check: did(passed, 100),
+      });
+    value(await made.keeper.recordResult(own("run-1", { parts: parts(95) })));
+    await fromTeam(made, "sealed-1", { parts: parts(40) });
+    assert.equal((await standing(made))?.because, "team_results_differ");
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed");
+    const failing = { day: from<Day>("2026-12-21"), parts: parts(10), answeredAs: ["north-small"] };
+    value(await made.keeper.recordResult(own("run-2", failing)));
+    assert.equal((await standing(made))?.standing, "lapsed");
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed");
+
+    // An end the keeper marked, and then stated, is the reason Bob brought it back over.
+    const entry = { of: "ai", id: NORTH } as const;
+    value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
+    value(await made.keeper.setFacts(facts({ ais: [ai({ endsOn: ends("2027-03-01") })] })));
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed");
+    made.world.now = Date.UTC(2027, 2, 1);
+    await made.service.upkeep();
+    assert.equal((await standing(made))?.standing, "retired");
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "an announced end marks an AI watch, and retired when the day comes, with nobody's act": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.setFacts(facts({ ais: [ai({ endsOn: ends("2026-12-24") })] })));
+    assert.equal((await standing(made))?.standing, "watch");
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed");
+    made.world.now += 2 * DAY;
+    await made.service.upkeep();
+    const held = await standing(made);
+    assert.deepEqual([held?.standing, held?.because], ["retired", "provider_retires_it"]);
+    assert.deepEqual(
+      made.told.map((mark) => mark.standing),
+      ["watch", "retired"],
+    );
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "a test answered under a name the list does not give the AI marks it watch": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1", { answeredAs: ["north-large-1001"] })));
+    assert.equal((await standing(made))?.standing, "listed");
+    value(await made.keeper.recordResult(own("run-2", { answeredAs: ["north-small"] })));
+    assert.equal((await standing(made))?.because, "another_model_answered");
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "a part that fails a new test marks the AI watch, and lapsed where no part passes any more": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1")));
+    const failing = each<ResultGiven["parts"]["ask"]>(null, { ask: did(10, 100) });
+    value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), parts: failing })));
+    const held = await standing(made);
+    assert.deepEqual([held?.standing, held?.because], ["watch", "failed_retest"]);
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    assert.equal((await standing(made))?.standing, "listed", "the same evidence marks an AI once");
+    const rest = each<ResultGiven["parts"]["ask"]>(null, { draft: did(10, 100) });
+    value(await made.keeper.recordResult(own("run-3", { day: from("2026-12-22"), parts: rest })));
+    assert.equal((await standing(made))?.standing, "lapsed");
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "a test recorded after a later one of other parts is judged all the same": async (state) => {
+    const made = await listing(state);
+    const one = (part: "ask" | "check", passed: number) =>
+      each<ResultGiven["parts"]["ask"]>(null, { [part]: did(passed, 100) });
+    value(await made.keeper.recordResult(own("run-1", { day: from("2026-12-19"), parts: one("ask", 95) })));
+    value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), parts: one("check", 95) })));
+    value(await made.keeper.recordResult(own("run-3", { parts: one("ask", 10) })));
+    assert.equal((await standing(made))?.because, "failed_retest");
+    value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
+    value(await made.keeper.recordResult(own("run-4", { parts: one("ask", 10), answeredAs: ["north-small"] })));
+    assert.equal((await standing(made))?.because, "another_model_answered");
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "teams' figures wholly apart from Civicsmith's own mark an AI watch, and near ones do not": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1")));
+    const teams = (passed: number) => ({ parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, 100) }) });
+    await fromTeam(made, "sealed-1", teams(90));
+    assert.equal((await standing(made))?.standing, "listed");
+    await fromTeam(made, "sealed-2", teams(40));
+    assert.equal((await standing(made))?.because, "team_results_differ");
+  },
+
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+  "an AI's parts are as Civicsmith's own newest test of each found them, never as teams' did": async (state) => {
+    const made = await listing(state);
+    await fromTeam(made, "sealed-1", { parts: each<ResultGiven["parts"]["ask"]>(null, { check: did(99, 100) }) });
+    const parts = { ask: did(95, 100, ["short_context"]), draft: did(10, 100), explore: did(100, 100) };
+    const typical = { ...each(null), ask: use("0.01", "0.05") };
+    value(
+      await made.keeper.recordResult(own("run-1", { parts: each<ResultGiven["parts"]["ask"]>(null, parts), typical })),
+    );
+    const newer = each<ResultGiven["parts"]["ask"]>(null, { draft: did(90, 100) });
+    value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), version: "gate-2", parts: newer })));
+    const [held] = (await made.list()).ais;
+    assert.deepEqual(held?.parts.ask, {
+      verdict: "passes_with_limits",
+      limits: ["short_context"],
+      tested: { version: "gate-1", day: "2026-12-20" },
+    });
+    assert.deepEqual(held?.parts.draft, {
+      verdict: "passes",
+      limits: [],
+      tested: { version: "gate-2", day: "2026-12-21" },
+    });
+    assert.equal(held?.parts.explore.verdict, "not_tested", "a part with no mark set is not passed");
+    assert.deepEqual(held?.parts.check, { verdict: "not_tested", limits: [], tested: null });
+    assert.deepEqual(held?.typical.ask, use("0.01", "0.05"));
+  },
+
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  // canon:npzxaq — Results other teams sent
+  "results of one AI combine into its figures, listed or not, each with who tested it and its grade": async (state) => {
+    const made = await listing(state);
+    const parts = (passed: number, tried: number) =>
+      each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, tried) });
+    const job = (seconds: number, high: string, currency?: string) => [
+      { job: "read-a-budget", seconds: { low: seconds, high: seconds + 5 }, typical: use("0.09", high, currency) },
+    ];
+    value(await made.keeper.recordResult(own("run-1", { parts: parts(9, 10), jobs: job(3, "0.10") })));
+    await fromTeam(made, "sealed-1", { parts: parts(8, 10), team: "Oak Watch", jobs: job(9, "0.095") });
+    const elsewhere = { ai: from<AiId>("garage-model"), name: "Garage Model", parts: parts(0, 5) };
+    await fromTeam(made, "sealed-2", { ...elsewhere, jobs: job(1, "2", "EUR") });
+    await fromTeam(made, "sealed-3", { ...elsewhere, day: from("2026-12-19"), jobs: job(2, "1") });
+    const results = await made.results();
+    const north = results.find((result) => result.ai === NORTH);
+    const [group] = north?.figures.ask ?? [];
+    assert.deepEqual([group?.group, group?.passed, group?.tried], ["restraint", 17, 20]);
+    // The Wilson interval of 17 in 20 at 95%.
+    assert.deepEqual([group?.low.toFixed(3), group?.high.toFixed(3)], ["0.640", "0.948"]);
+    assert.equal(north?.parts.ask.verdict, "passes");
+    assert.deepEqual(north?.jobs[0]?.seconds, { low: 3, high: 14 });
+    assert.deepEqual(north?.jobs[0]?.typical, { ...use("0.09", "0.10"), over: 20 });
+    assert.deepEqual(
+      new Set(north?.tests),
+      new Set([
+        { by: "Civicsmith", day: "2026-12-20", grade: "confirmed" },
+        { by: "Oak Watch", day: "2026-12-20", grade: "reported" },
+      ]),
+    );
+    const garage = results.find((result) => result.name === "Garage Model");
+    assert.equal(garage?.ai, null, "an AI that is not listed has no id to choose it by");
+    assert.deepEqual(garage?.figures.ask[0], {
+      group: "restraint",
+      passed: 0,
+      tried: 10,
+      low: 0,
+      high: garage?.figures.ask[0]?.high,
+    });
+    assert.equal(garage?.jobs[0]?.typical.money, null, "amounts of two currencies are not joined");
+    assert.deepEqual(
+      garage?.tests.map((test) => test.by),
+      [null, null],
+    );
+    assert.equal((await made.list()).results.length, 2, "a copy reads the results and passes over their figures");
+  },
+
+  "results of two versions of the gate are neither added together nor compared": async (state) => {
+    const made = await listing(state);
+    const parts = (passed: number) => each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, 100) });
+    value(await made.keeper.recordResult(own("run-1", { parts: parts(95), version: "gate-2" })));
+    await fromTeam(made, "sealed-1", { parts: parts(20), day: from("2026-12-19") });
+    const [held] = await made.results();
+    assert.deepEqual([held?.figures.ask[0]?.passed, held?.tests.length], [95, 2]);
+    assert.equal((await standing(made))?.standing, "listed");
+  },
+
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  "a result counts for six months from its day, and its sealed results are then removed": async (state) => {
+    const made = await listing(state);
+    made.world.now = Date.UTC(2026, 7, 31, 12);
+    const receipt = await fromTeam(made, "sealed-1", { day: from("2026-08-31") });
+    made.world.now = Date.UTC(2027, 1, 27, 12);
+    await made.service.upkeep();
+    assert.equal((await made.results()).length, 1);
+    assert.equal(value(await made.keeper.takeSealed({ receipt })), "sealed-1");
+    made.world.now += DAY;
+    await made.service.upkeep();
+    assert.deepEqual(await made.results(), []);
+    refused(await made.keeper.takeSealed({ receipt }), "receipt_unknown");
+    assert.deepEqual([...made.files.keys()], ["list.json"]);
+  },
+
+  // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+  "an AI's verdicts keep their figures after its test counts no more among results": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1")));
+    made.world.now = Date.UTC(2027, 7, 1);
+    await made.service.upkeep();
+    assert.deepEqual(await made.results(), []);
+    const { ais } = JSON.parse((await made.signed()).text) as { ais: readonly PublishedAi[] };
+    const [group] = ais[0]?.figures.ask ?? [];
+    assert.deepEqual([ais[0]?.parts.ask.verdict, group?.passed, group?.tried], ["passes", 95, 100]);
+    // The Wilson interval of 95 in 100 at 95%.
+    assert.deepEqual([group?.low.toFixed(3), group?.high.toFixed(3)], ["0.888", "0.978"]);
+    assert.deepEqual(ais[0]?.figures.check, []);
+  },
+
+  // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+  "sealed results are kept as sent, once, and wait until they are recorded": async (state) => {
+    const made = await listing(state);
+    const receipt = await made.send("age-encryption.org/v1\nAbC+/=");
+    made.world.now += 1000;
+    assert.equal(await made.send("age-encryption.org/v1\nAbC+/="), receipt);
+    const second = await made.send("sealed-2");
+    assert.deepEqual(value(await made.keeper.waitingResults()), [
+      { receipt, received: "2026-12-22T09:00:00.000Z", length: 28 },
+      { receipt: second, received: "2026-12-22T09:00:01.000Z", length: 8 },
+    ]);
+    assert.equal(value(await made.keeper.takeSealed({ receipt })), "age-encryption.org/v1\nAbC+/=");
+    refused(await made.keeper.takeSealed({ receipt: NOWHERE }), "receipt_unknown");
+    refused(await listActs(made.reach, "guessed").takeSealed({ receipt }), "not_authorised");
+  },
+
+  "sealed results the file store did not take are received when sent again, and what never arrived is cleared": async (
+    state,
+  ) => {
+    const made = await listing(state);
+    const send = sendToService(made.reach);
+    made.world.holds = false;
+    assert.equal(await send({ what: "test_results", sealed: "sealed-1" }), false);
+    assert.equal(await send({ what: "test_results", sealed: "sealed-2" }), false);
+    made.world.holds = true;
+    assert.deepEqual(value(await made.keeper.waitingResults()), []);
+    const receipt = await made.send("sealed-1");
+    assert.equal(value(await made.keeper.takeSealed({ receipt })), "sealed-1");
+
+    // Sealed results sent again while the sweep of their first arrival is still removing its file.
+    made.world.now += DAY;
+    made.world.onDelete = async () => {
+      await made.send("sealed-2");
+    };
+    await made.service.upkeep();
+    const kept = value(await made.keeper.waitingResults());
+    assert.equal(kept.length, 2);
+    for (const held of kept)
+      assert.equal(value(await made.keeper.takeSealed({ receipt: held.receipt })).length, held.length);
+    assert.equal(made.files.size, 3);
+  },
+
+  "what is not sealed results is not received, and no more than may wait is": async (state) => {
+    const made = await listing(state);
+    const send = sendToService(made.reach);
+    for (const sealed of ["", "naïve", "x".repeat(SEALED_MAX + 1)])
+      assert.equal(await send({ what: "test_results", sealed }), false);
+    for (let i = 0; i < 1000; i++) await made.send(`sealed-${i}`);
+    assert.equal(await send({ what: "test_results", sealed: "one-more" }), false);
+    assert.equal(value(await made.keeper.waitingResults()).length, 100);
+    const [first] = value(await made.keeper.waitingResults());
+    value(await made.keeper.discardSealed({ receipt: first?.receipt ?? NOWHERE }));
+    assert.equal(await send({ what: "test_results", sealed: "one-more" }), true);
+  },
+
+  "giving a challenge leaves nothing stored": async (state) => {
+    const made = await listing(state);
+    const { sql } = state.storage;
+    const rows = () =>
+      sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+        .toArray()
+        .map(({ name }) => [name, sql.exec(`SELECT COUNT(*) AS n FROM "${name}"`).one().n]);
+    // The first draws the secret that marks them all.
+    await askChallenge(made.reach);
+    const before = rows();
+    assert.ok((await askChallenge(made.reach)) !== null);
+    assert.deepEqual(rows(), before);
+  },
+
+  "a result is recorded only for a challenge this service gave, in its time, and once": async (state) => {
+    const made = await listing(state);
+    const asked = await askChallenge(made.reach);
+    assert.ok(asked !== null);
+    const { challenge } = asked;
+    const receipt = await made.send("sealed-1");
+    const recorded = (given: { receipt?: Sha256Hex; challenge?: string }) =>
+      made.keeper.recordResult({ ...own(""), source: { kind: "team", receipt, challenge, ...given } });
+    refused(await recorded({ receipt: NOWHERE }), "receipt_unknown");
+    refused(await recorded({ challenge: "made-up" }), "challenge_unknown");
+    refused(
+      await recorded({ challenge: challenge.replace(/.$/, (last) => (last === "0" ? "1" : "0")) }),
+      "challenge_unknown",
+    );
+    value(await recorded({}));
+    value(await recorded({}));
+    refused(await recorded({ receipt: await made.send("sealed-2") }), "challenge_used");
+    assert.equal((await made.results())[0]?.tests.length, 1);
+
+    made.world.now = Date.parse(asked.expires) + 1;
+    refused(await recorded({ receipt: await made.send("sealed-3") }), "challenge_late");
+    const after = await askChallenge(made.reach);
+    made.world.now -= DAY;
+    const early = await made.send("sealed-4");
+    refused(await recorded({ receipt: early, challenge: after?.challenge ?? "" }), "challenge_late");
+  },
+
+  "a challenge stays used after its result is discarded or recorded again under another": async (state) => {
+    const made = await listing(state);
+    const challenge = async () => (await askChallenge(made.reach))?.challenge ?? "";
+    const [first, second] = [await challenge(), await challenge()];
+    const recorded = (receipt: Sha256Hex, given: string) =>
+      made.keeper.recordResult({ ...own(""), source: { kind: "team", receipt, challenge: given } });
+    const receipt = await made.send("sealed-1");
+    const other = await made.send("sealed-2");
+    value(await recorded(receipt, first));
+    value(await recorded(receipt, second));
+    refused(await recorded(other, first), "challenge_used");
+    value(await made.keeper.discardSealed({ receipt }));
+    refused(await recorded(other, first), "challenge_used");
+    refused(await recorded(other, second), "challenge_used");
+  },
+
+  "a result is held to its form": async (state) => {
+    const made = await listing(state);
+    const wrong: readonly (readonly [string, Partial<ResultGiven>])[] = [
+      ["day", { day: from<Day>("2026-12-23") }],
+      ["day", { day: from<Day>("2026-02-30") }],
+      ["team", { team: "Oak Watch" }],
+      ["parts.ask.groups", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(11, 10) }) }],
+      ["jobs", { jobs: [{ job: "one", seconds: { low: 2, high: 1 }, typical: use("1", "2") }] }],
+      ["typical.ask", { typical: { ...each(null), ask: { over: 1 } as never } }],
+      ["parts.ask.groups[0].tried", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 2 ** 40) }) }],
+      ["jobs", { jobs: [{ job: "one", seconds: { low: 1, high: 1 }, typical: { ...use("1", "2"), over: 2 ** 40 } }] }],
+      ["", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 1, wideNames(3000)) }) }],
+      ["source.run", { source: { kind: "civicsmith" } as never }],
+      ["transcript", { transcript: "what the AI said" } as never],
+    ];
+    for (const [at, given] of wrong)
+      refused(await made.keeper.recordResult(own("run-1", given)), "arguments_malformed", at);
+    assert.deepEqual(await made.results(), []);
+  },
+
+  "a source recorded again takes the place of what was recorded of it": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1")));
+    const parts = each<ResultGiven["parts"]["ask"]>(null, { ask: did(85, 100) });
+    value(await made.keeper.recordResult(own("run-1", { parts })));
+    const [held] = await made.results();
+    assert.deepEqual([held?.tests.length, held?.figures.ask[0]?.passed, held?.figures.draft.length], [1, 85, 0]);
+  },
+
+  "discarded sealed results are gone with their result, and are not kept when sent again": async (state) => {
+    const made = await listing(state);
+    const receipt = await fromTeam(made, "sealed-1");
+    made.world.holds = false;
+    refused(await made.keeper.discardSealed({ receipt }), "files_unavailable");
+    refused(await made.keeper.takeSealed({ receipt }), "files_unavailable");
+    made.world.holds = true;
+    value(await made.keeper.discardSealed({ receipt }));
+    assert.deepEqual(await made.results(), []);
+    refused(await made.keeper.discardSealed({ receipt }), "receipt_unknown");
+    await made.send("sealed-1");
+    assert.deepEqual([...made.files.keys()], ["list.json"]);
+    assert.deepEqual(value(await made.keeper.waitingResults()), []);
+  },
+
+  "a team's name is taken off its result at its asking": async (state) => {
+    const made = await listing(state);
+    const receipt = await fromTeam(made, "sealed-1", { team: "Oak Watch" });
+    assert.equal((await made.results())[0]?.tests[0]?.by, "Oak Watch");
+    refused(await made.keeper.withdrawName({ receipt: NOWHERE }), "receipt_unknown");
+    value(await made.keeper.withdrawName({ receipt }));
+    assert.equal((await made.results())[0]?.tests[0]?.by, null);
+    const asked = await askChallenge(made.reach);
+    const source = { kind: "team", receipt, challenge: asked?.challenge ?? "" } as const;
+    value(await made.keeper.recordResult({ ...own(""), source, team: "Oak Watch" }));
+    assert.equal((await made.results())[0]?.tests[0]?.by, null, "recorded again, it stays off");
+  },
+
+  // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+  "counts add up by AI and day, and move no standing": async (state) => {
+    const made = await listing(state);
+    const send = sendToService(made.reach);
+    type Counts = Extract<Parameters<SendToService>[0], { what: "counts" }>["counts"][number];
+    const count = (given: Partial<Counts> = {}): Counts => ({
+      ai: NORTH,
+      day: from("2026-12-21"),
+      calls: 10,
+      errors: 2,
+      refusals: 1,
+      otherModel: 10,
+      ...given,
+    });
+    const passedOver = [
+      count({ ai: from("unheard-of") }),
+      count({ day: from("2026-12-22") }),
+      count({ day: from("2026-10-01") }),
+    ];
+    assert.equal(await send({ what: "counts", counts: [count(), ...passedOver] }), true);
+    assert.equal(await send({ what: "counts", counts: [count({ calls: 5, otherModel: 0 })] }), true);
+    assert.equal(await send({ what: "counts", counts: [count(), count({ errors: 11 })] }), false);
+    assert.equal(await send({ what: "counts", counts: [{ ...count(), team: "Oak Watch" } as Counts] }), false);
+    const days = { from: from<Day>("2026-10-01"), to: from<Day>("2026-12-31") };
+    const sum = { ai: NORTH, day: "2026-12-21", calls: 15, errors: 4, refusals: 2, otherModel: 10 };
+    assert.deepEqual(value(await made.keeper.sharedCounts(days)), [sum]);
+    await made.service.upkeep();
+    assert.equal((await standing(made))?.standing, "listed");
+  },
+
+  "a list the file store did not take is served by the next upkeep, and so is one that was lost": async (state) => {
+    const made = await listing(state);
+    const first = (await made.list()).number;
+    made.world.holds = false;
+    const entry = { of: "ai", id: NORTH } as const;
+    const marked = value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
+    assert.deepEqual(marked, { number: first, waits: "files_unavailable" });
+    made.world.holds = true;
+    await made.service.upkeep();
+    assert.equal((await standing(made))?.standing, "watch");
+    made.files.clear();
+    await made.service.upkeep();
+    assert.equal((await standing(made))?.standing, "watch");
+    const altered = (made.files.get("list.json") ?? "").replace("North Large", "South Large");
+    made.files.set("list.json", altered);
+    assert.equal(value(await made.keeper.state()).waits, null);
+    assert.equal((await made.list()).ais[0]?.name, "North Large");
+  },
+
+  "two changes at once leave the newer list served, whichever file is written last": async (state) => {
+    const made = await listing(state);
+    const entry = { of: "ai", id: NORTH } as const;
+    // The first change's file is held up until the second change is served.
+    made.world.onPut = async () => {
+      value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
+    };
+    value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
+    assert.equal((await standing(made))?.standing, "retired");
+    assert.equal(value(await made.keeper.state()).number, (await made.list()).number);
+  },
+
+  "a newer list that could not be served is served by the older change still under way": async (state) => {
+    const made = await listing(state);
+    const entry = { of: "ai", id: NORTH } as const;
+    made.world.onPut = async () => {
+      made.world.holds = false;
+      const newer = value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
+      assert.equal(newer.waits, "files_unavailable");
+      made.world.holds = true;
+    };
+    value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
+    assert.equal((await standing(made))?.standing, "retired");
+  },
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "a list is measured as a copy measures it, and what would make one too long is refused when given": async (state) => {
+    const made = await listing(state);
+    const parts = (count: number) => each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 1, wideNames(count)) });
+    for (const [index, count] of [2000, 2000].entries()) {
+      const id = `other-${index}`;
+      value(await made.keeper.recordResult(own(id, { ai: from(id), name: id, parts: parts(count) })));
+    }
+    assert.ok(new TextEncoder().encode((await made.signed()).text).length <= 1_900_000);
+    assert.equal((await made.results()).length, 1);
+
+    const spread = each<ResultGiven["parts"]["ask"]>({
+      groups: Array.from({ length: 2200 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 3 })),
+      limits: [],
+    });
+    const before = await made.signed();
+    refused(await made.keeper.recordResult(own("run-1", { parts: spread })), "list_too_long");
+    assert.deepEqual(await made.signed(), before);
+    const entry = { of: "ai", id: NORTH } as const;
+    value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
+    assert.equal((await standing(made))?.standing, "retired");
+  },
+
+  "tests that together name more than a copy reads are refused, and the list goes on": async (state) => {
+    const made = await listing(state);
+    const limits = (from: number) => ({
+      parts: each<ResultGiven["parts"]["ask"]>(null, {
+        ask: did(
+          1,
+          1,
+          Array.from({ length: 3000 }, (_, i) => `limit-${from + i}`),
+        ),
+      }),
+    });
+    await fromTeam(made, "sealed-1", limits(0));
+    const receipt = await made.send("sealed-2");
+    const challenge = (await askChallenge(made.reach))?.challenge ?? "";
+    const second = { ...own(""), source: { kind: "team", receipt, challenge } as const };
+    refused(await made.keeper.recordResult({ ...second, ...limits(3000) }), "list_too_long");
+    assert.equal((await made.results())[0]?.tests.length, 1);
+    value(await made.keeper.recordResult(second));
+    assert.equal((await made.results())[0]?.tests.length, 2);
+  },
+
+  "results too many for one list leave out the longest untested, never a listed AI": async (state) => {
+    const made = await listing(state);
+    const groups = Array.from({ length: 1500 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 1 }));
+    const big = each<ResultGiven["parts"]["ask"]>({ groups, limits: [] });
+    for (const [index, day] of ["2026-12-01", "2026-12-02"].entries())
+      value(
+        await made.keeper.recordResult(
+          own(`run-${index}`, { ai: from(`other-${index}`), name: `Other ${index}`, day: from(day), parts: big }),
+        ),
+      );
+    assert.deepEqual(
+      (await made.results()).map((result) => result.name),
+      ["Other 1"],
+    );
+    assert.equal((await made.list()).ais.length, 1);
+    assert.equal(value(await made.keeper.state()).resultsLeftOut, 1);
+    const most = each<ResultGiven["parts"]["ask"]>({
+      groups: Array.from({ length: 2200 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 3 })),
+      limits: [],
+    });
+    value(await made.keeper.recordResult(own("run-2", { ai: from("other-2"), name: "Other 2", parts: most })));
+    assert.deepEqual(
+      (await made.results()).map((result) => result.name),
+      ["Other 1"],
+      "one too long by itself keeps no other out",
+    );
+  },
+
+  "an unknown path or act, or an argument that is no JSON, is refused, and an unanswering service is said to be":
+    async (state) => {
+      const made = await listing(state);
+      const { address, fetch } = made.reach;
+      const codeOf = async (path: string, init: RequestInit = {}) => {
+        const response = await fetch(`${address}${path}`, { method: "POST", ...init });
+        return [response.status, ((await response.json()) as { code: string }).code];
+      };
+      const headers = { authorization: "Bearer bob-credential-drawn-at-random" };
+      assert.deepEqual(await codeOf("/ai/else"), [404, "route_unknown"]);
+      assert.deepEqual(await codeOf(`${AI_LIST_ROUTES.acts}toString`, { headers }), [404, "route_unknown"]);
+      assert.deepEqual(await codeOf(`${AI_LIST_ROUTES.acts}mark`, { headers, body: "{" }), [
+        400,
+        "arguments_malformed",
+      ]);
+      const tooLong = "x".repeat(8 * 1024 * 1024 + 1);
+      assert.deepEqual(await codeOf(AI_LIST_ROUTES.counts, { body: tooLong }), [413, "body_too_long"]);
+      refused(await made.keeper.mark(tooLong as never), "body_too_long");
+      const silent = { address, fetch: async () => Promise.reject(new Error("no route to host")) };
+      refused(await listActs(silent, "any").state(), "service_unreachable");
+      assert.equal(await askChallenge(silent), null);
+      assert.equal(await listSource(silent)(), null);
+      assert.equal(await sendToService(silent)({ what: "counts", counts: [] }), false);
+    },
+});

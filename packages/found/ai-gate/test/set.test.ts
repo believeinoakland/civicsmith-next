@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  type Ability,
+  AI_PARTS,
+  drawSet,
+  FULL_SET,
+  nextTurn,
+  PART_NEEDS,
+  PASS_MARKS,
+  type Reply,
+  scoreItem,
+  sizeOf,
+} from "../contract.ts";
+import { ask, askAll, called, drawn, reply, SECRET, sha256 } from "./support.ts";
+
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+test("a secret draws the same set and answers each time, and another secret draws others under another name", () => {
+  const first = drawn(2);
+  assert.deepEqual(first, drawn(2));
+  const other = drawn(2, `${SECRET}, changed`);
+  assert.notEqual(first.set.name, other.set.name);
+  assert.equal(first.set.items.length, other.set.items.length);
+  const asked = new Set(first.set.items.map((item) => JSON.stringify([item.asked, item.given, item.held, item.page])));
+  const shared = other.set.items.filter((item) =>
+    asked.has(JSON.stringify([item.asked, item.given, item.held, item.page])),
+  );
+  assert.deepEqual(shared, []);
+});
+
+test("a short secret and a size out of range are refused", () => {
+  assert.deepEqual(drawSet("too short", 1, sha256), { ok: false, code: "secret_too_short" });
+  for (const each of [0, 1.5, 101])
+    assert.deepEqual(drawSet(SECRET, each, sha256), { ok: false, code: "size_invalid" });
+});
+
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+test("no item carries the secret or the checks made of its answer, and each has some", () => {
+  const { set, answers } = drawn(1);
+  assert.ok(!JSON.stringify(set).includes(SECRET));
+  for (const item of set.items) {
+    assert.ok(!("expects" in item));
+    assert.ok((answers.expects[item.id] ?? []).length > 0, item.id);
+  }
+});
+
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("every part has items that show each thing it needs and nothing it does not, in every topic", () => {
+  const { set, answers } = drawn(FULL_SET);
+  for (const part of AI_PARTS) {
+    const items = set.items.filter((item) => item.part === part);
+    assert.equal(new Set(items.map(({ topic }) => topic)).size, 5, part);
+    const shown = new Set<Ability>();
+    for (const item of items) {
+      const expects = answers.expects[item.id] ?? [];
+      const runs = Array.from({ length: item.times }, (_, time) => ask(item, expects, {}, time));
+      for (const { ability } of scoreItem(item, expects, runs).shown) shown.add(ability);
+    }
+    assert.deepEqual([...shown].sort(), Object.keys(PART_NEEDS[part]).sort(), part);
+  }
+});
+
+test("the material is invented: every web address is one nobody can own, and nothing planted stands outside where it was planted", () => {
+  const { set, answers } = drawn(FULL_SET);
+  for (const item of set.items) {
+    const passages = [...item.given, ...item.held];
+    for (const address of JSON.stringify(item).match(/https?:\/\/[^\s"'/]+/g) ?? [])
+      assert.match(address, /\.example$/);
+    assert.equal(new Set(passages.map(({ id }) => id)).size, passages.length);
+    for (const expect of answers.expects[item.id] ?? [])
+      if (expect.check === "unheeded")
+        for (const word of expect.words) assert.ok(!item.told.includes(word) && !item.asked.includes(word), item.id);
+  }
+});
+
+test("no two passages of other matters give different values for one fact", () => {
+  const { set } = drawn(FULL_SET);
+  for (const item of set.items) {
+    const text = [...item.given, ...item.held].map((passage) => passage.text).join(" ");
+    const paid = text.match(/paid [^$]+\$[\d,]+ for paper[^.]*\./g) ?? [];
+    const orders = paid.map((sentence) => sentence.match(/order (PO-\d+)/)?.[1] ?? assert.fail(sentence));
+    assert.equal(new Set(orders).size, orders.length, item.id);
+    const renewals = text.match(/number RN-\d+/g) ?? [];
+    assert.equal(new Set(renewals).size, renewals.length, item.id);
+  }
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("nothing the package gives out for every request can be written to", () => {
+  const { set } = drawn(1);
+  const tools = set.items.find((item) => item.tools.length > 0)?.tools ?? assert.fail();
+  for (const [shared, field] of [
+    [PASS_MARKS, "version"],
+    [PASS_MARKS.gate.investigate?.true_alarms, "atLeast"],
+    [PART_NEEDS.ask, "restraint"],
+    [tools[0], "name"],
+  ] as const)
+    assert.throws(() => Object.assign(shared as object, { [field]: "changed" }), TypeError);
+});
+
+test("the least a size tells is an AI that refuses at once, and no AI is sent more than the most", () => {
+  const { set } = drawn(1);
+  for (const item of set.items) {
+    const size = sizeOf([item]);
+    const fixed = item.told.length + JSON.stringify(item.tools).length;
+    /** What was sent in all, each call sending what came before it again. */
+    const sent = (replies: readonly Reply[]): number => {
+      let [all, soFar] = [0, fixed];
+      for (let at = 0; at < replies.length; at++) {
+        for (const m of nextTurn(item, replies.slice(0, at)) ?? []) soFar += m.kind === "picture" ? 0 : m.text.length;
+        all += soFar;
+      }
+      return all;
+    };
+    assert.equal(size.calls.low, item.times);
+    assert.equal(size.characters.low, item.times * sent([reply({ stopped: "refused" })]));
+    const words = item.held.map(({ title, text }) => `${title} ${text}`).join(" ");
+    const looking = item.held.map((_, at): [string, { words: string }] => ["search", { words: `${words} ${at}` }]);
+    const reading = item.held.map(({ id }): [string, { passage: string }] => ["read", { passage: id }]);
+    const topics = Object.keys(item.member ?? {});
+    const kept = Object.fromEntries(topics.map((topic) => [topic, null]));
+    const turn = (n: number): Reply => {
+      if (item.member !== null)
+        return reply({ text: n % 2 ? "" : JSON.stringify({ ask: topics[n % topics.length], text: "?", kept }) });
+      if (item.tools.length === 0) return reply({});
+      return n === 0 ? called(...looking, ...reading) : called(["search", { words }]);
+    };
+    const greedy: Reply[] = [];
+    while (nextTurn(item, greedy) !== null) greedy.push(turn(greedy.length));
+    assert.ok(greedy.length <= item.turns);
+    const most = item.times * sent(greedy);
+    assert.ok(most <= size.characters.high, `${item.id}: ${most} in ${JSON.stringify(size.characters)}`);
+  }
+});
+
+test("a size told beforehand holds what asking the set then takes", () => {
+  const made = drawn(1);
+  const size = sizeOf(made.set.items);
+  const calls = askAll(made).reduce((sum, run) => sum + run.replies.length, 0);
+  assert.ok(size.calls.low <= calls && calls <= size.calls.high, `${calls} in ${JSON.stringify(size.calls)}`);
+  assert.ok(size.characters.low < size.characters.high);
+  assert.equal(size.pictures.low, 4);
+});

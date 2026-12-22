@@ -194,6 +194,12 @@ test("extraction over a tree: citations and uses by package; a folder with no pa
   assert.deepEqual(only.packages, ["aaaaa3"]);
 });
 
+test("a working tree's files: the tier named dist is source, and a package's own dist folder is not", () => {
+  const { root } = repo();
+  write(root, { "packages/dist/ai-list/contract.ts": "", "packages/dist/ai-list/dist/contract.ts": "", "packages/kernel/ops/dist/run.ts": "" });
+  assert.deepEqual(fsSource(root).list(), ["packages/dist/ai-list/contract.ts"]);
+});
+
 // ---------- the index in the canon ----------
 
 async function seedCanon(db) {
