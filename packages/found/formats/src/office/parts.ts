@@ -109,6 +109,14 @@ export class Gathered {
   spare: (() => boolean) | null = null;
   private objects = 0;
   private chars = 0;
+  private readonly share: number;
+  /** One that holds a `share`th of what may be held at once, for what is read a stretch at a time beside more. */
+  constructor(share = 1) {
+    this.share = share;
+  }
+  private limitOf(bound: Bound): Bound {
+    return this.share === 1 ? bound : { key: bound.key, standard: Math.floor(bound.standard / this.share) };
+  }
   /** Counts a thing kept with places and names of its own, which takes the memory of two paragraphs or more. */
   object(): void {
     this.count(2);
@@ -119,13 +127,13 @@ export class Gathered {
   }
   private count(as: number): void {
     this.objects += as;
-    const bound = readBounds.office.retained_objects;
+    const bound = this.limitOf(readBounds.office.retained_objects);
     while (this.objects > bound.standard && this.spare?.() === true);
     if (this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
   }
   /** Counts characters kept. */
   text(chars: number): void {
-    const bound = readBounds.office.decoded_chars;
+    const bound = this.limitOf(readBounds.office.decoded_chars);
     this.chars += chars;
     while (this.chars > bound.standard && this.spare?.() === true);
     if (this.chars > bound.standard) this.refusal ??= over(bound, this.chars);

@@ -2,16 +2,40 @@
 // came to. A reading that holds too much ends the program. It is a program and no thread, since a heap named in
 // NODE_OPTIONS stands over a thread's own and not over one named as a program starts.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { deserialize, getHeapStatistics, serialize } from "node:v8";
 import * as C from "../../contract.ts";
+
+/** What came of reading every piece of a document's structure: how many items each list has, how many of the places that
+ * tell an item of the envelope apart are two items', how many links to a place in it have none, and its end. */
+export type Beside = {
+  readonly items: { readonly [L in keyof C.StructureLists]: number };
+  readonly alike: number;
+  readonly astray: number;
+  readonly end: C.StructureEnd;
+};
+
+/** What came of reading a document of very many things: its units by their kinds and those whose place another has, those
+ * with no anchor, and what is beside them. */
+export type Many = {
+  readonly kinds: Readonly<Record<string, number>>;
+  readonly alike: number;
+  readonly unanchored: number;
+  readonly unread: readonly C.Unread[];
+  readonly beside: Beside;
+};
+
+/** Reads all of `bytes` and all that is beside its text, in a heap of `megabytes`. */
+export const manyWithin = (megabytes: number, asked: Asked): Promise<Many | C.DocumentRefusal> =>
+  within(megabytes, { ...asked, many: true });
 
 /** A document read: its units, their characters and the last line's row, and what was not read; or its refusal. */
 export type Came =
   | { readonly units: number; readonly chars: number; readonly row: number; readonly unread: readonly C.Unread[] }
   | C.DocumentRefusal;
 
-type Asked = { readonly bytes: Uint8Array; readonly format: C.DocumentFormat };
+type Asked = { readonly bytes: Uint8Array; readonly format: C.DocumentFormat; readonly many?: true };
 /** A reading for analysis: a workbook's envelope, or the cells of its sheet of this name. */
 type AskedOf =
   { readonly bytes: Uint8Array; readonly envelope: true } | { readonly bytes: Uint8Array; readonly sheet: string };
@@ -66,6 +90,63 @@ async function read({ bytes, format }: Asked): Promise<Came> {
   }
 }
 
+/** Counts names that another has too, by a hash of 48 bits of each, kept outside the heap the reading has. */
+class Names {
+  private hashes = new Float64Array(1024);
+  private count = 0;
+  add(name: string): void {
+    if (this.count === this.hashes.length) {
+      const more = new Float64Array(2 * this.count);
+      more.set(this.hashes);
+      this.hashes = more;
+    }
+    this.hashes[this.count++] = Number.parseInt(createHash("sha1").update(name).digest("hex").slice(0, 12), 16);
+  }
+  get alike(): number {
+    const sorted = this.hashes.subarray(0, this.count).sort();
+    return sorted.reduce((n, hash, k) => (k > 0 && sorted[k - 1] === hash ? n + 1 : n), 0);
+  }
+}
+
+async function readMany({ bytes, format }: Asked): Promise<Many | C.DocumentRefusal> {
+  const doc = await C.openDocument(bytes, format);
+  if (!doc.ok) return doc;
+  const kinds: Record<string, number> = {};
+  const unread: C.Unread[] = [];
+  let unanchored = 0;
+  const places = new Names();
+  for (let cursor: C.UnitsCursor | null = null; ; ) {
+    const piece: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor);
+    if (!piece.ok) return piece;
+    for (const u of piece.units) {
+      kinds[u.kind] = (kinds[u.kind] ?? 0) + 1;
+      if (C.unitKinds[u.kind].says === "envelope" && u.anchor === null) unanchored++;
+      if (u.kind !== "body") places.add(JSON.stringify(u.place));
+    }
+    unread.push(...piece.unread);
+    if (piece.next === null) break;
+    cursor = piece.next;
+  }
+  const beside = await readBeside(doc);
+  return "ok" in beside ? beside : { kinds, alike: places.alike, unanchored, unread, beside };
+}
+
+async function readBeside(doc: C.OpenedDocument): Promise<Beside | C.DocumentRefusal> {
+  const items = { tables: 0, named: 0, images: 0, links: 0, envelope: 0, active: 0, unread: 0 };
+  const places = new Names();
+  let astray = 0;
+  for (let cursor: C.StructureCursor | null = null; ; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    if (!piece.ok) return piece;
+    for (const name of Object.keys(items) as (keyof typeof items)[]) items[name] += piece.lists[name].length;
+    for (const { place } of piece.lists.envelope) if (place !== null) places.add(JSON.stringify(place));
+    for (const link of piece.lists.links) if (link.partition === "undetermined") astray++;
+    if (piece.end !== null) return { items, alike: places.alike, astray, end: piece.end };
+    if (piece.next === null) throw new Error("a last piece with no end");
+    cursor = piece.next;
+  }
+}
+
 async function analysed(asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefusal | null> {
   const r =
     "sheet" in asked
@@ -83,5 +164,5 @@ if (process.argv[1] === OWN) {
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   const asked = deserialize(Buffer.concat(chunks)) as Asked | AskedOf;
   chunks.length = 0;
-  process.stdout.write(serialize(await ("format" in asked ? read(asked) : analysed(asked))));
+  process.stdout.write(serialize(await ("format" in asked ? (asked.many === true ? readMany(asked) : read(asked)) : analysed(asked))));
 }

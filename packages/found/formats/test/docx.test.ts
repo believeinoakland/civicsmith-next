@@ -1030,19 +1030,25 @@ test("a body that cannot be read refuses the document by code, the same for its 
 });
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-test("a document that holds more than may be kept is refused with the limit, and one at it is read", async () => {
+test("one paragraph that holds more than may be kept is refused with the limit, and a document of any number is read", async () => {
   const over = { ok: false, code: "over-limit", key: readBounds.office.retained_objects.key, limit: RETAINED };
   // The body's own paragraphs and cells are not counted, and a thing kept with a place of its own counts for two.
   const shapes: [string, string, number][] = [
-    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 2 + 1), 1],
     ["links", p("<w:hyperlink/>".repeat(RETAINED / 2)), 1],
     ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED / 2 + 1), 2],
-    ["paragraphs of a box", p(`<w:txbxContent>${"<w:p/>".repeat(RETAINED)}</w:txbxContent>`), 1],
+    ["paragraphs of a box", p(`<w:txbxContent>${p(r("a")).repeat(RETAINED)}</w:txbxContent>`), 1],
     ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED / 2)}`, 1],
   ];
   for (const [what, body, past] of shapes)
     assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + past }, what);
   assert.equal((await read(docx("<w:p/>".repeat(RETAINED + 1)))).totals?.paragraphs, RETAINED + 1);
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  const tables = await open(docx("<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 2 + 1)));
+  const piece = await tables.units(null);
+  assert.ok(piece.ok && piece.next === null && piece.totals?.paragraphs === RETAINED / 2 + 1);
+  // One answer that would hold them all is refused; `many.test.ts` reads such a document's structure by pieces.
+  const all = await tables.structure();
+  assert.ok(!all.ok && all.code === "over-limit" && all.key === over.key);
 
   const text = readBounds.office.streamed_text_bytes;
   const declared = main(documentOf(p(r("a"))), text.standard + 1);
@@ -1073,13 +1079,14 @@ const isOver = (answer: { readonly ok: boolean }, bound: { readonly key: string;
 };
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-test("names and addresses are held to the limit on characters as text is, a part beside the body as the body is", async () => {
+test("names no link goes to are not held, however many, and one paragraph's addresses are held to the limit on characters", async () => {
   const long = "n".repeat(60_000);
   const many = Math.ceil(CHARS.standard / long.length) + 1;
   const names = Array.from({ length: many }, (_, i) => `<w:bookmarkStart w:name="${i}${long}"/>`).join("");
-  isOver(await refusalOf(docx(p(names))), CHARS);
-  const beside = [{ name: "word/header1.xml", data: partOf("hdr", "<w:p/>".repeat(RETAINED + 1)) }];
-  isOver(await refusalOf(docx(p(r("a")), [], beside)), readBounds.office.retained_objects);
+  assert.deepEqual(texts(await read(docx(p(names, r("a"))))), [["0", "a"]]);
+  assert.deepEqual((await hold(docx(p(names)))).links, []);
+  const beside = [{ name: "word/header1.xml", data: partOf("hdr", `${"<w:p/>".repeat(RETAINED + 1)}${p(r("b"))}`) }];
+  assert.deepEqual(texts(await read(docx(p(r("a")), [], beside))).at(-1), ["word/header1.xml|word/header1.xml", "b"]);
 
   // One address, however many links name it, is one; joined with a place of its own for each link, it is many.
   const linksTo = (n: number, place: (i: number) => string): Uint8Array =>

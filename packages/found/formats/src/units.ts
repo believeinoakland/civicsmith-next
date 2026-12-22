@@ -175,12 +175,42 @@ const runName = (name: string, run: number): string => `${name}, part ${run + 1}
 const RUN_NAME = /^([\s\S]*), part \d+$/;
 const pieceOfRun = (name: string): string | null => RUN_NAME.exec(name)?.[1] ?? null;
 
+/** Names taken. Most of a part's are one word and a number, each one more than the last, and a part may hold a million of
+ * them; so the numbers taken after a word are kept as runs, while the runs are few. */
+class Taken {
+  private readonly others = new Set<string>();
+  private readonly runs = new Map<string, [number, number][]>();
+  has(name: string): boolean {
+    if (this.others.has(name)) return true;
+    const counted = COUNTED.exec(name);
+    if (counted === null) return false;
+    const n = Number(counted[2]);
+    return this.runs.get(counted[1] ?? "")?.some(([from, to]) => n >= from && n <= to) ?? false;
+  }
+  add(name: string): void {
+    const counted = COUNTED.exec(name);
+    const word = counted?.[1] ?? "";
+    const runs = this.runs.get(word) ?? [];
+    const n = Number(counted?.[2]);
+    const last = runs.at(-1);
+    if (last !== undefined && last[1] === n - 1) last[1] = n;
+    else if (counted === null || runs.length === RUNS || (runs.length === 0 && this.runs.size === RUNS))
+      this.others.add(name);
+    else {
+      runs.push([n, n]);
+      this.runs.set(word, runs);
+    }
+  }
+}
+const COUNTED = /^([\s\S]* )(0|[1-9]\d{0,8})$/;
+const RUNS = 64;
+
 /** Gives the pieces of text outside a document's body their places, one place each: where a part names two pieces
  * alike, the later takes ` #2`, ` #3`, in document order. A name that is a run's of another piece is alike too, since
  * a file may write any name; and so are two told apart only by the white space around them, which an address does not
  * hold. One is kept for all the pieces of a part that could be named alike. */
 export class PartPlaces {
-  private readonly taken = new Set<string>();
+  private readonly taken = new Taken();
   // The pieces a name given is in the form of a run of.
   private readonly runsOf = new Set<string>();
   private readonly next = new Map<string, number>();
@@ -350,10 +380,12 @@ export function utf8Length(text: string): number {
 const roomOf = (asked: number | undefined, ceiling: number): number =>
   asked === undefined || Number.isNaN(asked) ? ceiling : Math.min(Math.floor(asked), ceiling);
 
-/** A piece as it fills: it takes units while they fit its budget, and the first whatever its size. */
+/** A piece as it fills: it takes units, or other things by their words, while they fit its budget, and the first whatever
+ * its size. */
 export class PieceRoom {
   readonly units: Unit[] = [];
   private readonly most: number;
+  private count = 0;
   private left: number;
   constructor(budget: PieceBudget | undefined) {
     this.most = roomOf(budget?.units, readBounds.reading.piece_units.standard);
@@ -361,15 +393,21 @@ export class PieceRoom {
   }
   /** Whether another unit of at least one byte could still be taken. */
   get open(): boolean {
-    return this.units.length === 0 || (this.units.length < this.most && this.left > 0);
+    return this.count === 0 || (this.count < this.most && this.left > 0);
   }
   /** Takes the unit when it fits, and says whether it did. */
   take(unit: Unit): boolean {
+    if (!this.holds(unit.text)) return false;
+    this.units.push(unit);
+    return true;
+  }
+  /** Counts one of these words when it fits, and says whether it did. */
+  holds(words: string): boolean {
     if (!this.open) return false;
     // A text's UTF-8 is never shorter than its length, so one that cannot fit is not measured.
-    const size = this.units.length > 0 && unit.text.length > this.left ? unit.text.length : utf8Length(unit.text);
-    if (this.units.length > 0 && size > this.left) return false;
-    this.units.push(unit);
+    const size = this.count > 0 && words.length > this.left ? words.length : utf8Length(words);
+    if (this.count > 0 && size > this.left) return false;
+    this.count++;
     this.left -= size;
     return true;
   }
@@ -377,6 +415,11 @@ export class PieceRoom {
   get bytesLeft(): number {
     return Math.max(0, this.left);
   }
+}
+
+/** Adds every item to a list, however many: a call takes no more arguments than its stack has room for. */
+export function addTo<T>(list: T[], items: Iterable<T>): void {
+  for (const one of items) list.push(one);
 }
 
 // ---- refusals and what went unread ----

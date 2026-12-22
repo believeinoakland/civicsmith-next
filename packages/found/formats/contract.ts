@@ -755,6 +755,10 @@ declare const unitsCursorBrand: unique symbol;
  * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
 export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 
+declare const structureCursorBrand: unique symbol;
+/** Where the next piece of a document's structure begins, held as a `UnitsCursor` is. One is never the other. */
+export type StructureCursor = string & { readonly [structureCursorBrand]: true };
+
 /** The most one piece answers: units, and bytes of their text in UTF-8. Each absent is its ceiling in
  * `limit.reading`; a figure above the ceiling is read as the ceiling. A piece holds at least one unit whatever the
  * budget, unless no text is left. */
@@ -825,7 +829,13 @@ export interface OpenedDocument {
   readonly head: DocumentHead;
   /** The piece at `cursor`, `null` for the first. */
   units(cursor: UnitsCursor | null, budget?: PieceBudget): Promise<UnitsPiece | DocumentRefusal>;
-  /** What the document holds beside its text. Asked apart from the units, since neither needs the other. */
+  /** What the document holds beside its text, a piece at a time: the piece at `cursor`, `null` for the first. Asked apart
+   * from the units, since neither needs the other. However much a document holds, no more than a stretch of it is held at
+   * once; a stretch is found by reading the parts again, so a document of very many is read slowly and not refused. */
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  structurePiece(cursor: StructureCursor | null, budget?: PieceBudget): Promise<StructurePiece | DocumentRefusal>;
+  /** The same in one answer, for a caller that holds all of it: refused by `limit.office.retained_objects` or
+   * `limit.office.decoded_chars` where it is more than is held at once, which `structurePiece` still gives. */
   structure(): Promise<DocumentStructure | DocumentRefusal>;
 }
 
@@ -983,4 +993,28 @@ export type DocumentStructure = {
   readonly envelope: readonly EnvelopeRead[];
   readonly active: readonly ActivePart[] | null;
   readonly unread: readonly Unread[];
+};
+
+/** The lists of a document's structure, each of any length. */
+export type StructureLists = Pick<
+  DocumentStructure,
+  "tables" | "named" | "images" | "links" | "envelope" | "active" | "unread"
+>;
+
+/** What of a document's structure only its end tells: the facts, the properties, why the images are not listed, and
+ * which lists are `null` in `DocumentStructure`: those the reader did not establish, whose items no piece holds. */
+// canon:2j973e — A container's extents have three states, and are never zero
+export type StructureEnd = Pick<DocumentStructure, "facts" | "imagesWhy" | "properties"> & {
+  readonly unestablished: readonly ("tables" | "images" | "links" | "active")[];
+};
+
+/** A piece of a document's structure: the next items of its lists; where the next piece begins, `null` when this is the
+ * last; and, on the last, its end. The items of all pieces, list by list, are those of one reading with no budget, each
+ * once. A `PieceBudget` counts items as units, and the bytes of the texts, names and addresses in them. In a document of
+ * more than is held at once, a list's order is that of the parts and stretches it was read by. */
+export type StructurePiece = {
+  readonly ok: true;
+  readonly lists: { readonly [L in keyof StructureLists]: NonNullable<StructureLists[L]> };
+  readonly next: StructureCursor | null;
+  readonly end: StructureEnd | null;
 };
