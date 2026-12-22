@@ -131,6 +131,7 @@ test("a sight carries the projects kept from its caller, frozen, and none where 
   assert.deepEqual(await under([]), { projects: [seen], skeleton: [], administers: false });
 });
 
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 test("a sight whose skeleton or whose kept-away projects share one with what it sees, or that sees every project, is a defect and throws", async () => {
   for (const sight of [
     { projects: "all", skeleton: [id("PRJ-2026-0001")], administers: false },

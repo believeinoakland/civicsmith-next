@@ -54,6 +54,54 @@ The whole tree type-checks (67 of 67).
 6. **For a run under any keep-away, provenance asks the document,** not its row, since a row may name fewer projects than limit the document. *Cost:* one more read for each document.
 
 ## Questions
-- **Technical, `aax7vk`, `tm1shf`, `jar177`:** still the words of one home. *Recommend:* fold "one for each member and each set of named projects", as `integration-below5.md` asks.
 - **Technical, `dcw5xt` against `a7ncz0`:** a restricted policy's id (`STD`) still counts, which the norms contract states as a limit. *Recommend:* make `STD` opaque with its earlier form still read, as `INFO` is, before anything is installed.
 - For Bob: nothing.
+
+## Fixes
+What the blind verifier found (`b6-kernel-verify.md`), each checked against the canon and the code. Nine fixed, one left to the coordinator, none rejected.
+- **V1, fixed.** A creation may name what it was captured from (`Creation.capturedFrom`). The record adds every project those bundles are limited to, seen by the creator or not, and shows the creator only those it sees. Norms names every document its passages lie in. Tests: record and norms, a document of two projects.
+- **V2, fixed.** The same change: the policy is limited to B too, so a run over A does not find it. Same tests.
+- **V3, fixed.** Where some project's material is kept from the caller, a receipt is absent unless the caller may read every document whose facts it states. The receipts gain a column for a page's document (step 4), since the row did not name it. The page's case was real too, and so was a file cut from such a part. Once the file's own document is open to the team, so are the facts, as the contract said.
+- **V4, fixed.** `MaterialForAi` says that the projects must be every one, that `BundleView.restrictedTo` is cut to the caller's sight, and that the scheduler's call reads them all.
+- **V5, left to the coordinator.** Real, older than this change, and stated in the norms contract as a limit. See Questions.
+- **V6, fixed.** One authority case runs both races and reads what the seam was told.
+- **V7, fixed in this report.** The notices are listed below and the question that was out of date is gone. `3d7khy` is a question below.
+- **V8, fixed.** The test has its citation again.
+- **V9, fixed.** Every comment line this branch lengthened past 120 columns is wrapped. No words changed.
+- **V10, fixed.** The header names the reader.
+
+### Contract changes of the fixes
+| Item | Change | Reason | Contracts that use it |
+|---|---|---|---|
+| record `Creation` | optional `capturedFrom` | V1, V2: only the record knows the whole restriction | none in its types; `slice/bias` names `restrictedTo` in a comment |
+| record `RestrictionUnseen`, `RestrictionMalformed`, `RestrictionMisplaced` | words: they cover `capturedFrom` | the same | none |
+| provenance `Unpacked`, `ServedWithPage` | words: when the receipt is absent | V3 | none |
+| authority `MaterialForAi` | words | V4 | none |
+| norms `declareNorm`, `RestrictionRefused` | words: a project the member does not see | V1 | none |
+
+Dependents of record and provenance type-check.
+
+### Tests of the fixes
+Run once, all passing: record 188, provenance 117, authority 115, norms 172 (one more each). In ops, credentials and grammar only comments changed, so their tests were not run.
+
+### What others must change
+- **`intake/capture`, and whoever creates a document from another limited one** (a file cut from a container, a page's part): give `capturedFrom`. Otherwise a file cut from an archive limited to A and B, kept to A, is itself read by a run over A although B says "no AI", and a hold on B misses it. A redacted copy is not one of these: it may be seen more widely than its original.
+- **`slice/assistant`:** a file may be read with no receipt of it. That means its origin is kept from the run, not that it has none.
+
+### Notices, ready to close with this branch
+Beside those under "Notices taken":
+- Provenance, requirement: `nqj8tx34z` (`tm1shf`) and `nwxqe2nfw` (`aax7vk`), whose words now say what the code does. `n8kqcg0z6` (`jar177`) stays open until `3d7khy` is decided.
+- Credentials, requirement: `ngkqkmx29` (`a2kr29`) and `nmdpfb9xe` (`a48ekq`). Ops: `njbez0keh` (`a48ekq`). The merged contract and code already have the 31 days, the median of 28 days, ten attempts and five times, and the week after.
+- Contract notices, needing no change. A notice cuts a long text short, so this rests on the part it shows and on the types, which check:
+  - record: `n22tvkvsf`, `n27qx6f77`, `ngjrt5xs6`, `njy7vw506`, `nq877k1tw`, `ns3fnhz4r`, `nsj2kgbwe`, `n7dp2h1rg`
+  - provenance: `n1kk3aef2`, `nepptrcep`, `nfe4zajsz`, `nm56mxfvp`, `npbt5mrjp`, `nqg3fa7tt`, `nrgfm829c`, `nxhzxy29g`
+  - authority: `n34a15em2`, `n9rby9khw`, `nz66zcxex`, `nhdb4khfv`
+  - credentials: `n8h558m2k`, `ndtcrm06z`, `nq7zqym4c`
+  - norms: `nj5dhqsp3`
+
+### Decisions of the fixes, each with its cost
+1. **The member is never told that the policy has another project.** *Cost:* B's members see the policy and may release it, and the declaring member is not warned.
+2. **To a caller with something kept away, a receipt whose container or page is no longer held is absent.** *Cost:* an assistant loses the origin of such a file. The record cannot tell what was purged from what is hidden.
+
+### Questions of the fixes
+- **For the coordinator, `3d7khy`:** telling whoever may act on a document that still holds the bytes the ground and date of a removal elsewhere is not built, and no package cites it. *Recommend:* give it to `kernel/provenance` as a unit of its own. `expungeDocument` knows the digests and the ground, and would keep a row for each digest that names no document.

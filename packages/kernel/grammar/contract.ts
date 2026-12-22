@@ -224,9 +224,9 @@ export type CoreMalformed = "core_malformed";
 /** A kind that ends in a slug was given none, or a kind with none was given one. */
 export type SlugMismatch = "slug_mismatch";
 
-/** Takes a prefix, a form, an earlier form still read (or `null`), whether the id ends in a slug and, where an id in the
- *  earlier form differs in that, whether it does; and returns the kind, or refuses a malformed prefix. So a kind once
- *  written with a sequence and a slug, and now opaque with neither, still reads every id it was given. A package
+/** Takes a prefix, a form, an earlier form still read (or `null`), whether the id ends in a slug and, where an id in
+ *  the earlier form differs in that, whether it does; and returns the kind, or refuses a malformed prefix. So a kind
+ *  once written with a sequence and a slug, and now opaque with neither, still reads every id it was given. A package
  *  declares each of its kinds once, in its contract; the store refuses a prefix two packages declare. */
 // canon:a7ncz0 — The id grammar
 export const declareIdKind: <P extends string>(
@@ -249,8 +249,8 @@ export const parseSlug: (value: unknown) => Outcome<Slug, SlugMalformed> = parse
 export const parseReadSlug: (value: unknown) => Outcome<ReadSlug, ReadSlugMalformed> = parseReadSlugImpl;
 
 /** Takes a kind and a value from outside, and returns the value as an id of that kind, read in the kind's form or its
- *  earlier form, each with a slug or without as the kind says of that form, or refuses it. The slug of an id read is taken in the wider earlier form (`ReadSlug`): an id already
- *  written is never refused for its slug's length. */
+ *  earlier form, each with a slug or without as the kind says of that form, or refuses it. The slug of an id read is
+ *  taken in the wider earlier form (`ReadSlug`): an id already written is never refused for its slug's length. */
 // canon:a7ncz0 — The id grammar
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 export const parseId: <P extends string>(kind: IdKind<P>, value: unknown) => Outcome<Id<P>, IdMalformed | IdOtherKind> =

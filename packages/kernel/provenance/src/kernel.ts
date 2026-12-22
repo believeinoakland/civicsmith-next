@@ -113,6 +113,15 @@ export function openNow(kernel: Kernel, ctx: CallContext, row: Row): boolean {
   return history.ok && history.value.release !== null;
 }
 
+// The documents whose facts a receipt's row states beside its own: those of the containers it was cut from, and of the
+// page whose fetch it has; `null` where the row does not name them all. None for a row that is no receipt.
+function sourcesOf(row: Row): readonly Id<string>[] | null {
+  const cutFrom = typeof row.cut_from === "string" ? (JSON.parse(row.cut_from) as Id<string>[]) : [];
+  if (cutFrom.length < Number(row.depth ?? 0)) return null;
+  if (typeof row.page_document === "string") return [...cutFrom, row.page_document as Id<string>];
+  return row.route === "with_page" ? null : cutFrom;
+}
+
 const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): boolean =>
   readBundle(kernel.hold, ctx, document).ok || bundleHistory(kernel.hold, ctx, document, 0, 1).ok;
 
@@ -121,25 +130,30 @@ const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): b
  *  or may see the document (its restriction released, or recorded only as far as its writer saw it), which the
  *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. For a
  *  caller from whom some projects' material is kept away the document alone answers, since a row may name fewer
- *  projects than limit it. To any other caller the row is absent, as the record answers the document. Made per call; each document is read once. */
+ *  projects than limit it; and, unless that document is open to the team, a receipt is seen by such a caller only with
+ *  every document whose facts it states, a container's or a page's, which may be limited to more projects than its own.
+ *  To any other caller the row is absent, as the record answers the document. Made per call; each document is read
+ *  once. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
   const readable = new Map<string, boolean>();
+  const sees = (document: string): boolean => {
+    const known = readable.get(document);
+    if (known !== undefined) return known;
+    const seen = document !== "" && seesDocument(kernel, ctx, document as Id<string>);
+    readable.set(document, seen);
+    return seen;
+  };
   return (row) => {
     const restricted = restrictionOf(row);
     if (restricted === null || ctx.sight.projects === "all") return true;
     const sight = ctx.sight.projects;
     const keptAway = (ctx.sight.keptAway ?? []).length > 0;
     if (!keptAway && restricted.some((project) => sight.includes(project as Id<string>))) return true;
-    const document = typeof row.document === "string" ? row.document : "";
-    let seen = readable.get(document);
-    if (seen === undefined) {
-      seen = document !== "" && seesDocument(kernel, ctx, document as Id<string>);
-      readable.set(document, seen);
-    }
-    return seen;
+    if (typeof row.document !== "string" || !sees(row.document)) return false;
+    return !keptAway || openNow(kernel, ctx, row) || (sourcesOf(row)?.every(sees) ?? false);
   };
 }
 

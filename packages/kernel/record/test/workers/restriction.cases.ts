@@ -98,6 +98,12 @@ function creation(restrictedTo?: readonly Id<string>[], fields: Fields = {}): Pr
   };
 }
 
+/** A term's creation as captured from the bundles given, restricted to the projects given. */
+const from = (capturedFrom: readonly Id<string>[], restrictedTo?: readonly Id<string>[]): Promotion => {
+  const plain = creation(restrictedTo);
+  return { ...plain, target: { ...plain.target, capturedFrom } as Promotion["target"] };
+};
+
 /** A term created by the caller given (ann when none). */
 function term(
   w: World,
@@ -154,6 +160,33 @@ const outcomeOf = (outcome: {
 }) => (outcome.ok ? "ok" : `${outcome.code}:${codes(outcome.findings ?? []).join(",")}`);
 
 export const Cases = casesObject({
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a bundle captured from others is limited to every project they are, one its creator does not see among them, untold":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const written = (promotion: Promotion, ctx = w.ctx.ann) =>
+        inTx(terms.store, (tx) => promote(terms.hold, tx, ctx, promotion));
+      const both = landed(term(w, terms, [PROJECT_A, PROJECT_B], {}, w.ctx.scheduler)).bundle;
+      const open = landed(term(w, terms)).bundle;
+      const limits = (promotion: Promotion) => {
+        const made = landed(written(promotion));
+        assert.ok(!JSON.stringify(made).includes(PROJECT_B));
+        assert.deepEqual(value(readBundle(terms.hold, w.ctx.ann, made.bundle)).restrictedTo, [PROJECT_A]);
+        refusedWith(readBundle(terms.hold, w.ctx.run, made.bundle), "bundle_unknown", "B keeps its material from AI");
+        return value(readBundle(terms.hold, w.ctx.scheduler, made.bundle)).restrictedTo;
+      };
+      assert.deepEqual(limits(from([both], [PROJECT_A])), [PROJECT_A, PROJECT_B]);
+      assert.deepEqual(limits(from([both, open])), [PROJECT_A, PROJECT_B], "though it asks for none");
+      const free = landed(written(from([open]))).bundle;
+      assert.equal(value(readBundle(terms.hold, w.ctx.scheduler, free)).restrictedTo, null);
+      const secret = landed(term(w, terms, [PROJECT_A])).bundle;
+      refusedWith(written(from([secret]), w.ctx.bo), "restriction_unseen");
+      refusedWith(written(from([id("TRM-2026-9999")]), w.ctx.bo), "restriction_unseen", "as one not held");
+      refusedWith(written(from("TRM" as never)), "restriction_malformed");
+      refusedWith(written(from([7 as never])), "restriction_malformed");
+    },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a team-wide bundle restricted to named projects is read only by a caller who sees one of them, and shows each only the projects it sees":
     async (s) => {

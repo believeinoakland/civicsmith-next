@@ -1,5 +1,5 @@
-// The projects a bundle belongs to for a litigation hold: the one it is recorded under, or, for a team-wide bundle, those
-// its owner says: the one it names as its focus, and those whose confidential material it was captured from.
+// The projects a bundle belongs to for a litigation hold: the one it is recorded under, or, for a team-wide bundle,
+// those its owner says: the one it names as its focus, and those whose confidential material it was captured from.
 import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type {

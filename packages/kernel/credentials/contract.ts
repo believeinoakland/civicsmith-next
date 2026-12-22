@@ -246,15 +246,15 @@ export type ResetUnknown = "reset_unknown";
 export type RecoveryRefused = "recovery_refused";
 /** Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this
  *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, a reset link's member,
- *  the member of the session that asks, or the founder's claim, an account of its own) or from one caller (the call's `CallerSource`, callers that carry none counted
- *  together) in any ten minutes pause the next attempt there; signing in, recovery, using a reset link, giving a
- *  password again to confirm an act or to change it, and the founder's claim share the counts, a paused attempt is not counted, and an accepted
- *  one empties neither. An attempt is counted before it is judged and taken back if accepted, so attempts made at once
- *  are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which
- *  count was full nor for how long, takes as long as any other refused attempt of its kind (one password derivation for
- *  signing in, recovery and a password given again, none for a reset link or a claim, refused before any), and is given
- *  alike whether a member holds the handle. A session open meanwhile stays open, and is refused only the acts that ask
- *  for the password. */
+ *  the member of the session that asks, or the founder's claim, an account of its own) or from one caller (the call's
+ *  `CallerSource`, callers that carry none counted together) in any ten minutes pause the next attempt there; signing
+ *  in, recovery, using a reset link, giving a password again to confirm an act or to change it, and the founder's claim
+ *  share the counts, a paused attempt is not counted, and an accepted one empties neither. An attempt is counted before
+ *  it is judged and taken back if accepted, so attempts made at once are capped as attempts made one by one (those
+ *  still being judged count meanwhile). The answer says neither which count was full nor for how long, takes as long as
+ *  any other refused attempt of its kind (one password derivation for signing in, recovery and a password given again,
+ *  none for a reset link or a claim, refused before any), and is given alike whether a member holds the handle. A
+ *  session open meanwhile stays open, and is refused only the acts that ask for the password. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists

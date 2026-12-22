@@ -197,9 +197,10 @@ export type RegistrationRefused = "registration_refused";
  *  it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees them all, and
  *  the core keeps it from one that may not read the norm's text or see its proposal), the reader of the projects a
  *  hold on which covers a norm, which are those whose confidential material it was captured from, released to the team
- *  since or not (a norm names no project as its focus, so any other norm has none), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op
- *  below; and returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers
- *  start. The dimension is registered later, by `openNorms`, once every layer has registered. */
+ *  since or not (a norm names no project as its focus, so any other norm has none), and its in-force read
+ *  (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op below; and returns the handle, open
+ *  for the layers' kinds, or refuses. Called once, at startup, before the layers start. The dimension is registered
+ *  later, by `openNorms`, once every layer has registered. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -757,16 +758,18 @@ export type PeriodInverted = "period_inverted";
 export type InquiryUnseen = "inquiry_unseen";
 /** A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text,
  *  citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or
- *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the norm's
- *  restriction (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential
- *  material team-wide by declaring or attaching it; or the record refused the restriction. The refusal does
- *  not say which, nor name the document. */
+ *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the member sees
+ *  and the norm's restriction (none, for a team-wide norm or declaration) does not name, so a member never makes
+ *  project-confidential material team-wide by declaring or attaching it; or the record refused the restriction. The
+ *  refusal does not say which, nor name the document. */
 export type RestrictionRefused = "restriction_refused";
 
 /** Takes a declaration (the citation as written, the kind, the issuer, the held state, the copy, the period, the
  *  version's basis, the norm it supersedes or `null`, the member's reason, the inquiry it is declared from or `null`,
  *  the projects of the confidential material its text was captured from or `null` (refused where a passage it
- *  names lies in material of a hidden project those projects do not name), and the kind's detail), matches the
+ *  names lies in material of a hidden project the member sees and those projects do not name; where that material is
+ *  limited to a project the member does not see, the norm is too, for sight, holds and keep-away alike, and nothing
+ *  tells the member so), and the kind's detail), matches the
  *  citation against the profiles' sources, composes the instrument's key, has the kind's layer judge the detail, and
  *  writes the norm's bundle, as the caller's act. A correction is a new norm superseding the old; a declaration is
  *  never edited. When its text is held, a norm superseding a cited or not-found entry holds it from then on. */

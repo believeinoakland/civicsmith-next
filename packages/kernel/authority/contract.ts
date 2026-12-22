@@ -286,14 +286,15 @@ export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnread
  *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
  *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential sees at
  *  most one project, the one its run is over, and that only while the member it acts for has joined it and it is not
- *  kept from AI, and nothing limited to that project and to another that is; one whose run is over a question, one that has no run, and one minted for the team (acting for no
- *  member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project fences; none
- *  carries a skeleton or administers, whatever its member does; a caller with no credential sees no project; the
- *  scheduler's class sees every project, hidden ones included, with no skeleton, and does not administer; the
- *  operator's class sees every project, with no skeleton, and does not administer, its custodial acts being admitted
- *  by class. The skeleton list holds the projects the member is invited to and has not joined, and none already in the
- *  projects list. Every assistant is refused while the team is kept from AI, and while what is kept away has no
- *  reader or cannot be read. Sight is read from the record as it stands when the call starts. */
+ *  kept from AI, and nothing limited to that project and to another that is; one whose run is over a question, one that
+ *  has no run, and one minted for the team (acting for no member, its `actsFor` `null`) see no project, and so reach
+ *  only the team-wide record that no project fences; none carries a skeleton or administers, whatever its member does;
+ *  a caller with no credential sees no project; the scheduler's class sees every project, hidden ones included, with no
+ *  skeleton, and does not administer; the operator's class sees every project, with no skeleton, and does not
+ *  administer, its custodial acts being admitted by class. The skeleton list holds the projects the member is invited
+ *  to and has not joined, and none already in the projects list. Every assistant is refused while the team is kept from
+ *  AI, and while what is kept away has no reader or cannot be read. Sight is read from the record as it stands when the
+ *  call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -342,7 +343,9 @@ export type MaterialKeptAway = "material_kept_away";
 /** Answers whether material may be given to an AI as things stand now, or refuses: it takes the projects the material
  *  belongs to, the one it is recorded under or every one its sight is limited to, and none for material the whole team
  *  sees. For whoever gives an AI something it read in another call than the assistant's, which carries no limit of its
- *  own. Read at every use, never kept. */
+ *  own. The projects must be every one: a member's or an assistant's call is shown only those of a restriction it sees
+ *  (`kernel/record`'s `BundleView.restrictedTo`), and with one left out this answers `true` for material that project
+ *  keeps from AI. They are read in a call that sees every project, the scheduler's. Read at every use, never kept. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:50n2r8 — Keep-away binds every account
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
@@ -350,8 +353,8 @@ export type MaterialForAi = (
   projects: readonly Id<string>[],
 ) => Outcome<true, KeepAwayUnready | KeepAwayUnreadable | TeamKeptAway | MaterialKeptAway>;
 
-/** Takes authority's hold, and returns the reader of whether material may be given to an AI, for the composition root to
- *  give the packages that send any. */
+/** Takes authority's hold, and returns the reader of whether material may be given to an AI, for the composition root
+ *  to give the packages that send any. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 export const materialForAi: (root: AuthorityRoot) => MaterialForAi = materialForAiImpl;
 

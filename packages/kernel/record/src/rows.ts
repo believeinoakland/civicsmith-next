@@ -353,8 +353,9 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow, sig
 
 /** Whether a caller of that sight may see a bundle recorded under the project (`null` for team-wide material, which
  *  every caller sees, unless its sight is restricted to named projects and not released: then only a caller who sees
- *  one of them, and from whom the material of none is kept away). A project the caller sees only as a skeleton is out of sight here: the record holds no skeleton
- *  material. Used for one bundle at a time; a page applies `inSight` in its statement. */
+ *  one of them, and from whom the material of none is kept away). A project the caller sees only as a skeleton is out
+ *  of sight here: the record holds no skeleton material. Used for one bundle at a time; a page applies `inSight` in its
+ *  statement. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting

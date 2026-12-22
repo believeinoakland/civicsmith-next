@@ -880,8 +880,8 @@ export type FocusUnknown = "focus_unknown";
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export type FocusUnregistered = "focus_unregistered";
 
-/** Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the one
- *  the bundle names as its focus, and each whose confidential material it was captured from; none where there is
+/** Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the
+ *  one the bundle names as its focus, and each whose confidential material it was captured from; none where there is
  *  neither. It is given, beside the bundle's id, the projects the bundle's sight was restricted to at its creation as
  *  the record holds them, whether or not it was released since (`null` for one never restricted), so an owner whose
  *  restricted bundles keep their material's sight answers those. It is asked of every bundle of its type held and not
@@ -897,8 +897,8 @@ export type FocusReaderRegistered = "focus_reader_registered";
 /** The hold's bundles are kept in a project's scope, where each is recorded under its project and names no other. */
 export type FocusMisplaced = "focus_misplaced";
 
-/** Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the projects a
- *  hold on which covers each of that type's bundles, and registers it; there is one for each type. Called at startup.
+/** Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the projects
+ *  a hold on which covers each of that type's bundles, and registers it; there is one for each type. Called at startup.
  *  An owner whose bundles never belong to a project registers a reader that answers none. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const registerFocusReader: (
@@ -909,10 +909,10 @@ export const registerFocusReader: (
 
 /** Takes a package's hold and a bundle's id, and answers the projects the bundle belongs to, each once, so that a hold
  *  on any of them covers it: the one it is recorded under, or, for a team-wide bundle, those its owner's reader says
- *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is and then in each team-wide scope, as
- *  `readBundle` looks, and one removed by a gated deletion is answered too. Internal: it takes no context and applies
- *  no sight. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and the
- *  weekly seal, which lists what a project's members worked on. It is never for what a member is shown. */
+ *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is and then in each team-wide
+ *  scope, as `readBundle` looks, and one removed by a gated deletion is answered too. Internal: it takes no context and
+ *  applies no sight. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and
+ *  the weekly seal, which lists what a project's members worked on. It is never for what a member is shown. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const focusOf: (
@@ -1077,21 +1077,26 @@ export type GivenFile =
   | { readonly held: "large"; readonly path: string; readonly sha256: Sha256Hex; readonly bytes: number };
 
 /** A bundle to be created: one of the package's types, the year its id carries, its slug (or `null`), and, for a
- *  team-wide bundle only, the projects its sight is restricted to. The record allocates the id and writes it into the
- *  document, with the producing team the instance has recorded written over whatever the document states. Only while
- *  none is recorded is the document's own statement of its team kept.
+ *  team-wide bundle only, the projects its sight is restricted to and the bundles it was captured from. The record
+ *  allocates the id and writes it into the document, with the producing team the instance has recorded written over
+ *  whatever the document states. Only while none is recorded is the document's own statement of its team kept.
  *
  *  A restricted bundle, such as the norm bundle of a policy captured from a hidden project's confidential material,
  *  which keeps that material's sight, is seen only by a caller whose sight holds one of those projects, or every
- *  project, and never by one from whom the material of any of them is kept away (`Sight.keptAway`); the creator must see each project it names. To any other caller it is answered exactly as an id not held,
- *  and is counted nowhere: in every read, its history and its dependents, the change feed read under a context, the
- *  flags and citations a write names, the gate's reader and its checks (an edge naming it does not resolve, as one
- *  naming an id not held), `judge`, and the audit read under a context. Nor is a write refused on its account: a
- *  retirement whose only live citers the caller may not see is not refused (`RetirementCited`), and those citers are
- *  flagged instead. The restriction is kept after a gated deletion; it is never widened or narrowed, and is lifted
- *  only by a release (`releaseRestriction`), which is never undone. It limits who sees the bundle, not what cites it:
- *  a bundle seen more widely, written by a caller who saw it, may hold an edge naming it, and that edge's target id is
- *  seen with its holder.
+ *  project, and never by one from whom the material of any of them is kept away (`Sight.keptAway`); the creator must
+ *  see each project it names. To any other caller it is answered exactly as an id not held, and is counted nowhere: in
+ *  every read, its history and its dependents, the change feed read under a context, the flags and citations a write
+ *  names, the gate's reader and its checks (an edge naming it does not resolve, as one naming an id not held), `judge`,
+ *  and the audit read under a context. Nor is a write refused on its account: a retirement whose only live citers the
+ *  caller may not see is not refused (`RetirementCited`), and those citers are flagged instead. The restriction is kept
+ *  after a gated deletion; it is never widened or narrowed, and is lifted only by a release (`releaseRestriction`),
+ *  which is never undone. It limits who sees the bundle, not what cites it: a bundle seen more widely, written by a
+ *  caller who saw it, may hold an edge naming it, and that edge's target id is seen with its holder.
+ *
+ *  `capturedFrom` names the team-wide bundles whose material a team-wide bundle holds. Its sight is then restricted to
+ *  every project any of them is limited to as well, whether or not the creator sees that project, so that it is held,
+ *  read and kept from AI as they are. The creator is not told of one it does not see: every read shows it only the
+ *  projects of a restriction it sees.
  *
  *  Limits. A sequential id is allocated from one sequence per kind and year, restricted creations included, so a gap
  *  in the ids a caller is allocated can tell it that one was made; a restricted bundle's type that must not show this
@@ -1110,6 +1115,7 @@ export type Creation = {
   readonly year: number;
   readonly slug: Slug | null;
   readonly restrictedTo?: readonly Id<string>[];
+  readonly capturedFrom?: readonly Id<string>[];
 };
 
 /** A creation replayed from the past: one of the package's types, the id its past bytes carry, and, as for a creation,
@@ -1251,17 +1257,17 @@ export type TeamUnreadable = "team_unreadable";
 /** A creation was asked while the instance records no producing team, and its document states none. */
 // canon:vp9bes — A write that must name its producing team is never given a default
 export type TeamUnstated = "team_unstated";
-/** A creation asks its bundle restricted while the hold is on a project: a project's bundle is already seen only by the
- *  project's participants. */
+/** A creation asks its bundle restricted, or names what it was captured from, while the hold is on a project: a
+ *  project's bundle is already seen only by the project's participants. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export type RestrictionMisplaced = "restriction_misplaced";
 /** The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty
- *  string without surrounding space, named once. */
+ *  string without surrounding space, named once; or what it was captured from is not a list of ids. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionMalformed = "restriction_malformed";
 /** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
  *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart. Its creator
- *  could not read it. */
+ *  could not read it. Or it names, as what it was captured from, an id that is no team-wide bundle its caller sees. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionUnseen = "restriction_unseen";
 /** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no

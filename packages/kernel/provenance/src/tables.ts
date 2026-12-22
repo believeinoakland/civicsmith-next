@@ -92,7 +92,9 @@ export const PARTS = table(
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
  *  for reading), the address of the document it captures (or `null`), how many containers it lies inside, and the
  *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
- *  third step, or cut from what such a row holds, lists fewer than its depth). So that it can be exported, it says that
+ *  third step, or cut from what such a row holds, lists fewer than its depth), and the document of the page whose fetch
+ *  it states, for a page's part and what was cut from one (`null` for none, and in a row written before the fourth
+ *  step). So that it can be exported, it says that
  *  a giver, the words on a record made or obtained in person, or a directing act is withheld and never which: the first
  *  two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
@@ -112,6 +114,7 @@ export const RECEIPTS = table(
       ]),
     ),
     { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN cut_from TEXT`] },
+    { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN page_document TEXT`] },
   ],
 );
 

@@ -1,6 +1,7 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, the caller's
 // position and whether they are the founder, whether a member is active, contributes or has joined a project, every
-// project, for the scheduler or for no call, and who keeps custody. Each is read from the record at every call.
+// project, for the scheduler or for no call, who keeps custody, and whether material may go to an AI. Each is read from
+// the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
