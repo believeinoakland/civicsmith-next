@@ -45,7 +45,10 @@ import type {
   ExportClass,
   ExpungeGround,
   GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   MeaningScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
@@ -151,6 +154,8 @@ import {
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
 } from "./src/handle.ts";
+import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
+import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -356,7 +361,7 @@ export const registerHypothesisTest: (organisations: Organisations, test: Hypoth
 export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with the reader of `intake/capture`, which holds sources. Until it is filled, linking a source to a person is
+ *  with the reader of `intake/sources`, which holds sources. Until it is filled, linking a source to a person is
  *  refused. */
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export const registerSourceReader: (organisations: Organisations, reader: SourceReader) => Outcome<true, SlotClosed> =
@@ -1443,22 +1448,34 @@ export const sourceLinksOf: Op<
 /** Takes a line, an identity claim, a person fact or a source link (by its source and person), and a ground, and
  *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the act of a named member in
  *  their own session, the authority that releases and redacts; never a machine's. Expunging a member's declared tie
- *  expunges its disclosures and what the machine noticed of it. A correction is a withdrawal, not this. */
+ *  expunges its disclosures and what the machine noticed of it. None of these belongs to one bundle, so the hold asked
+ *  is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three
+ *  proceed with that recorded on the tombstone, from which the package that keeps the holds tells those owed word of it
+ *  (`kernel/store`'s `expunge`): this act tells no one. A correction is a withdrawal, not this. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const expunge: Op<
   { readonly item: unknown; readonly ground: ExpungeGround },
   { readonly expunged: true },
-  ArgumentsMalformed | NotAMember | LineUnknown | ClaimUnknown | FactUnknown | SourceUnknown | GroundIncomplete,
+  | ArgumentsMalformed
+  | NotAMember
+  | LineUnknown
+  | ClaimUnknown
+  | FactUnknown
+  | SourceUnknown
+  | GroundIncomplete
+  | HoldInPlace
+  | HoldUnknown,
   "authored"
 > = expungeImpl;
 
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
  *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
  *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
- *  results to administrators alone. Read by the slice that exports or shares a pack. A table is exported under the
- *  strictest class of what it holds, so while lines are kept in one table with members' declared ties, and person
- *  facts with addresses and contacts, those tables travel with no rows and the export names them. */
+ *  results to administrators alone. Read by the slice that exports or shares a pack. Declared ties are kept in tables
+ *  apart from every other line's, and addresses and contacts apart from every other person fact's, so each table holds
+ *  one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1477,6 +1494,37 @@ export const EXPORT_CLASSES: Readonly<
     ExportClass
   >
 > = EXPORT_CLASSESImpl;
+
+/** What organisations' rows name, for an export, stated for each table whose rows travel: each interest check's
+ *  versions, as its history; and no file or text. The composition root registers it with the package that exports the
+ *  record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
+
+/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+ *  answers a page of the standing lines the call may see, in the order of their ids as text, whatever the call's class:
+ *  for the rendering of an export, which cites each by its id. Never a member's declared tie, whoever calls. One it may
+ *  not see, and one withdrawn, is passed over and not said to be; one recorded behind the position while the listing
+ *  goes on is not in it. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const linesListed: (
+  organisations: Organisations,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<Line>, ArgumentsMalformed | PositionMalformed> = linesListedImpl;
+
+/** Takes the same, and answers a page of the standing person facts as `linesListed` does the lines: never an address or
+ *  a contact, whoever calls. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+export const personFactsListed: (
+  organisations: Organisations,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<PersonFact>, ArgumentsMalformed | PositionMalformed> = personFactsListedImpl;
 
 // ---- interest checks ----
 

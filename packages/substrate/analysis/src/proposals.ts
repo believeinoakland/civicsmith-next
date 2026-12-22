@@ -1,9 +1,9 @@
 // What the assistant proposes in analysis, held apart and labeled as the machine's until a member takes it up: a recipe
 // for a member's question, a table's types or structure, an explanation of lint; the member's act that takes one up,
-// performing what it proposes as the member's own, the uptake kept; and each member's switch of the suggestions.
+// performing what it proposes as the member's own, the uptake kept.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -20,25 +20,20 @@ import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { readCapture } from "./citations.ts";
 import { judgeTable, sourceExtent, tableRow } from "./datasets.ts";
-import { ANALYSIS_WORK_KINDS, parseSwitchSuggestions } from "./declare.ts";
+import { ANALYSIS_WORK_KINDS } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
-import { PROPOSAL, SUGGESTIONS } from "./tables.ts";
+import { PROPOSAL } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 import { judgeLintNote } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** Whether a member has switched the suggestions on: the latest switch, and off with none. */
+/** Whether a member has switched the suggestions on, as the reader answers now; off while there is no reader. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-function suggestionsOn(state: AnalysisState, member: string): boolean {
-  const [row] = state.rows(
-    sql`SELECT switched_on FROM ${SUGGESTIONS} WHERE member = ${member} ORDER BY seq DESC LIMIT 1`,
-  );
-  return row !== undefined && Number(row.switched_on) === 1;
-}
+const suggestionsOn = (state: AnalysisState, member: Actor): boolean => state.suggestions?.(member) === true;
 
 type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
@@ -313,23 +308,4 @@ function declaration(
     vintage: row.vintage === null ? null : json<JsonValue>(row.vintage),
     focus: row.focus === null ? null : text(row.focus),
   };
-}
-
-/** Switches the suggestions for the member's own account; with no act they are off. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export async function switchSuggestionsRun(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<{ readonly on: boolean }, "arguments_malformed" | "not_a_member"> {
-  const args = parseSwitchSuggestions(given);
-  if (!args.ok) return args;
-  if (!isMember(ctx)) return refuse("not_a_member");
-  state.write(ctx, (tx) =>
-    runIn(
-      tx,
-      sql`INSERT INTO ${SUGGESTIONS} (member, switched_on, made_at) VALUES (${ctx.caller}, ${args.value.on ? 1 : 0}, ${state.now()})`,
-    ),
-  );
-  return accept({ on: args.value.on });
 }

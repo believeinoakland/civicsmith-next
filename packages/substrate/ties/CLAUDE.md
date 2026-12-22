@@ -28,7 +28,9 @@ Every act that cites asks `kernel/record` first (`src/citing.ts`): a document no
 
 Ties answers a search (`src/searched.ts`; `TiesRecordType`, `TiesField` and `TiesPart` in the contract): connections held, themes, placements, and proposals apart, each left out whole where the call may not see all it rests on, and what of them cites a passage. `src/search.ts` judges conditions, pages and counts over any package's records; `substrate/time` keeps the same file.
 
-Export classes: every table is exported.
+Every derivation through an entity is kept as it was made, one that found no pair included (`derivation_made`), and `derivationsMade` offers them in order, with no sight applied, to the package that hands each to the log of looks.
+
+Export classes: every table is exported. `TIES_READINGS` (`src/readings.ts`) states what the rows name: each system rule's versions, as its history. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

@@ -26,7 +26,7 @@ import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
-import type { AnalysisStart, CaptureReader, HypothesisTest, SheetEngine } from "../contract.ts";
+import type { AnalysisStart, CaptureReader, HypothesisTest, SheetEngine, SuggestionsReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
 export class AnalysisState {
@@ -50,9 +50,10 @@ export class AnalysisState {
   readonly captures: CaptureReader;
   readonly sheets: SheetEngine | null;
   readonly #clock: Clock;
-  /** Whether analysis has served a call: from then on the slot is closed. */
+  /** Whether analysis has served a call: from then on its slots are closed. */
   served = false;
   hypothesis: HypothesisTest | null = null;
+  suggestions: SuggestionsReader | null = null;
 
   constructor(given: AnalysisStart) {
     this.store = given.store;
@@ -82,7 +83,7 @@ export class AnalysisState {
     return value;
   }
 
-  /** Marks that analysis has served a call, closing the slot. */
+  /** Marks that analysis has served a call, closing its slots. */
   serve(): AnalysisState {
     this.served = true;
     return this;

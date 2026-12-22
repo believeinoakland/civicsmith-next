@@ -1286,6 +1286,123 @@ test("The test profile supplies every action fact, with values differing from th
   );
 });
 
+/** A guide's words, each route with what to expect of it. */
+const textsOf = (guide: any): string => guide.items.map((it: any) => `${it.route}: ${it.expect ?? ""}`).join("\n");
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("The first profile's procedure guides: every route rests on a law the profile cites, and its days are the profile's own", () => {
+  const f: any = get(FIRST);
+  const guide = (kind: string) => f.procedure_guides.find((g: any) => g.kind === kind);
+  assert.deepEqual(
+    f.procedure_guides.map((g: any) => g.kind),
+    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand"],
+  );
+  const { procedure_guides: guides, ...rest } = f;
+  const cited = new Set<string>();
+  const collect = (v: any): void => {
+    if (v === null || typeof v !== "object") return;
+    if (typeof v.citation === "string") for (const c of [v.citation, ...v.citation.split("; ")]) cited.add(c);
+    Object.values(v).forEach(collect);
+  };
+  collect(rest);
+  // What the profile cites nowhere else is read in the source its deadlines were read from.
+  for (const [citation, source, text] of [
+    ["Cal. Gov. Code § 54960.1(c)(4)", "gov_54960_1", "(4) Within 15 days of receipt of the written notice"],
+    ["Oakland Mun. Code § 2.20.270(C)", "omc_2_20", "(C) Mediation"],
+  ] as const) {
+    assert.ok(SOURCES[source].quote.includes(text), citation);
+    cited.add(citation);
+  }
+  for (const g of guides) {
+    assert.deepEqual([g.status, g.basis], ["researched", M], g.kind);
+    for (const it of g.items)
+      for (const c of it.citation.split("; ")) assert.ok(cited.has(c), `${g.kind}: ${c} is cited in the profile`);
+  }
+
+  // Every period of a guided kind's deadlines, written as its guide must write it: its amount, unit and count of days.
+  const WORDS: any = { 3: "three", 6: "six" };
+  const period = (amount: number, units: string, count?: string): string[] =>
+    (count === "business" ? [`working ${units}`, `business ${units}`] : [units]).flatMap((u) => [
+      `${amount} ${u}`,
+      `${WORDS[amount] ?? amount} ${u}`,
+    ]);
+  const PERIOD =
+    /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:working|business)\s+)?(?:hours|days|months)\b/g;
+  // The deadline by its rule, and the citation of the route that states it.
+  const STATED: any = {
+    records_response: "§ 7922.535(a)",
+    immediate_disclosure: "§ 2.20.230(A)",
+    foia_response: "§ 552(a)(3)(A)",
+    foia_appeal_response: "§ 552(a)(6)(A)(ii)",
+    grand_jury_body_comment: "§ 933(c)",
+    grand_jury_officer_comment: "§ 933(c)",
+    grand_jury_further_analysis: "§ 933.05(b)(3)",
+    agenda_posting_regular: "§ 54954.2(a)(1)",
+    special_meeting_notice: "§ 54956(a)",
+    omc_special_meeting_notice: "§ 2.20.070",
+    omc_special_meeting_monday: "§ 2.20.070(C)",
+    brown_act_demand: "§ 54960.1(c)(1)",
+    brown_act_demand_agenda: "§ 54960.1(c)(1)",
+    brown_act_cure: "§ 54960.1(c)(2)",
+  };
+  const deadlines = f.deadlines.filter((d: any) => guide(d.applies_to));
+  assert.deepEqual(deadlines.map((d: any) => d.rule).sort(), Object.keys(STATED).sort());
+  // Two periods are held in no deadline and are read in their source.
+  const allowed = new Set<string>(["14 days", "15 days"]);
+  assert.match(SOURCES.omc_2_20.quote, /any later than fourteen \(14\) days after the written determination/);
+  assert.match(textsOf(guide("records_request")), /no event later than 14 days after the written determination/);
+  assert.match(textsOf(guide("brown_act_demand")), /within 15 days of receiving the body's written decision/);
+  for (const d of deadlines) {
+    const texts = guide(d.applies_to)
+      .items.filter((it: any) => it.citation.includes(STATED[d.rule]))
+      .map((it: any) => `${it.route}: ${it.expect}`);
+    const states = (ways: string[]): void => {
+      assert.ok(
+        texts.some((t: string) => ways.some((w) => new RegExp(`\\b${w}\\b`).test(t))),
+        `${d.rule}: ${ways.join(" or ")}`,
+      );
+      for (const w of ways) allowed.add(w);
+    };
+    if (d.applies_on) {
+      assert.deepEqual([d.applies_on, d.amount, d.units, d.count, d.due_at], [["mon"], 3, "days", "calendar", "12:00"]);
+      states(["for a meeting on a Monday, by noon on the Friday before"]);
+    } else if (d.units === "business_hours")
+      states(
+        period(d.amount, "hours").map((w) => `${w} before the meeting, not counting Saturdays, Sundays and holidays`),
+      );
+    else states(period(d.amount, d.units, d.count));
+    if (d.extension)
+      states(period(d.extension.days, "days", d.extension.count).map((w) => `extending that time by up to ${w}`));
+  }
+  const answers = (whose: string): string =>
+    guide("grand_jury").items.find((it: any) => it.citation.includes("§ 933(c)") && it.route.includes(whose)).expect;
+  assert.match(answers("governing body"), /\b90 days\b/);
+  assert.match(answers("elected county officer or agency head"), /\bwithin 60 days\b/);
+  // No guide states a period that is none of these.
+  for (const g of guides)
+    for (const [stated] of textsOf(g).matchAll(PERIOD))
+      assert.ok(
+        [...allowed].some((w) => new RegExp(`(?:^|\\s)${stated}(?:\\s|$)`).test(w)),
+        `${g.kind}: ${stated}`,
+      );
+
+  // An agency's silence opens the court, and `after` can hang a route only on a reply that came.
+  for (const [kind, citation] of [
+    ["records_request", "§§ 7923.000, 7923.100"],
+    ["records_request", "§ 2.20.270(B)(1)"],
+    ["records_request", "§ 552(a)(6)(C)(i)"],
+    ["brown_act_demand", "§ 54960.1(c)(4)"],
+  ] as const) {
+    const it = guide(kind).items.find((x: any) => x.citation.includes(citation));
+    assert.equal(it.after, undefined, citation);
+    assert.match(it.route, /no answer came|has not answered|never answers/, citation);
+  }
+
+  // A correspondence entry's outcomes, as an action's own vocabulary has them.
+  const outcomes = ["granted", "denied", "partial", "reversed", "affirmed", "none_stated"];
+  for (const g of guides) for (const it of g.items) for (const o of it.after ?? []) assert.ok(outcomes.includes(o), o);
+});
+
 test("The first profile holds each sourced action fact, with its citation, or leaves it absent; never UNMEASURED", () => {
   const f: any = get(FIRST);
   assert.deepEqual(validate(f), { ok: true, errors: [] });
@@ -1392,7 +1509,6 @@ test("The first profile holds each sourced action fact, with its citation, or le
       f.action_kinds.every((k: any) => !k.venue || !("time_zone" in k.venue)),
   );
 
-  assert.equal(f.procedure_guides, undefined);
   assert.equal(f.phrasings, undefined);
   assert.ok(f.action_kinds.every((k: any) => !k.templates && !k.template && !(k.venue && k.venue.facts)));
 

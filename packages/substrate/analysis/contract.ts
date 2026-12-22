@@ -35,7 +35,14 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   OpenProposal,
@@ -103,7 +110,6 @@ import {
   recordVisit as recordVisitImpl,
   spotCheck as spotCheckImpl,
   switchPattern as switchPatternImpl,
-  switchSuggestions as switchSuggestionsImpl,
   tableValidOn as tableValidOnImpl,
   trialEvaluation as trialEvaluationImpl,
   unbindWorkbookInput as unbindWorkbookInputImpl,
@@ -114,9 +120,11 @@ import {
   gradeFactsOf as gradeFactsOfImpl,
   occurrenceEvidence as occurrenceEvidenceImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
+  registerSuggestionsReader as registerSuggestionsReaderImpl,
   rosterSource as rosterSourceImpl,
   staleSince as staleSinceImpl,
 } from "./src/handle.ts";
+import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
 import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -231,6 +239,13 @@ export type CaptureReader = (
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = ANALYSIS_PACKAGEImpl;
 
+/** What analysis' rows name, for an export, stated for each table: the captured files its tables, workbooks and
+ *  proposals were or would be read from; and no text or history. The composition root registers it with the package
+ *  that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const ANALYSIS_READINGS: OwnerReadings = ANALYSIS_READINGSImpl;
+
 /** Analysis's handle: given by the composition root to the slices that read calculations, and through which the slot
  *  below is filled. */
 export type Analysis = Branded<object, "Analysis">;
@@ -308,7 +323,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
   WorkKind<JsonValue, AnalysisProposal>,
 ] = ANALYSIS_WORK_KINDSImpl;
 
-// ---- the slot analysis declares ----
+// ---- the slots analysis declares ----
 
 /** A slot was filled after analysis served its first call, or filled twice; registration is closed. */
 export type SlotClosed = "slot_closed";
@@ -323,6 +338,19 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
 export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
+
+/** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
+ *  who never chose. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export type SuggestionsReader = (member: Actor) => boolean;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
+ *  `slice/ai-accounts`' `suggestionsReader`, where a member's one switch for every kind of suggestion is kept. It is
+ *  asked at each call and its answer never kept; until it is filled, every member's suggestions are off. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
+export const registerSuggestionsReader: (analysis: Analysis, reader: SuggestionsReader) => Outcome<true, SlotClosed> =
+  registerSuggestionsReaderImpl;
 
 // ---- what analysis offers the slots of lower packages ----
 
@@ -1636,7 +1664,8 @@ export type AnalysisProposal =
       };
     };
 
-/** The calling member has not switched the assistant's suggestions on for their own account. */
+/** The calling member has not switched the assistant's suggestions on for their own account, or nothing can say that
+ *  they have. */
 export type SuggestionsOff = "suggestions_off";
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
@@ -1708,13 +1737,3 @@ export const acceptAnalysisProposal: Op<
   | HypothesesUnreadable,
   "authored"
 > = acceptAnalysisProposalImpl;
-
-/** Takes on or off, and switches the assistant's suggestions in analysis for the caller's own account; with no act
- *  they are off. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export const switchSuggestions: Op<
-  { readonly on: boolean },
-  { readonly on: boolean },
-  ArgumentsMalformed | NotAMember,
-  "authored"
-> = switchSuggestionsImpl;

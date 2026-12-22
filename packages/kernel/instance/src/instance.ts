@@ -20,10 +20,13 @@ import type {
   ProfileRepeated,
   ProfileUnknown,
   StatedFiscalYear,
+  TeamDescription,
+  TeamDescriptionReader,
   TeamFiscalYearReader,
 } from "../contract.ts";
 import { checkChoice, checkFiscalYear, checkZone } from "./checks.ts";
 import {
+  DESCRIPTIONS_TABLE,
   FISCAL_YEARS_TABLE,
   INSTANCE_NAME,
   INSTANCE_VERSION,
@@ -32,14 +35,17 @@ import {
   TEAM_TABLE,
   ZONES_TABLE,
 } from "./declaration.ts";
+import { checkDescription } from "./description.ts";
 import {
   chooseProfiles,
   instanceReport,
   producingTeam,
   profiles,
   recordTeam,
+  setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
+  teamDescription,
   teamFiscalYear,
   teamZone,
 } from "./ops.ts";
@@ -111,6 +117,16 @@ function recordedFiscalYear(store: PackageStore): StatedFiscalYear | null {
   return typeof start === "string" && (namedBy === "start" || namedBy === "end")
     ? Object.freeze({ start, namedBy })
     : null;
+}
+
+function recordedDescription(store: PackageStore): TeamDescription | null {
+  const text = newest(
+    store,
+    sql`SELECT description FROM ${DESCRIPTIONS_TABLE} ORDER BY write_order DESC LIMIT 1`,
+    "description",
+  );
+  // Written only as JSON of `checkDescription`'s answer.
+  return text === null ? null : (JSON.parse(text) as TeamDescription);
 }
 
 /** Takes one part's report as the probe gives it, and returns only what `PartReport` names, so nothing else the probe
@@ -264,6 +280,46 @@ export function startInstance(
         null,
         null,
       ),
+    () =>
+      provideOp(
+        ops,
+        teamDescription,
+        async (ctx) => {
+          const description = recordedDescription(store);
+          // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+          const shown = ctx.class !== "stranger" || description?.seenBy === "public";
+          return { ok: true, value: { description: shown ? description : null } };
+        },
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        setTeamDescription,
+        async (ctx, args) => {
+          // What is given is checked only once the caller administers, by the door and a package's `call` alike.
+          const admin = administers(ctx);
+          if (!admin.ok) return admin;
+          const checked =
+            args.description === null ? { ok: true as const, value: null } : checkDescription(args.description);
+          if (!checked.ok) return checked;
+          const description = checked.value;
+          return transact(
+            store,
+            { producedBy: { component: INSTANCE_NAME, version: INSTANCE_VERSION }, actor: ctx.caller },
+            (tx) => {
+              appendNext(tx, DESCRIPTIONS_TABLE, {
+                description: description === null ? null : JSON.stringify(description),
+                by: ctx.caller,
+              });
+              return { ok: true, value: { description } };
+            },
+          );
+        },
+        null,
+        null,
+      ),
     // Asked of the runtime at every call and never kept, so the report is never older than the question.
     // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
     () =>
@@ -312,4 +368,10 @@ export function teamReader(root: InstanceRoot): ProducingTeamReader {
 export function teamFiscalYearReader(root: InstanceRoot): TeamFiscalYearReader {
   const store = Root.storeOf(root);
   return () => recordedFiscalYear(store);
+}
+
+/** Returns the reader of who the team says it is, which reads the store at every call. */
+export function teamDescriptionReader(root: InstanceRoot): TeamDescriptionReader {
+  const store = Root.storeOf(root);
+  return () => recordedDescription(store);
 }

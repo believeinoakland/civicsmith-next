@@ -3,7 +3,15 @@
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, allocateId as allocate, append, parseActor, type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  allocateId as allocate,
+  append,
+  parseActor,
+  type Row,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import type { CitationRefused, PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
@@ -23,7 +31,7 @@ import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { PERSON_FACT, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
+import { ADDRESS_OR_CONTACT, PERSON_FACT, PERSON_FACTS, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -54,12 +62,29 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
   };
 }
 
-/** A person's facts as the call sees them, withdrawn ones included. */
+/** The table a person fact of the kind is held in: an address and a contact never leave the team, so they are held apart
+ *  from the facts that may. */
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+const tableOf = (kind: PersonFactKind): TableDeclaration =>
+  kind === "address" || kind === "contact" ? ADDRESS_OR_CONTACT : PERSON_FACT;
+
+/** A person fact's row by its id from outside, with the table that holds it, whoever may see it; or `null`. */
+export function factRow(state: OrgState, id: unknown): { readonly table: TableDeclaration; readonly row: Row } | null {
+  if (typeof id !== "string") return null;
+  for (const table of PERSON_FACTS) {
+    const [row] = state.rows(sql`SELECT * FROM ${table} WHERE id = ${id}`);
+    if (row !== undefined) return { table, row };
+  }
+  return null;
+}
+
+/** A person's facts as the call sees them, withdrawn ones included, in the order recorded; of two tables' recorded at
+ *  one instant, an address or a contact comes last. */
 export function factsOfPerson(state: OrgState, ctx: CallContext, person: string): readonly PersonFact[] {
-  return state
-    .rows(sql`SELECT * FROM ${PERSON_FACT} WHERE person = ${person} ORDER BY seq`)
+  return PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT * FROM ${table} WHERE person = ${person} ORDER BY seq`))
     .map((row) => factView(state, ctx, row))
-    .filter((fact): fact is PersonFact => fact !== null);
+    .filter((fact): fact is PersonFact => fact !== null)
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
 /** Records a person fact as the document states it, as the caller's act. There is no free-text biography. */
@@ -107,7 +132,7 @@ export async function recordPersonFactRun(
     const id = must(allocate(tx, PERSON_FACT_ID, state.year(), null), "a person fact's id") as PersonFactId;
     runIn(
       tx,
-      sql`INSERT INTO ${PERSON_FACT} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid.held)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${tableOf(kind)} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid.held)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.now()})`,
     );
     return accept({ fact: id });
   });
@@ -122,15 +147,15 @@ export async function withdrawPersonFactRun(
   const args = parseWithdrawFact(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${args.value.fact}`);
-  const fact = row === undefined ? null : factView(state, ctx, row);
-  if (fact === null || fact.withdrawn !== null) return refuse("fact_unknown");
+  const held = factRow(state, args.value.fact);
+  const fact = held === null ? null : factView(state, ctx, held.row);
+  if (held === null || fact === null || fact.withdrawn !== null) return refuse("fact_unknown");
   const reason = memberText(args.value.reason);
   if (reason === null) return refuse("text_malformed", { detail: "reason" });
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${PERSON_FACT} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE id = ${fact.id}`,
+      sql`UPDATE ${held.table} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE id = ${fact.id}`,
     );
     return accept({ fact: fact.id });
   });

@@ -25,7 +25,7 @@ export function utf8(text: string): Uint8Array {
   return Uint8Array.from(out);
 }
 
-/** The bytes as text, each byte one code unit; used only on fields that the SSH wire format holds as ASCII. */
+/** The bytes as text, each byte one code unit; used only on fields that their format holds as ASCII. */
 export function latin1(bytes: Uint8Array): string {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);

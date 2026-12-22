@@ -1,10 +1,12 @@
 // The reads of facts, whether facts may be summed, and reconciling two readings.
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   factOf,
   factsFromPassage,
+  factsListed,
   factsOfParty,
   moneyOf,
   readFact,
@@ -31,6 +33,36 @@ import {
 } from "./support.ts";
 
 export const Cases = casesObject({
+  // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+  "every standing fact the call sees is listed in the order of its id, a page at a time": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const held: string[] = [];
+    for (let n = 0; n < 5; n += 1) held.push(await fact(w, doc));
+    await wrote(w, withdrawFact, { fact: held.pop() as string, reason: "a duplicate" });
+    const hidden = await fact(w, document(w, true));
+    const all = (ctx: CallContext): readonly string[] => {
+      const ids: string[] = [];
+      let after: string | null = null;
+      do {
+        const page: { readonly items: readonly { readonly id: string }[]; readonly next: string | null } = value(
+          factsListed(w.money, ctx, after, 2),
+        );
+        assert.ok(page.items.length <= 2);
+        ids.push(...page.items.map((one) => one.id));
+        after = page.next;
+      } while (after !== null);
+      return ids;
+    };
+    assert.deepEqual(all(w.ctx.ann), [...held, hidden].sort());
+    assert.deepEqual(all(w.ctx.bo), [...held].sort());
+    refusedWith(factsListed(w.money, w.ctx.ann, "ENT-2026-0001", 2), "position_malformed");
+    for (const limit of [0, 1001, 1.5])
+      refusedWith(factsListed(w.money, w.ctx.ann, null, limit), "arguments_malformed");
+  },
+
   // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
   "an entity's facts are those naming it as a party or among what they concern, oldest period first, never a total":
     async (s) => {

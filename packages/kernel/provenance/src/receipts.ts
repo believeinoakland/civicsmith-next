@@ -37,8 +37,8 @@ import {
   wholeAtLeast,
 } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type HeldReceipt, raisedOf, receiptOf } from "./rows.ts";
-import { DETERMINATIONS, RAISED, RECEIPT_COUNT, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
+import { type HeldReceipt, raisedOf, receiptsWhole, withholding } from "./rows.ts";
+import { DETERMINATIONS, DIRECTIONS, GIVERS, RAISED, RECEIPT_COUNT, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
 export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
@@ -61,7 +61,8 @@ function containerChain(
     sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq`,
   ).find(seenBy(kernel, ctx));
   if (row === undefined) return null;
-  const held = receiptOf(row);
+  const [held] = receiptsWhole((statement) => runIn(own, statement), [row]);
+  if (held === undefined) return null;
   const { hops, fetched, source } = held.receipt;
   return { hops, fetched, fetch: held.fetch, source, depth: held.depth };
 }
@@ -154,6 +155,7 @@ export function recordReceipt(
     evidence,
     authority: built.authority,
   });
+  const { kept, withheld } = withholding(built);
   must(
     append(own, RECEIPTS, {
       seq,
@@ -163,9 +165,9 @@ export function recordReceipt(
       restricted_to: seen.restrictedTo,
       route: receipt.route,
       fetched: receipt.fetched ? 1 : 0,
-      fetch: built.fetch === null ? null : canonicalJson(built.fetch),
-      source: built.source === null ? null : canonicalJson(built.source),
-      hops: canonicalJson(receipt.hops as unknown as JsonValue),
+      fetch: kept.fetch === null ? null : canonicalJson(kept.fetch),
+      source: kept.source === null ? null : canonicalJson(kept.source),
+      hops: canonicalJson(kept.hops),
       at,
       by_actor: receipt.by,
       class: receipt.class,
@@ -177,6 +179,11 @@ export function recordReceipt(
     }),
     "a receipt's row",
   );
+  if (withheld.giver !== null) must(append(own, GIVERS, { seq, document, ...withheld.giver }), "a giver's row");
+  if (withheld.direction !== null) {
+    const { kind, act } = withheld.direction;
+    must(append(own, DIRECTIONS, { seq, document, kind, act }), "a directing act's row");
+  }
   if (receipt.authority.status === "undetermined") {
     must(append(own, RAISED, { position: seq, capture, document, project: seen.project, at }), "a raised row");
   }
@@ -187,12 +194,11 @@ export function recordReceipt(
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function heldReceiptsOf(kernel: Kernel, ctx: CallContext, capture: Sha256Hex): readonly HeldReceipt[] {
   const { all, seen } = sightValues(ctx.sight);
-  return rows(
+  const found = rows(
     kernel,
     sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${capture} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq`,
-  )
-    .filter(seenBy(kernel, ctx))
-    .map(receiptOf);
+  ).filter(seenBy(kernel, ctx));
+  return receiptsWhole((statement) => rows(kernel, statement), found);
 }
 
 // canon:pspvfz — Provenance
@@ -211,7 +217,8 @@ function page(
   readonly receipts: readonly Receipt[];
   readonly next: number;
 } {
-  return { receipts: read.found.map(receiptOf).map(receiptSeen(kernel, ctx)), next: read.last };
+  const held = receiptsWhole((statement) => rows(kernel, statement), read.found);
+  return { receipts: held.map(receiptSeen(kernel, ctx)), next: read.last };
 }
 
 const seqOf = (row: Row): number => Number(row.seq);

@@ -8,6 +8,7 @@ workersSuite(new URL("./workers/concerning.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/links.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/import.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/progressions.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/lateness.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/due.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/recurrences.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/proposals.cases.ts", import.meta.url));

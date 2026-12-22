@@ -7,6 +7,7 @@
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
 import { notYetReread } from "../checks.ts";
+import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
@@ -469,5 +470,6 @@ export const en: {
       { pattern: { re: R`MMM?` }, value: "month" },
       { pattern: { re: R`YY(?:YY)?` }, value: "year" },
     ],
+    ...enPhrases,
   },
 };

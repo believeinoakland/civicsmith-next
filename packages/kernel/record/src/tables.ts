@@ -31,9 +31,11 @@ export const BUNDLES = table({
         sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, stamp INTEGER NOT NULL, state TEXT NOT NULL, version TEXT NOT NULL, versions INTEGER NOT NULL, team TEXT, member_authored INTEGER NOT NULL, open_annotations INTEGER NOT NULL, flag_at TEXT, flag_cause TEXT, flag_source TEXT)`,
         sql`CREATE INDEX ${t}_by_project ON ${t} (project, id)`,
         sql`CREATE INDEX ${t}_by_flag ON ${t} (project, flag_at)`,
-        // A bundle leaves the live record by a gated deletion, which writes `REMOVED` first, or by a purge.
+        // A bundle leaves the live record by a gated deletion, which writes `REMOVED` first, or by a purge, which
+        // clears this table before those that hold its restriction and release.
         // canon:0c6kn6 — Purge
-        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.id, OLD.project); END`,
+        // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project, open) VALUES (OLD.id, OLD.project, OLD.project IS NULL AND (NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS s WHERE s.bundle = OLD.id) OR EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = OLD.id))); END`,
       ],
     },
   ],
@@ -158,7 +160,8 @@ export const DELETIONS = table({
 
 /** The bundles a gated deletion removed and no purge has cleared. The store's purge clears tables without telling their
  *  owner, so the triggers on this table and on the live record see one, whatever order it clears them in: a bundle has
- *  a row in one of the two until it is purged. The deletion record cannot carry the trigger, being append-only. */
+ *  a row in one of the two until it is purged. Each reads the bundle's restriction and release, which are cleared after
+ *  both. The deletion record cannot carry the trigger, being append-only. */
 // canon:0c6kn6 — Purge
 export const REMOVED = table({
   name: "removed",
@@ -172,7 +175,7 @@ export const REMOVED = table({
       step: 1,
       statements: (t) => [
         sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT)`,
-        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.bundle, OLD.project); END`,
+        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} BEGIN INSERT INTO ${PURGED} (bundle, project, open) VALUES (OLD.bundle, OLD.project, OLD.project IS NULL AND (NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS s WHERE s.bundle = OLD.bundle) OR EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = OLD.bundle))); END`,
       ],
     },
   ],
@@ -263,7 +266,8 @@ export const CASCADES = table({
   ],
 });
 
-/** The bundles a purge cleared, in the order cleared: each id with its project. Written only by the triggers on
+/** The bundles a purge cleared, in the order cleared: each id with its project, and whether the whole team could see
+ *  the bundle then (recorded under no project, and not restricted, or released). Written only by the triggers on
  *  `BUNDLES` and `REMOVED`, in the purge's own commit; it holds no content, and no purge clears it. An expunging of a
  *  row of those tables is noted here too, and told apart where this is read: the bundle still has its versions. */
 // canon:0c6kn6 — Purge
@@ -279,8 +283,9 @@ export const PURGED = table({
     {
       step: 1,
       statements: (t) => [
-        sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, bundle TEXT NOT NULL, project TEXT)`,
+        sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, bundle TEXT NOT NULL, project TEXT, open INTEGER NOT NULL)`,
         sql`CREATE INDEX ${t}_by_project ON ${t} (project, position)`,
+        sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle)`,
       ],
     },
   ],
@@ -310,6 +315,8 @@ export const FEED_KEYS = table({
 const NAME = parsePackageName("@civicsmith/kernel-record");
 if (!NAME.ok) throw new TypeError("record: its own name is refused");
 
+// A purge clears the tables in this order: the live and the removed bundles before their restrictions and releases,
+// which the triggers on those two read.
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
   name: NAME.value,

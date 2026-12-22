@@ -17,6 +17,7 @@ import type {
   Clock,
   Exposure,
   HeadScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -78,9 +79,12 @@ import {
 } from "./src/handles.ts";
 import { registerPauseReader as registerPauseReaderImpl } from "./src/pauses.ts";
 import {
+  activeMemberReader as activeMemberReaderImpl,
   counselMatterReader as counselMatterReaderImpl,
   custodyReader as custodyReaderImpl,
   founderReader as founderReaderImpl,
+  hiddenReader as hiddenReaderImpl,
+  joinedReader as joinedReaderImpl,
   positionReader as positionReaderImpl,
   projectFence as projectFenceImpl,
   projectLister as projectListerImpl,
@@ -95,6 +99,7 @@ import {
 } from "./src/start.ts";
 import {
   AUTHORITY_PACKAGE as AUTHORITY_PACKAGEImpl,
+  AUTHORITY_READINGS as AUTHORITY_READINGSImpl,
   MEMBERS_EXPOSURE as MEMBERS_EXPOSUREImpl,
   PROJECT_ID as PROJECT_IDImpl,
 } from "./src/tables.ts";
@@ -231,6 +236,11 @@ export type PositionCode = ProjectAbsent | NotAParticipant | NotJoined | NotAnOw
  *  its dependencies. The composition root binds it once to each. */
 // canon:6f95mq — The head: who is asking, what they may see, and the lists every call needs
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = AUTHORITY_PACKAGEImpl;
+
+/** What authority's rows name, for an export: no file, text or history, stated for each table whose rows travel. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const AUTHORITY_READINGS: OwnerReadings = AUTHORITY_READINGSImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on authority: each member's handle,
  *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never
@@ -444,6 +454,42 @@ export type CounselMatterReader = (project: Id<string>) => boolean;
 /** Takes authority's hold, and returns the reader of a project's counsel mark. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export const counselMatterReader: (root: AuthorityRoot) => CounselMatterReader = counselMatterReaderImpl;
+
+/** Answers whether a member is active now: `false` for one deactivated and for a handle no member holds. It asks no
+ *  caller, so that work with no session behind it, such as a fetch for a watch, can ask before it acts for a member. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export type ActiveMemberReader = (member: Actor) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether a member is active. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export const activeMemberReader: (root: AuthorityRoot) => ActiveMemberReader = activeMemberReaderImpl;
+
+/** Answers whether an active member has joined a project, or owns it: `false` for one only invited, for one who takes no
+ *  part, administrators included, for a member deactivated, and where the project or the member does not exist. It asks
+ *  no caller and judges no sight: whoever holds it uses the answer to check work that goes on for a member with no
+ *  session of theirs, and tells it to nobody. For the caller's own position ask `PositionReader`. */
+// canon:xchknf — A member's position in a project
+export type JoinedReader = (project: Id<string>, member: Actor) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether a member has joined a project. */
+// canon:xchknf — A member's position in a project
+export const joinedReader: (root: AuthorityRoot) => JoinedReader = joinedReaderImpl;
+
+/** Whether a project is hidden now, and the instant it was last made hidden, by an owner's setting or by its creation,
+ *  or `null` where it never was. Setting a hidden project hidden again does not move the instant, and it stays once the
+ *  project is made discoverable again, so what must end when a project is hidden ends though nobody looked meanwhile. */
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+// canon:fywx56 — With no setting, a project is hidden
+export type ProjectHiding = { readonly hidden: boolean; readonly lastHidden: Instant | null };
+
+/** Answers a project's hiding, or `null` when the id names no project, which its holder treats as hidden. It asks no
+ *  caller and judges no sight: whoever holds it withholds by the answer, and tells it to nobody. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type HiddenReader = (project: Id<string>) => ProjectHiding | null;
+
+/** Takes authority's hold, and returns the reader of whether a project is hidden and when it last was made so. */
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+export const hiddenReader: (root: AuthorityRoot) => HiddenReader = hiddenReaderImpl;
 
 // ---- what pauses when a member is deactivated ----
 

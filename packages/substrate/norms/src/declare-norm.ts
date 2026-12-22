@@ -380,6 +380,9 @@ export type Declaration = {
   readonly names: readonly C.DetailPart[];
 };
 
+/** What the document grammar takes for the end of a line. */
+const LINE_BREAK = /[\r\n\u2028\u2029]/;
+
 /** Reads and judges a declaration from outside; the second answer is its detail judged by the layer. */
 function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Declaration> {
   const args = parseDeclareNorm(given);
@@ -388,7 +391,8 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   if (!isMember(ctx)) return refuse("not_a_member");
   const citation = memberText(a.citation, CITATION_MAX);
   const reason = memberText(a.reason, REASON_MAX);
-  if (citation === null || reason === null) return refuse("text_malformed");
+  // The citation is the title of the norm's document, which holds one line.
+  if (citation === null || LINE_BREAK.test(citation) || reason === null) return refuse("text_malformed");
   const held = heldOf(a.held);
   if (!held.ok) return held;
   const copy = copyOf(a.copy);

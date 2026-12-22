@@ -6,6 +6,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addIdentifier,
   concerns,
+  type Entity,
+  entitiesListed,
+  entityOf,
   labelsOf,
   namingDocuments,
   resolve,
@@ -13,11 +16,40 @@ import {
   testify,
   withdrawAlias,
 } from "../../contract.ts";
-import { act, entity, ref, refusedWith, value, world } from "./support.ts";
+import { act, entity, ref, refusedWith, value, whole, world } from "./support.ts";
 
 const doc = (n: number) => `DOC-2026-000${n}`;
 
 export const Cases = casesObject({
+  // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "every entity is listed in the order of its id, a page at a time, each as the call may see it": async (s) => {
+    const w = await world(s);
+    const held: string[] = [];
+    for (let n = 0; n < 5; n += 1) held.push(await entity(w, "person", `Pat ${n}`));
+    const vendor = { entity: held[1], space: "vendor", value: "V-12", valid: null, basis: whole(doc(1)) };
+    value(await act(w, addIdentifier, vendor));
+    w.hidden.add(doc(1));
+    const listed = [];
+    let after: string | null = null;
+    do {
+      const page: { readonly items: readonly Entity[]; readonly next: string | null } = value(
+        entitiesListed(w.entities, w.ctx.bo, after, 2),
+      );
+      assert.ok(page.items.length <= 2);
+      listed.push(...page.items);
+      after = page.next;
+    } while (after !== null);
+    assert.deepEqual(
+      listed,
+      [...held].sort().map((id) => value(entityOf(w.entities, w.ctx.bo, id))),
+    );
+    assert.equal(listed.find((one) => one.id === held[1])?.identifiers[0]?.basis, null);
+    refusedWith(entitiesListed(w.entities, w.ctx.ann, "x", 2), "position_malformed");
+    for (const limit of [0, 1001, 1.5])
+      refusedWith(entitiesListed(w.entities, w.ctx.ann, null, limit), "arguments_malformed");
+  },
+
   // canon:n8eedk — The record answers which documents concern an entity and which name it
   "the documents that concern an entity, each with its strongest resolution, strongest first and then by document, page by page":
     async (s) => {
