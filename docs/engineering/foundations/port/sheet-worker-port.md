@@ -14,9 +14,9 @@ LIFT from the old `sheet-worker/` (its `src/`, `engine/`, `scripts/build-engine.
 
 34 in all: 22 in workerd (`test/workers/worker.cases.ts`), 12 in Node. Run once at the end: all pass, with the harness's own 7.
 
-- **Kept** from 40 old tests, reworked to the contract: the request checks, the switch, every workbook refusal and their order, the answer, causes, volatile cells, macros, the version, unknown routes, no write, the pinned wasm, and six of the nine workbook files.
+- **Kept** from 39 old tests, reworked to the contract: the request checks, the switch, every workbook refusal and their order, the answer, causes, volatile cells, macros, the version, unknown routes, no write, the pinned wasm, and six of the nine workbook files.
 - **Dropped:** the frozen namespace list and `PLANE_OPS`; the literal grep; the words tests; the limits statement in the committed bundle; the published fixture; the committed bundle under miniflare (the cases run the entry itself); the time zone rerun (the engine's locale and zone are fixed in the crate); three workbook files (hyperlinks, an external link, not a ZIP) whose point a small built workbook makes, or that tested the engine's own coverage.
-- **Added:** interleaved requests; a failing file store; a file over the limit before it is read; a damaged part; a module that does not start; a trap in evaluation by a real formula (`=EDATE(1,1E300)`, in place of a stand-in engine); spilled cells; the configuration; the client against failed and malformed answers; the contract's imports. The workbook files are now paired with `found/formats`' own reading (685 cached values agree whole in four files).
+- **Added:** interleaved requests; a failing file store; a file over the limit before it is read; a damaged part; a module that does not start; a trap in evaluation by a real formula (`=EDATE(1,1E300)`, in place of a stand-in engine); spilled cells; the configuration; the client against failed and malformed answers; the contract's imports. The workbook files are now paired with `found/formats`' own reading (848 cached values agree whole in four files).
 
 ## Contract changes and notices
 
