@@ -2,7 +2,7 @@
 // of two texts counts glyphs in the text in hand, never a length or a producer's own count: two decodes of one page
 // break lines differently, so their lengths differ with no glyph changing hands.
 
-import type { MarkerReason } from "@civicsmith/found-formats-pdf";
+import type { Marker, MarkerReason } from "@civicsmith/found-formats-pdf";
 import { glyphs } from "@civicsmith/found-recognisers";
 import type { LadderPage, MergedPages, MergedPictures, PictureNotMerged } from "../../contract.ts";
 
@@ -16,16 +16,20 @@ const pictureMarks: { readonly [R in MarkerReason]?: "page" | "beside" } = {
 };
 const ofPicture = (reason: MarkerReason): "page" | "beside" | null => pictureMarks[reason] ?? null;
 
-/** Whether the page is itself an unread picture: no text layer, or a picture filling it with a page number at most. */
+/** The most glyphs a page number has, as `found/formats-pdf` measured it for the mark `image-content-unread`. */
+const PAGE_NUMBER_GLYPHS = 4;
+
+/** Whether the page is itself an unread picture: no text layer, or a picture filling it with a page number at most.
+ *  The mark says what tier 1 found; the text in hand may since be tier 2's, and longer. */
 export const isPicturePage = (page: LadderPage): boolean =>
-  page.undetermined.some((mark) => ofPicture(mark.reason) === "page");
+  page.undetermined.some((mark) => ofPicture(mark.reason) === "page") && glyphs(page.text) <= PAGE_NUMBER_GLYPHS;
 
 /** How many pictures stand unread beside a page's text: each one marked, or one where the page's marker names none
  *  apart; none on a page that is itself a picture, which is unread whole, nor on one with no text. */
 export function unreadPicturesOf(page: LadderPage): number {
   if (isPicturePage(page) || glyphs(page.text) === 0) return 0;
   const each = page.undetermined.filter((mark) => mark.reason === "image-unread").length;
-  return each || (page.undetermined.some((mark) => ofPicture(mark.reason) === "beside") ? 1 : 0);
+  return each || (page.undetermined.some((mark) => ofPicture(mark.reason) !== null) ? 1 : 0);
 }
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
@@ -33,17 +37,13 @@ export function unreadPicturesOf(page: LadderPage): number {
 export function needsPdfWorker(pages: readonly LadderPage[]): boolean {
   let decoded = 0;
   let undecoded = 0;
-  let text = false;
   for (const page of pages) {
     decoded += glyphs(page.text);
-    for (const mark of page.undetermined) {
-      // One marker an image: a page with many small pictures would otherwise outweigh its own text.
-      if (mark.reason === "image-unread") continue;
-      undecoded++;
-      if (ofPicture(mark.reason) === null) text = true;
-    }
+    // A picture is no undecoded character: scanned pages, or a page's many small images, would otherwise outweigh
+    // text that was read well.
+    undecoded += page.undetermined.filter((mark) => ofPicture(mark.reason) === null).length;
   }
-  return text && undecoded > decoded;
+  return undecoded > decoded;
 }
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
@@ -63,13 +63,31 @@ function failedIn(text: string): number {
   return n;
 }
 
+/** The characters tier 1 says it failed on. A count of word gaps is of joins between characters it did decode. A page it
+ *  read nothing of, for a reason that covers no counted character, failed on every character any reader finds there:
+ *  its zero is an unknown number, never none. */
+// canon:e9yzxn — Why a character count never promotes a page
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+function admittedBy({ text, undetermined }: LadderPage): number {
+  const marks = undetermined.filter(({ reason }) => ofPicture(reason) === null && reason !== "word-gap-undetermined");
+  if (glyphs(text) === 0 && marks.some((mark) => mark.count === 0)) return Number.POSITIVE_INFINITY;
+  return marks.reduce((n, mark) => n + mark.count, 0);
+}
+
 /** Whether tier 2's text of a page takes tier 1's place. The first condition is tier 1's own admission; the second is
  *  a fact about the texts, and can only withhold the award: the PDF worker's text admits almost no failure, so the
  *  first alone would hand it pages tier 1 read better. */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:0mw9ck — A character count never promotes a page; it may only prevent a worse reading replacing it
 const tier2Wins = (page: LadderPage, text: string): boolean =>
-  failedIn(text) < page.undetermined.reduce((n, mark) => n + mark.count, 0) && glyphs(text) > glyphs(page.text);
+  failedIn(text) < admittedBy(page) && glyphs(text) > glyphs(page.text);
+
+/** What tier 2's text of a page leaves undecoded, as one mark: its worker names neither the fonts nor the codes. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function undecodedIn(page: number, text: string): readonly Marker[] {
+  const count = failedIn(text);
+  return count === 0 ? [] : [{ page, reason: "unmapped-code", font: null, codes: "", count }];
+}
 
 const byNumber = (a: LadderPage, b: LadderPage): number => a.page - b.page;
 
@@ -85,17 +103,20 @@ export function mergePdfWorker(
     const text = offered.get(page.page);
     if (text === undefined || !tier2Wins(page, text)) return page;
     won.push(page.page);
-    return { page: page.page, text, undetermined: page.undetermined.filter((mark) => ofPicture(mark.reason) !== null) };
+    const pictures = page.undetermined.filter((mark) => ofPicture(mark.reason) !== null);
+    return { page: page.page, text, undetermined: [...undecodedIn(page.page, text), ...pictures] };
   });
   const adopted = [...offered]
     .filter(([page]) => !held.has(page))
-    .map(([page, text]): LadderPage => ({ page, text, undetermined: [] }));
+    .map(([page, text]): LadderPage => ({ page, text, undetermined: undecodedIn(page, text) }));
   const ofTier2 = new Set([...won, ...adopted.map((page) => page.page)]);
   const all = [...merged, ...adopted].sort(byNumber);
+  // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
+  const read = all.filter((page) => glyphs(page.text) > 0).map((page) => page.page);
   return {
     pages: all,
-    tier1: all.filter((page) => !ofTier2.has(page.page)).map((page) => page.page),
-    tier2: all.filter((page) => ofTier2.has(page.page)).map((page) => page.page),
+    tier1: read.filter((page) => !ofTier2.has(page)),
+    tier2: read.filter((page) => ofTier2.has(page)),
   };
 }
 

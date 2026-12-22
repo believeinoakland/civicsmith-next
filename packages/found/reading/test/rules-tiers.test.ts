@@ -20,7 +20,11 @@ test("the PDF worker is never asked for pictures: a scan asks nothing of it, and
   const images = Array.from({ length: 20 }, () => mark(0, "image-unread"));
   assert.equal(needsPdfWorker([pg(0, "a chart", mark(0, "unmapped-code", 1), ...images)]), false);
   // A document part scan, part undecoded text, still asks.
-  assert.equal(needsPdfWorker([pg(0, "", mark(0, "no-text-layer")), pg(1, "a", mark(1, "no-tounicode", 9))]), true);
+  assert.equal(needsPdfWorker([pg(0, "", mark(0, "no-text-layer")), pg(1, "a", ...missing(1, 2))]), true);
+  // The scanned pages weigh nothing beside a page that was read but for one code.
+  const scans = Array.from({ length: 60 }, (_, i) => pg(i + 1, "", mark(i + 1, "no-text-layer")));
+  const besides = [mark(0, "unmapped-code", 1), mark(0, "image-content-undetermined"), mark(0, "image-content-unread")];
+  assert.equal(needsPdfWorker([pg(0, "Item", ...besides), ...scans]), false);
   // An encrypted document has no text here, and the worker may open it.
   assert.equal(needsPdfWorker([pg(0, "", mark(0, "encrypted"))]), true);
 });
@@ -52,11 +56,54 @@ test("tier 2 wins a page only with strictly fewer undetermined characters and st
           const wins = u2 < u1 && g2 > g1;
           assert.deepEqual(
             [merged.tier1, merged.tier2],
-            wins ? [[], [0]] : [[0], []],
+            wins ? [[], [0]] : [g1 > 0 ? [0] : [], []],
             JSON.stringify([u1, u2, g1, g2]),
           );
-          assert.deepEqual(merged.pages, [wins ? { page: 0, text, undetermined: [] } : base]);
+          const undetermined = u2 ? [mark(0, "unmapped-code", u2)] : [];
+          assert.deepEqual(merged.pages, [wins ? { page: 0, text, undetermined } : base]);
         }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("what tier 2 could not decode is marked on the page it wins and on the page it alone has", () => {
+  const merged = mergePdfWorker(
+    [pg(0, "", ...missing(0, 1))],
+    [
+      { page: 0, text: "abc\ufffd\0" },
+      { page: 1, text: "\ufffd\ufffd" },
+    ],
+  );
+  assert.deepEqual(merged.pages, [
+    pg(0, "abc\ufffd\0", mark(0, "unmapped-code", 2)),
+    pg(1, "\ufffd\ufffd", mark(1, "unmapped-code", 2)),
+  ]);
+  // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
+  assert.deepEqual([merged.tier1, merged.tier2], [[], [0]], "a page of no glyph is neither tier's");
+});
+
+// canon:e9yzxn — Why a character count never promotes a page
+test("word gaps tier 1 could not judge are no undetermined characters, and win tier 2 nothing", () => {
+  const gaps = pg(0, "abc", mark(0, "word-gap-undetermined", 5));
+  assert.deepEqual(mergePdfWorker([gaps], [{ page: 0, text: "abcd\ufffd\ufffd" }]).pages, [gaps]);
+});
+
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+test("a page tier 1 read nothing of, its mark counting no character, is won by any text; one it called blank is not", () => {
+  const answer = [{ page: 0, text: "Notice of hearing\ufffd" }];
+  for (const reason of [
+    "page-unreadable",
+    "content-stream-undecodable",
+    "content-stream-unresolvable",
+    "text-extraction-error",
+    "page-over-bound",
+    "form-stream-undecodable",
+  ] as const) {
+    assert.deepEqual(mergePdfWorker([pg(0, "", mark(0, reason))], answer).tier2, [0], reason);
+    assert.deepEqual(mergePdfWorker([pg(0, "12", mark(0, reason))], answer).tier1, [0], `${reason} beside text`);
+    assert.deepEqual(mergePdfWorker([pg(0, "", mark(0, reason))], [{ page: 0, text: " \ufffd" }]).tier2, []);
+  }
+  for (const page of [pg(0, ""), pg(0, "", mark(0, "no-text-layer"))])
+    assert.deepEqual(mergePdfWorker([page], answer).pages, [page]);
 });
 
 // canon:e9yzxn — Why a character count never promotes a page
@@ -90,13 +137,7 @@ test("every page of both is in the merge once, in page order: those tier 2 did n
       [5, ""],
     ],
   );
-  assert.deepEqual(
-    [merged.tier1, merged.tier2],
-    [
-      [3, 5],
-      [0, 1, 4],
-    ],
-  );
+  assert.deepEqual([merged.tier1, merged.tier2], [[3], [0, 1, 4]]);
   // An encrypted document gives tier 1 no page at all.
   assert.deepEqual(mergePdfWorker([], [{ page: 0, text: "opened" }]).tier2, [0]);
 });
@@ -108,6 +149,16 @@ test("a page tier 2 wins keeps what tier 1 said of its pictures and is still ask
   const merged = mergePdfWorker([pg(0, "", ...missing(0, 1), filled, image)], [{ page: 0, text: "12" }]);
   assert.deepEqual(merged.pages, [pg(0, "12", filled, image)]);
   assert.deepEqual(picturePages(merged.pages), [0]);
+});
+
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+test("a page tier 2 decoded in full is no picture though tier 1 marked it one, and no picture's text is added to it", () => {
+  const filled = mark(0, "image-content-unread");
+  const { pages } = mergePdfWorker([pg(0, "", ...missing(0, 1), filled)], [{ page: 0, text: "Notice of hearing" }]);
+  assert.deepEqual(pages, [pg(0, "Notice of hearing", filled)]);
+  assert.deepEqual(picturePages(pages), []);
+  const merged = mergePictures(pages, [{ page: 0, text: "Notice of hearing" }], [0]);
+  assert.deepEqual([merged.pages, merged.refused], [pages, [{ page: 0, why: "holds-text" }]]);
 });
 
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text

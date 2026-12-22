@@ -104,6 +104,10 @@ const producersKey = (producers: readonly PageProducer[] | null): string =>
 const holdsText = (p: ReadingProvenance): boolean =>
   p.textSha256 !== null || (p.pages?.some((page) => page.textSha256 !== null) ?? false);
 
+/** Whether what the reading says of its text is of its first stretch alone: a document without pages has no other digest
+ *  than the one over what a recognizer was given. */
+const ofPartOnly = (p: ReadingProvenance): boolean => p.pages === null && p.scope !== null;
+
 /** The pages whose text differs, grouped by who produced them before and now, each group's pages ascending. */
 function changedPages(
   before: NonNullable<ReadingProvenance["pages"]>,
@@ -133,14 +137,21 @@ export function compareProvenance(
 ): ProvenanceCompared {
   if (earlier === null) return { compared: "undetermined", why: "earlier-unrecorded" };
   if (now === null) return { compared: "undetermined", why: "this-unrecorded" };
-  // The pages a recognizer was not given may hold text though those it was given hold none.
-  if (!holdsText(earlier) && !holdsText(now)) return { compared: "no-text" };
-  // A reading with no text digested no stretch of the document, so any text beside it is another.
-  if (earlier.textSha256 !== null && now.textSha256 !== null && !sameScope(earlier.scope, now.scope))
-    return { compared: "undetermined", why: "scopes-differ" };
+  const empty = [earlier, now].map((p) => !holdsText(p) && !ofPartOnly(p));
+  if (empty.every(Boolean)) return { compared: "no-text" };
   const changed = earlier.pages !== null && now.pages !== null ? changedPages(earlier.pages, now.pages) : [];
-  // A digest over part of a document says nothing of its other pages, which their own digests answer for.
+  if (!sameScope(earlier.scope, now.scope)) {
+    // Beside a document of no text at all, or where pages differ and one side digested nothing, there is no second
+    // stretch to mistake the difference for.
+    const digested = earlier.textSha256 !== null && now.textSha256 !== null;
+    const told = !digested && (changed.length > 0 || (empty.some(Boolean) && (holdsText(earlier) || holdsText(now))));
+    return told ? { compared: "differs", changed } : { compared: "undetermined", why: "scopes-differ" };
+  }
+  // A digest over part of a document says nothing of the rest of it: its other pages' own digests answer for those, and
+  // for a document without pages nothing does.
   if (earlier.textSha256 === now.textSha256 && (now.scope === null || changed.length === 0))
-    return { compared: "agrees" };
+    return ofPartOnly(earlier) || ofPartOnly(now)
+      ? { compared: "undetermined", why: "rest-not-compared" }
+      : { compared: "agrees" };
   return { compared: "differs", changed };
 }

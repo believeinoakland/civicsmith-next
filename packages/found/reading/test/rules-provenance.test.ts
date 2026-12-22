@@ -54,6 +54,7 @@ test("a picture beside a page's text is counted unread, once each; a page that i
   assert.equal(await count(pg(0, "A table of payments", ...beside)), 2);
   assert.equal(await count(pg(0, "A table of payments", mark(0, "image-content-undetermined"))), 1);
   assert.equal(await count(pg(0, "12", mark(0, "image-content-unread"), mark(0, "image-unread"))), 0);
+  assert.equal(await count(pg(0, "Text tier 2 decoded", mark(0, "image-content-unread"))), 1);
   assert.equal(await count(pg(0, "Plain text")), 0);
 });
 
@@ -137,6 +138,44 @@ test("what was never recorded, or digests another stretch, is undetermined; two 
     compared: "differs",
     changed: [{ pages: [0], before: [], now: [main] }],
   });
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("readings of one text given in different stretches are not said to differ, though one stretch holds none", async () => {
+  const pages = [
+    ["", main],
+    ["b", main],
+  ] as const;
+  const [whole, first] = [await read(pages), await read(pages, { of: "pages", from: 0, to: 1 })];
+  assert.equal(first.textSha256, null);
+  assert.deepEqual(compareProvenance(first, whole), { compared: "undetermined", why: "scopes-differ" });
+  const changed = await read([
+    ["", main],
+    ["B", engine],
+  ]);
+  assert.deepEqual(compareProvenance(first, changed), {
+    compared: "differs",
+    changed: [{ pages: [1], before: [main], now: [engine] }],
+  });
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("of a document without pages, a first stretch that agrees says nothing of the rest, and one that differs does", async () => {
+  const given = (document: string, to: number | null) =>
+    provenanceOf(
+      { text: { document }, scope: to === null ? null : { of: "units", from: 0, to } },
+      { producer: by(null, "main") },
+    );
+  const unknown = { compared: "undetermined", why: "rest-not-compared" };
+  assert.deepEqual(compareProvenance(await given("x", 10), await given("x", 10)), unknown);
+  assert.deepEqual(compareProvenance(await given("", 10), await given("", 10)), unknown);
+  assert.deepEqual(compareProvenance(await given("x", 10), await given("y", 10)), { compared: "differs", changed: [] });
+  assert.deepEqual(compareProvenance(await given("", null), await given("x", 10)), {
+    compared: "differs",
+    changed: [],
+  });
+  for (const other of [await given("", null), await given("x", null)])
+    assert.deepEqual(compareProvenance(other, await given("", 10)), { compared: "undetermined", why: "scopes-differ" });
 });
 
 test("a change past the pages a recognizer was given is a difference, though the digests are the same", async () => {

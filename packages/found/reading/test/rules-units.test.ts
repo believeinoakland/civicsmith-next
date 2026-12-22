@@ -52,3 +52,15 @@ test("a long page is several units of one page, their runs counted from zero and
     units.map((_, run) => [7, run]),
   );
 });
+
+// canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
+test("a run of white space alone is no unit, and the run after it keeps its number", { skip }, async () => {
+  const { pageUnits } = await import("../src/rules/units.ts");
+  const units = pageUnits([pg(0, `first${" ".repeat(400_000)}last`)]);
+  assert.deepEqual(
+    units.map((u) => u.text.trim()),
+    ["first", "last"],
+  );
+  const runs = units.map((u) => (u.place.kind === "pdf-page" ? u.place.run : null));
+  assert.ok(runs[0] === 0 && (runs[1] ?? 0) > 1, JSON.stringify(runs));
+});

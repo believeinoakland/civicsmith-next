@@ -57,3 +57,41 @@ None: `found/reading` has no canon entry yet, and no notice is open on a package
 
 1. **`1f6hez`, technical: is a page the OCR worker refused owed or settled?** The canon says the capture "stays listed for a later read"; the old code and the contract's word "finally" say it is final. Followed the canon: `refused` is `owed`. Recommend that, with the contract's comments on `refused` and `skipped` reworded by unit M. Such a reading is `partial` either way.
 2. **`e9kdw0`/`60vvqp`, technical: what does a step name when its engine's version is unknown?** Recommend folding "a version the source does not state is recorded as unstated" for a named product in a text layer, and keeping the refusal for this program's own engines and models.
+
+## Fixes
+
+After the blind verification (`readers-rules-verify.md`): 14 fixed, one of them (V2) in part; V15 rejected; V16 waits on unit S. Each fix has a test that fails without it. Tests: 45 passing, 3 skipped, of 48. This section stands over what is said above where they differ (decision 5, the test count, "contract.ts is untouched").
+
+| Finding | Result | Why, or what changed |
+|---|---|---|
+| V1 | fixed | A page is a picture only while its text in hand is at most a page number (4 glyphs, as `found/formats-pdf` measured it). A page tier 2 decoded in full is not asked of the OCR worker, refuses a picture's text as `holds-text`, and its picture counts as unread beside the text. |
+| V2 | fixed in part | A page won or adopted carries one `unmapped-code` mark counting its own U+FFFD and NUL. Rejected: the adopted empty page's reason. `PageRecord.unread` is where the contract states why a page has no text, and unit M, which holds the worker's answer, fills it. |
+| V3 | fixed | No picture mark is counted. This replaces decision 5. One case of the old test needed its scanned page to outweigh the text; it now has two undecoded marks instead. |
+| V4, V5 | fixed | A held chain is taken apart page by page: each kept page stands under exactly the steps that read it, and a rewrite of some pages follows the steps that gave their text. A lone part names its pages where a kept page has no step, so that page stays `not_covered`. |
+| V6 | fixed | Only a format not read by pages makes a pageless `layer` part. The test's pageless case is now a web page, and a PDF with no text has no chain. |
+| V7 | fixed | `word-gap-undetermined` is left out of the undetermined characters. |
+| V8 | fixed | See decision 10. |
+| V9 | fixed | Different stretches answer `scopes-differ` unless a page's own digest changed or one reading had no text at all. |
+| V10 | fixed | `undetermined`, with the new reason `rest-not-compared`. |
+| V11 | fixed | `tier1` and `tier2` list only pages with a glyph; `pages` still has every page once. |
+| V12 | fixed | A check names the pages it was made on once the document holds more, leaves out a page another part also reads, and keeps its place before a later rewrite. |
+| V13 | fixed | A held chain that names another conversion (engine, version or format) is refused, `step_misplaced`. The same conversion with a new letter or calibration is accepted. |
+| V14 | fixed | A refused step's `index` is its place in the document's whole chain, the conversion counted. |
+| V15 | rejected | The line is the OCR worker's. By its contract (`packages/fleet/ocr-worker`) a page under a fifth legible is refused as `not-legible` with no text, and `OcrWorkerRefused` carries that here. `pageRecord` describes text already merged and cannot withdraw it. |
+| V16 | waiting | `textRuns` is not bound on this branch. A test of the white-space run is added, and all three passed once here against unit S's real `textRuns` (branch `claude/readers-spine`). The skip ends by itself when it is bound; unit M then deletes it. |
+
+### Contract changes
+
+All in `packages/found/reading/contract.ts`. No package's contract uses any of these items.
+
+1. `ProvenanceCompared`: the reason `rest-not-compared` (V10).
+2. Doc comments only: `MergedPages` (V11), `mergePdfWorker` (V2, V8), `composeChain` (V12, V13).
+
+### Decision
+
+10. **A page tier 1 read nothing of, with a mark that counts no character, is won by any text tier 2 gives** (V8). `0aqrrp` asks for fewer undetermined characters. Such a mark's zero is an unknown number, which `zxxqde` says is never zero, and every character tier 2 shows there is one tier 1 failed on, so tier 2 has fewer. Nothing tier 1 read can be lost. *Cost:* it departs from the old code. A page with some text beside such a mark still keeps tier 1.
+
+### For the other units
+
+- **M:** state an empty adopted page's `unread` from the worker's answer. `MergedPages.tier1` and `tier2` can go to `composeChain` as they are. A kept page no held step covers has no step in the new chain, and `composeChain` answers `null` when no page has one. When unit S lands, `readByPages` in `chain.ts` can read `formatRows`' `readBy`.
+- **`found/formats-pdf`, optional:** a mark of its own for characters a worker failed to decode, in place of `unmapped-code`.

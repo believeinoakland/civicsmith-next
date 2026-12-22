@@ -74,7 +74,9 @@ test("a document with no text has no chain, a conversion notwithstanding, and on
   assert.deepEqual(composeChain([], conversion), { ok: true, chain: null });
   assert.deepEqual(composeChain([ocr([])], null), { ok: true, chain: null });
   assert.deepEqual(composeChain([layer(1, []), layer(2, [])], null), { ok: true, chain: null });
-  assert.deepEqual(steps(chain([layer(null, [])])), ["layer null"]);
+  assert.deepEqual(composeChain([layer(1, [])], null), { ok: true, chain: null }, "a PDF with no text has pages");
+  const web: ReadPart = { by: "layer", tier: null, container: "html", producer: null, pages: [] };
+  assert.deepEqual(steps(chain([web])), ["layer null"]);
 });
 
 test("a page number kept beside its transcription is in both parts, and its two producers are told apart", () => {
@@ -115,7 +117,9 @@ test("a model's reading is its pixels and then the model, with no letter; one na
   assert.deepEqual(steps(made), ["pixels", "ai_transcription vision"]);
   assert.equal(derivationCap(made).letter, null);
   const refused = composeChain([layer(1, [0]), model([1], null)], null);
-  assert.deepEqual(refused, { ok: false, why: { ok: false, code: "step_unnamed", index: 1, field: "version" } });
+  assert.deepEqual(refused, { ok: false, why: { ok: false, code: "step_unnamed", index: 2, field: "version" } });
+  const headed = composeChain([layer(1, [0]), model([1], null)], conversion);
+  assert.ok(!headed.ok && "index" in headed.why && headed.why.index === 3, "the conversion stands before it");
 });
 
 // canon:8yraw6 — Calibration
@@ -183,6 +187,90 @@ test("a held chain keeps its shared pages, its conversion at the head and the st
     ["ai clean", [1]],
     "attested",
   ]);
+});
+
+const over = (...pages: readonly number[]) => ({ kind: "pages", pages });
+const stored = (...given: readonly object[]): Chain => {
+  const read = readChain(given);
+  assert.ok(read.ok, JSON.stringify(read));
+  return read.chain;
+};
+const cleaned = { step: "ai", engine: "clean", version: "1" };
+const check = { step: "attested", member: "m1", at: "2026-01-01" };
+
+// canon:322252 — Each later merge composes from the per-page statement the earlier merge made
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+test("a rewrite of some of a held part's pages stands over those alone, after the steps that gave their text", () => {
+  const expected = [
+    ["layer 1", [0, 2]],
+    ["layer 1", [1]],
+    ["ai clean", [1]],
+  ];
+  const scoped = stored({ step: "layer", tier: 1, extent: over(0, 1, 2) }, { ...cleaned, extent: over(1) });
+  assert.deepEqual(steps(chain([held(scoped, [0, 1, 2])])), expected);
+  const unscoped = stored({ step: "layer", tier: 1 }, { ...cleaned, extent: over(1) });
+  assert.deepEqual(steps(chain([held(unscoped, [2, 0, 1])])), expected);
+  // It rewrote what both of a shared page's parts gave.
+  const shared = stored(
+    { step: "layer", tier: 1, extent: over(0, 1) },
+    { step: "pixels", extent: over(1, 2) },
+    { ...cleaned, extent: over(1) },
+  );
+  assert.deepEqual(steps(chain([held(shared, [1])])), [
+    ["layer 1", [1], 0],
+    ["ai clean", [1], 0],
+    ["pixels", [1], 1],
+    ["ai clean", [1], 1],
+  ]);
+});
+
+// canon:nbsz1g — A step whose pages cannot be read off makes the cap undetermined
+test("a kept page no held step read is claimed by none", () => {
+  const partial = stored({ step: "layer", extent: over(0) }, { step: "pixels", cap: "C", extent: over(1) });
+  const made = chain([held(partial, [1, 2])]);
+  assert.deepEqual(steps(made), [["pixels", [1]]]);
+  assert.deepEqual(derivationCap(made, { kind: "pdf-page", ref: "page 3", page: 2 }), {
+    letter: null,
+    undetermined: "not_covered",
+  });
+});
+
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+test("a member's check stands over the pages it was made on whose text is unchanged, and keeps its place", () => {
+  const pixels = { step: "pixels", cap: "C" };
+  const engine = { step: "ocr", engine: "tess", version: "5.3", cap: "C" };
+  const checked = stored(pixels, engine, check);
+  assert.deepEqual(steps(chain([held(checked, [0, 1])])), ["pixels", "ocr tess", "attested"]);
+  assert.deepEqual(steps(chain([held(checked, [0]), layer(1, [1])])), [
+    ["pixels", [0]],
+    ["ocr tess", [0]],
+    ["layer 1", [1]],
+    ["attested", [0]],
+  ]);
+  // Page 1 is read again beside the text the member saw.
+  assert.deepEqual(steps(chain([held(checked, [0, 1]), layer(1, [1])])).at(-1), ["attested", [0]]);
+  assert.equal(steps(chain([held(checked, [0]), layer(1, [0])])).length, 3, "a check of no page left is left out");
+  const some = stored(pixels, { ...check, extent: over(0, 1) });
+  assert.deepEqual(steps(chain([held(some, [1, 2])])), ["pixels", ["attested", [1]]]);
+  // A rewrite after the check is not one the member saw.
+  const rewritten = stored(pixels, check, { ...cleaned, extent: over(1) });
+  assert.deepEqual(steps(chain([held(rewritten, [0, 1])])), [
+    ["pixels", [0]],
+    ["attested", [0]],
+    ["pixels", [1]],
+    ["attested", [1]],
+    ["ai clean", [1]],
+  ]);
+});
+
+// canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
+test("parts read from two conversions make no chain, and one conversion measured since is still one", () => {
+  const from = (engine: string) => stored({ step: "convert", engine, format: "odt" }, { step: "layer", tier: 1 });
+  const refused = { ok: false, why: { ok: false, code: "step_misplaced", index: 2 } };
+  assert.deepEqual(composeChain([held(from("a"), [0]), held(from("b"), [1])], null), refused);
+  assert.deepEqual(composeChain([layer(1, [0]), held(from("b"), [1])], conversion), refused);
+  const measured: Step = { ...conversion, cap: "B", calibration: "cal-h" };
+  assert.equal(chain([held(from("host-export"), [0])], measured)[0]?.calibration, "cal-h");
 });
 
 // canon:nbsz1g — A step whose pages cannot be read off makes the cap undetermined
