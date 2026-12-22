@@ -72,17 +72,31 @@ class Subject {
       const { pixels } = material.travels;
       return (bytes) => judgePicture(bytes, pixels);
     }
-    if (entry.is === "attestation" && material !== undefined)
+    if (entry.is === "attestation" && material !== undefined) {
+      const cameIn = firstCameIn(material);
       return (bytes) => ({
         is: "token",
         attestations: material.attestations.flatMap((one, at) =>
           one.by === "timestamp" && one.token === entry.sha256
-            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day } : one.at) }]
+            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day, cameIn } : one.at) }]
             : [],
         ),
       });
+    }
     return null;
   }
+}
+
+/** The first day the case says a withheld source handed the document over: by their receipts, or, for one who came
+ *  another way and has none, by the hops of its custody they made. `null` where neither states a day. */
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+function firstCameIn({ source, custody }: Material): string | null {
+  if (source === null || !("receipts" in source)) return null;
+  const received = source.receipts.map(({ day }) => day);
+  const handed = custody.flatMap((hop) =>
+    "day" in hop && hop.day !== null && typeof hop.who === "object" && "withheld" in hop.who ? [hop.day] : [],
+  );
+  return (received.length > 0 ? received : handed).sort()[0] ?? null;
 }
 
 function passagesOf(document: CaseDocument) {

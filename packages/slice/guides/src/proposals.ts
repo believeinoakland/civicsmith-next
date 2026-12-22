@@ -101,7 +101,6 @@ function* open(
       const held = String(row.body);
       yield {
         position: id,
-        size: held.length,
         item: () => ({
           id,
           request: textOrNull(row.request) as WorkRequestId | null,

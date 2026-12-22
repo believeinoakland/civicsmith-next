@@ -2,6 +2,7 @@
 
 import { parseTimestampResponse, timestampInstant } from "@civicsmith/found-signatures";
 import { compareInstants, type Instant, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { TimestampFault } from "../contract.ts";
 
 /** A DER SEQUENCE's tag and length. */
 function sequenceHeader(length: number): readonly number[] {
@@ -27,19 +28,27 @@ function responseHolding(token: Uint8Array): Uint8Array {
 /** An instant as a case may state it, to the second. */
 const toTheSecond = (instant: string): string => instant.replace(/\.\d+Z$/, "Z");
 
-/** `at` is the instant the case states, or the day alone, by UTC, where the document's source is withheld. */
+/** `at` is the instant the case states; or, where the document's source is withheld, the day alone, by UTC, with the
+ *  first day the case says the source handed it over, `null` where it states none. A later day proves nothing of which
+ *  timestamp it is. */
 // canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 export function judgeToken(
   token: Uint8Array,
   over: Sha256Hex,
-  at: Instant | { readonly day: string },
-): "malformed" | "other_bytes" | "other_time" | null {
+  at: Instant | { readonly day: string; readonly cameIn: string | null },
+): TimestampFault | null {
   const stated = timestampInstant(token);
   if (!stated.ok) return "malformed";
   const bound = parseTimestampResponse(responseHolding(token), over);
   if (!bound.ok) return bound.code === "not-bound" ? "other_bytes" : "malformed";
-  if (typeof at === "object") return stated.states.slice(0, 10) === at.day ? null : "other_time";
+  if (typeof at === "object") {
+    const day = stated.states.slice(0, 10);
+    if (day !== at.day) return "other_time";
+    return at.cameIn !== null && day <= at.cameIn ? "tells_hour" : null;
+  }
   const gives = parseInstant(at.includes(".") ? stated.states : toTheSecond(stated.states));
   return gives.ok && compareInstants(gives.value, at) === 0 ? null : "other_time";
 }

@@ -69,7 +69,7 @@ export const Cases = casesObject({
       at: new Date(START).toISOString(),
     });
     const read = given(await look(w, "bo", readGuide, { guide: guide.id }));
-    assert.deepEqual(read, { guide, withheldFromAssistant: null, reviews: { count: 0, latest: [] } });
+    assert.deepEqual(read, { guide, withheldFromAssistant: null, withdrawn: null, reviews: { count: 0, latest: [] } });
     assert.equal(await inForce(w, "ann", true), guide.id);
     assert.equal(await inForce(w, "ann", false), null);
     assert.equal(await inForce(w, "bo", true), null);
@@ -196,6 +196,27 @@ export const Cases = casesObject({
     await refuses(w, "bo", adoptGuide, { guide: id }, "not_its_author");
     await refuses(w, "bo", retireGuide, { guide: id, reason: "Again." }, "not_its_author");
   },
+
+  // canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
+  "who last took a guide out of the team's, when and why, is shown beside it to members, wherever it stands since":
+    async (state) => {
+      const w = await world(state);
+      const { id } = await teams(w, "ann");
+      const beside = async () => given(await look(w, "cy", readGuide, { guide: id })).withdrawn;
+      assert.equal(await beside(), null);
+      const words = { by: "bo", at: new Date(START).toISOString(), reason: "It misses the recusals." };
+      await act(w, "bo", withdrawGuide, { guide: id, reason: words.reason });
+      assert.deepEqual(await beside(), words);
+      w.tick(5);
+      await act(w, "ann", adoptGuide, { guide: id });
+      assert.deepEqual(await beside(), words, "adopted again");
+      assert.equal(given(await look(w, "annRun", readGuide, { guide: id })).withdrawn, null, "to the assistant");
+      const later = { by: "cy", at: new Date(START + 5).toISOString(), reason: "It still misses them." };
+      await act(w, "cy", withdrawGuide, { guide: id, reason: later.reason });
+      assert.deepEqual(await beside(), later);
+      await act(w, "ann", retireGuide, { guide: id, reason: "I wrote a better one." });
+      assert.deepEqual(await beside(), later, "retired");
+    },
 
   "a retired guide is offered to no one, still reads with its history, and may be written from": async (state) => {
     const w = await world(state);

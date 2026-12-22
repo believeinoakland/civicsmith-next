@@ -179,6 +179,9 @@ export const Cases = casesObject({
       ["review_words", { guide: "minutes", n: 1 }, WHOLE, false],
       ["act_reason", { guide: id, n: 3 }, WHOLE, false],
     ]);
+    const beside = (await read(w, id)).withdrawn;
+    await wipe(w, "cy", { guide: id, act: 4 });
+    assert.deepEqual((await read(w, id)).withdrawn, { ...beside, by: "bo", reason: null });
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

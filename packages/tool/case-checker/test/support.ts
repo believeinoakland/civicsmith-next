@@ -338,9 +338,12 @@ export const minutes = (over: Partial<Document> = {}): Material =>
     ],
     ...over,
   });
-/** The minutes as handed over by a source the case does not name, given what vouches for them. */
+/** The minutes as handed over by a source the case does not name, given what vouches for them, the days of the
+ *  source's receipts and, for each hop of custody, whether the source made it and its day. */
 export const unnamedMinutes = (
   attestations: Extract<Material, { readonly source: UnnamedSource }>["attestations"],
+  receipts: readonly string[] = ["2024-03-04"],
+  custody: readonly (readonly [by: "source" | "clerk", day: string | null])[] = [["source", "2024-03-04"]],
 ): Material => {
   const withheld = { withheld: true, reason: "They fear for their job" } as const;
   return {
@@ -349,10 +352,14 @@ export const unnamedMinutes = (
     document: MINUTES_ID as Id<string>,
     title: "Minutes of the Port Board",
     text: MINUTES_TEXT,
-    custody: [{ who: withheld, did: "handed it over", day: "2024-03-04" }],
+    custody: custody.map(([by, day]) =>
+      by === "source"
+        ? { who: withheld, did: "handed it over", day }
+        : { who: { named: "City Clerk" }, did: "published it", day },
+    ),
     travels: { as: "whole", container: null },
     author: { named: "City Clerk" },
-    source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: "2024-03-04" }] },
+    source: { ...withheld, receipts: receipts.map((day) => ({ fingerprint: digest(`a receipt of ${day}`), day })) },
     origin: null,
     archivedCopy: null,
     attestations,

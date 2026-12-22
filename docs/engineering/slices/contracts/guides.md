@@ -10,7 +10,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 2. **Teammates can read your guide before you adopt it for the team.** It is marked as yours. The canon says you may use it at once, not whether others see it.
 3. **A guide is never edited.** A change is a new guide written from the old one, which you adopt again.
 4. **One reading guide is in force for each kind of document.** Yours, if you ask for your own; otherwise the team's, the one adopted last; otherwise Civicsmith's. Yours means any guide you wrote and have not retired, so adopting it for the team never costs you its use. Adopting yours puts a teammate's out of force for the team. The act says whose it displaces, and theirs stays among the team's guides.
-5. **Any contributing member may take a guide out of the team's, with a reason.** It becomes its author's own again, its author keeps using it, and its author can adopt it again. *Provisional until Bob answers question 2.* The canon allows this for a team's rule (`vg80ra`) and says nothing for a guide.
+5. **Any contributing member may take a guide out of the team's, with a reason.** It becomes its author's own again, its author keeps using it, and its author can adopt it again (`xq44j7`; harvest map §6 item 348 (e)). Who last did so, when and why is shown beside the guide, adopted again or not (`GuideShown`).
 6. **Only its author may retire a guide that is not the team's**, with a reason, for good. For another team's copy, only the member who brought it may. The author first takes a guide out of the team's, then retires it.
 7. **Once an author has left the team**, a guide of theirs that is not the team's can be adopted or retired by nobody. This holds if they left before adopting it, and also if a member later takes it out of the team's: that withdrawal is then final. A member writes a new guide from it. A copy whose bringer has left can still be adopted, but not retired.
 8. **You cannot review a guide you wrote.** (`t27grc` speaks of another member's review.) The member who brought another team's copy did not write it, so they may review it, before and after it is adopted.
@@ -23,7 +23,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 15. **Only a guide of the team's can be shared, with a reason**, and Civicsmith sends nothing: the member gives the file on. The reason stays with the team. The file names no member.
 16. **A shared guide for a kind this team's Civicsmith does not know is refused.** The file names the team it says it came from, which nothing proves.
 17. **A draft from a run over a project is seen only by those in the project**, until one of them takes it up. Then the whole team can read it.
-18. **The assistant is not shown members' reviews**, nor a guide that is another member's own.
+18. **The assistant is not shown members' reviews**, nor why a guide was taken out of the team's, nor a guide that is another member's own.
 19. **A guide in your own words for a kind of document** (contracts, letters) works by hand. The assistant does not find it by itself, because nothing recognizes such a document.
 20. **Only a reading guide can be offered for Civicsmith's library.** A procedure guide can go to another team, not to the library: Civicsmith's own are in the profiles.
 21. **Civicsmith's guides cannot be adopted, withdrawn, retired or shared.** A member writes their own from one. Anyone who may contribute can review one.
@@ -92,7 +92,7 @@ One thing is not covered: a signature on a shared guide (question 4). The librar
 
 ## Questions
 
-*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1, 3 and 4 to 8 as recommended, and folded; the contract did not change. Question 2 is Bob's, and limit 5 stays as it is until he answers. The edge tells a guide's author that teammates can read it (`mwn2ab`).*
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1, 3 and 4 to 8 as recommended, and folded; the contract did not change. Question 2 was Bob's: he answered as recommended the same day (item 348 (e)). The edge tells a guide's author that teammates can read it (`mwn2ab`).*
 
 For Bob (each changes what members see or can do; the contract follows the recommendation meanwhile):
 
