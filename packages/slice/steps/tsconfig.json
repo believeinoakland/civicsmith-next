@@ -1,0 +1,61 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/looks"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}

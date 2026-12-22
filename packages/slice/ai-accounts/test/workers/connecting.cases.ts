@@ -69,6 +69,7 @@ export const Cases = casesObject({
           way: "key",
           reference: null,
           federated: null,
+          free: null,
           endsAt: null,
           place: null,
           keyDue: null,

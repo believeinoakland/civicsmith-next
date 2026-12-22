@@ -57,7 +57,7 @@ function registerTable(html: string, j: Jurisdiction): { table: Element; cols: C
   return cols.date < 0 || cols.text < 0 ? null : { table: e, cols };
 }
 
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export function detect(page: RegisterPage, j: Jurisdiction): RegisterDetection {
   const html = String(page?.text ?? "");
   const t = registerTable(html, j);
@@ -116,7 +116,7 @@ function partiesOf(page: RegisterPage, html: string, j: Jurisdiction): RegisterP
 }
 
 // canon:xpkmpa — Register, of a proceeding
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const html = String(page?.text ?? "");
   const member = page?.memberCapture === true;

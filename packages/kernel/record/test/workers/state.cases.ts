@@ -146,6 +146,21 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:mht3h3 — State history is append-only, each entry with its reason
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a reason the document cannot carry as it is, is refused, and one with quotation marks or a # is kept exactly":
+    async (s) => {
+      const w = await world(s);
+      const landed = create(w);
+      for (const reason of [`"a # b" and 'c # d' # e`, "Half of a pair: \ud83c"]) {
+        refusedWith(move(w, landed.bundle, landed.version, "verified", w.ctx.ann, reason), "reason_missing");
+      }
+      const kept = `The clerk's "final" copy, item # 4: \u{1f3db}`;
+      value(move(w, landed.bundle, landed.version, "verified", w.ctx.ann, kept));
+      const [entry] = value(bundleHistory(w.notes, w.ctx.ann, landed.bundle, 0, 10)).states;
+      assert.equal(entry?.reason, kept);
+    },
+
   // canon:343836 — A write over a stale base is never silently applied
   "a state change over a stale base is refused, naming the live version": async (s) => {
     const w = await world(s);

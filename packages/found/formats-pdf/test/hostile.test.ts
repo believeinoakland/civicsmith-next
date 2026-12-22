@@ -336,7 +336,7 @@ test("words placed apart in a font that states no widths are joined only with th
   assert.deepEqual(w.text.pages[0].undetermined, []);
 });
 
-// canon:kr2j97 — no state between requests
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("ranges of one opened document asked for at once answer as each would alone", async () => {
   const f = doc([
     { content: { dict: "/Filter /FlateDecode", data: "not flate" } },

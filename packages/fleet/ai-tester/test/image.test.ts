@@ -6,11 +6,14 @@ import { aiTester, type TestAsked } from "../contract.ts";
 import { answerFor, handle } from "../src/handler.ts";
 import { Holder } from "../src/holder.ts";
 import { type Image, startImage } from "./image.ts";
-import { KEY, provider } from "./provider.ts";
+import { FORM, keyholderOf } from "./keyholder.ts";
+import { provider } from "./provider.ts";
 import { asked, small } from "./world.ts";
 
 /** The contract's client over the Worker's code, with the image's program as the container. */
 function testerOver(image: Image) {
+  // The image's calls go straight to the stand-in AI, as if the key had been added on their way.
+  const keys = keyholderOf(async () => new Response());
   const kept = new Map<string, unknown>();
   let runs = true;
   const holder = new Holder({
@@ -29,16 +32,18 @@ function testerOver(image: Image) {
         image.program.kill("SIGKILL");
       },
     },
+    keys: keys.tester,
     now: () => Date.now(),
     tendIn: async () => {},
   });
   const settings = {
     test: () => ({ fetch: (request: Request) => answerFor(holder, request) }),
+    hasKeyholder: true,
     service: undefined,
     resultsKey: undefined,
     build: undefined,
   };
-  return aiTester({ fetch: (url, init) => handle(settings, new Request(url, init)) });
+  return aiTester({ fetch: (url, init) => handle(settings, new Request(url, init)) }, keys.main);
 }
 
 async function finished(tester: ReturnType<typeof testerOver>) {
@@ -58,12 +63,11 @@ test("the image runs a test from its start to what it found, and its log holds n
   const refused = await fetch(`${image.address}/start`, { method: "POST", body: "{}" });
   assert.equal(refused.status, 400);
   const tester = testerOver(image);
-  assert.deepEqual(await tester.start(given), { ok: true, value: true });
+  assert.deepEqual(await tester.start(given), { ok: true, value: FORM });
   const ended = once(image.program, "exit");
   const state = await finished(tester);
   assert.ok(state?.state === "found", JSON.stringify(state));
   assert.deepEqual([state.found.holds?.image, state.found.measure.parts.case_account?.unfinished], ["image-7", 0]);
-  assert.equal(ai.heard[0]?.headers.authorization, `Bearer ${KEY}`);
   await ended;
   assert.match(image.log(), /^\{"code":"listening","port":\d+\}\n$/);
 });

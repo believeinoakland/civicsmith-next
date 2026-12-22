@@ -647,6 +647,25 @@ test("a calculation by either engine says in words what it works out and what it
   }
 });
 
+// canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+test("a method note has no part left blank, and the want of a note, a kind or a second check is no fault", () => {
+  const check = "calculation_incomplete";
+  const note = { purpose: "To total it", sources: "The ledger", steps: "Summed", limitations: "None known" };
+  clean(check, {
+    calculations: [
+      calculation({ kind: null, methodNote: null }),
+      workbook({ methodNote: note }, { checks: [{ outcome: "disagrees", at: instant() }] }),
+    ],
+  });
+  clean(check, { calculations: [calculation({ methodNote: "Summed" }), workbook()] });
+  has(check, { calculations: [calculation({ methodNote: " " })] }, { calculation: CALCULATION });
+  for (const part of ["purpose", "sources", "steps", "limitations"] as const) {
+    const blank = workbook({ methodNote: { ...note, [part]: "\u200b" } });
+    has(check, { calculations: [blank] }, { calculation: blank.calculation });
+  }
+});
+
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 test("a result by business days states its calendar and one joined through a space its readings, unless it came to nothing for want of them", () => {
   const check = "calculation_incomplete";

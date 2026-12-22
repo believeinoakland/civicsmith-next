@@ -142,7 +142,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **What the packages above give**
 - `intake/file-safety`: judges `filesArrived`; reads by `rawFiles`; calls `useJudged`. `intake/sources`: `waitingFiles`, `admitPulled`, `registerPaidReader`; a giver's identity, never here. `intake/acquisition`: `stateContentHash`.
 - `slice/operations`: `captureUnder`, with `requestsUnder` and `requestsEnded` to follow what it began, `registerNamedRequests`, `registerWatchedReader`, `recordSourceStatus`. `slice/following`: the same three. `slice/assistant`: its `run` mandate at fetch, which holds the word-for-word rule; `registerRunReader`, which answers whose run it is; `requestsEnded`.
-- `slice/understanding`: `registerContested`. `slice/inquiry`: `asideActsOf`, for the asker's wait line. `slice/import`: `admitImported`.
+- `slice/contradiction`: `registerContested`. `slice/inquiry`: `asideActsOf`, for the asker's wait line. `slice/import`: `admitImported`.
 - The root: `systemOf` and `systemKnown` from the jurisdiction profiles; `registerHoldCheck` with the store's own check; the captured files to this package alone; `edge` decodes an upload part's body to bytes.
 
 ## Provisional

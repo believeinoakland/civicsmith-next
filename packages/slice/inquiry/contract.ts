@@ -592,12 +592,14 @@ export type RestsOnLimited = "rests_on_limited";
 /** Takes a question limited to a project and why, and makes it a team question: its words, legs, notes, accounts and
  *  whole history are seen by every member from then on, and nothing undoes it. What it rests on keeps its own sight, so
  *  a document limited to the project stays so, and others are told only that something is withheld; a subject that is
- *  such a document is left out for them. A bias statement recorded on it under the project's lens comes off, since only
+ *  such a document is left out for them. The steps taken on it are seen with it, their notes and their doers' handles
+ *  included. A bias statement recorded on it under the project's lens comes off, since only
  *  the team's stand on a shared question. A member who wants to carry nothing of a private matter asks a new question
  *  instead. Admitted to its asker; once they have left, to an owner of its project. Rung: reasoned; it can never be
  *  undone. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
+// canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export declare const makeTeamQuestion: Op<
   { readonly question: string; readonly seen: string; readonly reason: string },

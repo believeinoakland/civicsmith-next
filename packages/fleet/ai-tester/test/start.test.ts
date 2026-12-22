@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aiTester, type Started, type TestAsked } from "../contract.ts";
+import { FORM } from "./keyholder.ts";
 import { provider, refusal } from "./provider.ts";
 import { asked, PRICES, small, world } from "./world.ts";
 
@@ -16,6 +17,11 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
   ["an address with a sign-in", "address_refused", at("https://me:secret@ai.provider.example/")],
   ["an address of numbers", "address_refused", at("https://10.0.0.7/v1")],
   ["the machine itself", "address_refused", at("https://localhost/v1")],
+  [
+    "a name of a private network, with no key",
+    "address_refused",
+    { ...at("https://printer.local/v1"), withKey: false },
+  ],
   ["a host that is a pattern of hosts", "address_refused", at("https://*.example/v1")],
   ["prices not known", "prices_unstated", priced({ known: false })],
   ["no price for what is written", "prices_unstated", priced({ known: true, value: [input] })],
@@ -40,7 +46,7 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
   ["no part", "test_malformed", { ...given, parts: [] }],
   ["a part twice", "test_malformed", { ...given, parts: ["ask", "ask"] }],
   ["a part there is not", "test_malformed", { ...given, parts: ["cook"] }],
-  ["a key with a line's end", "test_malformed", { ...given, key: "sk-one\r\nx: y" }],
+  ["a key in the place of whether there is one", "test_malformed", { ...given, withKey: "sk-made-up" }],
   ["an id that is a path", "test_malformed", { ...given, test: "../other" }],
   ["a secret that could be guessed", "test_malformed", { ...given, own: small({ secret: "short" }) }],
   ["nothing", "test_malformed", null],
@@ -48,15 +54,15 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 for (const [says, code, wrong] of REFUSED)
   test(`${says} is refused before anything is started or sent`, async () => {
-    const { tester, reached, allowed } = world(provider("openai-chat"));
+    const { tester, reached, allowed, keyholder } = world(provider("openai-chat"));
     assert.deepEqual(await tester.start(wrong as TestAsked), { ok: false, code });
-    assert.deepEqual([reached, allowed], [[], []]);
+    assert.deepEqual([reached, allowed, keyholder.asked], [[], [], []]);
     assert.equal(await tester.read("AITEST-1"), null);
   });
 
 test("a copy without a tester, or whose tester has no container or does not take the test, says it is unavailable", async () => {
   const refused = { ok: false, code: "tester_unavailable" };
-  const none = aiTester(null);
+  const none = aiTester(null, null);
   assert.deepEqual(await none.start(given), refused);
   assert.deepEqual(await none.read("AITEST-1"), { state: "unreachable" });
   assert.deepEqual([await none.stop("AITEST-1"), await none.version()], [false, null]);
@@ -69,15 +75,20 @@ test("a copy without a tester, or whose tester has no container or does not take
   assert.deepEqual(await full.tester.start(given), refused);
   assert.equal(await full.tester.read("AITEST-1"), null);
   assert.equal(full.stored.size, 0);
+  // Nothing is left waiting for a key that no test would use.
+  assert.deepEqual([bare.keyholder.tests.size, full.keyholder.tests.size], [0, 0]);
 });
 
 test("what is no answer of the tester's is not taken for one", async () => {
   const says = (body: unknown, by: string | null) =>
-    aiTester({ fetch: async () => ({ headers: { get: () => by }, json: async () => body }) });
+    aiTester({ fetch: async () => ({ headers: { get: () => by }, json: async () => body }) }, null);
   const found = { state: "found", found: { parts: {}, sealed: null } };
   assert.deepEqual(await says(found, "ai-tester").read("AITEST-1"), { state: "unreachable" });
   assert.deepEqual(await says({ state: "none" }, null).read("AITEST-1"), { state: "unreachable" });
-  assert.deepEqual(await says({ ok: true }, null).start(given), { ok: false, code: "start_unknown" });
+  assert.deepEqual(await says({ ok: true }, null).start({ ...given, withKey: false }), {
+    ok: false,
+    code: "start_unknown",
+  });
   assert.equal(await says({ build: 7 }, "ai-tester").version(), null);
 });
 
@@ -103,7 +114,7 @@ test("a running test says how far it is, and started again it is the same one", 
   await tester.start({ ...given, parts: ["case_account", "extract"], own });
   await settled();
   const calls = ai.heard.length;
-  assert.deepEqual(await tester.start({ ...given, own }), { ok: true, value: true });
+  assert.deepEqual(await tester.start({ ...given, own }), { ok: true, value: null });
   await settled();
   assert.equal(ai.heard.length, calls);
   const state = await tester.read("AITEST-1");
@@ -194,19 +205,20 @@ test("a test runs for a day at most, whatever is under way then", async () => {
   assert.ok(made.now() - began <= 24 * 60 * 60_000 + 4 * 5 * 60_000, String((made.now() - began) / 3_600_000));
 });
 
-test("a test stopped while its container starts never has the key, and stays stopped", async () => {
+test("a test stopped while its container starts asks nothing, and stays stopped with its key destroyed", async () => {
   for (const comes of [true, false]) {
     let up = (): void => {};
     const comesUp = new Promise<void>((resolve, reject) => {
       up = comes ? resolve : () => reject(new Error("no instance"));
     });
     const ai = provider("openai-chat");
-    const { tester, reached, isUp } = world(ai, { comesUp });
+    const { tester, reached, isUp, keyholder } = world(ai, { comesUp });
     const started = tester.start({ ...given, own: small() });
     await settled();
     assert.equal(await tester.stop("AITEST-1"), true);
     up();
-    assert.deepEqual(await started, { ok: true, value: true });
+    assert.deepEqual(await started, { ok: true, value: FORM });
+    assert.equal(keyholder.tests.size, 0);
     await settled();
     const state = await tester.read("AITEST-1");
     assert.ok(state?.state === "failed");
@@ -216,7 +228,7 @@ test("a test stopped while its container starts never has the key, and stays sto
 
 test("a start whose answer is lost is asked after, and said to be unknown where that is lost too", async () => {
   const first = world(provider("openai-chat"), { isLost: (path) => path === "/start" });
-  assert.deepEqual(await first.tester.start({ ...given, own: small() }), { ok: true, value: true });
+  assert.deepEqual(await first.tester.start({ ...given, own: small() }), { ok: true, value: FORM });
   assert.equal((await first.over())?.state, "found");
 
   const both = world(provider("openai-chat"), { isLost: () => true });
@@ -242,7 +254,7 @@ test("what a test found is kept for 30 days, and then it and the hosts it reache
   pass(day);
   await alarm();
   assert.equal(await tester.read("AITEST-1"), null);
-  assert.deepEqual([stored.size, allowed.at(-1)], [0, []]);
+  assert.deepEqual([stored.size, allowed.at(-1)], [0, null]);
 });
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -288,7 +300,7 @@ test("a failure of the program's own ends every asking, and all that was sent is
 test("it says which build answers, and what it was installed with", async () => {
   const seals = "x".repeat(42);
   const made = (resultsKey?: string) => world(provider("openai-chat"), resultsKey === undefined ? {} : { resultsKey });
-  const said = { build: "build-3", container: true, service: true };
+  const said = { build: "build-3", container: true, keyholder: true, service: true };
   assert.deepEqual(await made().tester.version(), { ...said, seals: "no_results_key" });
   assert.deepEqual(await made(seals).tester.version(), { ...said, seals: "results_key_malformed" });
   assert.deepEqual(await made(`${seals}A`).tester.version(), { ...said, seals: "ready" });

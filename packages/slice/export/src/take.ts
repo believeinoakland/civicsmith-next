@@ -37,7 +37,7 @@ import {
   type Run,
   shapeOf,
 } from "./run.ts";
-import { saidBy } from "./said.ts";
+import { namesOf } from "./said.ts";
 import { isScope } from "./shapes.ts";
 import type { ExportState, Query } from "./state.ts";
 import { COMPLETIONS, FILES, NAMES, PACKAGE_NAME, PAGES, PARTS, TALLY, WHOLES } from "./tables.ts";
@@ -247,7 +247,7 @@ export function takePageRun(
       // page of completions asked again after it is still the page taken.
       const own = owner === PACKAGE_NAME && name === COMPLETIONS.name;
       const rows = own ? page.rows.filter((row) => row.export !== run.export) : page.rows;
-      const said = rows.map((row) => saidBy(reading, row, table.scope));
+      const said = rows.map((row) => namesOf(reading, row, table.scope));
       const known = said.filter((one) => one !== null);
       return {
         body: rowsBody(run.export, place, rows),

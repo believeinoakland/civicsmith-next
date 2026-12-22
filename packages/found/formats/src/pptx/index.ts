@@ -245,6 +245,6 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
       ...deck.graphics.map((part) => read.graphic(part, deck.owners.get(part))),
     ],
     unread: deck.unread,
-    structure: () => readStructure(file, deck, stated, inherited),
+    structure: (stretch) => readStructure(file, deck, stated, inherited, stretch),
   };
 };

@@ -16,7 +16,7 @@ async function under(amount: string, over: Partial<TestAsked> = {}) {
     return { ...plain(heard, call), input, output: heard.most };
   });
   const { tester, over: ended } = world(ai);
-  await tester.start({ ...asked(ai.form, only("case_account", "ask")), key: null, ceiling: usd(amount), ...over });
+  await tester.start({ ...asked(ai.form, only("case_account", "ask")), withKey: false, ceiling: usd(amount), ...over });
   const state = await ended();
   return { state, charged };
 }
@@ -51,7 +51,7 @@ test("a ceiling below the first call's most asks nothing and spends nothing", as
 test("calls whose cost is not stated count against the ceiling at the most they may have cost", async () => {
   const ai = provider("openai-chat", () => ({ text: "{}", uncounted: true }));
   const { tester, over } = world(ai);
-  await tester.start({ ...asked(ai.form), key: null, ceiling: usd("1") });
+  await tester.start({ ...asked(ai.form), withKey: false, ceiling: usd("1") });
   const state = await over();
   assert.ok(state?.state === "found");
   // Each may have cost 16,384 tokens written at 10 dollars a million, and what was sent: six fit in a dollar at most.
@@ -76,7 +76,7 @@ test("a call is priced by its length, by what was cached, and by the price state
     line("output", "10", null),
     line("search", "99", null),
   ];
-  await tester.start({ ...given, key: null, ai: { ...given.ai, prices: { known: true, value } }, own: small() });
+  await tester.start({ ...given, withKey: false, ai: { ...given.ai, prices: { known: true, value } }, own: small() });
   const { spent } = await found();
   // 200,000 at 4 dollars a million, 100,000 at 20 cents, and 10 at 10 dollars, in each of four calls.
   assert.deepEqual(spent, {

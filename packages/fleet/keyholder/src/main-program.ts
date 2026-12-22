@@ -1,21 +1,41 @@
 // The keyholder's side of the binding: what the main program asks, checked as it enters, and the call to a provider.
 
 import type {
+  AddressNotPublic,
   Begun,
   CallCode,
   ConnectionMalformed,
   ConnectionName,
+  GatewayProviderMalformed,
+  KeyBegun,
+  PlaceMalformed,
   ProviderId,
   Receipt,
   Refused,
+  StoreNotInstalled,
+  TestCredential,
+  TestMalformed,
+  TestName,
   TokenWay,
   Unanswered,
 } from "../contract.ts";
-import { FORM, GIVE_PATH } from "./browser.ts";
+import { FORM, GIVE_PATHS } from "./browser.ts";
 import type { ConnectionObject, Deps, Lent, Settings } from "./deps.ts";
-import { BODY_MAX_BYTES } from "./limits.ts";
+import { emptyPlace, holdsKey, isGatewayProvider } from "./key-store.ts";
+import { BODY_MAX_BYTES, LAPSE_MS } from "./limits.ts";
 import { canSignIn } from "./sign-in.ts";
-import { ANSWERED_BY, type Fields, fieldsOf, isConnectionName, KEYHOLDER, PROVIDER, type RequestName } from "./wire.ts";
+import { publicAddress } from "./test-key.ts";
+import {
+  ANSWERED_BY,
+  type Fields,
+  fieldsOf,
+  isConnectionName,
+  isStorePlace,
+  isTestName,
+  KEYHOLDER,
+  PROVIDER,
+  type RequestName,
+} from "./wire.ts";
 import { withheld, withhold } from "./withhold.ts";
 
 const answer = (value: object): Response =>
@@ -37,6 +57,9 @@ export async function answerMainProgram(deps: Deps, request: Request): Promise<R
   const wrong = Object.keys(needs).find((field) => !needs[field]?.(fields[field]));
   if (wrong !== undefined) return unknown(wrong);
   if (name === "version") return answer(versionOf(deps, settings));
+  if (name === "begin-key" || name === "key-held" || name === "drop-key")
+    return answer(await ofStore(deps, settings, name, fields));
+  if (name === "begin-test" || name === "end-test") return answer(await ofTest(deps, settings, name, fields));
   const { connection } = fields;
   if (!isConnectionName(connection)) return answer(refused<ConnectionMalformed>("connection-malformed"));
   const its = deps.connection(connection);
@@ -48,6 +71,7 @@ export async function answerMainProgram(deps: Deps, request: Request): Promise<R
 }
 
 const isText = (value: unknown) => typeof value === "string";
+const isCredential = (value: unknown) => value === "bearer" || value === "x-api-key";
 const isWay = (value: unknown) => value === "sign-in" || value === "entered";
 
 /** The parts of each request, and what each must be. */
@@ -58,6 +82,11 @@ const REQUESTS: Readonly<Record<RequestName, Readonly<Record<string, (value: unk
   state: { connection: isText },
   call: { connection: isText, route: isText, body: (value) => value === null || isText(value) },
   disconnect: { connection: isText },
+  "begin-key": { place: isText, provider: isText },
+  "key-held": { place: isText },
+  "drop-key": { place: isText },
+  "begin-test": { test: isText, address: isText, credential: isCredential },
+  "end-test": { test: isText },
 };
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
@@ -66,14 +95,61 @@ function versionOf(deps: Deps, settings: Settings) {
     id,
     ways: ways.filter((way) => way === "entered" || (signIn && canSignIn(signIn, settings.registrations.get(id)))),
   }));
-  return { ok: true, build: deps.build, providers: served };
+  return { ok: true, build: deps.build, providers: served, keyStore: settings.keyStore !== null };
+}
+
+const giveForm = ({ address }: Settings, what: keyof typeof GIVE_PATHS, ticket: string) => ({
+  action: `${address}${GIVE_PATHS[what]}`,
+  ticket,
+  ticketField: FORM.ticket,
+  givenField: FORM.given,
+});
+
+/** What is asked of a place in the gateway's store. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+async function ofStore(
+  deps: Deps,
+  settings: Settings,
+  asked: "begin-key" | "key-held" | "drop-key",
+  { place, provider }: Fields,
+) {
+  if (!isStorePlace(place)) return refused<PlaceMalformed>("place-malformed");
+  if (settings.keyStore === null) return refused<StoreNotInstalled>("store-not-installed");
+  if (asked === "key-held") return holdsKey(deps, settings.keyStore, place);
+  if (asked === "drop-key") return emptyPlace(deps, settings.keyStore, place);
+  if (!isGatewayProvider(provider)) return refused<GatewayProviderMalformed>("gateway-provider-malformed");
+  const lapsesAt = new Date(deps.now() + LAPSE_MS).toISOString();
+  const ticket = await settings.sealer.slip("store", { place, provider, lapsesAt });
+  return { ok: true, lapsesAt, give: giveForm(settings, "store", ticket) } satisfies KeyBegun;
+}
+
+/** What is asked of the key of one test. */
+// canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+async function ofTest(
+  deps: Deps,
+  settings: Settings,
+  asked: "begin-test" | "end-test",
+  { test, address, credential }: Fields,
+) {
+  if (!isTestName(test)) return refused<TestMalformed>("test-malformed");
+  const its = deps.testKey(test as TestName);
+  if (asked === "end-test") {
+    await its.end();
+    return { ok: true } as const;
+  }
+  const bound = publicAddress(address as string);
+  if (bound === null) return refused<AddressNotPublic>("address-not-public");
+  const begun = await its.begin(test, bound, credential as TestCredential);
+  if (!begun.ok) return begun;
+  const { ticket, lapsesAt } = begun;
+  return { ok: true, lapsesAt, give: giveForm(settings, "test", ticket) } satisfies KeyBegun;
 }
 
 async function begin(settings: Settings, connection: ConnectionName, its: ConnectionObject, { provider, way }: Fields) {
   const opened = await its.begin(connection, provider as ProviderId, way as TokenWay);
   if (!opened.ok) return opened;
   const { lapsesAt, page, ends, ticket } = opened;
-  const give = { action: `${settings.address}${GIVE_PATH}`, ticket, ticketField: FORM.ticket, givenField: FORM.given };
+  const give = giveForm(settings, "connection", ticket);
   if (page === null) return { ok: true, lapsesAt, way: "entered", give } satisfies Begun;
   return ends === "returned"
     ? ({ ok: true, lapsesAt, way: "sign-in", page, ends, give: null } satisfies Begun)

@@ -43,6 +43,7 @@ export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
 
 /** Every account, the removed ones among them. `owner` is the owner's key; `generation` counts its connectings, so that
  *  what a provider said of an earlier one is not taken of the present; `first_on_at` is when it was first turned on;
+ *  `pays_past_free` is who agreed to pay past its plan's free amount, and when;
  *  `open_projects` and `open_members` are the instants it was last opened to each, `ais` the order set, and
  *  `removed_with` the name of the team's own AI it was removed with, each `NULL` where there is none.
  *
@@ -75,6 +76,7 @@ export const ACCOUNT = table(
     sql`UPDATE ${t} SET way = 'key' WHERE way = 'sign_in' AND secret IS NULL`,
     sql`UPDATE ${t} SET way = 'keyholder', secret = NULL, connection = 'refused', refused_at = COALESCE(refused_at, connected_at) WHERE way = 'sign_in'`,
   ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN pays_past_free TEXT`],
 );
 
 /** Which accounts stand on an owner's list, and in what place; another owner's that left it keeps its row, so that the
