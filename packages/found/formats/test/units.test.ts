@@ -73,10 +73,18 @@ test("a word longer than the limit is cut at it, inside no character, and is one
 
 test("a text of white space is cut in one pass, and the last words before it still lead", () => {
   const text = `last words${" ".repeat(24 * 1024 * 1024)}next`;
-  const from = performance.now();
+  // Held to the processor time of one plain pass over the same text, so a busy or a slow machine changes nothing:
+  // cutting it takes about three such passes, and looking back over it from each seam took a hundred.
+  const spent = (since: NodeJS.CpuUsage): number => {
+    const { user, system } = process.cpuUsage(since);
+    return user + system;
+  };
+  const beforePass = process.cpuUsage();
+  assert.equal(C.countWords(text), 3);
+  const pass = spent(beforePass);
+  const beforeRuns = process.cpuUsage();
   const runs = C.textRuns(text);
-  // The time is generous: looked back over from each seam, this text took many times as long.
-  assert.ok(performance.now() - from < 2500);
+  assert.ok(spent(beforeRuns) < 20 * pass);
   assert.ok(runs.slice(1).every((r) => r.lead === "last words"));
   assert.equal(
     runs.reduce((n, r) => n + r.words, 0),

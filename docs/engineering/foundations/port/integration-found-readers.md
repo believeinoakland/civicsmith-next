@@ -20,6 +20,8 @@ The contract change is additive: one name in `BoundNames["pdf"]`. Its users need
 - Type check: 43 of 43 packages. Biome: clean on the five packages of the branch.
 - No package was changed by two of the three units. Tests run, for the packages this integration changed: `found/reading` 48 of 48, none skipped; `found/formats-pdf` 196 of 196; `found/runtime-limits` 25 of 25. Every other package is left to `ci`.
 
+- `ci` then failed one test of `found/formats`, `units.test.ts`: `textRuns` over 24 MiB of white space passed its 2.5 seconds of wall time while other packages' tests ran beside it. The code reads the text in one pass (0.13 s alone; looking back from each seam took 4.1 s), so the test was at fault. It now holds the cutting to 20 times the processor time of one plain pass over the same text, which the old way exceeds and a busy machine does not. The file passes, 6 of 6, with 24 busy processes beside it on 4 cores.
+
 ## Owed by the next units
 
 - **Each reader** (`docx`, `pptx`, `odf`, `rows`, `web`): take its formats out of `ABSENT` in `test/open.test.ts`, and take out of `spine.test.ts` the cases its own contract tests prove. The last to land removes `readerAbsent` and `reader-absent`. Read "For the units" in `readers-spine-port.md`, with the helpers whose shape changed under its Fixes.
