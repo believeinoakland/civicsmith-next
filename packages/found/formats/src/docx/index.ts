@@ -233,17 +233,21 @@ export const openDocx: OfficeReader = async (file) => {
     const { boxes } = aside;
     const inBoxes = new Set(story.pictures.map((p) => p.box));
     const pictures = [
-      ...story.pieces.flatMap((piece, k) => (pictured.has(k) && !isVisible(piece.text) ? [at[k] ?? null] : [])),
-      ...story.boxes.flatMap((b, k) => (inBoxes.has(b.index) && !isVisible(b.text) ? [boxes[k] ?? null] : [])),
+      ...story.pieces.flatMap((_, k) => (pictured.has(k) ? [at[k] ?? null] : [])),
+      ...story.boxes.flatMap((b, k) => (inBoxes.has(b.index) ? [boxes[k] ?? null] : [])),
     ];
-    for (const place of pictures) into.push(unread("picture-unread", { part, at: place }));
+    into.push(
+      ...stating(
+        "picture-unread",
+        pictures.map((place) => ({ part, at: place })),
+      ),
+    );
     into.push(...symbolsUnread(part, story.symbols));
     for (const one of absent(part, story, (spot) => at[pieceAt(spot)] ?? null)) into.push(one);
     return { ok: true, story, at, anchors, aside, paragraphs: reader.paragraphs };
   };
 
-  /** What of the body was not read: in its part, its pictures with no words beside them, and the parts it shows that
-   * are not held or not opened. */
+  /** What of the body was not read: in its part, its pictures, and the parts it shows that are not held or not opened. */
   const bodyUnread = (story: Story, scanned: readonly Unread[]): Unread[] => {
     const shown = new Map<string, Extent>();
     for (const r of relationships.of.get(file.mainPart) ?? []) {

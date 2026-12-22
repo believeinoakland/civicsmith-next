@@ -178,9 +178,9 @@ export class Masters extends Walk {
     else if (!this.objects.has(href)) this.objects.set(href, here);
   }
 
-  /** A piece whose only content is a picture is stated. */
+  /** A piece that shows a picture is stated. */
   private pictured(piece: Holder | undefined): void {
-    if (!(piece instanceof MasterPiece) || !piece.picture || piece.lines.some(isVisible)) return;
+    if (!(piece instanceof MasterPiece) || !piece.picture) return;
     this.gathered.object();
     this.missed.push({ code: "picture-unread", in: piece });
   }

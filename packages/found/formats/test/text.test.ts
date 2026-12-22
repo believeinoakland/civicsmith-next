@@ -89,7 +89,7 @@ test("a text's head is its first window as it reads, with no title, and its stru
     variant: null,
     title: null,
     dialect: null,
-    encoding: { encoding: "utf-8", assumed: false, replaced: 0 },
+    encoding: { encoding: "utf-8", assumed: false, replaced: 0, disagree: [] },
     head: "Notice\n\n<title>Not markup here</title>",
   });
   const structure = await doc.structure();
@@ -267,7 +267,8 @@ test("a text is read in the encoding its mark, its source or its prolog states, 
       text.split("\n\n"),
       what,
     );
-    assert.deepEqual(totals.encoding, { encoding, assumed, replaced: 0 }, what);
+    const disagree = encoding.startsWith("utf-16") ? null : [];
+    assert.deepEqual(totals.encoding, { encoding, assumed, replaced: 0, disagree }, what);
     assert.deepEqual((await open(bytes, format, { charset })).head.encoding, totals.encoding, what);
   }
   const prolog = '<?xml version="1.0" encoding="iso-8859-2"?>';
@@ -286,7 +287,7 @@ test("a text that is ASCII past its first window is judged where it first is not
   for (const before of ["", ascii]) {
     const { units, totals } = await read(cat(before, [0xe9], "\n", tail), "text");
     assert.equal(units.at(-1)?.text, "Café résumé São");
-    assert.deepEqual(totals.encoding, { encoding: "utf-8", assumed: true, replaced: 1 });
+    assert.deepEqual(totals.encoding, { encoding: "utf-8", assumed: true, replaced: 1, disagree: [] });
   }
   for (const [encoding, bytes] of [
     ["windows-1252", cat(ascii, latin(last))],
@@ -294,8 +295,39 @@ test("a text that is ASCII past its first window is judged where it first is not
   ] as const) {
     const whole = await sameInPieces(bytes, "text", [{}, { bytes: 300_000 }]);
     assert.equal(whole.units.at(-1)?.text, last);
-    assert.deepEqual(whole.totals.encoding, { encoding, assumed: true, replaced: 0 });
+    assert.deepEqual(whole.totals.encoding, { encoding, assumed: true, replaced: 0, disagree: [] });
   }
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("the parts of a text or a page whose own bytes say another encoding are told, however it is cut into pieces", async () => {
+  // Each part is a window of the file; the lines are of the same length in both encodings but for the accents.
+  const part = (line: Uint8Array): Uint8Array => {
+    const bytes = new Uint8Array(WINDOW).fill(0x20);
+    for (let at = 0; at + line.length <= WINDOW; at += line.length) bytes.set(line, at);
+    return bytes;
+  };
+  const ascii = part(enc("plain words\n"));
+  const one = part(latin("Café à la carte\n"));
+  const other = part(enc("Café à la carte\n"));
+  const mixed = cat(other, one, ascii, other, one, enc("end"));
+  const budgets = [{}, { bytes: 300_000 }, { units: 7 * piece_units.standard }];
+  const { totals } = await sameInPieces(mixed, "text", budgets);
+  assert.equal(totals.encoding?.encoding, "utf-8");
+  assert.deepEqual(totals.encoding?.disagree, [WINDOW, 4 * WINDOW]);
+  const legacy = await read(cat(ascii, one, other, one), "text");
+  assert.deepEqual(
+    [legacy.totals.encoding?.encoding, legacy.totals.encoding?.disagree],
+    ["windows-1252", [2 * WINDOW]],
+  );
+  // One paragraph longer than all its parts.
+  const long = mixed.map((b) => (b === 10 ? 0x20 : b));
+  assert.deepEqual((await read(long, "text")).totals.encoding?.disagree, [WINDOW, 4 * WINDOW]);
+  const page = await read(cat("<p>", mixed.subarray(3)), "html");
+  assert.deepEqual(page.totals.encoding?.disagree, [WINDOW, 4 * WINDOW]);
+  // What the source states is told against the bytes too, from the head on.
+  const stated = await open(enc("Café à la carte"), "text", { charset: "iso-8859-1" });
+  assert.deepEqual(stated.head.encoding, { encoding: "windows-1252", assumed: false, replaced: 0, disagree: [0] });
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

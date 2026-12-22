@@ -109,7 +109,7 @@ export type Link = {
  * of its code before its first switch. */
 export type Action = { readonly type: string; readonly target: string };
 
-/** A paragraph whose only content is a picture, with its text box's number or -1. */
+/** A paragraph that shows a picture, with its text box's number or -1. */
 export type Picture = { readonly at: Spot; readonly box: number };
 
 /** What a part holds beside its paragraphs. A map's first entry for a name stands. */
@@ -943,7 +943,7 @@ export class StoryReader {
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
     const shows = this.showsOf(para);
     this.paragraphs.set(number, text, cell, { piece, box, style, outline, list, shows, endHidden, endDeleted });
-    if (para.picture && !isVisible(text)) {
+    if (para.picture) {
       this.holds();
       this.pictures.push({ at: { piece, para: number, run: null }, box });
     }

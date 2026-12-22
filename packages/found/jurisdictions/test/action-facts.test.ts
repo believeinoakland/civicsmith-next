@@ -811,6 +811,57 @@ test("Procedure_guides: one sourced guide per kind, items in the profile's order
   assert.deepEqual(d.view.procedure_guides, []);
 });
 
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("A view says of each kind of action whether it holds its guide, misses it, withholds it, or needs none", () => {
+  const guideOf = (combined: any, kind: string): string =>
+    combined.view.action_kinds.find((k: any) => k.kind === kind).guide;
+  const alone: any = combine([TEST]);
+  assert.equal(guideOf(alone, "bylaw_complaint"), "held");
+  assert.equal(guideOf(alone, "records_request"), "missing", "a kind of which nothing is said follows a procedure");
+  const without: any = against((b: any) => {
+    for (const k of b.action_kinds) if (k.kind !== "bylaw_complaint") k.procedure = "none";
+  });
+  assert.equal(guideOf(without, "records_request"), "none");
+  const parted: any = against((b: any) => {
+    b.procedure_guides[0].items.reverse();
+  });
+  assert.equal(guideOf(parted, "bylaw_complaint"), "withheld", "a guide disagreed on is not one nobody wrote");
+
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[0].procedure = "followed";
+      }),
+      "value_invalid",
+      "action_kinds[0].procedure",
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds.find((k: any) => k.kind === p.procedure_guides[0].kind).procedure = "none";
+      }),
+      "kind_invalid",
+      "procedure_guides[0].kind",
+    ),
+    "a kind that follows no procedure has no guide",
+  );
+
+  const first: any = combine([FIRST]);
+  const kindsBy = (state: string): string[] =>
+    first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
+  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
+  assert.deepEqual(kindsBy("missing"), [
+    "controller_referral",
+    "litigation_support",
+    "party_participation",
+    "assessment_challenge",
+    "taxpayer_action",
+    "consent_decree_motion",
+    "constitutional_claim",
+  ]);
+});
+
 test("A kind's templates: each attributed, with purpose (once per kind), name and sources; template_tier3 for each; one value per purpose", () => {
   const t: any = get(TEST);
   const hp: any = kindAt(t, "recognition_letter"),

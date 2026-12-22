@@ -57,8 +57,8 @@ class WebPage implements TextOpened {
   private left: { readonly place: Place; readonly at: Paragraphs } | null = null;
   constructor(view: TextView, title: string | null) {
     this.view = view;
-    const { encoding, assumed, headReplaced: replaced, head } = view;
-    this.head = { title, dialect: null, encoding: { encoding, assumed, replaced }, head };
+    const { encoding, assumed, headReplaced: replaced, headDisagrees: disagree, head } = view;
+    this.head = { title, dialect: null, encoding: { encoding, assumed, replaced, disagree }, head };
   }
 
   async units(state: CursorState | null, budget: PieceBudget | undefined): Promise<TextPiece | DocumentRefusal> {
@@ -77,7 +77,11 @@ class WebPage implements TextOpened {
       if (next === undefined) return sourceUnreadable;
       const total = view.bytes;
       if (next === null) {
-        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced: plan.decoded.replaced };
+        // A page is gone over whole wherever a piece of it begins, so all of it is judged at its end.
+        const disagree = await view.disagreeing(0, total);
+        if (disagree === undefined) return sourceUnreadable;
+        const { replaced } = plan.decoded;
+        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced, disagree };
         return {
           ok: true,
           units: room.units,

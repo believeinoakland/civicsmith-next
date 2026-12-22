@@ -350,7 +350,10 @@ export type MarkerReason =
   /** The page paints an image and shows little text, and what it holds cannot be told. */
   | "image-content-undetermined"
   /** One painted image above the size floor: its content is unread. */
-  | "image-unread";
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  | "image-unread"
+  /** The page's images could not be listed, so whether it shows a picture whose words are unread is undetermined. */
+  | "images-undetermined";
 
 /**
  * A place tier 1 could not decode, never guessed into text: the page (null for the document), the reason, the font's
@@ -448,7 +451,8 @@ export interface PdfImage {
   readonly axisAligned: boolean;
 }
 
-/** Why a page's or a document's images could not be listed, whole. */
+/** Why a page's or a document's images could not be listed, whole. A page of a reading whose own images could not be is
+ *  marked `images-undetermined`, and every other keeps its image markers. */
 export type ImagesUnread =
   /** The document is encrypted. */
   | { readonly code: "encrypted" }

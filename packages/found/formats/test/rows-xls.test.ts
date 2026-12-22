@@ -202,7 +202,8 @@ test("a chart's words and what is said of a picture are units of their own, and 
       [true, null],
     ],
   );
-  assert.deepEqual(read.unread, []);
+  const map = { kind: "sheet-cell", ref: "S!B3", sheet: "S", cell: "B3" } as const;
+  assert.deepEqual(read.unread, [unreadOf("picture-unread", { part: "Workbook/S", at: map })]);
 });
 
 // canon:vkfdk1 — What the envelope adds
@@ -305,11 +306,15 @@ test("words of a drawing, a chart or a note that cannot be read or told apart ar
     ["picture-text", "S picture", "A map"],
     ["picture-text", "S picture #2", "A plan"],
   ]);
-  assert.deepEqual(filled.unread, []);
-  assert.deepEqual((await read([rec(0x00ec, about("A map").subarray(0, 20)), object(1, 8)])).unread, broken(1));
+  const picture = unreadOf("picture-unread", { part: "Workbook/S" });
+  assert.deepEqual(filled.unread, [picture, picture]);
+  assert.deepEqual((await read([rec(0x00ec, about("A map").subarray(0, 20)), object(1, 8)])).unread, [
+    picture,
+    ...broken(1),
+  ]);
   const words = art(0x13, 0xf00b, 300_006, cat(u16(0xc381), u32(300_000)), new Uint8Array(300_000).fill(65));
   const long = await read([...cut(words, 8000), object(1, 8)]);
-  assert.deepEqual([long.units, long.unread], [[], broken(1)]);
+  assert.deepEqual([long.units, long.unread], [[], [picture, ...broken(1)]]);
   // What goes on after a record that is none of the drawing's.
   assert.deepEqual((await read([rec(0x0850, u16(1)), rec(0x003c, u16(0, 0xf00b, 99, 0))])).unread, []);
 
@@ -624,7 +629,10 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
     ["cell-note", "S!B1", "First part, second part"],
     ["header", "S header", "Café"],
   ]);
-  assert.deepEqual(read.unread, [unreadOf("part-not-opened", { part: "Book/S", count: 1 })]);
+  assert.deepEqual(read.unread, [
+    unreadOf("part-not-opened", { part: "Book/S", count: 1 }),
+    unreadOf("picture-unread", { part: "Book/S" }),
+  ]);
   const { images, active } = await structureOf(book(...image), "xls");
   assert.deepEqual(
     images?.map((i) => [i.part, i.mime]),

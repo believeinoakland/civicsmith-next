@@ -222,7 +222,7 @@ test("a page's head gives its markup and encoding, and its structure counts para
   const page = '<meta charset="windows-1252"><p>Caf\u00e9</p>';
   const doc = await open(new Uint8Array(Buffer.from(page, "latin1")), "html");
   assert.equal(doc.head.head, page);
-  assert.deepEqual(doc.head.encoding, { encoding: "windows-1252", assumed: false, replaced: 0 });
+  assert.deepEqual(doc.head.encoding, { encoding: "windows-1252", assumed: false, replaced: 0, disagree: [] });
   const structure = await doc.structure();
   assert.ok(structure.ok);
   assert.deepEqual([structure.facts.container, structure.facts.paragraphs], ["web-page", 1]);
@@ -510,7 +510,7 @@ test("a page's content is told by the whole of it, and an encoding by its first 
     units.map((u) => u.text),
     ["Café"],
   );
-  assert.deepEqual(totals.encoding, { encoding: "windows-1252", assumed: true, replaced: 0 });
+  assert.deepEqual(totals.encoding, { encoding: "windows-1252", assumed: true, replaced: 0, disagree: [] });
   assert.equal(totals.setAside, 180_001);
 });
 

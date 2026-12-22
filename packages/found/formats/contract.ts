@@ -691,8 +691,12 @@ export type UnreadCode =
   /** A web page of more tags and texts than are judged: it was read whole, its menus, banners and other furniture among
    * its units. */
   | "furniture-kept"
-  /** A place whose only content is a picture, a field such as a slide's number aside; its text, if it has any, is
-   * unread. */
+  /** A place that shows a picture, whether or not words stand beside it and whether or not the file hides it: the
+   * picture's own words, if it has any, are unread. In a workbook the place is the cell the picture's corner stands in,
+   * and for one behind the cells or in a printed header or footer the part alone, with `count` how many. A web page's
+   * pictures are documents of their own, and are not stated. */
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
   | "picture-unread"
   /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
@@ -751,7 +755,8 @@ export type DocumentOptions = { readonly charset?: string | null; readonly yield
 declare const unitsCursorBrand: unique symbol;
 /** Where the next piece of a document begins: a text of at most 2,000 characters a caller stores and hands back, and
  * reads nothing in. It holds the place in the file and what a reader must know there (an open quote, the grain of the
- * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. What of a web page
+ * lines, the numbers reached), so a later piece reads its own bytes, and of a text the part of the file they begin in,
+ * and not the file from its start. What of a web page
  * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
 export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 
@@ -789,13 +794,17 @@ export type UnitsPiece = {
   readonly totals: DocumentTotals | null;
 };
 
-/** How a text was decoded: its encoding, whether that was assumed (nothing in the file or its declared charset stated
- * it), and the characters replaced so far. */
+/** How a text was decoded: its encoding; whether that was assumed (nothing in the file or its declared charset stated
+ * it); the characters replaced so far; and the parts whose own bytes, read alone, say another encoding, each by the
+ * byte it begins at. A part is `limit.reading.window_bytes` of the file, counted from its start; one that is ASCII
+ * throughout says nothing. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`;
+ * and a delimited file, whose dialect tells it. */
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export type TextEncodingRead = {
   readonly encoding: string;
   readonly assumed: boolean;
   readonly replaced: number;
+  readonly disagree: readonly number[] | null;
 };
 
 /**

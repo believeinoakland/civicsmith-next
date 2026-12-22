@@ -6,15 +6,20 @@ import type { Marker, MarkerReason } from "@civicsmith/found-formats-pdf";
 import { glyphs } from "@civicsmith/found-recognisers";
 import type { LadderPage, MergedPages, MergedPictures, PictureNotMerged } from "../../contract.ts";
 
-/** What a marker says of a page's pictures: that the page is one, unread; that it paints one beside its text; `null`
- *  for a marker about text. */
-const pictureMarks: { readonly [R in MarkerReason]?: "page" | "beside" } = {
+/** What a marker says of a page's pictures: that the page is one, unread; that it paints one beside its text; that its
+ *  pictures could not be listed, so it may show one; `null` for a marker about text. */
+type OfPicture = "page" | "beside" | "unlisted";
+const pictureMarks: { readonly [R in MarkerReason]?: OfPicture } = {
   "no-text-layer": "page",
   "image-content-unread": "page",
   "image-content-undetermined": "beside",
   "image-unread": "beside",
+  "images-undetermined": "unlisted",
 };
-const ofPicture = (reason: MarkerReason): "page" | "beside" | null => pictureMarks[reason] ?? null;
+const ofPicture = (reason: MarkerReason): OfPicture | null => pictureMarks[reason] ?? null;
+
+/** Whether the marker says that a picture is there. */
+const showsPicture = ({ reason }: Marker): boolean => ofPicture(reason) === "page" || ofPicture(reason) === "beside";
 
 /** The most glyphs a page number has, as `found/formats-pdf` measured it for the mark `image-content-unread`. */
 const PAGE_NUMBER_GLYPHS = 4;
@@ -23,7 +28,7 @@ const PAGE_NUMBER_GLYPHS = 4;
  *  alone is no text layer. */
 const isBarePicture = ({ text, undetermined }: LadderPage): boolean =>
   glyphs(text) === 0 &&
-  undetermined.some((mark) => ofPicture(mark.reason) !== null) &&
+  undetermined.some(showsPicture) &&
   undetermined.every((mark) => ofPicture(mark.reason) !== null || mark.reason === "word-gap-undetermined");
 
 /** Whether the page is itself an unread picture: no text layer, or a picture filling it with a page number at most.
@@ -38,8 +43,13 @@ export const isPicturePage = (page: LadderPage): boolean =>
 export function unreadPicturesOf(page: LadderPage): number {
   if (isPicturePage(page) || glyphs(page.text) === 0) return 0;
   const each = page.undetermined.filter((mark) => mark.reason === "image-unread").length;
-  return each || (page.undetermined.some((mark) => ofPicture(mark.reason) !== null) ? 1 : 0);
+  return each || (page.undetermined.some(showsPicture) ? 1 : 0);
 }
+
+/** Whether nothing tells which pictures the page shows. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const picturesUnlisted = ({ undetermined }: Pick<LadderPage, "undetermined">): boolean =>
+  undetermined.some((mark) => ofPicture(mark.reason) === "unlisted");
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text

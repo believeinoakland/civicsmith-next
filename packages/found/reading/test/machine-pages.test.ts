@@ -347,14 +347,40 @@ test("an encrypted PDF is read by the PDF worker alone, and no picture of it is 
     ],
   );
   assert.equal(finished.tier, 2);
-  assert.deepEqual(finished.counters, { written: 100, skipped: 2, owed: 0, failed: 0 });
+  // The two pages with no text, and the hundred with text, of whose pictures nothing is known.
+  assert.deepEqual(finished.counters, { written: 100, skipped: 102, owed: 0, failed: 0 });
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a reading that cannot tell which pictures a page shows is never whole, and says which page", async () => {
+  const unlisted = (page: number) => mark(page, "images-undetermined");
+  const pages: MadePage[] = [{ text: "read" }, { text: "read too", marks: [unlisted(1)] }, { text: " " }];
+  const { pieces, finished, asks } = await drive(told(), { ...pdf(pages), ...ocr });
+  assert.deepEqual(asks, ["format", "pages 0+100"], "a mark of pictures not listed asks no worker for the page");
+  assert.deepEqual(finished.counters, { written: 2, skipped: 1, owed: 0, failed: 0 });
+  assert.equal(finished.completeness, "partial");
+  assert.equal(finished.words.total, null);
+  const [, second] = heldRecords(pieces);
+  assert.deepEqual([second?.unread, second?.unreadPictures, second?.marks], [null, 0, [unlisted(1)]]);
+
+  // It stays so where a later reading reads another page's picture.
+  const held = heldOf(await drive(told({ workers: { pdf: true, ocr: false } }), pdf([...pages.slice(0, 2), scan(2)])));
+  const again = await drive(told({ purpose: { read: "ocr-pages", pages: [2], held } }), ocr);
+  assert.deepEqual(again.finished.counters, { written: 3, skipped: 1, owed: 0, failed: 0 });
+
+  const whole = await drive(told(), { ...locked(1), "pdf-worker": (step) => workerRead(step) });
+  assert.equal(whole.finished.completeness, "partial", "the worker says nothing of an encrypted page's pictures");
+  assert.deepEqual(heldRecords(whole.pieces)[0]?.marks, [unlisted(0)]);
 });
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("a page too large for the PDF worker is unread with why, and the reading is not whole", async () => {
   const over = { text: "", unread: "page-over-bound", undetermined: null } as const;
   const pages: MadePage[] = [{ text: "good" }, { text: "", marks: missing(1, 9) }, { text: "" }, { text: "ab" }];
-  for (const readers of [pdf(pages), locked(4)]) {
+  for (const [readers, skipped] of [
+    [pdf(pages), 2],
+    [locked(4), 4],
+  ] as const) {
     const { pieces, finished } = await drive(told(), {
       ...readers,
       "pdf-worker": (step) => workerRead(step, { 1: over, 2: over }),
@@ -368,7 +394,7 @@ test("a page too large for the PDF worker is unread with why, and the reading is
         [null, null],
       ],
     );
-    assert.deepEqual(finished.counters, { written: 2, skipped: 2, owed: 0, failed: 0 });
+    assert.deepEqual(finished.counters, { written: 2, skipped, owed: 0, failed: 0 });
     assert.equal(finished.completeness, "partial");
   }
   // The text another reader gave of such a page stands, and says why it was not bettered.
@@ -392,7 +418,7 @@ test("an encrypted PDF nobody can open is stated so, and one whose worker ends s
     ...locked(103),
     "pdf-worker": (step) => (calls++ > 0 ? failed({ ended: true }) : workerRead(step)),
   });
-  assert.deepEqual(later.finished.counters, { written: 100, skipped: 3, owed: 0, failed: 0 });
+  assert.deepEqual(later.finished.counters, { written: 100, skipped: 103, owed: 0, failed: 0 });
 });
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
@@ -422,7 +448,7 @@ test("pages of an encrypted PDF that end or fail its worker are found by halves,
     ],
   );
   assert.equal(heldRecords(ended.pieces).length, 150);
-  assert.deepEqual(ended.finished.counters, { written: 148, skipped: 2, owed: 0, failed: 0 });
+  assert.deepEqual(ended.finished.counters, { written: 148, skipped: 150, owed: 0, failed: 0 });
   const over = await drive(told(), bad([149], {}));
   assert.deepEqual(over.finished.owed, [{ page: 149, why: "worker-failed" }]);
   assert.equal(heldRecords(over.pieces)[149]?.refusal, "over-worker-bound");
@@ -454,11 +480,16 @@ test("characters the PDF worker counts as undecoded are marked, and the document
     return [heldRecords(pieces)[0]?.marks.map(({ reason, count }) => [reason, count]), finished.words.total];
   };
   const ordinary = pdf([{ text: "ab", marks: missing(0, 9) }]);
-  for (const readers of [locked(1), ordinary]) {
-    assert.deepEqual(await marksOf(40, readers), [[["unmapped-code", 40]], null]);
-    assert.deepEqual(await marksOf(0, readers), [[], 2]);
-  }
-  assert.deepEqual(await marksOf(null, locked(1)), [[["unmapped-code", 0]], null], "a count not known is not none");
+  assert.deepEqual(await marksOf(40, ordinary), [[["unmapped-code", 40]], null]);
+  assert.deepEqual(await marksOf(0, ordinary), [[], 2]);
+  const pictures = ["images-undetermined", 0];
+  assert.deepEqual(await marksOf(40, locked(1)), [[["unmapped-code", 40], pictures], null]);
+  assert.deepEqual(await marksOf(0, locked(1)), [[pictures], null]);
+  assert.deepEqual(
+    await marksOf(null, locked(1)),
+    [[["unmapped-code", 0], pictures], null],
+    "a count not known is not none",
+  );
 });
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
@@ -519,6 +550,7 @@ test("an OCR product the file names as its layer's maker is in the chain, though
   );
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("an unread picture beside a page's text is owed, with the pictures' places on the page's record", async () => {
   const pages: MadePage[] = [{ text: "a chart follows here", marks: [mark(0, "image-unread")] }, { text: "after" }];
   const image = {

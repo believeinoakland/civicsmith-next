@@ -22,14 +22,14 @@ import {
   STYLES_PART,
 } from "../odf/package.ts";
 import { PREFIXES } from "../odf/tree.ts";
-import { Acts, leadsOut, memberOf } from "../odf/walk.ts";
+import { Acts, Frames, leadsOut, memberOf } from "../odf/walk.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
 import { outsideLink } from "../office/links.ts";
 import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import type { OfficeFile, OfficeOpened, SectionRead } from "../reader.ts";
-import { type Element, isVisible, PartPlaces, unread } from "../units.ts";
+import { type Element, isVisible, PartPlaces, stating, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
@@ -176,6 +176,8 @@ async function walkContent(
   // What is being said of a drawing, and a title that waits for its description.
   let saying: string | null = null;
   let titled: string | null = null;
+  const frames = new Frames();
+  const pictures: Partial<Unread>[] = [];
   // A paragraph may hold a note or a shape, which has paragraphs of its own; each keeps its words and where they go.
   const paragraphs: { text: string; readonly to: string[] | null }[] = [];
 
@@ -265,6 +267,7 @@ async function walkContent(
       acts.see(name, attrs);
       if (titled !== null && name !== "svg:desc") says(null);
       if (shape !== null && local === shape.local && !empty) shape.depth++;
+      if (!empty || name !== "draw:frame") frames.enter(name);
       const all = attrs.all();
       switch (name) {
         case "office:spreadsheet":
@@ -407,6 +410,10 @@ async function walkContent(
     },
     close(local) {
       if (skip.close(local) || !names.close(local)) return;
+      if (local === "frame" && frames.leave("draw:frame") && sheet !== null) {
+        taken.keep();
+        pictures.push({ part, at: here(sheet) });
+      }
       if (saying !== null) {
         if (local === "title") titled = saying;
         else says(saying);
@@ -485,6 +492,7 @@ async function walkContent(
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
+  notes.push(...stating("picture-unread", pictures));
   return { sheets, beside, links, named, acts, objects, unread: notes };
 }
 
@@ -501,6 +509,7 @@ async function readHeaders(
   const printed = new Skip();
   const hand = new Hand(taken);
   let page = "";
+  let pictures = 0;
   let open: { readonly kind: "header" | "footer"; readonly local: string; readonly lines: string[] } | null = null;
   let line = "";
   const reader: PartReader = {
@@ -516,6 +525,7 @@ async function readHeaders(
       if (found !== undefined && !empty && attrs.get("display") !== "false")
         open = { kind: found === "header" ? "header" : "footer", local, lines: [] };
       else if (open === null) return;
+      else if (name === "draw:image") pictures++;
       else if (name === "text:p" || name === "text:h") line = "";
       else if (name === "text:s" || name === "text:tab" || name === "text:line-break") {
         hand.add(1);
@@ -548,7 +558,10 @@ async function readHeaders(
   };
   if (!hasPart(file, STYLES_PART)) return { elements };
   const read = await scanSide(file, STYLES_PART, reader, notes, taken);
-  return typeof read !== "boolean" ? read : { elements: read ? elements : [] };
+  if (typeof read !== "boolean") return read;
+  if (!read) return { elements: [] };
+  if (pictures > 0) notes.push(unread("picture-unread", { part: STYLES_PART, count: pictures }));
+  return { elements };
 }
 
 /** Opens an ODS. */

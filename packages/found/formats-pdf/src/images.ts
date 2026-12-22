@@ -298,21 +298,36 @@ export async function pageImages(
   return got.placements ? { images: got.placements.map((p) => p.image), why: null } : { images: null, why: got.why };
 }
 
-/** Every page's images, or none with the first page's reason. */
-export async function documentImages(
+/** The images of a run of pages: those of every page that could be walked, the pages that could not be, and the first
+ *  of these pages' reason. */
+export interface ImagesListed {
+  readonly images: readonly PdfImage[];
+  readonly unlisted: ReadonlySet<number>;
+  readonly why: ImagesUnread | null;
+}
+
+/** Lists the images of the `count` pages from `from`. An encrypted document's are not looked for, nor is any of its
+ *  pages named: a reading of one has no page to mark. */
+export async function imagesOfPages(
   doc: PdfDoc,
-): Promise<
-  { readonly images: PdfImage[]; readonly why: null } | { readonly images: null; readonly why: ImagesUnread }
-> {
-  if (doc.isEncrypted()) return { images: null, why: { code: "encrypted" } };
-  const all: PdfImage[] = [];
+  from: number,
+  count: number,
+  sl: Slicer | null = null,
+): Promise<ImagesListed> {
+  if (doc.isEncrypted()) return { images: [], unlisted: new Set(), why: { code: "encrypted" } };
+  const images: PdfImage[] = [];
+  const unlisted = new Set<number>();
+  let why: ImagesUnread | null = null;
   const budget = placementBudget();
-  for (let idx = 0; idx < doc.pageCount; idx++) {
-    const got = await placementsOf(doc, idx, null, budget);
-    if (!got.placements) return { images: null, why: got.why };
-    for (const p of got.placements) all.push(p.image);
+  for (let idx = from; idx < from + count; idx++) {
+    const got = await placementsOf(doc, idx, sl, budget);
+    if (got.placements) for (const p of got.placements) images.push(p.image);
+    else {
+      unlisted.add(idx);
+      why ??= got.why;
+    }
   }
-  return { images: all, why: null };
+  return { images, unlisted, why };
 }
 
 /** The area the union of rectangles covers, each point once: a sweep across x over a tree of the y edges, so the work
@@ -372,11 +387,24 @@ const IMAGE_UNREAD_MIN_SHARE = 0.001;
  * Adds the image markers to pages that show text, in place: a page an image fills while its text is at most a folio is
  * `image-content-unread`, any other image-painting page under the text figure `image-content-undetermined` (never
  * forced either way), each naming its image share and glyphs; then every painted image above the size floor is
- * `image-unread` with its rectangle and share. A page carrying `no-text-layer` already says it is unread. Answers
- * whether any marker was added.
+ * `image-unread` with its rectangle and share. A page carrying `no-text-layer` already says it is unread. A page whose
+ * images could not be listed is `images-undetermined`. Answers whether any marker was added.
  */
-export function markImages(doc: PdfDoc, pages: readonly MarkablePage[], images: readonly PdfImage[]): boolean {
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export function markImages(
+  doc: PdfDoc,
+  pages: readonly MarkablePage[],
+  { images, unlisted }: Pick<ImagesListed, "images" | "unlisted">,
+): boolean {
   let added = false;
+  for (const pg of pages) {
+    if (!unlisted.has(pg.page)) continue;
+    pg.undetermined = [
+      ...pg.undetermined,
+      { page: pg.page, reason: "images-undetermined", font: null, codes: "", count: 0 },
+    ];
+    added = true;
+  }
   const byPage = new Map<number, PdfImage[]>();
   for (const im of images) {
     const list = byPage.get(im.page);

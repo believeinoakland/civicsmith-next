@@ -5,6 +5,7 @@ import type {
   CombineMemo,
   Conflict,
   ConflictCode,
+  GuideState,
   Profile,
   ProfileId,
   View,
@@ -844,6 +845,17 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       if (agree(given)) view[sec].push(keep(given));
       else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
+  }
+  if (has("action_kinds")) {
+    const kindsIn = (entries: Raw) => new Set((entries || []).map((g: Raw) => g.kind));
+    const held = kindsIn(view.procedure_guides);
+    const given = kindsIn(profiles.flatMap((p: Raw) => p.procedure_guides || []));
+    const without = kindsIn(profiles.flatMap((p: Raw) => p.action_kinds || []).filter((k: Raw) => own(k, "procedure")));
+    // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+    for (const k of view.action_kinds)
+      k.guide = (
+        held.has(k.kind) ? "held" : given.has(k.kind) ? "withheld" : without.has(k.kind) ? "none" : "missing"
+      ) satisfies GuideState;
   }
   for (const sec of ["proceeding_kinds", "identifier_schemes", "classification_schemes", "recurrences"])
     if (has(sec)) {

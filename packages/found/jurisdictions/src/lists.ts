@@ -320,6 +320,7 @@ export const periodStarts = Object.freeze([
   "third_party",
 ] as const);
 export const dutyHolders = Object.freeze(["body", "group"] as const);
+export const guideStates = Object.freeze(["held", "withheld", "missing", "none"] as const);
 export const legalFactTriggers = Object.freeze([
   "paid_attendee",
   "recording",

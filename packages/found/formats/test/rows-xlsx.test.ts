@@ -515,6 +515,43 @@ test("the words of a workbook's charts and what it says of its pictures are unit
   assert.deepEqual(read.unread, []);
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("each picture a workbook shows is said to be unread: at its cell, behind a sheet, or in its header or footer", async () => {
+  const at = (row: number, inner: string): string =>
+    `<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>${row}</xdr:row></xdr:from>${inner}</xdr:twoCellAnchor>`;
+  const blip = '<a:blip r:embed="p"/>';
+  const drawing =
+    at(
+      2,
+      `<xdr:pic><xdr:blipFill>${blip}</xdr:blipFill><xdr:spPr><a:blipFill>${blip}</a:blipFill></xdr:spPr></xdr:pic>`,
+    ) +
+    at(4, `<xdr:sp><xdr:txBody><a:p><a:pPr><a:buBlip>${blip}</a:buBlip></a:pPr></a:p></xdr:txBody></xdr:sp>`) +
+    at(6, `<xdr:sp><a:blipFill>${blip}</a:blipFill></xdr:sp>`);
+  const more = "<headerFooter><oddHeader>&amp;L&amp;G</oddHeader><oddFooter>&amp;&amp;G</oddFooter></headerFooter>";
+  const bytes = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet(row(1, inline("A1", "x")), "", `${more}<picture r:id="b"/>`),
+        rels: rels([{ id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" }]),
+      },
+    ],
+    extra: [
+      {
+        name: "xl/drawings/drawing1.xml",
+        data: `<xdr:wsDr xmlns:xdr="x" xmlns:a="a" xmlns:r="r">${drawing}</xdr:wsDr>`,
+      },
+    ],
+  });
+  const { unread } = await whole(bytes, "xlsx");
+  const part = "xl/drawings/drawing1.xml";
+  assert.deepEqual(unread, [
+    unreadOf("picture-unread", { part: "xl/worksheets/sheet1.xml", count: 2 }),
+    unreadOf("picture-unread", { part, at: cellAt("S", "B3") }),
+    unreadOf("picture-unread", { part, at: cellAt("S", "B7") }),
+  ]);
+});
+
 // canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
 test("a workbook's chart is at the cell it is drawn at, what of it was not read too, and a shape the file hides is hidden", async () => {
   const at = (row: number, inner: string): string =>

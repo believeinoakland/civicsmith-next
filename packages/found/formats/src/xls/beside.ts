@@ -4,7 +4,7 @@
 import type { DocumentRefusal } from "../../contract.ts";
 import { cellName } from "../address.ts";
 import { Gathered } from "../office/parts.ts";
-import { headerWords, type SheetNote } from "../rows/beside.ts";
+import { headerPictured, headerWords, type SheetNote } from "../rows/beside.ts";
 import { cellPlace } from "../rows/blocks.ts";
 import type { Taken } from "../rows/held.ts";
 import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
@@ -39,7 +39,11 @@ export type Beside = SheetLinks & {
   }[];
   /** The words of each chart that shows any, null for one of more than may be kept, and where it is drawn. */
   readonly charts: readonly ({ readonly text: string | null } & Drawn)[];
+  /** Where each picture is drawn; the older form tells no cell of one. */
+  readonly pictures: readonly (At | null)[];
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
+  /** How many headers and footers show a picture. */
+  readonly headersPictured: number;
   readonly tables: readonly { readonly name: string; readonly range: string }[];
   /** Shapes that may hold words and that are not opened: those of the older form. */
   readonly unopened: number;
@@ -52,6 +56,7 @@ export type Beside = SheetLinks & {
 // What an object is, as its record says (MS-XLS 2.5.143).
 const NOTE = 0x19;
 const CHART = 5;
+const PICTURE = 8;
 // The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
 const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
 
@@ -140,7 +145,9 @@ export async function besideOf(
     drawn.chart = new Chart(texts);
     return drawn.chart;
   };
+  const pictures: (At | null)[] = [];
   const headers: { kind: "header" | "footer"; text: string }[] = [];
+  let headersPictured = 0;
   const linked = new LinkRecords(texts, taken);
   const tables: { name: string; range: string }[] = [];
   let unopened = 0;
@@ -175,6 +182,7 @@ export async function besideOf(
       broken++;
       return;
     }
+    if (headerPictured(told.text)) headersPictured++;
     const text = headerWords(told.text);
     if (text === "") return;
     taken.keep(text);
@@ -218,6 +226,10 @@ export async function besideOf(
           // What is left of a drawing after an object or its words may come as records that go on.
           return biff8 && DRAWN.has(before) ? drawing.push(data).then(() => undefined) : undefined;
         case ID.obj:
+          if (u16(data, 4) === PICTURE) {
+            taken.keep();
+            pictures.push(biff8 ? anchor : null);
+          }
           if (biff8) {
             object = { type: u16(data, 4), id: u16(data, 6), at: anchor, hidden: gone };
             if (said !== null && object.type !== NOTE && visible(said)) {
@@ -311,7 +323,10 @@ export async function besideOf(
   // Words of a note no record gives a cell are still words the file holds.
   for (const [id, under] of words)
     if (!used.has(id)) for (const text of under) notes.push({ at: null, author: null, date: null, text });
-  return { ...linked.all, notes, shapes, charts, headers, tables, unopened, unnamed, broken };
+  return {
+    ...linked.all,
+    ...{ notes, shapes, charts, pictures, headers, headersPictured, tables, unopened, unnamed, broken },
+  };
 
   /** Hands on a picture as its records come. */
   async function pictureOf(r: Records): Promise<undefined> {

@@ -25,7 +25,7 @@ import {
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
-import { type Element, PartPlaces, refused, rowsPlace, unread } from "../units.ts";
+import { type Element, PartPlaces, refused, rowsPlace, stating, unread } from "../units.ts";
 import {
   bookReader,
   type RawCell,
@@ -37,7 +37,7 @@ import {
   type XlsxSupport,
 } from "../xlsx.ts";
 import { type Attr, attr } from "../xml.ts";
-import { type DrawnAt, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
+import { type DrawnAt, headerPictured, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
 import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, symbolsOf, Taken } from "./held.ts";
 import { lenient } from "./lenient.ts";
@@ -198,15 +198,19 @@ async function walkSheet(
     },
   });
   let header: { readonly name: string; text: string } | null = null;
+  // The pictures the sheet's headers and footers show, and the one behind its cells.
+  let pictures = 0;
   const headerInHand = new Hand(taken);
   const reader = lenient({
     open(local, attrs, self, ns) {
       if (HEADER.test(local) && !self) header = { name: local, text: "" };
+      if (local === "picture") pictures++;
       ofRow.open(local, attrs, self, ns);
     },
     close(local, ns) {
       if (header !== null && header.name === local) {
         const text = headerText(header.text);
+        if (headerPictured(header.text)) pictures++;
         headerInHand.empty();
         if (text !== "") {
           taken.keep(text);
@@ -239,6 +243,7 @@ async function walkSheet(
   if (last !== null) wants.take?.(last);
   if (taken.refusal !== null) return taken.refusal;
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
+  if (pictures > 0) notes.push(unread("picture-unread", { part, count: pictures }));
   return { lost: null, used: usedRange(used), headers, links, unread: notes };
 }
 
@@ -372,20 +377,27 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
             });
         }
         for (const part of drawings) {
-          const shapes = shapesReader(taken, (kind, text, at) => {
-            taken.keep(text);
-            elements.push({
-              kind,
-              place: places.place(part, `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`),
-              text,
-              hidden: hidden || at.hidden,
-              anchor: cellAt(sheet, at),
-            });
-          });
+          const pictures: Partial<Unread>[] = [];
+          const shapes = shapesReader(
+            taken,
+            (kind, text, at) => {
+              taken.keep(text);
+              elements.push({
+                kind,
+                place: places.place(part, `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`),
+                text,
+                hidden: hidden || at.hidden,
+                anchor: cellAt(sheet, at),
+              });
+            },
+            undefined,
+            (at) => pictures.push({ part, at: cellAt(sheet, at) }),
+          );
           const from = elements.length;
           const read = await scanSide(file, part, shapes, notes, taken);
           if (typeof read !== "boolean") return read;
           if (!read) elements.length = from;
+          else notes.push(...stating("picture-unread", pictures));
         }
         if (!headers.has(sheet)) {
           const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, {});

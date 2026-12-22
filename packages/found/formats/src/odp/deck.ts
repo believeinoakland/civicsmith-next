@@ -19,7 +19,7 @@ import {
 } from "../odf/walk.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible, joined, type Said, slidePlace } from "../units.ts";
+import { joined, type Said, slidePlace } from "../units.ts";
 
 /** The drawings a slide's shapes are numbered over. A shape's number is part of the addresses of what is cited on it, so
  * the list does not change: another drawing's words are the slide's, under no number of their own. */
@@ -275,7 +275,7 @@ export class Deck extends Walk {
     else if (name === "office:annotation") {
       this.ends();
       const comment = this.remarks.pop();
-      if (comment?.picture && !isVisible(comment.text)) this.misses(slide.number, null);
+      if (comment?.picture) this.misses(slide.number, null);
     } else if (name === "text:a" || name === "draw:a") {
       const link = this.around.pop();
       if (link === undefined || link.placed) return;
@@ -354,11 +354,8 @@ export class Deck extends Walk {
   private turned(): void {
     const { slide } = this;
     if (slide === null) return;
-    // A slide that shows nothing but pictures is one whose text, if it has any, is unread.
-    const pictures = slide.shapes.filter((s) => s.picture);
-    if (pictures.length > 0 && !slide.shapes.some((s) => isVisible(s.text)))
-      for (const shape of pictures) this.misses(slide.number, shape.number);
-    if (slide.notes?.picture && !isVisible(slide.notes.text)) this.misses(slide.number, null);
+    for (const { picture, number } of slide.shapes) if (picture) this.misses(slide.number, number);
+    if (slide.notes?.picture) this.misses(slide.number, null);
     this.remarks.length = 0;
     this.owners.length = 0;
     this.around.length = 0;
@@ -392,7 +389,7 @@ export class Deck extends Walk {
     slide.shapes.length = slide.described.length = 0;
   }
 
-  /** A place whose only content is a picture is stated. */
+  /** A place that shows a picture is stated. */
   private misses(slide: number, shape: number | null): void {
     const place = slidePlace(slide, shape);
     this.gathered.object();

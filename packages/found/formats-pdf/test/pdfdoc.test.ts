@@ -175,10 +175,10 @@ test("a page whose content cannot be read carries a page-level marker, never rea
   );
   const reasons = r.text.pages.map((p: any) => p.undetermined.map((m: any) => m.reason));
   assert.deepEqual(reasons, [
-    ["content-stream-undecodable"],
+    ["content-stream-undecodable", "images-undetermined"],
     ["content-stream-unresolvable"],
     ["content-stream-unresolvable"],
-    ["content-stream-undecodable"],
+    ["content-stream-undecodable", "images-undetermined"],
     [],
   ]);
   for (const p of r.text.pages.slice(0, 4)) {
@@ -237,7 +237,7 @@ test("every undetermined, why and reason names its kind — never a bare false o
         assert.notEqual(await pageShowsText(d, p.page), true);
       }
   }
-  assert.equal(seen, 13);
+  assert.equal(seen, 15);
 });
 
 test("producer.determination is only ever 'ocr' with a named engine, or 'undetermined' — never 'authored'", async () => {

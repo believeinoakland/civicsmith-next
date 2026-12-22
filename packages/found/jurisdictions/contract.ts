@@ -103,7 +103,8 @@ export type ProfileFaultCode =
   | "series_invalid"
   /** An identifier names a scheme the profile lacks, or a scheme is malformed. */
   | "scheme_invalid"
-  /** A kind is malformed or names no kind of this profile. */
+  /** A kind is malformed or names no kind of this profile, or a procedure guide is for a kind said to follow no
+   *  procedure. */
   | "kind_invalid"
   /** A kind given twice. */
   | "duplicate_kind"
@@ -415,6 +416,16 @@ export type DutyHolder = (typeof dutyHolders)[number];
 export const legalFactTriggers = lists.legalFactTriggers;
 /** A moment a legal fact is shown at. */
 export type LegalFactTrigger = (typeof legalFactTriggers)[number];
+
+/** How a kind of action of a combined view stands to its procedure guide, which the view says of each in the `guide` of
+ *  its `action_kinds` entry: the view holds one (`held`); its profiles disagree on it, so it is withheld and the
+ *  conflict reported (`withheld`); the kind follows a procedure and no profile holds a guide for it yet (`missing`); or
+ *  it follows none and needs no guide (`none`), which a profile says of a kind by `procedure: "none"`. A kind of which
+ *  nothing is said follows one, so a guide nobody wrote is never taken for one nobody needs. */
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+export const guideStates = lists.guideStates;
+/** How a kind of action stands to its procedure guide. */
+export type GuideState = (typeof guideStates)[number];
 
 /** The keys of a profile's `vocabulary` that hold the words its jurisdiction's own clerks, staff and systems write to
  *  mark a document or its parts, each with the uses an entry `{use, pattern, basis}` names (a `register_words` entry

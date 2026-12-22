@@ -272,13 +272,15 @@ test("a click that shows a slide is a link to it, and one that starts a program 
   ]);
 });
 
-// canon:8ghvb1 — Undetermined is a first-class answer
-test("a slide that shows only pictures is stated, each at its shape, and a hidden or broken deck is read all the same", async () => {
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a slide's pictures are stated, each at its shape, whatever words the slide has, and a hidden or broken deck is read all the same", async () => {
   const picture = `<draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
   const { piece } = await read(page(picture + picture) + page(held("words") + picture) + page(loose("box") + picture));
   assert.deepEqual(piece.unread, [
     unread("picture-unread", { at: slide(1, 0) }),
     unread("picture-unread", { at: slide(1, 2) }),
+    unread("picture-unread", { at: slide(2, 1) }),
+    unread("picture-unread", { at: slide(3, 1) }),
   ]);
   // One picture in two forms is one picture, and one beside an object is the object's likeness.
   const forms = `<draw:frame><draw:image xlink:href="Pictures/a.svg"/><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;

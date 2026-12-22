@@ -570,7 +570,7 @@ test("a comment made on a note hangs where the note does, and one marked nowhere
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("what is not read is stated: a picture alone, a chart, a diagram, an embedded file, a part that is damaged", async () => {
+test("what is not read is stated: a picture, alone or beside words, a chart, a diagram, an embedded file, a part that is damaged", async () => {
   const body =
     p(r("words"), picture) +
     p(picture) +
@@ -599,9 +599,10 @@ test("what is not read is stated: a picture alone, a chart, a diagram, an embedd
     ["3", "tail"],
   ]);
   const stated = unreads(piece.unread);
-  const [comments] = stated.splice(5, 1);
+  const [comments] = stated.splice(6, 1);
   assert.deepEqual(comments?.slice(0, 3), ["part-unreadable", "word/comments.xml", "-"]);
   assert.deepEqual(stated, [
+    ["picture-unread", "word/document.xml", "0", null],
     ["picture-unread", "word/document.xml", "1", null],
     ["part-not-opened", "word/embeddings/sheet.xlsx", "-", null],
     ["part-malformed", "word/footnotes.xml", "-", null],
@@ -640,18 +641,23 @@ test("a part the text shows and the package lacks is stated where it is shown, a
   );
   const header = "word/header1.xml|word/header1.xml";
   assert.deepEqual(unreads(unread), [
+    ["picture-unread", "word/document.xml", "2", null],
     ["part-unreadable", "word/embeddings/gone.bin", "0.1", "part-absent"],
     ["part-unreadable", "word/charts/chart1.xml", "1.0", "part-absent"],
     ["part-unreadable", "word/media/gone.png", "2.1", "part-absent"],
+    ["picture-unread", "word/header1.xml", header, null],
     ["part-unreadable", "word/media/logo.png", header, "part-absent"],
   ]);
   assert.deepEqual((await read(bytes)).unread, unread);
 });
 
-test("a text box beside the body that holds only a picture is stated by its own place, whatever words stand around it", async () => {
+test("a picture in a text box beside the body is stated by the box's own place, once a box", async () => {
   const head = partOf("hdr", p(r("City"), box(p(picture), p(picture)), box(p(r("words")), p(picture))));
   const piece = await read(docx(p(r("a")), [], [{ name: "word/header1.xml", data: head }]));
-  assert.deepEqual(unreads(piece.unread), [["picture-unread", "word/header1.xml", "word/header1.xml|\u00b62", null]]);
+  assert.deepEqual(unreads(piece.unread), [
+    ["picture-unread", "word/header1.xml", "word/header1.xml|\u00b62", null],
+    ["picture-unread", "word/header1.xml", "word/header1.xml|\u00b64", null],
+  ]);
 });
 
 // ---- pieces ----

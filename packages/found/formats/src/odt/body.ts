@@ -166,7 +166,6 @@ export class TextBody extends Walk {
     if (outer !== undefined) {
       if (text !== "") outer.exact(text);
       outer.picture ||= paragraph.picture;
-      outer.box ||= paragraph.box;
       for (const stretch of paragraph.rests ?? []) {
         outer.rests ??= new Set();
         outer.rests.add(stretch);
@@ -176,10 +175,8 @@ export class TextBody extends Walk {
     const { para } = this;
     // Its words are the window's to count, where that keeps them.
     this.gathered.release(0, text.length);
-    if (!isVisible(text)) {
-      if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
-      return;
-    }
+    if (paragraph.picture) this.misses(paraPlace(para));
+    if (!isVisible(text)) return;
     this.hiding ??= new Hiding([this.styles, ...this.ofMasters]);
     const words = this.hiding.of(this.styles.rests(paragraph.rests));
     if (words === "part") this.parted.add(para);
@@ -319,8 +316,6 @@ export class TextBody extends Walk {
       return;
     }
     if (!SHAPES.has(name)) return;
-    const paragraph = this.holder?.paragraphs.at(-1);
-    if (paragraph !== undefined && name !== "draw:image") paragraph.box = true;
     const box = new Piece("text-box", this.part, this.here);
     box.cover = this.cover();
     this.opens(name, box);
@@ -340,9 +335,9 @@ export class TextBody extends Walk {
     else this.misses(null);
   }
 
-  /** A piece whose only content is a picture is stated, at the paragraph it hangs at. */
+  /** A piece that shows a picture is stated, at the paragraph it hangs at. */
   private pictured(piece: Holder): void {
-    if (!(piece instanceof Piece) || !piece.picture || piece.lines.some(isVisible)) return;
+    if (!(piece instanceof Piece) || !piece.picture) return;
     this.misses(piece.para === null ? null : paraPlace(piece.para));
   }
 

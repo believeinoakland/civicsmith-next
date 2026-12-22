@@ -42,13 +42,10 @@ class Paragraphs {
 
 /** Reads DrawingML paragraphs, handing each over as it ends. */
 export class ParagraphReader {
-  /** Whether any words met are the author's own: a field's (a slide's number, the date) are the program's. */
-  worded = false;
   /** How many characters of their words stand for no character of Unicode's. */
   symbols = 0;
   private line: string | null = null;
   private inText = false;
-  private inField = false;
   private readonly gathered: Gathered;
   private readonly ended: (line: string) => void;
   constructor(gathered: Gathered, ended: (line: string) => void) {
@@ -60,13 +57,11 @@ export class ParagraphReader {
       this.gathered.paragraph();
       this.end();
       if (!empty) this.line = "";
-    } else if (name === "fld") this.inField = !empty;
-    else if (name === "t") this.inText = !empty;
+    } else if (name === "t") this.inText = !empty;
     else if (name === "br") this.put("\n");
   }
   close(name: string): void {
     if (name === "t") this.inText = false;
-    else if (name === "fld") this.inField = false;
     else if (name === "p") this.end();
   }
   text(text: string): void {
@@ -77,14 +72,12 @@ export class ParagraphReader {
     this.line += text;
     this.gathered.text(text.length);
     this.symbols += symbolsIn(text);
-    if (!this.worded && !this.inField) this.worded = isVisible(text);
   }
   /** Ends the paragraph in hand: one the part breaks off in is read as far as it goes. */
   end(): void {
     if (this.line !== null) this.ended(this.line);
     this.line = null;
     this.inText = false;
-    this.inField = false;
   }
 }
 
@@ -224,7 +217,8 @@ export type Drawn = {
   /** Its text, without what stands apart. */
   readonly said: Said;
   readonly apart: readonly ApartText[];
-  /** The pictures of a part with no words but a field's, each at its shape; one at no shape is the background. */
+  /** The shapes that show a picture; null for one at no shape, the background. A list's marks may be pictures, and are
+   * none of these. */
   readonly pictures: readonly (number | null)[];
   /** How many shapes it holds; `null` where some of the markup was not read. */
   readonly shapes: number | null;
@@ -302,6 +296,8 @@ export async function readDrawn(
       }
   };
   let told = false;
+  // Whether the mark of a list is in hand.
+  let mark = false;
   const branch = oneBranch({
     open(name, attrs, empty) {
       told = true;
@@ -330,13 +326,15 @@ export async function readDrawn(
         standing.hidden = true;
         hidden.push(standing.n);
       } else if (name === "cNvSpPr" && standing !== null && isTrue(attrs.get("txBox"))) standing.box = true;
-      else if ((name === "pic" || name === "blip") && !pictures.has(shape)) {
+      else if (name === "buBlip") mark = !empty;
+      else if ((name === "pic" || name === "blip") && !mark && !pictures.has(shape)) {
         gathered.object();
         pictures.add(shape);
       }
     },
     close(name) {
       if (SHAPES.has(name)) paragraphs.end();
+      if (name === "buBlip") mark = false;
       paragraphs.close(name);
       bullets.close(name);
       shapes.close(name);
@@ -367,7 +365,7 @@ export async function readDrawn(
       notShown,
       said: own.said,
       apart: texts.filter((t) => isVisible(t.said.text)),
-      pictures: paragraphs.worded ? [] : [...pictures],
+      pictures: [...pictures],
       // A count short of the slide's would call a shape it does hold no part of it.
       shapes: found.length === 0 ? shapes.count : null,
       hidden,

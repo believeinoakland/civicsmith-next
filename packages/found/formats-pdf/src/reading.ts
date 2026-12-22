@@ -2,7 +2,6 @@
 // and read by ranges of pages whose union is the whole reading's pages.
 
 import type {
-  ImagesUnread,
   LinkCounts,
   Marker,
   NotAPdf,
@@ -11,7 +10,6 @@ import type {
   PageBoxes,
   PageRange,
   PageText,
-  PdfImage,
   PdfLink,
   PdfMetadata,
   PdfRangeReading,
@@ -24,7 +22,7 @@ import { activeChecked } from "./active.ts";
 import { getBound } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
-import { documentImages, type MarkablePage, markImages, placementBudget, placementsOf } from "./images.ts";
+import { type ImagesListed, imagesOfPages, type MarkablePage, markImages } from "./images.ts";
 import { anchorOf, readLinks } from "./links.ts";
 import { readMetadata } from "./metadata.ts";
 import { toNotes } from "./notes.ts";
@@ -143,6 +141,10 @@ function restated(pages: readonly MarkablePage[], undetermined: readonly Marker[
   return [...pages.flatMap((p) => p.undetermined), ...undetermined.filter((m) => m.page === null)];
 }
 
+/** A reading's images as it states them: every page's, or none with why. */
+const statedImages = ({ images, why }: ImagesListed): Pick<PdfReading, "images" | "imagesWhy"> =>
+  why === null ? { images } : { images: null, imagesWhy: why };
+
 const UNREADABLE: PdfUnreadable = Object.freeze({ ok: false, code: "pdf-unreadable" });
 
 export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | TooLargeToRead | PdfUnreadable> {
@@ -199,14 +201,14 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
   );
   placedOf.clear();
 
-  const imgs = await documentImages(doc);
+  const listed = await imagesOfPages(doc, 0, doc.pageCount);
   const pages: MarkablePage[] = text.pages.map((p) => ({
     page: p.page,
     text: p.text,
     undetermined: [...p.undetermined],
   }));
   let undetermined = text.undetermined;
-  if (imgs.images && markImages(doc, pages, imgs.images)) undetermined = restated(pages, undetermined);
+  if (markImages(doc, pages, listed)) undetermined = restated(pages, undetermined);
   const metadata = readMetadata(doc);
   return {
     ok: true,
@@ -215,8 +217,7 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
     links,
     counts,
     text: { ...text, pages, undetermined, counts: { chars: text.counts.chars, undetermined: undetermined.length } },
-    images: imgs.images,
-    ...(imgs.images ? {} : { imagesWhy: imgs.why }),
+    ...statedImages(listed),
     pageBoxes: pageBoxes(doc),
     active: activeChecked(doc),
     metadata,
@@ -298,29 +299,14 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     }
   }
   // The images of the range's own pages give their markers as the whole reading gives them.
-  let images: PdfImage[] | null = [];
-  let imagesWhy: ImagesUnread | null = null;
-  if (encrypted) {
-    images = null;
-    imagesWhy = { code: "encrypted" };
-  } else {
-    const budget = placementBudget();
-    for (let idx = from; idx < from + pages.length && images; idx++) {
-      const got = await placementsOf(doc, idx, sl, budget);
-      if (got.placements) for (const p of got.placements) images.push(p.image);
-      else {
-        images = null;
-        imagesWhy = got.why;
-      }
-    }
-  }
+  const listed = await imagesOfPages(doc, from, pages.length, sl);
   const markable: MarkablePage[] = pages.map((p) => ({
     page: p.page,
     text: p.text,
     undetermined: [...p.undetermined],
   }));
   let marks = undetermined;
-  if (images && markImages(doc, markable, images)) marks = restated(markable, undetermined);
+  if (markImages(doc, markable, listed)) marks = restated(markable, undetermined);
   // What a reading stores of the document and not of its text, so the union of the ranges loses none of it.
   if (!state.level) {
     const from0 = doc.notes.length;
@@ -356,8 +342,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     notes: toNotes(doc.notes),
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
-    images,
-    ...(imagesWhy ? { imagesWhy } : {}),
+    ...statedImages(listed),
     producer: state.level.producer,
     textGlyphs: glyphs,
     wordsTotal: words,

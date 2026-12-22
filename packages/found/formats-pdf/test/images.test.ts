@@ -1,7 +1,7 @@
 // The images a page paints at their rectangles, never a partial list, and the image-content markers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPdf, pageFacts, pageImages, pageShowsText, readPdf } from "./support/contract.ts";
+import { openPdf, pageFacts, pageImages, pageShowsText, readPdf, readPdfRange } from "./support/contract.ts";
 
 import { bytesOf, doc, flate } from "./support/pdf.ts";
 
@@ -169,6 +169,26 @@ test("an unwalkable page gives images null with a named why — never a partial 
   assert.deepEqual(r.imagesWhy, { code: "xobject-unresolvable", page: 1, name: "X" });
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a page whose images cannot be listed says so, and costs no other page its image markers", async () => {
+  const page = (content: string) => ({
+    content: `${content} BT /F1 10 Tf (some words that stand on the page) Tj ET`,
+    resources: "/Font << /F1 10 0 R >> /XObject << /I 20 0 R >>",
+  });
+  const picture = "q 300 0 0 400 0 0 cm /I Do Q";
+  const bytes = doc([page(picture), page(`${picture} /Gone Do`), page(""), page(picture)], { objs: { 20: img() } });
+  const whole = await readPdf(bytes);
+  const range = await readPdfRange(bytes, { from: 0 });
+  for (const r of [whole, range]) {
+    assert.equal(r.images, null);
+    assert.deepEqual(
+      r.text.pages.map((p: any) => p.undetermined.map((m: any) => m.reason)),
+      [["image-unread"], ["images-undetermined"], [], ["image-unread"]],
+    );
+  }
+  assert.deepEqual(whole.text.undetermined, range.text.undetermined);
+});
+
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("a page an image fills while it shows at most a folio carries image-content-unread, naming both figures", async () => {
   const page = (text: any, cm: any, extra: any = {}) => ({
@@ -248,7 +268,7 @@ test("overlapping images count once; a no-text-layer page carries neither image-
     ["no-text-layer"],
   );
   assert.deepEqual(r.text.pages[2].undetermined, []);
-  // images null (a page could not be walked): no share can be measured and nothing is said
+  // A page that could not be walked: no share of its own can be measured, and the other's is.
   const n = await readPdf(
     doc(
       [
@@ -262,7 +282,10 @@ test("overlapping images count once; a no-text-layer page carries neither image-
     ),
   );
   assert.equal(n.images, null);
-  assert.ok(!n.text.undetermined.some((x: any) => x.reason.startsWith("image-content")));
+  assert.deepEqual(
+    n.text.pages.map((p: any) => p.undetermined.map((x: any) => x.reason)),
+    [["image-content-unread", "image-unread"], ["images-undetermined"]],
+  );
 });
 
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not

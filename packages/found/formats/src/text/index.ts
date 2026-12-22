@@ -28,6 +28,8 @@ type At = Decoded & {
   seq: number;
   given: number;
   words: number;
+  /** The parts of the file met whose own bytes say another encoding, by their numbers. */
+  readonly disagree: number[];
   /** Whether the file has a blank line, and so is read by paragraph. */
   readonly blank: boolean;
   long: Long | null;
@@ -40,14 +42,19 @@ const stateOf = (at: At, encoding: string | null): CursorState => [
   at.long === null
     ? null
     : [at.long.from, at.long.to, at.long.next, at.long.seam.run, at.long.seam.lead, at.long.seam.inWord],
+  at.disagree,
 ];
 
+/** The file's unit that all before a place is read. */
+const readTo = ({ at, long }: At): number => long?.from ?? at;
+
 function atOf(state: CursorState, size: number): { readonly at: At; readonly encoding: string | null } | null {
-  if (!Array.isArray(state) || state.length !== 4) return null;
-  const [counts, blank, encoding, stretch] = state as readonly CursorState[];
+  if (!Array.isArray(state) || state.length !== 5) return null;
+  const [counts, blank, encoding, stretch, disagree] = state as readonly CursorState[];
   if (!Array.isArray(counts) || counts.length !== 7 || !counts.every(isCount) || typeof blank !== "boolean")
     return null;
   if (!(encoding === null || typeof encoding === "string")) return null;
+  if (!Array.isArray(disagree) || !disagree.every(isCount)) return null;
   const [at = 0, para = 0, seq = 0, given = 0, words = 0, replaced = 0, chars = 0] = counts as readonly number[];
   let long: Long | null = null;
   if (stretch !== null) {
@@ -58,7 +65,7 @@ function atOf(state: CursorState, size: number): { readonly at: At; readonly enc
     long = { from, to, next, seam: { run, lead, inWord } };
   }
   if (at > size) return null;
-  return { at: { at, para, seq, given, words, replaced, chars, blank, long }, encoding };
+  return { at: { at, para, seq, given, words, replaced, chars, disagree: [...disagree], blank, long }, encoding };
 }
 
 // The white space of a blank line: what is there is told in the window's marks, where a no-break space in UTF-8 is two.
@@ -172,14 +179,15 @@ class TextDocument implements TextOpened {
   private readonly view: TextView;
   constructor(view: TextView) {
     this.view = view;
-    const { encoding, assumed, headReplaced: replaced, head } = view;
-    this.head = { title: null, dialect: null, encoding: { encoding, assumed, replaced }, head };
+    const { encoding, assumed, headReplaced: replaced, headDisagrees: disagree, head } = view;
+    this.head = { title: null, dialect: null, encoding: { encoding, assumed, replaced, disagree }, head };
   }
 
   async units(state: CursorState | null, budget: PieceBudget | undefined): Promise<TextPiece | DocumentRefusal> {
     const at = state === null ? await this.begin() : this.resume(state);
     if (at === null) return state === null ? sourceUnreadable : refused("cursor-differs");
     const { view } = this;
+    const from = readTo(at) * view.width;
     const room = new PieceRoom(budget);
     let took: Took = "more";
     for (let reach = FIRST_WINDOW; took === "more" && at.at < view.size && room.open; reach *= 2)
@@ -189,13 +197,22 @@ class TextDocument implements TextOpened {
           : await this.long(at, at.long, room);
     if (took === "lost") return sourceUnreadable;
     const ended = at.at >= view.size;
-    const encoding: TextEncodingRead = { encoding: view.encoding, assumed: view.assumed, replaced: at.replaced };
+    const through = ended ? view.bytes : readTo(at) * view.width;
+    const met = await view.disagreeing(from, through);
+    if (met === undefined) return sourceUnreadable;
+    at.disagree.push(...(met ?? []).map((byte) => byte / WINDOW));
+    const encoding: TextEncodingRead = {
+      encoding: view.encoding,
+      assumed: view.assumed,
+      replaced: at.replaced,
+      disagree: met && at.disagree.map((n) => n * WINDOW),
+    };
     const totals: DocumentTotals = { paragraphs: at.para, rows: null, words: at.words, setAside: 0, encoding };
     return {
       ok: true,
       units: room.units,
       next: ended ? null : stateOf(at, view.known),
-      through: ended ? view.bytes : (at.long?.from ?? at.at) * view.width,
+      through,
       total: view.bytes,
       unread: ended ? partlyDecoded(at) : [],
       totals: ended ? totals : null,
@@ -217,7 +234,7 @@ class TextDocument implements TextOpened {
     const { view } = this;
     const end = await endFrom(view, view.start, true);
     if (end === null) return null;
-    const none = { para: 0, seq: 0, given: 0, words: 0, replaced: 0, chars: 0, long: null };
+    const none = { para: 0, seq: 0, given: 0, words: 0, replaced: 0, chars: 0, disagree: [], long: null };
     return { at: view.start, blank: end.found, ...none };
   }
 

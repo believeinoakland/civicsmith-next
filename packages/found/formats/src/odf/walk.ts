@@ -16,9 +16,8 @@ import type { TreeReader } from "./tree.ts";
  * and none stands at the start; the spaces, tabs and line breaks a file means are elements. */
 export class Paragraph {
   text = "";
-  /** Whether a picture stands in it, and whether a text box does. */
+  /** Whether a picture stands in it. */
   picture = false;
-  box = false;
   readonly standing: Standing;
   /** What its visible words rest on, as `hidden.ts` keeps it; null for none. */
   rests: Set<Stretch> | null = null;

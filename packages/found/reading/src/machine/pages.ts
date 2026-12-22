@@ -418,6 +418,20 @@ export async function takePdfWorker(
 /** The PDF worker's code for a document that opens only with a password: no smaller range of it would open either. */
 const PASSWORD_REQUIRED = "password-required";
 
+/** A page that was read, with the mark that its pictures are not known: the PDF worker, which alone reads an encrypted
+ *  document, gives its text and says nothing of its pictures. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+const withoutList = (page: LadderPage): LadderPage =>
+  glyphs(page.text) === 0
+    ? page
+    : {
+        ...page,
+        undetermined: [
+          ...page.undetermined,
+          { page: page.page, reason: "images-undetermined", font: null, codes: "", count: 0 },
+        ],
+      };
+
 /** An encrypted document's pages, which only the PDF worker reads: what it left unread stays so, since no picture of an
  *  encrypted document is read. */
 function takeEncrypted(
@@ -445,7 +459,7 @@ function takeEncrypted(
         }),
         given,
         () => true,
-      ),
+      ).map(withoutList),
       tier2: { pages: new Set(merged.tier2), build: answer.build },
       regions: null,
       unread: ({ page, text }) => {
