@@ -397,7 +397,7 @@ test("a reading of some pages is refused where nothing could be read of them", a
   assert.equal(refused(purposeOf("transcribe-pages", [1], held)), "page-not-a-picture 1", "an engine read it");
   assert.equal(refused(purposeOf("transcribe-pages", [3], held)), "begun");
   const odd = await drive(
-    told({ workers: { pdf: false, ocr: true } }),
+    told({ workers: { pdf: false, ocr: false } }),
     pdf([
       { text: "", marks: missing(0, 2) },
       { text: " ", marks: [mark(1, "image-content-undetermined")] },

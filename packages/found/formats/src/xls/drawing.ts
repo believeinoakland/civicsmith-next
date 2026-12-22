@@ -1,11 +1,18 @@
 // The drawings of a workbook (Office's binary drawing format, MS-ODRAW): records inside records, cut across the
-// workbook's own records wherever one is full. Two things are taken from them: the cell a shape stands at, and pictures.
+// workbook's own records wherever one is full. Taken from them are the cell a shape stands at,
+// what is said of it, and pictures.
 
+import { decoder } from "../platform.ts";
 import { u16, u32 } from "./records.ts";
 
 const HEADER = 8;
 const BSE = 0xf007;
 const CLIENT_ANCHOR = 0xf010;
+const PROPERTIES = 0xf00b;
+// Of a shape's properties, what is said of it for those who cannot see it; and the most bytes they are looked for in,
+// since a shape's may hold the picture it is filled with.
+const DESCRIPTION = 0x0381;
+const MAX_PROPERTIES = 1 << 18;
 const BSE_BYTES = 36;
 
 const PICTURES: Readonly<Record<number, { readonly extension: string; readonly metafile: boolean }>> = {
@@ -24,6 +31,8 @@ const PICTURES: Readonly<Record<number, { readonly extension: string; readonly m
  * call to `picture`, and what that answers is given its bytes, then its end. */
 export interface DrawingTold {
   anchor?(row: number, column: number): void;
+  /** What is said of a shape, given before its anchor. */
+  said?(text: string): void;
   picture?(
     extension: string,
     packed: boolean,
@@ -108,6 +117,12 @@ export class Drawing {
       this.skip = size;
       return from;
     }
+    if (type === PROPERTIES && this.told.said !== undefined && size <= MAX_PROPERTIES) {
+      if (from + size > b.length) return null;
+      const text = descriptionIn(b.subarray(from, from + size), kind >> 4);
+      if (text !== null) this.told.said(text);
+      return from + size;
+    }
     const picture = PICTURES[type];
     if (picture !== undefined && this.told.picture !== undefined) {
       // One or two checksums of the picture stand before it, then a byte, or a metafile's size and how it is packed.
@@ -123,4 +138,23 @@ export class Drawing {
     this.skip = size;
     return from;
   }
+}
+
+/** The description among a shape's `count` properties: each is a number and a value, and the values too long for that
+ * follow them all, in order. */
+function descriptionIn(b: Uint8Array, count: number): string | null {
+  let at = 6 * count;
+  for (let i = 0; i < count; i++) {
+    const id = u16(b, 6 * i);
+    if ((id & 0x8000) === 0) continue;
+    const size = u32(b, 6 * i + 2);
+    if ((id & 0x3fff) === DESCRIPTION && at + size <= b.length)
+      return (
+        decoder("utf-16le")
+          ?.decode(b.subarray(at, at + size))
+          .replace(/\0[\s\S]*$/, "") || null
+      );
+    at += size;
+  }
+  return null;
 }

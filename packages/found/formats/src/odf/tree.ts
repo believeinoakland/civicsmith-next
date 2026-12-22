@@ -24,6 +24,7 @@ const PREFIXES: ReadonlyMap<string, string> = new Map([
   [`${OASIS}style:1.0`, "style"],
   [`${OASIS}script:1.0`, "script"],
   [`${OASIS}form:1.0`, "form"],
+  [`${OASIS}chart:1.0`, "chart"],
   [`${OASIS}meta:1.0`, "meta"],
   [`${OASIS}manifest:1.0`, "manifest"],
   [`${OASIS}svg-compatible:1.0`, "svg"],

@@ -90,11 +90,30 @@ export const openerOf =
         // The host's yield is a courtesy: one that fails is none.
       }
     };
-    if ("compound" in reader) return openCompound(file, format, reader.compound, breathe);
-    return "office" in reader
-      ? openOffice(file, format, reader.office, breathe)
-      : openTextFile(file, format, reader.text, breathe, typeof options.charset === "string" ? options.charset : null);
+    if ("compound" in reader) return answered(() => openCompound(file, format, reader.compound, breathe));
+    return answered(() =>
+      "office" in reader
+        ? openOffice(file, format, reader.office, breathe)
+        : openTextFile(
+            file,
+            format,
+            reader.text,
+            breathe,
+            typeof options.charset === "string" ? options.charset : null,
+          ),
+    );
   };
+
+/** What a reader answers. One that throws has a defect, and nothing it was given is at fault for it. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+async function answered<T>(ask: () => Promise<T | DocumentRefusal>): Promise<T | DocumentRefusal> {
+  try {
+    return await ask();
+  } catch {
+    return refused("reader-failed");
+  }
+}
 
 /** Opens a document as the format it was detected to be, or refuses it. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -250,5 +269,10 @@ function document(
     const mark = await markOf();
     return mark === null ? sourceUnreadable : { ...piece, next: writeCursor(mark, piece.next) };
   };
-  return { ok: true, head, units, structure: () => reader.structure() };
+  return {
+    ok: true,
+    head,
+    units: (cursor, budget) => answered(() => units(cursor, budget)),
+    structure: () => answered(() => reader.structure()),
+  };
 }

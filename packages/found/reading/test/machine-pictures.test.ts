@@ -214,10 +214,14 @@ test("a page number stays with its page when its picture cannot be read", async 
   );
 });
 
-test("a page whose layer shows only white space beside a picture is unread, and never called blank", async () => {
-  const { finished, asks } = await drive(told(), pdf([{ text: " ", marks: [mark(0, "image-content-undetermined")] }]));
-  assert.deepEqual(asks, ["format", "pages 0+100"]);
-  assert.deepEqual(finished.owed, [{ page: 0, why: "not-reached" }]);
+// canon:vv43kp — A page has a text layer when something on it shows text
+test("a page whose layer shows only white space beside a picture is read from its picture, and never called blank", async () => {
+  const page = pdf([{ text: " ", marks: [mark(0, "image-content-undetermined")] }]);
+  const { finished, pieces } = await drive(told(), { ...page, ...ocr });
+  assert.equal(heldUnits(pieces).length, 1);
+  assert.deepEqual([finished.owed, finished.completeness], [[], "whole"]);
+  const without = await drive(told({ workers: { pdf: true, ocr: false } }), page);
+  assert.deepEqual(without.finished.owed, [{ page: 0, why: "no-ocr-worker" }]);
 });
 
 // ---- the engine's letter ----

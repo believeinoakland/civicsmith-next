@@ -125,7 +125,7 @@ test("a budget above the ceiling is the ceiling, and a piece resumed reads no se
   const reads: number[] = [];
   const last = (await pieces(() => openedOf(many), { units: 4096 })).at(-1);
   assert.equal(last?.units.at(-1)?.text, "last");
-  const later = await pagerOf(openedOf(many, reads))([1, 0, false, 5000, 5000, 5000], undefined);
+  const later = await pagerOf(openedOf(many, reads))([1, 0, 0, false, 5000, 5000, 5000], undefined);
   assert.ok(later.ok && later.next === null);
   assert.deepEqual(reads, [1]);
 });
@@ -138,20 +138,21 @@ test("a section that cannot be read refuses the document, and what was given bef
 });
 
 test("a cursor of another file, a changed one, and one naming no place in the file are refused", async () => {
-  const cursor = writeCursor("file", [0, 1, true, 1, 2, 4]);
-  assert.deepEqual(readCursor("file", cursor), [0, 1, true, 1, 2, 4]);
+  const cursor = writeCursor("file", [0, 1, 0, true, 1, 2, 4]);
+  assert.deepEqual(readCursor("file", cursor), [0, 1, 0, true, 1, 2, 4]);
   assert.equal(readCursor("other file", cursor), undefined);
   for (const bad of ["", "x", cursor.slice(0, -1), cursor.replace("[0,1", "[0,2"), `${cursor}${" ".repeat(2000)}`])
     assert.equal(readCursor("file", bad as C.UnitsCursor), undefined, bad.slice(0, 40));
   const differs = { ok: false, code: "cursor-differs", detail: null };
   const units = pagerOf(openedOf(SECTIONS));
   for (const state of [
-    [4, 0, false, 0, 0, null],
-    [0, 99, true, 0, 0, null],
-    [0, -1, true, 0, 0, null],
-    [0, 0.5, true, 0, 0, null],
-    [0, 0, 1, 0, 0, null],
-    [0, 0, true, 0, 0],
+    [4, 0, 0, false, 0, 0, null],
+    [0, 99, 0, true, 0, 0, null],
+    [0, 0, 99, true, 0, 0, null],
+    [0, -1, 0, true, 0, 0, null],
+    [0, 0, 0.5, true, 0, 0, null],
+    [0, 0, 0, 1, 0, 0, null],
+    [0, 0, 0, true, 0, 0],
     "0",
   ])
     assert.deepEqual(await units(state, undefined), differs, JSON.stringify(state));

@@ -5,6 +5,7 @@
 import { normalizePartName, type PartName, type Relationship, relsPartFor } from "@civicsmith/found-formats-container";
 import type { Extent, SlideShapeExtent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { graphicParts } from "../office/graphics.ts";
 import {
   Gathered,
   hasPart,
@@ -49,6 +50,8 @@ export type Deck = {
   /** Whether a list of authors the deck names is not in the package. */
   readonly authorsAbsent: boolean;
   readonly masters: readonly PartName[];
+  /** The charts and the diagrams, which are drawn from parts of their own. */
+  readonly graphics: readonly PartName[];
   /** What each slide leads to that is none of the parts above, a chart's own workbook included. */
   readonly owners: ReadonlyMap<PartName, Owner>;
   readonly unread: readonly Unread[];
@@ -154,10 +157,11 @@ const NOTES = /^ppt\/notesslides\/[^/]+\.xml$/i;
 const COMMENTS = /^ppt\/comments\/[^/]+\.xml$/i;
 const AUTHORS = /^ppt\/(?:commentauthors|authors)\.xml$/i;
 const MASTERS = /^ppt\/(?:slidemasters|slidelayouts|notesmasters|handoutmasters)\/[^/]+\.xml$/i;
-const UNOPENED = /^ppt\/(?:charts\/chart[^/]*\.xml|diagrams\/data[^/]*\.xml|embeddings\/.+)$/i;
+const UNOPENED = /^ppt\/embeddings\/.+$/i;
 const MASTER_KINDS = ["slideMaster", "slideLayout", "notesMaster", "handoutMaster"];
 const AUTHOR_KINDS = ["commentAuthors", "authors"];
-const UNOPENED_KINDS = ["chart", "chartEx", "diagramData", "oleObject", "package"];
+const GRAPHIC_KINDS = ["chart", "chartEx", "chartUserShapes", "diagramData"];
+const UNOPENED_KINDS = ["oleObject", "package"];
 
 /** Reads what a deck is made of. Every part is found by the relationship that names it, and by the folder its program
  * keeps such parts in where none does, so text no slide leads to is still read. */
@@ -277,6 +281,9 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
   // What a slide's chart leads to, its workbook, hangs where the chart does.
   for (const [part, owner] of [...owners]) own(part, () => owner);
 
+  const drawn = new Set(graphicParts(file, relationships));
+  const graphics = names.filter((n) => drawn.has(n) && !taken.has(n));
+  for (const part of graphics) taken.add(part);
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of rest(UNOPENED_KINDS, UNOPENED))
     stated.push(unread("part-not-opened", { part, at: owners.get(part)?.slide.place ?? null }));
@@ -289,7 +296,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     for (const r of list) {
       const kind = kindOf(r);
       const isAuthors = AUTHOR_KINDS.includes(kind);
-      if (r.external || !(isAuthors || MASTER_KINDS.includes(kind) || UNOPENED_KINDS.includes(kind))) continue;
+      if (r.external || !(isAuthors || [...MASTER_KINDS, ...GRAPHIC_KINDS, ...UNOPENED_KINDS].includes(kind))) continue;
       if (targetOf(from, r) !== null) continue;
       if (isAuthors) authorsAbsent = true;
       const part = resolveTarget(from, r.target);
@@ -308,6 +315,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     authors,
     authorsAbsent,
     masters,
+    graphics,
     owners,
     unread: stated,
     byPart,

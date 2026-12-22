@@ -19,10 +19,19 @@ const ofPicture = (reason: MarkerReason): "page" | "beside" | null => pictureMar
 /** The most glyphs a page number has, as `found/formats-pdf` measured it for the mark `image-content-unread`. */
 const PAGE_NUMBER_GLYPHS = 4;
 
+/** Whether a page shows no text and nothing undecoded, and a picture of any size is marked on it: a layer of white space
+ *  alone is no text layer. */
+const isBarePicture = ({ text, undetermined }: LadderPage): boolean =>
+  glyphs(text) === 0 &&
+  undetermined.some((mark) => ofPicture(mark.reason) !== null) &&
+  undetermined.every((mark) => ofPicture(mark.reason) !== null || mark.reason === "word-gap-undetermined");
+
 /** Whether the page is itself an unread picture: no text layer, or a picture filling it with a page number at most.
  *  The mark says what tier 1 found; the text in hand may since be tier 2's, and longer. */
+// canon:vv43kp — A page has a text layer when something on it shows text
 export const isPicturePage = (page: LadderPage): boolean =>
-  page.undetermined.some((mark) => ofPicture(mark.reason) === "page") && glyphs(page.text) <= PAGE_NUMBER_GLYPHS;
+  isBarePicture(page) ||
+  (page.undetermined.some((mark) => ofPicture(mark.reason) === "page") && glyphs(page.text) <= PAGE_NUMBER_GLYPHS);
 
 /** How many pictures stand unread beside a page's text: each one marked, or one where the page's marker names none
  *  apart; none on a page that is itself a picture, which is unread whole, nor on one with no text. */

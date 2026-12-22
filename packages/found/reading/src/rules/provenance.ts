@@ -139,12 +139,14 @@ export function compareProvenance(
   if (now === null) return { compared: "undetermined", why: "this-unrecorded" };
   const empty = [earlier, now].map((p) => !holdsText(p) && !ofPartOnly(p));
   if (empty.every(Boolean)) return { compared: "no-text" };
-  const changed = earlier.pages !== null && now.pages !== null ? changedPages(earlier.pages, now.pages) : [];
+  const paged = earlier.pages !== null && now.pages !== null;
+  const changed = paged ? changedPages(earlier.pages, now.pages) : [];
   if (!sameScope(earlier.scope, now.scope)) {
-    // Beside a document of no text at all, or where pages differ and one side digested nothing, there is no second
-    // stretch to mistake the difference for.
+    // Every page has a digest of its own, whatever stretch a recognizer was given.
+    if (paged) return changed.length > 0 ? { compared: "differs", changed } : { compared: "agrees" };
+    // Beside a document of no text at all there is no second stretch to mistake the difference for.
     const digested = earlier.textSha256 !== null && now.textSha256 !== null;
-    const told = !digested && (changed.length > 0 || (empty.some(Boolean) && (holdsText(earlier) || holdsText(now))));
+    const told = !digested && empty.some(Boolean) && (holdsText(earlier) || holdsText(now));
     return told ? { compared: "differs", changed } : { compared: "undetermined", why: "scopes-differ" };
   }
   // A digest over part of a document says nothing of the rest of it: its other pages' own digests answer for those, and

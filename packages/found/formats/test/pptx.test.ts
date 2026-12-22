@@ -6,6 +6,7 @@ import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { served } from "./support/files.ts";
+import { chart, diagram } from "./support/graphics.ts";
 import {
   box,
   type DeckSpec,
@@ -582,7 +583,7 @@ test("a slide with nothing but pictures says each is unread; one with words says
   );
 });
 
-test("a chart, a diagram and an embedded file are stated as not opened, at the slide they hang on", async () => {
+test("an embedded file, and a chart or a diagram that is none, are stated as not opened, at the slide they hang on", async () => {
   const deck: DeckSpec = {
     slides: [
       { file: "a.xml", shapes: shape("a") },
@@ -606,10 +607,10 @@ test("a chart, a diagram and an embedded file are stated as not opened, at the s
   };
   const at = slide(2);
   assert.deepEqual((await whole(deck)).unread, [
-    unread("part-not-opened", { part: "ppt/charts/chart1.xml", at }),
-    unread("part-not-opened", { part: "ppt/diagrams/data1.xml", at }),
     unread("part-not-opened", { part: "ppt/embeddings/Sheet1.xlsx", at }),
     unread("part-not-opened", { part: "ppt/embeddings/loose.bin" }),
+    unread("part-not-opened", { part: "ppt/charts/chart1.xml", at }),
+    unread("part-not-opened", { part: "ppt/diagrams/data1.xml", at }),
   ]);
   // A chart's workbook hangs where the chart does.
   const s = await structureOf(deck);
@@ -627,6 +628,58 @@ test("a chart, a diagram and an embedded file are stated as not opened, at the s
     { kind: "embedded-file", part: "ppt/embeddings/Sheet1.xlsx" },
     { kind: "embedded-file", part: "ppt/embeddings/loose.bin" },
   ]);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("the words of charts and diagrams and what a deck says of its pictures are units apart from the slides' own", async () => {
+  const told = (descr: string, more = ""): string =>
+    `<p:pic><p:nvPicPr><p:cNvPr id="4" name="Picture 3" descr="${descr}"${more}/></p:nvPicPr><p:blipFill><a:blip r:embed="x"/></p:blipFill></p:pic>`;
+  const drawn =
+    '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="5" name="Chart" title="Budget" descr="Two lines"/></p:nvGraphicFramePr><a:graphicData><c:chart r:id="rCh"/></a:graphicData></p:graphicFrame>';
+  const deck: DeckSpec = {
+    slides: [
+      { file: "a.xml", shapes: shape("a") + told("The seal") + told("Unseen", ' hidden="1"') },
+      {
+        file: "b.xml",
+        show: "0",
+        shapes: shape("b") + drawn,
+        rels: [rel("rCh", "chart", "../charts/chart1.xml"), rel("rDg", "diagramData", "../diagrams/data1.xml")],
+      },
+    ],
+    extra: [
+      { name: "ppt/charts/chart1.xml", data: chart },
+      { name: "ppt/diagrams/data1.xml", data: diagram("Plan") },
+      { name: "ppt/slideMasters/slideMaster1.xml", data: tree(told("Logo"), "p:sldMaster") },
+    ],
+  };
+  const piece = await whole(deck);
+  assert.deepEqual(
+    brief(piece).map((line) => line.split("\n")[0]),
+    [
+      "body | slide 1 | a",
+      "picture-text | ppt/slides/a.xml#slide 1 shape 2 (picture) | The seal",
+      "picture-text | ppt/slides/a.xml#slide 1 shape 3 (picture) | Unseen",
+      "body | slide 2 | b",
+      "picture-text | ppt/slides/b.xml#slide 2 shape 2 (picture) | Budget",
+      "picture-text | ppt/slideMasters/slideMaster1.xml#shape 1 (picture) | Logo",
+      "graphic-text | ppt/charts/chart1.xml#ppt/charts/chart1.xml | Spending by year",
+      "graphic-text | ppt/diagrams/data1.xml#ppt/diagrams/data1.xml | Plan",
+    ],
+  );
+  assert.deepEqual(
+    piece.units.map((u) => [u.hidden, u.anchor]),
+    [
+      [false, null],
+      [false, slide(1, 1)],
+      [true, slide(1, 2)],
+      [true, null],
+      [true, slide(2, 1)],
+      [false, null],
+      [true, slide(2)],
+      [true, slide(2)],
+    ],
+  );
+  assert.deepEqual(piece.unread, []);
 });
 
 // ---- links ----

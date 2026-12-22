@@ -1,17 +1,20 @@
-// PowerPoint decks. A deck's text is its slides in the order it declares, each followed by its text boxes, then what
-// stands beside them: their speaker notes, the comments made on them, and the masters they are drawn from. `deck.ts` finds the
+// PowerPoint decks. A deck's text is its slides in the order it declares, each followed by its text boxes and what it
+// says of its pictures, then what stands beside them: their speaker notes, the comments made on them, the masters they
+// are drawn from, and the words of their charts and diagrams. `deck.ts` finds the
 // parts, `slide.ts` and `comments.ts` read them, `side.ts` places what is no slide's own, and `structure.ts` reads
 // what is no text.
 
+import type { PartName } from "@civicsmith/found-formats-container";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { readGraphic } from "../office/graphics.ts";
 import { bytesInFile, textOver } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { type Element, unread } from "../units.ts";
 import { readComments } from "./comments.ts";
-import { onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
-import { apartPlaces, commentPlace, masterPlace, notesPlace } from "./side.ts";
-import { isNotShown, readDrawn } from "./slide.ts";
+import { onlySlide, type Owner, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
+import { apartPlaces, commentPlace, masterPlace, notesPlace, picturePlaces } from "./side.ts";
+import { type Drawn, isNotShown, readDrawn } from "./slide.ts";
 import { readStructure } from "./structure.ts";
 
 // The most pictures one slide states one by one; the rest are one statement with their count.
@@ -26,6 +29,20 @@ function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unr
   const more = pictures.length - stated.length;
   return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
 }
+
+/** What a part says of its pictures, each at its shape. */
+const pictureTexts = (
+  part: PartName,
+  slide: Slide | undefined,
+  described: Drawn["described"] | undefined,
+  beside: (shape: number | null, hidden: boolean) => Pick<Element, "hidden" | "anchor">,
+): readonly Element[] => {
+  const places = picturePlaces(part, slide, described ?? []);
+  return (described ?? []).flatMap(({ shape, hidden, text }, k): Element[] => {
+    const place = places[k];
+    return place === undefined ? [] : [{ kind: "picture-text", place, text, ...beside(shape, hidden) }];
+  });
+};
 
 // Each section counts what it gathers by itself, since no other is held beside it: a deck then reads the same however
 // its pieces were asked for, and is never refused for the number of its slides. A section reads its own part, and of a
@@ -58,7 +75,14 @@ class SlideSections {
         });
         return {
           ok: true,
-          elements: [{ kind: "body", place: slide.place, text: drawn.text, hidden }, ...apart],
+          elements: [
+            { kind: "body", place: slide.place, text: drawn.text, hidden },
+            ...apart,
+            ...pictureTexts(slide.part, slide, drawn.described, (shape, own) => ({
+              hidden: hidden || own,
+              anchor: slide.number === null ? null : shapePlace(slide, shape),
+            })),
+          ],
           unread: [...missing, ...picturesUnread(slide, drawn.pictures)],
         };
       },
@@ -93,7 +117,13 @@ class SlideSections {
       const read = await readDrawn(this.file, side.part, { at: side.slides[0]?.place ?? null, apart: false }, unread);
       if (!read.ok) return read;
       const text = read.drawn?.text ?? "";
-      return { ok: true, elements: [{ kind: "speaker-note", place: notesPlace(side), text, ...beside }] };
+      return {
+        ok: true,
+        elements: [
+          { kind: "speaker-note", place: notesPlace(side), text, ...beside },
+          ...pictureTexts(side.part, side.slides[0], read.drawn?.described, () => beside),
+        ],
+      };
     });
   }
 
@@ -106,6 +136,17 @@ class SlideSections {
         ({ text }, n): Element => ({ kind: "comment", place: commentPlace(side, n), text, ...beside }),
       );
       return { ok: true, elements };
+    });
+  }
+
+  /** The words of a chart or a diagram, at the slide that draws it. */
+  graphic(part: PartName, owner: Owner | undefined): Section {
+    return this.side({ part, slides: owner === undefined ? [] : [owner.slide] }, async (beside, unread) => {
+      const lost: Unread[] = [];
+      const read = await readGraphic(this.file, part, lost);
+      if (!read.ok) return read;
+      for (const u of lost) unread.push({ ...u, at: owner?.slide.place ?? null });
+      return { ok: true, elements: [{ kind: "graphic-text", place: masterPlace(part), text: read.text, ...beside }] };
     });
   }
 }
@@ -138,10 +179,18 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
             const master = await readDrawn(file, part, { at: null, apart: false }, unread);
             if (!master.ok) return master;
             const text = master.drawn?.text ?? "";
-            return { ok: true, elements: [{ kind: "master-text", place: masterPlace(part), text }], unread };
+            return {
+              ok: true,
+              elements: [
+                { kind: "master-text", place: masterPlace(part), text },
+                ...pictureTexts(part, undefined, master.drawn?.described, () => ({})),
+              ],
+              unread,
+            };
           },
         }),
       ),
+      ...deck.graphics.map((part) => read.graphic(part, deck.owners.get(part))),
     ],
     unread: deck.unread,
     structure: () => readStructure(file, deck, stated),

@@ -1,4 +1,4 @@
-// What a sheet carries beside its cells: the notes on them, the words of its text boxes, the headers and footers it
+// What a sheet carries beside its cells: the notes on them, the words of its text boxes and its charts, the headers and footers it
 // prints with, its links and its tables. All stand after the cells in the sheet's own records, and in a walk apart.
 
 import type { DocumentRefusal } from "../../contract.ts";
@@ -7,6 +7,7 @@ import { headerWords, type SheetNote } from "../rows/beside.ts";
 import { cellPlace } from "../rows/blocks.ts";
 import type { Taken } from "../rows/held.ts";
 import { type Book, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
+import { Chart } from "./chart.ts";
 import { Drawing } from "./drawing.ts";
 import type { At } from "./formula.ts";
 import { linkOf, type SheetLink } from "./hyperlink.ts";
@@ -18,7 +19,14 @@ export type OldPicture = { readonly extension: string; readonly bytes: Uint8Arra
 
 export type Beside = {
   readonly notes: readonly SheetNote[];
-  readonly boxes: readonly { readonly text: string; readonly at: At | null }[];
+  /** The words of text boxes, and what the file says of a picture or another drawing, in the drawing's order. */
+  readonly shapes: readonly {
+    readonly kind: "text-box" | "picture-text";
+    readonly text: string;
+    readonly at: At | null;
+  }[];
+  /** The words of each chart, empty for one that shows none and null for one of more than may be kept. */
+  readonly charts: readonly (string | null)[];
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
   readonly links: readonly SheetLink[];
   readonly tables: readonly { readonly name: string; readonly range: string }[];
@@ -49,7 +57,13 @@ export async function besideOf(
 ): Promise<Beside | DocumentRefusal> {
   const { texts } = book;
   const { biff8 } = texts;
-  const boxes: { text: string; at: At | null }[] = [];
+  const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null }[] = [];
+  const charts: Chart[] = [];
+  const chartOf = (n: number): Chart => {
+    const chart = charts[n] ?? new Chart(texts);
+    charts[n] = chart;
+    return chart;
+  };
   const headers: { kind: "header" | "footer"; text: string }[] = [];
   const links: SheetLink[] = [];
   const tables: { name: string; range: string }[] = [];
@@ -61,10 +75,15 @@ export async function besideOf(
   const marks: { row: number; column: number; object: number | null; author: string | null; parts: Uint8Array[] }[] =
     [];
   let anchor: At | null = null;
+  // What the drawing says of the shape whose object comes next.
+  let said: string | null = null;
   let object: { readonly type: number; readonly id: number; readonly at: At | null } | null = null;
   const drawing = new Drawing({
     anchor(row, column) {
       anchor = row < gridRows(texts) && column < GRID_COLUMNS ? { row, column } : null;
+    },
+    said(text) {
+      said = text;
     },
   });
   const header = (kind: "header" | "footer", told: { readonly text: string | null } | null): void => {
@@ -78,11 +97,14 @@ export async function besideOf(
     headers.push({ kind, text });
   };
 
+  const records = new Records(book.stream, sheet.from, book.stream.size, book.cipher);
   const walked = await walkSubstream(
-    new Records(book.stream, sheet.from, book.stream.size, book.cipher),
+    records,
     (r) => {
       const { id, data } = r;
       if (taken.refusal !== null) return false;
+      // A sheet that is a chart alone has the chart's records for its own.
+      if (sheet.kind === "chart") chartOf(0).record(r);
       switch (id) {
         case ID.header:
         case ID.footer:
@@ -112,8 +134,14 @@ export async function besideOf(
           // What is left of a drawing after an object's words may come as records that go on.
           return biff8 ? drawing.push(data).then(() => undefined) : undefined;
         case ID.obj:
-          if (biff8) object = { type: u16(data, 4), id: u16(data, 6), at: anchor };
-          else if (WORDED.has(u16(data, 4))) unopened++;
+          if (biff8) {
+            object = { type: u16(data, 4), id: u16(data, 6), at: anchor };
+            if (said !== null && object.type !== NOTE && visible(said)) {
+              taken.keep(said);
+              shapes.push({ kind: "picture-text", text: said, at: anchor });
+            }
+            said = null;
+          } else if (WORDED.has(u16(data, 4))) unopened++;
           return undefined;
         case ID.txO:
           return wordsOf(r).then((text) => {
@@ -123,7 +151,7 @@ export async function besideOf(
               words.set(object.id, lines(text));
             } else if (visible(text)) {
               taken.keep(text);
-              boxes.push({ text: lines(text).trimEnd(), at: object?.at ?? null });
+              shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at: object?.at ?? null });
             }
             return undefined;
           });
@@ -170,6 +198,11 @@ export async function besideOf(
       }
     },
     breathe,
+    (_, n) => {
+      if (records.id === ID.txO) return wordsOf(records).then((text) => void chartOf(n).says(lines(text ?? "")));
+      chartOf(n).record(records);
+      return undefined;
+    },
   );
   if (taken.refusal !== null) return taken.refusal;
   if (walked === null) return malformed(sheet.part);
@@ -194,7 +227,7 @@ export async function besideOf(
   }
   // Words of a note no record gives a cell are still words the file holds.
   for (const [id, text] of words) if (!used.has(id)) notes.push({ at: null, author: null, date: null, text });
-  return { notes, boxes, headers, links, tables, unopened, unnamed, broken };
+  return { notes, shapes, charts: charts.map((c) => c.all), headers, links, tables, unopened, unnamed, broken };
 
   /** The words of the object whose record is in hand: they, and then their fonts, are in the records that go on. */
   async function wordsOf(r: Records): Promise<string | null> {

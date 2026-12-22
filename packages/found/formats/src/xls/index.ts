@@ -118,7 +118,6 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       if (surveyed.cut) notes.push(unread("markup-unterminated", { part }));
       const lost = surveyed.misplaced + walked.again;
       if (lost > 0) notes.push(unread("part-malformed", { part, count: lost }));
-      if (surveyed.charts > 0) notes.push(unread("part-not-opened", { part, count: surveyed.charts }));
       return { unread: notes, lost: false };
     });
 
@@ -143,10 +142,10 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
             anchor: n.at,
           }),
         ),
-        ...beside.boxes.map(
-          ({ text, at }): Element => ({
-            kind: "text-box",
-            place: places.place(part, `${name} text box`),
+        ...beside.shapes.map(
+          ({ kind, text, at }): Element => ({
+            kind,
+            place: places.place(part, `${name} ${kind === "text-box" ? "text box" : "picture"}`),
             text,
             hidden,
             anchor: at === null ? null : cellPlace(name, at.row + 1, at.column + 1),
@@ -159,6 +158,11 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
             text,
             hidden,
           }),
+        ),
+        ...beside.charts.flatMap((text): Element[] =>
+          text === null || text === ""
+            ? []
+            : [{ kind: "graphic-text", place: places.place(part, `${name} chart`), text, hidden }],
         ),
       ];
       return { ok: true, elements, unread: unreadBeside(beside, part) };
@@ -281,6 +285,8 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
 function unreadBeside(beside: Beside, part: string): Unread[] {
   const notes: Unread[] = [];
   if (beside.unopened > 0) notes.push(unread("part-not-opened", { part, count: beside.unopened }));
+  const over = beside.charts.filter((words) => words === null).length;
+  if (over > 0) notes.push(unread("part-unreadable", { part, detail: "over-limit", count: over }));
   if (beside.broken > 0) notes.push(unread("part-malformed", { part, count: beside.broken }));
   return notes;
 }

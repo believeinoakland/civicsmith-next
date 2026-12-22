@@ -503,6 +503,14 @@ test("a member is held to the member and file limits before anything is inflated
     declared: memberInline + 1,
   });
   assert.equal((await C.listArchive(held)).entries?.[0]?.verdict, "ok");
+  // passed in pieces it is never held, so it is read, and found shorter than it states
+  assert.deepEqual(await C.readPartPieces(held, readContainer(held), "held.xml", C.cutAfterTag, () => {}), {
+    ok: false,
+    code: "size-mismatch",
+    name: "held.xml",
+    expected: memberInline + 1,
+    got: stored.length,
+  });
   // at the limits exactly, a part is read
   const exact = makeZip([{ name: "a.xml", data: "a" }, declared("pad", archiveTotalMax - 1, "")]);
   assert.deepEqual(await readPart(exact, readContainer(exact), "a.xml"), { ok: true, bytes: enc("a") });

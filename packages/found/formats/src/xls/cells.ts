@@ -43,7 +43,6 @@ export type Survey = {
   /** The rows to be read together, each a first and a last, where the cells are not in order. */
   readonly parts: readonly (readonly [number, number])[];
   readonly cut: boolean;
-  readonly charts: number;
   /** How many cells stand off the grid. */
   readonly misplaced: number;
 };
@@ -103,10 +102,9 @@ export async function survey(
   );
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;
-  const none = { ordered: true, used: { row: 0, column: 0 }, parts: [], misplaced: 0 };
   // A chart's substream keeps a copy of the figures it draws, which are no cells of the workbook's.
   if (!holdsCells(walked.head.kind))
-    return { ...none, cut: walked.cut, charts: walked.charts + (walked.head.kind === KIND.chart ? 1 : 0) };
+    return { ordered: true, used: { row: 0, column: 0 }, parts: [], cut: walked.cut, misplaced: 0 };
   const parts: [number, number][] = [];
   if (!ordered)
     for (let first = 0, row = 0, count = 0; row < used.row; row++) {
@@ -116,7 +114,7 @@ export async function survey(
       first = row + 1;
       count = 0;
     }
-  return { ordered, used, parts, cut: walked.cut, charts: walked.charts, misplaced };
+  return { ordered, used, parts, cut: walked.cut, misplaced };
 }
 
 /** What a walk of a sheet's cells is asked: to spell their formulas; to give each cell, a row at a time and in order;

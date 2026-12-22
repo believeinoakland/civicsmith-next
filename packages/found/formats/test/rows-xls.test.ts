@@ -20,9 +20,14 @@ const words = async (bytes: Uint8Array) => told(await whole(bytes, "xls"));
 const art = (kind: number, type: number, size: number, ...data: readonly Uint8Array[]): Uint8Array =>
   cat(u16(kind, type), u32(size), ...data);
 /** A shape of the drawing, up to where its object's own record comes, and that record. */
-const shape = (id: number, type: number, row: number, column: number): Uint8Array[] => {
+const shape = (id: number, type: number, row: number, column: number, said = ""): Uint8Array[] => {
   const anchor = art(0, 0xf010, 18, u16(0, column, 0, row, 0, column + 1, 0, row + 1, 0));
-  const inner = cat(art(2, 0xf00a, 8, u32(id, 0)), anchor, art(0, 0xf011, 0));
+  const name = wide("Shape\0");
+  const about = wide(`${said}\0`);
+  // A shape's properties: a plain one, its name, and what is said of it.
+  const properties = cat(u16(0x7f), u32(1), u16(0xc380), u32(name.length), u16(0xc381), u32(about.length), name, about);
+  const described = said === "" ? [] : [art(0x33, 0xf00b, properties.length, properties)];
+  const inner = cat(art(2, 0xf00a, 8, u32(id, 0)), ...described, anchor, art(0, 0xf011, 0));
   return [
     rec(0x00ec, art(0xf, 0xf004, inner.length + 8), inner),
     rec(0x005d, u16(0x15, 0x12, type, id), new Uint8Array(14), u32(0)),
@@ -131,14 +136,70 @@ test("a long workbook is given the same whatever the pieces, its cells in order 
     }
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a chart's words and what is said of a picture are units of their own, and a chart's figures are no cells", async () => {
+  const link = (id: number): Uint8Array => rec(0x1051, [id, 1], u16(0, 0, 0));
+  const words = (s: string): Uint8Array => rec(0x100d, u16(0), X.short(s));
+  const [BEGIN, END] = [rec(0x1033), rec(0x1034)];
+  const series = (name: string): Uint8Array[] => [
+    rec(0x1003, u16(3, 1, 2, 2, 1, 0)),
+    BEGIN,
+    link(0),
+    words(name),
+    link(1),
+    link(2),
+    BEGIN,
+    END,
+    END,
+  ];
+  const title = (s: string): Uint8Array[] => [rec(0x1025, new Uint8Array(32)), BEGIN, link(0), words(s), END];
+  const figures = [
+    ...[rec(0x1065, u16(1)), num(0, 0, 5), num(1, 0, 6.5), num(1, 1, 8)],
+    ...[rec(0x1065, u16(2)), label(0, 0, "Oak"), label(1, 0, "Elm"), label(0, 1, "Oak"), label(1, 1, "Elm")],
+  ];
+  const chart = [rec(0x1002), BEGIN, ...series("2023"), ...series("2024"), ...title("Trees planted"), END, ...figures];
+  const read = await whole(
+    X.xls({
+      sheets: [
+        {
+          name: "S",
+          records: [
+            num(0, 0, 1),
+            ...shape(1, 8, 2, 1, "A map of the trails"),
+            cat(X.bof(0x20), ...chart, X.EOF),
+            cat(X.bof(0x20), rec(0x1002), X.EOF),
+          ],
+        },
+        { name: "Plot", state: 1, kind: [2, 0x20], records: chart },
+      ],
+    }),
+    "xls",
+  );
+  const drawn = "Trees planted\n\t2023\t2024\nOak\t5\nElm\t6.5\t8";
+  assert.deepEqual(told(read), [
+    ["sheet-rows", "S!A1:A1", "1"],
+    ["picture-text", "S picture", "A map of the trails"],
+    ["graphic-text", "S chart", drawn],
+    ["graphic-text", "Plot chart", drawn],
+  ]);
+  assert.deepEqual(
+    read.units.map((u) => [u.hidden, u.anchor?.ref ?? null]),
+    [
+      [false, null],
+      [false, "S!B3"],
+      [false, null],
+      [true, null],
+    ],
+  );
+  assert.deepEqual(read.unread, []);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("what of a workbook is not read is stated, and the rest is read", async () => {
-  const chart = cat(X.bof(0x20), num(0, 0, 99), X.EOF);
   const bytes = X.xls(
     {
       sheets: [
-        { name: "A", records: [num(0, 0, 1), num(0, 0, 2), num(1, 300, 3), str(2, 0, 7), chart, chart] },
-        { name: "Chart", kind: [2, 0x20], records: [num(0, 0, 5)] },
+        { name: "A", records: [num(0, 0, 1), num(0, 0, 2), num(1, 300, 3), str(2, 0, 7)] },
         { name: "Cut", records: [num(0, 0, 4)], open: true },
       ],
       after: [rec(0x01ae, u16(1), long("\u0001x.xls"), long("S")), rec(0x005a, [0, 0], u16(0))],
@@ -166,10 +227,8 @@ test("what of a workbook is not read is stated, and the rest is read", async () 
         count: 1,
       }),
       unreadOf("part-malformed", { part: "Workbook/A", count: 2 }),
-      unreadOf("part-not-opened", { part: "Workbook/A", count: 2 }),
     ],
   );
-  assert.deepEqual(by("Workbook/Chart"), [unreadOf("part-not-opened", { part: "Workbook/Chart", count: 1 })]);
   assert.deepEqual(by("Workbook/Cut"), [unreadOf("markup-unterminated", { part: "Workbook/Cut" })]);
 });
 

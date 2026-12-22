@@ -542,6 +542,10 @@ export type UnitKind =
   | "footer"
   /** The words of a text box, which are in no other unit. */
   | "text-box"
+  /** The words of a chart or a diagram, which the document draws and its text does not hold: titles and labels, a line
+   * each; and of a chart the names of its series and the categories and figures it keeps of them, a line a category, told
+   * apart by a tab. */
+  | "graphic-text"
   /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
   /** A reviewer's comment, or an annotation. */
@@ -550,7 +554,10 @@ export type UnitKind =
   | "tracked-deletion"
   | "speaker-note"
   /** A comment on a sheet's cell. */
-  | "cell-note";
+  | "cell-note"
+  /** What the file says of a picture or another drawing for those who cannot see it: its alternative text, written by the
+   * author or by a program and not shown. The picture itself is still unread. */
+  | "picture-text";
 
 /** What each kind of unit is, so that no rule tests a kind's name: whether its text is what the document says, or the
  * envelope's, which is never presented as the document's own. */
@@ -582,14 +589,15 @@ export type Unit = {
   readonly place: Extent;
   /** Its text, with at least one visible character. */
   readonly text: string;
-  /** What stands before `text` and is not in it, for a search or a reader who needs it: the last words before the seam
-   * of a run after the first, or the sheet's first row before a later block of its rows, its first cells alone where it
+  /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a Word
+   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write; the last words before the seam
+   * of a run after the first; or the sheet's first row before a later block of its rows, its first cells alone where it
    * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
-  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape or a
-   * hidden sheet. Its text is read all the same. */
+  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
+   * hidden sheet, or a word-processing document's paragraph, note or box whose every word is formatted as hidden. Its text is read all the same. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -624,6 +632,11 @@ export type UnreadCode =
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
   | "part-not-opened"
+  /** Numbers a word-processing document gives its paragraphs in lists that could not be told: the list is not defined, or
+   * counts in a form that is not read. `count` is how many paragraphs. */
+  | "list-numbers-unread"
+  /** Characters named by a symbol font's own code, which stand for no text: a check box, an arrow. `count` is how many. */
+  | "symbols-unread"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -671,7 +684,10 @@ export type DocumentCode =
   /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
   | "encoding-unsupported"
   /** The cursor was not made from this file as this reader reads it. */
-  | "cursor-differs";
+  | "cursor-differs"
+  /** The reader itself failed, by a defect of its own and no fault of the file's: nothing is said of the file, and the
+   * same reader would fail on it again. */
+  | "reader-failed";
 
 /** A document refused for a reason of its own. */
 export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };

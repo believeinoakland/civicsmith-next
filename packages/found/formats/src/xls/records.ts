@@ -62,6 +62,12 @@ export const ID = {
   headerFooter: 0x089c,
   feature11: 0x0872,
   feature12: 0x0878,
+  series: 0x1003,
+  seriesText: 0x100d,
+  begin: 0x1033,
+  end: 0x1034,
+  brai: 0x1051,
+  siIndex: 0x1065,
 } as const;
 
 const WINDOW = 1 << 18;
@@ -162,33 +168,37 @@ export function joined(parts: readonly Uint8Array[]): Uint8Array {
 export type Substream = { readonly version: number; readonly kind: number };
 export const KIND = { globals: 0x0005, module: 0x0006, sheet: 0x0010, chart: 0x0020, macro: 0x0040 } as const;
 
-/** A substream walked: what it is, and whether it ends as one does; `charts` counts those it holds. */
-export type Walked = { readonly ok: true; readonly head: Substream; readonly cut: boolean; readonly charts: number };
+/** A substream walked: what it is, and whether it ends as one does. */
+export type Walked = { readonly ok: true; readonly head: Substream; readonly cut: boolean };
 
-/** Walks the records of one substream, those of a substream inside it (a chart) left out. `on` may await what follows
- * its record, and ends the walk by answering false. Null where no substream starts there. */
+/** Walks the records of one substream, and gives those of a substream inside it (a chart) to `inChart`, with its
+ * number. `on` may await what follows its record, and ends the walk by answering false. Null where no substream starts there. */
 export async function walkSubstream(
   records: Records,
   on: (records: Records) => undefined | false | Promise<undefined | false>,
   breathe?: () => Promise<void>,
+  inChart?: (records: Records, chart: number) => undefined | Promise<undefined>,
 ): Promise<Walked | null | DocumentRefusal> {
   if (!(await records.more())) return records.lost;
   records.next();
   if (records.id !== ID.bof || records.data.length < 4) return null;
   const head: Substream = { version: u16(records.data, 0), kind: u16(records.data, 2) };
-  const told = (cut: boolean): Walked => ({ ok: true, head, cut, charts });
-  let charts = 0;
+  const told = (cut: boolean): Walked => ({ ok: true, head, cut });
+  let chart = -1;
   let depth = 1;
   for (;;) {
     while (records.next()) {
       if (records.id === ID.bof) {
         // A sheet holds no other substream than its charts'.
-        if (depth++ === 1) charts++;
+        if (depth++ === 1) chart++;
       } else if (records.id === ID.eof) {
         if (--depth === 0) return told(false);
       } else if (depth === 1) {
         const answer = on(records);
         if (answer !== undefined && (answer === false || (await answer) === false)) return records.lost ?? told(false);
+      } else {
+        const answer = inChart?.(records, chart);
+        if (answer !== undefined) await answer;
       }
     }
     await breathe?.();
