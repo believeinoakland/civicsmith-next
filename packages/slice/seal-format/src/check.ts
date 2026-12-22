@@ -5,6 +5,7 @@ import { compareInstants, parseInstant, sha256 } from "@civicsmith/kernel-gramma
 import type { Opening, OpeningFault, TimestampDiffers, TimestampUnreadable } from "../contract.ts";
 import { fromBase64 } from "./base64.ts";
 import { projectDigest, rootAt, weekStatement, workDigest } from "./digests.ts";
+import { weekSpan } from "./week.ts";
 
 /** A DER SEQUENCE's tag and length. */
 function sequenceHeader(length: number): number[] {
@@ -48,5 +49,9 @@ export function checkOpening(opening: Opening): readonly OpeningFault[] {
   }
   const timestamp = timestampFault(opening);
   if (timestamp !== null) faults.push({ fault: timestamp });
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  if (compareInstants(opening.timestamp.states, weekSpan(opening.week).until) < 0) {
+    faults.push({ fault: "timestamp_before_week_ended" });
+  }
   return faults;
 }

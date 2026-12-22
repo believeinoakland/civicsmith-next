@@ -68,8 +68,10 @@ export const SEAL_DEPTH: 24 = SEAL_DEPTHImpl;
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
 export type SealedWork = { readonly record: Id<string>; readonly as: "itself" | "cited"; readonly salt: string };
 
-/** A project's week as it stands in the team's: the project's opaque id, the root of its tree of lines, and a salt of
- *  32 random bytes drawn afresh for each project and week, in lower-case hexadecimal. */
+/** A project's week as it stands in the team's: the project's opaque id, `PROJ-`, a year and sixteen characters with no
+ *  slug, so that it names the project and says nothing of it; the root of its tree of lines; and a salt of 32 random
+ *  bytes drawn afresh for each project and week, in lower-case hexadecimal. */
+// canon:a7ncz0 — The id grammar
 export type SealedProject = { readonly project: Id<string>; readonly root: Sha256Hex; readonly salt: string };
 
 /** Where a line stands in a tree of digests: its place, from 0 and below two to the power `SEAL_DEPTH`, and the
@@ -110,7 +112,9 @@ export const weekStatement: (team: TeamSlug, week: SealWeek, root: Sha256Hex) =>
 /** The most lines one opening holds. A week with more to open for an edition has several openings. */
 export const OPENING_LINES: 100 = OPENING_LINESImpl;
 
-/** The most bytes of UTF-8 an opening's text holds, 512 KiB, which `OPENING_LINES` and the longest token stay within. */
+/** The most bytes of UTF-8 an opening's text holds, 512 KiB. `OPENING_LINES` and the longest token stay within it where
+ *  no id, nor the team's slug or the authority's name, takes more than 2,000 bytes. The grammar bounds none of them, so
+ *  whoever opens a week with longer ones puts fewer lines in each opening. */
 export const OPENING_BYTES: 524288 = OPENING_BYTESImpl;
 
 /** The most bytes a timestamp's token holds, 64 KiB. */
@@ -148,7 +152,10 @@ export type Opening = {
   readonly timestamp: { readonly service: string; readonly states: Instant; readonly token: string };
 };
 
-/** Takes an opening and returns its text, its canonical JSON. The same opening always gives the same bytes. Pure. */
+/** Takes an opening and returns its text, its canonical JSON. The same opening always gives the same bytes. It writes
+ *  the fields of `Opening` alone: whatever else the value carries, such as a salt that stays closed, is left out. It
+ *  does not judge the opening, so a text over `OPENING_BYTES` is written too, and `readOpening` refuses it. Pure. */
+// canon:md8pv8 — Nothing crosses to the public outside a signed case
 export const writeOpening: (opening: Opening) => string = writeOpeningImpl;
 
 // ---- checking an opening ----
@@ -166,7 +173,9 @@ export type OpeningFormatUnknown = "opening_format_unknown";
  *  where the text as a whole is not: longer than `OPENING_BYTES`, or not canonical JSON. A field is not as `Opening`
  *  has it also where `work` holds more than `OPENING_LINES`, two lines name one record in the same way or stand at
  *  one place, a place is not one the tree has, `beside` does not hold `SEAL_DEPTH` digests, `part` is not from 1 to
- *  `parts`, or the token is over `SEAL_TOKEN_BYTES`. */
+ *  `parts`, or the token is over `SEAL_TOKEN_BYTES`. The first is by the order `Opening` declares its fields in, each
+ *  with all it holds before the next; a field an object should not have comes after those it should. Of two lines at
+ *  odds, the later is at fault, and of `part` and `parts`, `part`. */
 export type OpeningMalformed = "opening_malformed";
 
 /** Takes a text from outside, another team's included, and returns the opening it is, or refuses it. What it reads is
@@ -183,15 +192,19 @@ export type ProjectNotInWeek = "project_not_in_week";
 export type TimestampDiffers = "timestamp_differs";
 /** The token cannot be read, so nothing is said of when the week was sealed. */
 export type TimestampUnreadable = "timestamp_unreadable";
+/** The instant the opening gives is before the week had ended, when no list of that week's work could be whole. It is
+ *  judged by the opening's own `week` and `states`, whatever the token is. */
+export type TimestampBeforeWeekEnded = "timestamp_before_week_ended";
 
 /** One thing that does not agree in an opening. */
 export type OpeningFault =
   | { readonly fault: WorkNotInSeal; readonly line: number }
-  | { readonly fault: ProjectNotInWeek | TimestampDiffers | TimestampUnreadable };
+  | { readonly fault: ProjectNotInWeek | TimestampDiffers | TimestampUnreadable | TimestampBeforeWeekEnded };
 
 /** Takes an opening `readOpening` returned and returns everything in it that does not agree; none says that every
- *  line was in the week's seal and that the token is over it. It does not judge the authority's own signature on the
- *  token, which ordinary tools do over `weekStatement`; nor the case and the edition, which no digest binds, so an
+ *  line was in the week's seal, that the token is over it and that the week had ended by then. It does not judge the
+ *  authority's own signature on the token, which ordinary tools do over `weekStatement`; nor how long after the week it
+ *  was sealed; nor the case and the edition, which no digest binds, so an
  *  opening with others put in their place has no fault; nor whether that edition was published, is of that project or
  *  names the records, which whoever holds the case compares; nor one part of a week against another. Pure, and never
  *  throws. */
