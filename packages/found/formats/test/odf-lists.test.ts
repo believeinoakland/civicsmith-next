@@ -42,6 +42,10 @@ const list = (name: string, inner: string, more = ""): string =>
   `<text:list text:style-name="${name}" ${more}>${inner}</text:list>`;
 const within = (inner: string, more = ""): string => `<text:list ${more}>${inner}</text:list>`;
 const ON = 'text:continue-numbering="true"';
+/** A paragraph numbered by itself. */
+const alone = (name: string, level: number, inner: string, more = ""): string =>
+  `<text:numbered-paragraph text:style-name="${name}" text:level="${level}" ${more}>${inner}</text:numbered-paragraph>`;
+const Q = 'text:list-id="q"';
 
 /** Each paragraph of the body with its number before it. */
 const shown = ({ units }: C.UnitsPiece): string =>
@@ -119,6 +123,99 @@ test("a paragraph in a text's list, and a heading, has the number the text is sh
   }
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a level that no paragraph shows, and one that begins under a paragraph with no number, count as the program counts them", async () => {
+  const from = (n: number): string => `text:start-value="${n}" text:display-levels="LEVEL"`;
+  const starts = (name: string, ...at: readonly number[]): string =>
+    style(name, ...at.map((n, k) => level(k + 1, "1", from(n).replace("LEVEL", String(k + 1)))));
+  const styles = [starts("L", 1, 1, 1), starts("M", 3, 4, 2), starts("K", 5, 2, 6)].join("");
+  const inner = (name: string): string => items(list(name, items(p("in"))), p("then"));
+  const cases: readonly (readonly [string, string])[] = [
+    // The level above is the outer list's, whichever style begins elsewhere.
+    [list("M", inner("L")), "3.1. in|4. then"],
+    [list("L", inner("M")), "1.4. in|2. then"],
+    [list("M", items(within(items(list("L", items(p("in"))))), p("then"))), "3.4.1. in|4. then"],
+    // Only the first list of a style is in the style itself; a later one is in that of its first paragraph.
+    [list("M", items(p("first"))) + list("M", inner("K")), "3. first|5.2. in|6. then"],
+    // A level under a paragraph begins where that one's style says.
+    [
+      list("M", items(p("m")), 'xml:id="z"') +
+        list("K", items(list("L", items(within(items(p("in")))))), 'text:continue-list="z"'),
+      "3. m|3.4.1. in",
+    ],
+    [
+      list(
+        "L",
+        items(p("a") + within(items(p("b"), p("c") + within(items(p("d"))))) + p("more")) +
+          items(within(items(within(items(p("e"))), p("f")))),
+      ),
+      "1. a|1.1. b|1.2. c|1.2.1. d|more|1.2.1. e|1.3. f",
+    ],
+    // A second list of an item begins again, unless its first paragraph is a header beside the first list.
+    [
+      list(
+        "L",
+        items(
+          p("a") +
+            within(items(p("b"))) +
+            within(items(p("c"))) +
+            within(`<text:list-header>${p("head")}</text:list-header>${items(p("d"))}`),
+        ),
+      ),
+      "1. a|1.1. b|1.1. c|head|1.2. d",
+    ],
+  ];
+  for (const [body, wanted] of cases) {
+    const { piece } = await readOdf("odt", odf("odt", body, { styles }));
+    assert.equal(shown(piece), wanted);
+    assert.deepEqual(piece.unread, [], wanted);
+  }
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a paragraph numbered by itself counts with those of its list, or with the last at its level where it names none", async () => {
+  const cases: readonly (readonly [string, string])[] = [
+    [
+      alone("L", 1, p("a"), Q) +
+        alone("L", 2, p("b"), Q) +
+        p("mid") +
+        alone("L", 2, p("c"), Q) +
+        alone("L", 1, p("d"), Q),
+      "1. a|a) b|mid|b) c|2. d",
+    ],
+    [
+      alone("L", 1, p("a"), Q) +
+        list("L", items(p("x"))) +
+        alone("L", 1, p("b"), Q) +
+        alone("L", 1, p("r"), 'text:list-id="r"') +
+        alone("L", 1, p("c"), `${Q} text:start-value="7"`) +
+        alone("L", 1, h(2, "d"), Q),
+      "1. a|1. x|2. b|1. r|7. c|8. d",
+    ],
+    [
+      alone("L", 1, p("a"), Q) +
+        alone("L", 1, p("b")) +
+        alone("M", 1, p("c")) +
+        alone("L", 1, p("d")) +
+        alone("L", 1, p("e"), Q),
+      "1. a|2. b|I. c|1. d|3. e",
+    ],
+  ];
+  for (const [body, wanted] of cases) {
+    const { piece } = await readOdf("odt", odf("odt", body, { styles: STYLES }));
+    assert.equal(shown(piece), wanted);
+    assert.deepEqual(piece.unread, [], wanted);
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a paragraph numbered by itself in a style the file does not hold is stated", async () => {
+  const body = alone("L", 1, p("a"), Q) + alone("Gone", 1, p("b"), Q) + alone("L", 1, p("c"), Q);
+  const { piece } = await readOdf("odt", odf("odt", body, { styles: STYLES }));
+  assert.equal(shown(piece), "1. a|b|3. c");
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 1 })]);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a list said to go on from one the file does not hold has no number that can be told, and says so", async () => {
   const body =
@@ -173,6 +270,14 @@ test("a deck's lists are counted by the paragraphs of a shape, as the program th
       list("L", item(p("one")) + item(p("seven"), 'text:start-value="7"') + items(p("eight"))),
       "1. one|7. seven|8. eight",
     ],
+    // The start an item states is counted from its style's, which is 5.
+    [
+      list("S", item(p("x")) + item(p("y"), 'text:start-value="8"') + items(p("z"))) +
+        list("L", items(p("on"))) +
+        list("S", items(p("anew"))),
+      "5. x|12. y|13. z|14. on|5. anew",
+    ],
+    [alone("L", 1, p("a"), Q) + alone("L", 2, p("b"), Q) + alone("L", 1, p("c"), Q), "1. a|a) b|2. c"],
   ];
   const page = (inner: string): string =>
     `<draw:page><draw:frame><draw:text-box>${inner}</draw:text-box></draw:frame></draw:page>`;

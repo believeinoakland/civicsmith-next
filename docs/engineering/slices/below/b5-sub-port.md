@@ -39,14 +39,41 @@
 3. **OpenDocument is counted as LibreOffice shows it.** In a deck it counts on across lists that the format's text says begin again. *Tradeoff:* a program that follows the letter shows another number there.
 4. **PowerPoint's counting is from knowledge of it, not checked against it:** an unnumbered paragraph ends a count, an empty one does not. Letters past `z` are stated, not guessed.
 5. **1 GB of markup,** below the 2 GB an archive may unpack to, where a file would be told as damaged. *Tradeoff:* a walk of so much takes a minute or more, so the host needs the longer CPU limit.
-6. **The generic log tools** (syslog, webhook) are as they were: offered, and called only under their administrator's statement. Easy to change in one place, `src/tools/catalog.ts`.
+6. **The generic log tools** (syslog, webhook) are offered, and called only under their administrator's statement, which says nothing of samples (V4).
 
 ## Left
 
 - **Still held to the limits, though a file may be within 100 MB:** what stands beside a body (over 250,000 links, changes, boxes or tables, or 67 million characters of them), one notes or comments part, one slide, one paragraph; and a workbook whose shared strings take over 64 MB. No such file is known; each would need a design of its own.
-- Numbers in the notes, headers and boxes of Word files are stated, not given: whether Word counts them with the body's was not checked. A slide's numbers that only its master or layout asks for are neither given nor stated.
+- Numbers in the notes, headers and boxes of Word files are stated, not given: whether Word counts them with the body's was not checked.
 - LibreOffice shows `0.` for a heading that restarts with no start stated; the format's rule, its style's start, is given.
+
+## Fixes
+
+After the blind check, `b5-sub-verify.md`: nine fixed, one fixed in part.
+
+- **V1, fixed.** LibreOffice counts a list as a tree, now in `src/odf/tally.ts`: a level that no paragraph shows begins where the style of the level above it says, or the list's own. The sixth text was another cause, a level under a paragraph with no number, and is right too. The verifier's 260 texts and 900 more all agree with LibreOffice 24.2.
+- **V2, fixed.** A `text:numbered-paragraph` has its number, by its `list-id`, or with the last one at its level where it names none; in a style the file does not hold it is stated. 600 of those texts mix them in.
+- **V3, fixed in part.** A field that ended was still counted, so a document of ordinary fields (page numbers, references) was refused for things it no longer held, and a field link counted double. In DOCX and DOC, fields that keep nothing are now unlimited, and 130,000 field links are read. The rest stays, see the question.
+- **V4, fixed.** The two generic log tools show `no-sample-sent`; their administrator is not asked about samples, and an answer given is ignored. How the tool treats what it is sent is still asked.
+- **V5, fixed.** The numbers are given, not only stated: `src/pptx/inherited.ts` looks in the layout, the master, its styles and the deck's default style, as LibreOffice does with six decks made for it.
+- **V6, fixed, the number changed.** LibreOffice shows, and saves, an item's start as counted from its style's, so that is what the deck's author saw. The comparison also found a wrong carry of a style's start from one list to the next. 450 random decks agree, leaving out those whose PDF puts a number apart from its words.
+- **V7, fixed.** `UnitShown` and `UnitIndexed` have `numbers`. `intake/acquisition` has no code yet, so it is only its contract.
+- **V8, fixed.** The contract says that PowerPoint's counting was not checked against the program, and what rule is followed. LibreOffice differs in one point: it counts on after a paragraph with no number.
+- **V9, fixed.** The question is removed.
+- **V10, fixed.** The two comments say what an op's refusal does carry, and what it has no place for.
+
+**Contract changes of the fixes**
+
+| Item | Change and reason | Users |
+|---|---|---|
+| `fleet/file-scanner` `ToolStatement.sharing` | optional, since a log tool is not asked (V4) | `intake/file-safety` (by `ToolEntry` and the catalog; it does not name this type) |
+| `fleet/file-scanner` `ToolEntry.generic` | wording (V4) | `intake/file-safety` |
+| `found/formats` `openDocument` | wording (V5, V8) | `found/reading`, `intake/acquisition` |
+| `intake/acquisition` `UnitShown`, `UnitIndexed` | optional `numbers` (V7) | none |
+| `substrate/norms` `DetailRefused`, `RestrictionRefused` | wording (V10) | `substrate/standards`, `substrate/judgments` |
+
+**Tests of the fixes:** file-scanner 106, formats 498, norms 171, all passing; added 1, 5 (`odf-lists` 3, `pptx` 1, `docx` 1), 0, and cases in two more. One assertion of the catalog's case changed on purpose: a generic log tool no longer shows `not-stated`. Type check of these, `intake/acquisition`, and every user of the changed contracts passes. Biome clean.
 
 ## Question
 
-1. `vzbf9v`, technical (Bob's K1949 speaks of samples; the entry's words also cover a tool that is sent none). Recommend folding: "A tool that is sent no sample is not held back by its maker's silence". Followed.
+1. **`63h1kb`, for the coordinator (V3).** A small file with over about 170,000 tracked changes, 250,000 links, boxes or tables, or a workbook whose shared strings pass 64 MB, is still refused, for `structure()` gives all of it in one answer. Recommend a unit of its own that gives a document's structure in pieces, as its text is: it changes the contract of `found/formats` and its users `found/reading` and `intake/acquisition`. *Tradeoff:* a larger change to merged packages, for files no one has yet met. Until then the contract states the limit.

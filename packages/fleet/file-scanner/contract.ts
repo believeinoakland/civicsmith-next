@@ -713,7 +713,7 @@ export interface ToolEntry {
   readonly company: string | null;
   readonly product: string | null;
   /** True for any server that speaks a protocol. Its administrator states its engines and its handling, which until
-   * then the entry gives as `not-stated`. */
+   * then the entry gives as `not-stated`, but for the `sharing` of a log tool, which is sent no sample. */
   readonly generic: boolean;
   readonly kinds: readonly ToolKind[];
   readonly transport: ToolTransport;
@@ -762,7 +762,9 @@ export interface ToolStatement {
   readonly fileRetention: string;
   readonly resultRetention: string;
   readonly ownServers: boolean;
-  readonly sharing: StatedSharing;
+  /** Needed of a tool that is sent files. A log tool is sent none, so it is not asked of one, and is ignored if given. */
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  readonly sharing?: StatedSharing;
 }
 
 /**

@@ -853,9 +853,10 @@ export interface OpenedDocument {
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
- *   its own. A shape that groups others gives their text once. A unit's `numbers` are those its lists count, as
- *   PowerPoint counts them, or for an `odp` LibreOffice; a `pptx`'s numbers that its master or layout alone asks for are
- *   not looked for.
+ *   its own. A shape that groups others gives their text once. A unit's `numbers` are those its lists count, for
+ *   an `odp` as LibreOffice shows them. A `pptx`'s are those the paragraph, its shape, its layout, its master or the
+ *   deck asks for, counted as PowerPoint is understood to count them, which was not checked against the program: on from
+ *   one paragraph to the next at a level in one form, and again after one that has no number.
  * - `xlsx`, `xls`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited

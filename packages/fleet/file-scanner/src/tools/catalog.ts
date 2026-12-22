@@ -37,7 +37,7 @@ const own = (company: string | null, code: RecipientCode = "company"): Handling[
  * put its value here with the page, the day and the page's own words: never a summary, a search result or an inference.
  */
 const NOT_STATED: SharingStatement = { value: "not-stated" };
-/** For a maker's tool that is sent counts alone: its silence on samples holds nothing back, since it never gets one. */
+/** For a tool that is sent counts alone: silence on samples holds nothing back, since it never gets one. */
 const NO_SAMPLE: SharingStatement = { value: "no-sample-sent" };
 
 /** A statement of a tool that is sent files. */
@@ -488,7 +488,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     transport: "syslog-tls",
     settings: STATED.map((s) => (s.name === "host" ? { ...s, fallback: "6514" } : s)),
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NO_SAMPLE, false),
     license: "own-deployment",
     sources: [],
   },
@@ -500,7 +500,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["token"],
     settings: [...STATED, optional("path", "/")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NO_SAMPLE, false),
     license: "own-deployment",
     sources: [],
   },

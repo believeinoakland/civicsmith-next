@@ -13,6 +13,7 @@ import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } fro
 import { type Element, NOTHING, numbersUnread, saying, unread } from "../units.ts";
 import { readComments } from "./comments.ts";
 import { type Deck, type Owner, onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
+import { Inherited } from "./inherited.ts";
 import { apartPlaces, commentPlace, masterPlace, notesPlace, picturePlaces } from "./side.ts";
 import { type Drawn, isNotShown, readDrawn } from "./slide.ts";
 import { readStructure } from "./structure.ts";
@@ -45,16 +46,18 @@ const pictureTexts = (
 };
 
 // Each section counts what it gathers by itself, since no other is held beside it: a deck then reads the same however
-// its pieces were asked for, and is never refused for the number of its slides. A section reads its own part, and of a
-// slide it hangs on no more than whether that is shown, so a piece reads its own bytes in a new opening too; but for a
+// its pieces were asked for, and is never refused for the number of its slides. A section reads its own part, what
+// of its layout and master gives its lists their marks, and of a slide it hangs on no more than whether that is shown, so a piece reads its own bytes in a new opening too; but for a
 // chart, which its slide's shape may hide.
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 class SlideSections {
   private readonly file: OfficeFile;
   private readonly deck: Deck;
+  private readonly inherited: Inherited;
   // The relationships each slide uses in a hidden shape, for the slides that draw a chart.
   private readonly unseen = new Map<Slide, ReadonlySet<string>>();
-  constructor(file: OfficeFile, deck: Deck) {
+  constructor(file: OfficeFile, deck: Deck, inherited: Inherited) {
+    this.inherited = inherited;
     this.file = file;
     this.deck = deck;
   }
@@ -65,7 +68,12 @@ class SlideSections {
       bytes: bytesInFile(this.file, slide.part),
       read: async () => {
         const missing: Unread[] = [];
-        const read = await readDrawn(this.file, slide.part, { at: slide.place, apart: true }, missing);
+        const read = await readDrawn(
+          this.file,
+          slide.part,
+          { inherited: this.inherited, at: slide.place, apart: true },
+          missing,
+        );
         if (!read.ok) return read;
         const { drawn } = read;
         if (drawn === null) return { ok: true, elements: [], unread: missing };
@@ -124,7 +132,7 @@ class SlideSections {
   notes(side: SidePart): Section {
     return this.side(side, async (beside, unread) => {
       const at = side.slides[0]?.place ?? null;
-      const read = await readDrawn(this.file, side.part, { at, apart: false }, unread);
+      const read = await readDrawn(this.file, side.part, { inherited: this.inherited, at, apart: false }, unread);
       if (!read.ok) return read;
       unread.push(...numbersUnread(side.part, read.drawn?.unnumbered ?? 0, at));
       const said = saying(read.drawn?.said ?? NOTHING);
@@ -170,7 +178,12 @@ class SlideSections {
     if (unseen === undefined) {
       const uses = this.deck.byPart.get(slide.part) ?? [];
       // What of the slide is not read, its own section states.
-      const read = await readDrawn(this.file, slide.part, { at: null, apart: true, uses }, []);
+      const read = await readDrawn(
+        this.file,
+        slide.part,
+        { inherited: this.inherited, at: null, apart: true, uses },
+        [],
+      );
       if (!read.ok) return read;
       unseen = read.drawn?.unseen ?? new Set();
       this.unseen.set(slide, unseen);
@@ -191,7 +204,8 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
   if (over !== null) return over;
   const stated = await readProperties(file, deck.relationships);
   if (!stated.ok) return stated;
-  const read = new SlideSections(file, deck);
+  const inherited = new Inherited(file, deck);
+  const read = new SlideSections(file, deck, inherited);
   return {
     ok: true,
     title: titleOf(stated.properties?.title ?? null),
@@ -204,7 +218,7 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
           bytes: bytesInFile(file, part),
           read: async () => {
             const unread: Unread[] = [];
-            const master = await readDrawn(file, part, { at: null, apart: false }, unread);
+            const master = await readDrawn(file, part, { inherited, at: null, apart: false }, unread);
             if (!master.ok) return master;
             unread.push(...numbersUnread(part, master.drawn?.unnumbered ?? 0));
             const said = saying(master.drawn?.said ?? NOTHING);
@@ -222,6 +236,6 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
       ...deck.graphics.map((part) => read.graphic(part, deck.owners.get(part))),
     ],
     unread: deck.unread,
-    structure: () => readStructure(file, deck, stated),
+    structure: () => readStructure(file, deck, stated, inherited),
   };
 };

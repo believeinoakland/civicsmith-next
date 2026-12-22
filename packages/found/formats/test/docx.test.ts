@@ -1055,6 +1055,17 @@ test("a document that holds more than may be kept is refused with the limit, and
   });
 });
 
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a document may have any number of fields, of which only what is kept is counted", async () => {
+  const field = (code: string): string =>
+    `<w:fldChar w:fldCharType="begin"/><w:instrText>${code}</w:instrText><w:fldChar w:fldCharType="end"/>`;
+  const { facts } = await hold(docx(p(field("PAGE").repeat(RETAINED / 2 + 1))));
+  assert.equal(facts.paragraphs, 1);
+  // A link counts for two, and its field for no more.
+  const links = docx(p(field('HYPERLINK \\l "a"').repeat(RETAINED / 4 + 5000)));
+  assert.equal((await hold(links)).links?.length, RETAINED / 4 + 5000);
+});
+
 const CHARS = readBounds.office.decoded_chars;
 const isOver = (answer: { readonly ok: boolean }, bound: { readonly key: string; readonly standard: number }): void => {
   assert.ok(!answer.ok && "limit" in answer && "key" in answer, JSON.stringify(answer).slice(0, 200));

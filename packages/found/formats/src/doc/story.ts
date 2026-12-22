@@ -468,6 +468,8 @@ export class StoryReader {
       field.inCode = false;
       this.coding.pop();
       const code = field.passed.map(({ words }) => words.text()).join("");
+      // What a field is read with is let go with it; what is kept of it is counted by itself.
+      this.gathered.release(2 * Math.max(0, field.passed.length - 1), code.length);
       field.passed.length = 0;
       this.does(code, field.at);
       // A list that shows its choice is told by its code; what else a form keeps beside its mark is no word.
@@ -475,6 +477,7 @@ export class StoryReader {
     }
     if (mark !== FIELD_END) return;
     this.fields.pop();
+    this.gathered.release(2, 0);
     if (!field.shown) this.put(await text.chosen(field.form), run);
   }
 

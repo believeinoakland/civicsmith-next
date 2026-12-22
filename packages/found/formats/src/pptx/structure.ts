@@ -22,6 +22,7 @@ import { sourceUnreadable } from "../source.ts";
 import { isVisible, unread } from "../units.ts";
 import { readAuthors, readComments } from "./comments.ts";
 import { type Deck, kindOf, onlySlide, type SidePart, type Slide, shapePlace } from "./deck.ts";
+import type { Inherited } from "./inherited.ts";
 import { anchorOf, commentPlace, masterPlace, notesPlace } from "./side.ts";
 import { isNotShown, type LinkMade, readDrawn } from "./slide.ts";
 
@@ -48,7 +49,9 @@ class Beside {
   private readonly at = new Map<Slide, ReadonlyMap<string, number | null>>();
   private readonly file: OfficeFile;
   private readonly deck: Deck;
-  constructor(file: OfficeFile, deck: Deck) {
+  private readonly inherited: Inherited;
+  constructor(file: OfficeFile, deck: Deck, inherited: Inherited) {
+    this.inherited = inherited;
     this.file = file;
     this.deck = deck;
   }
@@ -72,7 +75,12 @@ class Beside {
   async slide(slide: Slide): Promise<Refused> {
     const { part, place, number } = slide;
     const uses = this.deck.byPart.get(part) ?? [];
-    const read = await readDrawn(this.file, part, { at: place, apart: true, uses }, this.unread);
+    const read = await readDrawn(
+      this.file,
+      part,
+      { inherited: this.inherited, at: place, apart: true, uses },
+      this.unread,
+    );
     if (!read.ok) return read;
     const { drawn } = read;
     // A slide that could not be read may still say that it is not shown.
@@ -92,7 +100,7 @@ class Beside {
 
   async notes(side: SidePart): Promise<Refused> {
     const at = side.slides[0]?.place ?? null;
-    const read = await readDrawn(this.file, side.part, { at, apart: false }, this.unread);
+    const read = await readDrawn(this.file, side.part, { inherited: this.inherited, at, apart: false }, this.unread);
     if (!read.ok) return read;
     if (read.drawn === null) return null;
     const {
@@ -109,7 +117,7 @@ class Beside {
   }
 
   async master(part: PartName): Promise<Refused> {
-    const read = await readDrawn(this.file, part, { at: null, apart: false }, this.unread);
+    const read = await readDrawn(this.file, part, { inherited: this.inherited, at: null, apart: false }, this.unread);
     if (!read.ok) return read;
     this.keepLinks(part, null, read.drawn?.links ?? []);
     return null;
@@ -243,8 +251,9 @@ export async function readStructure(
   file: OfficeFile,
   deck: Deck,
   stated: Stated,
+  inherited: Inherited,
 ): Promise<DocumentStructure | DocumentRefusal> {
-  const beside = new Beside(file, deck);
+  const beside = new Beside(file, deck, inherited);
   for (const u of linksUnread(deck.relationships)) beside.unread.push(u);
   if (stated.unread !== null) beside.unread.push(stated.unread);
   let no: Refused = null;

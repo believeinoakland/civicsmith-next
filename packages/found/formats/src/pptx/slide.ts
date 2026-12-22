@@ -3,13 +3,22 @@
 import type { PartName, Relationship } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
-import { owned } from "../docx/kept.ts";
 import { written } from "../docx/numbering.ts";
 import { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
 import { isVisible, type Said, saidOf, symbolsIn, symbolsUnread } from "../units.ts";
 import { isFalse, isTrue, type Slide, scanAt } from "./deck.ts";
+import {
+  type Bullet,
+  bulletOf,
+  type Filling,
+  fillingOf,
+  type Inherited,
+  type Inherits,
+  type Levels,
+  levelOf,
+} from "./inherited.ts";
 
 // The elements that are shapes. Every one takes the next number of its slide as it opens, a group before its members,
 // so a shape's number means one thing in every reference to the slide.
@@ -79,9 +88,6 @@ export class ParagraphReader {
   }
 }
 
-/** How a paragraph's bullet counts: the form its numbers are in, and where they begin; null for a mark or none. */
-type Bullet = { readonly type: string; readonly start: number } | null;
-
 const FORM = /^(arabic|alphaLc|alphaUc|romanLc|romanUc)(Plain|Period|ParenR|ParenBoth)$/;
 
 /** A count in a form of DrawingML's, null for one that is not read here. Past the last letter programs differ. */
@@ -96,29 +102,38 @@ function numberOf(type: string, count: number): string | null {
   return `${around === "ParenBoth" ? "(" : ""}${figure}${around === "Period" ? "." : around === "Plain" ? "" : ")"}`;
 }
 
-/** Numbers the paragraphs of a text, by what each states itself, or else by what its own shape states of its level;
- * what a master or a layout states of either is not asked. A program counts those that follow one another at a level in
- * one form: a paragraph with no number at the level ends the count, one at a level above ends those below it, and one
- * that holds nothing is passed over. */
+/** Numbers the paragraphs of a text, by what each states itself, or else by what its own shape states of its level, or
+ * else by what the shape is given from what the part is drawn from. PowerPoint is taken to count those that follow one
+ * another at a level in one form: a paragraph with no number at the level ends the count, one at a level above ends
+ * those below it, and one that holds nothing is passed over. */
 class Bullets {
+  private readonly inherits: Inherits;
   private readonly levels = new Map<number, Bullet>();
+  private given: readonly Levels[] = [];
+  private filling: Filling | null = null;
   private readonly counts: ({ readonly bullet: NonNullable<Bullet>; readonly count: number } | null)[] = [];
   private inLevels = false;
   private level = 1;
   private own: Bullet | undefined;
+  constructor(inherits: Inherits) {
+    this.inherits = inherits;
+  }
   open(name: string, attrs: Attributes, empty: boolean): void {
-    if (name === "txBody") {
+    if (SHAPES.has(name)) this.filling = null;
+    else if (name === "ph") this.filling = fillingOf(attrs);
+    else if (name === "txBody") {
       this.levels.clear();
+      this.given = this.inherits(this.filling);
       this.counts.length = 0;
     } else if (name === "lstStyle") this.inLevels = !empty;
     else if (name === "p") {
       this.level = 1;
       this.own = undefined;
     } else if (name === "pPr") this.level = Number(/^[0-8]$/.exec(attrs.get("lvl") ?? "")?.[0] ?? 0) + 1;
-    else if (/^lvl[1-9]pPr$/.test(name)) this.level = Number(name.charAt(3));
-    else if (/^bu(?:AutoNum|None|Char|Blip)$/.test(name)) {
-      const start = /^[1-9]\d{0,4}$/.exec(attrs.get("startAt") ?? "")?.[0] ?? "1";
-      const bullet = name === "buAutoNum" ? { type: owned(attrs.get("type") ?? ""), start: Number(start) } : null;
+    else {
+      this.level = levelOf(name) ?? this.level;
+      const bullet = bulletOf(name, attrs);
+      if (bullet === undefined) return;
       if (this.inLevels) this.levels.set(this.level, bullet);
       else this.own = bullet;
     }
@@ -126,10 +141,15 @@ class Bullets {
   close(name: string): void {
     if (name === "lstStyle") this.inLevels = false;
   }
+  private stated(): Bullet {
+    if (this.own !== undefined) return this.own;
+    const by = [this.levels, ...this.given].find((levels) => levels.has(this.level));
+    return by?.get(this.level) ?? null;
+  }
   /** The number of the paragraph in hand, asked once as it ends: empty for none, null for one that cannot be told. */
   next(line: string): string | null {
     if (line === "") return "";
-    const bullet = this.own === undefined ? (this.levels.get(this.level) ?? null) : this.own;
+    const bullet = this.stated();
     const last = this.counts[this.level - 1] ?? null;
     this.counts.length = this.level - 1;
     if (bullet === null) return "";
@@ -221,9 +241,10 @@ export type Drawn = {
   readonly unnumbered: number;
 };
 
-/** How a part is to be read: the place what is not read is stated at; whether text boxes and hidden shapes stand apart
+/** How a part is to be read: what gives its lists the marks it does not state itself; the place what is not read is stated at; whether text boxes and hidden shapes stand apart
  * from the rest, or the text is whole in its own order; and the relationships whose first use is sought. */
 export type Drawing = {
+  readonly inherited: Inherited;
   readonly at: Extent | null;
   readonly apart: boolean;
   readonly uses?: readonly Relationship[];
@@ -237,6 +258,8 @@ export async function readDrawn(
   drawing: Drawing,
   into: Unread[],
 ): Promise<{ readonly ok: true; readonly drawn: Drawn | null } | DocumentRefusal> {
+  const given = await drawing.inherited.of(part);
+  if (!given.ok) return given;
   const gathered = new Gathered();
   const shapes = new Shapes(gathered);
   const links = new LinksMade(gathered);
@@ -248,7 +271,7 @@ export async function readDrawn(
   const ids = new Set((drawing.uses ?? []).map((r) => r.id));
   const at = new Map<string, number | null>();
   const unseen = new Set<string>();
-  const bullets = new Bullets();
+  const bullets = new Bullets(given.inherits);
   let unnumbered = 0;
   let root = true;
   let notShown = false;

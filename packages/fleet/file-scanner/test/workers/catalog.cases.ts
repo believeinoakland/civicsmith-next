@@ -35,7 +35,7 @@ export const Cases = casesObject({
       const kinds = new Set(offered.flatMap((t) => t.kinds));
       assert.deepEqual(kinds, new Set(["scan", "rebuild", "sandbox", "web-reputation", "log"]));
       for (const { tool, handling, generic, sources } of offered) {
-        assert.equal(handling.sharing.value === "not-stated", generic, tool);
+        assert.equal(handling.sharing.value === "not-stated", generic && !handling.sends.includes("counts"), tool);
         assert.deepEqual(handling.neverSends, ["file-name", "member-identity", "ip-address"], tool);
         assert.equal(handling.sends.length, 1, tool);
         assert.equal(sources.length > 0, !generic, `${tool} says where its maker states this`);
@@ -238,6 +238,29 @@ export const Cases = casesObject({
     assert.deepEqual(await under(keeps), { ok: false, code: "handling-not-confirmed" });
     assert.equal((await under(keeps, { handlingConfirmed: true })).ok, true);
     assert.equal(w.opened.length, 1);
+  },
+
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  "a generic log tool is sent no sample, so what is done with samples is not asked and holds nothing back": async (
+    _s,
+    env,
+  ) => {
+    const w = await toolWorld(env.FILES);
+    const { sharing: _left, ...statement } = STATEMENT;
+    for (const id of ["syslog-tls", "https-webhook"] as const) {
+      const entry = (await shown(w)).offered.find((t) => t.tool === id);
+      assert.deepEqual(entry?.handling.sharing, { value: "no-sample-sent" }, id);
+      const under = (handling: object) =>
+        w.scanner.forwardCounts({
+          record: RECORD,
+          tool: { ...w.calls[id], settings: { ...w.calls[id].settings, handling } },
+        });
+      for (const stated of [statement, { ...statement, sharing: "public" }, { ...statement, sharing: "unknown" }])
+        assert.equal((await under(stated)).ok, true, id);
+      // How it treats what it is sent is stated all the same.
+      const { resultRetention: _unsaid, ...rest } = statement;
+      assert.deepEqual(await under(rest), { ok: false, code: "handling-not-stated", field: "resultRetention" }, id);
+    }
   },
 
   "a setting the tool's entry does not name is never sent, and one that names another host reaches none": async (

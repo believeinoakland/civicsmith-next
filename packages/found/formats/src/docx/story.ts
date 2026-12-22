@@ -1046,7 +1046,10 @@ export class StoryReader {
     if (field === undefined) return;
     if (!field.told) {
       field.told = true;
-      const link = this.does(field.code.text());
+      const code = field.code.text();
+      // What a field is read with is let go with it; what is kept of it is counted by itself.
+      this.gathered.release(0, code.length);
+      const link = this.does(code);
       if (link !== null && field.at !== null) {
         this.holds(link.url, link.anchor);
         this.links.push({ at: field.at, rid: null, url: link.url, anchor: link.anchor });
@@ -1056,5 +1059,10 @@ export class StoryReader {
     this.fields.pop();
     const { list, shown } = field;
     if (list !== null && !shown) this.put(list.entries[list.chosen ?? list.usual] ?? "");
+    const entries = list?.entries ?? [];
+    this.gathered.release(
+      2 + 2 * entries.length,
+      entries.reduce((n, entry) => n + entry.length, 0),
+    );
   }
 }

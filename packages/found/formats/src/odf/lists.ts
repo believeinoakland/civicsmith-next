@@ -7,20 +7,18 @@
 // no item stands before it, when it counts; and a paragraph after an item's first has none. In a deck the lists of a
 // shape are none to the program: its paragraphs of one level are counted on while their numbers are of one form, until
 // one of a level above, whatever lists the file puts them in, and each shows its own level's number alone.
+// `tally.ts` counts the levels of a text's lists.
 
 import { owned } from "../docx/kept.ts";
 import { written } from "../docx/numbering.ts";
 import { Nearest } from "../office/nearest.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
+import { LEVELS, Tally } from "./tally.ts";
 
 const LEVEL_STYLE = /^text:(?:list-level-style-(number|bullet|image)|(outline)-level-style)$/;
-/** The most levels a list has. */
-const LEVELS = 10;
 /** The most characters of a number: one longer is no number a reader would know a clause by. */
 const NUMBER_CHARS = 256;
-/** What a count is once it cannot be told; so are those counted on from it. */
-const UNTOLD = Number.NaN;
 
 const levelOf = (stated: string | null): number | null => {
   const level = /^\d{1,2}$/.test(stated ?? "") ? Number(stated) : 0;
@@ -42,28 +40,27 @@ type Level = {
 };
 type Style = Map<number, Level>;
 
-/** How far each level of a list has counted, null for one that has not begun. */
-type Counts = (number | null)[];
-const none = (): Counts => new Array<number | null>(LEVELS).fill(null);
-const untold = (): Counts => new Array<number | null>(LEVELS).fill(UNTOLD);
-
-/** A list open in a part: what holds it, its style, its level, its counts, and of the item open in it whether its first
- * paragraph is still to come, whether anything stood in it, and the number it states to begin at. */
+/** A list open in a part: what holds it, its style, its level, its counts, and whether it begins its level again; and of the item open in it, whether its first paragraph is still to come,
+ * how many lists stood in it, and the number it states to begin at. */
 type Open = {
   readonly holder: object | null;
   readonly style: string | null;
   readonly level: number;
-  readonly counts: Counts;
+  readonly tally: Tally;
   readonly outline: boolean;
+  again: boolean;
   fresh: boolean;
-  begun: boolean;
+  lists: number;
   start: number | null;
 };
 
-/** What stood in one holder: its last list; and in a deck how far each level has counted, in what form, null for one
+/** What stood in one holder: its last list; the lists that paragraphs numbered by themselves name, and the last of those
+ * paragraphs at each level; and in a deck how far each level has counted, in what form, null for one
  * that has not begun. */
 type Held = {
-  last: { readonly style: string | null; readonly counts: Counts } | null;
+  last: { readonly style: string | null; readonly tally: Tally } | null;
+  readonly alike: Map<string, Tally>;
+  readonly alone: { readonly style: string | null; readonly tally: Tally }[];
   readonly shape: ({ readonly form: string; readonly start: number; readonly count: number } | null)[];
 };
 
@@ -110,8 +107,10 @@ export class Lists {
 
   private readonly standing: Open[] = [];
   private readonly held = new WeakMap<object, Held>();
-  private readonly named = new Map<string, { readonly holder: object | null; readonly counts: Counts }>();
-  private readonly headings: Counts = none();
+  private readonly named = new Map<string, { readonly holder: object | null; readonly tally: Tally }>();
+  private headings: Tally | null = null;
+  /** The styles that a list with none around it was in: the first such list is in the style itself. */
+  private readonly led = new Set<string>();
   private readonly parts: readonly Lists[];
   private readonly deck: boolean;
   private readonly gathered: Gathered;
@@ -130,14 +129,16 @@ export class Lists {
     });
   }
 
-  /** Takes an element as it opens in `holder`: a list, an item of one, or what defines their styles. */
+  /** Takes an element as it opens in `holder`: a list, an item of one, a paragraph that is one by itself, or what
+   * defines their styles. */
   open(name: string, attrs: Attributes, holder: object | null): void {
     if (name === "text:list") this.begins(attrs, holder);
+    else if (name === "text:numbered-paragraph") this.stands(attrs, holder);
     else if (name === "text:list-item" || name === "text:list-header") {
       const list = this.standing.at(-1);
       if (list === undefined) return;
       list.fresh = name === "text:list-item";
-      list.begun = false;
+      list.lists = 0;
       list.start = list.fresh ? countOf(attrs.get("start-value")) : null;
     } else if (name === "text:list-style") {
       const named = attrs.get("name");
@@ -155,7 +156,7 @@ export class Lists {
   }
 
   close(name: string): void {
-    if (name === "text:list") this.standing.pop();
+    if (name === "text:list" || name === "text:numbered-paragraph") this.standing.pop();
     else if (name === "text:list-style" || name === "text:outline-style") this.style = null;
   }
 
@@ -199,33 +200,75 @@ export class Lists {
     const level = Math.min(LEVELS, (within?.level ?? 0) + 1);
     const goesOn = attrs.get("continue-numbering") === "true";
     const outline = within?.outline ?? (style !== null && this.parts.some((p) => p.outlines.has(style)));
-    const counts = within?.counts ?? (outline ? this.headings : this.countsOf(attrs, holder, style, goesOn));
+    const tally = within === null ? this.tallyOf(attrs, holder, style, goesOn, outline) : within.tally;
+    // The second list of an item begins again, and with it the first of a list's that has yet to begin.
+    let again = false;
     if (within !== null) {
-      // The first list of an item goes on from that of the item before, where the count passed that one over.
-      if (within.begun && !goesOn) counts.fill(null, level - 1);
+      within.lists++;
+      again = !goesOn && (within.again || within.lists > 1);
       within.fresh = false;
-      within.begun = true;
     }
-    this.standing.push({ holder, style, level, counts, outline, fresh: false, begun: false, start: null });
+    this.standing.push({ holder, style, level, tally, outline, again, fresh: false, lists: 0, start: null });
   }
 
-  private countsOf(attrs: Attributes, holder: object | null, style: string | null, goesOn: boolean): Counts {
+  /** A paragraph numbered by itself, at a level of its own: one of those that name one list, or, where it names none,
+   * one with the last such paragraph of its level while both are in one style. Lists made of items count apart. */
+  private stands(attrs: Attributes, holder: object | null): void {
+    const stated = attrs.get("style-name");
+    const style = stated === null ? null : owned(stated);
+    const outline = style !== null && this.parts.some((p) => p.outlines.has(style));
+    const level = levelOf(attrs.get("level")) ?? 1;
+    const { alone, alike } = this.heldIn(holder);
+    const id = attrs.get("list-id");
+    const last = alone[level - 1];
+    let tally = id !== null ? alike.get(id) : last?.style === style ? last.tally : undefined;
+    if (tally === undefined) {
+      tally = new Tally(null);
+      if (id !== null) {
+        this.gathered.paragraph();
+        this.gathered.text(id.length);
+        alike.set(owned(id), tally);
+      }
+    }
+    alone[level - 1] = { style, tally };
+    const start = countOf(attrs.get("start-value"));
+    this.standing.push({ holder, style, level, tally, outline, again: false, fresh: true, lists: 0, start });
+  }
+
+  private tallyOf(
+    attrs: Attributes,
+    holder: object | null,
+    style: string | null,
+    goesOn: boolean,
+    outline: boolean,
+  ): Tally {
+    if (outline) return this.ofHeadings;
     const held = this.heldIn(holder);
     const other = attrs.get("continue-list");
-    let counts: Counts;
+    const first = style !== null && !this.led.has(style);
+    let tally: Tally;
     if (other !== null) {
       const known = this.named.get(other);
-      counts = known !== undefined && known.holder === holder ? known.counts : untold();
-    } else if (goesOn && held.last !== null && held.last.style === style) counts = held.last.counts;
-    else counts = none();
-    held.last = { style, counts };
+      tally = known?.holder === holder ? known.tally : Tally.untold();
+    } else if (goesOn && held.last !== null && held.last.style === style) tally = held.last.tally;
+    else tally = new Tally(first ? this.styleOf(style) : null);
+    if (first) {
+      this.gathered.paragraph();
+      this.gathered.text(style.length);
+      this.led.add(style);
+    }
+    held.last = { style, tally };
     const id = attrs.get("id");
     if (id !== null) {
       this.gathered.paragraph();
       this.gathered.text(id.length);
-      this.named.set(owned(id), { holder, counts });
+      this.named.set(owned(id), { holder, tally });
     }
-    return counts;
+    return tally;
+  }
+
+  private styleOf(style: string | null): Style | undefined {
+    return style === null ? undefined : this.parts.find((p) => p.styles.has(style))?.styles.get(style);
   }
 
   private heldIn(holder: object | null): Held {
@@ -233,7 +276,7 @@ export class Lists {
     const key = holder ?? this;
     let held = this.held.get(key);
     if (held === undefined) {
-      held = { last: null, shape: [] };
+      held = { last: null, alike: new Map(), alone: [], shape: [] };
       this.held.set(key, held);
     }
     return held;
@@ -249,14 +292,18 @@ export class Lists {
     const heading = name === "text:h" ? (levelOf(attrs.get("outline-level")) ?? 1) : null;
     const list = this.standing.at(-1);
     if (list !== undefined && list.holder === holder) {
-      const { fresh, start, counts, style } = list;
+      const { fresh, start, tally, style } = list;
+      const again = list.again;
+      for (const one of this.standing) one.again = false;
       list.fresh = false;
-      list.begun = true;
-      const levels = style === null ? undefined : this.parts.find((p) => p.styles.has(style))?.styles.get(style);
+      const levels = this.styleOf(style);
       if (this.deck) return this.inShape(this.heldIn(holder).shape, list.level, fresh, levels, start);
-      if (!fresh) return heading !== null && this.outlined(heading) ? null : "";
-      if (list.outline) return aside ? null : this.next(this.headings, heading ?? list.level, this.levels, start);
-      return this.next(counts, list.level, levels, start);
+      if (!fresh) {
+        if (!list.outline) tally.add(list.level, levels, start, again, false);
+        return heading !== null && this.outlined(heading) ? null : "";
+      }
+      if (list.outline) return aside ? null : this.next(this.ofHeadings, heading ?? list.level, this.levels, start);
+      return this.next(tally, list.level, levels, start, again);
     }
     if (heading === null || this.deck || attrs.get("is-list-header") === "true") return "";
     // A paragraph's style that names a list's, or none, takes it out of the headings' numbering.
@@ -265,7 +312,7 @@ export class Lists {
     const { levels } = this;
     const again = attrs.get("restart-numbering") === "true";
     const start = again ? (countOf(attrs.get("start-value")) ?? levels?.get(heading)?.start ?? 1) : null;
-    const number = this.next(this.headings, heading, levels, start);
+    const number = this.next(this.ofHeadings, heading, levels, start);
     return levels === undefined ? "" : number;
   }
 
@@ -274,21 +321,28 @@ export class Lists {
     return this.parts.find((p) => p.outline.size > 0)?.outline;
   }
 
+  private get ofHeadings(): Tally {
+    this.headings ??= new Tally(this.levels);
+    return this.headings;
+  }
+
   private outlined(level: number): boolean {
     const format = this.levels?.get(level)?.format ?? "";
     return format !== "";
   }
 
-  private next(counts: Counts, level: number, levels: Style | undefined, start: number | null): string | null {
-    const before = counts[level - 1] ?? null;
-    const first = (n: number): number => levels?.get(n)?.start ?? 1;
-    counts[level - 1] = start ?? (before === null ? first(level) : before + 1);
-    for (let n = 1; n < level; n++) counts[n - 1] ??= first(n);
-    counts.fill(null, level);
+  private next(
+    tally: Tally,
+    level: number,
+    levels: Style | undefined,
+    start: number | null,
+    again = false,
+  ): string | null {
+    tally.add(level, levels, start, again);
     const own = levels?.get(level);
     if (levels === undefined || own === undefined) return null;
     if (own.format === null || own.format === "") return "";
-    const text = this.text(own, level, levels, counts);
+    const text = this.text(own, level, levels, tally);
     return text === null || text.length > NUMBER_CHARS ? null : text.trim();
   }
 
@@ -301,26 +355,28 @@ export class Lists {
     start: number | null,
   ): string | null {
     held.length = Math.min(held.length, level);
-    if (!first) return "";
     const own = levels?.get(level);
     const last = held[level - 1] ?? null;
     held[level - 1] = null;
-    if (own === undefined) return null;
+    if (own === undefined) return first ? null : "";
     if (own.format === null || own.format === "") return "";
     const form = [own.format, own.alike, own.prefix, own.suffix].join("\u0000");
-    const goesOn = last !== null && last.form === form && last.start >= own.start;
-    const count = start ?? (goesOn ? last.count + 1 : own.start);
-    held[level - 1] = { form, start: goesOn ? last.start : own.start, count };
+    const before = last !== null && last.form === form && last.start >= own.start ? last.count : own.start - 1;
+    // The number an item states is counted from its style's: the third from 3 is 5, and the program shows and saves it so.
+    // A paragraph with no number is no more in the count, but one of its form counts on from where it stands.
+    const count = !first ? before : start === null ? before + 1 : own.start + start - 1;
+    held[level - 1] = { form, start: own.start, count };
+    if (!first) return "";
     const text = shown(count, own);
     return text === null ? null : `${own.prefix}${text}${own.suffix}`.trim();
   }
 
-  private text(own: Level, level: number, levels: Style, counts: Counts): string | null {
+  private text(own: Level, level: number, levels: Style, tally: Tally): string | null {
     let known = true;
     const part = (n: number): string => {
       const of = levels.get(n);
       if (of?.format === "") return "";
-      const text = of === undefined ? null : shown(counts[n - 1] ?? UNTOLD, of);
+      const text = of === undefined ? null : shown(tally.at(n) ?? Number.NaN, of);
       if (text === null) known = false;
       return text ?? "";
     };
