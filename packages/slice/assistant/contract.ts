@@ -1208,7 +1208,8 @@ export type NotRead =
  *  until that member does. It refuses by a code of `StartCode`, or `words_malformed`. `read` has that run read what is
  *  new, at once or when what it waits for has come; news given again is read once. What of it the run may not see it
  *  leaves out. It refuses, and `ended` tells, by a code of `NotRead`. `ended` tells that a reading was made, and never
- *  what it answered: that is read by `runProgress`, and goes from here as any answer does. `end` closes the run.
+ *  what it answered: that is read by `runProgress`, and goes from here as any answer does. No reading begins after the
+ *  last day: news still waiting then is told as `reading_ended`. `end` closes the run, and answers once it is closed.
  *
  *  Each reading is bounded by itself, by what is usual in the part: a reading that spends a bound ends, and the run
  *  stays open for the next. What a reading found and answered is deleted once the member's device has taken it, or a

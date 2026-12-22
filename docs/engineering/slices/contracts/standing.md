@@ -13,7 +13,7 @@ Weighed against `SURVEY.md`'s five reasons, each against `slice/find` and `slice
 | 1. One scope each | No help: all three are in the corpus |
 | 2. Free of the store | No |
 | 3. A cycle | None either way: `following` and `assistant` each speak of standing questions through a slot |
-| 4. Isolation of the most dangerous | **Yes.** `awayCredentials` makes a context with any member's sight and no session, and is for "the package that keeps standing questions, and no other". In `find` it would sit in the package that runs every search statement; in `following`, in one that talks to outside hosts and hands rows to several others. The rows are also the most private a team has: what each member is asking alone |
+| 4. Isolation of the most dangerous | **Yes,** weighed again with `slice/case-signing` in view. `awayCredentials` makes a context with any member's sight and no session, and two packages are given it: this one, and the one that goes on with a signed case. Each has one narrow use for it. In `find` it would sit in the package that runs every search statement; in `following`, in one that talks to outside hosts and hands rows to several others. The rows are also the most private a team has: what each member is asking alone. *Against:* the fence is no longer "this package and no other", so 4 weighs less than first written |
 | 5. Size | **For `find`, yes:** it comes from about 6,300 old lines, and the survey puts the limit near 5,000. **For `following`, no:** 2,359 old lines and these 550 stay under it |
 
 **It stands alone, on 4, and beside `find` on 5 too,** as `slice/standing`, one level above `find` and `following` (level 6). *Against:* one more contract, two slots and a registration to wire, for a small package. Of the two others `slice/find` would have been the better home: a question is a search made again. It can't be in the assistant, since a team with no AI has them (`1y40v2`).
@@ -38,15 +38,17 @@ Weighed against `SURVEY.md`'s five reasons, each against `slice/find` and `slice
 13. **What the assistant answered is never kept here.** It is read from its run and goes as any answer does: once their device has it, or after a day (`7z23py`). The list stays. *Against:* a member away longer than a day finds the list and no answer, and asks again.
 14. **It is their question over a project, a question or the record.** The assistant's run sees only that (`4d7cme`), while the search sees all that they do. *Against:* some news goes unread by the assistant, and is in the list all the same.
 15. **It waits while its member is deactivated,** and goes on if they return before its last day. No one takes it over, unlike a watch (`zk9t2b`): nobody else may know of it, and it fetches nothing. *Against:* none seen.
-16. **What ended is cleared after 30 days,** and at once if they ask; never while a litigation hold covers the project it is over. The same reasoning as `7z23py`: it says what a member was looking into. *Against:* an old question's list is lost, though the things in it are in the record.
+16. **What ended is cleared after 30 days,** and at once if they ask; never while a litigation hold covers it: one over a project, a hold on that project; one over a question or the record, any hold in the team, since it belongs to no project (`5qbxm3`; DEC-113 is of transcripts on devices, which this is not). After 30 days it is out of their sight either way, so that nothing tells them of a hold. *Against:* an old question's list is lost, though the things in it are in the record; and a member who clears one over the record learns that a hold stands somewhere in the team, not where.
 17. **A question that ended is never started again;** another is asked (old R34). *Against:* its first look starts afresh.
 18. **In a closed project it goes on,** as other watches a member asked for do (item 368 (1) (c)). The assistant doesn't read over a project that isn't open.
 19. **They are told when it needs them:** its search can't be made, as where they left the project it looks in; it knows as many things as it may; or the assistant no longer reads, which for a long one happens after a year. *Against:* one more kind of item.
+20. **What it is over must be theirs to see:** a project they joined, a question they see. One who later loses sight of the project can't clear the question, and is told only that the project is not there, held or not (`388sqf`; DEC-113). *Against:* they wait the 30 days.
+21. **One with no turn before its last day is kept, and says so** (monthly, until next week). *Against:* a refusal would be plainer, and would be one more; the screen can say it before they send.
 
 **Limits, to be told to Bob as done (protective, K1881):** 50 questions running for each member; daily at most; 10,000 things known to each question, and 500 named in one piece of news; 2,000 characters of words. *Against:* chosen, not measured. The 10,000 and the 500 are the old code's, and so is daily.
 
 ### Truly Bob's
-None. The refusals the canon doesn't state are those above: a selection (11), 50 running, a last day that isn't after today, one that ended (17), and clearing under a hold (16).
+None. The refusals the canon doesn't state are those above: a selection (11), 50 running, a last day that isn't after today, one that ended (17), what the member doesn't see or hasn't joined (20), and clearing under a hold (16).
 
 ## Choices of structure, with tradeoffs
 
@@ -63,7 +65,7 @@ None. The refusals the canon doesn't state are those above: a selection (11), 50
 | `slice/find` | **A read of which things a call may still see:** things as `Held`, and for each whether the call sees it, writing nothing. Today only `holdSelection` judges them, which makes a selection | `standingNews`, the counts of every item |
 | `slice/assistant` | `standingReading`, which its contract now has | the reading |
 | `slice/following` | Nothing: `standingWatches` fills `registerStandingQuestions` as it is | no |
-| Composition root | Gives `awayCredentials` to this package alone; names it among `CaptureStart.forgetters`; binds `STANDING_ITEMS`; registers `standingWatches` and the reader | running it |
+| Composition root | Gives `awayCredentials` to this package and to `slice/case-signing` alone; gives this one `slice/inquiry`'s `questionCheck` and authority's `positionReader`; names it among `CaptureStart.forgetters`; binds `STANDING_ITEMS`; registers `standingWatches` and the reader | running it |
 
 ## What each consumer costs a team (`aqe6nw`)
 

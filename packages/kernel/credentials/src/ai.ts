@@ -177,12 +177,15 @@ async function openExploring(
   if (!args.termKept(asked.days)) return refuse("term_malformed");
   const [principal, mintedBy] =
     "member" in asked.for ? [asked.for.member, asked.for.member] : [null, asked.for.switchedOnBy];
+  // `mintedBy` is, for a member's own, that member: it covers both.
+  if (!cr.stillActive(mintedBy)) return refuse("member_not_active");
   const ctx = await exploringContext(cr, principal);
   if (ctx === null) return refuse("member_not_active");
+  if (!args.questionArg(asked.question).ok) return refuse("context_absent");
   if (cr.questions === null) return refuse("questions_unready");
   if ((await cr.questions(ctx, asked.question)) !== true) return refuse("context_absent");
   // The member may have been deactivated while the question was judged.
-  if (principal !== null && !cr.stillActive(principal)) return refuse("member_not_active");
+  if (!cr.stillActive(mintedBy)) return refuse("member_not_active");
   const credential = drawHex(cr.randomness, 8);
   const run = drawHex(cr.randomness, 8);
   return cr.write(CREDENTIALS, (tx) => {

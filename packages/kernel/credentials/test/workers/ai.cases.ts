@@ -370,16 +370,28 @@ export const Cases = casesObject({
       refusedWith(await open(own), "context_absent");
       refusedWith(await open(teams), "context_absent");
     }
-    assert.equal(w.snapshot(), before, "a refusal leaves neither a credential nor a run");
+    seen = true;
+    asked.length = 0;
+    const project = await w.project(fay, "Housing costs");
+    for (const question of [project, "", "not an id", 7] as unknown as readonly Id<string>[]) {
+      refusedWith(await open({ ...own, question }), "context_absent", String(question));
+      refusedWith(await open({ ...teams, question }), "context_absent", String(question));
+    }
+    assert.deepEqual(asked, [], "the check is never handed a project's id, or what is no id");
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 2);
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 2);
   },
 
+  // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
   // canon:szpcqh — A member is never deleted
-  "exploring opens nothing for a member who is not active, or on a term out of bounds": async (state) => {
+  "exploring opens nothing for or by a member who is not active, or on a term out of bounds": async (state) => {
     const w = world(state, { questions: false });
     const fay = await w.founded();
     await w.member("ann", fay);
     const { open } = exploringRuns(w.started.root);
     const asked = (member: string, days = 1) => open({ for: { member: actor(member) }, question: QUESTION, days });
+    const switchedOn = (member: string) =>
+      open({ for: { team: true, switchedOnBy: actor(member) }, question: QUESTION, days: 1 });
     let meanwhile = async () => {};
     value(
       registerQuestionCheck(w.started.root, async () => {
@@ -389,11 +401,14 @@ export const Cases = casesObject({
     );
     for (const days of [0, 366, 1.5, Number.NaN, "1" as unknown as number])
       refusedWith(await asked("ann", days), "term_malformed", String(days));
-    refusedWith(await asked("nobody"), "member_not_active");
-    meanwhile = async () => void (await w.done(fay, deactivateMember, { member: actor("ann"), reason: null }));
-    refusedWith(await asked("ann"), "member_not_active", "deactivated while the question was judged");
-    meanwhile = async () => {};
-    refusedWith(await asked("ann"), "member_not_active", "and after");
+    for (const by of [asked, switchedOn]) {
+      refusedWith(await by("nobody"), "member_not_active");
+      meanwhile = async () => void (await w.done(fay, deactivateMember, { member: actor("ann"), reason: null }));
+      refusedWith(await by("ann"), "member_not_active", "deactivated while the question was judged");
+      meanwhile = async () => {};
+      refusedWith(await by("ann"), "member_not_active", "and after");
+      await w.done(fay, reactivateMember, { member: actor("ann") });
+    }
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 0);
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 0);
   },

@@ -7,14 +7,21 @@
 // it finds is told to that member alone. It looks in what the record holds and nowhere else: it asks no outside host,
 // writes nothing to the record or to the log of looks, and nothing it finds is a fact until a member records it.
 //
-// This package alone is given what looks for a member who is away (`kernel/credentials`' `awayCredentials`). It looks
-// for a member only at what that member asked for, by the search they kept, and tells what is found to nobody else.
+// Like the package that publishes signed cases, and no third, it is given what looks for a member who is away
+// (`kernel/credentials`' `awayCredentials`). It looks for a member only at what that member asked for, by the search
+// they kept, and tells what is found to nobody else.
 // What the assistant answered is never kept here. It lives in the corpus, beside the index it asks.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Capturing } from "@civicsmith/intake-capture";
-import type { ActiveMemberReader, ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
-import type { AwayCredentials, RunContext } from "@civicsmith/kernel-credentials";
+import type { ActiveMemberReader, ArgumentsMalformed, NotASession, PositionReader } from "@civicsmith/kernel-authority";
+import type {
+  AwayCredentials,
+  ContextAbsent,
+  NotJoinedParticipant,
+  QuestionCheck,
+  RunContext,
+} from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
@@ -78,8 +85,9 @@ export type StandingNewsId = Id<"STN">;
 export type Standing = Branded<object, "Standing">;
 
 /** What this package is given at startup: its holds; `slice/find`'s and `intake/capture`'s handles; what looks for a
- *  member who is away, which the composition root gives to no other; the reader of who is active; the team's
- *  jurisdiction, in whose zone a day is read; what work serves; the clock and the randomness. */
+ *  member who is away; the check of a question's id and the reader of a caller's position in a project, by which what a
+ *  question is asked over is judged; the reader of who is active; the team's jurisdiction, in whose zone a day is read;
+ *  what work serves; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StandingStart = {
   readonly store: PackageStore;
@@ -89,6 +97,8 @@ export type StandingStart = {
   readonly finding: Finding;
   readonly capturing: Capturing;
   readonly away: AwayCredentials;
+  readonly questions: QuestionCheck;
+  readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly serves: WorkOrder;
@@ -100,6 +110,11 @@ export type StandingStart = {
  *  expires by itself, writes what it did before the mark that it is done, and wants no wake with nothing to do. What has
  *  waited longer than a whole cadence of its own goes first, then what is over a project's open gap, then an aspiration
  *  (`StandingStart.serves`), then what has waited longest.
+ *
+ *  A question's last day holds by the clock and not by which consumer wakes first. Once that day is over in the team's
+ *  zone, no look is made for it or gone on with, no news of it is handed to the assistant, and it answers as ended,
+ *  though `standing-upkeep` has not come to it: each step judges the day for itself, just before it. News no reading
+ *  had begun on is then told as a list.
  *
  *  **What each costs a team.** `standing-search`: for each question at its turn, daily at most, one search of the record
  *  with no request to any outside host and no AI; what the assistant then reads is charged to the account that serves
@@ -119,7 +134,8 @@ export type StandingConsumer =
   // canon:bk8xbg — Civicsmith re-runs the search on schedule, without the assistant
   // canon:s7qamn — Only when something new turns up does the assistant read it
   | "standing-search"
-  /** Ends each question whose last day has passed, and clears those that ended `STANDING_KEPT_DAYS` ago. */
+  /** Settles each question whose last day has passed: closes its reading, asking again where that failed. Clears those
+   *  that ended `STANDING_KEPT_DAYS` ago, but for what a litigation hold keeps, as `clearStanding` has it. */
   | "standing-upkeep";
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
@@ -169,12 +185,13 @@ export declare const STANDING_LIMITS: {
 /** How many days what ended is kept before its words, its search and what it told are cleared. */
 export declare const STANDING_KEPT_DAYS: 30;
 
-/** Where a question stands: running, with the day it is next asked; waiting, since its member is not active, and going
+/** Where a question stands: running, with the day it is next asked, or `null` where it has no turn left by its last day,
+ *  so that it is not asked again unless either is changed; waiting, since its member is not active, and going
  *  on by itself if they are again before its last day; or ended, when, and whether its member or its last day ended it.
  *  One that ended is never started again. */
 // canon:yzad1w — The member stops it at any time
 export type StandingState =
-  | { readonly state: "running"; readonly next: string }
+  | { readonly state: "running"; readonly next: string | null }
   | { readonly state: "member_inactive" }
   | { readonly state: "ended"; readonly at: Instant; readonly by: "member" | "last_day" };
 
@@ -221,8 +238,8 @@ export type StandingShown = {
   readonly full: boolean;
 };
 
-/** No standing question of that id is the caller's: none was asked, it is another member's, or it was cleared. The cases
- *  answer alike. */
+/** No standing question of that id is the caller's: none was asked, it is another member's, it was cleared, or it ended
+ *  `STANDING_KEPT_DAYS` ago. The cases answer alike. */
 export type StandingUnknown = "standing_unknown";
 /** The question has ended, by its member or its last day: another is asked in its place. */
 export type StandingEnded = "standing_ended";
@@ -240,12 +257,18 @@ export type StandingFull = "standing_full";
 /** Takes a question in the member's words (or `null`), what is asked again, what it is over, how often, its last day,
  *  and whether the assistant is to read what is new; and keeps it, answering it. The last day is required. The search is
  *  made once by this very act, going on by the alarm where it was not looked through whole: what that first look finds
- *  is what the record held, and is not news. A search that `slice/find` refuses now is refused here by its code.
+ *  is what the record held, and is not news. A search that `slice/find` refuses now is refused here by its code. A
+ *  question asked so seldom that it has no turn by its last day is kept, and the answer says so (`StandingState`).
+ *
+ *  What it is over is judged as for a run: a project the caller has joined, or a question they see that is not kept to
+ *  a project; one they cannot see is refused as one that never was, whatever holds stand on it.
  *
  *  Where the assistant is to read, it is asked to within this act (`StandingReader.allow`); where it cannot, the
  *  question is kept all the same and says why. Any member may ask one, with no capability. It carries no rung, on the
  *  ground of the caller's own settings. */
 // canon:84jpq6 — Asking a standing question
+// canon:388sqf — A run's context kind must match the item it names
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:fpjnm3 — The member chooses how often to check and an end date (an end date is required)
 // canon:a54gxs — Choose how often to check, and until when
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
@@ -265,6 +288,8 @@ export declare const askStanding: Op<
   | StandingDayRefused
   | SelectionPasses
   | StandingFull
+  | ContextAbsent
+  | NotJoinedParticipant
   | SearchRefused
   | FindRefused,
   "authored"
@@ -305,15 +330,21 @@ export declare const stopStanding: Op<
 >;
 
 /** Takes a question of the caller's, ends it if it runs, and clears its words, its search and what it told, now and for
- *  good, as happens by itself `STANDING_KEPT_DAYS` after it ended. Neither clears a question over a project that a
- *  litigation hold covers, or of which that cannot be asked; that hold reaches no other. What was cleared answers as a
- *  question that never was. Rung: terminal; it can never be undone. */
-// canon:7z23py — Transcripts are internal notes, never in the record
+ *  good, as happens by itself `STANDING_KEPT_DAYS` after it ended. Neither clears what a litigation hold covers, or may
+ *  cover where that cannot be asked: a question over a project, while a hold covers that project; one over a question or
+ *  over the record, which belongs to no project, while any hold stands in the team.
+ *
+ *  A hold is told of only to a member who sees the project it covers. One who no longer sees it is refused as for a
+ *  project that never was, before any hold is asked of, whether or not one stands. Where any hold stands in the team,
+ *  the refusal says no more than that. For the same reason a question that ended `STANDING_KEPT_DAYS` ago answers its
+ *  member as one that never was, whether it was cleared or a hold keeps it, as does one they cleared. Rung: terminal;
+ *  it can never be undone. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export declare const clearStanding: Op<
   { readonly question: string },
   { readonly cleared: true },
-  ArgumentsMalformed | NotASession | StandingUnknown | HoldInPlace | HoldUnknown,
+  ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent | HoldInPlace | HoldUnknown,
   "authored"
 >;
 
@@ -389,12 +420,16 @@ export type ReaderAbsent = "reader_absent";
  *  answers the run that will read for it until then; asked again for the same question it answers the run there is, with
  *  the last day now given, or opens another where that one's credential has ended. `read` takes a question, the news and
  *  its things, and has that run read them, at once or when what it waits for has come: given again for the same news it
- *  reads once. `ended` is given once, when the reader is registered, what is told as each reading ends: that the news
- *  was read, by which run, or why not, and never what was answered. `end` closes the question's run. Whatever the run
- *  does it only reads. */
+ *  reads once. It begins no reading after the last day given, news that waits to be read included, and tells so by
+ *  `ended`. `ended` is given once, when the reader is registered, what is told as each reading ends: that the news
+ *  was read, by which run, or why not, and never what was answered. `end` closes the question's run, and answers once it
+ *  is closed; given again, or where there is none, it changes nothing and answers the same. The question ends whatever
+ *  it answers, and a close that was refused or failed is asked again by `standing-upkeep`. Whatever the run does it only
+ *  reads. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:s7qamn — Only when something new turns up does the assistant read it
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StandingReader = {
   readonly allow: (
     ctx: CallContext,
@@ -417,7 +452,7 @@ export type StandingReader = {
       came: { readonly read: true; readonly run: RunId } | { readonly read: false; readonly why: ForeignCode },
     ) => Promise<void>,
   ) => void;
-  readonly end: (question: StandingQuestionId) => void;
+  readonly end: (question: StandingQuestionId) => Promise<Outcome<true, ForeignCode>>;
 };
 /** A reader is already registered. */
 export type StandingReaderRegistered = "standing_reader_registered";

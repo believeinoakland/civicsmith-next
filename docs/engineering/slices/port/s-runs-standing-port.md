@@ -51,3 +51,45 @@
 **Questions.** None for Bob. Technical, followed meanwhile: `7z23py` in the words given doesn't say that an answer its member judged is kept (`vm8xj2`); recommend a `see` link between them.
 
 **For harvest map §6 item 372:** the paragraph in `../contracts/contract-assistant-port.md`, (a) as corrected there; with the package and its reason (4 above), and the first three decisions here.
+
+## Fixes
+
+After the blind verification (`s-runs-standing-verify.md`). Ten fixed; V5 and V9 are real and are left to the coordinator, since each needs a change to the canon and one may be Bob's. None rejected. No assertion was weakened.
+
+- **V1, fixed.** `openExploring` reads the question's id as `openRun` does (`questionArg`). A project's id, or no id, is `context_absent`, and the check is never handed one.
+- **V2, fixed.** Whoever switched exploring on must be active, before and after the question is judged; else `member_not_active`. *Tradeoff:* a team's exploring stops when the member who switched it on leaves, until another does.
+- **V3, fixed.** `StandingStart` takes `QuestionCheck` and `PositionReader`. `askStanding` refuses `context_absent` and `not_joined_participant`. `clearStanding` answers `context_absent` over a project out of sight, before any hold is asked of. What ended 30 days ago answers as one that never was, held or not, since a question that stayed listed would tell of the hold.
+- **V4, fixed here; the canon is owed.** Weighed again: it still stands alone, on the fence (two holders, each for one use; `find` runs every search statement, `following` talks to outside hosts), on its rows being the most private a team has, and on `find`'s size. Corrected: the contract, its `CLAUDE.md`, `standing.md`, `SURVEY.md`. "It alone" in point 4 of this report's list is wrong for the same reason. `pcrrbz` still says it: text below.
+- **V5, real, left to the coordinator.** The retention after a run ends is new to the canon, touches DEC-61, and by item 208 is Bob's. The contract follows the canon as it stands. The question is below.
+- **V6, fixed.** `StandingConsumer`: the last day holds by the clock at each step, whichever consumer wakes first. `StandingReader.read` begins nothing after it; `standingReading` says the same (`reading_ended`).
+- **V7, fixed.** `next` is `null` where no turn is left, and the answer to `askStanding` shows it. No refusal added.
+- **V8, fixed.** A question over a question or the record is kept while any hold stands in the team (`5qbxm3`). DEC-113's narrower reach is of transcripts on devices. *Tradeoff:* its member learns that a hold stands somewhere in the team.
+- **V9, real, left to the coordinator.** The contract is right (`vm8xj2`, and the member is told first); the entry left the exception out. Text below, with V5.
+- **V10, fixed.** `end` returns a promise of an outcome, does no harm given twice, and is asked again by `standing-upkeep` where it failed.
+- **V11, fixed.** Two cases in `ai.cases.ts` widened: the four bad ids, for a member and the team; and a `switchedOnBy` who never was, who left while the question was judged, and who left before.
+- **V12, fixed.** The paragraph for the harvest map says both questions are answered, by items 373 and 374.
+
+**Contract changes, and who uses them.**
+
+| Item | Change and reason | Users |
+|---|---|---|
+| credentials `ExploringRuns` | words alone: whose activity is judged, and which ids are absent (V1, V2) | `slice/assistant` |
+| standing `StandingStart.questions`, `.position` | new (V3) | composition root |
+| standing `askStanding`, `clearStanding` | codes added; what a hold covers, and who is told (V3, V8) | none |
+| standing `StandingState.next` | may be `null` (V7) | none |
+| standing `StandingConsumer`, `StandingUnknown` | words alone (V6, V3) | none |
+| standing `StandingReader.read`, `.end` | nothing after the last day; `end` is awaited (V6, V10) | `slice/assistant` (`standingReading`, which returns the type) |
+| assistant `standingReading` | words alone (V6, V10) | none |
+
+**Tests.** `kernel/credentials` once, in full; type tests of both slices; Biome on the changed folders.
+
+**Owed to the canon, not folded** (this task was not to fold).
+
+- `pcrrbz`, `why`: "It may look for a member who is away, as only it and the package that publishes signed cases may, and it holds what each member asks alone, so it is kept small and does nothing else; and a team with no AI has standing questions too, so they cannot live in the assistant."
+- `7z23py`, `body`, if V5 is answered A: "Transcripts are internal notes: kept on the member's device, time-limited, deleted at publication, never in the record. The team's Civicsmith holds what a run needs only until the member's device has taken the answer, and never more than a day after the run ends, or after a reading for a standing question, unless a litigation hold covers the run's project and no device has taken it. An answer its member judges, so that the assistant's accuracy can be measured, is kept there with its question by that member's own act, once they were told so. Deletion on devices stops while a hold covers the project, and a device that cannot check for one deletes nothing." With a `see` link to `vm8xj2`.
+
+**The question of V5, for Bob if the coordinator agrees.** He ruled that transcripts are kept on members' devices and never in the record store, because what lies in the team's Cloudflare account can be demanded there without the team knowing. A run works in that account, so its words are there while it works; that can't be avoided. May they stay after it ends, until the member's device has taken the answer?
+- **A. Yes, for a day at most** (as built, and as `7z23py` now says), and longer only where a hold covers the project and no device has come. *Cost:* for up to a day a demand on Cloudflare could reach them.
+- **B. No: they go when the run ends.** *Cost:* an answer finished while the member is offline is lost, so a standing question read overnight could never be read by its member.
+
+*Recommend* **A:** without it, work done while a member is away has no answer to give them, and most copies go within moments. If B: `answerTaken`, `assistant-forgetting`, `NewsRead` and `STANDING_READ` change.

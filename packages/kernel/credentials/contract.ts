@@ -845,8 +845,9 @@ export type ExploringFor = { readonly member: Actor } | { readonly team: true; r
  *  for the team, the one given. The run is afterwards as any other: worked under bearers, seeing no more than a run a
  *  member opened, and ended by its principal, its credential or its term.
  *
- *  It judges the member and the question as they stand: a member who is not active opens none, and a question that
- *  member, or for the team every member, could not see is absent. Whether exploring is on, by whose act, and within
+ *  It judges the member and the question as they stand: a member who is not active opens none, neither the one it is
+ *  for nor the one whose switching exploring on it rests on; and a question that member, or for the team every member,
+ *  could not see is absent, as is a project's id and what is no id at all. Whether exploring is on, by whose act, and within
  *  what limit is its holder's to judge before each one. It opens a run over no project and none over the record. */
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes

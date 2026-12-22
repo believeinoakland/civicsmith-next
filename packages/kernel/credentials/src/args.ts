@@ -155,6 +155,15 @@ export function openRunArgs(input: unknown): Outcome<ArgsOf<typeof C.openRun>, M
   return context.ok ? accept({ ...credential.value, context: context.value }) : context;
 }
 
+/** Takes a question's id from outside and returns it, or refuses a project's id as one the caller cannot see, and what
+ *  is no id. */
+// canon:388sqf — A run's context kind must match the item it names
+export function questionArg(given: unknown): Outcome<Id<string>, Malformed | C.ContextAbsent> {
+  const asProject = parseId(PROJECT_ID, given);
+  if (asProject.ok) return refuse("context_absent");
+  return asProject.code === "id_other_kind" ? accept(given as Id<string>) : malformed();
+}
+
 /** Takes a context from outside, and returns it, or refuses an item of another kind than the context alike with one
  *  the caller cannot see, or a value that is not a context of the closed list, naming an id or, for the record, none.
  *  A question's id is read as any id that is not a project's: whether it names a question is the registered check's to
@@ -172,8 +181,8 @@ function contextOf(given: unknown): Outcome<C.RunContext, Malformed | C.ContextA
     return asProject.code === "id_other_kind" ? refuse("context_absent") : malformed();
   }
   if (kind === "question") {
-    if (asProject.ok) return refuse("context_absent");
-    return asProject.code === "id_other_kind" ? accept({ kind, item: item as Id<string> }) : malformed();
+    const question = questionArg(item);
+    return question.ok ? accept({ kind, item: question.value }) : question;
   }
   return malformed();
 }
