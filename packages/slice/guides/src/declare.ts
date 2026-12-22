@@ -14,10 +14,15 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import {
+  type Confidential,
+  type CourtOrder,
+  type ExpungeGround,
+  type LawfulDemand,
   type MeaningScope,
   type PackageDeclaration,
   type PackageName,
   parsePackageName,
+  type UnlawfulToHold,
 } from "@civicsmith/kernel-store";
 import {
   type DraftMarkMalformed,
@@ -121,6 +126,46 @@ function parseProposal(input: unknown): Parsed<Args<typeof C.proposeGuide>> {
   return proposal === null ? refuse("arguments_malformed") : accept({ request: sent.value.request, proposal });
 }
 
+/** A number a review or an act of a guide may have. */
+const numbered: Field<number> = (value) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1 ? value : undefined;
+
+/** What an expunging names: an object of one of the four forms, with its own fields alone. */
+function wordsItem(value: unknown): C.GuideWordsItem | undefined {
+  const forms = [
+    parser<{ readonly guide: string }>({ guide: text }),
+    parser<{ readonly guide: string; readonly review: number }>({ guide: text, review: numbered }),
+    parser<{ readonly guide: string; readonly act: number }>({ guide: text, act: numbered }),
+    parser<{ readonly proposal: string }>({ proposal: text }),
+  ];
+  for (const form of forms) {
+    const read = form(value);
+    if (read.ok) return read.value;
+  }
+  return undefined;
+}
+
+/** A ground of one of the four forms, each with its own fields alone; whether an order or a demand is named in them is
+ *  judged by the act. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function expungeGround(value: unknown): ExpungeGround | undefined {
+  const forms = [
+    parser<UnlawfulToHold>({ ground: oneOf(["unlawful_to_hold"]) }),
+    parser<Confidential>({ ground: oneOf(["confidential"]) }),
+    parser<CourtOrder>({ ground: oneOf(["court_order"]), order: text }),
+    parser<LawfulDemand>({
+      ground: oneOf(["lawful_demand"]),
+      demandKind: text,
+      demand: text,
+    }),
+  ];
+  for (const form of forms) {
+    const read = form(value);
+    if (read.ok) return read.value;
+  }
+  return undefined;
+}
+
 const pageOfOne = { guide: text, after: orNull(text), limit };
 
 /** Each op's parser, by the op. The door parses what comes from outside, and each op again what another package gives
@@ -141,6 +186,7 @@ export const PARSE = {
   openGuideProposals: parseOpenProposalsAsked,
   acceptGuideProposal: parseAcceptance<C.GuideProposal>,
   setAsideGuideProposal: parseSettingAside,
+  expungeGuideWords: parser<Args<typeof C.expungeGuideWords>>({ item: wordsItem, ground: expungeGround }),
   guidesInForce: parser<Args<typeof C.guidesInForce>>({ documents, own: flag }),
   readGuide: parser<Args<typeof C.readGuide>>({ guide: text }),
   listGuides: parser<Args<typeof C.listGuides>>({
@@ -162,9 +208,9 @@ export const PARSE = {
 /** The kind of object an act on a guide names. */
 const TARGET = "guide";
 
-const rung = (of: "reversible" | "reasoned" | "terminal", effectOutside = false): Weight => ({
+const rung = (of: "reversible" | "reasoned" | "terminal" | "irreversible", effectOutside = false): Weight => ({
   rung: of,
-  neverUndone: false,
+  neverUndone: of === "irreversible",
   effectOutside,
 });
 const none = (ground: Ground): Weight => ({ rung: null, ground, neverUndone: false, effectOutside: false });
@@ -291,6 +337,13 @@ export const setAsideGuideProposal: typeof C.setAsideGuideProposal = authoredOp(
   "set_aside_guide_proposal",
   rung("reasoned"),
   PARSE.setAsideGuideProposal,
+);
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const expungeGuideWords: typeof C.expungeGuideWords = authoredOp(
+  "expunge_guide_words",
+  rung("irreversible"),
+  PARSE.expungeGuideWords,
 );
 
 export const guidesInForce: typeof C.guidesInForce = lookOp(

@@ -1,11 +1,21 @@
 // The first jurisdiction profile: the City of Oakland and Alameda County. Each fact names its basis: a fact resting on a
-// ruling names the entry recording it, a fact read from a source shows that the source is not yet read again since the
-// profile was shipped, and a fact never measured says so. A fact with no primary source is absent rather than guessed.
+// ruling names the entry recording it, a fact read from a source gives the day and the address it was read
+// at or, until that source is read again, shows that it is not, and a fact never measured says so. A fact with no
+// primary source is absent rather than guessed.
 // Patterns are `{re, flags?}` with a JavaScript regular-expression source.
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { Profile, ProfileId } from "../../contract.ts";
 
 const R = String.raw;
+
+// The addresses the later procedure guides were read at, each with the day: the Legislature's own copy of the codes and
+// the Constitution, and the rules of the federal courts and of the Public Utilities Commission.
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const FEDERAL_RULES_READ =
+  "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
+const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
+const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Published/G000/M381/K267/381267826.PDF";
 
 const CITY = { label: "City of Oakland", kind: "institution", ids: [] };
 
@@ -1930,8 +1940,8 @@ export const oaklandAlameda: Profile = {
   ],
 
   // Each route restates only what a law this profile cites says, with its citation. A kind whose routes no source here
-  // states has no guide, and the view says that it is missing, but for the kinds that follow no procedure. The grand jury's guide and public comment's are partial for
-  // that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
+  // states has no guide, and the view says that it is missing, but for the kinds that follow no procedure. The grand
+  // jury's guide and public comment's are partial for that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
   // its words where it also stands with no answer received, since `after` can name only the outcomes of a reply.
   // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
   procedure_guides: [
@@ -2086,6 +2096,390 @@ export const oaklandAlameda: Profile = {
       ],
       status: "researched",
       basis: "NOT_YET_REREAD",
+    },
+
+    // The seven below were each written from sources opened on the day their basis gives, and leave out what none of
+    // them says: how the State Controller takes a referral from the public, and how long a claim under 42 U.S.C. § 1983
+    // may wait. In a kind of the third risk tier a route names the action the law gives and not the act of filing it,
+    // since counsel files there.
+    // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+    // canon:gyxb5n — Taking part as a formal party is a tier 2 action, and Civicsmith never says whether to become a party
+    {
+      kind: "controller_referral",
+      items: [
+        {
+          route:
+            "Refer to the State Controller a yearly financial report of a county, city or district that was not made in the time, form and manner required, or that there is reason to believe is false, incomplete or incorrect",
+          expect:
+            "a qualified accountant appointed to investigate, who reports the results to the Controller, with a copy filed with the governing body of the county, city or district",
+          citation: "Cal. Gov. Code § 12464(a)",
+        },
+        {
+          route: "Check whether the local agency's yearly report of financial transactions reached the Controller",
+          expect:
+            "the report within seven months after the fiscal year closes, or within the time the Controller sets, whichever is later; an officer who has not filed it within 10 months, or that time if later, forfeits an amount to the state",
+          citation: "Cal. Gov. Code § 53891(a); Cal. Gov. Code § 53895(a)",
+        },
+        {
+          route: "Refer an audit report that a local agency owed the Controller and did not submit",
+          expect:
+            "the report within nine months after the end of the period audited, or as the law that requires it says; where it is late, the Controller notifies the agency, gives it a reasonable time, and may then appoint an accountant to complete the report at the agency's cost",
+          citation: "Cal. Gov. Code § 12410.5(b); Cal. Gov. Code § 12410.5(d); Cal. Gov. Code § 12410.5(e)",
+        },
+        {
+          route: "Refer weak internal controls at a local agency that is not a school district",
+          expect:
+            "that the Controller may audit whether the controls are adequate to detect and prevent financial errors and fraud",
+          citation: "Cal. Gov. Code § 12422.5(e); Cal. Gov. Code § 12422.5(f)",
+        },
+        {
+          route: "Refer a payment of state money",
+          expect:
+            "that the Controller may audit its correctness, its legality, and whether the law provides for its payment",
+          citation: "Cal. Gov. Code § 12410",
+        },
+        {
+          route: "Read the reports the Controller publishes of each county's, city's and special district's finances",
+          expect: "the reports by November 1 of each year following the end of the reporting period",
+          citation: "Cal. Gov. Code § 12463(a); Cal. Gov. Code § 12463(b)",
+        },
+        {
+          route:
+            "Report fraud, waste or abuse to the whistleblower hotline of the city or county auditor or controller, where that office keeps one",
+          expect:
+            "that the office may make an investigative audit, and keeps confidential who reported it, except from a law enforcement agency investigating a crime; what concerns another city or county is forwarded to its auditor or controller",
+          citation: "Cal. Gov. Code § 53087.6(a); Cal. Gov. Code § 53087.6(e)",
+        },
+        {
+          route:
+            "Report improper activity by a state agency or its employee to the California State Auditor, by mail or through its website, with or without a name",
+          expect:
+            "that the State Auditor may investigate, and does not disclose who reported it without their permission, except to a law enforcement agency investigating a crime",
+          citation: "Cal. Gov. Code § 8547.5(a); Cal. Gov. Code § 8547.5(b)",
+        },
+      ],
+      status: "researched",
+      basis: CODES_READ,
+    },
+    {
+      kind: "litigation_support",
+      items: [
+        {
+          route:
+            "Give a party a written declaration of what a witness knows, signed under penalty of perjury, with its date and either the place in California where it was signed or, if signed elsewhere, words that it is made under the laws of California",
+          expect:
+            "the same force as a sworn statement wherever California law lets the matter be proved by one in writing",
+          citation: "Cal. Code Civ. Proc. § 2015.5",
+        },
+        {
+          route: "Ask the public employee who has custody of a record for a copy certified as correct",
+          expect:
+            "a copy that is prima facie evidence, in a California court, that the record exists and of what it says",
+          citation: "Cal. Evid. Code § 1530(a)(2); Cal. Evid. Code § 1531",
+        },
+        {
+          route:
+            "Answer a California deposition subpoena that commands only copies of business records, with the custodian's affidavit",
+          expect:
+            "a date for compliance no earlier than 20 days after the subpoena was issued or 15 days after it was served, whichever is later; the reasonable costs charged to the party that served it",
+          citation:
+            "Cal. Code Civ. Proc. § 2020.410(c); Cal. Code Civ. Proc. § 2020.430(a); Cal. Evid. Code § 1270; Cal. Evid. Code § 1561(a); Cal. Evid. Code § 1563(b)",
+        },
+        {
+          route: "Move the California court, as the witness, to quash, modify or set conditions on a subpoena",
+          expect:
+            "an order quashing or modifying it, or directing compliance on the court's terms, which may protect the witness from unreasonable or oppressive demands",
+          citation: "Cal. Code Civ. Proc. § 1987.1(a); Cal. Code Civ. Proc. § 1987.1(b)(2)",
+        },
+        {
+          route:
+            "Object in writing to a federal subpoena for documents, before the time it sets for compliance or 14 days after it was served, whichever is earlier",
+          expect:
+            "that the party that served it may ask the court to compel production; an order must protect anyone who is neither a party nor its officer from significant expense",
+          citation: "Fed. R. Civ. P. 45(d)(2)(B)",
+        },
+        {
+          route: "Move the federal court for the district where compliance is required to quash or modify a subpoena",
+          expect:
+            "that the court must do so where the subpoena allows no reasonable time, goes beyond the rule's limits of distance, requires privileged or protected matter with no exception or waiver, or imposes an undue burden",
+          citation: "Fed. R. Civ. P. 45(d)(3)(A)",
+        },
+        {
+          route:
+            "Apply to the presiding justice of the California Court of Appeal for permission to file a friend-of-the-court brief, with the brief, within 14 days after the last appellant's reply brief is filed or could have been filed, whichever is earlier, or, where no respondent's brief is filed, within 34 days after it could have been",
+          expect: "permission granted or refused; if granted, any party may answer within the time the court sets",
+          citation: "Cal. Rules of Court, rule 8.200(c)",
+        },
+        {
+          route:
+            "Apply to the Chief Justice of California for permission to file a friend-of-the-court brief in a case under review, with the brief, no later than 30 days after all the parties' briefs, other than supplemental ones, were filed or due",
+          expect:
+            "permission granted or refused; if granted, any party may answer within 30 days after the court rules on the last timely application or the time to apply ends, whichever is later",
+          citation: "Cal. Rules of Court, rule 8.520(f)",
+        },
+      ],
+      status: "researched",
+      basis: `${CODES_READ}; ${FEDERAL_RULES_READ}; 2026-12-22 https://courts.ca.gov/cms/rules/index/eight/rule8_200; 2026-12-22 https://courts.ca.gov/cms/rules/index/eight/rule8_520`,
+    },
+    {
+      kind: "party_participation",
+      items: [
+        {
+          route:
+            "Ask a California court for leave to intervene, by noticed motion or ex parte application, with the proposed complaint or answer in intervention and the grounds",
+          expect:
+            "leave, on timely application, where a law gives an unconditional right to intervene, or where the case may impair an interest in the property or transaction it concerns that no party adequately represents; otherwise the court may permit it for an interest in the matter, in either side's success, or against both",
+          citation: "Cal. Code Civ. Proc. § 387(c); Cal. Code Civ. Proc. § 387(d)",
+        },
+        {
+          route: "File the complaint or answer in intervention, and serve it with the order that granted leave",
+          expect: "a motion, demurrer or other pleading by a party within 30 days after service",
+          citation: "Cal. Code Civ. Proc. § 387(e); Cal. Code Civ. Proc. § 387(f)",
+          after: ["granted"],
+        },
+        {
+          route:
+            "Move a federal court to intervene, stating the grounds, with a pleading that sets out the claim or defense",
+          expect:
+            "leave, on timely motion, where a federal statute gives an unconditional right, or where the case may impair an interest in the property or transaction it concerns that no party adequately represents; otherwise the court may permit it for a claim or defense that shares a common question, weighing delay and prejudice to the parties",
+          citation: "Fed. R. Civ. P. 24(a); Fed. R. Civ. P. 24(b); Fed. R. Civ. P. 24(c)",
+        },
+        {
+          route:
+            "Move in writing to intervene in a state agency's adjudicative hearing, as early as practicable before it, where the agency's regulations apply this law, stating facts that show a legal right substantially affected or a right to intervene under a statute or regulation",
+          expect:
+            "an order as early as practicable before the hearing that grants or denies the motion with brief reasons; it is granted only if the presiding officer also finds that justice and the orderly conduct of the hearing will not be impaired, and may limit the issues and procedures open to the intervenor",
+          citation:
+            "Cal. Gov. Code § 11440.50(a); Cal. Gov. Code § 11440.50(b); Cal. Gov. Code § 11440.50(c); Cal. Gov. Code § 11440.50(d)",
+        },
+        {
+          route:
+            "Move to become a party to a proceeding of the California Public Utilities Commission, in writing, or aloud at a prehearing conference or hearing, disclosing whose interest it is made for and the contentions intended",
+          expect:
+            "party status, or a ruling by the Administrative Law Judge that denies it or limits the part a party may take",
+          citation: "CPUC Rules of Practice and Procedure (May 2021), rule 1.4",
+        },
+        {
+          route:
+            "Comment in writing on a proceeding of the California Public Utilities Commission, without becoming a party",
+          expect:
+            "the comment entered in the administrative record if received before the record is submitted, and a summary of relevant comments in the final decision",
+          citation: "CPUC Rules of Practice and Procedure (May 2021), rule 1.18",
+        },
+      ],
+      status: "researched",
+      basis: `${CODES_READ}; ${FEDERAL_RULES_READ}; ${CPUC_RULES_READ}`,
+    },
+    {
+      kind: "assessment_challenge",
+      items: [
+        {
+          route:
+            "Return the ballot mailed to a parcel's owner with the notice of a proposed assessment, for or against it, before the public testimony ends",
+          expect:
+            "a public hearing at least 45 days after the notice was mailed; no assessment if the ballots against it exceed those for it, weighted by what each parcel would pay",
+          citation: "Cal. Const. art. XIII D, § 4(d); Cal. Const. art. XIII D, § 4(e); Cal. Gov. Code § 53753(c)",
+        },
+        {
+          route:
+            "Protest in writing, as a parcel's owner, against a proposed fee or charge for a property-related service",
+          expect:
+            "a public hearing at least 45 days after the notice was mailed; no fee or charge if a majority of the owners of the parcels protest in writing",
+          citation: "Cal. Const. art. XIII D, § 6(a)(2)",
+        },
+        {
+          route:
+            "Object in writing, with the grounds, to a proposed water or sewer fee or special assessment within the period the agency sets: where the agency followed the procedure of this law, no one who did not object in time may sue over its compliance with article XIII D",
+          expect:
+            "at least 45 days to object, and the agency's written response, with its reasons, before the hearing closes",
+          citation: "Cal. Gov. Code § 53759.1(b); Cal. Gov. Code § 53759.1(c)(4); Cal. Gov. Code § 53759.1(c)(5)",
+        },
+        {
+          route: "Look for the vote that a new or increased levy of a local government needed",
+          expect:
+            "a majority of the electorate for a general tax, and two-thirds for a special tax; for a property-related fee other than for sewer, water or refuse collection, a majority of the property owners or, if the agency so chooses, two-thirds of the electorate in the area",
+          citation: "Cal. Const. art. XIII C, § 2(b); Cal. Const. art. XIII C, § 2(d); Cal. Const. art. XIII D, § 6(c)",
+        },
+        {
+          route: "An initiative to reduce or repeal a local tax, assessment, fee or charge",
+          expect: "no requirement of signatures higher than that for a statewide statutory initiative",
+          citation: "Cal. Const. art. XIII C, § 3",
+        },
+        {
+          route: "An action in court contesting an assessment",
+          expect:
+            "the burden on the agency to show that the property receives a special benefit beyond the public's, and that the amount is proportional to that benefit and no greater",
+          citation: "Cal. Const. art. XIII D, § 4(f)",
+        },
+        {
+          route: "An action in court contesting a property-related fee or charge",
+          expect:
+            "the burden on the agency to show that it complied with article XIII D; where the court finds a violation, a credit when the fee is next imposed or increased, unless a statute provides for a refund",
+          citation: "Cal. Const. art. XIII D, § 6(b); Cal. Gov. Code § 53758.5(a)",
+        },
+        {
+          route:
+            "A validation action against the adoption, or a change, of a water or sewer fee or charge, within 120 days of its effective date or its final passage, whichever is later, where no other statute sets the time",
+          expect:
+            "the agency as defendant, and a dismissal on its motion, unless good cause is shown, if the summons is not published and proof of it filed within 60 days of the complaint",
+          citation:
+            "Cal. Gov. Code § 53759(a); Cal. Gov. Code § 53759(b); Cal. Gov. Code § 53759(c); Cal. Code Civ. Proc. § 863",
+        },
+        {
+          route: "An action in court contesting a levy as a tax that the voters did not approve",
+          expect:
+            "the burden on the local government to prove that it is not a tax, that it is no more than its reasonable costs, and that each payer's share bears a fair or reasonable relationship to the payer's burdens or benefits",
+          citation: "Cal. Const. art. XIII C, § 1(e)",
+        },
+      ],
+      status: "researched",
+      basis: CODES_READ,
+    },
+    {
+      kind: "taxpayer_action",
+      items: [
+        {
+          route:
+            "An action to stop a local agency's illegal expenditure, waste or injury to its funds or property, against its officer, agent or another acting for it, by a resident, or a corporation, who owes a tax that funds the agency or has paid one within one year before; a resident is one who lives, works, owns property or attends school there",
+          expect:
+            "a judgment restraining and preventing it; precedence on the court's calendar where the action would enjoin a public improvement project; no injunction against the sale of municipal bonds for public improvements or utilities",
+          citation:
+            "Cal. Code Civ. Proc. § 526a(a); Cal. Code Civ. Proc. § 526a(b); Cal. Code Civ. Proc. § 526a(c); Cal. Code Civ. Proc. § 526a(d)(2)",
+        },
+        {
+          route:
+            "A petition for a writ of mandate to compel an act the law specially requires of an office, verified by the party beneficially interested, where there is no plain, speedy and adequate remedy otherwise",
+          expect: "the writ, or its refusal",
+          citation: "Cal. Code Civ. Proc. § 1085(a); Cal. Code Civ. Proc. § 1086",
+        },
+        {
+          route:
+            "A validation action by an interested person over a matter that a law lets be decided so, such as a local agency's bonds, warrants, contracts or debts, within 60 days of it, where the agency has brought none",
+          expect:
+            "the agency as defendant; a dismissal on its motion, unless good cause is shown, if the summons is not published and proof of it filed within 60 days of the complaint; no contest by anyone but the agency outside that time and manner",
+          citation:
+            "Cal. Code Civ. Proc. § 860; Cal. Code Civ. Proc. § 863; Cal. Code Civ. Proc. § 869; Cal. Gov. Code § 53511(a)",
+        },
+        {
+          route:
+            "An action under the California False Claims Act in the name of the state or the local agency whose money is involved, filed in the superior court under seal, with the complaint and a written disclosure of the evidence sent to the Attorney General the same day",
+          expect:
+            "a complaint that may stay sealed for up to 60 days, and longer if the court extends it; then notice that the Attorney General or the local prosecuting authority proceeds with the action, or declines, and the person who brought it may conduct it; a dismissal, unless they oppose it, where substantially the same facts were publicly disclosed in a hearing, an official report or audit, or the news media, and the person is not an original source of them",
+          citation: "Cal. Gov. Code § 12652(c); Cal. Gov. Code § 12652(d)(3)",
+        },
+        {
+          route:
+            "A motion for attorneys' fees by the party that won an action enforcing an important right affecting the public interest",
+          expect:
+            "an award at the court's discretion, where the public or a large class gained a significant benefit and the burden of private enforcement makes it appropriate; none in favor of a public entity",
+          citation: "Cal. Code Civ. Proc. § 1021.5",
+        },
+      ],
+      status: "researched",
+      basis: CODES_READ,
+    },
+    {
+      kind: "consent_decree_motion",
+      items: [
+        {
+          route: "Look in the docket the court's clerk keeps for whether the decree is still in force",
+          expect:
+            "for the Oakland Police Department's Negotiated Settlement Agreement, the City's report of September 29, 2026: the federal court had found substantial compliance, ending its oversight, and was to issue a final order of dismissal in the coming months",
+          citation:
+            "Fed. R. Civ. P. 79(a); City of Oakland, Statement from Mayor Barbara Lee on Ending Federal Oversight for OPD (September 29, 2026)",
+        },
+        {
+          route: "A motion to enforce an order that grants relief for someone who is not a party",
+          expect: "the same procedure for enforcing it as for a party",
+          citation: "Fed. R. Civ. P. 71",
+        },
+        {
+          route:
+            "A motion to intervene in the case, stating the grounds, with a pleading that sets out the claim or defense",
+          expect:
+            "leave, on timely motion, where the case may impair an interest in the property or transaction it concerns that no party adequately represents; otherwise the court may permit it for a claim or defense that shares a common question, weighing delay and prejudice to the parties",
+          citation: "Fed. R. Civ. P. 24(a)(2); Fed. R. Civ. P. 24(b); Fed. R. Civ. P. 24(c)",
+        },
+        {
+          route:
+            "A motion by a party for relief from the decree, within a reasonable time, where it has been satisfied, released or discharged, or where applying it prospectively is no longer equitable",
+          expect: "relief on just terms, or its refusal; until then the decree stays in operation",
+          citation: "Fed. R. Civ. P. 60(b)(5); Fed. R. Civ. P. 60(c)",
+        },
+        {
+          route:
+            "The form of a motion in the Northern District of California: one document of at most 25 pages, with a proposed order and declarations of the facts, noticed for a hearing at least 35 days after it is filed, unless the judge or a rule says otherwise",
+          expect:
+            "an opposition, or a statement that there is none, within 14 days after the motion was filed; a reply is due within 7 days after the opposition was due",
+          citation: "N.D. Cal. Civ. L.R. 7-2; N.D. Cal. Civ. L.R. 7-3; N.D. Cal. Civ. L.R. 7-5(a)",
+        },
+      ],
+      status: "researched",
+      basis: `${FEDERAL_RULES_READ}; ${DISTRICT_RULES_READ}; 2026-12-22 https://www.oaklandca.gov/News-Releases/Mayor-Babara-Lee/Statement-from-Mayor-Barbara-Lee-on-Ending-Federal-Oversight-for-OPD`,
+    },
+    {
+      kind: "constitutional_claim",
+      items: [
+        {
+          route:
+            "An action in a federal district court against a person who, under color of state or local law, deprived someone of a right the Constitution or federal law secures",
+          expect:
+            "relief at law or in equity to the person injured; a reasonable attorney's fee for the party that prevails, at the court's discretion",
+          citation: "42 U.S.C. § 1983; 42 U.S.C. § 1988(b); 28 U.S.C. § 1331; 28 U.S.C. § 1343(a)(3)",
+        },
+        {
+          route:
+            "An action in a federal court for a declaration of rights, in a case of actual controversy, but for the matters the statute leaves out, such as federal taxes",
+          expect: "a declaration with the force of a final judgment, whether or not other relief is sought",
+          citation: "28 U.S.C. § 2201(a)",
+        },
+        {
+          route:
+            "An action in the superior court for a declaration of rights or duties, in an actual controversy over the parties' legal rights and duties",
+          expect: "a binding declaration with the force of a final judgment, alone or with other relief",
+          citation: "Cal. Code Civ. Proc. § 1060",
+        },
+        {
+          route:
+            "An action under the Tom Bane Civil Rights Act by a person whose constitutional or legal rights were interfered with by threat, intimidation or coercion",
+          expect:
+            "damages, an injunction or other equitable relief, and a reasonable attorney's fee at the court's discretion; speech alone is not enough unless it threatens violence against a person or group who reasonably fear it, by someone apparently able to carry it out",
+          citation:
+            "Cal. Civ. Code § 52.1(b); Cal. Civ. Code § 52.1(c); Cal. Civ. Code § 52.1(i); Cal. Civ. Code § 52.1(k)",
+        },
+        {
+          route:
+            "A petition for a writ of mandate to compel an act the law specially requires of an office, verified by the party beneficially interested, where there is no plain, speedy and adequate remedy otherwise",
+          expect: "the writ, or its refusal",
+          citation: "Cal. Code Civ. Proc. § 1085(a); Cal. Code Civ. Proc. § 1086",
+        },
+        {
+          route:
+            "A written claim to a local public entity before a suit for money or damages, where the law requires one: within six months for death or an injury to a person, personal property or growing crops, and within one year for any other",
+          expect:
+            "action on the claim within 45 days; a claim not acted on by then is deemed rejected, unless the claimant and the entity agree in writing to a longer time",
+          citation: "Cal. Gov. Code § 905; Cal. Gov. Code § 911.2(a); Cal. Gov. Code § 912.4; Cal. Gov. Code § 945.4",
+        },
+        {
+          route:
+            "A suit on a claim that was rejected, or deemed rejected because no answer came: within six months after the written notice of it was delivered or mailed, or within two years after the cause of action accrued where no such notice was given",
+          citation: "Cal. Gov. Code § 945.6(a)(1); Cal. Gov. Code § 945.6(a)(2)",
+        },
+        {
+          route:
+            "Notice to the Attorney General of the United States, or of the state, by a party whose paper in a federal court questions the constitutionality of a federal or state statute, where that government is not a party",
+          expect:
+            "that the Attorney General may intervene within 60 days after the notice is filed or the court certifies the challenge, whichever is earlier; no final judgment that the statute is unconstitutional before then",
+          citation: "Fed. R. Civ. P. 5.1(a); Fed. R. Civ. P. 5.1(c)",
+        },
+        {
+          route:
+            "Service on the state Attorney General of a brief or petition in a California appellate court that questions the constitutionality of a state statute",
+          citation: "Cal. Rules of Court, rule 8.29(c)(1)",
+        },
+      ],
+      status: "researched",
+      basis: `${CODES_READ}; ${FEDERAL_RULES_READ}; 2026-12-22 https://uscode.house.gov/us/usc/t42/s1983; 2026-12-22 https://uscode.house.gov/us/usc/t42/s1988; 2026-12-22 https://uscode.house.gov/us/usc/t28/s1331; 2026-12-22 https://uscode.house.gov/us/usc/t28/s1343; 2026-12-22 https://uscode.house.gov/us/usc/t28/s2201; 2026-12-22 https://courts.ca.gov/cms/rules/index/eight/rule8_29`,
     },
   ],
 

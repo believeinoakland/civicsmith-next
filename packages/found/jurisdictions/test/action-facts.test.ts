@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES, FACTS, SOURCES } from "./fixtures/actions-law.ts";
+import { GUIDES_LAW } from "./fixtures/guides-law.ts";
 import {
   combine,
   dutyHolders,
@@ -868,15 +869,7 @@ test("A view says of each kind of action whether it holds its guide, misses it, 
   const kindsBy = (state: string): string[] =>
     first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
   assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
-  assert.deepEqual(kindsBy("missing"), [
-    "controller_referral",
-    "litigation_support",
-    "party_participation",
-    "assessment_challenge",
-    "taxpayer_action",
-    "consent_decree_motion",
-    "constitutional_claim",
-  ]);
+  assert.deepEqual(kindsBy("missing"), []);
 });
 
 test("A kind's templates: each attributed, with purpose (once per kind), name and sources; template_tier3 for each; one value per purpose", () => {
@@ -1357,15 +1350,27 @@ test("The test profile supplies every action fact, with values differing from th
 /** A guide's words, each route with what to expect of it. */
 const textsOf = (guide: any): string => guide.items.map((it: any) => `${it.route}: ${it.expect ?? ""}`).join("\n");
 
+/** The kinds whose guides rest on the texts quoted in `fixtures/guides-law.ts`, not on what the profile cites elsewhere. */
+const QUOTED = [
+  "controller_referral",
+  "litigation_support",
+  "party_participation",
+  "assessment_challenge",
+  "taxpayer_action",
+  "consent_decree_motion",
+  "constitutional_claim",
+];
+
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 test("The first profile's procedure guides: every route rests on a law the profile cites, and its days are the profile's own", () => {
   const f: any = get(FIRST);
   const guide = (kind: string) => f.procedure_guides.find((g: any) => g.kind === kind);
   assert.deepEqual(
     f.procedure_guides.map((g: any) => g.kind),
-    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand"],
+    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand", ...QUOTED],
   );
-  const { procedure_guides: guides, ...rest } = f;
+  const { procedure_guides: every, ...rest } = f;
+  const guides = every.filter((g: any) => !QUOTED.includes(g.kind));
   const cited = new Set<string>();
   const collect = (v: any): void => {
     if (v === null || typeof v !== "object") return;
@@ -1469,6 +1474,50 @@ test("The first profile's procedure guides: every route rests on a law the profi
   // A correspondence entry's outcomes, as an action's own vocabulary has them.
   const outcomes = ["granted", "denied", "partial", "reversed", "affirmed", "none_stated"];
   for (const g of guides) for (const it of g.items) for (const o of it.after ?? []) assert.ok(outcomes.includes(o), o);
+});
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+test("The guides read on a dated day: every citation has its text as opened, and every period stated is in a text cited for it", () => {
+  const f: any = get(FIRST);
+  const guides = f.procedure_guides.filter((g: any) => QUOTED.includes(g.kind));
+  assert.equal(guides.length, QUOTED.length);
+  const PERIOD = /\b(\d+|two|six|seven|nine|one)[ -](days?|months?|years?|pages?)\b/g;
+  const NUMBERS: any = { one: "1", two: "2", six: "6", seven: "7", nine: "9" };
+  const periods = (text: string): string[] =>
+    [...text.matchAll(PERIOD)].map(([, n, unit]: any) => `${NUMBERS[n] ?? n} ${unit.replace(/s$/, "")}`);
+  const cited = new Set<string>();
+  for (const g of guides) {
+    assert.equal(g.status, "researched", g.kind);
+    const read = g.basis.split("; ");
+    for (const part of read) assert.match(part, /^2026-12-22 https:\/\//, g.kind);
+    const addresses = new Set<string>();
+    for (const it of g.items) {
+      const texts = it.citation.split("; ").map((c: string) => {
+        const source = GUIDES_LAW[c];
+        assert.ok(source, `${g.kind}: ${c} has its text`);
+        assert.match(source.sha256, /^[0-9a-f]{64}$/, c);
+        cited.add(c);
+        addresses.add(source.url);
+        return source.quote;
+      });
+      const held = periods(texts.join(" "));
+      for (const stated of periods(`${it.route}: ${it.expect ?? ""}`))
+        assert.ok(held.includes(stated), `${g.kind}: ${stated} is in ${it.citation}`);
+    }
+    // The basis names the very addresses its texts were opened at, and no other.
+    const opened = [...addresses].map((url) => url.replace(/#.*$/, ""));
+    assert.deepEqual([...new Set(opened)].sort(), read.map((part: string) => part.slice(11)).sort(), g.kind);
+  }
+  assert.deepEqual([...cited].sort(), Object.keys(GUIDES_LAW).sort(), "no text is held that no guide cites");
+});
+
+// canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+test("In a guide for a kind of the third tier no route tells the member to file", () => {
+  const f: any = get(FIRST);
+  for (const { kind } of f.action_kinds.filter((k: any) => k.tier === 3))
+    for (const { route } of f.procedure_guides.find((g: any) => g.kind === kind).items)
+      assert.doesNotMatch(route, /^(?:File|Petition|Move|Bring|Begin|Sue|Apply)\b/, `${kind}: ${route}`);
 });
 
 test("The first profile holds each sourced action fact, with its citation, or leaves it absent; never UNMEASURED", () => {
