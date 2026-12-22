@@ -15,12 +15,14 @@ import {
   nextTurn,
   PASS_MARKS,
   partResults,
+  partResultsApart,
   type Reply,
   type Run,
+  readMeasure,
   type SetAnswers,
 } from "@civicsmith/found-ai-gate";
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { AiId } from "@civicsmith/slice-ai-accounts";
+import { type AiId, readAiList } from "@civicsmith/slice-ai-accounts";
 import { type RunAsked, scorerActs } from "../../contract.ts";
 import { resultsKeyOf } from "../../src/open.ts";
 import { AiScorer } from "../../src/service.ts";
@@ -128,7 +130,7 @@ export function results({
   const spent = { calls: runs.length, tokens: 1, callsWithoutTokens: 0, money: [], callsWithoutMoney: runs.length };
   const held: TestResults = {
     format: "civicsmith-ai-test/1",
-    challenge: "1.challenge",
+    challenge: `${made++}.challenge`,
     gate: GATE_VERSION,
     each: FULL_SET,
     set: set.name,
@@ -194,9 +196,60 @@ export const fact = (change: object = {}): AiFacts =>
     ...change,
   }) as unknown as AiFacts;
 
+/** Whether a result is one the service takes, by its contract: every field there and no other, each in its form. */
+function isTaken(given: ResultGiven, today: string): boolean {
+  const fields = "ai answeredAs day host jobs measure model name provider source team typical";
+  const isSaid = (one: unknown) =>
+    typeof one === "string" && one.trim() !== "" && one.length <= 200 && !/\p{Surrogate}/u.test(one);
+  const { source, ai, name, provider, host, model, team, answeredAs, day, measure, jobs, typical } = given;
+  const read = readMeasure(measure);
+  const isOfKind =
+    source.kind === "team"
+      ? isSaid(source.challenge) && read.ok && read.measure.source === "invented"
+      : isSaid(source.run) && team === null;
+  const uses = AI_PARTS.map((part) => ({ job: part, seconds: { low: 0, high: 0 }, typical: typical[part] }));
+  // Jobs are read by the one reader of the list, as the service reads them.
+  const list = readAiList(
+    JSON.stringify({
+      ...{
+        format: "civicsmith-ai-list/1",
+        number: 1,
+        issued: "2026-01-01T00:00:00Z",
+        providers: [],
+        plans: [],
+        ais: [],
+      },
+      results: [
+        {
+          ...{ ai: null, name: "one", tests: [], parts: partResultsApart({}, { version: "", gate: {}, matters: {} }) },
+          jobs: [...jobs, ...uses.filter((use) => use.typical !== null)],
+        },
+      ],
+    }),
+  );
+  return (
+    Object.keys(given).sort().join(" ") === fields &&
+    isOfKind &&
+    [ai, name, provider, host, model, ...answeredAs, ...(team === null ? [] : [team])].every(isSaid) &&
+    new Date(day).toISOString().startsWith(day) &&
+    day <= today &&
+    read.ok &&
+    !read.measure.partial &&
+    AI_PARTS.every((part) => typical[part] !== undefined) &&
+    list.ok
+  );
+}
+
 type Sealed = { readonly text: string; readonly received: number; state: "waiting" | "recorded" };
+class Refusal {
+  readonly code: string;
+  constructor(code: string) {
+    this.code = code;
+  }
+}
 /** The service, by its contract: its paths and answers, over what it holds. `refuses` is what it answers an act with in
- *  place of doing it. */
+ *  place of doing it, and `loses` the acts it does whose answer never comes back. The challenges it gave are those of
+ *  `results`. */
 export function service(now: () => number) {
   const held = new Map<Sha256Hex, Sealed>();
   const world = {
@@ -206,6 +259,8 @@ export function service(now: () => number) {
     discarded: [] as Sha256Hex[],
     taken: [] as Sha256Hex[],
     refuses: new Map<string, string>(),
+    loses: new Set<string>(),
+    used: new Map<string, Sha256Hex>(),
     isUp: true,
     receive(text: string, received = now()): Sha256Hex {
       const receipt = sha256(text);
@@ -234,9 +289,17 @@ export function service(now: () => number) {
       return held.get(receipt)?.text;
     },
     recordResult: (given: ResultGiven) => {
+      if (!isTaken(given, new Date(now()).toISOString().slice(0, 10))) return new Refusal("arguments_malformed");
+      const listed = world.facts.ais.find(({ ai }) => ai === given.ai);
+      const isSame = (["provider", "host", "model"] as const).every((name) => listed?.[name] === given[name]);
+      if (listed !== undefined && !isSame) return new Refusal("version_differs");
       if (given.source.kind === "team") {
-        const one = held.get(given.source.receipt);
+        const { receipt, challenge } = given.source;
+        const one = held.get(receipt);
         if (one === undefined) return undefined;
+        if (!/^\d+\.challenge$/.test(challenge)) return new Refusal("challenge_unknown");
+        if ((world.used.get(challenge) ?? receipt) !== receipt) return new Refusal("challenge_used");
+        world.used.set(challenge, receipt);
         one.state = "recorded";
       }
       world.recorded.push(given);
@@ -257,6 +320,8 @@ export function service(now: () => number) {
     const refusal = world.refuses.get(name);
     if (refusal !== undefined) return Response.json({ ok: false, code: refusal });
     const answer = acts[name]?.(await request.json());
+    if (world.loses.has(name)) throw new Error("the answer was lost");
+    if (answer instanceof Refusal) return Response.json({ ok: false, code: answer.code });
     return Response.json(answer === undefined ? { ok: false, code: "receipt_unknown" } : { ok: true, value: answer });
   };
   return { world, fetch };
@@ -280,13 +345,21 @@ export function tester() {
     starts: { ok: true, value: null } as Awaited<ReturnType<AiTester["start"]>>,
     says: null as TestState | null,
     stops: true,
+    /** What happens while a test is being started, and before what the tester says of one comes back. */
+    whileStarting: async () => {},
+    beforeSaying: async () => {},
   };
   const made: AiTester = {
     start: async (test) => {
       world.asked.push(test);
+      await world.whileStarting();
       return world.starts.ok && test.withKey ? { ok: true, value: FORM } : world.starts;
     },
-    read: async () => world.says,
+    read: async () => {
+      const { says } = world;
+      await world.beforeSaying();
+      return says;
+    },
     stop: async (test) => {
       world.stopped.push(test);
       return world.stops;

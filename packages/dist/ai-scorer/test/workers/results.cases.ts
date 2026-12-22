@@ -53,7 +53,7 @@ export const Cases = casesObject({
     assert.deepEqual([scored.judged.map((one) => one.came), scored.left], [["recorded", "recorded", "recorded"], 0]);
     const [first, second, third] = made.list.recorded;
     assert.ok(first !== undefined);
-    assert.deepEqual(first.source, { kind: "team", receipt, challenge: "1.challenge" });
+    assert.deepEqual(first.source, { kind: "team", receipt, challenge: holds.challenge });
     assert.deepEqual(
       [first.name, first.provider, first.host, first.model, first.day, first.team, first.answeredAs],
       [MODEL, HOST, HOST, MODEL, "2026-12-22", "Oak Watch", [MODEL]],
@@ -71,6 +71,8 @@ export const Cases = casesObject({
     assert.equal(JSON.stringify(second).includes("Oak Watch"), false);
     const { judged, held, publicHalf } = value(await made.acts.state());
     assert.deepEqual([judged.length, held, publicHalf], [3, [], made.x]);
+    const { tester, build } = value(await made.acts.state());
+    assert.deepEqual([tester?.build, build], ["build-3", "build-1"]);
     assert.deepEqual(value(await made.acts.scoreWaiting()), { judged: [], left: 0 });
   },
 
@@ -87,6 +89,14 @@ export const Cases = casesObject({
       ["results_malformed", (held) => ({ ...held, ai: { ...held.ai, at: "Oak Watch's own" } })],
       ["results_malformed", (held) => ({ ...held, secret: null })],
       ["results_malformed", (held) => ({ ...held, runs: [{ item: "x" }] })],
+      ["results_malformed", (held) => ({ ...held, parts: null })],
+      ["results_malformed", (held) => ({ ...held, spent: { ...held.spent, calls: -1 } })],
+      ["results_malformed", (held) => ({ ...held, disclosure: { said: 1, replied: null } })],
+      ["results_malformed", (held) => ({ ...held, leftOut: ["sing"] })],
+      ["results_malformed", (held) => ({ ...held, started: "yesterday" })],
+      ["results_untrue", (held) => ({ ...held, answeredAs: ["someone-else"] })],
+      ["results_untrue", (held) => ({ ...held, leftOut: ["case_account"] })],
+      ["results_untrue", (held) => ({ ...held, started: "2026-12-22T08:30:00.001Z" })],
       ["results_untrue", better],
       ["results_untrue", (held) => ({ ...held, runs: held.runs.slice(1) })],
       ["results_untrue", (held) => ({ ...held, runs: [...held.runs, ...held.runs.slice(0, 1)] })],
@@ -107,6 +117,34 @@ export const Cases = casesObject({
       made.list.refuses.clear();
     }
     assert.deepEqual([made.list.recorded, made.list.held.size], [[], 0]);
+    // The first statement may be answered under a name that none of the items was.
+    await made.send({ change: (held) => ({ ...held, answeredAs: ["north-gate", ...held.answeredAs] }) });
+    assert.deepEqual(await came(made), ["recorded"]);
+    assert.deepEqual(made.list.recorded[0]?.answeredAs, [MODEL]);
+  },
+
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  "results that waited are held to the day they arrived on, not to the day they are scored": async (state) => {
+    const made = await bench(state);
+    const later = { change: (held: TestResults) => ({ ...held, ended: "2027-03-01T00:00:00.000Z" }) };
+    await made.send(later);
+    const receipt = await made.send(later);
+    made.pass(100);
+    const again = value(await made.acts.scoreAgain({ receipt }));
+    assert.equal(again.came === "discarded" && again.because, "results_untrue");
+    assert.deepEqual(await came(made), ["discarded results_untrue"]);
+  },
+
+  // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+  "a team's results on a set of Civicsmith's own, whose answers are given out, are discarded": async (state) => {
+    const made = await bench(state);
+    const own = results({ names: [MODEL, "north-large-1001"] });
+    const { run } = value(await made.acts.startRun(runAsked()));
+    made.test.says = foundOf(own);
+    value(await made.acts.readRun({ run }));
+    await made.send({ secret: own.secret ?? "" });
+    assert.deepEqual(await came(made), ["discarded set_given_out"]);
+    assert.equal(made.list.recorded.length, 1);
   },
 
   // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
@@ -121,6 +159,8 @@ export const Cases = casesObject({
       ["not_sealed", ["e30", none, iv, text, tag].join(".")],
       ["not_sealed", await seal("{}", made.x, { zip: "DEF" })],
       ["not_opened", [head, none, iv, other, tag].join(".")],
+      // The last character of the tag has four bits to spare, which are none of its bytes'.
+      ["not_opened", `${sealed.slice(0, -1)}${String.fromCharCode(sealed.charCodeAt(sealed.length - 1) + 1)}`],
       ["results_malformed", await seal("{", made.x)],
     ] as const) {
       made.list.receive(given);
@@ -200,6 +240,156 @@ export const Cases = casesObject({
     assert.deepEqual([held?.receipt, held?.came === "waits" && held.because], [bad, "not_finished"]);
   },
 
+  // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+  "of results that can't be read as many wait as leave the service room, and those that came first stay": async (
+    state,
+  ) => {
+    const made = await bench(state);
+    const sealed = await seal("{}", (await halves()).x);
+    const receipts = Array.from({ length: 502 }, (_, n) => {
+      made.world.now += 1;
+      return made.list.receive(`${sealed.slice(0, sealed.lastIndexOf("."))}.${n}`);
+    });
+    for (let go = 0; go < 21; go++) await made.acts.scoreWaiting();
+    assert.deepEqual(made.list.discarded, receipts.slice(500));
+    // The next release reads each again, and none is over the number.
+    const later = made.open({ build: "build-2" });
+    for (let go = 0; go < 21; go++) await later.acts.scoreWaiting();
+    assert.deepEqual([made.list.held.size, made.list.discarded.length], [500, 2]);
+    await made.send();
+    assert.deepEqual(value(await later.acts.scoreWaiting()).judged[0]?.came, "recorded");
+  },
+
+  "results that the service keeps refusing hold up none that it would take, and the first held is told first": async (
+    state,
+  ) => {
+    const made = await bench(state);
+    const all: Sha256Hex[] = [];
+    made.list.refuses.set("takeSealed", "files_unavailable");
+    for (let n = 0; n < 27; n++) {
+      made.world.now += 1;
+      all.push(await made.send());
+      await made.acts.scoreWaiting();
+    }
+    const isBad = (receipt: Sha256Hex) => all.indexOf(receipt) < 25;
+    const told = value(await made.acts.state()).held.map(({ receipt }) => receipt);
+    assert.deepEqual(told, all);
+    made.list.refuses.clear();
+    const partly = made.open({
+      list: {
+        ...made.listActs,
+        takeSealed: async (taken) =>
+          isBad(taken.receipt) ? { ok: false, code: "files_unavailable" } : made.listActs.takeSealed(taken),
+      },
+    });
+    for (let go = 0; go < 2; go++) {
+      made.world.now += 1;
+      await partly.acts.scoreWaiting();
+    }
+    assert.deepEqual(
+      all.filter((receipt) => made.list.held.get(receipt)?.state === "recorded"),
+      all.slice(25),
+    );
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "what the service did is told though its answer was lost, and is recorded anew once the AI is known": async (
+    state,
+  ) => {
+    const made = await bench(state);
+    const receipt = await made.send();
+    made.list.loses.add("recordResult");
+    assert.deepEqual(await came(made), ["waits not_taken"]);
+    made.list.loses.clear();
+    assert.deepEqual(await came(made), ["recorded"]);
+    const { held, judged } = value(await made.acts.state());
+    assert.deepEqual([held, judged.map((one) => one.receipt)], [[], [receipt]]);
+    value(await made.acts.startRun(runAsked()));
+    made.test.says = foundOf(results({ names: [MODEL, "north-large-1001"] }));
+    await made.scorer.upkeep();
+    assert.equal(made.list.recorded.at(-1)?.ai, NORTH);
+
+    made.world.now += 1;
+    const bad = await made.send({ change: () => "nothing" });
+    made.list.loses.add("discardSealed");
+    assert.deepEqual(await came(made), ["waits not_taken"]);
+    made.list.loses.clear();
+    assert.deepEqual(await came(made), []);
+    const [last] = value(await made.acts.state()).judged;
+    assert.deepEqual([last?.receipt, last?.came === "discarded" && last.because], [bad, "results_malformed"]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "two goes at once lose nothing, nor does a test of Civicsmith's own recorded in the middle of one": async (state) => {
+    const made = await bench(state);
+    const receipt = await made.send();
+    const { run } = value(await made.acts.startRun(runAsked()));
+    let isFirst = true;
+    const slow = made.open({
+      list: {
+        ...made.listActs,
+        recordResult: async (given) => {
+          const done = await made.listActs.recordResult(given);
+          if (isFirst) {
+            isFirst = false;
+            await made.acts.scoreWaiting();
+            made.test.says = foundOf(results({ names: [MODEL, "north-large-1001"] }));
+            value(await made.acts.readRun({ run }));
+          }
+          return done;
+        },
+      },
+    });
+    await slow.acts.scoreWaiting();
+    assert.deepEqual(
+      value(await made.acts.state()).judged.map((one) => one.receipt),
+      [receipt],
+    );
+    await made.acts.scoreWaiting();
+    const last = made.list.recorded.at(-1);
+    assert.deepEqual([last?.source.kind, last?.ai], ["team", NORTH]);
+    assert.deepEqual(value(await made.acts.scoreWaiting()), { judged: [], left: 0 });
+  },
+
+  "a recorded result whose scoring anew brings the scorer down is tried again by the next release": async (state) => {
+    const made = await bench(state);
+    await made.send();
+    await made.scorer.upkeep();
+    value(await made.acts.startRun(runAsked()));
+    made.test.says = foundOf(results({ names: [MODEL, "north-large-1001"] }));
+    let falls = 0;
+    const falling = made.open({
+      list: {
+        ...made.listActs,
+        takeSealed: async () => {
+          falls++;
+          throw new Error("out of memory");
+        },
+      },
+    });
+    for (let go = 0; go < 5; go++) await falling.scorer.upkeep().catch(() => {});
+    assert.equal(falls, 3);
+    await made.open({ build: "build-2" }).scorer.upkeep();
+    assert.deepEqual([made.list.recorded.at(-1)?.source.kind, made.list.recorded.at(-1)?.ai], ["team", NORTH]);
+  },
+
+  "each step of the upkeep that failed is told of": async (state) => {
+    const made = await bench(state);
+    value(await made.acts.startRun(runAsked()));
+    made.test.beforeSaying = async () => {
+      throw new Error("the first");
+    };
+    const failing = made.open({
+      list: {
+        ...made.listActs,
+        statedFacts: async () => {
+          throw new Error("the second");
+        },
+      },
+    });
+    await assert.rejects(failing.scorer.upkeep(), /the first.*the second/);
+  },
+
   "what the service does not hand over or take waits, by its code, and is done once it does": async (state) => {
     const made = await bench(state);
     const receipt = await made.send();
@@ -223,6 +413,16 @@ export const Cases = casesObject({
     assert.deepEqual(value(await made.acts.state()).waiting, { ok: false, service: "service_unreachable" });
     made.list.isUp = true;
     assert.deepEqual(await came(made), ["recorded"]);
+    await made.send({ change: () => "nothing" });
+    made.list.refuses.set("discardSealed", "files_unavailable");
+    assert.deepEqual(await came(made), ["waits not_taken"]);
+    made.list.refuses.clear();
+    assert.deepEqual(await came(made), ["discarded results_malformed"]);
+    // One the service was made to drop since it was listed is told of no more.
+    await made.send();
+    made.list.refuses.set("takeSealed", "receipt_unknown");
+    assert.deepEqual(await came(made), []);
+    assert.deepEqual(value(await made.acts.state()).held, []);
   },
 
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -237,11 +437,9 @@ export const Cases = casesObject({
     value(await made.acts.startRun(runAsked()));
     made.test.says = foundOf(results({ names: [MODEL, "north-large-1001"] }));
     await made.scorer.upkeep();
-    const [, own, again] = made.list.recorded;
-    assert.deepEqual(
-      [own?.source.kind, again?.source],
-      ["civicsmith", { kind: "team", receipt: early, challenge: "1.challenge" }],
-    );
+    const [first, own, again] = made.list.recorded;
+    assert.ok(first?.source.kind === "team" && first.source.receipt === early);
+    assert.deepEqual([own?.source.kind, again?.source], ["civicsmith", first.source]);
     assert.deepEqual(
       [again?.ai, again?.name, again?.provider, again?.host],
       [NORTH, "North Large", "north", "north-cloud"],
@@ -275,6 +473,10 @@ export const Cases = casesObject({
     assert.deepEqual(value(await made.acts.state()).judged, [again]);
     assert.deepEqual(await made.acts.scoreAgain({ receipt: sha256("none") }), { ok: false, code: "receipt_unknown" });
     assert.deepEqual(value(await made.acts.state()).held, []);
+    made.list.refuses.set("recordResult", "challenge_late");
+    const discarded = value(await made.acts.scoreAgain({ receipt }));
+    assert.equal(discarded.came === "discarded" && discarded.because, "challenge_late");
+    assert.deepEqual([value(await made.acts.state()).judged, made.list.discarded], [[discarded], [receipt]]);
     made.pass(191);
     await made.scorer.upkeep();
     assert.deepEqual(value(await made.acts.state()).judged, []);

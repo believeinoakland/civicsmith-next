@@ -19,6 +19,14 @@ function bytesOf(text: string): Uint8Array<ArrayBuffer> | null {
   return bytes;
 }
 
+/** Whether a base64url text is the one its bytes are written as. Bits its last character has to spare could say anything,
+ *  so that one sealed text could be sent as many. */
+function isExact(text: string): boolean {
+  const last = text.slice(text.length - (text.length % 4));
+  const bytes = bytesOf(last);
+  return bytes !== null && base64url(bytes) === last;
+}
+
 function joined(...parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
   let at = 0;
@@ -84,6 +92,7 @@ export async function resultsKeyOf(given: string): Promise<ResultsKey | null> {
     const [theirs, start, body, end] = [header.x, iv, text, tag].map(bytesOf);
     if (theirs?.length !== 32 || start?.length !== 12 || !body || end?.length !== 16)
       return { ok: false, code: "not_sealed" };
+    if (![iv, text, tag].every(isExact)) return { ok: false, code: "not_opened" };
     try {
       const their = await subtle.importKey("raw", theirs, X25519, false, []);
       const shared = new Uint8Array(await subtle.deriveBits({ name: "X25519", public: their }, key, 256));

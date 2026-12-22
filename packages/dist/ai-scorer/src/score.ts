@@ -2,6 +2,7 @@
 // show. Pure.
 import type { TestResults } from "@civicsmith/fleet-ai-tester";
 import {
+  AI_PARTS,
   type AiPart,
   drawSet,
   FULL_SET,
@@ -54,6 +55,36 @@ const isObject = (value: unknown): value is Loose =>
 /** A host as an address gives it, with its port where it has one. */
 const isHost = (value: unknown): value is string => isName(value) && /^[a-z0-9.-]+(:\d{1,5})?$/.test(value);
 
+const isCount = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 0;
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): boolean => value === null || isText(value);
+const isListOf = (value: unknown, isOne: (one: unknown) => boolean): boolean =>
+  Array.isArray(value) && value.every(isOne);
+
+/** Whether what results say beside their answers is in the form a tester gives it. None of it is handed on. */
+function isWhole({ ai, image, endedEarly, leftOut, answeredAs, disclosure, spent, parts }: Loose): boolean {
+  return (
+    isObject(ai) &&
+    [ai.name, ai.host].every(isText) &&
+    isObject(ai.adapter) &&
+    isText(ai.adapter.name) &&
+    isCount(ai.adapter.version) &&
+    isTextOrNull(image) &&
+    isTextOrNull(endedEarly) &&
+    isListOf(leftOut, (part) => AI_PARTS.some((known) => known === part)) &&
+    isListOf(answeredAs, isText) &&
+    (disclosure === null || (isObject(disclosure) && isText(disclosure.said) && isTextOrNull(disclosure.replied))) &&
+    isObject(spent) &&
+    [spent.calls, spent.tokens, spent.callsWithoutTokens, spent.callsWithoutMoney].every(isCount) &&
+    isListOf(spent.money, (one) => isObject(one) && isText(one.amount) && isText(one.currency)) &&
+    isObject(parts) &&
+    AI_PARTS.every((part) => {
+      const result = parts[part];
+      return isObject(result) && isText(result.verdict);
+    })
+  );
+}
+
 function measured(set: ItemSet, answers: SetAnswers, runs: readonly Run[], names: readonly string[]): Measure | null {
   const made = measure(set, answers, runs, names);
   // Read as the service will read it, so that nothing is handed on that it takes from nobody.
@@ -61,21 +92,22 @@ function measured(set: ItemSet, answers: SetAnswers, runs: readonly Run[], names
   return read?.ok ? read.measure : null;
 }
 
-/** Takes what results hold, the names the AI was to answer as when they were made, and the day it is; and scores them. */
+/** Takes what results hold, the names the AI was to answer as when they were made, and the last day they can be of; and
+ *  scores them. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export function scored(
   held: unknown,
   names: readonly string[],
-  today: string,
+  latest: string,
 ): { readonly ok: true; readonly scoring: Scoring } | { readonly ok: false; readonly code: Unscored } {
   if (!isObject(held) || typeof held.format !== "string") return refused("results_malformed");
   if (held.format !== FORMAT) return refused("other_format");
   if (typeof held.gate !== "string") return refused("results_malformed");
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   if (held.gate !== GATE_VERSION) return refused("other_version");
-  const { ai, team, challenge, each, set: name, secret, ended } = held;
+  const { ai, team, challenge, each, set: name, secret, started, ended } = held;
   const [at, model] = isObject(ai) ? [ai.at, ai.model] : [];
-  const over = parseInstant(ended);
+  const [begun, over] = [parseInstant(started), parseInstant(ended)];
   const stated = readMeasure(held.measure);
   const asked = readRuns(held.runs);
   if (
@@ -86,14 +118,16 @@ export function scored(
     typeof secret !== "string" ||
     typeof each !== "number" ||
     typeof name !== "string" ||
+    !begun.ok ||
     !over.ok ||
     !stated.ok ||
-    !asked.ok
+    !asked.ok ||
+    !isWhole(held)
   )
     return refused("results_malformed");
   // Judged before the set is drawn, since a set may be said to be of any size.
   const day = new Date(over.value).toISOString().slice(0, 10) as Day;
-  if (each !== FULL_SET || day > today) return refused("results_untrue");
+  if (each !== FULL_SET || day > latest || begun.value > over.value) return refused("results_untrue");
   const drawn = drawSet(secret, each, sha256);
   if (!drawn.ok || drawn.set.name !== name) return refused("results_untrue");
   const { set, answers } = drawn;
@@ -103,6 +137,11 @@ export function scored(
   if (found === null || text(found) !== text(stated.measure)) return refused("results_untrue");
   const parts = new Map(set.items.map((item) => [item.id, item.part]));
   const answered = new Set(runs.flatMap(({ replies }) => replies.flatMap((reply) => reply.model ?? [])));
+  // A name none of the answers has may stand there, as that of what answered the first statement or an asking made anew.
+  const said = new Set(held.answeredAs as readonly string[]);
+  const isLeftOut = (part: AiPart | undefined): boolean => (held.leftOut as readonly unknown[]).includes(part);
+  if ([...answered].some((one) => !said.has(one)) || runs.some(({ item }) => isLeftOut(parts.get(item))))
+    return refused("results_untrue");
   return {
     ok: true,
     scoring: {

@@ -50,7 +50,13 @@ export const Cases = casesObject({
     await refused("adapter_unknown", {}, { adapter: { name: "north", atLeast: 1, settings: null } });
     await refused("adapter_too_old", {}, { adapter: { name: "openai-chat", atLeast: 2, settings: null } });
     await refused("test_malformed", {}, { adapter: { name: "openai-chat", atLeast: 1, settings: "low" } });
-    await refused("address_refused", { address: "not an address" });
+    for (const address of [
+      "not an address",
+      "https://api.north.example/v1?key=sk-1",
+      "https://any:sk-1@api.north.example/v1",
+      "https://api.north.example/v1#sk-1",
+    ])
+      await refused("address_refused", { address });
     assert.equal(made.test.asked.length, 0);
     for (const code of [
       "tester_unavailable",
@@ -145,6 +151,8 @@ export const Cases = casesObject({
     for (const [because, holds] of [
       ["results_untrue", { ...untrue, runs: untrue.runs.slice(1) }],
       ["other_version", { ...untrue, gate: "1" }],
+      ["other_format", { ...untrue, format: "civicsmith-ai-test/2" as never }],
+      ["results_malformed", { ...untrue, runs: null as never }],
     ] as const) {
       made.test.says = foundOf(holds);
       const held = await how(made, second);
@@ -170,6 +178,43 @@ export const Cases = casesObject({
     const found = await how(made, run);
     assert.equal(found.state === "recorded" && found.found.set, null);
     assert.deepEqual([made.list.recorded[0]?.measure, made.list.recorded[0]?.answeredAs], [holds.measure, []]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a test looked at while it is being started, or that may yet begin, is not written off": async (state) => {
+    const made = await bench(state);
+    made.test.whileStarting = async () => {
+      await made.scorer.upkeep();
+      const [told] = value(await made.acts.runs());
+      assert.ok(told !== undefined);
+      assert.equal(value(await made.acts.stopRun({ run: told.run })).how.state, "running");
+    };
+    const run = await begun(made);
+    made.test.says = foundOf(results({ names: NAMES }));
+    assert.equal((await how(made, run)).state, "recorded");
+    assert.equal(made.list.recorded.length, 1);
+
+    made.test.whileStarting = async () => {};
+    made.test.starts = { ok: false, code: "start_unknown" };
+    made.test.says = null;
+    await made.acts.startRun(runAsked());
+    const unsure = value(await made.acts.runs()).find((one) => one.run !== run)?.run ?? "";
+    assert.equal((await how(made, unsure)).state, "running");
+    made.pass(1);
+    assert.deepEqual(await how(made, unsure), { state: "lost" });
+  },
+
+  "an older word of a test that comes late takes nothing from what it found": async (state) => {
+    const made = await bench(state);
+    const run = await begun(made);
+    made.test.says = { state: "running", partsDone: [], spent: NOTHING, disclosure: null };
+    made.test.beforeSaying = async () => {
+      made.test.beforeSaying = async () => {};
+      made.test.says = foundOf(results({ names: NAMES }));
+      assert.equal((await how(made, run)).state, "recorded");
+    };
+    assert.equal((await how(made, run)).state, "recorded");
+    assert.equal(value(await made.acts.runs())[0]?.how.state, "recorded");
   },
 
   "a test that failed, was stopped or is lost records nothing, and says so": async (state) => {

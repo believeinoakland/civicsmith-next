@@ -33,14 +33,15 @@ What a contributor must keep:
 
 - **No key of an AI's comes here.** `startRun` answers the keyholder's form, and whoever holds the key sends it from their own browser.
 - **What a team sent is never kept, logged or told**: `judged` holds a receipt, a code, and the host and model it is of. An AI that is not listed is named by its model, never by the team's own words for it.
-- **Nothing is discarded for a reason that is this program's**: a key, a release or a service that is not the right one leaves results waiting. Only what would be wrong for any scorer is discarded.
-- **A result that waits must hold up no other.** Those this release can't read are passed over until `readerOf` changes, and `begin` counts a try before anything is opened, so one that brings the program down is left after three.
-- **Every step may be cut short or run twice.** The service takes the same source again in place of the last.
-- **A set is drawn for one test of Civicsmith's own and used by no other**, so its secret may be given out once the test has ended.
+- **Nothing is discarded for a reason that is this program's**: a key, a release or a service that is not the right one leaves results waiting. Only what would be wrong for any scorer is discarded, and what comes when 500 that can't be read wait already, so that nobody can fill the service with junk.
+- **A result that waits must hold up no other.** Those tried longest ago go first. Those this release can't read are passed over until `readerOf` changes, and `begin` counts a try before anything is opened, so one that brings the program down is left after three.
+- **Every step may be cut short or run twice.** The service takes the same source again in place of the last. `doing` is written before the service is asked to record or discard, since its answer may be lost; and nothing found late takes the place of what is over.
+- **A set is drawn for one test of Civicsmith's own and used by no other**, so its secret may be given out once the test has ended. A team's result on such a set is discarded.
+- **An address is kept and told**, so one with a place for a key in it is refused.
 
 ## Deploying it
 
-On Civicsmith's own account and no team's, apart from `dist/ai-list`, with logs of requests off. Bindings: `SCORER`, the class `AiScorerObject`, a Durable Object with SQLite storage; `LIST`, the service of `dist/ai-list`; `TESTER`, a `fleet/ai-tester` on this account, and `KEYHOLDER`, the keyholder that tester is bound to; a schedule, each quarter of an hour. Secrets: `RESULTS_KEY_PRIVATE` and `KEEPER_CREDENTIAL`, the keeper's credential for the service. Settings: `CREDENTIAL_SHA256`, the digest of a random credential for this program's acts, and `VERSION`, the build. All but `SCORER` are optional, and the act `state` or the act that needs one says what is missing.
+On Civicsmith's own account and no team's, apart from `dist/ai-list`, with logs of requests off. Bindings: `SCORER`, the class `AiScorerObject`, a Durable Object with SQLite storage; `LIST`, the service of `dist/ai-list`; `TESTER`, a `fleet/ai-tester` on this account, and `KEYHOLDER`, the keyholder that tester is bound to; a schedule, each quarter of an hour. Secrets: `RESULTS_KEY_PRIVATE` and `KEEPER_CREDENTIAL`, the keeper's credential for the service. Settings: `CREDENTIAL_SHA256`, the digest of a random credential for this program's acts, and `VERSION`, the build. All but `SCORER` are optional, and the act `state` or the act that needs one says what is missing. Each release needs a `VERSION` of its own: results left after three tries are tried again only when it changes.
 
 The key that opens results, made once, its first line for `RESULTS_KEY_PRIVATE` alone and its second for every tester's `RESULTS_KEY`:
 

@@ -46,3 +46,37 @@ None on `egx6tw`. On `fk82ka`, `n5gqnayek` (`readAiList`) and `nrhcwpaj2` (`List
 - **Bob or the coordinator:** make the key (`CLAUDE.md` has the command), set its public half as every tester's `RESULTS_KEY`, and deploy this, a tester and a keyholder on Civicsmith's account.
 - **Nobody publishes the retired sets and each result with its interval yet** (`17dm6j`); `runs` and `readRun` answer what is needed.
 - No part passes until Bob sets the pass marks. `readRun` answers every reply of a test for 30 days, for the first measuring run to be read.
+
+## Fixes
+
+From the blind verification (`ai-scorer-verify.md`), 22 December 2026. All 16 were checked against the sources and are real: 16 fixed, 0 rejected; V8 and V11 are fixed in part by a narrower promise.
+
+| Finding | Outcome |
+|---|---|
+| V1 | Fixed. A test the tester has not yet said it has is `lost` only an hour after it was asked for. A late look no longer overwrites a test that is over |
+| V2 | Fixed. What the service is asked to do is written first (`doing`); one that then waits there no more is taken as recorded and confirmed, or as discarded. A test of Civicsmith's own recorded in the middle of a go is not missed either |
+| V3 | Fixed. After those never taken up, those tried longest ago go first |
+| V4 | Fixed. The query for results to be scored again looks at the release too |
+| V5 | Fixed. What waits keeps the time it was first taken up |
+| V6 | Fixed. A text that is not written as its bytes are is `not_opened` |
+| V7 | Fixed. The day is held to the day of arrival, which is kept |
+| V8 | Fixed. Every field is held to its form; `answeredAs` must name every model in the answers; nothing may be left out that was asked; the start may not follow the end. `answeredAs` may name more, since a tester adds what answered its first statement or an asking made anew. The verdicts and what was spent go no further, so the contract no longer promises they are borne out |
+| V9 | Fixed. A team's result on a set of Civicsmith's own is discarded as `set_given_out` |
+| V10 | Fixed. At most 500 results that can't be read wait; later ones are discarded as `no_room`. *Tradeoff:* during a flood an honest result of another release is lost, and can't be sent again. A flood of junk that can be judged still fills the service, for hours and only while it goes on |
+| V11 | Fixed in the contract: `startRun` states the exception. The names are not in what the tester hands on, so none can be recorded |
+| V12 | Fixed. `state` tells the build, `null` with none; `CLAUDE.md` says what depends on it |
+| V13 | Fixed. An address with a sign-in, a query or a fragment is `address_refused` before anything is kept |
+| V14 | Fixed. The stand-in refuses what the service does by form, day, AI and challenge, reading measures and jobs by the same readers |
+| V15 | Fixed. Each promise named has a case |
+| V16 | Fixed. Where several steps failed, all are told in one error |
+
+Contract changes, all in `dist/ai-scorer`, which no package's contract uses:
+
+| Item | Change | Why |
+|---|---|---|
+| `Discarded` | New `set_given_out` and `no_room`; `results_untrue` says the day of arrival and the names | V7, V8, V9, V10 |
+| `ScorerState.build` | New | V12 |
+| `RunAsked` (`address`) | No sign-in, and nothing after the path | V13 |
+| `RunState`, `scoreWaiting`, `startRun` | Words only | V1, V8, V11 |
+
+The tables changed within their first migration, since none was ever deployed.

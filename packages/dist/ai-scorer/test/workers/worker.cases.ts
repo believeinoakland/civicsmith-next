@@ -31,7 +31,7 @@ export const Cases = casesObject({
     const { env, acts } = deployed(state);
     assert.deepEqual(value(await acts.state()), {
       ...{ key: "results_key_absent", publicHalf: null, waiting: { ok: false, service: "service_unreachable" } },
-      ...{ tester: null, held: [], judged: [] },
+      ...{ tester: null, build: null, held: [], judged: [] },
     });
     assert.deepEqual(await acts.scoreWaiting(), { ok: false, code: "results_key_absent" });
     await worker.scheduled({} as ScheduledController, env);
@@ -47,7 +47,7 @@ export const Cases = casesObject({
     const { env, acts } = deployed(state, { ...list, RESULTS_KEY_PRIVATE: `${d}\n` });
     const held = value(await acts.state());
     assert.deepEqual([held.key, held.publicHalf, held.waiting], ["ready", x, { ok: true, value: 0 }]);
-    const holds = { ...results(), ended: "2026-01-02T00:00:00.000Z" };
+    const holds = { ...results(), started: "2026-01-01T23:00:00.000Z", ended: "2026-01-02T00:00:00.000Z" };
     const receipt = world.receive(await seal(JSON.stringify(holds), x));
     await worker.scheduled({} as ScheduledController, env);
     assert.deepEqual([world.held.get(receipt)?.state, world.recorded[0]?.day], ["recorded", "2026-01-02"]);

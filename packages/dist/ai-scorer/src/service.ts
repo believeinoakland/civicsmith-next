@@ -22,13 +22,14 @@ const act =
   };
 
 async function stateNow(state: ScorerState): Promise<Told> {
-  const { key, list, tester } = state.given;
+  const { key, list, tester, build } = state.given;
   const [held, version] = await Promise.all([list.state(), tester.version()]);
   return {
     key: typeof key === "string" ? key : "ready",
     publicHalf: typeof key === "string" ? null : key.publicHalf,
     waiting: held.ok ? { ok: true, value: held.value.waiting } : { ok: false, service: held.code },
     tester: version,
+    build,
     ...told(state),
   };
 }
@@ -94,7 +95,7 @@ export class AiScorer {
   }
 
   /** What time brings: tests that ended, and results that wait. Safe to run at any time, twice at once, and to cut
-   *  short. A step that fails keeps no other from being done, and is then told of. */
+   *  short. A step that fails keeps no other from being done, and each that did is then told of. */
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   async upkeep(): Promise<void> {
     const failures: unknown[] = [];
@@ -104,6 +105,7 @@ export class AiScorer {
       } catch (failure) {
         failures.push(failure);
       }
-    if (failures.length > 0) throw failures[0];
+    if (failures.length > 1) throw new AggregateError(failures, failures.map(String).join("; "));
+    if (failures.length === 1) throw failures[0];
   }
 }

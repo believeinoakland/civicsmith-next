@@ -14,6 +14,8 @@ import { RUN } from "./tables.ts";
 import { usesOf } from "./uses.ts";
 
 const TOLD_MOST = 100;
+/** Longer than a tester takes to be asked for a test and to have it, the keyholder being asked first. */
+const START_MS = 60 * 60_000;
 
 /** What a test was started with: what was asked, and what the list stated of the AI then. */
 type Given = {
@@ -28,6 +30,7 @@ type Held = {
   readonly model: string;
   readonly given: Given;
   readonly how: C.RunState;
+  readonly isBegun: boolean;
   readonly isOver: boolean;
 };
 const heldOf = (row: Row): Held => ({
@@ -37,6 +40,7 @@ const heldOf = (row: Row): Held => ({
   model: String(row.model),
   given: json(row.given),
   how: json(row.how),
+  isBegun: Number(row.is_begun) === 1,
   isOver: Number(row.is_over) === 1,
 });
 const toldOf = ({ run, given: { asked }, model, started, how }: Held): C.OwnTest => ({
@@ -51,9 +55,11 @@ function setHow(state: ScorerState, held: Held, how: C.RunState, isGivenUp = fal
   const isRecorded = how.state === "recorded";
   const isOver = isGivenUp || (how.state !== "running" && how.state !== "unrecorded");
   const { run, at, model, given } = held;
-  const set = sql`UPDATE ${RUN} SET how = ${JSON.stringify(how)}, is_over = ${isOver ? 1 : 0}, recorded = ${isRecorded ? 1 : 0} WHERE run = ${run}`;
+  const name = "found" in how ? (how.found.set?.name ?? null) : null;
+  // Another look may have ended it meanwhile, and what that found stands.
+  const set = sql`UPDATE ${RUN} SET how = ${JSON.stringify(how)}, is_over = ${isOver ? 1 : 0}, recorded = ${isRecorded ? 1 : 0}, set_name = COALESCE(${name}, set_name) WHERE run = ${run} AND is_over = 0`;
   state.write(set, ...(isRecorded ? [nowKnownAs(at, model, given.asked.ai)] : []));
-  return { ...held, how, isOver };
+  return runOf(state, run) ?? { ...held, how, isOver };
 }
 
 type StartCode =
@@ -62,6 +68,13 @@ type StartCode =
   | C.PlanUnknown
   | C.AdapterTooOld
   | Extract<Awaited<ReturnType<ScorerState["given"]["tester"]["start"]>>, { readonly ok: false }>["code"];
+
+/** The address calls go to, or `null` for one that could hold a key: the scorer keeps and tells it. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+function addressOf(given: string): URL | null {
+  const url = URL.canParse(given) ? new URL(given) : null;
+  return url !== null && [url.username, url.password, url.search, url.hash].every((part) => part === "") ? url : null;
+}
 
 export async function startRun(
   state: ScorerState,
@@ -86,7 +99,8 @@ export async function startRun(
   const adapter = TEST_ADAPTERS.find(({ name }) => name === ai.adapter.name);
   if (adapter === undefined) return refuse("adapter_unknown");
   if (adapter.version < ai.adapter.atLeast) return refuse("adapter_too_old");
-  if (!URL.canParse(asked.address)) return refuse("address_refused");
+  const address = addressOf(asked.address);
+  if (address === null) return refuse("address_refused");
   const { settings } = ai.adapter;
   if (settings !== null && (typeof settings !== "object" || Array.isArray(settings))) return refuse("test_malformed");
 
@@ -99,7 +113,7 @@ export async function startRun(
   const how: C.RunState = { state: "running", partsDone: [], spent: null, disclosure: null };
   // Kept before the tester is asked, so that a test it began is never one nobody knows of.
   state.write(
-    sql`INSERT INTO ${RUN} (run, started_ms, ai, host, model, given, how, is_over, recorded) VALUES (${run}, ${state.nowMs()}, ${asked.ai}, ${new URL(asked.address).host}, ${model}, ${JSON.stringify(given)}, ${JSON.stringify(how)}, 0, 0)`,
+    sql`INSERT INTO ${RUN} (run, started_ms, ai, host, model, given, how, is_begun, is_over, recorded) VALUES (${run}, ${state.nowMs()}, ${asked.ai}, ${address.host}, ${model}, ${JSON.stringify(given)}, ${JSON.stringify(how)}, 0, 0, 0)`,
   );
   const started = await tester.start({
     test: run,
@@ -123,7 +137,10 @@ export async function startRun(
       settings: settings as { readonly [field: string]: JsonValue } | null,
     },
   });
-  if (started.ok) return accept({ run, key: started.value });
+  if (started.ok) {
+    state.write(sql`UPDATE ${RUN} SET is_begun = 1 WHERE run = ${run}`);
+    return accept({ run, key: started.value });
+  }
   if (started.code === "start_unknown") return refuse("start_unknown", { run });
   state.write(sql`DELETE FROM ${RUN} WHERE run = ${run}`);
   return refuse(started.code);
@@ -177,6 +194,8 @@ async function follow(
   const said = await state.given.tester.read(held.run);
   const holds = said?.state === "found" ? said.found.holds : null;
   if (held.isOver || said?.state === "unreachable") return { held, holds };
+  // One the tester has not yet said it has may still be on its way there.
+  if (said === null && !held.isBegun && state.nowMs() - held.started < START_MS) return { held, holds };
   // What was found and never taken by the service stays told, though the tester has it no more.
   if (said === null && held.how.state === "unrecorded") return { held: setHow(state, held, held.how, true), holds };
   const next = async (): Promise<C.RunState> => {

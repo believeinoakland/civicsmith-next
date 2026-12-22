@@ -75,10 +75,16 @@ export type Discarded =
   /** What they hold is not a test's results. */
   | "results_malformed"
   /** They say what their own answers do not bear out: another set than their secret draws, a set that is not a full one,
-   *  figures the gate does not find in the answers, or a day still to come. */
+   *  figures the gate does not find in the answers, another model's name than they say answered, or a day later than the
+   *  one they arrived on. */
   | "results_untrue"
+  /** They were made on a set drawn for a test of Civicsmith's own, whose answers are given out. */
+  | "set_given_out"
   /** They have waited for longer than any result counts. */
   | "too_old"
+  /** This release can't read them, as `Waits` says, and 500 such wait already. Anyone can send such results, and more
+   *  would leave the service no place for those that can be read. */
+  | "no_room"
   /** They were made for no challenge the service gave, or came too late for it, or it was used. */
   | ChallengeUnknown
   | ChallengeLate
@@ -110,7 +116,7 @@ export type Scored = { readonly judged: readonly Judged[]; readonly left: number
 // ---- tests of the listed AIs ----
 
 /** A test of an AI the list states, admitted or a candidate: by which of its plans it is paid, whose prices are used;
- *  the address its calls go to, which the list does not state; whether that asks for a key; the parts to try; and the most
+ *  the address its calls go to, which the list does not state, with no sign-in in it and nothing after its path; whether that asks for a key; the parts to try; and the most
  *  it may cost. What else a test needs, its exact version, adapter, settings and names, is the list's. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export type RunAsked = {
@@ -144,7 +150,7 @@ export type RunFound = {
   readonly set: SetUsed | null;
 };
 
-/** How a test stands: it runs, as the tester last said; what it found is recorded with the service, or is not yet, why,
+/** How a test stands: it runs or is being started, as the tester last said; what it found is recorded with the service, or is not yet, why,
  *  and is tried again while the tester keeps it; it came to nothing; or the tester knows no such test, so what it found
  *  is lost. */
 export type RunState =
@@ -194,13 +200,15 @@ export type TesterUnreachable = "tester_unreachable";
 
 /** How the scorer stands: whether it can open results; the public half of its key, `null` with none, which is what
  *  testers are installed with as `RESULTS_KEY`; how many sealed results wait, or the service's code where it did not say;
- *  what the tester says of itself, `null` where it did not answer; those results that were taken up and wait, the longest
+ *  what the tester says of itself, `null` where it did not answer; the scorer's own build, `null` where it was deployed
+ *  with none stated, so that no release is told from the next and `not_finished` results stay left; those results that were taken up and wait, the longest
  *  held first; and those last recorded or discarded, the newest first; at most 100 of each. */
 export type ScorerState = {
   readonly key: "ready" | ResultsKeyAbsent | ResultsKeyMalformed;
   readonly publicHalf: string | null;
   readonly waiting: { readonly ok: true; readonly value: number } | { readonly ok: false; readonly service: string };
   readonly tester: TesterVersion | null;
+  readonly build: string | null;
   readonly held: readonly Judged[];
   readonly judged: readonly Judged[];
 };
@@ -211,8 +219,9 @@ export type ScorerActs = {
   /** Answers how the scorer stands. */
   readonly state: () => Acted<ScorerState>;
   /** Opens and scores sealed results that wait, those not taken up before first. Each is scored anew from the answers it
-   *  holds, on the set its secret draws, and recorded only where that bears out all it says; the figures recorded are the
-   *  scorer's own. What can never count is discarded, and what this release can't read waits. One that keeps failing holds
+   *  holds, on the set its secret draws, and recorded only where that bears out what it says of them: the set, every figure
+   *  measured and the names that answered. The figures recorded are the scorer's own. What else it says, as the verdicts
+   *  and what was spent, is held to its form alone and goes no further. What can never count is discarded, and what this release can't read waits. One that keeps failing holds
    *  no other up. It proves that results agree with themselves, and never that an AI gave the answers: whoever has the
    *  public half of the key could have written them.
    *
@@ -233,7 +242,8 @@ export type ScorerActs = {
   /** Has the tester test an AI the list states, on a full set drawn for this test alone, and answers the test's name and
    *  the form its key is given by, `null` where it needs none. The form is sent by the browser of whoever holds the key,
    *  straight to the keyholder; the scorer never has it. What the test finds is scored again as a team's is, and recorded
-   *  as Civicsmith's own. */
+   *  as Civicsmith's own; where it was too long to be handed on, by the figures the tester measured, and then without the
+   *  names that answered. */
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it

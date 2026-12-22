@@ -17,18 +17,23 @@ const table = (name: string, statements: Migration["statements"]): TableDeclarat
   );
 
 /** Each sealed results taken up, by their receipt: what came of them, `said` being a `Judged` whole; the host and model
- *  they are of and the id they were recorded under, once they were; what read them (`readerOf`); how many times in a row
- *  scoring them was begun and not ended; and whether they are to be scored again. */
+ *  they are of and the id they were recorded under, once the service was asked to; what read them (`readerOf`); how many
+ *  times in a row scoring them was begun and not ended, and when it last was; whether they are to be scored again; and
+ *  when they arrived, where that is known. `doing` is what the service was last asked to do with them, until it is known
+ *  to be done: `recording`, or the code they are discarded for. `judged_ms` is when what came of them was found, and for
+ *  those that wait when they were first taken up. */
 export const JUDGED = table("judged", (t) => [
-  sql`CREATE TABLE ${t} (receipt TEXT PRIMARY KEY, came TEXT NOT NULL, said TEXT NOT NULL, host TEXT, model TEXT, ai TEXT, reader TEXT NOT NULL, tries INTEGER NOT NULL, again INTEGER NOT NULL, judged_ms INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (receipt TEXT PRIMARY KEY, came TEXT NOT NULL, said TEXT NOT NULL, host TEXT, model TEXT, ai TEXT, reader TEXT NOT NULL, tries INTEGER NOT NULL, tried_ms INTEGER NOT NULL, again INTEGER NOT NULL, doing TEXT, received_ms INTEGER, judged_ms INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_came ON ${t} (came, judged_ms)`,
 ]);
 
 /** Each test of a listed AI, by its name: the AI's facts and prices as it was started with, and how it stands, as JSON.
- *  `is_over` is 1 once nothing more is to be done for it, and `recorded` once its result is with the service. */
+ *  `is_begun` is 1 once the tester said that it has the test, `is_over` once nothing more is to be done for it, and
+ *  `recorded` once its result is with the service. `set_name` is the set it was made on, once that is known. */
 export const RUN = table("run", (t) => [
-  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, started_ms INTEGER NOT NULL, ai TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, given TEXT NOT NULL, how TEXT NOT NULL, is_over INTEGER NOT NULL, recorded INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, started_ms INTEGER NOT NULL, ai TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, given TEXT NOT NULL, how TEXT NOT NULL, is_begun INTEGER NOT NULL, is_over INTEGER NOT NULL, recorded INTEGER NOT NULL, set_name TEXT)`,
   sql`CREATE INDEX ${t}_by_start ON ${t} (started_ms)`,
+  sql`CREATE INDEX ${t}_by_set ON ${t} (set_name)`,
 ]);
 
 export const TABLES = [JUDGED, RUN] as const;

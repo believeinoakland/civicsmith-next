@@ -16,6 +16,8 @@ import { usesOf } from "./uses.ts";
 const TAKEN_MOST = 25;
 /** How many times scoring one may be begun without an end, as where it takes more memory than there is. */
 const TRIES_MOST = 3;
+/** How many results this release can't read may wait: half the places the service has for all that do. */
+const UNREAD_MOST = 500;
 /** Longer than any result counts from the day of its test, which is never after it arrived. */
 const COUNTS_MS = 190 * DAY_MS;
 const LISTED_MOST = 100;
@@ -24,6 +26,8 @@ const LISTED_MOST = 100;
 const readerOf = (state: ScorerState, key: ResultsKey): string =>
   [FORMAT, GATE_VERSION, key.id, state.given.build ?? ""].join(" ");
 
+/** Results taken up, and when they arrived at the service, `null` where that is not known. */
+type Taken = { readonly receipt: Sha256Hex; readonly received: number | null };
 type Came =
   | { readonly came: "recorded"; readonly ai: AiId; readonly model: string }
   | { readonly came: "discarded"; readonly because: C.Discarded }
@@ -37,33 +41,71 @@ const judgedAs = (state: ScorerState, receipt: Sha256Hex, came: Came): C.Judged 
 
 /** Notes that scoring is begun, so that results which bring this program down each time are told from the rest. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-function begin(state: ScorerState, receipt: Sha256Hex, reader: string): void {
+function begin(state: ScorerState, { receipt, received }: Taken, reader: string): void {
   const said = JSON.stringify(judgedAs(state, receipt, waits("not_finished")));
+  const now = state.nowMs();
   state.write(
-    sql`INSERT INTO ${JUDGED} AS held (receipt, came, said, reader, tries, again, judged_ms) VALUES (${receipt}, ${"waits"}, ${said}, ${reader}, 1, 0, ${state.nowMs()})
-      ON CONFLICT (receipt) DO UPDATE SET tries = CASE WHEN held.reader = excluded.reader THEN held.tries + 1 ELSE 1 END, reader = excluded.reader, said = CASE WHEN held.came = ${"waits"} THEN excluded.said ELSE held.said END`,
+    sql`INSERT INTO ${JUDGED} AS held (receipt, came, said, reader, tries, tried_ms, again, received_ms, judged_ms) VALUES (${receipt}, ${"waits"}, ${said}, ${reader}, 1, ${now}, 0, ${received}, ${now})
+      ON CONFLICT (receipt) DO UPDATE SET tries = CASE WHEN held.reader = excluded.reader THEN held.tries + 1 ELSE 1 END, reader = excluded.reader, tried_ms = excluded.tried_ms, received_ms = COALESCE(held.received_ms, excluded.received_ms), said = CASE WHEN held.came = ${"waits"} THEN excluded.said ELSE held.said END`,
   );
 }
 
-/** Keeps what came of results; what was recorded stands where they could not be read or handed on this time. */
-function end(state: ScorerState, receipt: Sha256Hex, came: Came, scoring: Scoring | null): C.Judged {
+const RECORDING = "recording";
+/** Notes what the service is about to be asked to record. Its answer may be lost or this program stopped, and then only
+ *  this tells that it may be done. From here on, a test of Civicsmith's own that makes the AI known asks for them again. */
+const recording = (state: ScorerState, receipt: Sha256Hex, { at, model }: Scoring, ai: AiId): void =>
+  state.write(
+    sql`UPDATE ${JUDGED} SET doing = ${RECORDING}, host = ${at}, model = ${model}, ai = ${ai}, again = 0 WHERE receipt = ${receipt}`,
+  );
+
+/** Keeps what came of results; what was recorded or discarded stands where they could not be read or handed on this
+ *  time. */
+function end(state: ScorerState, receipt: Sha256Hex, came: Came): C.Judged {
   const judged = judgedAs(state, receipt, came);
-  const isKept = state.row(sql`SELECT came FROM ${JUDGED} WHERE receipt = ${receipt}`)?.came === "recorded";
-  // Only what the service did not do is worth asking again for those.
-  const asks = came.came === "waits" && came.because === "not_taken" ? 1 : 0;
-  if (came.came === "waits" && isKept)
-    state.write(sql`UPDATE ${JUDGED} SET tries = 0, again = again * ${asks} WHERE receipt = ${receipt}`);
-  else
+  const said = JSON.stringify(judged);
+  if (came.came !== "waits")
     state.write(
-      sql`UPDATE ${JUDGED} SET came = ${came.came}, said = ${JSON.stringify(judged)}, host = ${scoring?.at ?? null}, model = ${scoring?.model ?? null}, ai = ${came.came === "recorded" ? came.ai : null}, tries = 0, again = 0, judged_ms = ${state.nowMs()} WHERE receipt = ${receipt}`,
+      sql`UPDATE ${JUDGED} SET came = ${came.came}, said = ${said}, doing = NULL, tries = 0, again = again * ${came.came === "recorded" ? 1 : 0}, judged_ms = ${state.nowMs()} WHERE receipt = ${receipt}`,
     );
+  else {
+    // Only what the service did not do is worth asking again for those recorded.
+    const kept =
+      came.because === "not_taken"
+        ? sql`UPDATE ${JUDGED} SET tries = 0, again = 1 WHERE receipt = ${receipt} AND came = ${"recorded"}`
+        : sql`UPDATE ${JUDGED} SET tries = 0, again = 0, doing = NULL WHERE receipt = ${receipt} AND came = ${"recorded"}`;
+    state.write(
+      kept,
+      sql`UPDATE ${JUDGED} SET tries = 0, said = ${said} WHERE receipt = ${receipt} AND came = ${"waits"}`,
+    );
+  }
   return judged;
 }
 
-const forget = (state: ScorerState, receipt: Sha256Hex): null => {
+/** Answers what came of results the service holds no more: they were discarded, where it was asked to; or else nothing,
+ *  and no more is told of them. */
+function gone(state: ScorerState, receipt: Sha256Hex): C.Judged | null {
+  const row = state.row(sql`SELECT came, doing FROM ${JUDGED} WHERE receipt = ${receipt}`);
+  if (row === null || row.came === "discarded") return null;
+  if (row.doing !== null && row.doing !== RECORDING)
+    return end(state, receipt, { came: "discarded", because: row.doing as C.Discarded });
   state.write(sql`DELETE FROM ${JUDGED} WHERE receipt = ${receipt}`);
   return null;
-};
+}
+
+/** Settles one that waited here and waits no more with the service: it was recorded, where the service was asked to
+ *  record it, and is asked for once more to be sure of it. */
+function settle(state: ScorerState, receipt: Sha256Hex): void {
+  const row = state.row(sql`SELECT came, doing, ai, model FROM ${JUDGED} WHERE receipt = ${receipt}`);
+  if (row?.came !== "waits") return;
+  if (row.doing !== RECORDING) {
+    gone(state, receipt);
+    return;
+  }
+  const said = judgedAs(state, receipt, { came: "recorded", ai: row.ai as AiId, model: String(row.model) });
+  state.write(
+    sql`UPDATE ${JUDGED} SET came = ${"recorded"}, said = ${JSON.stringify(said)}, again = 1, judged_ms = ${state.nowMs()} WHERE receipt = ${receipt}`,
+  );
+}
 
 /** Which AI a team tested: a listed one, where it asked the same host for the same model as a recorded test of
  *  Civicsmith's own; or else one known by its host and model alone. */
@@ -94,39 +136,53 @@ export const namesOf = ({ model, answersAs }: Pick<ListFacts["ais"][number], "mo
 
 /** Discards results with the service, and answers what came of it: nothing, where it held them no more. */
 async function discard(state: ScorerState, receipt: Sha256Hex, because: C.Discarded): Promise<Came | null> {
+  state.write(sql`UPDATE ${JUDGED} SET doing = ${because} WHERE receipt = ${receipt}`);
   const done = await state.given.list.discardSealed({ receipt });
   if (done.ok) return { came: "discarded", because };
   return done.code === "receipt_unknown" ? null : waits("not_taken", done.code);
 }
 
+/** Leaves waiting what this release can't read, unless as many wait as may: those that came last make room. */
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+async function leave(state: ScorerState, receipt: Sha256Hex, because: C.Waits): Promise<Came | null> {
+  const held = state.row(
+    sql`SELECT COUNT(*) FILTER (WHERE receipt <> ${receipt} AND came = ${"waits"} AND json_extract(said, '$.because') <> ${"not_taken"}) AS others, COUNT(*) FILTER (WHERE receipt = ${receipt} AND came = ${"recorded"}) AS kept FROM ${JUDGED}`,
+  );
+  const isFull = Number(held?.others) >= UNREAD_MOST && Number(held?.kept) === 0;
+  return isFull ? discard(state, receipt, "no_room") : waits(because);
+}
+
 /** Opens, scores and records one sealed results, and answers what came of it, or `null` where the service holds none. */
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
-async function scoreOne(
-  state: ScorerState,
-  key: ResultsKey,
-  facts: ListFacts,
-  receipt: Sha256Hex,
-): Promise<C.Judged | null> {
+async function scoreOne(state: ScorerState, key: ResultsKey, facts: ListFacts, taken: Taken): Promise<C.Judged | null> {
   const { list } = state.given;
-  begin(state, receipt, readerOf(state, key));
-  let scoring: Scoring | null = null;
+  const { receipt } = taken;
+  begin(state, taken, readerOf(state, key));
   const judge = async (): Promise<Came | null> => {
     const sealed = await list.takeSealed({ receipt });
     if (!sealed.ok) return sealed.code === "receipt_unknown" ? null : waits("not_taken", sealed.code);
     const opened = await key.open(sealed.value);
-    if (!opened.ok) return opened.code === "other_key" ? waits("other_key") : discard(state, receipt, opened.code);
-    const read = scored(parsed(opened.text), [], state.today());
+    if (!opened.ok)
+      return opened.code === "other_key" ? leave(state, receipt, "other_key") : discard(state, receipt, opened.code);
+    const latest = taken.received === null ? state.today() : instantOf(taken.received).slice(0, 10);
+    const read = scored(parsed(opened.text), [], latest);
     if (!read.ok) {
       const { code } = read;
-      return code === "other_format" || code === "other_version" ? waits(code) : discard(state, receipt, code);
+      return code === "other_format" || code === "other_version"
+        ? leave(state, receipt, code)
+        : discard(state, receipt, code);
     }
-    scoring = read.scoring;
-    const { challenge, model, day, team, answeredAs } = scoring;
+    const { scoring } = read;
+    const { challenge, model, day, team, answeredAs, set } = scoring;
+    // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+    if (state.row(sql`SELECT 1 FROM ${RUN} WHERE set_name = ${set.name}`) !== null)
+      return discard(state, receipt, "set_given_out");
     // None the service gave is empty or longer than a name.
     if (!isName(challenge)) return discard(state, receipt, "challenge_unknown");
     const tested = testedAi(state, facts, scoring);
     const source = { kind: "team", receipt, challenge } as const;
     const uses = usesOf(tested.measure, null, null);
+    recording(state, receipt, scoring, tested.ai);
     const recorded = await list.recordResult({ source, ...tested, model, day, team, answeredAs, ...uses });
     if (recorded.ok) return { came: "recorded", ai: tested.ai, model };
     switch (recorded.code) {
@@ -141,7 +197,7 @@ async function scoreOne(
     }
   };
   const came = await judge();
-  return came === null ? forget(state, receipt) : end(state, receipt, came, scoring);
+  return came === null ? gone(state, receipt) : end(state, receipt, came);
 }
 
 function parsed(text: string): unknown {
@@ -168,7 +224,8 @@ async function allWaiting(state: ScorerState): Promise<Outcome<readonly SealedWa
   }
 }
 
-/** Takes up results that wait: first those never taken up, then those whose turn comes again. */
+/** Takes up results that wait: first those never taken up, then those tried longest ago, so that each has its turn
+ *  whatever becomes of the others. */
 export async function scoreWaiting(
   state: ScorerState,
 ): Promise<Outcome<C.Scored, NoKey | C.ListUnavailable, { readonly service?: string }>> {
@@ -176,43 +233,52 @@ export async function scoreWaiting(
   if (typeof key === "string") return refuse(key);
   const facts = await list.statedFacts();
   if (!facts.ok) return refuse("list_unavailable", { service: facts.code });
+  // Read first: one that is taken up while the service is asked would seem to wait there no more.
+  const held = state.rows(sql`SELECT receipt FROM ${JUDGED} WHERE came = ${"waits"}`);
   const waiting = await allWaiting(state);
   if (!waiting.ok) return waiting;
   const reader = readerOf(state, key);
   const oldest = state.nowMs() - COUNTS_MS;
-  const due = waiting.value.flatMap(({ receipt, received }) => {
-    const isOld = Date.parse(received) < oldest;
-    const row = state.row(sql`SELECT said, reader, tries FROM ${JUDGED} WHERE receipt = ${receipt}`);
-    if (row === null) return [{ receipt, isOld, tries: 0 }];
-    const isRead = row.reader === reader;
-    const tries = isRead ? Number(row.tries) : 0;
+  const due = waiting.value.flatMap((one) => {
+    const { receipt } = one;
+    const received = Date.parse(one.received);
+    const isOld = received < oldest;
+    const row = state.row(sql`SELECT said, reader, tries, tried_ms FROM ${JUDGED} WHERE receipt = ${receipt}`);
+    if (row === null) return [{ receipt, received, isOld, tried: -1 }];
     const said = json<C.Judged>(row.said);
+    const tries = Number(row.tries);
     // Whatever this same program could not read it will not read now; what the service did not take, it may.
     const isStuck =
-      isRead && (tries >= TRIES_MOST || (tries === 0 && said.came === "waits" && said.because !== "not_taken"));
-    return isStuck && !isOld ? [] : [{ receipt, isOld, tries: tries + 1 }];
+      row.reader === reader &&
+      (tries >= TRIES_MOST || (tries === 0 && said.came === "waits" && said.because !== "not_taken"));
+    return isStuck && !isOld ? [] : [{ receipt, received, isOld, tried: Number(row.tried_ms) }];
   });
   const stillWait = new Set<unknown>(waiting.value.map(({ receipt }) => receipt));
-  // What someone else recorded or discarded meanwhile is held no more.
-  for (const row of state.rows(sql`SELECT receipt FROM ${JUDGED} WHERE came = ${"waits"}`))
-    if (!stillWait.has(row.receipt)) forget(state, row.receipt as Sha256Hex);
+  for (const { receipt } of held) if (!stillWait.has(receipt)) settle(state, receipt as Sha256Hex);
   const again = state
-    .rows(sql`SELECT receipt FROM ${JUDGED} WHERE again = 1 AND tries < ${TRIES_MOST} ORDER BY judged_ms`)
-    .filter(({ receipt }) => !stillWait.has(receipt))
-    .map((row) => ({ receipt: row.receipt as Sha256Hex, isOld: false, tries: 1 }));
-  const all = [...due, ...again].sort((a, b) => a.tries - b.tries);
+    .rows(
+      sql`SELECT receipt, received_ms, tried_ms FROM ${JUDGED} WHERE came = ${"recorded"} AND (again = 1 OR doing IS NOT NULL) AND (tries < ${TRIES_MOST} OR reader <> ${reader})`,
+    )
+    .map((row) => ({
+      receipt: row.receipt as Sha256Hex,
+      received: row.received_ms === null ? null : Number(row.received_ms),
+      isOld: false,
+      tried: Number(row.tried_ms),
+    }));
+  const all = [...due, ...again].sort((a, b) => a.tried - b.tried);
   const judged: C.Judged[] = [];
-  for (const { receipt, isOld } of all.slice(0, TAKEN_MOST)) {
-    const came = isOld ? await tooOld(state, reader, receipt) : await scoreOne(state, key, facts.value, receipt);
+  for (const { isOld, ...taken } of all.slice(0, TAKEN_MOST)) {
+    const came = isOld ? await tooOld(state, reader, taken) : await scoreOne(state, key, facts.value, taken);
     if (came !== null) judged.push(came);
   }
   return accept({ judged, left: Math.max(0, all.length - TAKEN_MOST) });
 }
 
-async function tooOld(state: ScorerState, reader: string, receipt: Sha256Hex): Promise<C.Judged | null> {
-  begin(state, receipt, reader);
+async function tooOld(state: ScorerState, reader: string, taken: Taken): Promise<C.Judged | null> {
+  const { receipt } = taken;
+  begin(state, taken, reader);
   const came = await discard(state, receipt, "too_old");
-  return came === null ? forget(state, receipt) : end(state, receipt, came, null);
+  return came === null ? gone(state, receipt) : end(state, receipt, came);
 }
 
 export async function scoreAgain(
@@ -223,13 +289,22 @@ export async function scoreAgain(
   if (typeof key === "string") return refuse(key);
   const facts = await list.statedFacts();
   if (!facts.ok) return refuse("list_unavailable", { service: facts.code });
-  const judged = await scoreOne(state, key, facts.value, receipt);
+  const row = state.row(sql`SELECT received_ms FROM ${JUDGED} WHERE receipt = ${receipt}`);
+  let received = row === null || row.received_ms === null ? null : Number(row.received_ms);
+  if (received === null) {
+    const waiting = await allWaiting(state);
+    if (!waiting.ok) return waiting;
+    const one = waiting.value.find((held) => held.receipt === receipt);
+    received = one === undefined ? null : Date.parse(one.received);
+  }
+  const judged = await scoreOne(state, key, facts.value, { receipt, received });
   return judged === null ? refuse("receipt_unknown") : accept(judged);
 }
 
-/** Has teams' results of a host and model that were recorded under another id scored again, once that AI is known. */
+/** Has teams' results of a host and model that were recorded under another id, or are being, scored again, once that AI
+ *  is known. */
 export const nowKnownAs = (host: string, model: string, ai: string) =>
-  sql`UPDATE ${JUDGED} SET again = 1, tries = 0 WHERE came = ${"recorded"} AND host = ${host} AND model = ${model} AND ai <> ${ai}`;
+  sql`UPDATE ${JUDGED} SET again = 1, tries = 0 WHERE came <> ${"discarded"} AND host = ${host} AND model = ${model} AND ai <> ${ai}`;
 
 /** Drops what is told of results that count no more. */
 export const pruneJudged = (state: ScorerState): void =>
