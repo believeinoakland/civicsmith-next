@@ -391,8 +391,9 @@ export type OwnActionKind = "records_request" | "request_for_comment" | "other";
 export type KindUnknown = "kind_unknown";
 
 /** A kind a member can start: its key; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it is asked of an office that may owe an answer, seeks evidence, or thanks; and whether a
- *  guide is held for it. It is a fact about the place, and recommends nothing. */
+ *  profiles disagree; whether it seeks evidence, as the product's two requests do; whether the profile says that it
+ *  thanks; its venue, or `null`; and whether a guide is held for it. It is a fact about the place, and recommends
+ *  nothing. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
