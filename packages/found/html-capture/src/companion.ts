@@ -1,7 +1,7 @@
 // The render companion: the page rewritten so it shows as it looked from held bytes alone, and reaches nothing else.
 
 import { attr, cssMatches, replaceCss, spend, type Tag, tokens, unescapeCssLetters, type Work } from "./markup.ts";
-import { srcsetCandidates } from "./scan.ts";
+import { lazyOf, srcsetCandidates } from "./scan.ts";
 
 /** What a held part's reference becomes. */
 export const placeholderFor = (sha256: string): string => `about:capture#${sha256}`;
@@ -15,7 +15,7 @@ export type ClassifyLink = (ref: string) => { type: string; wrapper: string; add
 
 // Scripts, frames and the text only a script-less browser shows, removed with their content: a frame is a live fetch
 // wearing the page's clothes, and `noscript` is text or markup by whether the viewer runs scripts, so markup left in it
-// would be read one way here and another way there.
+// would be read one way here and another way there (its links and its image are read first: `noscriptImage`).
 const DROPPED_WITH_TEXT = new Set(["script", "iframe", "noembed", "noscript"]);
 // Embeddings and the base address, removed as tags: what an embedding holds is the fallback a browser shows when it
 // does not load, and a <base href> would repoint every relative reference at the live site.
@@ -92,6 +92,22 @@ function rewriteCss(css: string, resolve: (u: string) => string | null, quote: s
   });
 }
 
+/** What a lazy loader would have filled an image with: the held placeholder for `src` and the narrowed `srcset`
+ *  (null where none is held), which slots it fills, its lazy attributes by name, and whether the page left every slot a
+ *  placeholder. */
+interface LazyFill {
+  readonly src: string | null;
+  readonly set: string | null;
+  readonly srcSlot: boolean;
+  readonly srcsetSlot: boolean;
+  readonly forms: ReadonlyMap<string, "src" | "srcset">;
+  readonly empty: boolean;
+}
+// The address a lazy page leaves in a slot until its loader runs: none, or an inline `data:` image (a blank pixel).
+const isPlaceholder = (v: string | null): boolean => v === null || !v.trim() || /^\s*data:/i.test(v);
+const isPlaceholderSet = (v: string | null, work?: Work): boolean =>
+  v === null || srcsetCandidates(v, work).every((c) => isPlaceholder(c.url));
+
 const rewrites = (name: string): boolean =>
   PART_ATTRS.has(name) || LINK_ATTRS.has(name) || name === "style" || name === "srcset" || name === "imagesrcset";
 
@@ -108,8 +124,62 @@ export function renderCompanion(
   const src = String(html);
   const css = (u: string): string | null => resolve(u, "css-asset");
 
+  // A browser picks a srcset candidate by viewport and density, so a candidate left as a dead placeholder may be the one
+  // it shows: only held candidates stay, and a sole survivor loses its descriptor to be shown always.
+  const narrow = (v: string): { text: string; first: string | null } => {
+    const live: { url: string; descriptor: string }[] = [];
+    let anyDead = false;
+    for (const c of srcsetCandidates(v, work)) {
+      const r = resolve(c.url, "image");
+      if (r === UNAVAILABLE) {
+        anyDead = true;
+        continue;
+      }
+      live.push({ url: r ?? c.url, descriptor: c.descriptor });
+    }
+    const first = live[0];
+    if (!first) return { text: UNAVAILABLE, first: null };
+    if (live.length === 1 && anyDead) return { text: first.url, first: first.url };
+    return { text: live.map((c) => (c.descriptor ? `${c.url} ${c.descriptor}` : c.url)).join(", "), first: first.url };
+  };
+  const held = (r: string | null): string | null =>
+    r && r !== UNAVAILABLE && r.startsWith("about:capture#") ? r : null;
+
+  // canon:vvhtje — Render companion
+  // An image a lazy loader fills: its lazy addresses, read as a loader reads them, held or not, and the slots it fills
+  // where the page left a placeholder. `fallback` is the held image of an adjacent `noscript`, used where no lazy
+  // address is held. Null for a tag no loader fills.
+  const lazyFill = (t: Tag, fallback: string | null): LazyFill | null => {
+    if (t.closing || (t.name !== "img" && t.name !== "source")) return null;
+    const lz = lazyOf(t.attrs);
+    const marked = lz.length > 0 || /lazy/i.test(attr(t.attrs, "class") ?? "");
+    if (!marked) return null;
+    let src: string | null = null;
+    let set: string | null = null;
+    for (const a of lz) {
+      if (a.form === "src") src ??= held(resolve(a.value, "image"));
+      else if (set === null) {
+        const n = narrow(a.value);
+        if (n.first) {
+          set = n.text;
+          src ??= n.first;
+        }
+      }
+    }
+    src ??= fallback;
+    const own = attr(t.attrs, "src");
+    const ownSet = attr(t.attrs, "srcset");
+    // The slot a loader fills: an image's src, and its srcset where it has one; a picture's source's srcset, or a
+    // media source's src.
+    const srcSlot = t.name === "img" || own !== null;
+    const srcsetSlot = ownSet !== null || (t.name === "source" && own === null);
+    const empty = (srcSlot ? isPlaceholder(own) : true) && (srcsetSlot ? isPlaceholderSet(ownSet, work) : true);
+    return { src, set, srcSlot, srcsetSlot, forms: new Map(lz.map((a) => [a.name, a.form])), empty };
+  };
+
   // A tag written out again, or null where it is removed.
-  const rewrite = (t: Tag): string | null => {
+  const rewrite = (t: Tag, fallback: string | null = null): string | null => {
+    const fill = lazyFill(t, fallback);
     const tag = t.name;
     if (!TAG_NAME.test(tag) || DROPPED_TAGS.has(tag)) return null;
     if (t.closing) return `</${tag}>`;
@@ -146,22 +216,16 @@ export function renderCompanion(
         continue;
       }
       if (a.name === "srcset" || a.name === "imagesrcset") {
-        // A browser picks a candidate by viewport and density, so a candidate left as a dead placeholder may be the
-        // one it shows: only held candidates stay, and a sole survivor loses its descriptor to be shown always.
-        const live: { url: string; descriptor: string }[] = [];
-        let anyDead = false;
-        for (const c of srcsetCandidates(v, work)) {
-          const r = resolve(c.url, "image");
-          if (r === UNAVAILABLE) {
-            anyDead = true;
-            continue;
-          }
-          live.push({ url: r ?? c.url, descriptor: c.descriptor });
-        }
-        const first = live[0];
-        if (!first) put(UNAVAILABLE);
-        else if (live.length === 1 && anyDead) put(first.url);
-        else put(live.map((c) => (c.descriptor ? `${c.url} ${c.descriptor}` : c.url)).join(", "));
+        put(fill?.srcsetSlot && isPlaceholderSet(v, work) ? (fill.set ?? fill.src ?? UNAVAILABLE) : narrow(v).text);
+        continue;
+      }
+      if (fill && a.name === "src" && fill.srcSlot && isPlaceholder(v)) {
+        put(fill.src ?? UNAVAILABLE);
+        continue;
+      }
+      const lazyForm = fill?.forms.get(a.name);
+      if (lazyForm) {
+        put(lazyForm === "srcset" ? narrow(v).text : (resolve(v, "image") ?? v));
         continue;
       }
       if (LINK_ATTRS.has(a.name) || (linkTag && (a.name === "href" || a.name === "xlink:href"))) {
@@ -181,41 +245,90 @@ export function renderCompanion(
       // An SVG presentation attribute names a paint, a filter or a mask with `url()`, as a stylesheet does.
       put(/url\(/i.test(v) ? rewriteCss(v, css, "'", work) : v);
     }
+    // A slot the page left out is written, so the picture shows, or says it was not captured.
+    if (fill?.srcSlot && attr(t.attrs, "src") === null) kept.push(`src="${escAttr(fill.src ?? UNAVAILABLE)}"`);
+    if (fill?.srcsetSlot && attr(t.attrs, "srcset") === null)
+      kept.push(`srcset="${escAttr(fill.set ?? fill.src ?? UNAVAILABLE)}"`);
     const all = [...marks, ...kept];
     return `<${tag}${all.length ? ` ${all.join(" ")}` : ""}${t.selfClose ? "/" : ""}>`;
   };
 
+  // canon:08b9zg — No live link survives in a render companion, and no address is lost
+  // A `noscript` is dropped, but read as a browser without scripts reads it: each of its tags is rewritten as any tag
+  // is, and the copy thrown away, so every link in it is recorded; and its first image, where held, is what an
+  // adjacent lazy placeholder shows.
+  const noscriptImage = (body: string): string | null => {
+    let image: string | null = null;
+    let template = 0;
+    const ts = tokens(body, work, false);
+    for (let t = ts.next(); t; t = ts.next()) {
+      if (t.kind !== "tag") continue;
+      if (t.name === "template") template = Math.max(0, template + (t.closing ? -1 : 1));
+      rewrite(t);
+      if (image !== null || t.closing || t.name !== "img" || template > 0) continue;
+      const own = attr(t.attrs, "src");
+      const set = attr(t.attrs, "srcset");
+      image = (own ? held(resolve(own, "image")) : null) ?? (set ? narrow(set).first : null) ?? "";
+    }
+    return image || null;
+  };
+
   const toks = tokens(src, work);
-  let out = "";
+  const out: string[] = [];
   let last = 0;
   // Until something is written but the doctype, `<html>` and space, a `<head>` is the document's own.
   let prologue = true;
   let headAt = -1;
+  // A lazy placeholder no held lazy address filled, written at `at`, and a held `noscript` image just read: either
+  // fills the other when nothing but space and comments lies between.
+  let waiting: { at: number; tag: Tag } | null = null;
+  let ready: string | null = null;
   const text = (s: string): void => {
     spend(work, s.length);
-    if (prologue && /[^\t\n\f\r ]/.test(s)) prologue = false;
-    out += escText(s);
+    if (!s) return;
+    const visible = /[^\t\n\f\r ]/.test(s);
+    if (visible) {
+      prologue = false;
+      waiting = null;
+      ready = null;
+    }
+    out.push(escText(s));
   };
   for (let tok = toks.next(); tok; tok = toks.next()) {
     const t = tok;
     text(src.slice(last, t.start));
     last = t.kind === "tag" && t.raw ? t.raw.closeEnd : t.end;
     if (t.kind !== "tag") {
-      if (t.kind === "doctype") out += src.slice(t.start, t.end);
+      if (t.kind === "doctype") out.push(src.slice(t.start, t.end));
       continue;
     }
     if (t.raw) {
+      if (t.name === "noscript") {
+        const image = noscriptImage(src.slice(t.raw.start, t.raw.end));
+        if (image && waiting) {
+          out[waiting.at] = rewrite(waiting.tag, image) ?? "";
+          ready = null;
+        } else ready = image;
+        waiting = null;
+        continue;
+      }
+      waiting = null;
+      ready = null;
       if (DROPPED_WITH_TEXT.has(t.name)) continue;
       const body = src.slice(t.raw.start, t.raw.end);
       spend(work, body.length);
       const inner = t.name === "style" ? escCss(rewriteCss(body, css, '"', work)) : escText(body);
-      out += `${rewrite(t) ?? ""}${inner}</${t.name}>`;
+      out.push(`${rewrite(t) ?? ""}${inner}</${t.name}>`);
       prologue = false;
       continue;
     }
-    const r = rewrite(t);
+    const fill = lazyFill(t, null);
+    const unfilled = fill !== null && fill.empty && fill.src === null;
+    const r = rewrite(t, unfilled ? ready : null);
+    waiting = unfilled && !ready && r !== null ? { at: out.length, tag: t } : null;
+    ready = null;
     if (r === null) continue;
-    out += r;
+    out.push(r);
     if (!prologue) continue;
     if (!t.closing && t.name === "head") {
       headAt = out.length;
@@ -228,5 +341,5 @@ export function renderCompanion(
     `placeholders=about:capture#sha256 unavailable=${UNAVAILABLE} -->\n` +
     `<meta http-equiv="Content-Security-Policy" content="${CSP}">\n`;
   // After the document's own <head>, so the policy governs everything after it; at the start otherwise.
-  return headAt >= 0 ? `${out.slice(0, headAt)}\n${label}${out.slice(headAt)}` : label + out;
+  return headAt >= 0 ? `${out.slice(0, headAt).join("")}\n${label}${out.slice(headAt).join("")}` : label + out.join("");
 }

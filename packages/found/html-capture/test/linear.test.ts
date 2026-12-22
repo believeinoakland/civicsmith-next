@@ -109,3 +109,12 @@ test("a page naming many references takes them in priority order, reading a boun
   assert.deepEqual(r.calls.slice(1), [`${ORIGIN}/i0.png`, `${ORIGIN}/i1.png`], "then the images in discovery order");
   assert.equal(r.result.truncated, true);
 });
+
+test("noscript and lazy images are read in steps that grow with the page", () => {
+  linear("nested <noscript", (n) => "<noscript>".repeat(n));
+  linear("noscript images", (n) => "<noscript><img src=/x.png></noscript>".repeat(n / 8));
+  linear("lazy placeholders", (n) =>
+    `<img class=lazy src="" data-srcset="/a 1x, /b 2x"><noscript><img src=/c></noscript>`.repeat(n / 16),
+  );
+  linear("unclosed lazy noscript", (n) => `<img class=lazy><noscript>${"<img data-src=/x>".repeat(n / 8)}`);
+});

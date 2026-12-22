@@ -541,10 +541,10 @@ test("references resolve against the page's first <base href>, as a browser reso
   );
 });
 
-test("content a page never renders names no part: a template's, a title's, a text area's and noscript's", () => {
+test("content a page never renders names no part: a template's, a title's, a text area's", () => {
   const r = run(`<head><title><img src="/title.png"></title></head><main><template><img src="/tpl.png">
 <template><img src="/tpl2.png"></template><img src="/tpl3.png"></template><textarea><img src="/ta.png"></textarea>
-<noscript><img src="/ns.png"></noscript><img src="/shown.png"></main>`);
+<template><noscript><img src="/tns.png"></noscript></template><img src="/shown.png"></main>`);
   assert.deepEqual(r.calls, [full("/shown.png")]);
   assert.equal(r.result.records.length, 1);
 });

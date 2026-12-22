@@ -213,8 +213,9 @@ export const RAW_TEXT: ReadonlySet<string> = new Set([
   "plaintext",
 ]);
 
-/** The tokens of `src` in order. */
-export function tokens(src: string, work?: Work): { next(): Token | null } {
+/** The tokens of `src` in order. With `scripting` false, `src` is read as HTML reads it where scripting is off, so
+ *  `noscript` is an element like any other: the reading of a `noscript`'s own text, which holds no `</noscript`. */
+export function tokens(src: string, work?: Work, scripting = true): { next(): Token | null } {
   const n = src.length;
   let pos = 0;
   // The last place each needle was found: a later search from at or before it finds it again, and none means none.
@@ -374,7 +375,7 @@ export function tokens(src: string, work?: Work): { next(): Token | null } {
           const t = tagAt(i, false);
           if (!t) return toEnd(i);
           pos = t.end;
-          if (!RAW_TEXT.has(t.name)) return t;
+          if (!RAW_TEXT.has(t.name) || (!scripting && t.name === "noscript")) return t;
           const e = t.name === "plaintext" ? -1 : findEnd(t.name, t.end);
           if (e === -1) {
             pos = n;

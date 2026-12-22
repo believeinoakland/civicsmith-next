@@ -37,7 +37,11 @@ import {
   reusableKinds as reusableKindsImpl,
   reuseDecision as reuseDecisionImpl,
 } from "./src/policy.ts";
-import { scanPage as scanPageImpl, srcsetCandidates as srcsetCandidatesImpl } from "./src/scan.ts";
+import {
+  lazyImageAttributes as lazyImageAttributesImpl,
+  scanPage as scanPageImpl,
+  srcsetCandidates as srcsetCandidatesImpl,
+} from "./src/scan.ts";
 
 // ---- the parts a page names ----
 
@@ -125,13 +129,25 @@ export interface PageRefusal {
 /**
  * Reads a page's markup, decoded to text, for every reference it makes to a part it needs, and for the links its
  * furniture carries, as HTML's tokenizer reads it. Comments and the text of raw-text elements (scripts, styles,
- * titles, text areas, `noscript`) are not markup, and a template's content names no part; a reference to a bare
- * `#fragment` names a part of the page itself and is not a part. A `srcset` family keeps its largest candidate and
+ * titles, text areas) are not markup, and a template's content names no part; a reference to a bare `#fragment` names
+ * a part of the page itself and is not a part. A `noscript` is raw text as HTML reads it where scripts run, and that
+ * text is read once more as markup, as a browser without scripts reads it, for its parts and links alone: every
+ * reference in it is a reference of the page (its `where` begins `noscript `), counted against the same bounds, and it
+ * opens no region and sets no base. On an `<img>` or a `<source>`, each of `lazyImageAttributes` names a part as `src`
+ * or `srcset` does (a `srcset`-form value a family of its own). A `srcset` family keeps its largest candidate and
  * marks the rest collapsed. Furniture is `<nav>`, `<header>`, `<footer>`, `<aside>` or a landmark role saying the same;
  * a role outranks an element's name, and inside `<article>` or `<main>` everything is the body's. Work is linear in the
  * page. A page over its size bound, or naming more parts or links than the bounds allow, is refused.
  */
 export const scanPage: (html: string) => PageScan | PageRefusal = scanPageImpl;
+
+// canon:vvhtje — Render companion
+/** The attributes from which a lazy-loading script fills an `<img>`'s or a `<source>`'s `src` (form `src`) or `srcset`
+ *  (form `srcset`) when the picture comes into view: `data-src`, `data-lazy-src`, `data-original`, `data-lazy`,
+ *  `data-lazyload`, `data-echo`, `data-defer-src`, `data-actualsrc`; `data-srcset`, `data-lazy-srcset`,
+ *  `data-original-srcset`, `data-lazyload-srcset`. The companion runs no script, so the capture reads them itself. The
+ *  native `loading="lazy"` needs nothing: its `src` names the picture. */
+export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = lazyImageAttributesImpl;
 
 /** The candidates of a `srcset` value by HTML's own rule: an address runs to whitespace, so it may hold commas, and
  *  only the descriptor after it ends at a comma outside parentheses. Empty addresses are left out. */
@@ -630,7 +646,13 @@ export interface FinishContext {
  * handlers, integrity, nonce and the page's own `data-link` and `data-href` removed; every part reference replaced by
  * `about:capture#<sha256>` of its held bytes, or `about:capture#unavailable` where none are held (a script always);
  * every `srcset` narrowed to the candidates held; every link wrapped (an `href` of a link, an `<a>` or an `<area>`, a
- * form's action, a citation or a long description), with its partition and address beside it; and, after the
+ * form's action, a citation or a long description), with its partition and address beside it; every link inside a
+ * `noscript` recorded though the `noscript` is removed; an image a lazy loader fills shown as the page showed it: an
+ * `<img>` or `<source>` with a `lazyImageAttributes` attribute or a class naming `lazy`, whose `src` (and `srcset`,
+ * where written) is absent, empty or a `data:` placeholder, has those slots pointed at its first held lazy address,
+ * else at the held first image of a `noscript` beside it (nothing but space and comments between), else at
+ * `about:capture#unavailable`, never left a blank pixel, while the record of each address says why it is not held;
+ * the lazy attributes themselves rewritten as `src` and `srcset` are; and, after the
  * document's own `<head>` or at the start, a label naming it derived from `primarySha` at its instant and a content
  * security policy that lets it reach nothing. Every link is recorded, once per citation. `html` is the page the plan
  * began with. Callable again after `resumeCapture`.

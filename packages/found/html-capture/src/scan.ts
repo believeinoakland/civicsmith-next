@@ -11,7 +11,7 @@ import type {
   SrcsetFamily,
 } from "../contract.ts";
 import { pageBounds } from "./limits.ts";
-import { type Attr, attr, cssReferences, spend, tokens, type Work } from "./markup.ts";
+import { type Attr, attr, cssReferences, spend, type Token, tokens, type Work } from "./markup.ts";
 import { utf8Length } from "./platform.ts";
 
 const isSrcsetWs = (c: string | undefined): boolean =>
@@ -86,6 +86,38 @@ const VOID_ELEMENTS = new Set([
   "wbr",
 ]);
 const ICON_RELS = new Set(["icon", "shortcut", "apple-touch-icon", "mask-icon", "apple-touch-icon-precomposed"]);
+
+// canon:vvhtje — Render companion
+/** The attributes on an `<img>` or a `<source>` from which a lazy-loading script fills `src` (form `src`, one address)
+ *  or `srcset` (form `srcset`, a candidate list) once the picture scrolls into view: the common loaders' own (lazysizes
+ *  and its kin `data-src`/`data-srcset`, WP Rocket `data-lazy-*`, jQuery Lazy Load `data-original`, echo.js
+ *  `data-echo`, and the like). The companion runs no script, so it reads them itself. The native `loading="lazy"` needs
+ *  nothing: `src` already names the picture. */
+export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = Object.freeze({
+  "data-src": "src",
+  "data-lazy-src": "src",
+  "data-original": "src",
+  "data-lazy": "src",
+  "data-lazyload": "src",
+  "data-echo": "src",
+  "data-defer-src": "src",
+  "data-actualsrc": "src",
+  "data-srcset": "srcset",
+  "data-lazy-srcset": "srcset",
+  "data-original-srcset": "srcset",
+  "data-lazyload-srcset": "srcset",
+});
+const LAZY = new Map(Object.entries(lazyImageAttributes));
+
+/** The lazy-loading attributes of a tag with a value, in the order written; the first of a name only, as HTML keeps. */
+export function lazyOf(as: readonly Attr[]): { name: string; form: "src" | "srcset"; value: string }[] {
+  const out: { name: string; form: "src" | "srcset"; value: string }[] = [];
+  for (const a of as) {
+    const form = a.first ? LAZY.get(a.name) : undefined;
+    if (form && a.value.trim()) out.push({ name: a.name, form, value: a.value });
+  }
+  return out;
+}
 
 type Entry = {
   readonly tag: string;
@@ -182,10 +214,10 @@ export function walkPage(
   let total = 0;
   let over = false;
   let base: string | null = null;
-  let template = 0;
+  const outer = { template: 0 };
   const region = regionStack(work);
-  const add = (ref: string | null, kind: PartKind, where: string, family?: SrcsetFamily): void => {
-    if (template > 0 || !ref?.trim()) return;
+  const addRef = (ref: string | null, kind: PartKind, where: string, family?: SrcsetFamily): void => {
+    if (!ref?.trim()) return;
     // A bare #fragment names a part of this same page (an SVG <use>, a url(#gradient)), not a resource.
     if (ref.trim().startsWith("#")) return;
     total++;
@@ -203,38 +235,53 @@ export function walkPage(
       ...(family ? { family } : {}),
     });
   };
-  const addFamily = (cands: readonly SrcsetCandidate[], kind: PartKind, where: string): void => {
-    const { pick, rest } = pickSrcset(cands);
-    if (pick) add(pick.url, kind, where, { size: cands.length, collapsed: false });
-    for (const c of rest) add(c.url, kind, where, { size: cands.length, collapsed: true });
-  };
 
-  const toks = tokens(src, work);
-  for (let m = toks.next(); m; m = toks.next()) {
-    if (m.kind !== "tag") continue;
+  // One tag of the page, or of a `noscript`'s text (`inner`): there no region opens or closes, since the text is read
+  // only for the addresses it holds, and no `<base>` counts, since a browser running scripts never sees one there.
+  const visit = (m: Token, text: string, inner: { template: number } | null): void => {
+    if (m.kind !== "tag") return;
     const tag = m.name;
+    const tpl = inner ?? outer;
     if (m.closing) {
-      if (tag === "template") template = Math.max(0, template - 1);
-      region.close(tag);
-      continue;
+      if (tag === "template") tpl.template = Math.max(0, tpl.template - 1);
+      if (!inner) region.close(tag);
+      return;
     }
     const as = m.attrs;
+    const where = (w: string): string => (inner ? `noscript ${w}` : w);
+    const add = (ref: string | null, kind: PartKind, w: string, family?: SrcsetFamily): void => {
+      if (outer.template === 0 && tpl.template === 0) addRef(ref, kind, where(w), family);
+    };
+    const addFamily = (cands: readonly SrcsetCandidate[], kind: PartKind, w: string): void => {
+      const { pick, rest } = pickSrcset(cands);
+      if (pick) add(pick.url, kind, w, { size: cands.length, collapsed: false });
+      for (const c of rest) add(c.url, kind, w, { size: cands.length, collapsed: true });
+    };
     // The text of a raw-text element is not markup: a tag inside a script's string is not a reference.
     if (m.raw) {
       if (tag === "style")
-        for (const c of cssReferences(src.slice(m.raw.start, m.raw.end), work)) add(c.url, c.kind, "style");
+        for (const c of cssReferences(text.slice(m.raw.start, m.raw.end), work)) add(c.url, c.kind, "style");
       else if (tag === "script") add(attr(as, "src"), "script", "script[src]");
-      continue;
+      // canon:08b9zg — No live link survives in a render companion, and no address is lost
+      // A `noscript`'s text is what a browser without scripts shows, often the image a lazy loader would have put in
+      // place: it is read as markup for its addresses alone, once, as such a browser reads it.
+      else if (tag === "noscript" && !inner) {
+        const own = { template: 0 };
+        const body = text.slice(m.raw.start, m.raw.end);
+        const ts = tokens(body, work, false);
+        for (let t = ts.next(); t; t = ts.next()) visit(t, body, own);
+      }
+      return;
     }
-    if (tag === "template") template++;
-    region.open(tag, as, m.selfClose);
-    if (tag === "base" && base === null && template === 0 && as.some((a) => a.name === "href"))
+    if (tag === "template") tpl.template++;
+    if (!inner) region.open(tag, as, m.selfClose);
+    if (!inner && tag === "base" && base === null && outer.template === 0 && as.some((a) => a.name === "href"))
       base = (attr(as, "href") ?? "").trim();
     if (tag === "a" || tag === "area") {
       const href = (attr(as, "href") ?? "").trim();
       if (href) links++;
       const r = region.here();
-      if (href && template === 0 && r.region === "furniture" && !chrome.has(href)) chrome.set(href, r.basis);
+      if (href && tpl.template === 0 && r.region === "furniture" && !chrome.has(href)) chrome.set(href, r.basis);
     }
     const inline = attr(as, "style");
     if (inline) for (const c of cssReferences(inline, work)) add(c.url, c.kind, `${tag}[style]`);
@@ -257,7 +304,7 @@ export function walkPage(
         } else if (as_ === "image") add(href, "image", "link[rel=preload][as=image]");
         else if (as_ === "font") add(href, "font", "link[rel=preload][as=font]");
       }
-      continue;
+      return;
     }
     if (
       tag === "img" ||
@@ -269,12 +316,21 @@ export function walkPage(
       tag === "image" ||
       tag === "use"
     ) {
-      if (tag === "input" && (attr(as, "type") ?? "").toLowerCase() !== "image") continue;
-      // <source src> is a video's or audio's rendition; <source srcset> a picture's.
+      if (tag === "input" && (attr(as, "type") ?? "").toLowerCase() !== "image") return;
+      const lazy = tag === "img" || tag === "source" ? lazyOf(as) : [];
+      // <source src> is a video's or audio's rendition; <source srcset> a picture's, as is one a lazy loader fills.
       const kind: PartKind =
-        tag === "video" || tag === "audio" || tag === "track" || (tag === "source" && !attr(as, "srcset"))
+        tag === "video" ||
+        tag === "audio" ||
+        tag === "track" ||
+        (tag === "source" && !attr(as, "srcset") && !lazy.some((a) => a.form === "srcset"))
           ? "media"
           : "image";
+      // canon:vvhtje — Render companion
+      // An address a lazy loader would have moved into src or srcset is the picture the page showed: read as those are.
+      for (const a of lazy)
+        if (a.form === "srcset") addFamily(srcsetCandidates(a.value, work), kind, `${tag}[${a.name}]`);
+        else add(a.value, kind, `${tag}[${a.name}]`);
       const ss = attr(as, "srcset");
       // With a srcset, src is the family's fallback rendition, a member of it rather than a second picture.
       if (ss) {
@@ -284,15 +340,16 @@ export function walkPage(
         addFamily(cands, kind, `${tag}[srcset]`);
         const po = attr(as, "poster");
         if (po) add(po, "image", `${tag}[poster]`);
-        continue;
+        return;
       }
       for (const n of ["src", "poster", "href", "xlink:href"]) {
         const v = attr(as, n);
         if (v) add(v, n === "poster" ? "image" : kind, `${tag}[${n}]`);
       }
-      continue;
     }
-  }
+  };
+  const toks = tokens(src, work);
+  for (let m = toks.next(); m; m = toks.next()) visit(m, src, null);
   return { references, chrome, links, total, over, base };
 }
 
