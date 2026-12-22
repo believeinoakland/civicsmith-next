@@ -460,6 +460,29 @@ export declare const leaveOutOfCase: Op<
   "authored"
 >;
 
+/** What a case says of how a source it does not name knows what they told: that, as far as it is safe to say; or that it
+ *  is not safe to say anything of it, which the case then says. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type HowTheyKnow = { readonly words: string } | { readonly notSafeToSay: true };
+/** The case withholds the source of no such document or observation. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type SourceNotWithheld = "source_not_withheld";
+/** Takes a draft, a document or an observation of its case whose source it withholds, and how that source knows, and
+ *  records it as what the case says, answering how it stands. It holds for this draft, and a later one takes its place;
+ *  a case already prepared with the other is void. The words are the owner's, who first asks whoever knows the source,
+ *  and must not tell who the source is, which only a reader can judge: `checkCase` lists them to be read. The rest of
+ *  what a reader is told of such a source is stated from the record: why the name is withheld, who vouches, at the
+ *  level that member chose, and whether anything independent supports it. Admitted to a session of an owner. Rung:
+ *  reversible. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+export declare const sayHowTheyKnow: Op<
+  DraftNamed & { readonly material: string; readonly knows: HowTheyKnow },
+  { readonly material: Id<string>; readonly knows: HowTheyKnow },
+  OwnerRefused | DraftPublished | DraftAside | NotInTheCase | SourceNotWithheld | TextMalformed,
+  "authored"
+>;
+
 // ---- what an owner acknowledges ----
 
 /** How something stood when it was read, opaque: given back with the act that acknowledges it, so that nobody
@@ -618,6 +641,10 @@ export type CaseWant = {
       readonly askedAgain: Instant | null;
       readonly shown: AsShown;
     }
+  /** The case withholds the source of this document or observation, and no owner has said how that source knows, or that
+   *  it is not safe to say (`sayHowTheyKnow`). */
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  | { readonly want: "how_they_know"; readonly material: Id<string> }
   /** The project is a member's own matter, and its owner has not said, of the case as it stands, that nothing in it is
    *  about a private person the matter concerns. No check can read that in the words, so nothing is published without. */
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
@@ -654,7 +681,7 @@ export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | Re
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type OnlyAReader =
   | {
-      readonly in: "signed_account" | "observation" | "document_words" | "document_title";
+      readonly in: "signed_account" | "observation" | "document_words" | "document_title" | "how_they_know";
       readonly document: Id<string>;
     }
   | { readonly in: "timeline"; readonly item: number }
@@ -874,7 +901,7 @@ export type PreparedByAnother = "prepared_by_another";
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type VoidCause =
   /** A later preparation of the same edition took its place; or its draft, as it was named when the case was prepared,
-   *  is not the one now named for the edition, as a preparation that was stopped may leave it. */
+   *  is not the one now named for the edition. */
   // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
   | "replaced"
   /** An owner ended it. */
@@ -887,7 +914,8 @@ export type VoidCause =
   | "counsel_matter"
   /** A finding it pins is at another version, or concluded by the project no longer. */
   | "finding_moved"
-  /** What may be published of a source changed, a withdrawal that waits included. */
+  /** What may be published of a source changed, a withdrawal that waits included, or what the case says of how one it
+   *  withholds knows. */
   | "source_lapsed"
   /** An acceptance of another team's finding lapsed, or its issues changed. */
   | "acceptance_lapsed"
@@ -993,17 +1021,16 @@ export type PreparedShown = {
 
 /** Takes a draft, how far the project's thinking would be opened, the check as it was read, and the owner's word that
  *  they have no undeclared tie to anyone it listed, and prepares the case: composes it again and judges it whole again;
- *  and, only where every check passes and nothing is wanted, records the attestation, names the draft as the edition's,
- *  and records in one act the case and its check, answering them. The case is then checked and held: nothing more is
+ *  and, only where every check passes and nothing is wanted, records the attestation; and then, in one commit, names the
+ *  draft as the edition's and records the case and its check, answering them. The case is then checked and held: nothing more is
  *  needed to keep it unsigned, and nothing of it is public.
  *
  *  Whoever prepares is the publisher the text names, so whoever would sign prepares: another owner prepares it again. A
  *  new case's id is drawn at its first preparation and stays the draft's. Preparing again voids the case prepared before
  *  for that edition, from whichever draft, which the owner was shown first (`CaseChecked.replaces`). What was searched,
- *  and when the case was prepared, are fixed here. The draft is named last before the case is recorded, with nothing
- *  waited for between. A call stopped before the end leaves no new prepared case; a tie it attested is taken up by the
- *  next; and where it had named a draft, the case held before for that edition is void (`replaced`), at every read from
- *  then on, since the published record would no longer bind it to its draft. Admitted to a session of an owner. Rung: reversible. */
+ *  and when the case was prepared, are fixed here. A call stopped before the end leaves no new prepared case, and the
+ *  case held before as it was; a tie it attested is taken up by the next. Admitted to a session of an owner. Rung:
+ *  reversible. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:36t8tj — The checks before signing
@@ -1084,7 +1111,7 @@ export declare const endHold: Op<
 
 /** Words held here that no other act takes away: the reasons for how a contribution is credited, and the names given for
  *  it, by the contribution and never by its member, `everything_else` being every member's in that draft; an owner's
- *  reason for relying on a document; or why a hold was ended. */
+ *  reason for relying on a document; what was said of how a source knows; or why a hold was ended. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type ExpungedPlace =
@@ -1094,6 +1121,7 @@ export type ExpungedPlace =
       readonly for: { readonly observation: string } | { readonly attested: string } | "publishing" | "everything_else";
     }
   | { readonly at: "acknowledgment"; readonly draft: string; readonly document: string }
+  | { readonly at: "how_they_know"; readonly draft: string; readonly material: string }
   | { readonly at: "hold_ended"; readonly preparation: string };
 /** Nothing is held at a place named, or it is one the caller may not see. It is never the answer for a credit whose
  *  contribution the caller may see: that nobody chose there is not told, and it is answered as one removed. */
@@ -1103,7 +1131,7 @@ export type NothingThere = "nothing_there";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a project, what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground,
- *  by whom and when; and answers how many places it dealt with. A check that stood on a name removed is void. A published edition does not change. Under a
+ *  by whom and when; and answers how many places it dealt with. A check that stood on a name or words removed is void. A published edition does not change. Under a
  *  litigation hold the confidential ground waits, and the other three go on. The text of a prepared case is no place of
  *  its own: it goes when what it quotes does, or by `endHold`. Admitted to a session of an owner. Rung: terminal; it can
  *  never be undone. */

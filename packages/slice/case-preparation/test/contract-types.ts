@@ -17,6 +17,7 @@ import type {
   creditAsked,
   ExpungedPlace,
   HeldState,
+  HowTheyKnow,
   heldFindings,
   LateDisclosureCode,
   lastLook,
@@ -92,6 +93,11 @@ export const saidOfReadying: Same<keyof MadeReady, "document" | "lacking" | "wai
 export const ownMatterWanted: Extract<CaseWant["want"], "own_matter_stated"> = "own_matter_stated";
 // @ts-expect-error it is no notice
 export const ownMatterNoticed: CaseNotice["notice"] = "own_matter";
+/** How a withheld source knows is said, or that it can't be; and it is wanted of any the case withholds. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export const howWanted: Extract<CaseWant["want"], "how_they_know"> = "how_they_know";
+// @ts-expect-error neither the words nor that it is not safe
+export const leftUnsaid: HowTheyKnow = {};
 /** A finding made under another declared bias is said, with how that stands. */
 // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
 export const biasDebt: Extract<CaseNotice, { readonly notice: "bias_debt" }>["stands"] = "open";

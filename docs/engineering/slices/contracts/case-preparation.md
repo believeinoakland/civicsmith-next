@@ -47,10 +47,11 @@ Written 22 December 2026 (harvest map §6 items 141, 208, 243, 309-361; survey E
 31. **A project counts as a member's own matter while it is hidden and nobody else has ever joined,** which is what authority can tell. *Against:* someone who works alone in a hidden project says 11a's word for every case, though it concerns nobody private. If that is wrong for them, another member joins, or the project is made discoverable.
 32. **What would tell the hour is left out by an owner's act** (`leaveOutOfCase`): a signed account, another document's timestamp or archive address, and nothing that tells no hour. `tk2hrm` refuses the case while it is there. *Against:* the case doesn't say that something was left out, and a document may read as less confirmed than it is.
 33. **While such material came in today, every new timestamp waits for the day to end.** *Against:* up to a day lost before signing; one asked at once would itself refuse the case.
-34. **A preparation stopped halfway may void the case held before it,** since the draft named is then another. *Against:* a held case lost to a fault of ours, until it is prepared again; it would otherwise read as held and not close as published. It ends with the change asked of `slice/case-drafts`.
+34. **The draft is named and the case recorded in one commit,** by the transaction `nameDraft` now takes, so a preparation stopped halfway leaves the case held before as it was. *Against:* `slice/case-drafts` writes inside this package's transaction.
+35. **How a source the case doesn't name knows is said by an owner,** or that it isn't safe to say, and the case waits for one of the two (`c9t9tb`, item 367 (a)). Nothing suggests the words, and they are listed to be read before signing. *Against:* the owner has to ask whoever knows the source, and no check can tell whether the words give them away. A field for it on the source's own record would be told to whoever opens the document.
 
 ### Truly Bob's
-None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rules that stand. `q4997mjtz` (how a confidential source's evidence is graded and shown) is already before him: the grade is `slice/basis`'s, and an answer that asks for more to be filled in before signing would add a member to `CaseWant`, and no other change here.
+None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rules that stand. `q4997mjtz` (how a confidential source's evidence is graded and shown) he has answered since (item 367 (a)): 35 is what it adds here, and the rest is asked below of `slice/basis` and `slice/case-document`.
 
 ## Choices of structure, with tradeoffs
 
@@ -77,13 +78,14 @@ None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rul
 | `slice/case-document` | `CheckFault`: which clause of `hour_told` failed, in the codes of `HourToldBy` here. Until then this package tells them apart by where the fault is and what it put there | an owner must know what to do (`k69p2v`) |
 | `intake/fetch` | `day_end` as a kind of its own among attestations, and the call that owes one for a document that has none, whatever its source (33) | `trshaz`, `fj0ceq`, `tk2hrm`; on this branch the contract has neither, so no unnamed source's material can show a timestamp |
 | `slice/bias`, `slice/registers` | a feed of what changed: a set adopted, withdrawn or revised, by project or team; a row that changed, went or came back | `4v8k5m`: a change undone still voids. `debtsRaised` and `rowsRemovedUnderHold` don't tell it |
-| `slice/case-drafts` | `nameDraft` takes the open transaction it joins, so the draft's naming and the case are one commit | `p5p0rd`; until then 34, which `statementFacts` lets this package see. It blocks nothing |
-| `intake/sources` | says that `attributionOf` admits a member's context made while they are away | `rab5ae`: a case set to publish later is judged with nobody signed in |
+| `slice/case-document` | For a withheld source: how it knows, or that it isn't safe to say; which member knows it and vouches, at their level; whether anything independent supports it, or that nothing does. A finding relying on it whose voucher isn't named either is refused without independent evidence, whatever its letter. A check for each; until then `how_they_know` is listed as `custody_incomplete` | `c9t9tb`, `dd0nv6` (item 367 (a)) |
+| `slice/basis`, `slice/case-document` | A withheld source's document keeps its letter where it is shown independently to be genuine, from a recorded fact that says how, and the mark "source withheld" always stands. The first also says which package records that fact | `qbvmsv` as reworded; `fromWithheldSource` lowers it always |
+| `intake/sources` | (left to `claude/s-sources`, which is writing its code) says that `attributionOf` admits a member's context made while they are away | `rab5ae`: a case set to publish later is judged with nobody signed in |
 
 Those of `slice/case-document` are one change of the format, with its words, its checks and `tool/case-checker`, while version 1 is open.
 
 **Smaller**
-- `slice/case-drafts`: `MissingCheck` could take the composer's own codes, so a copy says "a photo waits to be checked" and not the check that stands for it. No block.
+- `slice/case-drafts`: `MissingCheck` could take the composer's own codes, so a copy says "a photo waits to be checked" and not the check that stands for it. The codes are this package's, which imports that one, so they would be given as another package's. No block.
 - Feeds of the same kind, for causes further from the evidence (structure 7): `kernel/authority` (stakes declared, a project's counsel mark, an owner's standing), `substrate/ties`, `substrate/standards`, and the recorded basis of `substrate/entities`; and `slice/action` of its outward acts, when it is written.
 - `slice/network`: weeks of preparing (structure 1), with drafting's.
 - `slice/import`: the reasons for `openIssues` are the team's words; the case prints them, so a flag's screen should say so.
@@ -98,11 +100,11 @@ Those of `slice/case-document` are one change of the format, with its words, its
 - The root: starts this after `slice/projects` and `slice/docket`; binds `CASE_PREPARATION_ITEMS`; gives `demandKinds`.
 - The screens: the full dialog before `chooseCredit` (permanent at publication, and what `team` and `project` do to its weight); before `askForCredits`, what an author outside is told; before `readyEvidence`, that an archive's copy is public; before signing, `draftMoved`. `edge/words`: every code here.
 
-**What blocks the code.** The table above for four parts of the document: conflicts, accepted work, self-attested documents, unnamed sources' timestamps. Also the code of `slice/inquiry`, `projects`, `contradiction`, `content`, `docket`, `import`, `understanding` and `case-drafts`, contracts alone today. Credits, the hold and its states, and expunging can be written against stand-ins now.
+**What blocks the code.** The table above for five parts of the document: conflicts, accepted work, self-attested documents, unnamed sources' timestamps, and what is said of a source withheld. Also the code of `slice/inquiry`, `projects`, `contradiction`, `content`, `docket`, `import`, `understanding` and `case-drafts`, contracts alone today. Credits, the hold and its states, and expunging can be written against stand-ins now.
 
 ## Technical questions, each with the recommendation followed
 
-- **T1. Conflicts that can't be read.** `contradiction.md` lets a case say that some couldn't be read; the check `contradiction_undisclosed` and `1a89rd` refuse. *Recommend, and written:* refuse. One that wasn't read is one not disclosed, and the format has no place to say otherwise. `conflictsToDisclose`'s doc comment should drop its last clause.
+- **T1. Conflicts that can't be read.** `contradiction.md` lets a case say that some couldn't be read; the check `contradiction_undisclosed` and `1a89rd` refuse. *Recommend, and written, in both contracts:* refuse. One that wasn't read is one not disclosed, and the format has no place to say otherwise.
 - **T2. `8wzbyj` and a second judging.** *Read:* at `recheck`, what was searched is judged as of the writing. `rab5ae`'s "every signing check runs again" can't mean that a later look voids a case.
 - **T3. `fe3qs2`'s list of what voids.** *Recommend:* add 23's to `4v8k5m`.
 - **T4. Links.** The package registers a consumer, so `5mwm51` and `d9hd76` should be linked to `4jh774` (item 235). *Recommend:* yes.
