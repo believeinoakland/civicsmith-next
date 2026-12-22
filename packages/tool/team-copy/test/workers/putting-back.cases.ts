@@ -184,7 +184,7 @@ export const Cases = casesObject({
       assert.ok(runs < 200, "it never ends");
       w = await world(s, env, "tool-back-broken-new");
       let left = 2;
-      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted"]);
+      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted", "first_in_choices"]);
       const breaking: Civicsmith = async (op, args) =>
         looks.has(op) || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
       status = (await putBack(w, folder, breaking)).status;
