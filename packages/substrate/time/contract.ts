@@ -102,7 +102,6 @@ import {
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import {
-  cascadesAfter as cascadesAfterImpl,
   dueDate as dueDateImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
@@ -606,8 +605,8 @@ export type CascadeLimit = "other_scope";
  *  call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
  *  call may see; and each moved event or corrected participant whose dependents it could not all reach, with why. A
  *  fact it could not reach is always answered here, never dropped: since no project's scope is read in time's commit,
- *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the feed
- *  `cascadesAfter` gives the package that opens holds on projects, which sets it off again in each project's scope. */
+ *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
+ *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:tnxf4b — The removal of cited material is never silent
@@ -616,29 +615,6 @@ export type CascadeReach = {
   readonly named: readonly Id<string>[];
   readonly unreached: readonly { readonly fact: EventId | ParticipantId; readonly why: CascadeLimit }[];
 };
-
-/** A position in the feed of cascades time set off. Made only by `cascadesAfter`. */
-export type CascadeFeedPosition = Branded<number, "CascadeFeedPosition">;
-
-/** One cascade time set off: its cause, the event it was set off over, the participant corrected (`null` for a moved
- *  date), and when. */
-export type CascadeSet = {
-  readonly cause: "date_moved" | "participant_corrected";
-  readonly event: EventId;
-  readonly participant: ParticipantId | null;
-  readonly at: Instant;
-};
-
-/** Takes the handle, a position (or `null` for the start) and a limit (at most 500), and answers the cascades time set
- *  off after it, oldest first, with the position to read after. Read by the package that opens holds on projects
- *  (`slice/projects`), which sets each off again through its hold on every project, in that project's commit, so a
- *  moved date reaches the findings held there. */
-// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-export const cascadesAfter: (
-  time: Time,
-  after: CascadeFeedPosition | null,
-  limit: number,
-) => { readonly items: readonly CascadeSet[]; readonly next: CascadeFeedPosition | null } = cascadesAfterImpl;
 
 /** Takes an event, where it took place (or `null` for not known) and the attestation that states it, and records it. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
