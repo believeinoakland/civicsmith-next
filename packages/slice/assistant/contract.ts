@@ -30,7 +30,7 @@ import type { Agent, Bound, Bounds, Desk, StepName } from "@civicsmith/fleet-age
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
 import type { Capturing, RunReader } from "@civicsmith/intake-capture";
-import type { Fetching, MandateReader, SourceLoginId } from "@civicsmith/intake-fetch";
+import type { Fetching, MandateReader, SourcePlace } from "@civicsmith/intake-fetch";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
@@ -547,7 +547,9 @@ export type RunConditions = {
  *    the run moves by itself if it is still down.
  *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps.
  *  - `captures`: requests of the run's are still to be answered.
- *  - `login`: a source asks for a sign-in; only the member directs the run to use one (`directRunLogin`).
+ *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
+ *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
+ *    (`directRunLogin`).
  *  - `paused`: nobody waits for the run, and it goes on by itself once its provider answers. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
@@ -571,7 +573,7 @@ export type RunWait =
     }
   | { readonly for: "until"; readonly until: Instant | null }
   | { readonly for: "captures"; readonly until: Instant }
-  | { readonly for: "login"; readonly address: string }
+  | { readonly for: "login"; readonly address: string; readonly directed: SourcePlace | null }
   | { readonly for: "paused" };
 
 /** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it
@@ -798,16 +800,31 @@ export declare const answerWait: Op<
   "authored"
 >;
 
-/** The login is not one the caller may use. */
+/** The caller is not signed in at that place, or may not use it. */
 export type LoginNotCallers = "login_not_callers";
-/** Takes a run of the caller's own and a login of theirs or the team's for a source, and directs the run to use it, or,
- *  with `use` false, no longer. It holds for that run and that login alone, while this session of the caller's is live.
+/** Takes a run of the caller's own and a place they are signed in at, by their own account or one of the team's, and
+ *  directs the run to use it, or, with `use` false, no longer. It holds for that run and that place alone, while this session of the caller's is live.
  *  Only this act directs it: nothing an AI, a page or a document says does. Rung: reversible. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const directRunLogin: Op<
-  { readonly run: string; readonly login: SourceLoginId; readonly use: boolean },
+  { readonly run: string; readonly place: SourcePlace; readonly use: boolean },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | LoginNotCallers,
+  "authored"
+>;
+/** Takes a run of the caller's own that waits for a sign-in at a place they directed it to use, and the secret their
+ *  page holds, and opens the place for that run through `intake/fetch` (`openSourceSignIn`), answering until when; or
+ *  refuses, a refusal of fetch's by its own code. The member's open page asks it when it finds the run waiting so, and
+ *  never on a timer or because it was opened: with no page open the run waits. Neither the secret nor the opening is in
+ *  any row, log, bearer or answer: the opening is held in memory for that run alone, and where it is lost or has ended
+ *  the page is asked again. It carries no rung, on the ground of machinery. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export declare const openRunLogin: Op<
+  { readonly run: string; readonly place: SourcePlace; readonly secret: unknown },
+  { readonly until: Instant },
+  ArgumentsMalformed | NotASession | RunAbsent | RunClosed | NotWaited | LoginNotCallers | ForeignCode,
   "authored"
 >;
 
@@ -1029,8 +1046,11 @@ export type SearchAbsent = "search_absent";
 /** The address is not one the run was shown, so it may be one an AI composed. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type AddressComposed = "address_composed";
-/** The address was shown by the record or by the run's member alone. A run directs a fetch only of what may be captured
- *  at its request (`runMandate`), and the one that fetches is not told that this would only be read. */
+/** The address was shown by the run's member alone, or in the record only by a confidential document: material limited
+ *  to projects, or from a source whose identity is withheld. A run directs a fetch only of what may be captured at its
+ *  request (`runMandate`), and the one that fetches is not told that this would only be read. Visiting an address that
+ *  only a confidential document holds could tell its owner who has it, so there the assistant names it and the member
+ *  decides. */
 export type AddressUndirected = "address_undirected";
 
 /** Takes words, and answers what a search of the open web gives for them, each address as the service gave it. The
@@ -1308,9 +1328,10 @@ export declare const runSeen: (assistant: Assistant) => ActReader;
 /** Takes the handle, and returns whose a run is, for `intake/capture`. */
 export declare const runMember: (assistant: Assistant) => RunReader;
 /** Takes the handle, and returns what a run directs, for `intake/fetch`: its member; an address that stands word for
- *  word in a search's result or a page the system fetched during the run, and no other, whatever `readWebPage` was
- *  asked, since a mandate is not told whether a fetch is to read or to capture; nothing that only finishes a member's
- *  act; and a login that its member directed, while their session is live. */
+ *  word in a search's result, in a page the system fetched during the run, or in what the run read of a held document
+ *  that isn't confidential (`AddressUndirected`), and no other, whatever `readWebPage` was asked, since a mandate is
+ *  not told whether a fetch is to read or to capture; nothing that only finishes a member's act; and a place its member
+ *  directed it to use, while their session is live. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const runMandate: (assistant: Assistant) => MandateReader;

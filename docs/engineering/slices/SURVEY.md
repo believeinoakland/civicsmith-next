@@ -54,6 +54,7 @@ So a package drawing on more than about 5,000 old lines is already at the limit,
 | the published record, `case-drafts`, `case-preparation`, `docket`, `export` | 1; 5 between drafts and preparation, both a project's | keep |
 | `slice/case-signing` | 4: the one act that cannot be undone; 5 | keep |
 | `slice/ai-accounts` from `slice/assistant` | 5: about 13,500 old lines together | keep |
+| `tool/browser-capture` | added after the survey (harvest map §6 item 359); it runs in the member's own browser, so it may carry nothing of the store, and it holds both sides of what the tool and the team's page say to each other | keep |
 | `slice/standing` | 4: it alone is given what looks with any member's sight while they are away; 5 beside `find`, which is at the limit already (`contracts/standing.md`) | keep |
 | `slice/guides` | a team with no AI needs guides too, so they cannot live in the assistant | keep; the weakest that stands |
 | `determinations`, `action`, `filings`, `escalation`, `plans` | 5: 29,400 old lines; escalation with either neighbour passes the limit | keep |
@@ -69,6 +70,7 @@ So a package drawing on more than about 5,000 old lines is already at the limit,
 | `slice/operations` | `slice/operations` (monitoring, sweeps), `slice/following` |
 | `slice/inquiry`, `slice/understanding` | `slice/basis` (pure: legs, versions, the grading method), `slice/inquiry`, `slice/steps`, `slice/contradiction`, `slice/understanding`, `slice/projects` |
 | `slice/publication` | `slice/case-document` (pure), `slice/publication` (the published record), `slice/case-drafts`, `slice/case-preparation`, `slice/case-signing`, `slice/docket`, `slice/export` |
+| none | `tool/browser-capture`, Civicsmith's own browser tool (§6 items 357 (a) and 359) |
 | `slice/public-read`, `tool/case-checker`, `slice/import`, `slice/network` | unchanged (of network, only the weekly seal before the beta) |
 | `slice/assistant` | `slice/ai-accounts`, `slice/guides`, `slice/assistant` |
 | `slice/action` | `slice/determinations`, `slice/action`, `slice/filings`, `slice/escalation`, `slice/plans` |
@@ -80,7 +82,7 @@ Computed from the dependencies the surveys declare. A package may start once tho
 | Level | Packages |
 |---|---|
 | 0 | `intake/fetch`, `slice/looks`, `slice/bias`, `slice/basis`, `slice/export`, `slice/ai-accounts`, `slice/guides` |
-| 1 | `slice/case-document`, `intake/capture` |
+| 1 | `slice/case-document`, `intake/capture`, `tool/browser-capture` |
 | 2 | `tool/case-checker`, `slice/publication`, `intake/file-safety`, `intake/sources` |
 | 3 | `slice/public-read`, `slice/network`, `intake/acquisition` |
 | 4 | `slice/content`, `slice/operations` |
@@ -94,7 +96,7 @@ Computed from the dependencies the surveys declare. A package may start once tho
 | 12 | `slice/filings`, `slice/escalation` |
 | 13 | `slice/plans` |
 
-The published record, its checker and its public door rest on nothing of intake, so they can be built beside it. Every cycle the old code carried is cut by a slot the higher package fills, or by a feed it reads (item 270's pattern); each survey's §1.3 lists its own.
+The published record, its checker and its public door rest on nothing of intake, so they can be built beside it. `tool/browser-capture` takes only types from `intake/fetch`, and no package waits for it: a browser store's review holds up nothing else. Every cycle the old code carried is cut by a slot the higher package fills, or by a feed it reads (item 270's pattern); each survey's §1.3 lists its own.
 
 ## Where the surveys disagreed, and what holds
 

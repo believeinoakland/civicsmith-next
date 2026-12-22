@@ -2,7 +2,7 @@
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { FindingRole } from "@civicsmith/slice-case-document";
+import type { CaseMoment, FindingRole } from "@civicsmith/slice-case-document";
 import type * as Contract from "../contract.ts";
 import type {
   EditionRef,
@@ -130,7 +130,7 @@ export const publishedEdition: typeof Contract.publishedEdition = (publication, 
     project: text(row, "project") as Id<string>,
     sha256: text(row, "document") as Sha256Hex,
     key: text(row, "signing_key") as SshPublicKey,
-    signedAt: text(row, "signed_at") as Instant,
+    signedAt: text(row, "signed_at") as CaseMoment,
     publishedAt: text(row, "published_at") as Instant,
     delivered: text(row, "delivered") as Contract.Delivered,
     displayName: textOrNull(row, "display_name"),

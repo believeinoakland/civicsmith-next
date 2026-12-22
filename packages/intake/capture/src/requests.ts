@@ -269,6 +269,7 @@ export function requestTold(state: CaptureState, ctx: CallContext | null, row: R
     page: String(row.page) as PageAs,
     purpose,
     state: stands,
+    browser: stands === "waiting" || stands === "needs_login" ? textOrNull(row.browser_said) : null,
     until: until === null || until <= state.now() ? null : instantAt(until, "millisecond"),
     document: document === null || ctx === null ? textOrNull(document) : seenId(state, ctx, document),
     outstanding: outstandingOf(state, row),
@@ -400,7 +401,7 @@ export function endRequest(
   runIn(tx, sql`INSERT INTO ${REQUEST_ENDED} (request) VALUES (${request}) ON CONFLICT DO NOTHING`);
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, browser_said = NULL, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
   );
   if (ends !== "captured") {
     runIn(
@@ -415,7 +416,8 @@ export const judged = (
   state: CaptureState,
   ctx: CallContext,
   order: Order,
-): Outcome<true, Exclude<OrderCode, "login_unreadable">> => judgeOrder(state.given.fetching, ctx, order);
+): Outcome<true, ReturnType<typeof judgeOrder> extends Outcome<true, infer C> ? C : never> =>
+  judgeOrder(state.given.fetching, ctx, order);
 
 export const isMembersOwn = (state: CaptureState, ctx: CallContext, row: Row): boolean =>
   ownSession(state, ctx) && row.asker === "member" && row.member === ctx.caller;

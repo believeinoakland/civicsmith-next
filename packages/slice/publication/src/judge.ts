@@ -10,7 +10,13 @@ import {
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import { type Row, recordId, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, orderedWords, type PreviousEdition } from "@civicsmith/slice-case-document";
+import {
+  type CaseDocument,
+  type CaseMoment,
+  dayOf,
+  orderedWords,
+  type PreviousEdition,
+} from "@civicsmith/slice-case-document";
 import type {
   CourtOrder,
   EditionRef,
@@ -120,6 +126,16 @@ function drawn(kernel: Kernel, id: Id<"CASE">): boolean {
 
 // ---- an edition ----
 
+/** Whether a signing stated by its instant, or by its day alone, falls after now or before anything it must follow. A
+ *  day is held against days: nothing more is known of it. */
+// canon:wbh9js — The public page of an edition shows when it was signed and when it was published
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function misdated(signedAt: CaseMoment, now: Instant, before: readonly Instant[]): boolean {
+  if (signedAt.length === 10) return signedAt > dayOf(now) || before.some((one) => signedAt < dayOf(one));
+  const at = signedAt as Instant;
+  return compareInstants(at, now) > 0 || before.some((one) => compareInstants(at, one) < 0);
+}
+
 /** The words a text says again that an order withholds: where the first of them stands, and the order. */
 function saidAgain(kernel: Kernel, said: readonly Said[]): RefusalDetail | null {
   const found = firstWithheld(
@@ -184,8 +200,7 @@ export function judgeEdition(
   const prepared =
     document.preparedAt.length === 10 ? (`${document.preparedAt}T00:00:00Z` as Instant) : document.preparedAt;
   const before = [prepared as Instant, ...(last === undefined ? [] : [text(last, "published_at") as Instant])];
-  if (compareInstants(signedAt, kernel.now()) > 0 || before.some((one) => compareInstants(signedAt, one) < 0))
-    return no("signing_misdated");
+  if (misdated(signedAt, kernel.now(), before)) return no("signing_misdated");
   return "clear";
 }
 

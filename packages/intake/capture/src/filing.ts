@@ -1,7 +1,7 @@
 // The one place a file becomes a document, or is found to be one already: the bundle, its home in the register, the
 // receipt of its arrival, what it is owed, and capture's own rows, in the caller's transaction.
 
-import { type ArchiveSaveChoice, oweAttestations } from "@civicsmith/intake-fetch";
+import { type ArchiveSaveChoice, oweAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -33,7 +33,7 @@ import { fileFor, hold } from "./keep.ts";
 import { must, refuse } from "./outcome.ts";
 import { documentRow, limitedTo } from "./sight.ts";
 import { add, type CaptureState, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
-import { ARCHIVE, ARRIVAL, ASKED_FOR, DOCUMENT, WEIGHING } from "./tables.ts";
+import { ARCHIVE, ARRIVAL, ARRIVAL_PLACE, ASKED_FOR, DOCUMENT, WEIGHING } from "./tables.ts";
 import type { Taken } from "./take.ts";
 import { bit, textOrNull, written } from "./values.ts";
 
@@ -59,6 +59,10 @@ export type Filing = {
     readonly limits: boolean;
   } | null;
   readonly signedIn: boolean | null;
+  /** Where the system fetched it signed in, or the page it was served with; `null` for the rest. */
+  readonly place: SourcePlace | null;
+  /** Whether any of it came to the system over an unprotected connection. */
+  readonly unprotected: boolean;
   /** The member who brought it, or whom the fetch presented as. */
   readonly member: Actor;
   readonly evidence: EvidenceClass;
@@ -185,9 +189,44 @@ export function fileArrival(
     at,
   });
   if (taken.archive !== null) openLater(state, tx, document, parent, taken.archive, at);
-  oweAttestations(state.given.fetching, tx, ctx, capture, document, filing.archiveSave);
+  oweAttestations(state.given.fetching, tx, ctx, capture, document, filing.archiveSave, statedOf(tx, filing));
   return { ok: true, value: { document, held: null, at } };
 }
+
+/** What fetch is told of an arrival that no receipt says. */
+const statedOf = (tx: Transaction, { came, parent, place }: Filing) => ({
+  givenByPerson: came === "redacted" && parent !== null ? isGiven(tx, parent.document) : isByPerson(came),
+  place,
+});
+
+const isByPerson = (came: string): boolean => came === "given" || came === "pulled";
+
+/** Whether a person gave a document, or the archive or the original it was made from. Where the archive is gone, which
+ *  can't be told any more, it counts as given. */
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+function isGiven(tx: Transaction, document: string, seen: ReadonlySet<string> = new Set()): boolean {
+  if (seen.has(document)) return false;
+  const rows = runIn(tx, sql`SELECT DISTINCT came, from_document FROM ${ARRIVAL} WHERE document = ${document}`);
+  const past = new Set([...seen, document]);
+  return (
+    rows.length === 0 ||
+    rows.some(
+      ({ came, from_document: from }) =>
+        isByPerson(String(came)) ||
+        ((came === "unpacked" || came === "redacted") && from !== null && isGiven(tx, String(from), past)),
+    )
+  );
+}
+
+/** Whether the place an arrival came through signed in is kept for the document already, so that its removal forgets
+ *  that place. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+const isPlaceKept = (tx: Transaction, document: string, { place, member }: Filing): boolean =>
+  place === null ||
+  runIn(
+    tx,
+    sql`SELECT turn FROM ${ARRIVAL_PLACE} WHERE document = ${document} AND member = ${member} AND site = ${place.site} AND whose = ${place.whose} LIMIT 1`,
+  ).length > 0;
 
 /** Who holds a document made from one that is limited: whoever that one was handed to, if it was; `null` where it is held
  *  by whoever brought it in. */
@@ -219,7 +258,8 @@ function sighted(
     sql`SELECT turn FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 AND rests = ${rests} AND route = ${filing.route} AND letter IS ${letter} AND signed_in IS ${signed} AND by_member IS ${filing.member} AND address_key IS ${filing.address === null ? null : keyOf(filing.address)} LIMIT 1`,
   );
   let at = state.instant();
-  if (known === undefined) {
+  const isNew = known === undefined || !isPlaceKept(tx, document, filing);
+  if (isNew) {
     const receipt = recordReceipt(
       state.given.provenance,
       tx,
@@ -231,9 +271,10 @@ function sighted(
     );
     if (!receipt.ok) return refusedReceipt(receipt.code);
     at = receipt.value.at;
-    oweAttestations(state.given.fetching, tx, ctx, filing.taken.capture, document, filing.archiveSave);
+    const { archiveSave } = filing;
+    oweAttestations(state.given.fetching, tx, ctx, filing.taken.capture, document, archiveSave, statedOf(tx, filing));
   }
-  arrive(tx, document, filing, at, "same_bytes", known === undefined);
+  arrive(tx, document, filing, at, "same_bytes", isNew);
   const [weighed] = runIn(
     tx,
     sql`SELECT turn FROM ${WEIGHING} WHERE document = ${document} AND by_member IS NOT NULL LIMIT 1`,
@@ -254,18 +295,35 @@ export function arrive(
   document: string,
   filing: Pick<
     Filing,
-    "note" | "address" | "served" | "route" | "came" | "parent" | "signedIn" | "letter" | "transport" | "validators"
+    | "note"
+    | "address"
+    | "served"
+    | "route"
+    | "came"
+    | "parent"
+    | "signedIn"
+    | "place"
+    | "unprotected"
+    | "letter"
+    | "transport"
+    | "validators"
   > & { readonly member: string | null },
   at: Instant,
   confirmed: AlreadyHeld["confirmed"],
   receipt: boolean,
 ): void {
-  const { address, served, parent, letter, transport, validators } = filing;
+  const { address, served, parent, letter, transport, validators, place } = filing;
+  const turn = nextTurn(tx, ARRIVAL, document);
   const signed = filing.signedIn === null ? null : bit(filing.signedIn);
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified) VALUES (${document}, ${nextTurn(tx, ARRIVAL, document)}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null})`,
+    sql`INSERT INTO ${ARRIVAL} (document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified, unprotected) VALUES (${document}, ${turn}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null}, ${bit(filing.unprotected)})`,
   );
+  if (place !== null)
+    runIn(
+      tx,
+      sql`INSERT INTO ${ARRIVAL_PLACE} (document, turn, member, site, whose) VALUES (${document}, ${turn}, ${filing.member}, ${place.site}, ${place.whose})`,
+    );
 }
 
 /** Gives a document a weighing, keeping every one before it. */

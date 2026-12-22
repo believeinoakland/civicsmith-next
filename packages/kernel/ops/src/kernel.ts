@@ -5,6 +5,7 @@ import type { Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-
 import type {
   AdmissionUnready,
   AssistantGate,
+  BrowserHint,
   BrowserIdentification,
   CallContext,
   CallerCountry,
@@ -31,15 +32,17 @@ import type {
 import type { DeclaredOp } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 
-/** What the door read from the request itself, beside the credential: where it came from, the browser it names, and the
- *  country the platform says it came from. */
+/** What the door read from the request itself, beside the credential: where it came from, the browser it names and
+ *  what that browser sends beside its name, and the country the platform says it came from. */
 export type Arrival = {
   readonly source: CallerSource | null;
   readonly browser: BrowserIdentification | null;
+  readonly browserHints: readonly BrowserHint[];
   readonly country: CallerCountry | null;
 };
 
-const NO_ARRIVAL: Arrival = Object.freeze({ source: null, browser: null, country: null });
+const NO_HINTS: readonly BrowserHint[] = Object.freeze([]);
+const NO_ARRIVAL: Arrival = Object.freeze({ source: null, browser: null, browserHints: NO_HINTS, country: null });
 
 /** What an owner provided for one op: the op's handle, its handler, its dry run and its standing check. */
 export type Provided = {
@@ -125,6 +128,7 @@ export class Kernel {
       run: runOf(resolved.value),
       // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
       browser: callerClass === "interface" ? arrival.browser : null,
+      browserHints: callerClass === "interface" ? arrival.browserHints : NO_HINTS,
       // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
       country: callerClass === "stranger" ? arrival.country : null,
       away,

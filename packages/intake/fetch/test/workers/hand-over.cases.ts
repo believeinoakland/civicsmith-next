@@ -80,7 +80,7 @@ export const Cases = casesObject({
         ),
         "costs_unshown",
       );
-    refusedWith(await begin(w, "ann", "http://records.example.gov/x"), "address_not_https");
+    refusedWith(await begin(w, "ann", "ftp://records.example.gov/x"), "address_not_https");
     refusedWith(await begin(w, "ann", "https://10.0.0.1/x"), "address_not_public");
     refusedWith(await begin(w, "ann", 7), "address_malformed");
     refusedWith(await begin(w, "ann", "https://team.example.org/x"), "own_host");

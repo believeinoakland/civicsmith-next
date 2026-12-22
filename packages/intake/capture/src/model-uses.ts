@@ -71,11 +71,12 @@ export const REQUEST_CAPTURE_USE: ModelUse = {
       ["as_served", "as_seen"],
     ),
     signIn: orNull(
-      record("The login the member told this run to use, or null for none.", {
-        login: text("The login's id, as the list of the source's logins gives it."),
-        chargeShown: orNull(
-          text("What the source charges, as the member was shown it; null where it charges nothing."),
-        ),
+      record("The sign-in the member told this run to use, or null for none.", {
+        place: record("Where the member is signed in.", {
+          site: text("The source's site, by its host's name."),
+          whose: word("Whose account it is: the member's own, or the team's.", ["own", "team"]),
+        }),
+        opening: text("What this run was given when that sign-in was opened for it, unchanged."),
       }),
     ),
   }),

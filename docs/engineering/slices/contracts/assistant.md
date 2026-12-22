@@ -30,7 +30,7 @@ So when a standing question's search finds something new, the assistant reads it
 4. Only the member who started a run ends it (`r5nsz0`). Teammates see that it runs and where it looked, not what was asked (`dgrs2v`).
 5. An answer is shown only after the check (`gzmswj`). A quote, a figure or a rule that was not read is left out; no cause, verdict or significance is stated (`mm1ddk`, `ba8n5t`, `8hbfjw`, `t52pyd`, `8xbhx6`).
 6. Everything it would add is a proposal, labeled (`1jm62j`, `0xnnfv`). It drafts no reason (`4kb8pd`).
-7. It reads any public site, and nothing it reads so enters the record (`sepgak`; Bob, K1880). It asks for the capture of an address only where a search or a page fetched in the run showed it (`rf0e22`; Bob, item 170).
+7. It reads any public site, and nothing it reads so enters the record (`sepgak`; Bob, K1880). It asks for the capture of an address only where a search, a page fetched in the run, or a held document it read that isn't confidential showed it (`rf0e22`; Bob, items 170 and 374).
 8. A part works only on an AI that passed for it (`nyh9e4`). Until Bob sets the pass marks no part of any AI passes, so the assistant answers nobody.
 9. It uses a login only as its member directs, while they are signed in (`129dhy`, item 315).
 10. A person is looked into only where a member tied them to the question (`h4q6j7`, `qgp0q3`).
@@ -45,7 +45,7 @@ So when a standing question's search finds something new, the assistant reads it
 17. **An answer a member judges is kept, with its question and without the conversation before it, and read by whoever sees what it was over,** so that wrong answers can be traced to a cause (`vm8xj2`). They are told first, before anything else, that it is then kept in the team's Civicsmith and not only on their device. Where the device already took it, it gives the answer back, and a keyed mark shows that it is what the run said. *Against:* their question is then seen by others. Judging is never asked for.
 18. **Ten runs open at once for each member; 20,000 characters asked, 200,000 of conversation given back.** *Against:* chosen, not measured. The first is a protective limit (K1881), to be told to Bob as done.
 19. **A run that shows no sign of life for ten minutes is begun again, three times at most.** *Against:* a slow provider can end a run; what it proposed stays.
-20. **A page of the open web is read only where its address was shown to the run:** by a search, a page, the record or the member. What the run itself sent, or any run wrote, does not count. Until row 7 one shown by the record or the member alone is refused `address_undirected`. *Against:* the assistant can't guess a site's address. An address it composed could carry the record's contents out, for a page read as for one captured.
+20. **A page of the open web is read only where its address was shown to the run:** by a search, a page, the record or the member. What the run itself sent, or any run wrote, does not count. One shown by the member alone (until row 7), or in the record only by a confidential document, is refused `address_undirected`: there the assistant names it and the member decides. *Against:* the assistant can't guess a site's address. An address it composed could carry the record's contents out, for a page read as for one captured.
 21. **Its searches go to the search service in words the AI wrote,** which can tell what the member works on. *Against:* that is what searching is. See the question below.
 22. **A find is set aside for the whole team by one member who sees the question,** with a reason if they wish. *Against:* one member decides for others, on the record. Muting and a project's own setting aside are the item's.
 25. **A conversation given back is told to the AI turn by turn,** each by the run it was said in: a turn over another project, over one kept from AI since, or that read a document this run may not read, is left out, and the member is told how many. *Against:* an answer may miss what the member remembers saying.
@@ -55,7 +55,7 @@ So when a standing question's search finds something new, the assistant reads it
 24. **Exploring looks at a question once something new in the record bears on it,** within its account's setting. *Against:* a question with nothing new is never explored again.
 
 ### Truly Bob's
-Two. Both stand in `FOR-BOB-contract-assistant.md`, and neither holds up the rest: which search of the open web a team has, and whether an address in a document the team holds may be captured at the assistant's request.
+Both are answered. An address in a document already held may be captured at the assistant's request unless the document is confidential (item 374): the contract has it. Which search of the open web is used (item 373, `e0k0v5`): Google by default, changed by an administrator or a member, and an AI with a search of its own uses that. **The contract doesn't have this yet:** it needs an op for the team's default and one for a member's choice, the engine told with a search's results, and `agent.md` 11 ended for search. How a search is made at all waits for Bob's answer to `qgk9875ts`, so its notice is left open.
 
 ## Choices of structure, with tradeoffs
 
@@ -80,8 +80,8 @@ Two. Both stand in `FOR-BOB-contract-assistant.md`, and neither holds up the res
 | 4 | `slice/ai-accounts` | The adapter by plan (`agent.md`) | plans through a program or the keyholder |
 | 5 | `slice/ai-accounts` | A typed read of what the test gate measured of a run's AI: `Chosen` gives only the limits it passed with. Needed: the figure for false alarms, by AI and part | `measuredFalseAlarms`, `Signal.falseAlarms` |
 | 6 | `found/ai-gate` | Items that test judging pairs under `slice/contradiction`'s instructions, by key, and proposing hypotheses. Until then `measuredAtJudging` and `measuredFalseAlarms` answer `null`, and those packages hold nothing of the assistant's, as they say | what those two may propose |
-| 7 | `intake/fetch` | `Mandate.covers` is asked of an address with no word of what the fetch is for. A page read here may be one the record named, which may not be captured (20 against 7 above). It needs to be told which is asked | `readWebPage` of an address from the record or the member (`address_undirected` until then); not one from a search |
-| 8 | `intake/fetch` | `directsLogin` by the place of a sign-in, once `s-fetch-browser` merges (`browser.md`); `directRunLogin` takes that then. The member's open page is asked for an opening, which is kept out of every row | logins through our own browser |
+| 7 | `intake/fetch` | `Mandate.covers` is asked of an address with no word of what the fetch is for. An address the member alone wrote may be read by a run and not captured at its request. It needs to be told which is asked | `readWebPage` of an address only the member wrote (`address_undirected` until then) |
+| 8 | `intake/fetch` | **Done:** a sign-in is a place (`SourcePlace`), and `openSourceSignIn` opens it for a run. `directRunLogin` takes the place, and `openRunLogin` is how the member's open page gives the opening, which is kept out of every row | no |
 | 9 | each package that receives proposals | A `CitedReader` for `registerCited` | its share in `proposedAndCited` |
 | 10 | `kernel/notice` | Nothing. `slice/steps`' `toldOfFinds` says whom a find is told to | no |
 | 11 | `slice/steps` | Nothing. Exploring makes no step: `handToRun` is a member's | no |

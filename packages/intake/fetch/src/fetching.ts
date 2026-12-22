@@ -27,7 +27,7 @@ import type { Arriving, BodyEnd } from "./body.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { readDriveAddress, servesDrive } from "./drive.ts";
-import { bodyOf, failed, mediaTypeOf, type Reached, reach, refusalOf } from "./exchange.ts";
+import { bodyOf, failed, mediaTypeOf, type Reached, reach, reachSignedIn, refusalOf } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, rawCopy } from "./memento.ts";
 import { covers, madeOf, type Ready, readied } from "./order.ts";
@@ -35,7 +35,7 @@ import { accept, refuse } from "./outcome.ts";
 import { nextAsking } from "./pace.ts";
 import { textOf } from "./platform.ts";
 import { FetchState } from "./state.ts";
-import { beginVisit, type Copied } from "./visits.ts";
+import { beginVisit, type Copied, servedAs } from "./visits.ts";
 
 /** The most of a publisher's other routes that one fetch tries. */
 const OTHER_ROUTES_MOST = 5;
@@ -105,32 +105,34 @@ async function askPublisher(
   },
 ): Promise<Brought> {
   const { through, address } = asked;
-  // What is asked only of the copy held, and the login, belong to the address the order names.
+  // What is asked only of the copy held, and the sign-in, belong to the address the order names.
   const other = through.route === "other_route";
   const { headers, resumes } = other ? { headers: [], resumes: false } : conditions(bounds);
-  const reached = await reach(state, {
+  const request = {
     address,
-    identification: ready.identification,
-    login: other ? null : ready.presented,
+    presenting: ready.presenting,
     headers,
     answerWithinMs: bounds.answerWithinMs,
     pacing: { spends: "documents" },
-    leads: (led) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
-  });
+    leads: (led: PublicAddress) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
+  } as const;
+  const reached = await (other || ready.session === null
+    ? reach(state, request)
+    : reachSignedIn(state, request, ready.session, bounds.mostBytes));
   if ("ok" in reached) return reached;
-  const { answer, observed, signedIn } = reached;
+  const { answer, observed, session } = reached;
   if (resumes && answer.status === 416) {
     // It has no more of the document than was taken up, or another document: neither is a refusal of it.
     // canon:jdn93k — A refusal by a source is recorded as a refusal
     await dropBody(answer.body);
     return askPublisher(state, ready, { ...bounds, from: null, unlessChanged: null }, told, asked);
   }
-  const made = madeOf(ready, observed.servedFrom, signedIn ? ready.presented : null);
+  const made = madeOf(ready, observed.servedFrom, session);
   if (answer.status === 304 && headers.length > 0 && !resumes) {
     await dropBody(answer.body);
     return { unchanged: { observed, made } };
   }
-  const refusal = refusalOf(reached, signedIn);
+  const refusal = refusalOf({ status: answer.status, until: reached.until }, session !== null);
   if (refusal !== null) {
     await dropBody(answer.body);
     return refusal;
@@ -253,7 +255,10 @@ export function stepsAfter(state: FetchState, refusal: FetchRefusal, address: Pu
     steps.map((step) => ({ step }));
   switch (refusal.code) {
     case "host_held":
+    case "browser_full":
       return [{ step: "wait", until: refusal.until }, ...ask("own_browser", "upload")];
+    case "browser_down":
+      return ask("own_browser", "upload");
     case "source_refused": {
       const { reason, until, takesLogin } = refusal;
       const wait: readonly NextStep[] = until === null ? [] : [{ step: "wait", until }];
@@ -269,12 +274,16 @@ export function stepsAfter(state: FetchState, refusal: FetchRefusal, address: Pu
     case "redirect_refused":
       return refusal.why === "own_host" ? [] : ask("own_browser", "upload", "records_request");
     case "drive_shell":
+    case "private_address":
       return ask("own_browser", "upload", "records_request");
     case "drive_not_a_document":
       return ask("own_browser", "upload");
     case "login_absent":
     case "login_other_host":
-    case "login_unreadable":
+    case "not_remembered":
+    case "secret_other":
+    case "opening_over":
+    case "sign_in_asked":
     case "login_not_directed":
     case "charge_members_act":
     case "charge_unshown":
@@ -286,11 +295,13 @@ export function stepsAfter(state: FetchState, refusal: FetchRefusal, address: Pu
 
 /** Whether the refusal of the document's own address leaves it to be looked for by another route. */
 const goesOn = (refusal: FetchRefusal): boolean =>
-  refusal.code !== "body_too_large" && refusal.code !== "requests_spent";
+  refusal.code !== "body_too_large" && refusal.code !== "browser_down" && refusal.code !== "browser_full";
 
 const BODY_ENDS: Readonly<Record<BodyEnd, Came>> = {
   body_interrupted: { outcome: "failed", reason: "unreachable", movedTo: null },
   body_too_large: { outcome: "not_taken", reason: "body_too_large", movedTo: null },
+  // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+  browser_down: { outcome: "held", reason: "browser_down", movedTo: null },
 };
 
 const NOTHING_HELD: Came = { outcome: "refused", reason: "not_found", movedTo: null };
@@ -324,9 +335,14 @@ export async function fetchAddress(
   if (!made.ok) return explained(made);
   const ready = made.value;
   const own = ownRoute(state, ready, bounds);
-  if (own === null) return explained(refuse("drive_not_a_document"));
+  if (own === null) {
+    await ready.session?.end();
+    return explained(refuse("drive_not_a_document"));
+  }
   keepBrowserOf(state, ctx);
 
+  // Whether a body still to be read holds the place open, which ends then.
+  let lent = false;
   // A fetch made signed in says nothing of the public's way in, so nothing of it is recorded.
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   const record = (route: Through["route"], came: Came | null): void => {
@@ -338,32 +354,43 @@ export async function fetchAddress(
     if (brought !== "nothing_held" && !("ok" in brought)) {
       if ("unchanged" in brought) return accept({ answer: "unchanged", ...brought.unchanged });
       const { served, copied } = brought;
-      return accept({ answer: "served", ...served, visit: beginVisit(state, ready, copied) });
-    }
-    if (brought === "nothing_held" || brought.code !== "requests_spent")
-      tried.push({
-        route,
-        outcome: brought === "nothing_held" ? brought : brought.code,
-        at: state.instant(),
+      lent = served.made.signedInAs !== null;
+      return accept({
+        answer: "served",
+        ...served,
+        visit: beginVisit(state, ready, servedAs(served.observed), copied),
       });
+    }
+    tried.push({
+      route,
+      outcome: brought === "nothing_held" ? brought : brought.code,
+      at: state.instant(),
+    });
     return brought === "nothing_held" ? null : brought;
   };
 
-  const first = await attempt(own);
-  if (first?.ok === true) return first;
-  const refusal: FetchRefusal =
-    first ??
-    refuse("source_refused", { reason: "not_found", status: 404, signedIn: false, takesLogin: false, until: null });
-  if (bounds.routes === "publisher" || own.route === "archive" || !goesOn(refusal)) return explained(refusal);
-  for (const route of otherRoutes(state, ready, bounds)) {
-    const came = await attempt(route);
-    if (came?.ok === true) return came;
-    if (came?.code === "requests_spent") return explained(refusal);
+  const tryRoutes = async (): Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)> => {
+    const first = await attempt(own);
+    if (first?.ok === true) return first;
+    const refusal: FetchRefusal =
+      first ??
+      refuse("source_refused", { reason: "not_found", status: 404, signedIn: false, takesLogin: false, until: null });
+    if (bounds.routes === "publisher" || own.route === "archive" || !goesOn(refusal)) return explained(refusal);
+    for (const route of otherRoutes(state, ready, bounds)) {
+      const came = await attempt(route);
+      if (came?.ok === true) return came;
+      if (came?.code === "browser_down" || came?.code === "browser_full") return explained(refusal);
+    }
+    const { archive } = bounds;
+    if (archive === undefined ? reachabilityOf(fetching, address)?.fallbackDue === true : archive === "may") {
+      const came = await attempt(archiveRoute(state, ready, bounds));
+      if (came?.ok === true) return came;
+    }
+    return explained(refusal);
+  };
+  try {
+    return await tryRoutes();
+  } finally {
+    if (!lent) await ready.session?.end();
   }
-  const { archive } = bounds;
-  if (archive === undefined ? reachabilityOf(fetching, address)?.fallbackDue === true : archive === "may") {
-    const came = await attempt(archiveRoute(state, ready, bounds));
-    if (came?.ok === true) return came;
-  }
-  return explained(refusal);
 }

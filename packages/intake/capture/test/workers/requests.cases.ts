@@ -1,7 +1,6 @@
 // Requests: those that wait their turn, those another package's act or an assistant's run asks for, what needs a login,
 // what is paused as its member leaves, and what is stopped.
 import assert from "node:assert/strict";
-import { supplySourceLogin } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -32,11 +31,14 @@ import {
   HOUR,
   html,
   id,
+  isSigned,
   MINUTE,
   NOTHING,
+  openedFor,
   PAGE,
   RUN,
   refusedWith,
+  signedInAt,
   stand,
   TIPS,
   value,
@@ -64,17 +66,8 @@ const order = (given: Partial<StandingOrder> = {}): StandingOrder => ({
   ...given,
 });
 const LOGIN_WANTED = { status: 401, headers: { "www-authenticate": "Basic" } };
-const login = (w: World, who: CallContext) =>
-  w.done(who, supplySourceLogin, {
-    host: "records.example.gov",
-    whose: "own",
-    login: { kind: "password", name: "ann", password: "opens" },
-    charge: null,
-  });
 const signsIn = (w: World, address: string, page: { readonly headers: object; readonly body: string }) =>
-  w.net.on(address, ({ headers }) =>
-    headers.some(({ name }) => name === "authorization") ? (page as ReturnType<typeof text>) : LOGIN_WANTED,
-  );
+  w.net.on(address, (request) => (isSigned(request) ? (page as ReturnType<typeof text>) : LOGIN_WANTED));
 
 export const Cases = casesObject({
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -145,16 +138,15 @@ export const Cases = casesObject({
       });
       // Each part takes longer than a call may run, so each call brings one in.
       for (const part of ["a", "b"])
-        w.net.on(`https://records.example.gov/${part}.png`, ({ headers }) => {
-          if (!headers.some(({ name }) => name === "authorization")) return LOGIN_WANTED;
+        w.net.on(`https://records.example.gov/${part}.png`, (request) => {
+          if (!isSigned(request)) return LOGIN_WANTED;
           w.clock.advance(11 * MINUTE);
           return { headers: { "content-type": "image/png" }, body: part };
         });
       const refused = await w.capture(fay, PAGE);
       assert.equal(refused.outcome === "not_captured" && refused.reason, "login");
-      const { id: given } = await login(w, fay);
       const [request] = await mine(w, fay);
-      const signIn = { login: given, chargeShown: null };
+      const signIn = await signedInAt(w, fay);
       refusedWith(
         await w.ask("bo", retryCaptureRequest, { request: request?.request ?? "", signIn }),
         "request_unknown",
@@ -242,9 +234,9 @@ export const Cases = casesObject({
     const { run, ctx } = await w.runFor(fay);
     signsIn(w, PAGE, text("behind a login"));
     await w.capture(fay, PAGE);
-    const { id: given } = await login(w, fay);
-    const signIn = { login: given, chargeShown: null };
-    const asking = { address: PAGE, page: "as_served", signIn } as const;
+    const given = await signedInAt(w, fay);
+    stand(w, "run", run, "fay", { directsLogin: () => true });
+    const asking = { address: PAGE, page: "as_served", signIn: await openedFor(w, fay, run, given) } as const;
     stand(w, "run", run, "fay");
     refusedWith(await w.ask(ctx, requestCapture, asking), "login_not_directed");
     assert.deepEqual(await mine(w, ctx), []);

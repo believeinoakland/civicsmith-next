@@ -2140,12 +2140,14 @@ export declare const registerNoneExists: (projects: Projects, reader: NoneExists
 export type OpenedTo = "closed" | "team" | "public";
 /** Answers how far a project's thinking was opened, `closed` for one that published nothing, and whether what an act
  *  wrote, or a thing the record holds, would tell of a source that the published case withholds: `true` too for one
- *  nobody has judged, as one written since. It answers `null` where it cannot be read, which is taken as closed. */
+ *  nobody has judged, as one written since. With a case being composed, whose text can't be taken back, it is given that
+ *  case's own withheld materials too, by digest, and answers `true` of what nobody has judged against them; for a read of
+ *  the project there are none. It answers `null` where it cannot be read, which is taken as closed. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type OpenedReader = (project: Id<string>) => {
   readonly to: OpenedTo;
-  readonly tellsOfSource: (what: ActId | Id<string>) => boolean;
+  readonly tellsOfSource: (what: ActId | Id<string>, composing: readonly Sha256Hex[]) => boolean;
 } | null;
 /** Takes the handle and the reader of the package that signs a case, and registers it; there is one. Until it is, every
  *  project's thinking is closed. Once it answers `team` or `public` of a project, every op here that looks admits any
@@ -2315,16 +2317,18 @@ export declare const showStake: (
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:pkg7an — A case carries no recollection, context or human-interest account, however relevant
 export type ThinkingOpened = StanceListed | StanceEntry | { readonly withheld: "source" | "limited_material" };
-/** Takes the handle, a project, a position (or `null`) and a limit, and returns what its thinking holds, oldest first,
- *  as it may be opened: nothing that a source or a limit keeps back, and in its place that something is. Members are
+/** Takes the handle, a project, the materials whose source the case being composed withholds, by digest and never left
+ *  out, a position (or `null`) and a limit, and returns what its thinking holds, oldest first, as it may be opened in
+ *  that case: nothing that a source or a limit keeps back, and in its place that something is. Members are
  *  named by their handles, for which whoever gives it out puts the credit each has in the case. Internal: it applies no
- *  sight, and is for the package that signs a case, which gives it out only on the publisher's choice of `public`. */
+ *  sight, and is for the package that prepares a case, which gives it out only on the publisher's choice of `public`. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export declare const thinkingOf: (
   projects: Projects,
   project: Id<string>,
+  withheld: readonly Sha256Hex[],
   after: string | null,
   limit: number,
 ) => { readonly items: readonly ThinkingOpened[]; readonly next: string | null };
