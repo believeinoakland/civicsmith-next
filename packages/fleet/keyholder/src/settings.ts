@@ -7,7 +7,7 @@ import { type Bytes, sealer } from "./seal.ts";
 import { type Fields, fieldsOf, isFields } from "./wire.ts";
 
 export type GivenSettings = {
-  readonly [Name in Exclude<SettingName, "CONNECTIONS" | "PLACES" | "TEST_KEYS">]?: string;
+  readonly [Name in Exclude<SettingName, "CONNECTIONS" | "PLACES" | "PROGRAM_SIGN_INS" | "TEST_KEYS">]?: string;
 };
 
 /** Takes text and returns the `https` address it is, or `null`. */
