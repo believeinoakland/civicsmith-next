@@ -3,9 +3,17 @@
 // case to look through. No test calls the real ones.
 
 import { createHash } from "node:crypto";
-import { fileScanner, type OfferedToolId, type ToolCall, type ToolStatement } from "../../contract.ts";
+import {
+  fileScanner,
+  type OfferedToolId,
+  type SharingStatement,
+  type ToolCall,
+  type ToolEntry,
+  type ToolStatement,
+} from "../../contract.ts";
 import type { Connect, Deps } from "../../src/deps.ts";
 import { handle } from "../../src/handler.ts";
+import { catalogOf, entries } from "../../src/tools/catalog.ts";
 import { bytesOf, EICAR, holds, json, textOf, type World, watched, world } from "./world.ts";
 
 /** One request as it was received. */
@@ -39,6 +47,26 @@ export const STATEMENT: ToolStatement = {
   ownServers: true,
   sharing: "none",
 };
+
+/** An entry with its maker's sample sharing given, in words made up for the tests. */
+export const sharingAs = (entry: ToolEntry, sharing: SharingStatement): ToolEntry => ({
+  ...entry,
+  handling: { ...entry.handling, sharing },
+});
+
+const KEEPS: readonly OfferedToolId[] = ["sophos-intelix", "wildfire"];
+
+/** The catalog as it would be had every maker stated its sample sharing, so that each adapter can be called. */
+export const everyMakerStated = catalogOf(
+  entries.map((e) =>
+    e.generic
+      ? e
+      : sharingAs(e, {
+          value: KEEPS.includes(e.tool) ? "maker-research" : "none",
+          said: { page: "https://maker.example/", readOn: "2026-10-07", words: "made up for the tests" },
+        }),
+  ),
+);
 
 const pem = async (): Promise<string> => {
   const algorithm = {
@@ -409,6 +437,7 @@ export async function toolWorld(store: R2Bucket, over: Partial<Deps> = {}, answe
   const wires = sockets(answer);
   const own = watched(store);
   const w = world(own.store, {
+    catalog: everyMakerStated,
     fetch: net.fetch,
     connect: wires.connect,
     tunnel: { fetch: net.fetch, connect: wires.connect },

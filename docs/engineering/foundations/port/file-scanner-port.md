@@ -46,6 +46,17 @@ None open for `kwe75w`.
 
 Entry `src/worker.ts` (external `cloudflare:*`, `node:*`; JSON imports); classes `FileScanner` and `SafeViewRenderer` (SQLite Durable Objects, port 8080, `standard-1`, at most 3 instances) bound as `SCANNER` and `RENDERER`, and the exported `ContainerProxy`; `CAPTURES`, `VERSION`, optional `SECURITY_VPC`; `nodejs_compat`; CPU limit 300,000 ms; cron `*/10 * * * *`; no public address; both images built from `container/` for linux/amd64 and named by digest. The old published digests do not match these sources.
 
+## Sample sharing (22 December 2026)
+
+This section holds over those above. Bob's K1949 (Q8) holds back a tool whose maker does not state its sample sharing; K1929 (3) has the rest of its handling stated before it is enabled.
+
+- **The fault**: the catalog's `files()` helper gave `sharing: "none"` to every entry that did not say otherwise, so a maker's silence read as "shares with no one"; the generic tools' entries and the log and address tools had it too.
+- **The form**: `Handling.sharing` is a `SharingStatement`: a value with its maker's page, the day read and its words, or `not-stated`. Leaving it out, giving a value without its words, or giving an entry a value that shares does not compile. `catalogOf` offers or holds each entry by it, and a held tool is refused as `tool-held` before anything else is looked at. The forced private modes are unchanged.
+- **Held back, all 17 makers' tools**: Scanii, MetaDefender Cloud, MetaDefender Core, Defender for Storage, Sophos Intelix, Deep CDR, Glasswall Halo, Joe Sandbox, VMRay, Falcon Sandbox, WildFire, Cloudflare's address lookup, Google Web Risk, Splunk, Sentinel, Google SecOps and Elastic. The reason is the same for each: on 22 December 2026 no maker's page could be read from the session (the environment's network settings refuse their hosts), so no words could be recorded. This does not say that a maker is silent. Trend Vision One, Votiro and Check Point stay held, and have no adapter.
+- **Offered**: generic ICAP, syslog over TLS and HTTPS webhook, which have no maker; each is called only under its administrator's own statement, which must say whether samples are shared.
+- **Where to read first**, from a web search's digests and the old study, which are leads and not sources: MetaDefender's private scanning, product licensing and privacy policy pages (private mode "not stored or shared"); `joesecurity.org/security` (no sharing but in Cloud Basic); Scanii's security overview, which also names Amazon Rekognition for pictures, a sub-processor the entry does not list. For Cloudflare's lookup no statement about the addresses asked was found. For Web Risk, Google is said to describe what it learns (hash prefixes, not addresses) but nothing was found on whether it shares them. Sophos and Palo Alto keep malicious files, so their value would be `maker-research`, confirmed by the administrator (DEC-168 S10).
+- **To settle**: the four log tools are sent counts and never a sample, yet are held by the same rule read to the letter. Whether the rule should reach them is Bob's.
+
 ## Questions (not raised here)
 
 1. `vzbf9v`, for Bob: MetaDefender Cloud, Joe Sandbox, Cloudflare and Web Risk do not state where they process, or for how long they keep results; the old catalog held a tool back only for unstated sharing. Recommend keeping that, each unstated part shown as not stated. Followed.

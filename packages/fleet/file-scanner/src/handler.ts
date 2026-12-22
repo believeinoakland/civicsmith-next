@@ -9,7 +9,6 @@ import { mirrorState, startMirror } from "./mirror.ts";
 import { safeView } from "./safe-view.ts";
 import { scan } from "./scan.ts";
 import { storeRefusal } from "./store.ts";
-import { catalog } from "./tools/catalog.ts";
 import { listStates } from "./tools/reputation.ts";
 import {
   checkAddress,
@@ -35,6 +34,7 @@ function pinned(
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 async function version(deps: Deps): Promise<ScannerVersion> {
+  const { catalog } = deps;
   return {
     ok: true,
     worker: "file-scanner",
@@ -56,7 +56,7 @@ type Route = (deps: Deps, asked: Readonly<Record<string, unknown>>) => Promise<o
 
 const GETS: Readonly<Record<string, Route>> = {
   [PATHS.version]: version,
-  [PATHS.tools]: async () => catalog,
+  [PATHS.tools]: async (deps) => deps.catalog,
 };
 
 const POSTS: Readonly<Record<string, Route>> = {

@@ -13,6 +13,7 @@ import type { FileScanner, Target } from "../contract.ts";
 import { fileScanner } from "../contract.ts";
 import type { ContainerFetch, Deps } from "../src/deps.ts";
 import { handle } from "../src/handler.ts";
+import { catalog } from "../src/tools/catalog.ts";
 
 // Everything the servers write, their temporary folders among it, is under one folder of this run's own.
 export const folder = mkdtempSync(join(tmpdir(), "file-scanner-"));
@@ -103,6 +104,7 @@ const unreached = (): never => {
 
 export function depsOver(store: R2Bucket, images: Partial<Pick<Deps, "scanner" | "updater" | "renderer">>): Deps {
   return {
+    catalog,
     store,
     scanner: unreached,
     updater: unreached,

@@ -4,6 +4,7 @@ import type {
   CredentialName,
   SampleSharing,
   SettingName,
+  StatedSharing,
   ToolEntry,
   ToolKind,
   ToolRefused,
@@ -12,7 +13,7 @@ import type {
 import type { Deps } from "../deps.ts";
 import { normalFamily } from "../verdicts.ts";
 import { isFields } from "../wire.ts";
-import { catalog, PRIVATE_MODES } from "./catalog.ts";
+import { PRIVATE_MODES } from "./catalog.ts";
 import { isPublicHost } from "./public.ts";
 
 /** A server's address as a team states it. */
@@ -78,7 +79,7 @@ const FORMS: Readonly<Partial<Record<SettingName, RegExp>>> = {
   tls: /^(yes|true|on|1|no|false|off|0)$/i,
 };
 
-const SHARING: Readonly<Record<SampleSharing, true>> = {
+const SHARING: Readonly<Record<StatedSharing, true>> = {
   none: true,
   "maker-research": true,
   "third-parties": true,
@@ -87,7 +88,7 @@ const SHARING: Readonly<Record<SampleSharing, true>> = {
 
 /** An administrator's statement of a generic tool. Each part must be there: one left out is not taken for a good one. */
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
-// canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
+// canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 function statementOf(v: unknown): ToolStatement | ToolRefused {
   if (!isFields(v)) return refuseField("setting-malformed", "handling");
   for (const field of ["recipient", "region", "fileRetention", "resultRetention"]) {
@@ -119,6 +120,7 @@ function withholding(credentials: readonly string[]): Cleared["withhold"] {
 export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true): Cleared | ToolRefused {
   if (!isFields(asked) || typeof asked.tool !== "string") return refuse("tool-unknown");
   const { tool } = asked;
+  const { catalog } = deps;
   const refused = catalog.refused.find((t) => t.tool === tool);
   if (refused !== undefined) return { ok: false, code: "tool-refused", reason: refused.reason };
   if (catalog.held.some((t) => t.tool === tool)) return refuse("tool-held");
@@ -138,7 +140,7 @@ export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true)
   let server: Address | null = null;
   const settings = new Map<SettingName, string>();
   let engines = entry.engines;
-  let { sharing } = entry.handling;
+  let sharing: SampleSharing = entry.handling.sharing.value;
   const given = isFields(asked.settings) ? asked.settings : {};
   for (const s of entry.settings) {
     if (s.name === "region" || (s.onlyInRegion !== undefined && s.onlyInRegion !== region)) continue;
@@ -173,7 +175,8 @@ export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true)
     }
   }
 
-  // canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  if (sharing === "not-stated") return refuse("tool-held");
   if (sharing === "third-parties" || sharing === "public") return refuse("shares-samples");
   // canon:h9bgvs — A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed
   if (sharing === "maker-research" && asked.handlingConfirmed !== true) return refuse("handling-not-confirmed");

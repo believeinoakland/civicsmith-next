@@ -370,7 +370,7 @@ export interface ScannerVersion {
   readonly catalogReadOn: string;
   readonly offered: readonly OfferedToolId[];
   readonly refused: readonly RefusedToolId[];
-  readonly held: readonly HeldToolId[];
+  readonly held: readonly (HeldToolId | OfferedToolId)[];
   readonly limits: ScannerLimits;
 }
 
@@ -381,7 +381,8 @@ export interface ScannerVersion {
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 export type ToolKind = "scan" | "rebuild" | "sandbox" | "web-reputation" | "log";
 
-/** The tools offered. `icap`, `syslog-tls` and `https-webhook` are generic: any server that speaks the protocol. */
+/** The tools this scanner can call. Each is offered once its maker's statement of sample sharing is recorded, and is
+ * held back until then. `icap`, `syslog-tls` and `https-webhook` are generic: any server that speaks the protocol. */
 export type OfferedToolId =
   | "scanii"
   | "metadefender-cloud"
@@ -422,7 +423,7 @@ export type RefusedToolId =
 /** Why a tool is refused. */
 export type RefusedToolReason =
   /** It shares what it is sent with third parties or the public. */
-  // canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
   | "shares-samples"
   /** Its maker's terms do not hold submissions confidential. */
   // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
@@ -436,7 +437,7 @@ export type RefusedToolReason =
   // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
   | "names-requests";
 
-/** The tools held back until their makers state how they handle what they are sent. */
+/** The tools held back that this scanner has no adapter for yet. */
 export type HeldToolId = "trend-vision-one" | "votiro" | "checkpoint-threat-extraction";
 
 /** How a tool is reached: over HTTPS, over ICAP (RFC 3507), by syslog over TLS (RFC 5424), or through a storage
@@ -450,14 +451,36 @@ export type Sent = "file-bytes" | "address" | "hash-prefix" | "counts";
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 export type NeverSent = "file-name" | "member-identity" | "ip-address";
 
-/** What a tool does with the samples it is sent, beyond answering. */
-export type SampleSharing =
+/** What a tool does with the samples it is sent, beyond answering, where that is stated. */
+export type StatedSharing =
   /** Nothing: they are shared with no one. */
   | "none"
   /** Its maker keeps those it judges malicious, for its own research. */
   | "maker-research"
   | "third-parties"
   | "public";
+
+/** What is known of a tool's sample sharing. Silence is a value of its own, never read as `none`. */
+export type SampleSharing =
+  | StatedSharing
+  /** No statement of the maker's own is recorded: it makes none, or its page was not read. */
+  | "not-stated";
+
+/** A maker's own words, and where and when they were read. */
+export interface MakerWords {
+  readonly page: string;
+  /** The day the page was read, as `YYYY-MM-DD`. */
+  readonly readOn: string;
+  /** The words as the page has them, quoted and never summed up. */
+  readonly words: string;
+}
+
+/** A catalog entry's sample sharing: what its maker states, with its words, or that it states nothing. A tool that
+ * shares with third parties or the public has no entry: it is refused by name. */
+// canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+export type SharingStatement =
+  | { readonly value: Exclude<StatedSharing, "third-parties" | "public">; readonly said: MakerWords }
+  | { readonly value: "not-stated" };
 
 /** Who receives what is sent. */
 export type RecipientCode =
@@ -567,7 +590,7 @@ export interface Handling {
   readonly region: Statement;
   readonly fileRetention: Statement;
   readonly resultRetention: Statement;
-  readonly sharing: SampleSharing;
+  readonly sharing: SharingStatement;
 }
 
 /** A mode of a tool in which what it is sent stays private, required and confirmed on every call. */
@@ -708,7 +731,8 @@ export interface ToolEntry {
   readonly sources: readonly string[];
 }
 
-/** The catalog: the tools offered, those refused and why, and those held back until their handling is stated. */
+/** The catalog: the tools offered, those refused and why, and those held back until their makers' statement of sample
+ * sharing is recorded. Any other part a maker does not state is shown as `not-stated` and holds nothing back. */
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 // canon:51abrn — A team chooses its file safety tools from a catalog; the built-in scanner is the default
 export interface ToolCatalog {
@@ -717,7 +741,10 @@ export interface ToolCatalog {
   readonly readOn: string;
   readonly offered: readonly ToolEntry[];
   readonly refused: readonly { readonly tool: RefusedToolId; readonly reason: RefusedToolReason }[];
-  readonly held: readonly { readonly tool: HeldToolId; readonly missing: "handling-not-stated" }[];
+  readonly held: readonly {
+    readonly tool: HeldToolId | OfferedToolId;
+    readonly missing: "sharing-not-stated";
+  }[];
 }
 
 // ---- calling an outside tool ----
@@ -729,7 +756,7 @@ export interface ToolStatement {
   readonly fileRetention: string;
   readonly resultRetention: string;
   readonly ownServers: boolean;
-  readonly sharing: SampleSharing;
+  readonly sharing: StatedSharing;
 }
 
 /**
@@ -759,7 +786,7 @@ export type ToolCode =
   | "tool-unknown"
   /** The tool is refused by name; the refusal carries the reason. */
   | "tool-refused"
-  /** The tool is held back until its handling is stated. */
+  /** The tool is held back until its maker's statement of sample sharing is recorded, whatever is accepted. */
   | "tool-held"
   /** The tool does not do what was asked of it. */
   | "kind-not-offered"
