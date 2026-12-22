@@ -23,21 +23,21 @@ It has no implementation yet: every item is declared, none is bound.
 
 ## The contract
 
-**The registers there are** (`Register`): those the active profiles list and those a member named, each with its name, source, address, and size in bytes and rows, every figure saying whether it was stated, counted or estimated. `registers`, `measureRegister`; for one that is not listed `lookAtRegister`, `nameRegister`, `correctRegister`. A column of street addresses or telephone numbers is never kept, nor one nobody described.
+**The registers there are** (`Register`): those the active profiles list and those a member named, each with its name, source, address, and size in bytes and rows, every figure saying whether it was stated, counted or estimated. `registers`, `measureRegister`; for one that is not listed `lookAtRegister`, `nameRegister`, `correctRegister`. A column of street addresses or telephone numbers is never kept, nor one nobody described, and a cell that reads as one is emptied (`EMPTIED_CELL`).
 
 **What waits** (`REGISTERS_WAIT`) is said in one place: company officers in bulk, and the assisted part.
 
-**Bringing one in.** `RowFilter` says which rows, `prefillFilter` begins it from a project, `planImport` and `readPlan` say what it would add and about how long it takes, and `importRegister` does what a plan says. An import keeps its filter, its project or none, and its readings: `imports`, `importReadings`, `readImportAgain`, `stopReading`, `setWatched`, `setStandingEnd`, `takeOverStanding`. The source's file passes through and is fingerprinted; only the wanted rows and columns are kept, as captures (`ImportReading`).
+**Bringing one in.** `RowFilter` says which rows, `prefillFilter` begins it from a project, `planImport`, `readPlan` and `stopCounting` say what it would add and about how long it takes, and `importRegister` does what a plan says. An import keeps its filter, its project or none, and its readings: `imports`, `importReadings`, `readImportAgain`, `stopReading`, `setWatched`, `setStandingEnd`, `takeOverStanding`. The source's file passes through and is fingerprinted; only the wanted rows and columns are kept, as captures (`ImportReading`).
 
-**Rows** (`RegisterRow`): `searchRegisters`, which writes down nothing of what was searched for, `readRow`, `readingRows`. **As evidence**: `citeRow`, `extractOf`, `matchRow` by a number and never by a name, `removeRow`.
+**Rows** (`RegisterRow`): `searchRegisters`, which writes down nothing of what was searched for, `readRow`, `readingRows`. How a row is known again is said at `RowId`, and how it stands in its register at `RowStanding`. **As evidence**: `citeRow`, `extractOf`, `matchRow` by a number and never by a name, `removeRow`.
 
 **Watching.** What a project brings in is its stated interest, read again through `interestSource`, which `slice/following` takes. One filer, license or docket by its number is a follow: `identifierSubject` makes its subject. **Outside alerts**: `alertServices`, `connectAlerts`, `disconnectAlerts`, `askForAlert`, `stopAlert`, `alerts`.
 
 **The assisted part**: `REGISTER_WORK`, `askForRegisters`, `proposeForRegisters`, `openRegisterProposals`, `acceptForRegisters`, `declineForRegisters`.
 
-**Sight.** A row is the team's, whoever brought it in. An import, its filter and its project are told only to those who see the project.
+**Sight.** A row is the team's, whoever brought it in. An import, its filter and its project are told only to those who see the project. The limit on a register's use goes with every row (`UseLimit`, `RowPlaces.limitOn`).
 
-Slots, filled by the composition root: `registerProjectFacts`, `registerInterestTurns`. Offered: `interestSource`, `standingBehind`, `rowPlaces` (for `slice/content` and `intake/acquisition`), `extractOf`, `rowsNamed`, `listExported` (for `slice/export`). Items: `REGISTERS_ITEMS`, each kind declared by itself.
+Slots, filled by the composition root: `registerProjectFacts`, `registerInterestTurns`. Offered: `interestSource`, `standingBehind`, `rowPlaces` (for `slice/content` and `intake/acquisition`), `extractOf`, `rowsNamed`, `listExported` (for `slice/export`), `rowsTakenFrom` (for `intake/capture`), `rowsRemovedUnderHold` (for the package that keeps holds). Items: `REGISTERS_ITEMS`, each kind declared by itself.
 
 Consumers: `register-imports` and `register-alerts`, which ask outside, `register-rows` and `register-upkeep`, which do not.
 

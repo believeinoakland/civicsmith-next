@@ -5,8 +5,10 @@
 // it read again. It also asks an outside alert service about dockets, with the team's own key.
 // Everything here is done by fixed steps: no AI is ever asked. A row is what a register says, never a finding, a fact
 // or a connection, until a member makes it one elsewhere.
-// It lives in the corpus. Rows are evidence and the whole team's, whoever brought them in; for which project, and by
-// what filter, is told only to those who see that project, and every read answers one that is not seen as absent.
+// It lives in the corpus. Rows are evidence and the whole team's, whoever brought them in, and so are the files that
+// keep them; for which project, and by what filter, is told only to those who see that project, and every read answers
+// one that is not seen as absent. What the evidence shows by itself stays: that these rows are held, and which are kept
+// in one file (`ImportReading`).
 
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { ViewReader } from "@civicsmith/intake-acquisition";
@@ -80,15 +82,17 @@ import type {
   SlotFilled,
   WatchEnd,
 } from "@civicsmith/slice-operations";
-import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@civicsmith/substrate-entities";
 
 // ---- binding ----
 
 /** What registers declares to the store and to ops: its name, the corpus, its tables, its id kinds and its
  *  dependencies. Registers a member named, imports with their filters and readings, and alerts are exported, each of a
- *  project marked with it; so are the marks left where a row was removed. The rows are not: they are made again from
+ *  project marked with it; so are the marks left where a row was removed, and of each row what no file says: its id,
+ *  the place of each version, how it stands and which reading found it so. Its cells are not: they are made again from
  *  the files kept, which travel as documents, save those of a register whose limit forbids it (`listExported`). Plans,
- *  proposals not taken up and claims never are. No table keeps what a member searched for. */
+ *  claims, proposals not taken up and everything of an assisted search never are. No table keeps what a member searched
+ *  for by `searchRegisters`; what an assisted search keeps, `RegisterWork` says. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:x2ecqv — A member's own search, view or read is not an observation
 export declare const REGISTERS_PACKAGE: PackageDeclaration<CorpusScope>;
@@ -168,10 +172,10 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **What each costs a team.** `register-imports`: the requests one reading takes, a few for a register served by a
  *  query and one for each stretch of a large file, and the whole of that file read though a filter keeps little of it,
- *  since most sources cannot be asked for part; the plan says how much first (`ImportPlan`). `register-rows`: no
- *  request; it reads each kept file once. `register-alerts`: one request a day for each alert, on the team's own key.
- *  `register-upkeep`: no request; once a day its own rows. None asks an AI. A team that brought in no register and
- *  asked for no alert pays nothing. */
+ *  since most sources cannot be asked for part; the plan says how much first (`ImportPlan`). A count costs the same
+ *  requests as the reading it counts for. `register-rows`: no request; it reads each kept file once. `register-alerts`:
+ *  one request a day for each alert, on the team's own key. `register-upkeep`: no request; once a day its own rows.
+ *  None asks an AI. A team that brought in no register and asked for no alert pays nothing. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
@@ -184,8 +188,8 @@ export type RegistrationRefused = "registration_refused";
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
 export type RegistersConsumer =
-  /** Goes on with the readings under way, those a member began before those begun by a watch. The pause of unattended
-   *  fetching stops only the latter. */
+  /** Goes on with the readings under way and the counts plans asked for, those a member began before those begun by a
+   *  watch. The pause of unattended fetching stops only the latter. */
   // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
   | "register-imports"
   /** Takes the rows out of each kept file once file safety has released it. */
@@ -198,10 +202,11 @@ export type RegistersConsumer =
 
 /** Takes what registers is given; registers with fetch what an import covers, with provenance and the log of looks who
  *  may see one; with the record the focus of an import and an alert, and a judge that releases none; with capture its
- *  forgetter, which removes the rows of a document that is removed; registers its consumers and the producers of
- *  `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root,
- *  at startup, after those it depends on. The root then gives `interestSource` to following, `rowPlaces` to content and
- *  `listExported` to the export, and joins `standingBehind` with those of operations and following. */
+ *  forgetter, which does what `RowRemovedAlready` says of a document that is removed; registers its consumers and the
+ *  producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  composition root, at startup, after those it depends on. The root then gives `interestSource` to following,
+ *  `rowPlaces` to content, `listExported` to the export and `rowsTakenFrom` to capture, and joins `standingBehind` with
+ *  those of operations and following. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export declare const startRegisters: (
@@ -228,7 +233,8 @@ export declare const REGISTERS_WAIT: {
  *  (`REGISTERS_WAIT.companyOfficers`). */
 export type OfficersWait = "officers_wait";
 /** The act belongs to the assisted part, which has not come yet (`REGISTERS_WAIT.assisted`). It answers the assistant
- *  at every read of rows, and anyone at the acts under "the assisted part". */
+ *  at every read of rows, and anyone who asks for assisted work, proposes any or takes a proposal up. Until then no
+ *  proposal is held, so the read of open ones answers none and setting one aside finds none. */
 export type AssistedWaits = "assisted_waits";
 
 // ---- the registers there are ----
@@ -251,12 +257,27 @@ export type RegisterKind =
 // canon:7zxj55 — No background process uses a paid account of the team's, and a paid officeholder feed is never a dependency
 export type RegisterAccess = "open" | "account" | "fee";
 
-/** What a column holds, which decides what can be searched by it: a name, which may be a person's; a name that is
- *  always an organization's; a number of the register's own, and what kind; an amount, in the currency given; a day; a
- *  place below a street, such as a city or a postal code; what kind of filing or entry the row is; or other words. */
+/** That a column holds one part of a name written over several: a word that is the same on every column of that name,
+ *  such as `contributor`, and which part this is. A column that holds an organization's name whole or a person's family
+ *  name, as some registers have it, is `family`. */
+export type NamePart = {
+  readonly of: string;
+  readonly is: "title" | "given" | "middle" | "family" | "suffix";
+};
+/** In which order a source writes a day in figures, with or without marks between them, such as `MMDDYYYY`. */
+export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
+
+/** What a column holds, which decides what can be searched by it: a name, which may be a person's, whole (`part` is
+ *  `null`) or in part; a name that is always an organization's; a number, of what kind, and the space of the active
+ *  profiles it belongs to, `null` where nobody has said; an amount, in the currency given; a day, and the order it is
+ *  written in, `null` where nobody has said, when only a day that reads one way is read; a place below a street, such
+ *  as a city or a postal code; what kind of filing or entry the row is; or other words. */
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type ColumnRole =
-  | { readonly holds: "name" | "organization" | "day" | "place" | "entry_kind" | "words" }
-  | { readonly holds: "identifier"; readonly is: IdentifierIs }
+  | { readonly holds: "organization" | "place" | "entry_kind" | "words" }
+  | { readonly holds: "name"; readonly part: NamePart | null }
+  | { readonly holds: "day"; readonly order: DayOrder | null }
+  | { readonly holds: "identifier"; readonly is: IdentifierIs; readonly space: string | null }
   | { readonly holds: "amount"; readonly currency: string };
 
 /** Why a column is never kept: it holds a street address or a telephone number, whoever's it is; or nobody has said
@@ -279,25 +300,41 @@ export type RegisterPart = {
   readonly rows: Figure;
 };
 
-/** A legal limit on how a register's rows are used: its key in the profiles, the law, and that law's own words, which
- *  go with every row wherever it is shown; and that no list of its rows is ever exported. */
+/** A limit on how a register's rows are used: its key in the profiles, `null` for one a member stated; the law or the
+ *  terms it comes from, and their own words, which go with every row wherever it is shown; and whether no list of its
+ *  rows is ever exported.
+ *
+ *  **A limit the profiles give cannot be escaped by another name.** The profiles say by which hosts and which headings
+ *  a register under one is known. A register a member names whose address or file is at such a host, or whose headings
+ *  are those, has that limit whatever was said of it, from the moment either is known. */
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 // canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
 export type UseLimit = {
-  readonly limit: string;
+  readonly limit: string | null;
   readonly law: string;
   readonly words: string;
   readonly noList: boolean;
 };
 
-/** Where a register comes to be listed: from the active profiles, with the basis they give; or named by a member. */
+/** Where a register comes to be listed: from the active profiles, with the basis they give; from profiles that listed
+ *  it once and no longer do, which is told as it last stood while the team holds rows of it, and otherwise only to a
+ *  call that sees an import of it, is never asked and brings in nothing; or named by a member.
+ *
+ *  **When the profiles change what they say of one,** what is held stays. Each version of a row keeps the register as
+ *  it was described when it was read (`RegisterThen`). The next reading goes by the new description: where the key is
+ *  another, a row held is known by it if its cells tell it, and otherwise stands as `not_read`; and where the filter
+ *  asks a column no longer kept, the reading is cut (`register_changed`). The limit on use is the one that holds
+ *  now. */
+// canon:nnapet — The store is accretive
 export type RegisterFrom =
   | { readonly from: "profiles"; readonly basis: string }
+  | { readonly from: "no_longer_listed"; readonly basis: string; readonly since: Instant }
   | { readonly from: "member"; readonly by: Actor; readonly at: Instant };
 
-/** What the team holds of a register: how many rows stand as last read; and when it was last read, by a reading that
- *  brought a row in or one the call may see. That somebody read it again and found nothing is told to nobody else.
- *  Which parts, and for whom, is told by the imports the call may see. */
+/** What the team holds of a register, from the moment a file of it is kept: how many rows stand as last read; and when
+ *  it was last read, by a reading that changed what is held (a row came in, read otherwise or was not found) or one the
+ *  call may see. So no row says it was found otherwise later than this. That somebody read it again and found nothing
+ *  is told to nobody else. Which parts, and for whom, is told by the imports the call may see. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type RegisterHeld = { readonly rows: number; readonly lastRead: Instant };
 
@@ -328,8 +365,12 @@ export type Register = {
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
 export declare const REGISTERS_PAGE_MAX: 200;
+/** The most bytes of rows one answer holds, their cells counted: a page of rows ends before the next would pass it, and
+ *  holds one row at least. */
+export declare const ROWS_ANSWER_MAX: 4_194_304;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
- *  the call may see follows. It says nothing of what it passed over. */
+ *  the call may see follows; a page may be short of its limit and not the last. It says nothing of what it passed
+ *  over. */
 // canon:m3nb22 — A count is a disclosure
 export type RegistersPage<T> = { readonly items: readonly T[]; readonly next: string | null };
 
@@ -361,80 +402,121 @@ export type ActRequired = "act_required";
 export declare const measureRegister: Op<
   { readonly register: string },
   Register,
-  ArgumentsMalformed | NotASession | CapabilityMissing | RegisterUnknown | ActRequired | SourceUnread,
+  ArgumentsMalformed | NotASession | CapabilityMissing | RegisterUnknown | NoLongerListed | ActRequired | SourceUnread,
   "authored"
 >;
 
 // ---- a register a member names ----
 
-/** How a register's file is written: rows of delimited text, the headings in its first row, at another address or, for
- *  a file that states none, as given; or a list of rows in JSON, whose fields are its headings. `inside` names the file
- *  within an archive, `null` where it is not in one. */
-export type RegisterForm = { readonly inside: string | null } & (
+/** How a register's file is written: rows of delimited text, in an encoding (`null` to tell it from the bytes), the
+ *  headings in its first row, at another address or, for a file that states none, as given; one sheet of a spreadsheet,
+ *  by its name, with the row its headings stand on, counted from 1, and no larger than a spreadsheet may be; or a list
+ *  of rows in JSON, whose fields are its headings. An address that answers in pages is read for the page it serves and
+ *  no other, which the screen says. */
+export type RegisterForm =
   | {
       readonly as: "delimited";
+      readonly encoding: "utf-8" | "utf-16" | "windows-1252" | null;
       readonly delimiter: "comma" | "tab" | "pipe" | "semicolon";
       readonly headings:
         | { readonly stand: "first_row" }
         | { readonly stand: "at_address"; readonly address: string }
         | { readonly stand: "given"; readonly headings: readonly string[] };
     }
-  | { readonly as: "json_rows" }
-);
+  | { readonly as: "spreadsheet"; readonly sheet: string; readonly headingsRow: number }
+  | { readonly as: "json_rows" };
 
-/** What was found at a register's address: how its file is written, as far as could be told; its size; and each
- *  column's heading, with `contact` where its heading or first rows read as a street address or a telephone number. No
- *  cell is answered or kept. */
+/** What was found in a register's file: how it is written, as far as could be told, and the file within an archive that
+ *  was looked at, `null` for none; its size; each column's heading, with `contact` where its heading or first rows read
+ *  as a street address or a telephone number; and the limit the profiles give such a file, `null` for none. No cell is
+ *  answered or kept. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type RegisterFound = {
+  readonly inside: string | null;
   readonly form: RegisterForm;
   readonly bytes: Figure;
   readonly rows: Figure;
   readonly columns: readonly { readonly heading: string; readonly contact: boolean }[];
+  readonly useLimit: UseLimit | null;
 };
 
-/** Takes a file's address and how it is written (`null` to be told), reads its beginning as the caller's own act and
- *  answers what was found, so that the member can say what each column holds. Admitted to a session of a member who
+/** Takes a file, at its address or as a document the record holds, which is how one behind an account or a fee is
+ *  looked at; the file within an archive (`null` for none); and how it is written (`null` to be told). It reads the
+ *  beginning as the caller's own act and answers what was found, so that the member can say what each column holds.
+ *  Admitted to a session of a member who
  *  holds contribute; its effect outside the record cannot be taken back. */
 export declare const lookAtRegister: Op<
-  { readonly file: string; readonly form: RegisterForm | null },
+  {
+    readonly file: { readonly address: string } | { readonly document: string };
+    readonly inside: string | null;
+    readonly form: RegisterForm | null;
+  },
   RegisterFound,
-  ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | OwnHost | SourceUnread,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | AddressCode
+  | OwnHost
+  | SourceUnread
+  | DocumentUnknown
+  | DocumentNotInUse
+  | DocumentLimited,
   "authored"
 >;
 
+/** One file of a register a member names: its name, its address, `null` for one not open, and the file within an
+ *  archive, `null` for none. */
+export type RegisterFile = {
+  readonly name: string;
+  readonly address: string | null;
+  readonly inside: string | null;
+};
+
 /** What a member says of a register that is not listed: what it is of, its name, who publishes it and the address a
- *  person reads it at; who may read it; and how its rows are to be read, `null` to say so later: the file's address,
- *  `null` for one not open; how it is written; what each column holds, by its heading; and the columns that together
- *  tell one row from another, none where nothing does. A column left unsaid is left out. */
+ *  person reads it at; who may read it; the limit its source puts on its use, `null` for none known; and how its rows
+ *  are to be read, `null` to say so later: its files, each a part, with its name, its address, `null` for one not open,
+ *  and the file within an archive; how they are written, all alike; what each column holds, by its heading; and the
+ *  columns that together tell one row from another, none where nothing does (`RowId`). A column left unsaid is left
+ *  out. */
+// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
 export type RegisterStated = {
   readonly kind: RegisterKind;
   readonly name: string;
   readonly source: string;
   readonly address: string;
   readonly access: RegisterAccess;
+  readonly useLimit: Pick<UseLimit, "law" | "words" | "noList"> | null;
   readonly read: {
-    readonly file: string | null;
+    readonly files: readonly [RegisterFile, ...RegisterFile[]];
     readonly form: RegisterForm;
     readonly columns: readonly { readonly heading: string; readonly role: ColumnRole }[];
     readonly key: readonly string[];
   } | null;
 };
 
-/** The most characters of a name or a heading, and the most columns of a register. */
+/** The most characters of a name or a heading, the most columns and the most files of a register, and the most bytes of
+ *  one row's kept cells: a longer row is not taken, and is counted `undetermined`. */
 export declare const REGISTER_LIMITS: {
   readonly nameChars: 200;
   readonly headingChars: 200;
   readonly columns: 500;
+  readonly files: 200;
+  readonly rowBytes: 1_048_576;
 };
-/** Something said of the register is blank or too long, a heading is repeated, the key names a column not kept, or an
- *  open register states no file; the detail names the field. */
+/** Something said of the register is blank or too long, a heading is repeated, the key names a column not kept, two
+ *  columns are the same part of one name, two files have one name, a limit states no words, or a file of an open
+ *  register has no address; the detail names the field. */
 export type StatementMalformed = "statement_malformed";
 /** A column said to be kept reads, by its heading, as a street address or a telephone number; the detail names it. Such
- *  a column is left out of every import. The same is judged of its cells as rows arrive, and a column most of whose
- *  cells read so is then left out, which the reading says. */
+ *  a column is left out of every import. Cells are judged one by one as they arrive (`EMPTIED_CELL`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type ColumnIsContact = "column_is_contact";
+/** What stands in a kept file in place of a cell that, taken whole, read as a street address or a telephone number. It
+ *  is judged of each cell by itself as it arrives, before anything is stored, in every column but those of numbers,
+ *  amounts and days, so it needs nothing known of the rest of the file; the reading counts them by column. An address
+ *  or a number among other words of a cell is not found by this, which the screen says. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export declare const EMPTIED_CELL: "[address or telephone number left out]";
 /** A register is listed already at that address; the detail names it. */
 export type RegisterListed = "register_listed";
 
@@ -452,6 +534,7 @@ export declare const nameRegister: Op<
   | StatementMalformed
   | ColumnIsContact
   | RegisterListed
+  | SpaceUnknown
   | AddressCode
   | OwnHost,
   "authored"
@@ -459,12 +542,17 @@ export declare const nameRegister: Op<
 
 /** The register comes from the profiles, and no member changes what it says. */
 export type RegisterKnown = "register_known";
-/** Rows of it are held, so its file, its key and what its kept columns hold stay as they are: another reading of
- *  either would not be the same register. Name it anew. */
+/** The team holds something of it (`Register.held`), so its files, its key and what its kept columns hold stay as they
+ *  are: another reading of either would not be the same register. Name it anew. It is refused for nothing else, so it
+ *  tells of no import. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export type RegisterInUse = "register_in_use";
 
 /** Takes a register a member named and what is said of it now, whole, and writes that in place of what was said, the
- *  earlier kept in its history. Admitted to a session of a member who holds contribute. */
+ *  earlier kept in its history. Its name, its source and a limit a member stated may be corrected at any time. A
+ *  reading that had kept nothing yet goes by what was said when it began, and is cut (`register_changed`); a later one
+ *  goes by what is said now. Admitted to a session of a member who holds contribute. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export declare const correctRegister: Op<
   { readonly register: string; readonly stated: RegisterStated },
   Register,
@@ -477,6 +565,7 @@ export declare const correctRegister: Op<
   | StatementMalformed
   | ColumnIsContact
   | RegisterListed
+  | SpaceUnknown
   | AddressCode
   | OwnHost,
   "authored"
@@ -486,17 +575,25 @@ export declare const correctRegister: Op<
 
 /** Which rows are wanted. Every field given must hold of a row, and a list holds where any of its entries does.
  *  `names`: all the words of an entry stand in one name of the row, an organization's or a person's, in any order,
- *  whatever their case and accents. `organizations`: likewise, in a column that is always an organization's.
- *  `identifiers`: the number as the register writes it, whole. `amount` and `days`: between the two, both included,
- *  `null` for no bound; amounts as decimal text, days as `YYYY-MM-DD`. `places`: how a place begins. `entryKinds`:
- *  whole. A row whose amount or day cannot be read meets no bound on it, and is counted apart. With every field `null`
- *  it is every row. */
+ *  whatever their case and accents, the columns that are parts of one name being read together (`NamePart`).
+ *  `organizations`: likewise, in a column that is always an organization's. `identifiers`: the number as the register
+ *  writes it, whole, in a column of that kind and of that space; `space` may be `null` only where one register is
+ *  asked, and then any column of that kind is, since two registers may give one number to different filers. `amount`
+ *  and `days`: between the two, both included, `null` for no bound; amounts as decimal text, days as `YYYY-MM-DD`.
+ *  `places`: how a place begins. `entryKinds`: whole. A row whose amount or day cannot be read meets no bound on it,
+ *  and is counted apart. With every field `null` it is every row. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type RowFilter = {
   readonly names: readonly string[] | null;
   readonly organizations: readonly string[] | null;
-  readonly identifiers: readonly { readonly is: IdentifierIs; readonly value: string }[] | null;
+  readonly identifiers:
+    | readonly {
+        readonly is: IdentifierIs;
+        readonly space: string | null;
+        readonly value: string;
+      }[]
+    | null;
   readonly amount: { readonly from: string | null; readonly to: string | null } | null;
   readonly days: { readonly from: string | null; readonly to: string | null } | null;
   readonly places: readonly string[] | null;
@@ -504,8 +601,10 @@ export type RowFilter = {
 };
 /** The most entries of one list in a filter, and the most characters of an entry. */
 export declare const FILTER_LIMITS: { readonly entries: 200; readonly entryChars: 200 };
-/** A list is empty or too long, an entry blank or too long, a bound is no amount or day, or the first bound is after
- *  the second; the detail names the field. */
+/** A list is empty or too long, an entry blank or too long, a number holds no digit or, where several registers are
+ *  asked, states no space, a bound is no amount or day, or the first bound is after the second; the detail names the
+ *  field. */
+// canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
 export type FilterMalformed = "filter_malformed";
 /** The register keeps no column of the kind the field asks; the detail names the field. It is refused, since no row
  *  would ever meet it and "none" would mislead. */
@@ -548,7 +647,8 @@ export declare const prefillFilter: Op<
 
 /** Where the rows are taken from: the register's source, by this program; or a document the record holds, which a
  *  member captured or gave, as a register behind an account or a fee always is. The document keeps whatever it holds;
- *  only the rows and columns wanted are taken from it. */
+ *  only the rows and columns wanted are taken from it. One that a register under `UseLimit.noList` was brought in from
+ *  is in no export (`listExported`). */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export type ImportFrom = { readonly at: "source" } | { readonly at: "document"; readonly document: string };
 
@@ -562,27 +662,59 @@ export type NotWatched =
   /** It is for the team, and no project has said it is interested. */
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
   | "no_project"
-  /** The filter asks by a name that may be a person's: such a search is made only when a member makes it. */
+  /** The filter asks by a name that may be a person's: such a search is made only when a member makes it. It does where
+   *  `names` is given; where any other words in it are a name the registry holds for a person, as following's
+   *  `AsksByName` reads one; or where the register was named by a member, whose word alone says what a column holds,
+   *  and an organization asked for is none the registry holds. It is judged again before each reading. A name the
+   *  registry does not hold, asked as a place or a kind of entry, cannot be told, so the screen states the rule. */
   // canon:008bcy — There is never an unattended crawl of, or search for, a person
   // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
   | "asks_by_name"
   /** The rows came from a document, or the register is behind an account or a fee. */
   // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
   | "act_required"
+  /** The profiles list the register no longer. */
+  | "no_longer_listed"
+  /** The source serves the file only whole, and it is too large to be read so (`ReadingCut`). */
+  | "source_whole"
+  /** Its last day has passed. */
+  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+  | "ended"
   /** A member said not to. */
   | "member_chose";
 
 /** The id of a plan: opaque, and good for its maker alone. */
 export type PlanId = Branded<string, "PlanId">;
 
+/** How a plan's count of every row stands: none was asked for; it goes on, with what was read so far; it was finished;
+ *  or it ended without, and why, `member_gone` where the plan's maker left the team. One that ended leaves the figures
+ *  as they were estimated, never a part counted as the whole, and the plan may be begun on them. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export type PlanCount =
+  | { readonly count: "not_asked" }
+  | {
+      readonly count: "going_on";
+      readonly since: Instant;
+      readonly bytesRead: number;
+      readonly rowsRead: number;
+    }
+  | { readonly count: "done"; readonly at: Instant }
+  | { readonly count: "ended"; readonly at: Instant; readonly cut: ReadingCut | { readonly why: "member_gone" } };
+
 /** What bringing a register in would do, worked out before anything is brought in: the plan's id; the register, its
  *  parts, the filter, where from and for whom; how many bytes are asked of the source, and how many would be kept; how
  *  many rows would be added, how many held already read otherwise there, and how many are held as they stand; about how
- *  many minutes it takes, `null` where nothing tells; which columns are left out; whether it would then be watched, how
- *  often and what each reading asks of the source, or why not; and whether the count is still going on.
+ *  many minutes it takes, `null` where nothing tells; whether the source serves the file in stretches, which one too
+ *  large to be read in one go needs (`source_whole`), `null` where that is not known; which columns are left out;
+ *  whether it would then be watched, how often and what each reading asks of the source, or why not, an import that
+ *  stands already being told as it is; and how the count stands.
  *
  *  Each figure says whether it was stated, counted or estimated. An estimate comes from a part of the register, and the
- *  minutes from the pace of earlier readings; neither is a promise. */
+ *  minutes from the pace of earlier readings; neither is a promise. With a plan for a project the screen says that the
+ *  rows will be the whole team's, and that which rows are kept together can show others what was asked for, though not
+ *  who asked. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:aqe6nw — What a consumer costs a team
 export type ImportPlan = {
@@ -598,17 +730,20 @@ export type ImportPlan = {
   readonly changes: Figure;
   readonly holds: Figure;
   readonly minutes: number | null;
+  readonly inStretches: boolean | null;
   readonly leftOut: readonly { readonly heading: string; readonly why: ColumnLeftOut }[];
   readonly watched:
     | { readonly watched: true; readonly every: "weekly"; readonly asks: Figure }
     | { readonly watched: false; readonly why: NotWatched };
-  readonly counting: boolean;
+  readonly counted: PlanCount;
 };
 
 /** The register has no part of that key; the detail names it. */
 export type PartUnknown = "part_unknown";
 /** Nobody has said how the register's rows are read or what its columns hold. */
 export type ColumnsUnsaid = "columns_unsaid";
+/** The active profiles list the register no longer, so it is not read again; what is held of it stays. */
+export type NoLongerListed = "no_longer_listed";
 /** The document is limited to named projects. Rows are the whole team's, so none is taken from it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentLimited = "document_limited";
@@ -618,6 +753,7 @@ export type NotThatRegister = "not_that_register";
 /** Why an import cannot be planned, or begun, as asked. */
 export type ImportRefused =
   | RegisterUnknown
+  | NoLongerListed
   | OfficersWait
   | ActRequired
   | ColumnsUnsaid
@@ -634,7 +770,8 @@ export type ImportRefused =
 /** Takes a register, its parts (`null` for all), a filter, where from and for whom, and how to count, and answers the
  *  plan. `estimate`: from the source's own figures and a small part of the register, at once. `count`: every row, by
  *  reading the whole of what is asked and keeping none of it, which for a large register takes as long as bringing it
- *  in; the plan is answered `counting`, and read again by `readPlan`. Admitted to a session of a member who holds
+ *  in; the plan is answered with its count going on, and read again by `readPlan`. A count is a member's
+ *  act, which the pause does not stop; its end is told (`IMPORT_ENDED`). Admitted to a session of a member who holds
  *  contribute and, for a project, has joined it; what it asks of the source cannot be taken back. */
 export declare const planImport: Op<
   {
@@ -661,22 +798,42 @@ export declare const readPlan: Op<
   "look"
 >;
 
+/** Takes a plan of the caller's, and stops its count. Admitted to any session of its maker. */
+export declare const stopCounting: Op<
+  { readonly plan: string },
+  ImportPlan,
+  ArgumentsMalformed | NotASession | PlanUnknown | NothingUnderWay,
+  "authored"
+>;
+
 // ---- bringing one in ----
 
-/** The file rows were read from, as its source served it: its address, and the file within an archive, `null` for none;
- *  how many bytes, and their SHA-256, taken over every byte as it passed, whatever was kept; whether that is of the
- *  whole file published, of the one file within its archive, or of the source's answer to a query; when it was served;
- *  and when the source says it was last changed, `null` where it does not say. Whoever obtains the same file can check
- *  a row against it. */
+/** Where a file came from. `served`: from an address, when, and when the source says it was last changed, `null` where
+ *  it does not say. `given`: a member was given it, on the day they brought it in, and `published` is the address they
+ *  say it is published at, `null` where they say none, which is their word. Nothing is stated that is not known. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export type FileOrigin =
+  | {
+      readonly came: "served";
+      readonly address: string;
+      readonly at: Instant;
+      readonly changed: string | null;
+    }
+  | { readonly came: "given"; readonly at: Instant; readonly published: string | null };
+
+/** The file rows were read from, as it came: from where; the document of the record it is held as, `null` where this
+ *  program read it at its source and did not hold it; the file within an archive, `null` for none; how many bytes, and
+ *  their SHA-256, taken over every byte as it passed, whatever was kept; and whether that is of the whole file, of the
+ *  one file within its archive, or of the source's answer to a query. Whoever obtains the same file can check a row
+ *  against it. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type SourceFile = {
-  readonly address: string;
+  readonly origin: FileOrigin;
+  readonly document: InformationId | null;
   readonly inside: string | null;
   readonly bytes: number;
   readonly sha256: Sha256Hex;
   readonly of: "file" | "file_in_archive" | "answer";
-  readonly served: Instant;
-  readonly changed: string | null;
 };
 
 /** The id of one reading of an import: opaque. */
@@ -690,6 +847,13 @@ export type ReadingCut =
   | { readonly why: "file_changed" }
   /** The headings are others than the register's, so no row could be told. */
   | { readonly why: "headings_changed" }
+  /** What is said of the register changed, so that the filter asks a column it no longer keeps, or the reading had
+   *  begun by what was said before. */
+  | { readonly why: "register_changed" }
+  /** The source serves the file only whole, and it is too large to be read so in one go; a second try would end the
+   *  same way. A member may capture the file and bring it in from that document. */
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  | { readonly why: "source_whole" }
   /** File safety holds what was kept from use. */
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   | { readonly why: "held_from_use" }
@@ -698,15 +862,29 @@ export type ReadingCut =
 
 /** One reading of a register for an import: its id; when it began and ended, `null` while it goes on; as whom it
  *  presents, and why it was begun; what it is doing; the files read; the documents kept of them; how many bytes and
- *  rows were read so far; and what came of the rows: added, read otherwise than before, gone since the last whole
- *  reading by the same filter, held as they stood, and `undetermined`, those that did not fit the headings or lacked
- *  the key.
+ *  rows were read so far; what came of the rows: added, read otherwise than before, gone from the register, not found
+ *  (`RowStanding`), held as they stood, `undetermined`, those that did not fit the headings, lacked the key or were too
+ *  long, and `passedOver`, those a member removed (`RowRemovedAlready`); the columns left out, and how many cells of
+ *  each kept column were emptied (`EMPTIED_CELL`).
+ *
+ *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
+ *  longer meets it is read otherwise, kept so and not called gone.
  *
  *  **What is kept.** As the source's file arrives, the columns left out and the rows not wanted are dropped, and only
  *  then is anything stored; the file as served is known by its fingerprint and not held. What is kept is delimited text
  *  with the source's headings and its cells as written, in files of at most `KEPT_FILE_MAX`, each a capture with its
  *  receipt, held until file safety releases it. A row held already as it stands is not stored again. A row gone is
- *  marked and never removed. */
+ *  marked and never removed.
+ *
+ *  **What a kept file tells.** Its name and its receipt say the register, its part, the columns left out, the source
+ *  file and when, and that it is part of that file: never the filter, the project or that there is one. It is evidence
+ *  and the team's, so whoever reads it sees which rows were kept together, and that remains.
+ *
+ *  **What cites a row.** Where a row reads otherwise, is gone or is not found, each kept file it stands in is set
+ *  `modified` at its source, by whichever import that was found, and what cites the file is flagged, by
+ *  `intake/capture`'s `recordSourceStatus`. The row says whether it is the one (`RegisterRow.standing`). */
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
@@ -728,10 +906,13 @@ export type ImportReading = {
     readonly added: number;
     readonly changed: number;
     readonly gone: number;
+    readonly notFound: number;
     readonly held: number;
     readonly undetermined: number;
+    readonly passedOver: number;
   };
   readonly leftOut: readonly { readonly heading: string; readonly why: ColumnLeftOut }[];
+  readonly emptied: readonly { readonly heading: string; readonly cells: number }[];
 };
 /** The largest file kept, in bytes: the published limit of a spreadsheet, so that each is read whole. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
@@ -741,8 +922,9 @@ export declare const KEPT_FILE_MAX: number;
  *  is watched, with its turns as following keeps them (`InterestTurn`), or why not; its last day, `null` for none; and
  *  its last reading.
  *
- *  It is told whole to whoever may see it. To others, that rows of the register came in by one they cannot see is told
- *  nowhere, though the rows are theirs to read. */
+ *  It is told whole to whoever may see it. To others no answer, count, item or refusal says that there is one; the rows
+ *  it brought in are theirs to read, as any evidence is, and that they are held is all that shows. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export type RegisterImport = {
@@ -759,16 +941,18 @@ export type RegisterImport = {
   readonly last: ImportReading;
 };
 
-/** The plan is still counting. */
+/** The plan's count goes on: wait for it, or stop it (`stopCounting`). */
 export type PlanCounting = "plan_counting";
 /** What the register says of itself has changed since the plan was made: plan it again. */
 export type PlanStale = "plan_stale";
 
 /** Takes a plan of the caller's, and begins what it says, answering the import, which goes on by itself. An import of
- *  the same register, parts and filter for the same project or for the team is one: where it stands already, it is read
- *  again and answered, with `stood`.
+ *  the same register, parts and filter for the same project or for the team is one: where it stands already, it is
+ *  answered with `stood`, and read again, unless a reading of it is under way, which goes on as its last with no second
+ *  begun. One whose watching a member ended, or whose last day has passed, is not watched again by this, as the plan
+ *  said: `setWatched` does that.
  *
- *  Whatever a project brings in is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
+ *  What a project brings in anew is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
  *  plan said; `setWatched` ends that. Admitted to a session of a member who holds contribute and, for a project, has
  *  joined it; never to a machine. Any such member may read ahead for the team, once shown its size. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -846,7 +1030,8 @@ export type Unwatchable = "unwatchable";
 
 /** Takes an import and whether it is watched, and sets that. Taking it off says that the project's interest in changes
  *  has ended; the rows stay. Taking it off is admitted to any session of a member who may see the import; setting it
- *  on, to one of a member who holds contribute and has joined the project, who is then behind it. */
+ *  on, to one of a member who holds contribute and has joined the project, who is then behind it; it clears a last day
+ *  that has passed. */
 // canon:6w0wxd — Public registers
 export declare const setWatched: Op<
   { readonly import: string; readonly watched: boolean },
@@ -883,7 +1068,14 @@ export declare const takeOverStanding: Op<
 
 // ---- rows ----
 
-/** A row's id within the record: opaque, and the same for every version of the row. */
+/** A row's id within the record: opaque, and the same for every version of the row.
+ *
+ *  **How a row is known again.** By its key, within its part. Where the register has no key, or a key stands on more
+ *  than one row of a file, as an original and its amendment may, each such row is known by its kept cells as written,
+ *  and rows alike in all of them by how many there are. No row is dropped or taken for another's change. A row known by
+ *  its cells has one version: written otherwise it is another row, and the first is then `not_found`. */
+// canon:nnapet — The store is accretive
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type RowId = Branded<string, "RowId">;
 
 /** What a cell reads as, by its column's role: an amount as decimal text with its currency, or a day; `null` for a
@@ -895,20 +1087,25 @@ export type CellRead =
   | { readonly undetermined: true }
   | null;
 
-/** One cell: its column's heading and role, exactly what the source wrote, and what that reads as. */
+/** One cell: its column's heading and role; exactly what the source wrote, `null` where it was emptied as it arrived
+ *  (`EMPTIED_CELL`); and what that reads as. */
 export type Cell = {
   readonly heading: string;
   readonly role: ColumnRole;
-  readonly written: string;
+  readonly written: string | null;
   readonly read: CellRead;
 };
 
-/** One version of a row: the document it is kept in and its place there; the file of the source it was read from and
- *  the line it stood on, counted from 1 with the headings; when it was read; its cells; and why it is held from use,
- *  `null` where it is not, its cells being then left empty. */
+/** A register as it was described when a row was read: its name, who publishes it and its address. */
+export type RegisterThen = Pick<Register, "name" | "source" | "address">;
+
+/** One version of a row: the register as it was then; the document it is kept in and its place there; the file it was
+ *  read from and the line it stood on, counted from 1 with the headings; when it was read; its cells; and why it is
+ *  held from use, `null` where it is not, its cells being then left empty. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type RowVersion = {
+  readonly then: RegisterThen;
   readonly document: InformationId;
   readonly place: AsJson<SheetRangeExtent>;
   readonly source: SourceFile;
@@ -919,14 +1116,24 @@ export type RowVersion = {
 };
 
 /** A person or organization of the team's registry that holds a number standing in the row: the column and the entity.
- *  A name alone matches nobody. From it a screen follows the row into the other dimensions. */
+ *  The number is compared within its column's space, and one of no space matches nobody, nor does a name alone. From it
+ *  a screen follows the row into the other dimensions. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type RowMatch = { readonly heading: string; readonly entity: EntityId };
 
-/** One row: its id and register; its latest version, and how many there are; whether it stands as last read, or was
- *  gone from the register at its last whole reading, since when; whom its numbers match in the registry; and the limit
- *  on its use, which goes with it wherever it is shown. It is what the register says, and no fact, money or connection
- *  of the record's. */
+/** How a row stands in its register, as far as was last read; each of the others with since when.
+ *  `stands`: it was there. `gone`: a file of the register read whole has no row of its key. `not_found`: it was looked
+ *  for and not found, and whether it is gone or reads otherwise cannot be told, since the source was asked by a filter
+ *  and answers only what meets it, or the row is known by its cells alone. `not_read`: it is looked for no longer,
+ *  since a document it stood in was removed, or a new key does not tell it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:wwwc20 — A "no" always says which kind it is
+export type RowStanding =
+  { readonly standing: "stands" } | { readonly standing: "gone" | "not_found" | "not_read"; readonly since: Instant };
+
+/** One row: its id and register; its latest version, and how many there are; how it stands in the register; whom its
+ *  numbers match in the registry; and the limit on its use, which goes with it wherever it is shown. It is what the
+ *  register says, and no fact, money or connection of the record's. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:j89whz — Until rows are read into facts, a ledger's rows are not connections, and a read says so by its search level
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
@@ -935,31 +1142,34 @@ export type RegisterRow = {
   readonly register: RegisterId;
   readonly latest: RowVersion;
   readonly versions: number;
-  readonly goneSince: Instant | null;
+  readonly standing: RowStanding;
   readonly matches: readonly RowMatch[];
   readonly useLimit: UseLimit | null;
 };
 
-/** What a search covered of one register: when it was last read, as `RegisterHeld` says it; and, of the imports the
- *  call may see, the parts and filters by which rows came in, none meaning that every row held was searched and nothing
- *  more can be said. A row not found may stand in the register all the same, unless one of them brought it in whole. */
+/** What a search covered of one register: every row held of it; when it was last read, as `RegisterHeld` says it; and,
+ *  of the imports the call may see, the parts and filters by which rows came in. `others` is the same of every
+ *  register, whether or not there are any: this list is never said to be all by which rows came in, and none in it
+ *  means only that the call sees none. A row not found may stand in the register all the same, unless one of them
+ *  brought it in whole. */
 // canon:wwwc20 — A "no" always says which kind it is
 // canon:m3nb22 — A count is a disclosure
 export type Searched = {
   readonly register: RegisterId;
   readonly lastRead: Instant;
   readonly by: readonly { readonly parts: readonly string[] | null; readonly filter: RowFilter }[];
+  readonly others: "not_told";
 };
 
-/** Takes registers (`null` for all that are held), a filter, whether to leave out rows gone from their register, an
- *  order (the latest day first, the largest amount first, or as the register has them), a position (or `null`) and a
- *  limit, and answers the rows held that meet it; what was searched; and whether some row met all but a bound on an
- *  amount or day that cannot be read. A register whose columns cannot answer a field is passed over and named in
- *  `cannot`.
+/** Takes registers (`null` for all that are held), a filter, whether to leave out rows not known to stand in their
+ *  register now, an order (the latest day first, the largest amount first, or as the register has them), a position (or
+ *  `null`) and a limit, and answers the rows held that meet it; what was searched; and whether some row met all but a
+ *  bound on an amount or day that cannot be read. A register whose columns cannot answer a field is passed over and
+ *  named in `cannot`.
  *
- *  It reads what is held and asks no source anything. What was searched for is written nowhere: not in a log, a count
- *  or a refusal. No row comes into any other search of the record's by itself. Admitted to a member's session, and to
- *  the assistant once the assisted part has come. */
+ *  It reads what is held and asks no source anything. What is searched for here is written nowhere: not in a log, a
+ *  count or a refusal. No row comes into any other search of the record's by itself. Admitted to a member's session,
+ *  and to the assistant once the assisted part has come. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
@@ -983,7 +1193,14 @@ export declare const searchRegisters: Op<
 
 /** No row of that id is held. */
 export type RowUnknown = "row_unknown";
-/** The row was removed, and a mark stands in its place; the detail says on what ground and when. */
+/** The row was removed, and a mark stands in its place; the detail says on what ground and when.
+ *
+ *  A row is removed by `removeRow`; or with the last document that kept it, when that is expunged through
+ *  `intake/capture`. Either way the mark keeps what the row was known by, as a digest alone, and no reading, of
+ *  whatever import, brings the row in again: it is passed over, and nothing reopens it. A row that stood in an expunged
+ *  document and is kept in another too keeps those versions, and is passed over likewise (`RowStanding`, `not_read`). A
+ *  kept file given up for its redacted copy removes only the rows whose cells the copy no longer has. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type RowRemovedAlready = "row_removed";
 
@@ -999,17 +1216,17 @@ export declare const readRow: Op<
 /** The import has no reading of that id. */
 export type ReadingUnknown = "reading_unknown";
 
-/** Takes an import, one of its readings, which rows to read (those it added, those that read otherwise than before, or
- *  those gone), a position (or `null`) and a limit, and answers them. For one that reads otherwise, `before` is the
- *  version it replaced; for any other it is `null`. A difference is what the register did, and never says what it
- *  means. Admitted as `searchRegisters` is. */
+/** Takes an import, one of its readings, which rows to read (those it added, those that read otherwise than before,
+ *  those gone, or those not found), a position (or `null`) and a limit, and answers them. For one that reads otherwise,
+ *  `before` is the version it replaced; for any other it is `null`. A difference is what the register did, and never
+ *  says what it means. Admitted as `searchRegisters` is. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 export declare const readingRows: Op<
   {
     readonly import: string;
     readonly reading: string;
-    readonly which: "added" | "changed" | "gone";
+    readonly which: "added" | "changed" | "gone" | "not_found";
     readonly after: string | null;
     readonly limit: number;
   },
@@ -1024,34 +1241,39 @@ export declare const readingRows: Op<
 export type RowHeld = "row_held";
 
 /** Takes a row and which of its versions (by the document it is kept in, `null` for the latest), and makes the whole
- *  row a piece of content, or finds the one that stands, answering how anything cites it. The piece is of the kept
+ *  row a piece of content, or finds the one that stands, answering how anything cites it, and the limit on its use,
+ *  which whatever shows the piece shows with it (`RowPlaces.limitOn`). The piece is of the kept
  *  file, whose cells are the source's own bytes as text, so no reading by a machine lowers it. Admitted to a session of
  *  a member who holds contribute. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export declare const citeRow: Op<
   { readonly row: string; readonly document: string | null },
-  PieceNamed,
+  PieceNamed & { readonly useLimit: UseLimit | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | RowUnknown | RowRemovedAlready | DocumentUnknown | RowHeld,
   "authored"
 >;
 
-/** A cited row as it travels in a case: that it is an extract; the register's name, who publishes it and its address;
- *  the headings and cells cited, as written; the file it was read from, with its fingerprint, date and the row's line;
- *  the fingerprint of the kept file it is cited in, which does not travel; the headings left out as it arrived; the
- *  names that may be a person's, so that whoever prepares the case weighs each; and the limit on its use, which is
- *  printed with it. A checker holds the cells to what the case quotes, and says that the file itself must be obtained
- *  from its source to go further. */
+/** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read;
+ *  the headings and cells cited, as written, `null` for one emptied as it arrived; the file it was read from, with its
+ *  fingerprint, date and the row's line; the fingerprint of the kept file it is cited in, which does not travel; the
+ *  headings left out as it arrived; how the row stands in the register now, and whether a later version of it is held
+ *  than the one cited; the names that may be a person's, so that whoever prepares the case weighs each; and the limit
+ *  on its use, which is printed with it. A checker holds the cells to what the case quotes, and says that the file
+ *  itself must be obtained from its source to go further. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type RowExtract = {
   readonly is: "register_extract";
-  readonly register: { readonly name: string; readonly source: string; readonly address: string };
-  readonly cells: readonly { readonly heading: string; readonly written: string }[];
-  readonly source: SourceFile;
+  readonly register: RegisterThen;
+  readonly cells: readonly { readonly heading: string; readonly written: string | null }[];
+  readonly source: Omit<SourceFile, "document">;
   readonly line: number;
   readonly kept: Sha256Hex;
   readonly leftOut: readonly string[];
+  readonly standing: RowStanding;
+  readonly laterVersion: boolean;
   readonly names: readonly string[];
   readonly useLimit: UseLimit | null;
 };
@@ -1067,7 +1289,8 @@ export declare const extractOf: (
   place: Extent,
 ) => Promise<Outcome<RowExtract, DocumentUnknown | NotARow | RowRemovedAlready | RowHeld>>;
 
-/** The number in that column is of no kind the registry keeps, so nothing but a name would join the row to anyone. */
+/** The number in that column is of no space the registry keeps (`ColumnRole`), so nothing but a name would join the row
+ *  to anyone. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type NameAlone = "name_alone";
 /** The register has no column of that heading, or it holds no number of the register's own. */
@@ -1095,23 +1318,26 @@ export declare const matchRow: Op<
   "authored"
 >;
 
-/** What removing a row did: the row; the ground; whether a litigation hold covered it; and the copies of the kept
- *  files, each in the place of one that held it. */
+/** What removing a row did: the row; the ground; whether a litigation hold covered it; the copies of the kept files,
+ *  each in the place of one that held it; and the documents the caller may see that a version of it was taken from and
+ *  that hold it still, each of which stays as it is, readable, until a member redacts or expunges it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type RowRemoved = {
   readonly row: RowId;
   readonly ground: ExpungeGround;
   readonly underHold: boolean;
   readonly copies: readonly InformationId[];
+  readonly stillHeld: readonly InformationId[];
 };
 
 /** Takes a row, a ground and a reason, and removes the row in every version. Each kept file that held it gives way to a
  *  redacted copy in which the row's cells are empty, so that every other row keeps its place, and whatever cites the
- *  file is flagged. A mark stays, with the ground, by whom and when, and the row's key as a digest alone: no later
- *  reading brings that row in again. The source's own file is not reached. The reason is kept for good, so it never
- *  holds what was removed. Under a litigation hold the confidential ground is refused, and the others proceed, as
- *  `intake/capture`'s `expungeDocument` has it. Admitted to a session of a member who holds contribute; it cannot be
- *  taken back. */
+ *  file is flagged. A mark stays, with the ground, by whom and when, and no later reading brings that row in again
+ *  (`RowRemovedAlready`). The file at the source is not reached, nor a document of the record it was taken from, which
+ *  is answered. The reason is kept for good, so it never holds what was removed. Under a litigation hold the
+ *  confidential ground is refused, and the others proceed, as `intake/capture`'s `expungeDocument` has it, whoever
+ *  placed the hold and the administrators being told where the material is unlawful to hold (`rowsRemovedUnderHold`).
+ *  Admitted to a session of a member who holds contribute; it cannot be taken back. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1129,6 +1355,28 @@ export declare const removeRow: Op<
   | HoldUnknown,
   "authored"
 >;
+
+/** A place in the list `rowsRemovedUnderHold` answers: opaque. */
+export type RowRemovalPosition = Branded<number, "RowRemovalPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the rows removed by
+ *  `removeRow` while a litigation hold covered them, or could not be asked, one for each act, for the package that
+ *  keeps the holds, which alone can tell the hold's placer and the administrators. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const rowsRemovedUnderHold: (
+  registers: Registers,
+  after: RowRemovalPosition | null,
+  limit: number,
+) => {
+  readonly removed: readonly {
+    readonly position: RowRemovalPosition;
+    readonly row: RowId;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: RowRemovalPosition | null;
+};
 
 // ---- watching a filer, a license or a docket by its number ----
 
@@ -1300,7 +1548,12 @@ export declare const alerts: Op<
 // ---- the assisted part ----
 
 /** What a member asks the assistant for: an answer found across the registers, in their own words; which of the team's
- *  people and organizations the rows held may be about; or what in the registers a project might watch. */
+ *  people and organizations the rows held may be about; or what in the registers a project might watch.
+ *
+ *  **A search asked for here is kept,** unlike one a member makes by `searchRegisters`, and the screen says so before
+ *  it is asked: the member's words go to whoever does the work, and the search proposed is kept with how it was taken
+ *  up. Both are seen by the member who asked and nobody else, are in no export, and are told in no count or item. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:6w0wxd — Public registers
 export type RegisterWork =
@@ -1377,7 +1630,8 @@ export declare const proposeForRegisters: Op<
 >;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project each names. Admitted to a member's session and to the assistant. */
+ *  to a call that sees the project each names, a search only to the member who asked for it, or in whose session it was
+ *  proposed. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export declare const openRegisterProposals: Op<
   OpenProposalsAsked,
@@ -1390,7 +1644,8 @@ export declare const openRegisterProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal and how it is taken, as proposed or changed, and does what it says as the caller's own act: a
- *  search is answered to be run by `searchRegisters`, and written nowhere; a match is made by `matchRow`; a watch is a
+ *  search is answered to be run by `searchRegisters`, which writes nothing more of it than the proposal already does
+ *  (`RegisterWork`); a match is made by `matchRow`; a watch is a
  *  follow made by `slice/following`'s `followSubject`, for the project. That act's own refusal is passed on, and the
  *  proposal then stays open. Admitted to a session of a member who holds contribute and, for a watch, has joined the
  *  project. */
@@ -1462,12 +1717,13 @@ export type InterestRead =
   | { readonly came: "unchanged" }
   | { readonly came: "cut"; readonly reading: ReadingId; readonly cut: ReadingCut };
 
-/** The interests projects have stated, and how each is read. `standing` answers a page of those watched, in the order
- *  of their ids. `read` begins a reading in the scheduler's call by the import's own filter, or says how the one under
- *  way stands: one call asks of the source no more than one stretch.
+/** The interests projects have stated, and how each is read. `standing` answers a page of those watched whose last day
+ *  has not passed, in the order of their ids. `read` begins a reading in the scheduler's call by the import's own
+ *  filter, or says how the one under way stands: one call asks of the source no more than one stretch.
  *
  *  Following keeps the turns, asks the pause, orders what is due and tells the project once for each reading that found
- *  rows added, changed or gone, with the counts, as it tells of a register it follows. Neither writes a follow. */
+ *  rows added, changed, gone or not found, with the counts, as it tells of a register it follows. Neither writes a
+ *  follow. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:k96jgc — Following watches and captures, and never says what a change means
@@ -1486,9 +1742,13 @@ export declare const interestSource: (registers: Registers) => InterestSource;
 export declare const standingBehind: (registers: Registers) => PauseReader;
 
 /** What content asks of a document that is a register's kept file, in place of a reading of it: whether it is one; how
- *  many rows and columns it has, the headings' row counted; and the cells of a stretch of rows, at most 1,000, as
- *  written. Its text is no machine's, so its chain is that of a delimited file read by its own bytes. */
+ *  many rows and columns it has, the headings' row counted; the cells of a stretch of rows, at most 1,000 and
+ *  `ROWS_ANSWER_MAX` bytes, as the file has them, from the first asked on, so that fewer than asked means only that the
+ *  rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
+ *  for a document rows were taken from. Whatever shows any of such a document shows the limit's words with it. Its text
+ *  is no machine's, so its chain is that of a delimited file read by its own bytes. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type RowPlaces = {
   readonly holds: (document: Id<string>) => boolean;
   readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
@@ -1498,6 +1758,7 @@ export type RowPlaces = {
     first: number,
     last: number,
   ) => Promise<Outcome<readonly (readonly string[])[], DocumentUnknown | NotARow | RowHeld>>;
+  readonly limitOn: (document: Id<string>) => UseLimit | null;
 };
 /** Takes the handle, and returns those answers. Given to `intake/acquisition` too, `holds` tells it that the document
  *  is not to be read into the text of the record. */
@@ -1505,7 +1766,8 @@ export type RowPlaces = {
 export declare const rowPlaces: (registers: Registers) => RowPlaces;
 
 /** Takes the handle, the call's context and at most `REGISTERS_PAGE_MAX` rows, and returns each in the order asked, or
- *  `null` for one not held, removed or held from use; more than that is a defect and throws. It is for the packages
+ *  `null` for one not held, removed or held from use, as many from the first as `ROWS_ANSWER_MAX` holds and one at
+ *  least; asking more than that is a defect and throws. It is for the packages
  *  that read rows into money or other facts, which they do only at a member's request. */
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 export declare const rowsNamed: (
@@ -1514,17 +1776,38 @@ export declare const rowsNamed: (
   rows: readonly RowId[],
 ) => Promise<readonly (RegisterRow | null)[]>;
 
-/** Takes the handle, and returns whether a document may be in an export: `false` for a kept file of a register of which
- *  no list is exported (`UseLimit.noList`), whose place in the export states its register, filter, source and
- *  fingerprints, so that whoever takes the record up can bring it in again; and `true` for any other. `slice/export`
+/** Whether a document may be in an export. Where it may not, what the export states in its place, so that whoever takes
+ *  the record up can bring it in again: the register as it was described, the part, the limit, the files the rows were
+ *  read from, and the document's own fingerprint. The filter is not here: it is the import's, which travels marked with
+ *  its project. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type ListExported =
+  | { readonly exported: true }
+  | {
+      readonly exported: false;
+      readonly register: RegisterThen;
+      readonly parts: readonly string[];
+      readonly useLimit: UseLimit;
+      readonly sources: readonly Omit<SourceFile, "document">[];
+      readonly sha256: Sha256Hex;
+    };
+/** Takes the handle, and returns whether a document may be in an export: not, for a kept file of a register of which no
+ *  list is exported (`UseLimit.noList`), nor for a document that such a register was brought in from. `slice/export`
  *  asks it of every document, for a full export as for a rendering. */
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-export declare const listExported: (registers: Registers) => (document: Id<string>) => boolean;
+export declare const listExported: (registers: Registers) => (document: Id<string>) => ListExported;
+
+/** Takes the handle, and returns whether rows the whole team holds were taken from a document. While they are,
+ *  something outside any project rests on it, so it is not limited to projects afterward: the package that limits a
+ *  document asks this first. It tells nothing the rows do not (`SourceFile.document`). */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export declare const rowsTakenFrom: (registers: Registers) => (document: Id<string>) => boolean;
 
 // ---- what members are told ----
 
-/** What an item about an import that ended says: that it is ready, or that it was cut, and why. */
-export type ImportEndedCode = "ready" | "cut" | ReadingCut["why"];
+/** What an item about a reading or a count that ended says: that the import is ready, or the plan counted; or that it
+ *  was cut, and why. */
+export type ImportEndedCode = "ready" | "counted" | "cut" | ReadingCut["why"];
 /** What an item about something paused says: which of the two, and that the member behind it left. */
 export type StandingPausedCode = "import" | "alert" | "member_gone";
 /** What an item about an alert says: how many entries the service has that it had not before, and that this is the
@@ -1533,8 +1816,9 @@ export type AlertCameCode = "new_entries" | "by_the_service";
 /** What an item about alerts that do not run says: that the service refuses the key, or does not answer. */
 export type AlertsUnreadCode = KeyRefused | "unreachable";
 
-/** A reading a member began has ended: a Status item, once, told to that member alone. It offers `searchRegisters` and
- *  `readingRows`, and for one that was cut `readImportAgain`. What a watched reading found is told by following. */
+/** A reading or a count a member began has ended: a Status item, once, told to that member alone. For a reading it
+ *  offers `searchRegisters` and `readingRows`, and for one that was cut `readImportAgain`; for a count, `readPlan` and
+ *  `importRegister`. What a watched reading found is told by following. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 export declare const IMPORT_ENDED: ItemKind<ImportEndedCode>;
@@ -1553,8 +1837,10 @@ export declare const STANDING_PAUSED: ItemKind<StandingPausedCode>;
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export declare const ALERT_CAME: ItemKind<AlertCameCode>;
 
-/** A service refuses the team's key, or has not answered for two days: a Status item, told to the member who connected
- *  it. It offers `connectAlerts`. */
+/** A service refuses the team's key, or has not answered for two days: a Status item, told to the member behind each
+ *  alert it stops, for their own, and to nobody else, the member who connected the service included, since that an
+ *  alert stands is not theirs to know. It offers `connectAlerts`. */
+// canon:m3nb22 — A count is a disclosure
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 export declare const ALERTS_UNREAD: ItemKind<AlertsUnreadCode>;
 
