@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { openDocument } from "@civicsmith/found-formats";
 import { decodePng } from "@civicsmith/found-images";
 import { type Place, redactFile } from "../contract.ts";
 import { png } from "./pictures.ts";
@@ -535,4 +536,26 @@ test("a damaged package and an encrypted one are refused as unreadable", async (
       ),
   });
   assert.equal(refused(await redactFile(locked, [para(0)])), "file_unreadable/encrypted/null");
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("what stands beside a text is read to its end, however many links come before it", async () => {
+  // Links enough for several pieces of what the reader gives, then a change that is marked.
+  const links = '<w:hyperlink w:anchor="b"/>'.repeat(50);
+  const change =
+    '<w:p><w:r><w:t>Kept.</w:t></w:r><w:ins w:id="9" w:author="Rosa Quill" w:date="2020-01-01T00:00:00Z"><w:r><w:t>Added.</w:t></w:r></w:ins></w:p>';
+  const file = changed(fixture("report.docx"), {
+    "word/document.xml": (s) => s.replace("<w:sectPr", `${`<w:p>${links}</w:p>`.repeat(200)}${change}<w:sectPr`),
+  });
+  const opened = await openDocument(file, "docx");
+  assert.ok(opened.ok);
+  const first = await opened.structurePiece(null);
+  assert.ok(first.ok && first.next !== null && first.lists.envelope.length === 0);
+  const whole = await opened.structure();
+  assert.ok(whole.ok);
+  const { place } = whole.envelope[0] ?? assert.fail("no change");
+  assert.ok(place);
+  const r = copied(await redactFile(file, [{ at: "extent", extent: place }]));
+  assert.ok((await said(r.bytes, "docx")).includes(`Kept.${MARK}`));
+  assert.doesNotMatch(holds(r.bytes), /Added/);
 });

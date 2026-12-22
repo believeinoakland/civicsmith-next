@@ -301,7 +301,7 @@ export type MacroUnreadCode =
   | VbaCode
   | VbaModuleCode
   | MemberRefusal["code"]
-  /** An OpenDocument Basic or script part, or the macros of a Word 6 or 95 document: this package lists it and does not
+  /** An OpenDocument Basic or script part, or the macros of a Word document before Word 97: this package lists it and does not
    * open it, so its modules, auto-run procedures and suspicious names are not looked for. */
   | "macro-not-read";
 
@@ -469,9 +469,10 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** A file declared as Word's that is too damaged to look into, or is Word's from before 6. */
+  /** A file declared as Word's that is too damaged to look into, or, when it is opened, one of Word for DOS saved by its
+   * fast save, whose form is described nowhere, or one from before Word 6 whose head has the number of no Word known. */
   | "legacy-word"
-  /** A file declared as Excel's that is too damaged to look into, or is no compound file: Excel's from before 5. */
+  /** A file declared as Excel's that is too damaged to look into, or that begins as none of Excel's do. */
   | "legacy-excel"
   | "legacy-powerpoint"
   /** A compound file that is none of them: an older office file, a mail message, or an encrypted office file. */
@@ -667,7 +668,8 @@ export type UnreadCode =
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
-   * said to be a chart or a diagram and that is none. */
+   * said to be a chart or a diagram and that is none; the figures of a chart of Excel before 5; and the comments of a
+   * document of Word 4 or 5 for the Macintosh. */
   | "part-not-opened"
   /** Numbers that paragraphs in lists are shown with and that are not given: where the list is not defined, counts in a
    * form that is not read, or goes on from one the file does not hold; a Word document's in a note, a header, a comment
@@ -822,9 +824,10 @@ export type TextEncodingRead = {
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
  * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
  * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
- * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` of Word 6 or
- * 95, whose text has one code page, assumed where the file gives only its language, and which a run's own font may set
- * aside); and `head`, the
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` from
+ * before Word 97, whose text has one code page, assumed where the file gives only its language, its country or its
+ * machine, and which a run's own font may set aside; and an `xls` from before Excel 97, assumed where the file states no
+ * code page, and which a sheet of Excel 4 may state anew for itself); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -876,8 +879,15 @@ export interface OpenedDocument {
  *   `doc`, the words of its charts and diagrams. Inserted text is body text. Where a file writes one content twice for
  *   older programs, one branch is read, the producer's first. A paragraph of the body in a numbered list has its number
  *   for its `lead`, as Word counts it, or for an `odt` LibreOffice, whose numbered headings have theirs too; the numbers
- *   inside a note, a header or a box are an `odt`'s unit's `numbers`, and a Word document's are not given, and are stated. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the
- *   streams of its compound file, and one that is encrypted is refused as a part that is.
+ *   inside a note, a header or a box are an `odt`'s unit's `numbers`, and a Word document's are not given, and are stated. A `doc` is
+ *   Word's from the first to 2003, and any later one saved in that form; its parts are the streams of its compound file,
+ *   and one that is encrypted is refused as a part that is. One from before Word 6 (Word for Windows 1 and 2, for the
+ *   Macintosh 1 and 3 to 5, and for DOS) is no compound file and is named as if it were one of the single stream
+ *   `WordDocument`. Of those, a DOS or a first Macintosh file gives its headers and footers as `header 1` and `footer 1`,
+ *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
+ *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
+ *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word hid a word is not
+ *   told; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
@@ -888,8 +898,10 @@ export interface OpenedDocument {
  * - `xlsx`, `xls`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
- *   file is one sheet named `csv`. An `xls` that is encrypted under the password every spreadsheet program tries by
- *   itself is read, as they open it; under any other it is refused.
+ *   file is one sheet named `csv`. An `xls` is Excel's from 2 to 2003. One of Excel 2, 3 or 4 is no compound file,
+ *   and is named as if it were one of the single stream `Workbook`; where it is one sheet alone, the file gives the sheet no
+ *   name and it is `Sheet1`. An `xls` that is encrypted under the password every spreadsheet program tries by itself is
+ *   read, as they open it; under any other it is refused.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the
@@ -903,7 +915,7 @@ export interface OpenedDocument {
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
