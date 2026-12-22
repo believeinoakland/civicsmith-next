@@ -207,7 +207,12 @@
     },
     {
       "path": "packages/slice/find/test"
+    },
+    {
       "path": "packages/slice/following/test"
+    },
+    {
+      "path": "packages/slice/inquiry/test"
     }
   ]
 }
