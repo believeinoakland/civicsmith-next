@@ -1,4 +1,5 @@
-// The contract of `kernel/grammar`: the record's ids, canonical JSON, front matter and the one hash.
+// The contract of `kernel/grammar`: the record's ids, canonical JSON, front matter, the one hash and the one order of
+// grades.
 // Every item is pure: it holds no state, reads no clock and reaches no storage.
 
 import {
@@ -7,6 +8,7 @@ import {
   readDocument as readDocumentImpl,
   writeDocument as writeDocumentImpl,
 } from "./src/front-matter.ts";
+import { gradeRank as gradeRankImpl, weakerGrade as weakerGradeImpl } from "./src/grades.ts";
 import {
   headingsIn as headingsInImpl,
   parseHeading as parseHeadingImpl,
@@ -130,6 +132,35 @@ export const instantAt: (epochMilliseconds: number, precision: InstantPrecision)
 /** Takes two instants, in either precision, and returns a negative number, zero or a positive number as the first is
  *  earlier than, the same moment as, or later than the second. Instants are compared as moments, never as text. */
 export const compareInstants: (a: Instant, b: Instant) => number = compareInstantsImpl;
+
+// ---- the one grade order ----
+
+/** The letters of the record's evidence scales, from A down to D. Not every scale has every letter. */
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
+export type GradeLetter = "A" | "B" | "C" | "D";
+
+/** What the order reads of a grade: the name of its scale and its letter, or `null` for undetermined, which says the
+ *  record cannot yet tell how the fact was established. The scales themselves, and what each letter means on one, are
+ *  `kernel/dimension`'s. */
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
+export type Graded = { readonly scale: string; readonly letter: GradeLetter | null };
+
+/** A grade's place in the one order every reader of grades shares: 4 for A, 3 for B, 2 for C and 1 for D, whatever the
+ *  scale; 0 for undetermined, below every letter, so that a derivation from what cannot be graded cannot be graded
+ *  either, and an unknown never strengthens a chain. A higher rank is a stronger grade. */
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+export type GradeRank = 0 | 1 | 2 | 3 | 4;
+
+/** Takes a grade and returns its rank. A hunch has no grade and so no rank: a value that is not a grade is a defect
+ *  and throws. */
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+// canon:knbze0 — A hunch is never treated as an undetermined leg
+export const gradeRank: (grade: Graded) => GradeRank = gradeRankImpl;
+
+/** Takes two grades and returns the weaker, by rank, itself; on a tie, the first. What derives from both is no
+ *  stronger. A value that is not a grade is a defect and throws. */
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+export const weakerGrade: <G extends Graded>(first: G, second: G) => G = weakerGradeImpl;
 
 // ---- ids ----
 

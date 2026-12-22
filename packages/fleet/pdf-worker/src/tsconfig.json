@@ -1,0 +1,21 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/src",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["*.ts"],
+  "exclude": ["client.ts", "routes.ts"],
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../../found/formats-pdf"
+    },
+    {
+      "path": "../../../found/runtime-limits"
+    }
+  ]
+}
