@@ -114,6 +114,17 @@ function owed(kernel: Kernel): { readonly now: Copy; readonly parts: readonly (k
 
 const NAMES = { slug: SLUG, owners: OWNERS, revoked: REVOKED, projects: PROJECTS } as const;
 
+/** Copies the parts that differ from what their keepers say now, and answers whether any did. */
+export function copyKeys(kernel: Kernel): boolean {
+  const { now, parts } = owed(kernel);
+  if (parts.length === 0) return false;
+  kernel.write((tx) => {
+    for (const part of parts) keep(tx, NAMES[part], now[part]);
+    keep(tx, COPIED, { at: kernel.now() });
+  });
+  return true;
+}
+
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:18xbfb — An idle instance holds no alarm and spends nothing
@@ -128,15 +139,7 @@ export function publicKeys(kernel: Kernel): ConsumerSpec {
     phase: must(parsePhase(PHASE), "the consumer's phase"),
     wake: since,
     due: since,
-    run: async () => {
-      const { now, parts } = owed(kernel);
-      if (parts.length === 0) return { endedRows: false };
-      kernel.write((tx) => {
-        for (const part of parts) keep(tx, NAMES[part], now[part]);
-        keep(tx, COPIED, { at: kernel.now() });
-      });
-      return { endedRows: true };
-    },
+    run: async () => ({ endedRows: copyKeys(kernel) }),
     holdsItself: false,
   };
 }
