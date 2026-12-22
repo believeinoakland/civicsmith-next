@@ -105,8 +105,8 @@ export type ReadingNote =
   /** Under four-fifths of the page's words were rated as read: the rest may be wrong or missing. */
   // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
   | "partly-legible"
-  /** The engine could not tell which way up the page is, or the turn it named could not be made; `turnedDeg` says how
-   *  the page was read. */
+  /** The engine could not tell which way up the page is, or a way up could not be tried; `turnedDeg` says how the
+   *  page was read. */
   | "orientation-undetermined";
 
 /** What the page came from: a page of a PDF, or a picture file. */

@@ -1,0 +1,310 @@
+// The Worker's handler through the contract's client: what it asks of the file store, every refusal, how it judges an
+// engine's reading, and how it turns a page. The engine is one told what to read, since no page makes the real one
+// fail, or rate exactly a fifth of its words.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { member } from "../src/member.ts";
+import {
+  bucketOf,
+  clientOver,
+  engineOf,
+  line,
+  pdf,
+  png,
+  readingOf,
+  reads,
+  readWith,
+  refused,
+  sha256,
+  tenWords,
+} from "./support.ts";
+
+const page = { width: 60, height: 40 };
+const SCAN = pdf([page]);
+const clear = reads(tenWords(10));
+const none = { blank: 0, unanchored: 0 };
+/** Ruled as print is, so a picture's preparation finds lines of text in it. */
+const PRINTED = png(300, 200, (x, y) => (y % 20 < 8 && x > 20 && x < 280 && x % 9 < 5 ? 20 : 235));
+
+test("a malformed request names its first malformed part, and the store is not asked", async () => {
+  const good = { sha256: sha256(SCAN), store: "bio", page: 0 };
+  const bucket = bucketOf(SCAN);
+  const client = clientOver(engineOf([]), bucket);
+  for (const [change, field] of [
+    [{ sha256: sha256(SCAN).toUpperCase() }, "sha256"],
+    [{ sha256: "abc", store: "nowhere" }, "sha256"],
+    [{ store: undefined }, "store"],
+    // canon:zj31fe — Scratch
+    [{ store: "Scratch" }, "store"],
+    [{ store: "constructor", page: -1 }, "store"],
+    [{ page: -1 }, "page"],
+    [{ page: 0.5 }, "page"],
+    [{ page: "0" }, "page"],
+  ] as const)
+    assert.deepEqual(await client.read({ ...good, ...change }), refused("bad-request", { field }));
+  assert.deepEqual(bucket.asked, []);
+  const handle = member(engineOf([]));
+  for (const body of ["not JSON", "[]", "null"]) {
+    const response = await handle(new Request("https://ocr-worker/page", { method: "POST", body }), {
+      CAPTURES: bucket,
+      VERSION: "build-7",
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), refused("bad-request", { field: "body" }));
+  }
+});
+
+test("a Worker with no binding to the file store says so", async () => {
+  assert.deepEqual(
+    await clientOver(engineOf([])).read({ sha256: sha256(SCAN), store: "bio", page: 0 }),
+    refused("not-configured", { build: null }),
+  );
+});
+
+test("a Worker whose engine is not the measured one reads nothing, and its version says why", async () => {
+  const bucket = bucketOf(SCAN);
+  const engine = engineOf([], "model-not-measured");
+  assert.deepEqual(await readWith(engine, SCAN, 0, bucket), refused("engine-absent", { fault: "model-not-measured" }));
+  assert.deepEqual(bucket.asked, []);
+  const version = await clientOver(engine, bucket).version();
+  assert.ok(version.ok);
+  assert.equal(version.fault, "model-not-measured");
+});
+
+test("a capture held in neither namespace is not found, and one in either is read", async () => {
+  const client = clientOver(engineOf([clear, clear]), bucketOf(SCAN));
+  assert.deepEqual(await client.read({ sha256: "0".repeat(64), store: "bio", page: 0 }), refused("capture-not-found"));
+  for (const store of ["bio", "scratch"])
+    assert.ok((await client.read({ sha256: sha256(SCAN), store, page: 0 })).ok, store);
+});
+
+test("bytes that are neither a PDF nor a picture, and a page a document does not have, are refused by name", async () => {
+  const engine = engineOf([]);
+  assert.deepEqual(
+    await readWith(engine, Buffer.from("a text file, which opens as neither does")),
+    refused("neither-pdf-nor-picture"),
+  );
+  assert.deepEqual(await readWith(engine, pdf([page, page]), 2), refused("no-such-page", { pages: 2 }));
+  assert.deepEqual(await readWith(engine, PRINTED, 1), refused("no-such-page", { pages: 1 }));
+});
+
+test("a page with no pixels to give carries the image decoder's own refusal", async () => {
+  assert.deepEqual(
+    await readWith(engineOf([]), pdf([{ ...page, image: false }])),
+    refused("page-not-renderable", { why: "no-image-on-page", facts: { vector_marks: false, inline_image: false } }),
+  );
+});
+
+test("a file that must be read whole and is over the ceiling is refused with its size, and not read", async () => {
+  const headerless = Buffer.from("%PDF-1.7\n");
+  for (const [bytes, bound, key] of [
+    [headerless, 64 * 1024 * 1024, "limit.pdf.worker_bytes"],
+    [PRINTED, 32 * 1024 * 1024, "limit.image.cover_bytes"],
+  ] as const) {
+    const size = bound + 1;
+    const bucket = bucketOf(bytes, { size });
+    assert.deepEqual(
+      await readWith(engineOf([]), bytes, 0, bucket),
+      refused("capture-too-large", { size, bound, key }),
+    );
+    assert.ok(bucket.asked.every((range) => range !== null && range.length < size));
+  }
+});
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a page image at the largest frame measured is read, and one row more is refused before it is decoded", async () => {
+  const engine = engineOf([clear]);
+  await readingOf(engine, pdf([{ width: 5000, height: 3065, bits: 1 }]));
+  assert.equal(engine.frames[0]?.rgba.length, 61_300_000);
+  const over = { width: 5000, height: 3066, size: 61_320_000, bound: 61_300_000, key: "limit.ocr.frame_bytes" };
+  // Neither holds samples a decoder could read, so a refusal for the size is one made before decoding.
+  const unreadable = new Uint8Array(1);
+  assert.deepEqual(
+    await readWith(engine, pdf([{ width: 5000, height: 3066, bits: 1, samples: unreadable }])),
+    refused("frame-too-large", over),
+  );
+  const header = png(1, 1).slice(0, 33);
+  new DataView(header.buffer).setUint32(16, 8000);
+  new DataView(header.buffer).setUint32(20, 8000);
+  assert.deepEqual(
+    await readWith(engine, header),
+    refused("frame-too-large", { ...over, width: 4000, height: 4000, size: 64_000_000 }),
+  );
+});
+
+// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+test("reading a page asks the store for that page's ranges, never the file", async () => {
+  const large = { width: 2000, height: 1500 };
+  const bytes = pdf([large, page, large]);
+  const bucket = bucketOf(bytes);
+  const engine = engineOf([clear]);
+  const reading = await readingOf(engine, bytes, 1, bucket);
+  assert.equal(reading.page, 1);
+  assert.deepEqual([reading.image.width, reading.image.height], [60, 40]);
+  const asked = bucket.asked.reduce((sum, range) => sum + (range?.length ?? bytes.length), 0);
+  assert.ok(asked < bytes.length / 10, `${asked} of ${bytes.length} bytes`);
+});
+
+test("a scanned page that also shows a folio is read", async () => {
+  await readingOf(engineOf([clear]), pdf([{ ...page, folio: true }]));
+});
+
+test("the engine is given the page's own samples, opaque, grey spread over the three colours", async () => {
+  const engine = engineOf([clear, clear]);
+  const small = { width: 2, height: 1 };
+  await readingOf(engine, pdf([{ ...small, samples: Uint8Array.of(7, 200) }]));
+  await readingOf(engine, pdf([{ ...small, comps: 3, samples: Uint8Array.of(1, 2, 3, 4, 5, 6) }]));
+  assert.deepEqual(
+    engine.frames.map((f) => [...f.rgba]),
+    [
+      [7, 7, 7, 255, 200, 200, 200, 255],
+      [1, 2, 3, 255, 4, 5, 6, 255],
+    ],
+  );
+});
+
+// canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
+// canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
+test("lines are given as decoded with the engine's confidence or none, and what cannot be shown is dropped and counted", async () => {
+  const lines = [
+    line(" 12 hyphen-\n", 0.25),
+    line("over", 1.5),
+    line("under", -0.1),
+    line("unrated", Number.NaN),
+    line(" \n", 0.9),
+    { text: "nowhere", rect: [0, 0, Number.NaN, 5] as const, confidence: 0.9 },
+  ];
+  const reading = await readingOf(engineOf([reads([0.9], { lines })]), SCAN);
+  assert.deepEqual(
+    reading.lines.map((l) => [l.text, l.confidence]),
+    [
+      [" 12 hyphen-\n", { basis: "engine", value: 0.25 }],
+      ["over", "none"],
+      ["under", "none"],
+      ["unrated", "none"],
+    ],
+  );
+  assert.deepEqual(reading.lines[0]?.source, { kind: "pdf-page", page: 0, rect: [10, 10, 200, 20], space: "image-px" });
+  assert.deepEqual(reading.dropped, { blank: 1, unanchored: 1 });
+});
+
+test("a page on which nothing readable was boxed is found to hold nothing, at every way up", async () => {
+  const empty = reads([], { lines: [line(" ")] });
+  const engine = engineOf([empty, empty, empty, empty]);
+  assert.deepEqual(
+    await readWith(engine, SCAN),
+    refused("nothing-read", { kind: "page", dropped: { blank: 1, unanchored: 0 }, notes: [] }),
+  );
+});
+
+test("a picture in which no line of text is found is not given to the engine", async () => {
+  const engine = engineOf([]);
+  assert.deepEqual(
+    await readWith(
+      engine,
+      png(300, 200, () => 200),
+    ),
+    refused("nothing-read", { kind: "picture", dropped: none, notes: [] }),
+  );
+  assert.equal(engine.frames.length, 0);
+});
+
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+test("a page under four-fifths legible is marked, and one under a fifth yields no text", async () => {
+  const outcome = async (words: readonly number[]) => {
+    const same = reads(words);
+    const { ok, ...answer } = await readWith(engineOf([same, same, same, same]), SCAN);
+    return "lines" in answer ? answer.notes : "code" in answer ? answer.code : ok;
+  };
+  assert.deepEqual(await outcome(tenWords(8)), []);
+  assert.deepEqual(await outcome(tenWords(7)), ["partly-legible"]);
+  assert.deepEqual(
+    await outcome(Array.from({ length: 200 }, (_, i) => (i < 159 ? 0.9 : 0.1))),
+    ["partly-legible"],
+    "159 of 200, which rounds to four-fifths and is under it",
+  );
+  assert.deepEqual(await outcome(tenWords(2)), ["partly-legible"]);
+  assert.equal(await outcome(tenWords(1)), "not-legible");
+  assert.deepEqual(await outcome([]), [], "an engine that rated no words says nothing of legibility");
+  assert.deepEqual(
+    await readWith(engineOf([0, 1, 0, 1].map((n) => reads(tenWords(n)))), SCAN),
+    refused("not-legible", { kind: "page", legibility: { words: 10, read: 1 }, notes: [] }),
+  );
+});
+
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+test("a page not clearly legible as it lies is read at each way up, the engine's first, until one is, and the best is kept", async () => {
+  const up = { lines: [line("a line of words", 0.9, true)] };
+  const poor = reads(tenWords(3));
+  const fails = new Error("no");
+  for (const [shows, readings, turnedDeg, read, notes] of [
+    ["clear at the turn the engine asks for", [reads(tenWords(5), { turned: 90 }), clear], 270, 10, []],
+    ["clear when turned half way", [reads(tenWords(0), { turned: 180 }), clear], 180, 10, []],
+    ["legible, but its lines run up the image", [reads(tenWords(9), { turned: 270, ...up }), clear], 90, 10, []],
+    ["the engine asks for the wrong turn", [reads([], { lines: [], turned: 270 }), poor, clear], 180, 10, []],
+    ["upside down, which the engine does not see", [poor, poor, reads(tenWords(9))], 180, 9, []],
+    ["read best as it lies", [reads(tenWords(5), { turned: 90 }), poor, poor, poor], 0, 5, ["partly-legible"]],
+    [
+      "more legible only on its side",
+      [reads(tenWords(5)), reads(tenWords(9), up), poor, reads(tenWords(9), up)],
+      0,
+      5,
+      ["partly-legible"],
+    ],
+    [
+      "the engine fails on it at a turn",
+      [reads(tenWords(5)), fails, poor, poor],
+      0,
+      5,
+      ["orientation-undetermined", "partly-legible"],
+    ],
+  ] as const) {
+    const engine = engineOf(readings);
+    const reading = await readingOf(engine, SCAN);
+    assert.equal(engine.frames.length, readings.length, shows);
+    assert.deepEqual(
+      [reading.image.turnedDeg, reading.legibility, reading.notes],
+      [turnedDeg, { words: 10, read }, notes],
+      shows,
+    );
+    assert.deepEqual([reading.image.width, reading.image.height], turnedDeg % 180 === 0 ? [60, 40] : [40, 60], shows);
+  }
+});
+
+test("a page that reads clearly across the image is read once, whatever the engine says of its turn", async () => {
+  for (const [turned, notes] of [
+    [0, []],
+    [90, []],
+    [null, ["orientation-undetermined"]],
+    [45, ["orientation-undetermined"]],
+  ] as const) {
+    const engine = engineOf([reads(tenWords(9), { turned })]);
+    const reading = await readingOf(engine, SCAN);
+    assert.equal(engine.frames.length, 1);
+    assert.deepEqual([reading.image.turnedDeg, reading.notes], [0, notes]);
+  }
+});
+
+test("a failure names its step and its error, whichever part failed", async () => {
+  assert.deepEqual(
+    await readWith(engineOf([new RangeError("out of memory")]), SCAN),
+    refused("reading-failed", { stage: "engine", error: "RangeError", detail: "out of memory" }),
+  );
+  const large = pdf([{ width: 400, height: 300 }]);
+  for (const failAfter of [0, 1]) {
+    const answer = await readWith(engineOf([]), large, 0, bucketOf(large, { failAfter }));
+    assert.ok(!answer.ok && answer.code === "reading-failed", JSON.stringify(answer));
+    assert.deepEqual([answer.stage, answer.error, answer.detail.length], ["capture", "RangeError", 200]);
+  }
+});
+
+test("the Worker answers no other route", async () => {
+  const handle = member(engineOf([]));
+  for (const [method, path] of [
+    ["GET", "/page"],
+    ["POST", "/version"],
+    ["GET", "/"],
+  ] as const)
+    assert.equal((await handle(new Request(`https://ocr-worker${path}`, { method }), {})).status, 404);
+});

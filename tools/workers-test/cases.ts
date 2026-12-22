@@ -5,8 +5,8 @@
 import { DurableObject } from "cloudflare:workers";
 
 /** The bindings a case is given: `CASES`, the namespace of the objects cases run in, so a case can obtain another
- *  object and call it. */
-export type CasesEnv = { readonly CASES: DurableObjectNamespace };
+ *  object and call it; and `BUCKET`, an R2 bucket, empty when the file's first case starts and shared by its cases. */
+export type CasesEnv = { readonly CASES: DurableObjectNamespace; readonly BUCKET: R2Bucket };
 
 /** One test case: it runs inside the object and throws, or rejects, to fail. */
 export type Case = (state: DurableObjectState, env: CasesEnv) => void | Promise<void>;

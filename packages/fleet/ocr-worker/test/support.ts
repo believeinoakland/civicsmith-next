@@ -1,0 +1,206 @@
+// What the tests in Node share: PDFs and pictures of plain samples, a bucket that records what is asked of it, an
+// engine that reads what a test tells it to, and the contract's client over the Worker's handler.
+
+import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
+import type { Sha256Hex } from "@civicsmith/found-images";
+import { type OcrClient, ocrClient, type PageReading, type PageRequest } from "../contract.ts";
+import type { CaptureBucket } from "../src/capture.ts";
+import type { EngineBox, EngineReading, Frame, OcrEngine } from "../src/engine.ts";
+import { ENGINE } from "../src/identity.ts";
+import { member } from "../src/member.ts";
+
+export const sha256 = (bytes: Uint8Array): Sha256Hex => createHash("sha256").update(bytes).digest("hex") as Sha256Hex;
+
+/** One page of a made PDF: its image's size, components and bits, its samples when they are not all 0, and what else
+ *  the page has. */
+export interface MadePage {
+  readonly width: number;
+  readonly height: number;
+  readonly comps?: 1 | 3;
+  readonly bits?: 1 | 8;
+  readonly samples?: Uint8Array;
+  readonly folio?: boolean;
+  readonly image?: false;
+}
+
+/** A PDF of the pages, with a cross-reference table that is right. */
+export function pdf(pages: readonly MadePage[]): Uint8Array {
+  const objects: Buffer[] = [];
+  const add = (dict: string, stream?: Uint8Array): number => {
+    const body =
+      stream === undefined
+        ? Buffer.from(dict)
+        : Buffer.concat([
+            Buffer.from(`${dict.slice(0, -2)} /Length ${stream.length} >>\nstream\n`),
+            stream,
+            Buffer.from("\nendstream"),
+          ]);
+    return objects.push(body);
+  };
+  add("<< /Type /Catalog /Pages 2 0 R >>");
+  add("");
+  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const kids = pages.map(({ width, height, comps = 1, bits = 8, samples, folio, image }) => {
+    const raw = samples ?? new Uint8Array(Math.ceil((width * comps * bits) / 8) * height);
+    const space = comps === 1 ? "/DeviceGray" : "/DeviceRGB";
+    const im = add(
+      `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace ${space} /BitsPerComponent ${bits} >>`,
+      raw,
+    );
+    const marks = [
+      image === false ? "" : `q ${width} 0 0 ${height} 0 0 cm /Im Do Q`,
+      folio === true ? "BT /F 9 Tf 10 10 Td (Page 7) Tj ET" : "",
+    ];
+    const contents = add("<< >>", Buffer.from(marks.join(" ")));
+    return add(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents ${contents} 0 R ` +
+        `/Resources << /XObject << /Im ${im} 0 R >> /Font << /F ${font} 0 R >> >> >>`,
+    );
+  });
+  objects[1] = Buffer.from(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] >>`);
+  const parts = [Buffer.from("%PDF-1.7\n")];
+  const offsets: number[] = [];
+  let at = parts[0]!.length;
+  objects.forEach((body, i) => {
+    offsets.push(at);
+    const whole = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), body, Buffer.from("\nendobj\n")]);
+    parts.push(whole);
+    at += whole.length;
+  });
+  const entries = offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  parts.push(
+    Buffer.from(
+      `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${entries}` +
+        `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF\n`,
+    ),
+  );
+  return new Uint8Array(Buffer.concat(parts));
+}
+
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+
+function chunk(type: string, data: Uint8Array): Buffer {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  let crc = 0xffffffff;
+  for (const b of body) crc = CRC[(crc ^ b) & 0xff]! ^ (crc >>> 8);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, body.length + 4);
+  return out;
+}
+
+/** A grey PNG of the size, its samples all 0 unless given by `at`. */
+export function png(width: number, height: number, at: (x: number, y: number) => number = () => 0): Uint8Array {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows[y * (width + 1) + 1 + x] = at(x, y);
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return new Uint8Array(
+    Buffer.concat([signature, chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]),
+  );
+}
+
+/** A range asked of the bucket; null for a whole object. */
+export type Asked = { readonly offset: number; readonly length: number } | null;
+
+/** A bucket of one capture, held in both namespaces, that records what is asked of it. `size` stands for a larger
+ *  object: what is past the bytes reads as zeros. `failAfter` makes every read after that many fail. */
+export function bucketOf(
+  bytes: Uint8Array,
+  { size = bytes.length, failAfter = Number.POSITIVE_INFINITY }: { size?: number; failAfter?: number } = {},
+): CaptureBucket & { readonly asked: Asked[] } {
+  const keys = ["bio", "scratch"].map((store) => `${store}/captures/${sha256(bytes)}`);
+  const asked: Asked[] = [];
+  return {
+    asked,
+    async get(key, options) {
+      asked.push(options?.range ?? null);
+      if (asked.length > failAfter) throw new RangeError(`the store is down${".".repeat(300)}`);
+      if (!keys.includes(key)) return null;
+      const { offset, length } = options?.range ?? { offset: 0, length: size };
+      const part = new Uint8Array(Math.max(0, Math.min(length, size - offset)));
+      part.set(bytes.subarray(offset, offset + part.length));
+      return { size, arrayBuffer: async () => part.buffer };
+    },
+  };
+}
+
+/** A line across the frame, or up it. */
+export const line = (text: string, confidence = 0.9, up = false): EngineBox => ({
+  text,
+  rect: up ? [10, 10, 20, 200] : [10, 10, 200, 20],
+  confidence,
+});
+
+/** What an engine says of a frame it finds upright: one line of as many words as are rated. */
+export const reads = (words: readonly number[], over: Partial<EngineReading> = {}): EngineReading => ({
+  lines: [line("a line of words")],
+  words,
+  turned: 0,
+  ...over,
+});
+
+/** Ten words, of which `read` are rated as read. */
+export const tenWords = (read: number): number[] => Array.from({ length: 10 }, (_, i) => (i < read ? 0.6 : 0.59));
+
+/** An engine that answers the readings in turn, throwing one that is an error, and keeps the frames it was given. */
+export function engineOf(
+  readings: readonly (EngineReading | Error)[],
+  fault: "core-not-compiled" | "model-not-measured" | null = null,
+): OcrEngine & { readonly frames: Frame[] } {
+  const frames: Frame[] = [];
+  return {
+    identity: ENGINE,
+    frames,
+    fault: async () => fault,
+    async read(frame) {
+      const answer = readings[frames.push(frame) - 1];
+      if (answer === undefined) throw new Error("the engine was asked for more readings than the test gives");
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  };
+}
+
+/** The contract's client over the Worker's handler; a request may be anything, as an older caller's might. */
+export function clientOver(
+  engine: OcrEngine,
+  bucket?: CaptureBucket,
+): OcrClient & { read(request: unknown): ReturnType<OcrClient["readPage"]> } {
+  const handle = member(engine);
+  const client = ocrClient({
+    fetch: (url, init) =>
+      handle(new Request(url, init), bucket === undefined ? {} : { CAPTURES: bucket, VERSION: "build-7" }),
+  });
+  return { ...client, read: (request) => client.readPage(request as PageRequest) };
+}
+
+/** Reads a page of `bytes` with `engine`. */
+export const readWith = (
+  engine: OcrEngine,
+  bytes: Uint8Array,
+  page = 0,
+  bucket: CaptureBucket = bucketOf(bytes),
+): ReturnType<OcrClient["readPage"]> =>
+  clientOver(engine, bucket).readPage({ sha256: sha256(bytes), store: "bio", page });
+
+/** Reads a page as `readWith`, and holds that it was read. */
+export async function readingOf(...args: Parameters<typeof readWith>): Promise<PageReading> {
+  const answer = await readWith(...args);
+  if (!answer.ok) throw new Error(`not read: ${JSON.stringify(answer)}`);
+  return answer;
+}
+
+const BUILD = { build: "build-7", engine: ENGINE };
+
+/** A refusal as the client gives it: its code, what it carries, and who answered. */
+export const refused = (code: string, more: object = {}): object => ({ ok: false, code, ...BUILD, ...more });
