@@ -16,7 +16,7 @@ How the plan pages bind:
 
 ## B. Credential
 **Individual subscription: both a key and a sign-in**
-> “After subscribing to M Plan, sign in to MiniMax Code to get your subscription benefits. No separate subscription or M Plan API key is needed. For other AI tools, use your M Plan API key or sign in with MiniMax where supported.”
+> “No. After subscribing to M Plan, sign in to MiniMax Code to get your subscription benefits. No separate subscription or M Plan API key is needed. For other AI tools, use your M Plan API key or sign in with MiniMax where supported.”
 > — M Plan FAQ, https://platform.minimax.io/docs/m-plan/faq; no effective date shown; read 22 December 2026.
 
 > “After subscribing to M Plan, find your M Plan API key in Plan Details. Keep it secure; do not share it or commit it to a code repository.”
@@ -63,7 +63,7 @@ Limits:
 > “M Plan is designed for individual, interactive developer use, with higher tiers offering higher usage limits. Pay-as-you-go is recommended for production use.”
 > — M Plan FAQ, https://platform.minimax.io/docs/m-plan/faq; no effective date shown; read 22 December 2026.
 
-> “For resources outside your plan or for production workloads, use a regular pay-as-you-go API Key.”
+> “Use pay-as-you-go billing: For resources outside your plan or for production workloads, use a regular pay-as-you-go API Key.”
 > — M Plan Usage, https://platform.minimax.io/docs/m-plan/usage-rules; no effective date shown; read 22 December 2026.
 
 
@@ -138,10 +138,10 @@ Limits:
 ## F. Automation
 **Individual subscription**
 Allows:
-> “CI pipelines, shell automation, structured --output-schema runs, and batch evaluations.”
+> “| Headless CLI | mcode exec [prompt] | CI pipelines, shell automation, structured --output-schema runs, and batch evaluations. |”
 > — MiniMax Code README, https://github.com/MiniMax-AI/MiniMax-Code; v0.8.5, no effective date; read 22 December 2026.
 
-> “Multi-step agent tasks send many requests in a row and call tools, so they use more of your quota than a single question and answer.”
+> “Task complexity: Multi-step agent tasks send many requests in a row and call tools, so they use more of your quota than a single question and answer.”
 > — M Plan FAQ, https://platform.minimax.io/docs/m-plan/faq; no effective date shown; read 22 December 2026.
 
 Limits:
@@ -194,7 +194,13 @@ Unattended or background use: not addressed in: Terms of Service.
 
 The list that follows names ITAR content and HIPAA data.
 **Research exemption (privacy policy, on personal data)**
-The policy's words on academic research concern exceptions to consent for collecting personal information.
+> “In the following situations, we may not seek your consent in advance to acquire relevant information:”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; updated December 2, 2026; read 22 December 2026.
+
+> “when it is necessary for academic research and the results of academic research or description are provided to the outside world after the Personal Information contained in the results is de-identified; or”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; updated December 2, 2026; read 22 December 2026.
+
+The second is an item in the list the first one opens; it covers the provider's own collection of personal information.
 
 Public officials, public records, journalism, lobbying, campaigns, surveillance and biometrics by those words: not addressed in: Terms of Service, M Plan FAQ.
 
@@ -272,7 +278,7 @@ Notice of changes:
 > — M Plan Monthly offer, https://platform.minimax.io/docs/m-plan/monthly-offer; no effective date shown; read 22 December 2026.
 
 **Tax exemption**
-> “If your organization qualifies for tax exemption, tick "I'm purchasing as a business" during checkout (if taxes apply). This will prompt fields to enter your tax ID, like an EIN in the United States or a VAT number in applicable countries.”
+> “Tax Exemptions: If your organization qualifies for tax exemption, tick "I'm purchasing as a business" during checkout (if taxes apply). This will prompt fields to enter your tax ID, like an EIN in the United States or a VAT number in applicable countries.”
 > — MiniMax Open Platform Terms of Service, https://platform.minimax.io/protocol/terms-of-service; effective December 20, 2026; read 22 December 2026.
 
 **Developer Program**

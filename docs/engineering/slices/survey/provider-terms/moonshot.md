@@ -58,14 +58,14 @@ Allows:
 > “We're compatible with mainstream coding tools and agent frameworks (Kimi CLI, VS Code, Claude Code, OpenCode, OpenClaw, etc.), so you can call Kimi Code's AI capabilities from the tools you already use.”
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
-> “Switching between devices (e.g., work laptop, personal machine) or different coding tools (Kimi CLI, VS Code, Claude Code) is a completely normal usage pattern.”
+> “No. Switching between devices (e.g., work laptop, personal machine) or different coding tools (Kimi CLI, VS Code, Claude Code) is a completely normal usage pattern.”
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
 Limits:
 > “Kimi Code subscriptions are for interactive use only.”
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
-> “Please maintain the tool's real identity identifier when using. Tampering with the client identifier (User-Agent) is considered a violation and may result in suspension of membership benefits.”
+> “Note : Please maintain the tool's real identity identifier when using. Tampering with the client identifier (User-Agent) is considered a violation and may result in suspension of membership benefits.”
 > — Kimi Code Overview, https://www.kimi.com/code/docs/en/; no effective date shown; read 22 December 2026.
 
 > “Kimi Code membership benefits are designed specifically for programming scenarios. If you need to call large model capabilities in your own product, or require team collaboration and usage management, please visit the Kimi Platform .”
@@ -146,7 +146,7 @@ Limits:
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
 **API account**
-> “Product integration, enterprise-level calls, multimodal application development”
+> “Best For Terminal/IDE Agent programming, multi-file engineering tasks Product integration, enterprise-level calls, multimodal application development”
 > — Kimi Code Overview, https://www.kimi.com/code/docs/en/; no effective date shown; read 22 December 2026.
 
 Covers the stated purpose of the Kimi Platform in the provider's comparison table. The platform's terms on resale: not read.
@@ -189,7 +189,7 @@ Translation mine: "On the condition of secure encryption, strict de-identificati
 > — Kimi Help Center: 数据使用与共享说明, https://www.kimi.com/help/others/data-usage; no effective date shown; read 22 December 2026.
 
 Translation mine: "If you do not want conversation data used for training, you can contact customer service at [address] and make the request; after verifying your identity we will complete the opt-out registration within 1–5 working days and stop using your content for model training."
-> “登记完成后，你的历史对话数据和后续新增数据都将不再被纳入模型训练数据集。”
+> “[…] 登记完成后，你的历史对话数据和后续新增数据都将不再被纳入模型训练数据集。”
 > — Kimi Help Center: 数据使用与共享说明, https://www.kimi.com/help/others/data-usage; no effective date shown; read 22 December 2026.
 
 Translation mine: "After registration is complete, neither your past conversation data nor later new data will be included in the model training data set."
@@ -227,7 +227,7 @@ Translation mine: "Rate limit: standard / may apply for a higher quota. Business
 > “If your usage doesn't align with the guidelines above, we'll review the situation first and take appropriate action—such as limiting concurrent access —based on the severity.”
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
-> “If your account has been mistakenly suspended, please contact our support email”
+> “If your account has been mistakenly suspended, please contact our support email at [email protected] .”
 > — Kimi Code Community Guidelines, https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html; no effective date shown; read 22 December 2026.
 
 > “如违反法律法规、用户协议或平台规则，平台可采取以下措施： 屏蔽相关内容 冻结、关闭或转移账号 中止或回收部分/全部权益（包括付费权益） 拒绝、暂停或停止提供服务”
@@ -246,7 +246,7 @@ Translation mine: "The platform will review and reply within 1–3 working days.
 > — Kimi Help Center: 免费测试权益, https://www.kimi.com/help/kimi-api/api-free-trial; no effective date shown; read 22 December 2026.
 
 Translation mine: "The Kimi Open Platform gives eligible domestic users a 15-yuan voucher, to test model capabilities before formal integration."
-> “完成首次充值后 可领取 15 元代金券（注册或仅完成认证不会自动发放）。”
+> “[…] 完成首次充值后 可领取 15 元代金券（注册或仅完成认证不会自动发放）。”
 > — Kimi Help Center: 免费测试权益, https://www.kimi.com/help/kimi-api/api-free-trial; no effective date shown; read 22 December 2026.
 
 Translation mine: "The 15-yuan voucher can be claimed after the first top-up (it is not issued automatically on registration or on verification alone)."

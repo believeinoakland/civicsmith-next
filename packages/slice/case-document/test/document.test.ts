@@ -13,7 +13,19 @@ import {
   writeCompleteEdition,
   writeFinding,
 } from "../contract.ts";
-import { ANA, caseOf, digest, everyForm, facts, finding, instant, said, target, withFacts } from "./support.ts";
+import {
+  ANA,
+  caseOf,
+  digest,
+  everyForm,
+  facts,
+  finding,
+  instant,
+  processorTime,
+  said,
+  target,
+  withFacts,
+} from "./support.ts";
 
 const refusal = (text: string): [string, string | null] => {
   const read = readCaseDocument(text);
@@ -549,11 +561,11 @@ test("a long line of findings is written, read and checked in time that grows wi
       ],
     }),
   );
-  const from = performance.now();
+  const spent = processorTime();
   const text = writeCaseDocument(caseOf({ chain, findings: [] }));
   const read = readCaseDocument(text);
   assert.ok(read.ok);
   assert.ok(checkCaseDocument(read.value).length > 0);
   // Graded finding by finding, each down the whole line, it takes about a minute.
-  assert.ok(performance.now() - from < 15_000);
+  assert.ok(spent() < 15_000);
 });

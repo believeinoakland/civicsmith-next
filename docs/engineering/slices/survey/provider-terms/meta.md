@@ -422,6 +422,7 @@ Covers promotional credits, a free pilot, an open-source SDK and weights without
 
 ## L. Documents not read, and why
 
+- Read in part: Meta Model API Terms of Service (all sections but the later parts of the exhibits), Coding agents, Agent frameworks, Pricing and rate limits, Extending and automating, and the SDK documentation pages (beginnings and word search).
 - Meta Subscription Terms of Service, Meta Global Processor Terms, Data Security Terms, Privacy Policy, Community Payment Terms and the sub-processor list (all on www.facebook.com): the host is not allowed by this session's network settings.
 - Supplemental Managed Accounts Terms (forwork.meta.com): not opened.
 - Meta Model API Model Designation and Geographic Use Policy: address not found; a guessed address returned HTTP 404.
