@@ -1,15 +1,36 @@
-// The program's entry, read by the bundler alone. It has three doors. The main program reaches `MainProgram` through its
-// binding and the AI tester `Tester` through its own, and nothing outside the account can reach either. The public
-// address reaches the default export, which takes only what a browser brings. `Connection` is each connection's own
-// object, `TestKey` that of each test's key, and `Place` that of each place in the gateway's store.
+// The program's entry, read by the bundler alone. It has five doors. The main program reaches `MainProgram` through its
+// binding, the AI tester `Tester` through its own, the program host `ProgramSignIns`, and a program in one of its
+// containers `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default
+// export, which takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each
+// test's key, `Place` that of each place in the gateway's store, and `ProgramSignIn` that of each sign-in in a
+// provider's own program.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
-import type { ConnectionName, ProviderId, Receipt, TestCredential, TestName, TokenWay } from "../contract.ts";
+import type {
+  ConnectionName,
+  ProgramSignInName,
+  ProviderId,
+  Receipt,
+  TestCredential,
+  TestName,
+  TokenWay,
+} from "../contract.ts";
 import { answerBrowser } from "./browser.ts";
 import { connectionOver } from "./connection.ts";
-import type { Brought, ConnectionObject, Deps, Installed, Outside, PlaceObject, TestKeyObject } from "./deps.ts";
+import type {
+  Brought,
+  ConnectionObject,
+  Deps,
+  Installed,
+  Outside,
+  PlaceObject,
+  ProgramSignInObject,
+  TestKeyObject,
+} from "./deps.ts";
 import { placeOver } from "./key-store.ts";
 import { answerMainProgram } from "./main-program.ts";
+import { answerProgram, answerProgramHost } from "./program-door.ts";
+import { programSignInOver } from "./program-sign-in.ts";
 import { providers } from "./providers.ts";
 import type { Bytes } from "./seal.ts";
 import { type GivenSettings, settingsOf } from "./settings.ts";
@@ -22,6 +43,7 @@ export type Env = GivenSettings & {
   readonly CONNECTIONS?: DurableObjectNamespace<Connection>;
   readonly TEST_KEYS?: DurableObjectNamespace<TestKey>;
   readonly PLACES?: DurableObjectNamespace<Place>;
+  readonly PROGRAM_SIGN_INS?: DurableObjectNamespace<ProgramSignIn>;
   readonly VERSION?: string;
 };
 
@@ -34,8 +56,10 @@ const outside: Outside = {
 };
 
 function depsOf(env: Env): Deps {
-  const { CONNECTIONS, TEST_KEYS, PLACES } = env;
-  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES"] as const).find((name) => env[name] === undefined);
+  const { CONNECTIONS, TEST_KEYS, PLACES, PROGRAM_SIGN_INS } = env;
+  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES", "PROGRAM_SIGN_INS"] as const).find(
+    (name) => env[name] === undefined,
+  );
   const installed: Installed =
     lacking === undefined ? settingsOf(env, random) : { ok: false, code: "not-installed", setting: lacking };
   return {
@@ -54,6 +78,10 @@ function depsOf(env: Env): Deps {
       if (PLACES === undefined) throw new Error("no place is reached before the settings are checked");
       return PLACES.get(PLACES.idFromName(name)) as unknown as PlaceObject;
     },
+    programSignIn(name) {
+      if (PROGRAM_SIGN_INS === undefined) throw new Error("no sign-in is reached before the settings are checked");
+      return PROGRAM_SIGN_INS.get(PROGRAM_SIGN_INS.idFromName(name)) as unknown as ProgramSignInObject;
+    },
     ...outside,
   };
 }
@@ -70,6 +98,21 @@ export class MainProgram extends WorkerEntrypoint<Env> {
 export class Tester extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return answerTester(depsOf(this.env), request);
+  }
+}
+
+/** The program host's door. */
+export class ProgramSignIns extends WorkerEntrypoint<Env> {
+  override fetch(request: Request): Promise<Response> {
+    return answerProgramHost(depsOf(this.env), request);
+  }
+}
+
+/** The door of a provider's own program, given to its container. The deployment names the program in `props`, which no
+ *  caller can set. */
+export class ProgramDoor extends WorkerEntrypoint<Env, { readonly program: string }> {
+  override fetch(request: Request): Promise<Response> {
+    return answerProgram(depsOf(this.env), this.ctx.props.program, request);
   }
 }
 
@@ -157,6 +200,44 @@ export class Place extends DurableObject<Env> implements PlaceObject {
 
   give(ticket: Fields, key: string) {
     return this.#place.give(ticket, key);
+  }
+}
+
+/** The object of one sign-in in a provider's own program. It is reached only through this program's own doors, and
+ *  answers no file and no code opened. */
+export class ProgramSignIn extends DurableObject<Env> implements ProgramSignInObject {
+  readonly #kept: ReturnType<typeof programSignInOver>;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const installed = settingsOf(env, random);
+    if (!installed.ok) throw new Error(`a program's sign-in was reached without ${installed.setting}`);
+    this.#kept = programSignInOver(ctx.storage, { sealer: installed.settings.sealer, now: outside.now });
+  }
+
+  begin(signIn: ProgramSignInName, owner: string, takesCode: boolean) {
+    return this.#kept.begin(signIn, owner, takesCode);
+  }
+  give(signIn: ProgramSignInName, ticket: string, code: string) {
+    return this.#kept.give(signIn, ticket, code);
+  }
+  state() {
+    return this.#kept.state();
+  }
+  takeCode(owner: string) {
+    return this.#kept.takeCode(owner);
+  }
+  lend(owner: string) {
+    return this.#kept.lend(owner);
+  }
+  keep(owner: string, sealed: string) {
+    return this.#kept.keep(owner, sealed);
+  }
+  end() {
+    return this.#kept.end();
+  }
+  override alarm(): Promise<void> {
+    return this.#kept.alarm();
   }
 }
 

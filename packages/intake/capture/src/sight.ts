@@ -23,6 +23,10 @@ export function mustBePresent(ctx: CallContext): void {
 export const documentRow = (state: CaptureState, document: string): Row | null =>
   state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);
 
+/** The member who holds a document: whoever it was handed to last, or else who brought it in. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export const holderOf = (row: Row): Actor => textOrNull<Actor>(row.held_by) ?? (String(row.brought_by) as Actor);
+
 /** Whether the call may see a held document. */
 export function sees(state: CaptureState, ctx: CallContext, document: string): boolean {
   if (!parseId(INFORMATION_ID, document).ok) return false;

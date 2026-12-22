@@ -285,7 +285,7 @@ export const Cases = casesObject({
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  "a ground that names no order or demand is refused alike whatever the item, and any other ground is malformed":
+  "a ground that names no order or demand, or a demand of a kind no profile lists, is refused alike whatever the item, and any other ground is malformed":
     async (s) => {
       const w = await sweeping(s);
       const held = capture(w, "minutes");
@@ -295,6 +295,9 @@ export const Cases = casesObject({
       const demand: ExpungeGround = { ground: "lawful_demand", demandKind: "erasure", demand: "" };
       for (const item of [{ look }, { lead }, { purged: held.document }, { purged: "DOC-2026-9999" }])
         for (const ground of [order, demand]) refusedWith(await wipe(w, item, ground), "ground_incomplete");
+      const unlisted: ExpungeGround = { ground: "lawful_demand", demandKind: "takedown", demand: "letter 4" };
+      for (const item of [{ look }, { lead }, { purged: held.document }, { purged: "DOC-2026-9999" }])
+        refusedWith(await wipe(w, item, unlisted), "demand_kind_unlisted");
       refusedWith(await wipe(w, { purged: held.document }, UNLAWFUL, "run1"), "assistant_fenced");
       refusedWith(await wipe(w, { purged: held.document }, UNLAWFUL, "operator"), "class_refused");
       assert.equal(wordsOf(w, look), WORDS);

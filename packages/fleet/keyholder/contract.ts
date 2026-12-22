@@ -4,14 +4,18 @@
 // sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through the
 // main program. A provider is a row of data. By the same address it takes two keys that no connection holds: an API key
 // for the installation's gateway, which it puts in Cloudflare's store and keeps nowhere; and the key of one test of an
-// AI, which it holds for that test alone and adds to the tester's calls. This module is what the main program imports,
-// and the AI tester's Worker for its own door: the rows, the requests and answers, and typed clients over the bindings
-// they hold. It never reaches the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every
-// refusal is a returned code, and nothing here carries a sentence a person reads.
+// AI, which it holds for that test alone and adds to the tester's calls. Where a provider's own program runs for a
+// member, the keyholder keeps that program's sign-in between its runs, takes the code its page gave, and is its one way
+// to its provider. This module is what the main program imports, and the AI tester's Worker and the program host for
+// their own doors: the rows, the requests and answers, and typed clients over the bindings they hold. It never reaches
+// the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and
+// nothing here carries a sentence a person reads.
 
 import { keyholder as keyholderImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 import { keyholderLimits as keyholderLimitsImpl } from "./src/limits.ts";
+import { programSignIns as programSignInsImpl } from "./src/program-client.ts";
+import { programDoor as programDoorImpl, programReach as programReachImpl } from "./src/program-reach.ts";
 import { providers as providersImpl } from "./src/providers.ts";
 import { testCalls as testCallsImpl } from "./src/test-client.ts";
 
@@ -58,6 +62,10 @@ export type GatewayProvider = Named<"gateway-provider">;
 
 /** The name of one test of an AI, new for each: 1 to 128 letters, digits, `-` or `_`. */
 export type TestName = Named<"test">;
+
+/** The name of a member's sign-in in a provider's own program, as the program host has it: 1 to 128 letters, digits, `-`
+ *  or `_`. */
+export type ProgramSignInName = Named<"program-sign-in">;
 
 // ---- the providers ----
 
@@ -374,6 +382,105 @@ export type TestCallsBinding = { fetch(request: Request): Promise<Response> };
 /** The door behind `binding`. A tester with none has no keyholder: every method then answers `keyholder-absent`. */
 export const testCalls: (binding: TestCallsBinding | null | undefined) => TestCalls = testCallsImpl;
 
+// ---- the sign-ins of providers' own programs ----
+
+/** A host a provider's own program may call by HTTPS: its name, or `*.` and a name for any host under it; and, where the
+ *  host serves more than the program needs, the paths it may call: one path, or, ending in `/`, every path under it. */
+export type ProgramReach = { readonly host: string; readonly paths?: readonly string[] };
+
+/** Where each provider's own program may go, by the program's name in the program host's catalog. A program with no row
+ *  goes nowhere. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = programReachImpl;
+
+/** What opens one sign-in's files, presented by the program host with every request for them: the sign-in, a digest of
+ *  the member it serves, and the secret that the main program keeps sealed to that member. None of the three is the
+ *  provider's token, and the keyholder keeps only a digest of them together. */
+// canon:g9d4dd — A member's own subscription serves only that member
+export type ProgramSignInRef = {
+  readonly signIn: ProgramSignInName;
+  readonly member: string;
+  readonly holder: string;
+};
+
+/**
+ * The door a program's container is given, of which every request out of the container passes. The program host gives
+ * the platform a binding to `workerConfiguration.programDoorEntrypoint`, whose `props` name the program (`{ program }`),
+ * as the handler of the container's HTTPS to any host and of its HTTP to `host`; no code of the program host's is on the
+ * way.
+ *
+ * An HTTPS request goes on as it came where `programReach` lets that program go, its redirect given back unfollowed, and
+ * is else answered 403.
+ *
+ * At `http://host`, with the three parts of a `ProgramSignInRef` in the headers `signIn`, `member` and `holder`, the
+ * container is given and gives the sign-in's files, which only the program itself ever reads:
+ *
+ * - `GET files` lists the places of the files kept, one to a line, each under the program's home folder.
+ * - `GET file?path=` gives one of them.
+ * - `POST files`, a multipart form of files, each named by its place, keeps them in place of those kept before. It
+ *   answers `{ "ok": true }`, or `{ "ok": false, "code": "files-not-whole" }` and keeps those before, where one is empty or
+ *   not written to its end, or one kept before is gone.
+ * - `POST code` gives the code the person gave by the form, with a carriage return after it, once.
+ *
+ * A ref that is not the sign-in's own, one of another program's, and a sign-in that was ended or never begun are answered 404 alike, as is what is not there.
+ */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const programDoor: {
+  readonly host: string;
+  readonly files: string;
+  readonly file: string;
+  readonly code: string;
+  readonly headers: { readonly signIn: string; readonly member: string; readonly holder: string };
+} = programDoorImpl;
+
+/** The sign-in's name, or the digest or secret beside it, is not in the form it has: the name as `ProgramSignInName`, the others 1 to 512 letters, digits, `-` or `_`. */
+export type ProgramSignInMalformed = "program-sign-in-malformed";
+/** `programReach` has no such program. */
+export type ProgramUnknown = "program-unknown";
+/** The keyholder keeps no such sign-in: it was ended, lapsed, or never begun. */
+export type ProgramSignInAbsent = "program-sign-in-absent";
+
+/** What the browser brings to the main program, in the address's query, once a code was sent by the form of a sign-in in
+ *  a provider's own program: the sign-in, and that it was `given` or a `refused` code. It is no proof that a code is
+ *  there, since anyone may write an address: finishing the sign-in tells. `token-malformed` here is a code that is not 1
+ *  to 8,192 letters, digits or signs of ASCII with no space between them. */
+export type ProgramReturned = { readonly signIn: ProgramSignInName } & (
+  | { readonly given: "true" }
+  | { readonly refused: Extract<GiveCode, "ticket-unknown" | "ticket-lapsed" | "token-malformed"> }
+);
+
+/** The program host's door to the keyholder. It is answered no file and no code. No method throws. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export type ProgramSignIns = {
+  /** Begins to keep a sign-in, before its program is started. With `code`, it gives the form by which the person's own
+   *  browser hands over the code, or token, that the provider's page gives them. A sign-in of which no files were kept
+   *  within 15 minutes lapses by itself. One begun again is begun anew, and what was kept of it is erased. */
+  readonly begin: (
+    request: ProgramSignInRef & { readonly program: string; readonly code: boolean },
+  ) => Promise<
+    | { readonly ok: true; readonly give: GiveForm | null }
+    | Refused<ProgramSignInMalformed | ProgramUnknown>
+    | Unanswered
+  >;
+  /** Whether a code was given and not yet taken by the program, and whether files are kept. */
+  readonly state: (
+    signIn: ProgramSignInName,
+  ) => Promise<
+    | { readonly ok: true; readonly code: boolean; readonly files: boolean }
+    | Refused<ProgramSignInMalformed | ProgramSignInAbsent>
+    | Unanswered
+  >;
+  /** Erases all that is kept of a sign-in; nothing given for it afterwards is kept. One that is not there answers alike. */
+  // canon:9wkf8f — The member can disconnect at any time
+  readonly end: (
+    signIn: ProgramSignInName,
+  ) => Promise<{ readonly ok: true } | Refused<ProgramSignInMalformed> | Unanswered>;
+};
+
+/** The door behind `binding`, a service binding to `workerConfiguration.programSignInsEntrypoint`. A program host with
+ *  none has no keyholder: every method then answers `keyholder-absent`. */
+export const programSignIns: (binding: KeyholderBinding | null | undefined) => ProgramSignIns = programSignInsImpl;
+
 // ---- calling ----
 
 /** A call: the connection whose token pays, a route by its name in the provider's row, and the request's body as JSON
@@ -421,6 +528,7 @@ export type SettingName =
   | "KEY_STORE"
   | "KEY_STORE_TOKEN"
   | "PLACES"
+  | "PROGRAM_SIGN_INS"
   | "REGISTRATIONS"
   | "RETURN_TO"
   | "SEALING_KEY"
@@ -583,10 +691,12 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in the
  *  gateway's store and all else works.
  *
- *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, and `places`
- *  the class `placeClass`, which stores nothing and sees that a place is given one key at a time. The main program's
- *  binding names the entrypoint `entrypoint`, and the AI tester's `testerEntrypoint`; nothing outside the account can
- *  reach either, and the public address reaches only what a browser brings. `invocationLogs` is off, since the
+ *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, `places` the
+ *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, and `programSignIns` the
+ *  class `programSignInClass`. The main program's binding names the entrypoint `entrypoint`, and the AI tester's
+ *  `testerEntrypoint`. The program host has a binding to `programSignInsEntrypoint`, and one for each program to
+ *  `programDoorEntrypoint`, whose `props` name the program. Nothing outside the account can reach any of them, and the
+ *  public address reaches only what a browser brings. `invocationLogs` is off, since the
  *  platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that a
  *  name in the team's own zone is called as anyone would call it, and not at the server behind it.
  *
@@ -601,7 +711,8 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
  *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the
  *  tokens of connections: each secret is bound to a program by a deployment, and the account's store holds 100, while
- *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read.
+ *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read;
+ *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it.
  *  So each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
  *  is used. Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
@@ -615,6 +726,10 @@ export type WorkerConfiguration = {
   readonly testKeyClass: string;
   readonly places: "PLACES";
   readonly placeClass: string;
+  readonly programSignInsEntrypoint: string;
+  readonly programDoorEntrypoint: string;
+  readonly programSignIns: "PROGRAM_SIGN_INS";
+  readonly programSignInClass: string;
   readonly sealingKey: "SEALING_KEY";
   readonly clientSecrets: "CLIENT_SECRETS";
   readonly address: "ADDRESS";

@@ -1,47 +1,58 @@
-// The programs, as data: what the contract says of each, the hosts its container may reach, the size of that container,
-// and how its image gets it. Pure, and read on every side: by the client, by the Worker and in the container. How each is
-// driven is an adapter's, in `container/programs/`; a program added later is a row here and an adapter there.
+// The programs, as data: what the contract says of each, the size of its container, and how its image gets it. Pure, and
+// read on every side: by the client, by the Worker and in the container. How each is driven is an adapter's, in
+// `container/programs/`, and where each may go is the keyholder's `programReach`; a program added later is a row here
+// and there, and an adapter.
 
 import type { ProgramFacts, ProgramLimits } from "../contract.ts";
-
-/** A host a program may call by HTTPS: its name, or `*.` and a name for any host under it; and, where the host serves
- *  more than the program needs, the paths it may call: one path, or, ending in `/`, every path under it. */
-export interface Reach {
-  readonly host: string;
-  readonly paths?: readonly string[];
-}
 
 /** How the image gets the program: a package of a public registry, held to its lockfile in `container/locks/`; another
  *  public image; or a file the provider gives, which who builds the image puts in place. */
 export type Source = "npm" | "pypi" | "image" | "supplied";
 
 export interface ProgramRow extends ProgramFacts {
-  readonly reach: readonly Reach[];
   readonly memoryMib: number;
   readonly source: Source;
   /** How long the program itself waits for the member, where that is less than `programLimits.signInMs`. */
   readonly signInMs?: number;
 }
 
-/** What Copilot itself needs of a host of its provider's: the models, and an answer of one. The same hosts serve GitHub's
- *  remote tools and its agents, which act on the member's repositories. */
-const COPILOT_PATHS = [
-  "/meta",
-  "/models",
-  "/models/",
-  "/chat/completions",
-  "/responses",
-  "/responses/",
-  "/v1/messages",
-] as const;
-
 const BY_FILE = 2 * 1024 * 1024;
 /** A prompt that travels as an argument: Linux takes at most 128 KiB in one. */
 const BY_ARGUMENT = 120_000;
 
-/** Every use of a program, and what its sign-in renews by, passes these hosts; its telemetry and its updates go
- *  elsewhere, and are not let out. */
+/** The day the providers' words below were read, each at its own page. */
+const READ = "2026-12-22";
+
 const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string })[] = [
+  {
+    program: "codex",
+    provider: "OpenAI",
+    name: "Codex CLI",
+    version: "0.179.0",
+    signInEnds: "code-shown",
+    modelNeeded: false,
+    modelTaken: true,
+    promptBytes: BY_FILE,
+    inPieces: false,
+    statesUse: true,
+    toolsOff: "uses-refused",
+    known: { signIn: "run", answers: "run", toolsOff: "run" },
+    words: [
+      {
+        // A row of a table, a line to each of its cells.
+        text: "Codex SDK, codex exec, and scriptable workflows\nChatGPT Plus · Available\nChatGPT Pro · Available\nChatGPT Business · Available\nEnterprise / Education · Available\nAPI Key · Available",
+        page: "https://learn.chatgpt.com/docs/pricing",
+        read: READ,
+      },
+      {
+        text: "App-server authentication has never been permitted for commercial or hosted services.",
+        page: "https://learn.chatgpt.com/docs/app-server",
+        read: READ,
+      },
+    ],
+    memoryMib: 1024,
+    source: "npm",
+  },
   {
     program: "copilot",
     provider: "GitHub",
@@ -49,21 +60,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "1.0.129",
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    // The sign-in GitHub gives the program can also read and write the member's repositories and gists, so only what
-    // signing in and Copilot itself need of github.com is reached.
-    reach: [
-      { host: "github.com", paths: ["/login/"] },
-      { host: "api.github.com", paths: ["/copilot_internal/"] },
-      { host: "api.githubcopilot.com", paths: COPILOT_PATHS },
-      { host: "api.individual.githubcopilot.com", paths: COPILOT_PATHS },
-      { host: "api.business.githubcopilot.com", paths: COPILOT_PATHS },
-      { host: "api.enterprise.githubcopilot.com", paths: COPILOT_PATHS },
-    ],
+    words: [],
     memoryMib: 1024,
     source: "npm",
   },
@@ -74,12 +77,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "1.0.116",
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [{ host: "auth.x.ai" }, { host: "cli-chat-proxy.grok.com" }],
+    words: [],
     memoryMib: 1024,
     source: "npm",
   },
@@ -90,15 +94,18 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "3.2.7",
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "uses-refused",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [
-      { host: "auth.mistral.ai" },
-      { host: "api.mistral.ai" },
-      { host: "chat.mistral.ai", paths: ["/api/v1/code/"] },
+    words: [
+      {
+        text: "The Vibe CLI signs in with your Mistral account in the browser by default. You need a Mistral API key only for non-Mistral providers, automation, troubleshooting, or a custom key.",
+        page: "https://docs.mistral.ai/vibe/code/cli/api-keys-profiles",
+        read: READ,
+      },
     ],
     memoryMib: 1024,
     source: "pypi",
@@ -110,12 +117,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "0.19.0",
     signInEnds: "code-shown",
     modelNeeded: true,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [{ host: "portal.nousresearch.com" }, { host: "inference-api.nousresearch.com" }],
+    words: [],
     memoryMib: 1024,
     source: "pypi",
   },
@@ -126,15 +134,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "1.0.31",
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: false,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [
-      { host: "account.minimax.io" },
-      { host: "api.minimax.io", paths: ["/anthropic/v1/messages", "/v1/token_plan/"] },
-    ],
+    words: [],
     memoryMib: 512,
     source: "npm",
   },
@@ -145,12 +151,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "2.1.355",
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "read", answers: "read", toolsOff: "read" },
-    reach: [{ host: "api.anthropic.com" }, { host: "claude.ai" }, { host: "platform.claude.com" }],
+    words: [],
     memoryMib: 2048,
     source: "npm",
   },
@@ -161,12 +168,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "0.31.0",
     signInEnds: "page-only",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [{ host: "auth.qwen.ai" }, { host: "api.qwen.ai" }],
+    words: [],
     memoryMib: 1024,
     source: "npm",
   },
@@ -177,30 +185,15 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "2.191.3",
     signInEnds: "page-only",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [{ host: "www.codebuddy.ai" }],
+    words: [],
     memoryMib: 1024,
     source: "npm",
-  },
-  {
-    program: "trae",
-    provider: "ByteDance",
-    name: "TRAE CLI",
-    version: null,
-    signInEnds: "page-only",
-    modelNeeded: false,
-    promptBytes: BY_FILE,
-    inPieces: true,
-    statesUse: true,
-    toolsOff: "container-only",
-    known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
-    reach: [{ host: "*.trae.ai" }, { host: "*.trae.cn" }],
-    memoryMib: 1024,
-    source: "supplied",
   },
   {
     program: "ollama",
@@ -209,30 +202,32 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "0.40.25",
     signInEnds: "page-only",
     modelNeeded: true,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [{ host: "ollama.com" }],
+    words: [],
     memoryMib: 512,
     source: "image",
   },
   {
     program: "cursor",
     provider: "Cursor",
-    name: "Cursor SDK",
-    version: "1.6.1",
+    name: "Cursor CLI",
+    version: null,
     signInEnds: "page-only",
-    modelNeeded: true,
-    promptBytes: BY_FILE,
+    modelNeeded: false,
+    modelTaken: true,
+    promptBytes: BY_ARGUMENT,
     inPieces: false,
-    statesUse: true,
-    toolsOff: "none-offered",
-    known: { signIn: "read", answers: "read", toolsOff: "read" },
-    reach: [{ host: "api2.cursor.sh" }, { host: "api.cursor.com" }],
+    statesUse: false,
+    toolsOff: "container-only",
+    known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
+    words: [],
     memoryMib: 1024,
-    source: "npm",
+    source: "supplied",
   },
   {
     program: "amp",
@@ -241,12 +236,19 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "0.0.1797955246",
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: false,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "reported", answers: "read", toolsOff: "read" },
-    reach: [{ host: "ampcode.com" }],
+    words: [
+      {
+        text: "Free usage must be used through Amp. Free credits, free tier usage, and Amp Free usage may only be used through Amp products and services. You may not use free usage as raw inference or as a generic model backend outside the Amp product experience.",
+        page: "https://ampcode.com/terms/aup",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },
@@ -257,12 +259,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: null,
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "container-only",
     known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
-    reach: [{ host: "*.devin.ai" }, { host: "server.codeium.com" }],
+    words: [],
     memoryMib: 1024,
     source: "supplied",
   },
@@ -273,12 +276,24 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: null,
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: false,
     statesUse: true,
     toolsOff: "container-only",
     known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
-    reach: [{ host: "*.tabnine.com" }],
+    words: [
+      {
+        text: "Regular licensed user accounts are intended for human developer activity.",
+        page: "https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits",
+        read: READ,
+      },
+      {
+        text: "For automated workflows, use a Service Account rather than a regular user account.",
+        page: "https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     signInMs: 5 * 60_000,
     source: "supplied",
@@ -290,17 +305,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "7.10.0",
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "read", answers: "run", toolsOff: "run" },
-    reach: [
-      { host: "uts.kiloapps.io" },
-      { host: "uts-feed.kiloapps.io" },
-      { host: "ai-gateway.kilo.ai" },
-      { host: "api.kilo.ai" },
-    ],
+    words: [],
     memoryMib: 1024,
     source: "npm",
   },
@@ -311,16 +322,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: "0.74.1",
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_FILE,
     inPieces: true,
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    reach: [
-      { host: "oauth2.googleapis.com" },
-      { host: "www.googleapis.com", paths: ["/oauth2/"] },
-      { host: "cloudcode-pa.googleapis.com" },
-    ],
+    words: [],
     memoryMib: 1024,
     signInMs: 5 * 60_000,
     source: "npm",
@@ -332,17 +340,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: null,
     signInEnds: "code-pasted",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_ARGUMENT,
     inPieces: false,
     statesUse: true,
     toolsOff: "container-only",
     known: { signIn: "read", answers: "reported", toolsOff: "reported" },
-    reach: [
-      { host: "oauth2.googleapis.com" },
-      { host: "www.googleapis.com", paths: ["/oauth2/"] },
-      { host: "cloudcode-pa.googleapis.com" },
-      { host: "daily-cloudcode-pa.googleapis.com" },
-    ],
+    words: [],
     memoryMib: 1024,
     source: "supplied",
   },
@@ -353,12 +357,43 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     version: null,
     signInEnds: "code-shown",
     modelNeeded: false,
+    modelTaken: true,
     promptBytes: BY_ARGUMENT,
     inPieces: true,
     statesUse: false,
     toolsOff: "container-only",
     known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
-    reach: [{ host: "auth.meta.com" }, { host: "*.meta.ai" }],
+    words: [],
+    memoryMib: 1024,
+    source: "supplied",
+  },
+  {
+    program: "zcode",
+    provider: "Z.ai",
+    name: "ZCode",
+    version: null,
+    signInEnds: "page-only",
+    modelNeeded: false,
+    modelTaken: false,
+    promptBytes: BY_ARGUMENT,
+    inPieces: true,
+    statesUse: true,
+    toolsOff: "container-only",
+    known: { signIn: "read", answers: "read", toolsOff: "read" },
+    words: [
+      {
+        text: "The GLM Coding Plan is limited to use within the following officially supported tools and product environments; users may not use their subscription benefits for tools or scenarios outside of this scope.",
+        page: "https://docs.z.ai/devpack/tool/others",
+        read: READ,
+      },
+      {
+        text: "You shall not use the GLM Coding Plan quota for general-purpose API access or any scenarios outside such tools, including but not limited to directly invoking model APIs from your own applications, bots, websites, SaaS products or other systems, unless you have entered into a separate written agreement with Z.ai.",
+        page: "https://docs.z.ai/legal-agreement/subscription-terms",
+        read: READ,
+      },
+    ],
+    // It ends the wait for the member itself, five minutes after it began.
+    signInMs: 5 * 60_000,
     memoryMib: 1024,
     source: "supplied",
   },
@@ -374,7 +409,7 @@ export const askBytes = (ask: { readonly prompt: string; readonly instructions: 
   new TextEncoder().encode(ask.prompt).length + new TextEncoder().encode(ask.instructions).length;
 
 export const programCatalog: readonly ProgramFacts[] = rows.map(
-  ({ reach: _r, memoryMib: _m, source: _s, signInMs: _t, ...facts }) => facts,
+  ({ memoryMib: _m, source: _s, signInMs: _t, ...facts }) => facts,
 );
 
 export const programLimits: ProgramLimits = {
@@ -386,19 +421,3 @@ export const programLimits: ProgramLimits = {
   silenceMs: 5 * 60_000,
   idleMs: 10 * 60_000,
 };
-
-/** Whether a program's container may send a request to `url`. */
-export function mayReach(program: string, url: URL): boolean {
-  const row = rowOf(program);
-  if (row === undefined || url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") {
-    return false;
-  }
-  // A server may read an encoded slash as one, and so another path than the one judged here.
-  const plain = !/%2f|%5c/i.test(url.pathname);
-  return row.reach.some(
-    ({ host, paths }) =>
-      (host.startsWith("*.") ? url.hostname.endsWith(host.slice(1)) : url.hostname === host) &&
-      (paths === undefined ||
-        (plain && paths.some((path) => (path.endsWith("/") ? url.pathname.startsWith(path) : url.pathname === path)))),
-  );
-}

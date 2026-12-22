@@ -43,11 +43,23 @@ type Code =
   | "fact_unknown"
   | "source_unknown"
   | "ground_incomplete"
+  | "demand_kind_unlisted"
   | "hold_in_place"
   | "hold_unknown";
 
 /** One table's rows under the key, removed through the store, where any is held. */
 type Removal = { readonly table: TableDeclaration; readonly key: Row; readonly held: boolean };
+
+/** Whether an active profile lists a lawful demand of the kind, though the profiles differ on what it covers. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:sqnf2v — No jurisdiction in the product's code
+function demandListed(state: OrgState, kind: string): boolean {
+  const { view, conflicts } = state.jurisdiction();
+  const listed = (view.lawful_demands ?? []) as unknown as readonly { readonly kind: string }[];
+  return listed.some((one) => one.kind === kind) || conflicts.some(({ at }) => at === `lawful_demands[${kind}]`);
+}
+
+const isSaid = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
 /** Expunges a line, an identity claim, a person fact or a source link the caller may see, on the ground named. No row
  *  here belongs to one bundle, so the hold asked is any over the whole store. */
@@ -119,6 +131,10 @@ function expungeUnder(
       },
     ];
   } else return refuse("arguments_malformed");
+  // A demand that is not named whole is the store's to refuse, as every ground is.
+  const { ground: named, demandKind: kind, demand } = ground as { readonly [part: string]: unknown };
+  if (named === "lawful_demand" && isSaid(kind) && isSaid(demand) && !demandListed(state, kind))
+    return refuse("demand_kind_unlisted");
   return inTransaction(state, ctx, (tx: Transaction) => {
     for (const removal of removals) {
       if (!removal.held) continue;

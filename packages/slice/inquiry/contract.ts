@@ -2024,13 +2024,14 @@ export declare const remindMeOfWait: Op<
 // ---- projects that draw on a question ----
 
 /** What a project makes of a question, as `slice/projects` tells it: whether it draws on it; the version it stands on,
- *  by name and digest, or `null`; and its conclusion that stands, or `null`. */
+ *  by name and digest, or `null`; and its conclusion that stands, or `null`, with the claim it adopted, `null` once that
+ *  claim was expunged. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 export type Drawing = {
   readonly draws: boolean;
   readonly stands: { readonly version: string; readonly digest: Sha256Hex } | null;
-  readonly concluded: { readonly claim: string; readonly by: Actor; readonly at: Instant } | null;
+  readonly concluded: { readonly claim: string | null; readonly by: Actor; readonly at: Instant } | null;
 };
 /** One change of one project's drawing: the message's own id; the project and question; a number of the project's own
  *  that rises with each change; and the drawing as it stands after it. */

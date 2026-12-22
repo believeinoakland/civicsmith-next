@@ -5,5 +5,10 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "files": ["contract.ts", "src/client.ts", "src/programs.ts", "src/wire.ts"]
+  "files": ["contract.ts", "src/client.ts", "src/configuration.ts", "src/programs.ts", "src/wire.ts"],
+  "references": [
+    {
+      "path": "../keyholder"
+    }
+  ]
 }

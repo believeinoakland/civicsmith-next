@@ -361,6 +361,7 @@ export const Cases = casesObject({
         ),
         TypeError,
       );
+      await assert.rejects(cutting(w, PAID, KEPT, "away"), TypeError, "a member who is away cuts nothing");
       for (const kept of ["https://evil.example/", `${PAID}&page=2`])
         await assert.rejects(cutting(w, PAID, kept), TypeError, kept);
       await assert.rejects(

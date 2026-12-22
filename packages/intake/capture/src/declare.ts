@@ -376,6 +376,21 @@ export const openToTeam: typeof C.openToTeam = authoredEach({
   args: { documents: list(text, 1), reason: text },
 });
 
+export const limitToProjects: typeof C.limitToProjects = authoredOp({
+  name: "limit_to_projects",
+  weighs: REASONED,
+  on: DOCUMENT,
+  applies: "all_or_nothing",
+  args: { documents: list(text, 1), projects: list(text), reason: text },
+});
+
+export const handOver: typeof C.handOver = authoredEach({
+  name: "hand_over_material",
+  weighs: REASONED,
+  on: DOCUMENT,
+  args: { documents: list(text, 1), to: text, reason: text },
+});
+
 // ---- what is held ----
 
 export const heldDocument: typeof C.heldDocument = lookOp({

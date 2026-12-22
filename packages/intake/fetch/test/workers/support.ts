@@ -13,6 +13,7 @@ import {
   installClaim,
   inviteMember,
   memberContributesReader,
+  registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -287,6 +288,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   value(registerMemberSecrets(authority.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  value(registerConfidentialReader(authority.root, async () => 0));
   value(registerQuestionCheck(credentials.root, async () => true));
 
   const record = createRecord(clock, randomness);

@@ -171,6 +171,8 @@ export const SIGN_IN = table(
     sql`ALTER TABLE ${t} ADD COLUMN route TEXT NOT NULL DEFAULT ''`,
     sql`ALTER TABLE ${t} ADD COLUMN begun_ms INTEGER NOT NULL DEFAULT 0`,
   ],
+  // The provider's program's own name for it, which opens nothing: the browser comes back from the form with that alone.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN in_program TEXT`],
 );
 
 /** What each account's AI was told first, a row for each call that carried it, by the connecting it presented: whom the

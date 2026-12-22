@@ -20,6 +20,8 @@ const NAME = 0;
 export class Chart {
   /** Records of its words or figures that could not be read. */
   broken = 0;
+  /** Whether it keeps figures that nothing says what they are of, as before Excel 5 none does. */
+  untold = false;
   private readonly texts: Texts;
   private readonly gathered = new Taken();
   private readonly titles: string[] = [];
@@ -93,6 +95,10 @@ export class Chart {
   }
 
   private keeps(data: Uint8Array, value: string): void {
+    if (this.what === 0) {
+      this.untold = true;
+      return;
+    }
     this.gathered.object();
     this.gathered.text(value.length);
     if (!isVisible(value) || this.gathered.refusal !== null) return;

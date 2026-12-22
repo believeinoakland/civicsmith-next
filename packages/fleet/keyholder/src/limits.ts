@@ -32,3 +32,6 @@ export const FORM_MAX_BYTES = 32 * 1024;
 export const TOKEN_MIN = 8;
 export const TOKEN_MAX = 8192;
 export const SEALING_KEY_MIN = 32;
+/** The most the files of a program's sign-in may come to. A sign-in is some kilobytes; what is larger is not one. */
+export const PROGRAM_FILES_MAX_BYTES = 512 * 1024;
+export const PROGRAM_FILES_MAX = 64;

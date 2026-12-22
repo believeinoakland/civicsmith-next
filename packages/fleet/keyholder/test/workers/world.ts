@@ -6,6 +6,7 @@ import {
   type ConnectionName,
   keyholder,
   type ProviderId,
+  programSignIns,
   providers,
   type Receipt,
   type Registration,
@@ -19,6 +20,8 @@ import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
 import { placeOver } from "../../src/key-store.ts";
 import { answerMainProgram } from "../../src/main-program.ts";
+import { answerProgram, answerProgramHost } from "../../src/program-door.ts";
+import { programSignInOver } from "../../src/program-sign-in.ts";
 import { type Bytes, base64url } from "../../src/seal.ts";
 import { settingsOf } from "../../src/settings.ts";
 import { testKeyOver } from "../../src/test-key.ts";
@@ -197,6 +200,7 @@ export async function worldOf(
       ...outside,
       later: (promise) => work.push(promise),
     });
+    const programSignIn = programSignInOver(state.storage, { sealer: settled.settings.sealer, now: () => clock });
     const places = new Map<string, ReturnType<typeof placeOver>>();
     const deps: Deps = {
       providers,
@@ -215,13 +219,17 @@ export async function worldOf(
         places.set(name, place);
         return place;
       },
+      programSignIn: () => programSignIn,
       ...outside,
     };
     const main = keyholder({ fetch: (url, init) => answerMainProgram(deps, new Request(url, init)) });
     const tester = testCalls({ fetch: (request) => answerTester(deps, request) });
-    return { deps, kept, testKey, main, tester };
+    const host = programSignIns({ fetch: (url, init) => answerProgramHost(deps, new Request(url, init)) });
+    /** What the container of a program is answered. */
+    const out = (program: string, request: Request) => answerProgram(deps, program, request);
+    return { deps, kept, testKey, main, tester, host, out };
   }
-  const { deps, kept, testKey, main, tester } = run();
+  const { deps, kept, testKey, main, tester, host, out } = run();
 
   /** Sends the browser to the keyholder, and returns what it then brings the main program. */
   async function browse(
@@ -240,6 +248,8 @@ export async function worldOf(
   const world = {
     main,
     tester,
+    host,
+    out,
     kept,
     testKey,
     deps,

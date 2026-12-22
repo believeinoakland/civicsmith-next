@@ -135,7 +135,9 @@ async function headersOf(
 ): Promise<{ readonly headers: readonly Side[]; readonly separators: readonly Side[] }> {
   const text = placesOf(await streams.table(fib, "headerTexts"), 0);
   const ends = placesOf(sections, 12);
-  const all = ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers);
+  // One whose headers stand among the body's paragraphs has no table of them.
+  const { former } = fib;
+  const all = former?.headers == null ? ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers) : [];
   const sides: Side[] = [];
   const separators: Side[] = [];
   const separator = (range: Range | undefined, which: number): void => {
@@ -155,7 +157,11 @@ async function headersOf(
       anchor: section + 1 < ends.count ? ends.cp(section + 1) - 1 : null,
     });
   };
-  if (text.count === 0) {
+  if (former?.headers != null) {
+    const met = { header: 0, footer: 0 };
+    for (const { kind, anchor, from, to } of former.headers)
+      sides.push({ from, to, ...none, kind, name: `${kind} ${++met[kind]}`, anchor });
+  } else if (text.count === 0) {
     for (const range of all) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   } else if (!fib.old) {
     for (const [n, range] of all.entries()) {
@@ -166,14 +172,18 @@ async function headersOf(
   } else {
     // Word 6 writes only those there are, and says which in the document's settings and in each section's.
     const settings = await streams.table(fib, "settings");
+    const own: (readonly [section: number, which: number])[] = [];
+    for (let section = 0; section < ends.count; section++)
+      for (const which of bits(await headerKinds(streams, fib, ends.record(section).getUint32(2, true))))
+        own.push([section, which]);
+    // The Macintosh's settings are not known to say which stand before the sections' own.
+    if (former?.unsureHeaders && own.length !== all.length) own.length = 0;
     let n = 0;
     for (const which of bits(settings?.[1] ?? 0)) separator(all[n++], which);
-    for (let section = 0; section < ends.count; section++)
-      for (const which of bits(await headerKinds(streams, ends.record(section).getUint32(2, true))))
-        add(all[n++], section, which);
+    for (const [section, which] of own) add(all[n++], section, which);
     // Those no section claims are read all the same, though nothing says what they are.
     const left = all.slice(n).filter(({ from, to }) => to - from > 1);
-    if (left.length > 0) streams.broken(fib.tables);
+    if (left.length > 0 && !former?.unsureHeaders) streams.broken(fib.tables);
     for (const range of left) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   }
   // Read in the order a page shows them: every header, then every footer.
@@ -183,13 +193,18 @@ async function headersOf(
 
 const bits = (flags: number): number[] => HEADERS.flatMap((_, i) => ((flags >>> i) & 1 ? [i] : []));
 
-async function headerKinds(streams: Streams, at: number): Promise<number> {
+async function headerKinds(streams: Streams, { former }: Fib, at: number): Promise<number> {
   if (at === 0xffffffff) return 0;
   const head = await streams.range(streams.main, at, 2);
   if (!(head instanceof Uint8Array) || head.length < 2) return 0;
-  const list = await streams.range(streams.main, at + 2, (head[0] ?? 0) | ((head[1] ?? 0) << 8));
+  // Before Word 6 one byte says how long the list is.
+  const read =
+    former === null
+      ? await streams.range(streams.main, at + 2, (head[0] ?? 0) | ((head[1] ?? 0) << 8))
+      : await streams.range(streams.main, at + 1, head[0] ?? 0);
   let kinds = 0;
-  if (list instanceof Uint8Array)
+  const list = read instanceof Uint8Array ? (former?.section(read) ?? read) : null;
+  if (list !== null)
     for (const { code, at: value } of sprmsOf(list, true)) if (code === SPRM.headerKinds) kinds = list[value] ?? 0;
   return kinds;
 }
