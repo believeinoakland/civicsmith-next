@@ -50,7 +50,17 @@ export async function chooseToExplore(
   const waited = await ready(state, ctx, { project: member === null ? null : project, member });
   const held = liveAccount(state, account);
   if (held === null) return refuse("account_absent", {});
-  const work: Work = { member: null, answers: member, act, part: "explore", use: "explore", project, room };
+  const isUnattended = true;
+  const work: Work = {
+    member: null,
+    answers: member,
+    act,
+    part: "explore",
+    use: "explore",
+    project,
+    isUnattended,
+    room,
+  };
   const refused = barred(state, ctx, { ...work, member }, waited);
   if (refused !== null) return refused;
   if (held.exploring === "no") return refuse("use_switched_off", { account, payer: held.owner });
@@ -116,6 +126,7 @@ export async function chooseToTest(
     part: "ask",
     use: "connection_test",
     project: null,
+    isUnattended: false,
     room: TEST_ROOM,
   };
   const bench = benchOf(state, waited.days, work);

@@ -1,15 +1,15 @@
-// The contract of `fleet/keyholder`: the one small program, in the team's own account, that can open the token of an AI
-// provider's account. The main program names a connection and asks for a call; the keyholder adds the token, calls only
-// the addresses its provider's row fixes, and streams the answer back. A token comes to it from the provider's own
-// sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through the
-// main program. A provider is a row of data, and so is each door where one takes a key. By the same address it takes two keys that no connection holds: an API key
-// for the installation's gateway, which it puts in Cloudflare's store and keeps nowhere; and the key of one test of an
-// AI, which it holds for that test alone and adds to the tester's calls. Where a provider's own program runs for a
-// member, the keyholder keeps that program's sign-in between its runs, takes the code its page gave, and is its one way
-// to its provider. This module is what the main program imports, and the AI tester's Worker and the program host for
-// their own doors: the rows, the requests and answers, and typed clients over the bindings they hold. It never reaches
-// the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and
-// nothing here carries a sentence a person reads.
+// The contract of `fleet/keyholder`: the one small program, in the team's own account, that can open the token of an
+// AI provider's account. The main program names a connection and asks for a call; the keyholder adds the token, calls
+// only the addresses its provider's row fixes, and streams the answer back. A token comes to it from the provider's
+// own sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through
+// the main program. A provider is a row of data, and so is each door where one takes a key. By the same address it
+// takes two keys that no connection holds: an API key for the installation's gateway, which it puts in Cloudflare's
+// store and keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the
+// tester's calls. Where a provider's own program runs for a member, the keyholder keeps that program's sign-in between
+// its runs, takes the code its page gave, and is its one way to its provider. This module is what the main program
+// imports, and the AI tester's Worker and the program host for their own doors: the rows, the requests and answers,
+// and typed clients over the bindings they hold. It never reaches the program itself, whose entry is `src/worker.ts`,
+// read by the bundler alone. Every refusal is a returned code, and nothing here carries a sentence a person reads.
 
 import { keyholder as keyholderImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
