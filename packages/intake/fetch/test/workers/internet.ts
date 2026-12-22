@@ -1,5 +1,6 @@
 // The internet as the cases know it: what each address answers, and every request that reached it. An address nothing
 // answers for cannot be reached.
+import type { BodyEnd } from "@civicsmith/fleet-browser";
 import type { Header, IncomingAnswer, Network, OutgoingRequest, Unanswered } from "../../contract.ts";
 import type { TestClock } from "./time.ts";
 
@@ -8,8 +9,8 @@ export type Page = {
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array | readonly (string | Uint8Array)[] | null;
-  /** The body breaks off after the last piece. */
-  readonly breaks?: true;
+  /** The body ends early after the last piece: the source broke it off, or the browser stopped. */
+  readonly breaks?: BodyEnd;
   /** The page asks for a password in a field of its own, as the browser sees it. */
   readonly asksPassword?: true;
 };
@@ -72,7 +73,7 @@ export function internet(clock: TestClock): Internet {
       return {
         status,
         headers: Object.entries(headers).map(([name, value]) => ({ name, value })),
-        body: pieces === null ? null : arriving(pieces.map(bytes), breaks === true, () => void net.dropped++),
+        body: pieces === null ? null : arriving(pieces.map(bytes), breaks ?? null, () => void net.dropped++),
         ...(asksPassword === undefined ? {} : { asksPassword }),
       } satisfies IncomingAnswer & Pick<Page, "asksPassword">;
     },
@@ -80,7 +81,11 @@ export function internet(clock: TestClock): Internet {
   return net;
 }
 
-function arriving(pieces: readonly Uint8Array[], breaks: boolean, dropped: () => void): AsyncIterable<Uint8Array> {
+function arriving(
+  pieces: readonly Uint8Array[],
+  breaks: BodyEnd | null,
+  dropped: () => void,
+): AsyncIterable<Uint8Array> {
   return {
     [Symbol.asyncIterator]: () => {
       let next = 0;
@@ -88,7 +93,7 @@ function arriving(pieces: readonly Uint8Array[], breaks: boolean, dropped: () =>
         next: async () => {
           const value = pieces[next++];
           if (value !== undefined) return { done: false, value };
-          if (breaks) throw new Error("the connection was lost");
+          if (breaks !== null) throw new Error("the connection was lost", { cause: breaks });
           return { done: true, value: undefined };
         },
         return: async () => {

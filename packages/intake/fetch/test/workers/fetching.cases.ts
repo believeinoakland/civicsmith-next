@@ -149,7 +149,7 @@ export const Cases = casesObject({
 
   "a body that breaks off is refused once and for all, and recorded as a failure when it does": async (state) => {
     const w = await world(state);
-    w.net.on(PAGE, { body: ["min"], breaks: true });
+    w.net.on(PAGE, { body: ["min"], breaks: "broke-off" });
     const { body } = await served(w);
     assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
     value(await body.next());
@@ -160,7 +160,7 @@ export const Cases = casesObject({
     ]);
     assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 1);
     // One that breaks off before its first byte served nothing.
-    w.net.on(PAGE, { body: [], breaks: true });
+    w.net.on(PAGE, { body: [], breaks: "broke-off" });
     refusedWith(await get(w), "source_failed", { reason: "unreachable" });
   },
 
@@ -444,6 +444,62 @@ export const Cases = casesObject({
       refusedWith(await get(w, named(open)), code);
       assert.deepEqual(w.net.asked().slice(asked), [secure]);
     }
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:y0zxhv — How a fetch is admitted
+  "a site that offers only http is fetched however slow its pace, both tries being on one admission": async (state) => {
+    // At four a minute the least gap after a request is nine seconds, over what is waited for inside one.
+    const w = await world(state, { settings: { appetitePerMinute: 4 } });
+    const [open, secure] = ["http://old.example.gov/a", "https://old.example.gov/a"];
+    w.net.on(open, { body: "x" });
+    for (const answers of ["unreachable", { status: 301, headers: { location: open } }] as const) {
+      w.net.on(secure, answers);
+      const asked = w.net.sent.length;
+      assert.equal((await served(w, named(open))).observed.servedFrom, open);
+      assert.deepEqual(w.net.asked().slice(asked), [secure, open]);
+      refusedWith(await get(w, named(open)), "host_held", { why: "allowance_spent" });
+      w.clock.advance(HOUR);
+    }
+  },
+
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  // canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
+  "an archived copy's own address is answered as the archive's, in either scheme": async (state) => {
+    const w = await world(state);
+    const original = "http://old.example.gov/a";
+    const raw = `https://web.archive.org/web/20200102030405id_/${original}`;
+    w.net.on(raw, {
+      headers: { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT", link: `<${original}>; rel="original"` },
+      body: "x",
+    });
+    for (const scheme of ["https", "http"]) {
+      const copy = await served(w, named(`${scheme}://web.archive.org/web/20200102030405/${original}`));
+      assert.deepEqual([copy.through.route, copy.observed.servedFrom], ["archive", raw]);
+    }
+    assert.deepEqual(w.net.asked(), [raw, raw]);
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+  "a body lost because the browser stopped is no failure of the source's": async (state) => {
+    const w = await world(state);
+    w.net.on(PAGE, { body: ["min"], breaks: "browser-stopped" });
+    const { body } = await served(w);
+    value(await body.next());
+    for (let n = 0; n < 2; n++) refusedWith(await body.next(), "browser_down", { fault: "stopped" });
+    w.clock.advance(MINUTE);
+    w.net.on(PAGE, { body: [], breaks: "browser-stopped" });
+    refusedWith(await get(w, named(), { routes: "any", archive: "may" }), "browser_down", { fault: "stopped" });
+    assert.deepEqual(
+      attempts(w).map(([, , ...came]) => came),
+      [
+        ["served", null, null],
+        ["held", "browser_down", null],
+        ["held", "browser_down", null],
+      ],
+    );
+    assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
   },
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it

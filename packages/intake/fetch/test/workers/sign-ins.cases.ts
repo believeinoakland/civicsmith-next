@@ -106,6 +106,14 @@ const begin = (w: World, ctx: CallContext, given: object = {}) =>
 
 const logins = async (w: World, ctx: CallContext) => value(await w.ask(ctx, sourceLogins, {}));
 
+/** The name this package's table of places is kept under, which alone says when each was begun at. */
+const loginTable = (state: DurableObjectState): string => {
+  const [found] = [
+    ...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%begun_at%'"),
+  ];
+  return found === undefined ? assert.fail("no table of places") : String(found.name);
+};
+
 /** Every row this package and the others keep, as text. */
 const rowsOf = (state: DurableObjectState): readonly string[] =>
   [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '_cf%'")]
@@ -263,6 +271,32 @@ export const Cases = casesObject({
     assert.equal(w.team.closed.length, 7);
   },
 
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  "a source that sends its visitor away and back leads to the very address asked, which the act names": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const signIn = await signedInAt(w, ann);
+    const [doc, hop] = [`https://${SITE}/doc?id=5`, `https://${SITE}/hop`];
+    const asked: string[] = [];
+    stand(w, "request", "REQ-1", "ann", "https://", {
+      covers: (address) => {
+        if (address.startsWith("https:")) asked.push(address);
+        return address === doc || address === hop;
+      },
+    });
+    let came = 0;
+    w.net.on(doc, () => (came++ === 0 ? { status: 302, headers: { location: hop } } : { body: "minutes" }));
+    w.net.on(hop, { status: 302, headers: { location: doc } });
+    await served(w, ann, { ...under("request", "REQ-1", doc), signIn });
+    assert.deepEqual(asked, [doc, hop, doc]);
+    w.clock.advance(MINUTE);
+    came = 0;
+    w.net.on(hop, { status: 302, headers: { location: `https://${SITE}/doc?id=6` } });
+    const other = await get(w, ann, { ...under("request", "REQ-1", doc), signIn });
+    refusedWith(other, "redirect_refused", { target: `https://${SITE}/doc`, why: "address_not_covered" });
+  },
+
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
   // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
   "a source that asks for a sign-in again is told as that, with no other way tried, and stays so until it is made":
@@ -416,6 +450,33 @@ export const Cases = casesObject({
     refusedWith(await join(ann), "sign_in_over");
   },
 
+  "a sign-in that another takes the place of, or whose place is forgotten, ends under its page, which is told": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const ticketOf = async () => (value(await begin(w, ann)) as { written: { ticket: string } }).written.ticket;
+    const join = (ticket: string) =>
+      joinSourceSignIn(w.fetching, ann, new Request("https://team.example.org/sign-in"), ticket);
+    const first = await ticketOf();
+    const replaced = value(await join(first));
+    const second = await ticketOf();
+    await replaced.ended;
+    refusedWith(await join(first), "sign_in_over");
+    const forgotten = value(await join(second));
+    assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: true });
+    await forgotten.ended;
+    refusedWith(await join(second), "sign_in_over");
+    assert.deepEqual(await logins(w, ann), []);
+    // What follows the end of one may fail, and `ended` tells of it to nobody.
+    const third = await ticketOf();
+    const { ended } = value(await join(third));
+    w.state.storage.sql.exec(`ALTER TABLE "${loginTable(state)}" RENAME COLUMN way TO gone`);
+    w.team.signedIn(third as never);
+    await ended;
+    w.state.storage.sql.exec(`ALTER TABLE "${loginTable(state)}" RENAME COLUMN gone TO way`);
+    assert.equal((await logins(w, ann)).length, 1);
+  },
+
   "a member sees their own places, the team's among them only while they contribute, and no one is told of another's":
     async (state) => {
       const { w, ann, bo } = await begun(state);
@@ -447,6 +508,11 @@ export const Cases = casesObject({
       refusedWith(await w.ask(ann, giveUpTeamAccount, { site: SITE }), "capability_missing");
       w.team.down = { ok: false, code: "browser-stopped" };
       refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down");
+      const secret = secretOf(value(browserOwner(w.fetching, ann)));
+      w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
+      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full");
+      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full");
+      refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full");
     },
 
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
@@ -498,7 +564,12 @@ export const Cases = casesObject({
       refusedWith(await open(ann, { place: TEAM, secret: charged.secret }), "charge_members_act");
       w.team.down = { ok: false, code: "browser-unreachable", status: null };
       refusedWith(await open(ann), "browser_down", { fault: "unreachable" });
+      w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
+      refusedWith(await open(ann), "browser_full", { until: at(START + HOUR) });
       w.team.down = null;
+      w.here.idle.add("ann");
+      refusedWith(await open(ann, { place: TEAM }), "login_absent");
+      w.here.idle.delete("ann");
       const { opening, until } = value(await open(ann));
       assert.equal(until, at(w.clock.now() + 15 * MINUTE));
 
@@ -645,6 +716,36 @@ export const Cases = casesObject({
     await w.fire();
     assert.equal(await armAttestations(w.fetching), null, "nothing is left to destroy");
     await served(w, ann, named(PAGE, signIn));
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a sign-in made while a run destroys what was owed before is not destroyed with it": async (state) => {
+    const { w, ann, bo } = await begun(state);
+    const other = "a.example.gov";
+    await signedInAt(w, ann, { site: other });
+    await signedInAt(w, ann);
+    w.team.down = { ok: false, code: "browser-stopped" };
+    for (const site of [other, SITE]) await w.done(ann, withdrawSourceLogin, { site, whose: "own" });
+    w.team.down = null;
+    w.team.whileForgetting = async () => void (await signedInAt(w, ann));
+    await atWake(w);
+    assert.equal(w.team.whileForgetting, null);
+    assert.deepEqual(
+      (await logins(w, ann)).map(({ site }) => site),
+      [SITE],
+    );
+    // One signed in to since and owed anew, all while the first is being destroyed, is still to be.
+    await signedInAt(w, ann, { whose: "team" });
+    w.team.whileForgetting = async () => {
+      await signedInAt(w, ann, { whose: "team" });
+      w.clock.advance(MINUTE);
+      await w.done(bo, giveUpTeamAccount, { site: SITE });
+    };
+    await w.done(ann, withdrawSourceLogin, TEAM);
+    const places = () => [...(w.team.members.get(value(browserOwner(w.fetching, ann)))?.places.keys() ?? [])];
+    assert.deepEqual(places(), [`own ${SITE}`, `team ${SITE}`]);
+    await atWake(w);
+    assert.deepEqual(places(), [`own ${SITE}`]);
   },
 
   "a copy with no browser asks for what it is to destroy ever more seldom, at least once a day": async (state) => {

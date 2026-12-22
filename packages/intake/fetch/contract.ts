@@ -312,7 +312,8 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
  *  covered only where the run's owner found it word for word in what the system fetched during the run.
  *
  *  `covers` is asked of an address in both its schemes, and either answer will do, since which of the two a site offers
- *  says nothing of what the act named.
+ *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without its
+ *  query, which may hold the session's own key, unless it is the very address asked for.
  *
  *  `directsLogin` is asked of a run alone, at every order it is given for and before its member's page opens the place
  *  for it. It answers `true` only where the run's own member, in a session of theirs that is live at this instant, told
@@ -501,10 +502,11 @@ export type BrowserFault =
   | "unreachable"
   /** Its container did not start in time. */
   | "not_started"
-  /** Its container stopped at its work. */
+  /** Its container stopped at its work, or a request of its was not ruled on in time. */
   | "stopped";
 
-/** Why the browser carried nothing. */
+/** Why the browser carried nothing. An op here answers the code alone, since `kernel/ops` passes on nothing else a
+ *  refusal carries. */
 export type BrowserRefusal =
   Refused<BrowserDown, { readonly fault: BrowserFault }> | Refused<BrowserFull, { readonly until: Instant }>;
 
@@ -675,12 +677,19 @@ export type OverLimit = { readonly statedBytes: number | null; readonly limitByt
 export type BodyInterrupted = "body_interrupted";
 
 /** A body as it arrives, never held whole here. `begins` is the offset of its first byte in the whole. `next` returns
- *  the next piece, or `null` at the end, and refuses once and for all when the body breaks off or passes its bound.
- *  `stop` drops the rest. A caller reads to the end or stops it. */
+ *  the next piece, or `null` at the end, and refuses once and for all when the body breaks off or passes its bound, or
+ *  the team's browser stops before its end, which says nothing of the source. `stop` drops the rest. A caller reads to
+ *  the end or stops it. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export interface Body {
   readonly begins: number;
-  next(): Promise<Accepted<Uint8Array | null> | Refused<BodyTooLarge, OverLimit> | Refused<BodyInterrupted>>;
+  next(): Promise<
+    | Accepted<Uint8Array | null>
+    | Refused<BodyTooLarge, OverLimit>
+    | Refused<BodyInterrupted>
+    | Refused<BrowserDown, { readonly fault: BrowserFault }>
+  >;
   stop(): Promise<void>;
 }
 
@@ -866,8 +875,8 @@ export type FetchBounds = {
  *  and where the source asks for one again no other sign-in is tried.
  *
  *  An http address is asked over https first, and over http only where its site offers no https: no connection could be
- *  made, or its certificate did not hold, or it leads back to http. So is one a redirect leads to. An https address is
- *  never asked over http. `Observed.unprotected` tells how it was reached.
+ *  made, or its certificate did not hold, or it leads back to http. Both are asked on one admission. So is one a redirect
+ *  leads to. An https address is never asked over http. `Observed.unprotected` tells how it was reached.
  *
  *  The act that directs a fetch is asked of the document's address, of each address its redirects lead to and of each
  *  other public route, and a route it does not cover is not tried. Of an archive's copy it is asked of the address the
@@ -877,7 +886,7 @@ export type FetchBounds = {
  *
  *  Where no route brought bytes, the refusal answered is the publisher's own. What came of each route asked is
  *  recorded, as `Attempt` says, before it is answered, and a body that breaks off is recorded as a failure when it
- *  does. No evidence is written. */
+ *  does, or as held where the browser stopped. No evidence is written. */
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
@@ -1043,7 +1052,9 @@ export type RenderEmpty = "render_empty";
  *  team's own, and is blocked otherwise, and what a page could send without being held so (a socket, a call to another
  *  browser, a page fetched ahead) it is kept from. The visit's admission covers the page and what it loads, and a host
  *  that is held is asked nothing. A page served over a protected connection is shown over one, with every part it names
- *  over http asked for over https, as a browser asks. Loads are handed over one at a time, none after the answer, and
+ *  over http asked for over https, as a browser asks. Of any other page, each http address goes over https too unless
+ *  its site offers none: the page's own host, and those that led to it over http, are known not to, and each other host
+ *  is asked once, by a request with no browser, before the first of its parts. Loads are handed over one at a time, none after the answer, and
  *  never kept here. The document's bound is `found/runtime-limits`' for a rendered page.
  *
  *  A page that moves itself to another address, by its code or its markup, is held to all that a redirect is: the act

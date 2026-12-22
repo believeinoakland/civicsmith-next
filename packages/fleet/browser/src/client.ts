@@ -2,6 +2,7 @@
 // taken only in a shape the contract states. The browser that answers may be another build.
 
 import type {
+  BodyEnd,
   Browser,
   BrowserBinding,
   BrowserVersion,
@@ -141,7 +142,11 @@ function bodyOf(next: () => Promise<Frame | null>, line: Line, over: () => void)
         }
         over();
         if (frame?.head.t === "end") to.close();
-        else to.error(new Error("the body broke off"));
+        // The container says itself where the source broke off; one that stopped says nothing.
+        else {
+          const cause: BodyEnd = frame?.head.t === "broken" ? "broke-off" : "browser-stopped";
+          to.error(new Error("the body ended early", { cause }));
+        }
       },
       cancel: over,
     },

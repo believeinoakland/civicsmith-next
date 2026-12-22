@@ -117,6 +117,10 @@ export async function askTimestamp(state: FetchState, digest: Sha256Hex): Promis
       continue;
     }
     const bytes = await whole(got.body, TIMESTAMP_BYTES);
+    if (bytes !== null && "ok" in bytes) {
+      until = earlier(until, instantAt(restOf(bytes, state.now()), "millisecond"));
+      continue;
+    }
     const read = got.status === 200 ? readToken(bytes, digest, query.nonce) : "refused";
     if (typeof read !== "string") return { given: { service, at: got.at, ...read }, failures, until };
     failures.push({ service, at: got.at, why: read });
@@ -133,7 +137,7 @@ const SAVED_WITHIN_MS = 60 * 60_000;
 // canon:yevgcz — Co-attestation
 function copyNamed(headers: IncomingAnswer["headers"], address: PublicAddress, at: Instant): string | null {
   const named = archiveLocatorFrom({ headers: { get: (name) => headerOf(headers, name) }, url: "" });
-  const copy = named === null ? null : copyAt(named.replace(/^http:/, "https:"));
+  const copy = named === null ? null : copyAt(named);
   const made = copy === null ? null : stampInstant(copy.stamp);
   if (copy === null || made === null || filedAs(copy.original) !== filedAs(address)) return null;
   return Math.abs(Date.parse(made) - Date.parse(at)) <= SAVED_WITHIN_MS ? named : null;

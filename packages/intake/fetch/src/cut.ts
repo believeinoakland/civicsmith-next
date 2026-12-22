@@ -3,7 +3,7 @@
 import type { Row, Statement, Transaction } from "@civicsmith/kernel-store";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import type { Fetching, PublicAddress } from "../contract.ts";
-import { hostOf } from "./address.ts";
+import { hostOf, inBothSchemes } from "./address.ts";
 import { keyOf } from "./attempts.ts";
 import { copyAt, filedAs, httpsForm } from "./memento.ts";
 import { FetchState, runIn } from "./state.ts";
@@ -23,12 +23,14 @@ import {
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function cutAddress(fetching: Fetching, tx: Transaction, address: PublicAddress, kept: PublicAddress): void {
   const own = joinTransaction(tx, FetchState.of(fetching).store);
-  const [from, to, filed] = [keyOf(address), keyOf(kept), filedAs(address)];
-  if (from === to) return;
+  /** The form two addresses are compared in here, one for both schemes: either may have been kept of the one cut. */
+  const plain = (text: string) => keyOf(httpsForm(text));
+  const [from, to, filed] = [plain(address), keyOf(kept), filedAs(address)];
+  if (from === plain(kept)) return;
   /** Whether a text kept here is the address, or an archive's address of a copy of it. */
   const names = (text: string): boolean => {
     const copy = copyAt(text);
-    return keyOf(httpsForm(text)) === from || (copy !== null && filedAs(copy.original) === filed);
+    return plain(text) === from || (copy !== null && filedAs(copy.original) === filed);
   };
   const isFiled = (text: string): boolean => filedAs(text) === filed;
   // The host alone narrows the rows read, since a statement cannot compare addresses in their one form.
@@ -47,7 +49,7 @@ export function cutAddress(fetching: Fetching, tx: Transaction, address: PublicA
   each(sql`SELECT DISTINCT moved_to AS text FROM ${ATTEMPT} WHERE instr(moved_to, ${host}) > 0`, names, (text) => [
     sql`UPDATE ${ATTEMPT} SET moved_to = NULL WHERE moved_to = ${text}`,
   ]);
-  runIn(own, sql`DELETE FROM ${REACH} WHERE key = ${from}`);
+  for (const either of inBothSchemes(address)) runIn(own, sql`DELETE FROM ${REACH} WHERE key = ${keyOf(either)}`);
 
   // An archive files an address under more spellings than one, and lists it under the folder it lies in too.
   each(sql`SELECT DISTINCT key AS text FROM ${INDEX_READ} WHERE instr(key, ${host}) > 0`, isFiled, (text) => [

@@ -157,7 +157,7 @@ export const HAND_OVER = table(
 // ---- pages ----
 
 /** Each visit: the page's address, the member, until when, the address it was served from, which tells whether over a
- *  protected connection, and, where an archive served the page, the instant and the address of its copy. */
+ *  protected connection, the hosts found on the way to it to offer no https, as JSON, and, where an archive served the page, the instant and the address of its copy. */
 // canon:y0zxhv — How a fetch is admitted
 export const VISIT = table(
   "visit",
@@ -171,6 +171,7 @@ export const VISIT = table(
       sql`ALTER TABLE ${t} ADD COLUMN served_from TEXT NOT NULL DEFAULT ''`,
       sql`UPDATE ${t} SET served_from = address`,
     ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN open_hosts TEXT NOT NULL DEFAULT '[]'`],
   ),
 );
 

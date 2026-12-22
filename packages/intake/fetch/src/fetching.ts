@@ -35,7 +35,7 @@ import { accept, refuse } from "./outcome.ts";
 import { nextAsking } from "./pace.ts";
 import { textOf } from "./platform.ts";
 import { FetchState } from "./state.ts";
-import { beginVisit, type Copied } from "./visits.ts";
+import { beginVisit, type Copied, servedAs } from "./visits.ts";
 
 /** The most of a publisher's other routes that one fetch tries. */
 const OTHER_ROUTES_MOST = 5;
@@ -300,6 +300,8 @@ const goesOn = (refusal: FetchRefusal): boolean =>
 const BODY_ENDS: Readonly<Record<BodyEnd, Came>> = {
   body_interrupted: { outcome: "failed", reason: "unreachable", movedTo: null },
   body_too_large: { outcome: "not_taken", reason: "body_too_large", movedTo: null },
+  // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+  browser_down: { outcome: "held", reason: "browser_down", movedTo: null },
 };
 
 const NOTHING_HELD: Came = { outcome: "refused", reason: "not_found", movedTo: null };
@@ -356,7 +358,7 @@ export async function fetchAddress(
       return accept({
         answer: "served",
         ...served,
-        visit: beginVisit(state, ready, served.observed.servedFrom, copied),
+        visit: beginVisit(state, ready, servedAs(served.observed), copied),
       });
     }
     tried.push({

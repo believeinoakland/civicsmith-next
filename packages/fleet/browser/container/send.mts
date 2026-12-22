@@ -73,7 +73,8 @@ export async function sendPlain(
   const socket = await Promise.race([reached, late]);
   if (socket === "late") {
     void reached.then((made) => typeof made === "string" || made.destroy());
-    return { ok: false, code: "no-answer" };
+    // The time ran out before any connection was made.
+    return { ok: false, code: "unreachable" };
   }
   if (typeof socket === "string") {
     inTime();

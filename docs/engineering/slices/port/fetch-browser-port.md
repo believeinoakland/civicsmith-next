@@ -62,3 +62,40 @@ Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `n
 ## Questions, all technical; the recommendation is followed
 - `dmsfv8` still says "https only" of a request's and a sweep's addresses, against `f79d4s`. *Recommend:* by recency, "public hosts only, an address in either scheme naming both".
 - `browser.md` point 7 lets `takesLogin` be true of a page that asks for a password, but fetch never reads a body. *Recommend:* as built, capture tells it.
+
+## Fixes
+22 December 2026, on the blind verification (`fetch-browser-verify.md`). 15 fixed, 1 rejected. 216 tests pass in fetch and 109 in `fleet/browser`; each fix has a case that would have caught it.
+
+- **V1 fixed.** An archived copy's own address is known in either scheme, and asked for over `https`.
+- **V2 fixed.** `https` and then `http` are one fetch on one admission, also where the site leads its `https` address back; so a slow pace no longer holds the second for ever.
+- **V3 fixed.** The visit keeps which hosts were found to offer no `https` (one new column, with its migration), and the render asks those over `http` and no other.
+- **V4 fixed.** What a rendered page says of where it came from is read from the address asked, not the one before it was put over `https`.
+- **V5 fixed.** An address is cut back in whichever scheme it was kept, the row of how reachable it is included.
+- **V6 fixed.** What is to be destroyed is read again just before it is, and what was owed anew meanwhile stays owed.
+- **V7 fixed, beginning in `fleet/browser`.** The error a body ends in now says whether the source broke off or the browser stopped. Fetch records the second as `held`, answers `browser_down`, and starts no fallback for it; an index or a timestamp lost so is no failure either. A request not ruled on in time is `browser_down`, `stopped`, and no more the source's `no_answer`.
+- **V8 fixed, in `fleet/browser`.** A plain request that made no connection in the time allowed is `unreachable`, so `http` is asked. `no-answer` now means that the host was connected to, and the case at `fetching.cases.ts` stands. This replaces the cost named in decision 2.
+- **V9 fixed.** On a page that came over `http`, each other host is asked once whether it offers `https` before its first part or move. *Cost:* one more request for each such host. The case that held the render to `http` here now holds it to `https`, as `f79d4s` says.
+- **V10 fixed.** An address' index rows are kept under one form for both schemes.
+- **V11 fixed.** A timestamp left after its last try and owed again keeps the arrival it was for.
+- **V12 fixed, in `fleet/browser`.** Its contract already says that the address the main program gave is told whole; the container now does so when a redirect leads back to it. `Mandate.covers` says what it is given.
+- **V13 rejected.** `kernel/ops` passes on only a refusal's code, its items and why they are refused: "Whatever else a handler's refusal carries goes no further". Fetch cannot tell more from an op, and `BrowserRefusal` now says so. See the question below.
+- **V14 fixed.** The refusals named have their cases, and `ended` never rejecting has one.
+- **V15 fixed.** The stand-in ends what the contract ends: a sign-in another replaces, and openings and sign-ins at a place forgotten. A case shows both while a page is joined.
+- **V16 fixed.** The internal type is `SignInToBegin`.
+
+**Contract changes**
+
+| Item | Change | Why | Contracts that use it |
+|---|---|---|---|
+| `Body.next` | may refuse `browser_down`, with its fault | V7 | none by name in a contract; `intake/capture` and `slice/public-read` read bodies in their code |
+| `Mandate`, `BrowserFault`, `BrowserRefusal`, `fetchAddress`, `renderPage` | comments alone | V12, V7, V13, V2, V9 | `intake/capture`, and those that use `FetchRefusal` |
+| `fleet/browser`: `BodyEnd`; `PlainAnswer`, `Fetched` | new; a body's error carries it as its `cause` | V7 | `intake/fetch` |
+| `fleet/browser`: `Unreachable`, `NoAnswer` | comments: no connection in time is the first | V8 | `intake/fetch` |
+
+`slice/public-read` typechecks. `intake/capture` has the errors it had before and no new one.
+
+**For `intake/capture`, beside the nine points above:** it reads any refusal of `Body.next` but `body_too_large` as the source breaking off (`advance.ts` 267, `parts.ts` 323). `browser_down` there must wait and be asked again, and count as no failure.
+
+**Seen on the way, not changed:** a body of no stated size that passes its bound in a visit is ended by the container as broken off, so signed in it reads as `body_interrupted` and not `body_too_large`.
+
+**Question.** Should `kernel/ops` let a refusal carry when to ask again and what is wrong with the browser? *Recommend:* yes, as two optional fields of a refusal's detail, in a change of its own, since every package has that contract. Until then a member whose sign-in is refused is told only that the browser is full or down.

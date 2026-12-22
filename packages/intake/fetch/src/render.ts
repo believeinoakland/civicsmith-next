@@ -19,7 +19,7 @@ import type {
 } from "../contract.ts";
 import { hostOf, isUnprotected, overHttps, shownAddress } from "./address.ts";
 import { mayBring } from "./archive.ts";
-import { refusalOf, unvisited } from "./exchange.ts";
+import { offersHttps, refusalOf, unvisited } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { ARCHIVE, type Copy, copyAt, httpsForm, rawCopy, replayed, stampOf } from "./memento.ts";
 import { covers, madeOf } from "./order.ts";
@@ -136,18 +136,25 @@ const archiveUntil = (state: FetchState, { observed: { status, headers } }: Rend
     : null;
 
 async function rendering(state: FetchState, under: Visiting, take: Take): Promise<Answer> {
-  const { ready, copied, servedFrom } = under;
+  const { ready, copied, served } = under;
   const { address } = ready.order;
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-  const secures = copied !== null || !isUnprotected(servedFrom);
-  const asked = copied?.original ?? (secures ? overHttps(address) : address);
   const { session } = ready;
+  const isOpen = session === null && served.open.includes(hostOf(address));
+  const asked = copied?.original ?? (isOpen ? address : overHttps(address));
   const overseer = new Overseer(state, {
     of: "document",
     signedIn: session !== null,
     led: "rides",
     leads: (to) => covers(ready, to, "by_redirect"),
-    secures: secures && session === null,
+    http:
+      copied !== null || session !== null
+        ? null
+        : {
+            secures: !isUnprotected(served.from),
+            open: served.open,
+            offers: (to) => offersHttps(state, ready.presenting, to),
+          },
     archive:
       copied === null
         ? null
@@ -190,7 +197,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
   const stopped = overseer.refusal();
   if (stopped !== null) return stopped;
   const { status } = got.observed;
-  const at = copied === null ? shownAddress(got.observed.servedFrom, false) : overseer.landed;
+  const at = copied === null ? shownAddress(overseer.wentTo(got.observed.servedFrom), false) : overseer.landed;
   const until = copied === null ? overseer.untilOf(hostOf(at)) : archiveUntil(state, got);
   const refused = refusalOf({ status, until }, signedIn);
   if (refused !== null) return refused;
@@ -210,7 +217,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
     asksPassword: got.asksPassword,
     unprotected:
       loads.unprotected ||
-      (copied === null && [at, ...got.observed.redirects.map(({ from }) => from)].some(isUnprotected)),
+      (copied === null && [at, ...got.observed.redirects.map(({ from }) => overseer.wentTo(from))].some(isUnprotected)),
     made: madeOf(ready, from, copied === null ? session : null),
     at: instantOf(state, got.observed.at),
   });

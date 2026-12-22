@@ -195,7 +195,69 @@ export const Cases = casesObject({
     w.net.on(page, { body: "<p>x" });
     w.team.shown.set(page, { parts: [{ url: part, kind: "script" }] });
     assert.deepEqual(value((await render(w, old, named(page))).answer).otherOrigins, ["http://files.example.org"]);
-    assert.equal(w.net.asked().at(-1), part, "a page over http loads what it names as it names it");
+    assert.equal(w.net.asked().at(-1), "https://files.example.org/a.js", "a site that offers https is asked over it");
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "what a page over http names at another host goes over https unless that host offers none, asked once of each":
+    async (state) => {
+      const { w } = await begun(state);
+      const page = "http://old.example.gov/index";
+      const files = ["http://files.example.org/a", "http://files.example.org/b"];
+      const back = "http://back.example.org/a";
+      w.net.on(/^https:\/\/(?:old|files)/, "unreachable");
+      w.net.on("https://back.example.org/a", { status: 301, headers: { location: back } });
+      const visit = await visited(w, named(page));
+      const parts = ["http://data.example.org/a", ...files, back, "http://old.example.gov/b"];
+      w.team.shown.set(page, { parts: parts.map((url) => ({ url })), movesTo: "http://data.example.org/next" });
+      w.net.sent.length = 0;
+      const { answer, loads } = await render(w, visit, named(page));
+      assert.ok(loads.every(({ outcome }) => outcome === "completed"));
+      assert.deepEqual(
+        w.net.sent.map(({ by, address }) => [by, address]),
+        [
+          ["visit", page],
+          ["send", "https://data.example.org/a"],
+          ["visit", "https://data.example.org/a"],
+          ["send", "https://files.example.org/a"],
+          ["visit", files[0]],
+          ["visit", files[1]],
+          ["send", "https://back.example.org/a"],
+          ["visit", back],
+          ["visit", "http://old.example.gov/b"],
+          ["visit", "https://data.example.org/next"],
+        ],
+      );
+      const moved = value(answer);
+      assert.deepEqual([moved.servedFrom, moved.unprotected], ["https://data.example.org/next", true]);
+      // A host that is held is not asked even that.
+      w.net.on("https://data.example.org/a", { status: 429 });
+      const again = await render(w, visit, named(page));
+      refusedWith(again.answer, "host_held", { host: "data.example.org" });
+      assert.equal(again.loads[0]?.outcome, "blocked");
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  "a page led to from an address over http is shown from there, and says where it truly came from": async (state) => {
+    const { w } = await begun(state);
+    const [first, second, last] = ["http://old.example.gov/a", "http://old.example.gov/b", "https://new.example.gov/a"];
+    w.net.on(/^https:\/\/old/, "unreachable");
+    w.net.on(first, { status: 301, headers: { location: second } });
+    w.net.on(second, { status: 301, headers: { location: last } });
+    const visit = await visited(w, named(first));
+    w.net.sent.length = 0;
+    const page = value((await render(w, visit, named(first))).answer);
+    assert.deepEqual(w.net.asked(), [first, second, last]);
+    assert.deepEqual([page.servedFrom, page.made.retrievedFrom, page.unprotected], [last, last, true]);
+
+    // One led to over http whose site offers https was never asked over http.
+    w.net.on(PAGE, { status: 302, headers: { location: last.replace("https:", "http:") } });
+    const led = await visited(w);
+    w.net.sent.length = 0;
+    const over = value((await render(w, led)).answer);
+    assert.deepEqual(w.net.asked(), [PAGE, last]);
+    assert.deepEqual([over.servedFrom, over.made.retrievedFrom, over.unprotected], [last, last, false]);
   },
 
   // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
@@ -292,6 +354,9 @@ export const Cases = casesObject({
     refusedWith((await render(w, visit)).answer, "browser_down", { fault: "absent" });
     w.team.down = { ok: false, code: "browser-full", until: at(START + 9 * HOUR) };
     refusedWith((await render(w, visit)).answer, "browser_full", { until: at(START + 9 * HOUR) });
+    w.team.down = null;
+    w.team.unruled = true;
+    refusedWith((await render(w, visit)).answer, "browser_down", { fault: "stopped" });
   },
 
   "a host that is held is asked nothing by a page, and one that refuses a page's request is held": async (state) => {

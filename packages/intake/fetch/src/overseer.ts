@@ -42,8 +42,16 @@ export type Rules = {
    *  goes on what was booked before the visit. */
   readonly led: "admits" | "rides";
   readonly leads: Leads;
-  /** Whether what is asked for over http goes over https, as a part of a page that came so does. */
-  readonly secures: boolean;
+  /** How what is asked for over http goes, in no one's browser and of no archived page; else `null`. */
+  readonly http: {
+    /** Whether the page came over a protected connection, so that what it names and where it moves itself goes over one,
+     *  as a browser asks for it. */
+    readonly secures: boolean;
+    /** The hosts found already to offer no https. */
+    readonly open: readonly string[];
+    /** Whether the site of an http address offers https, found by asking it. */
+    readonly offers: (address: PublicAddress) => Promise<boolean>;
+  } | null;
   /** For a page an archive served: what copy it answers each request with, `null` for one it has none of, and whether
    *  it may lead the page to the copy of that address. */
   readonly archive: {
@@ -61,6 +69,10 @@ export class Overseer implements Oversight {
   readonly #rules: Rules;
   readonly #until = new Map<string, Instant | null>();
   readonly #open = new Set<string>();
+  /** Where the document's own requests went, by the address each was for, where that was another. */
+  readonly #over = new Map<string, string>();
+  /** Whether each host asked about offers https. */
+  readonly #offered = new Map<string, Promise<boolean>>();
   #moves = 0;
   /** The address the document was last let go to. */
   landed: string;
@@ -103,6 +115,11 @@ export class Overseer implements Oversight {
     return this.#open.has(address);
   }
 
+  /** Where the document's request for an address went: over https, for some that were given over http. */
+  wentTo(address: string): string {
+    return this.#over.get(address) ?? address;
+  }
+
   /** The refusal that stands behind a request of the document's stopped here. */
   refusal(): FetchRefusal | null {
     return this.astray ?? (this.held === null ? null : heldRefusal(this.held));
@@ -113,7 +130,7 @@ export class Overseer implements Oversight {
     return { go: true, to };
   }
 
-  async #document({ address }: Leaving): Promise<Ruling> {
+  async #document({ address, by }: Leaving): Promise<Ruling> {
     const { archive, led } = this.#rules;
     const begins = this.#moves++ === 0;
     if (!begins) {
@@ -128,18 +145,36 @@ export class Overseer implements Oversight {
       this.landed = copyAt(address)?.original ?? address;
     }
     if (archive !== null) return this.#fromArchive(address, true);
+    const to = await this.#secured(address, by !== "page");
     const host = hostOf(address);
     const held = !begins && led === "admits" ? await admit(this.#state, host) : cooling(this.#state, host);
     if (held !== null) {
       this.held = held;
       return STOP;
     }
-    return this.#goes(address, this.#secured(address));
+    if (to !== null) this.#over.set(address, to);
+    return this.#goes(address, to);
   }
 
-  /** A part that a page over https names over http is asked for as a browser asks for it. */
-  #secured(address: string): string | null {
-    return this.#rules.secures && isUnprotected(address) ? overHttps(address as PublicAddress) : null;
+  /** The https address an http one is asked at in its place, or `null` for one that goes as it is: where its site was
+   *  found to offer no https, and the page is not one that came over it and names the address itself. `isLed` says that
+   *  a source or the caller gave the address, and not the page. */
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  async #secured(given: string, isLed: boolean): Promise<string | null> {
+    const { http } = this.#rules;
+    if (http === null || !isUnprotected(given)) return null;
+    const address = given as PublicAddress;
+    const isOpen = http.open.includes(hostOf(address));
+    const goesOpen = http.secures ? isLed && isOpen : isOpen || !(await this.#offers(address));
+    return goesOpen ? null : overHttps(address);
+  }
+
+  /** Whether a site offers https, asked once for each host however many requests wait to know. */
+  #offers(address: PublicAddress): Promise<boolean> {
+    const host = hostOf(address);
+    const asked = this.#offered.get(host) ?? this.#rules.http?.offers(address) ?? Promise.resolve(true);
+    this.#offered.set(host, asked);
+    return asked;
   }
 
   #astrayAt(address: string): Astray | null {
@@ -149,7 +184,7 @@ export class Overseer implements Oversight {
     return isAddress(led) ? null : led;
   }
 
-  #part({ address, by }: Leaving): Ruling {
+  async #part({ address, by }: Leaving): Promise<Ruling> {
     if (this.#rules.archive !== null) return this.#fromArchive(address, false);
     const led = ledTo(this.#state, address, () => true);
     // The one part a visit is of is told of as a document is.
@@ -160,13 +195,14 @@ export class Overseer implements Oversight {
         this.astray ??= refuse("redirect_refused", { target: shownAddress(address, this.#rules.signedIn), why: led });
       return STOP;
     }
+    const to = await this.#secured(address, false);
     const held = cooling(this.#state, hostOf(led));
     if (held !== null) {
       if (own) this.held ??= held;
       return STOP;
     }
     if (own) this.landed = address;
-    return this.#goes(address, this.#secured(address));
+    return this.#goes(address, to);
   }
 
   /** Has a request of an archived page answered by that archive's copy nearest the page's own instant. */

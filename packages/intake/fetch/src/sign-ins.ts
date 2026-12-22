@@ -85,7 +85,8 @@ export function browserOwner(fetching: Fetching, ctx: CallContext): Outcome<Owne
 
 // ---- signing in ----
 
-export type SignInAsked = {
+/** What is asked to begin a sign-in. */
+export type SignInToBegin = {
   readonly site: SiteName;
   readonly whose: Whose;
   readonly page: string | null;
@@ -120,7 +121,7 @@ type BeginCode = OwnHost | AddressCode | ChargeMalformed | NoticesUntold | Secre
 export async function beginSignIn(
   state: FetchState,
   ctx: CallContext,
-  { site, whose, page, window, told, charge: stated, secret }: SignInAsked,
+  { site, whose, page, window, told, charge: stated, secret }: SignInToBegin,
 ): Promise<Outcome<{ readonly ticket: SignInTicket; readonly until: Instant }, BeginCode>> {
   const charge = stated?.trim() ? stated : null;
   if (charge !== null && charge.length > CHARGE_MAX) return refuse("charge_malformed");

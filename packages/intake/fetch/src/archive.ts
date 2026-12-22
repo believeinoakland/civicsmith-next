@@ -58,7 +58,11 @@ const COPIES_MOST = 4;
 type Memento = ReturnType<typeof mementoOf>;
 type AskedOf = { readonly of: "address" | "folder"; readonly address: string };
 
-const rowKey = ({ of, address }: AskedOf): string => (of === "address" ? keyOf(address) : `${keyOf(address)}*`);
+/** The form an address' index rows are kept under: one for both its schemes, since the index is asked without either. */
+// canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+export const indexKeyOf = (address: string): string => keyOf(httpsForm(address));
+
+const rowKey = ({ of, address }: AskedOf): string => `${indexKeyOf(address)}${of === "address" ? "" : "*"}`;
 
 // ---- the index kept ----
 
@@ -138,6 +142,7 @@ async function readStretch(
     return failed("source_error", got.answer.status);
   }
   const bytes = await whole(got.answer.body, INDEX_BYTES);
+  if (bytes !== null && "ok" in bytes) return bytes;
   const index = bytes === null ? null : readIndex(textOf(bytes));
   if (index === null) return failed("source_error", got.answer.status);
   const { rows, answered } = index;

@@ -183,14 +183,21 @@ const validatorsOf = (headers: readonly Header[]): Validators => ({
   lastModified: headerOf(headers, "last-modified"),
 });
 
+/** Whether what came of asking an address over https is that no connection could be made. */
+const isUnconnected = (asked: Asked | Unasked): boolean =>
+  "ok" in asked && asked.code === "source_failed" && asked.reason === "unreachable";
+
 /** Asks an address, over https first where it is given over http, and over http only where its site offers no https: no
- *  connection could be made, or it led back here. `tried` holds each address asked over https so far. */
+ *  connection could be made, or it led back here. The two are one fetch, on one admission, or a slow host's gap would
+ *  hold the second for ever. `tried` holds each address asked over https so far, and whether what it was admitted on
+ *  still stands for http. */
+// canon:y0zxhv — How a fetch is admitted
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 async function askOffered(
   state: FetchState,
   request: Request,
   address: PublicAddress,
-  tried: Set<string>,
+  tried: Map<string, boolean>,
 ): Promise<{ readonly asked: Asked | Unasked; readonly address: PublicAddress }> {
   const sent: OutgoingRequest = {
     address,
@@ -198,29 +205,57 @@ async function askOffered(
     headers: [...presentingHeaders(request.presenting), ...plain(request)],
     body: null,
   };
-  const over = async (to: PublicAddress) => ({
-    asked: await ask(state, { ...sent, address: to }, request.answerWithinMs, request.pacing),
+  const over = async (to: PublicAddress, pacing: Pacing = request.pacing) => ({
+    asked: await ask(state, { ...sent, address: to }, request.answerWithinMs, pacing),
     address: to,
   });
   const secure = overHttps(address);
-  if (!isUnprotected(address)) tried.add(address);
-  else if (!tried.has(secure) && !request.open?.includes(hostOf(address))) {
-    tried.add(secure);
-    const first = await over(secure);
-    const { asked } = first;
-    const offers = !("ok" in asked) || asked.code !== "source_failed" || asked.reason !== "unreachable";
-    if (offers || request.secureOnly === true) return first;
+  if (!isUnprotected(address)) {
+    tried.set(address, true);
+    return over(address);
   }
-  return over(address);
+  if (!tried.has(secure) && !request.open?.includes(hostOf(address))) {
+    tried.set(secure, true);
+    const first = await over(secure);
+    if (!isUnconnected(first.asked) || request.secureOnly === true) return first;
+  }
+  if (tried.get(secure) !== true) return over(address);
+  tried.set(secure, false);
+  return over(address, "visit");
 }
 
-const plain = ({ headers }: Request): readonly Header[] => [{ name: "accept", value: "*/*" }, ...headers];
+/** How long a site may take to answer over https when it is asked only whether it does. */
+const OFFERS_WAIT_MS = 5000;
+
+/** Whether the site an http address is of offers https, found by asking the address over it on the visit's admission. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export async function offersHttps(state: FetchState, presenting: Presenting, address: PublicAddress): Promise<boolean> {
+  const secure = overHttps(address);
+  const headers = [...presentingHeaders(presenting), ANYTHING];
+  const asked = await ask(state, { address: secure, method: "GET", headers, body: null }, OFFERS_WAIT_MS, "visit");
+  if ("ok" in asked) return !isUnconnected(asked);
+  await dropBody(asked.answer.body);
+  const target = redirectOf(asked.answer, secure);
+  return target === null || !isUnprotected(target) || hostOf(target) !== hostOf(address);
+}
+
+/** The hosts an answer was reached at, or led on by, over http: they offer no https. */
+export const openHostsOf = ({
+  servedFrom,
+  redirects,
+}: Pick<Observed, "servedFrom" | "redirects">): readonly string[] => [
+  ...new Set([servedFrom, ...redirects.map(({ from }) => from)].filter(isUnprotected).map(hostOf)),
+];
+
+const ANYTHING: Header = { name: "accept", value: "*/*" };
+
+const plain = ({ headers }: Request): readonly Header[] => [ANYTHING, ...headers];
 
 /** Sends a request with no browser and follows where it is led, up to ten times, each host asked at its own pace. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export async function reach(state: FetchState, request: Request): Promise<Reached | Unasked | LedAstray> {
   const redirects: Redirect[] = [];
-  const tried = new Set<string>();
+  const tried = new Map<string, boolean>();
   let next = request.address;
   let unprotected = false;
   const shown = (address: string) => shownAddress(address, false) as PublicAddress;
@@ -270,8 +305,9 @@ export function unvisited(
 ): FetchRefusal {
   switch (got.code) {
     case "stopped":
-      // One not ruled on in time was stopped by nobody, and nothing came of it.
-      return overseer.refusal() ?? failed("no_answer");
+      // One not ruled on in time was stopped by nobody's word, and says nothing of the source.
+      // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+      return overseer.refusal() ?? refuse("browser_down", { fault: "stopped" });
     case "sign-in-asked":
       return refuse("sign_in_asked");
     case "not-remembered":
@@ -314,7 +350,7 @@ export async function reachSignedIn(
     signedIn: true,
     led: request.pacing === "visit" ? "rides" : "admits",
     leads: request.leads,
-    secures: false,
+    http: null,
     archive: null,
     asked: address,
   });
@@ -395,13 +431,13 @@ export function refusalOf(
 }
 
 /** The body of an answer that is no refusal, its first bytes arrived; or why there is none to hand on: over its bound
- *  by the size stated or as it began, broken off, or holding nothing. */
+ *  by the size stated or as it began, broken off, holding nothing, or lost with the browser. */
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 export async function bodyOf(
   { answer, observed, session }: Reached,
   bound: { readonly begins: number; readonly limitBytes: number },
   told?: (end: BodyEnd) => void,
-): Promise<Arriving | Extract<FetchRefusal, { readonly code: "body_too_large" | "source_failed" }>> {
+): Promise<Arriving | Extract<FetchRefusal, { readonly code: "body_too_large" | "source_failed" | "browser_down" }>> {
   const { limitBytes } = bound;
   if (observed.statedBytes !== null && observed.statedBytes > limitBytes) {
     await dropBody(answer.body);
@@ -409,6 +445,6 @@ export async function bodyOf(
   }
   const body = new Arriving(answer.body, bound, told, session?.end);
   const first = await body.peek();
-  if (!first.ok) return first.code === "body_too_large" ? first : failed("unreachable");
+  if (!first.ok) return first.code === "body_interrupted" ? failed("unreachable") : first;
   return first.value === null ? failed("empty", answer.status) : body;
 }

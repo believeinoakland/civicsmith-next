@@ -193,14 +193,23 @@ export function forgetMemberIn(state: FetchState, tx: Transaction, member: Actor
   if (row !== undefined) oweForgetting(state, tx, String(row.owner), "", "");
 }
 
-/** Destroys what one row says is to be, and drops the row once that is confirmed; or says when it is asked for next. */
+/** Destroys what one row says is to be, and drops the row once that is confirmed; or says why it could not be asked. The
+ *  row is read again first: one that another call has done with meanwhile says nothing of what was signed in to since. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export async function forgetNow(state: FetchState, row: Row): Promise<BrowserRefusal | null> {
   const [owner, site, whose] = [String(row.owner) as OwnerName, String(row.site), String(row.whose)];
+  const still = state.row(
+    sql`SELECT due FROM ${FORGETTING} WHERE owner = ${owner} AND site = ${site} AND whose = ${whose}`,
+  );
+  if (still === null) return null;
   const got = await (site === ""
     ? state.browser.forgetMember(owner)
     : state.browser.forgetPlace({ owner, site: site as SiteName, whose: whose as Whose }));
   if (!got.ok) return browserRefusal(state, got);
-  state.put(sql`DELETE FROM ${FORGETTING} WHERE owner = ${owner} AND site = ${site} AND whose = ${whose}`);
+  // What was owed anew while the browser worked is still to be destroyed.
+  state.put(
+    sql`DELETE FROM ${FORGETTING} WHERE owner = ${owner} AND site = ${site} AND whose = ${whose} AND due = ${still.due ?? null}`,
+  );
   return null;
 }
 

@@ -47,9 +47,8 @@ import type {
   TokenUnknown,
 } from "../contract.ts";
 import { hostName, readPublicAddress } from "./address.ts";
-import { rowsOfHeld } from "./archive.ts";
+import { indexKeyOf, rowsOfHeld } from "./archive.ts";
 import { type Asking, askArchiveSave, askTimestamp } from "./asking.ts";
-import { keyOf } from "./attempts.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { forgetPlaceIn, ownerOf } from "./places.ts";
@@ -201,7 +200,7 @@ export function oweAttestations(
   if (arrival === undefined) throw new TypeError("fetch: attestations are owed only over a capture with a receipt");
   const locator = arrival.hops[0]?.asserts.locator;
   if (locator?.locator === "address" && arrival.fetched && arrival.route !== "unpacked") {
-    const key = keyOf(locator.address);
+    const key = indexKeyOf(locator.address);
     runIn(own, sql`INSERT INTO ${HELD_ADDRESS} (key, document) VALUES (${key}, ${document}) ON CONFLICT DO NOTHING`);
     rowsOfHeld(own, key, document);
   }
@@ -560,13 +559,27 @@ async function oweWhenPaced(
   capture: Sha256Hex,
   document: string,
   brought: Brought | Gone,
-  actor: Actor | null,
+  { actor, ownAct }: Pick<For, "actor" | "ownAct">,
   kind: Kind,
 ): Promise<void> {
   if (brought.outcome !== "paced") return;
+  const wanted = wantedRow(state, capture, kind, document);
+  // One left after its last try is owed again for the arrival it was for, which this word alone says of a timestamp.
+  // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+  const isForArrival =
+    kind === "timestamp" && ownAct !== true && wanted?.state === "left" && wanted.asked === "at_capture";
   const due = Date.parse(brought.until);
   state.write(actor, (tx) =>
-    owe(state, tx, capture, document, kind, kind === "archive_save" ? "asked" : "always", "later", due),
+    owe(
+      state,
+      tx,
+      capture,
+      document,
+      kind,
+      kind === "archive_save" ? "asked" : "always",
+      isForArrival ? "at_capture" : "later",
+      due,
+    ),
   );
   await arm(state.scheduler);
 }
@@ -586,7 +599,7 @@ export async function requestTimestampRun(
   const whose: For = { asked: "later", actor: ctx.caller, document, ctx, ownAct: true };
   const brought = await attest(state, capture, "timestamp", null, whose);
   if (brought.outcome === "gone") return refuse("capture_unseen");
-  await oweWhenPaced(state, capture, document, brought, ctx.caller, "timestamp");
+  await oweWhenPaced(state, capture, document, brought, whose, "timestamp");
   return accept(brought as TimestampHeld | AttestationFailed | AttestationPaced);
 }
 
@@ -614,7 +627,7 @@ export async function requestArchiveSaveRun(
   const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
   const brought = await attest(state, capture, "archive_save", address, whose);
   if (brought.outcome === "gone") return refuse("capture_unseen");
-  await oweWhenPaced(state, capture, document, brought, ctx.caller, "archive_save");
+  await oweWhenPaced(state, capture, document, brought, whose, "archive_save");
   return accept(brought as ArchiveCopyHeld | AttestationFailed | AttestationPaced);
 }
 
@@ -671,7 +684,7 @@ export async function retryAttestations(
       const kind = given ? "given_timestamp" : "timestamp";
       if (!given) stampAskedFor(state, one, document, ctx.caller);
       const brought = await attest(state, one, kind, null, whose, stamped);
-      await oweWhenPaced(state, one, document, brought, ctx.caller, kind);
+      await oweWhenPaced(state, one, document, brought, whose, kind);
     }
     // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
     const chosen = receipts.filter((receipt) => {

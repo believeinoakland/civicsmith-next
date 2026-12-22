@@ -452,6 +452,34 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+  "a timestamp left after its last try and owed again since every authority is held keeps the arrival it was for":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      failing(w);
+      const { capture } = w.capture(ann, "minutes", direct(ann), "declined");
+      for (let n = 0; n < 3; n++) await atWake(w);
+      assert.deepEqual(standing(w, ann, capture).owed, [], "it was left");
+      w.team.down = { ok: false, code: "browser-stopped" };
+      assert.deepEqual(value(await retryAttestations(w.fetching, ann, capture)).owed, ["timestamp"]);
+      w.team.down = null;
+      authoritiesAnswer(w.net);
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, capture)).map(([, arrival]) => arrival),
+        ["not_given"],
+      );
+    },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a token lost because the browser stopped is no authority's failure, and is asked for again": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann), "declined");
+    w.net.on(TSA, { body: ["x"], breaks: "browser-stopped" });
+    await atWake(w);
+    assert.deepEqual([standing(w, ann, capture).attempts, standing(w, ann, capture).owed], [[], ["timestamp"]]);
+  },
+
   "neither a retry nor a member's own asking makes one of a day's end, and a retry keeps what the first was for":
     async (state) => {
       const { w, ann } = await begun(state);
@@ -1043,6 +1071,23 @@ export const Cases = casesObject({
       standing(w, ann, capture).attempts.map(({ kind }) => kind),
       ["timestamp"],
     );
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is dropped in whichever scheme it was kept": async (state) => {
+    const { w, ann } = await begun(state);
+    const kept = "http://paid.example.com/s";
+    const open = `${kept}?q=jane+doe`;
+    for (const cut of [open, open.replace("http:", "https:")]) {
+      w.net.on(open, { body: "x" });
+      value(await fetchAddress(w.fetching, ann, named(open), bounds()));
+      value(await w.ask(ann, beginOwnBrowserFetch, { address: web(open), costsShown: OWN_BROWSER_COSTS }));
+      w.inTx((tx) => cutAddress(w.fetching, tx, web(cut), web(kept)));
+      const rows = FETCH_PACKAGE.tables.flatMap((one) => value(read(w.start.store, sql`SELECT * FROM ${one}`)));
+      assert.ok(!JSON.stringify(rows.map((row) => ({ ...row, token: null }))).includes("jane"));
+      assert.equal(reachabilityOf(w.fetching, web(open)), null);
+      w.clock.advance(HOUR);
+    }
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

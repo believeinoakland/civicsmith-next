@@ -67,6 +67,10 @@ export type TeamBrowser = {
   /** Every request it asked about, in order. */
   readonly leaving: Leaving[];
   readonly closed: (Opening | null)[];
+  /** While set, no request a visit makes is ruled on in time, so each is stopped. */
+  unruled: boolean;
+  /** Runs once, as the next place is being destroyed. */
+  whileForgetting: (() => Promise<void>) | null;
   readonly members: Map<string, Member>;
   readonly joined: { readonly ticket: string; readonly oversight: Oversight }[];
   /** The member signs in, by the way given, and says that they are done. */
@@ -85,6 +89,17 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       over: SignInResult | null;
     }
   >();
+  /** Ends what is under way in a member's places that `which` names: their openings, and the sign-ins still open. The
+   *  ticket of one that another took the place of stands for nothing any more. */
+  const endIn = (owner: string, which: (place: string) => boolean, replaced = false) => {
+    if (!replaced) for (const [held, of] of openings) if (of.owner === owner && which(of.place)) openings.delete(held);
+    for (const [ticket, one] of tickets) {
+      if (one.begin.owner !== owner || one.over !== null || !which(placeOf(one.begin))) continue;
+      one.over = { ok: false, code: replaced ? "left" : "opening-over" };
+      one.ended?.(one.over);
+      if (replaced) tickets.delete(ticket);
+    }
+  };
   let drawn = 0;
   const now = () => new Date(clock.now()).toISOString();
   const placeOf = ({ site, whose }: { readonly site: string; readonly whose: string }) => `${whose} ${site}`;
@@ -98,11 +113,13 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
     visits: [],
     leaving: [],
     closed: [],
+    unruled: false,
+    whileForgetting: null,
     members: new Map(),
     joined: [],
     signedIn(ticket, way = "page", saved = false) {
       const found = tickets.get(ticket);
-      if (found === undefined) throw new Error("no such sign-in");
+      if (found === undefined || found.over !== null) throw new Error("no such sign-in");
       const { owner, secret, site, whose, presenting } = found.begin;
       const member = team.members.get(owner) ?? { secret, places: new Map() };
       team.members.set(owner, member);
@@ -147,8 +164,8 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       async close({ owner, opening }) {
         if (team.down !== null) return team.down;
         team.closed.push(opening);
-        for (const [held, of] of openings)
-          if (of.owner === owner && (opening === null || opening === held)) openings.delete(held);
+        if (opening === null) endIn(owner, () => true);
+        else if (openings.get(opening)?.owner === owner) openings.delete(opening);
         return { ok: true };
       },
       async beginSignIn(begin) {
@@ -159,6 +176,7 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
         if (begin.page !== null && !begin.page.startsWith("https:")) return { ok: false, code: "not-https" };
         const member = team.members.get(begin.owner);
         if (member !== undefined && member.secret !== begin.secret) return { ok: false, code: "secret-other" };
+        endIn(begin.owner, (place) => place === placeOf(begin), true);
         const ticket = `${begin.owner}.ticket-${++drawn}` as SignInTicket;
         tickets.set(ticket, { begin, ended: null, over: null });
         return { ok: true, ticket, until: new Date(clock.now() + 5 * 60_000).toISOString() };
@@ -201,12 +219,18 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       },
       async forgetPlace({ owner, ...place }) {
         if (team.down !== null) return team.down;
-        return { ok: true, places: team.members.get(owner)?.places.delete(placeOf(place)) === true ? 1 : 0 };
+        const places = team.members.get(owner)?.places.delete(placeOf(place)) === true ? 1 : 0;
+        endIn(owner, (one) => one === placeOf(place));
+        const meanwhile = team.whileForgetting;
+        team.whileForgetting = null;
+        await meanwhile?.();
+        return { ok: true, places };
       },
       async forgetMember(owner) {
         if (team.down !== null) return team.down;
         const places = team.members.get(owner)?.places.size ?? 0;
         team.members.delete(owner);
+        endIn(owner, () => true);
         return { ok: true, places };
       },
     },
@@ -246,10 +270,11 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       lead: readonly Header[] = [],
     ): Promise<Gone | "stopped" | "not-https" | "private-address"> => {
       if (!address.startsWith("https:") && (kept !== null || !address.startsWith("http:"))) return "not-https";
-      const given = kept === null || by === "asked" ? "whole" : what === "document" ? "no-query" : "origin";
+      const given = kept === null || address === visit.address ? "whole" : what === "document" ? "no-query" : "origin";
       const told = { whole: address, "no-query": withoutQuery(address), origin: `${new URL(address).origin}/` }[given];
       const leaving: Leaving = { address: told, given, for: what, by, kind };
       team.leaving.push(leaving);
+      if (team.unruled) return "stopped";
       const ruling = await oversight.rule(leaving);
       if (!ruling.go) return "stopped";
       const to = ruling.to ?? address;
