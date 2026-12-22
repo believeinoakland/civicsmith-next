@@ -44,7 +44,7 @@ export function expungeDocument(
 > {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
-  if (ctx.class !== "interface") return refuse("expunging_unauthored");
+  if (ctx.class !== "interface" || ctx.session === null) return refuse("expunging_unauthored");
   if (!seesRows(kernel, own, ctx, document)) return refuse("document_unheld");
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");

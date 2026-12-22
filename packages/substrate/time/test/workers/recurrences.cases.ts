@@ -1,8 +1,8 @@
 // A body's recurrences on this copy, and its expected meetings against the meetings held.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expectedMeetings, holdRecurrence, withdrawRecurrence } from "../../contract.ts";
-import { act, document, entity, event, onPage, refusedWith, value, world, wrote } from "./support.ts";
+import { expectedMeetings, holdEvent, holdRecurrence, withdrawRecurrence } from "../../contract.ts";
+import { act, datedFact, document, entity, event, onPage, refusedWith, value, world, wrote } from "./support.ts";
 
 const PROFILE_PATH = "test-harbor/recurrences/body=Harbor%20Council,dtstart=2026-01-13T19%3A00";
 
@@ -24,7 +24,9 @@ export const Cases = casesObject({
       assert.deepEqual([held.body, held.from, held.by], [council, { profile: PROFILE_PATH }, "ann"]);
       const met = await event(w, "meeting", "2026-11-10T19:00", [council]);
       const extra = await event(w, "meeting", "2026-11-20", [council]);
-      const read = value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-12-31" }));
+      const read = value(
+        await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-12-31", sight: "own" }),
+      );
       assert.deepEqual(
         read.expected.map((x) => [x.instance.value, x.meeting]),
         [
@@ -43,7 +45,8 @@ export const Cases = casesObject({
       });
       assert.deepEqual(withdrawn, { recurrence: held.id });
       assert.deepEqual(
-        value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-12-31" })).expected,
+        value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-12-31", sight: "own" }))
+          .expected,
         [],
       );
       refusedWith(await act(w, withdrawRecurrence, { recurrence: held.id, reason: "Again." }), "recurrence_unknown");
@@ -87,13 +90,55 @@ export const Cases = casesObject({
       refusedWith(await act(w, holdRecurrence, args({})), "hypothesis_cited");
       refusedWith(await act(w, withdrawRecurrence, { recurrence: observed.id, reason: "" }), "text_malformed");
       refusedWith(
-        await act(w, expectedMeetings, { body: board, from: "2026-12-31", to: "2026-01-01" }),
+        await act(w, expectedMeetings, { body: board, from: "2026-12-31", to: "2026-01-01", sight: "own" }),
         "date_malformed",
       );
       refusedWith(
-        await act(w, expectedMeetings, { body: "ENT-2026-9999", from: "2026-01-01", to: "2026-12-31" }),
+        await act(w, expectedMeetings, { body: "ENT-2026-9999", from: "2026-01-01", to: "2026-12-31", sight: "own" }),
         "entity_unknown",
       );
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:m3nb22 — A count is a disclosure
+  "expected meetings are read under the caller's own sight or the whole team's, and by the scheduler as the team alone":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w, "body", "Parks Board");
+      const weekly = { body: board, start: "2026-12-01", zone: "America/Los_Angeles" };
+      const from = (day: string, doc: string) => ({
+        rule: `FREQ=WEEKLY;BYDAY=${day}`,
+        from: { observed: onPage(doc, 1) },
+      });
+      const open = await wrote(w, holdRecurrence, { ...weekly, ...from("TH", document(w)) });
+      const secret = await wrote(w, holdRecurrence, { ...weekly, ...from("FR", document(w, true)) });
+      const fact = await datedFact(w, document(w, true), "2026-12-03");
+      const known = await wrote(w, holdEvent, {
+        kind: "meeting",
+        status: "scheduled",
+        attestation: { datedFact: fact.id, passage: null },
+        where: null,
+        concerns: [board],
+        within: null,
+      });
+      const args = { body: board, from: "2026-12-01", to: "2026-12-06" };
+      const read = async (sight: string, ctx = w.ctx.ann) => {
+        const { recurrences, expected } = value(await act(w, expectedMeetings, { ...args, sight }, ctx));
+        return [recurrences, expected.map((one) => [one.instance.value.slice(0, 10), one.meeting])];
+      };
+      const team = [[open.id], [["2026-12-03", null]]];
+      assert.deepEqual(await read("own"), [
+        [open.id, secret.id],
+        [
+          ["2026-12-03", known.id],
+          ["2026-12-04", null],
+        ],
+      ]);
+      assert.deepEqual(await read("own", w.ctx.bo), team);
+      assert.deepEqual(await read("team"), team, "what others may not see is left out though the caller sees it");
+      assert.deepEqual(await read("team", w.ctx.scheduler), team);
+      refusedWith(await act(w, expectedMeetings, { ...args, sight: "own" }, w.ctx.scheduler), "arguments_malformed");
+      refusedWith(await act(w, expectedMeetings, { ...args, sight: "all" }), "arguments_malformed");
     },
 
   "until the hypothesis test is registered, holding a recurrence is refused": async (s) => {

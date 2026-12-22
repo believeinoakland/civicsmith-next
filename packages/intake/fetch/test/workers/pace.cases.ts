@@ -47,9 +47,15 @@ export const Cases = casesObject({
   // canon:9ycse2 — The governor's figures
   // canon:fze6hd — The gap between admitted fetches is jittered, never fixed
   "requests to one host go out at the default of twelve a minute, each after a gap drawn anew": async (state) => {
-    const w = await begun(state);
-    for (let n = 0; n < 6; n++) assert.equal(await fetched(w, page(n)), "served");
-    const waited = gaps(w);
+    const w = await begun(state, { shortGaps: true });
+    const waited: number[] = [];
+    // Four of each host, since a fifth may be held after three short gaps.
+    for (const host of [HOST, "records.example.org"]) {
+      const before = w.net.sent.length;
+      for (let n = 0; n < 4; n++) assert.equal(await fetched(w, `https://${host}/page/${n}`), "served");
+      waited.push(...gaps(w).slice(-3));
+      assert.equal(w.net.sent.length, before + 4);
+    }
     // A minute's share of twelve is five seconds, from six tenths of it to one and a half times it.
     for (const gap of waited) assert.ok(gap >= 3000 && gap <= 7500, `a gap of ${gap}`);
     assert.ok(new Set(waited).size > 1, "no fixed gap");

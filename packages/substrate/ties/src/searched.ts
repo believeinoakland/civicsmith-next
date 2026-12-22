@@ -199,7 +199,7 @@ class Look {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR from_id IN (SELECT value FROM json_each(${entities})) OR to_id IN (SELECT value FROM json_each(${entities})) OR through IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') IN (SELECT value FROM json_each(${documents})))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
-      const connection = connectionOf(this.#state, row);
+      const connection = connectionOf(this.#state, this.#ctx, row);
       if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
       const { from, to, through, assertedBy, grade, ends, basis, judgment } = connection;
       const labelled = [...new Set([from, to, ...(through === null ? [] : [through])] as string[])].flatMap((id) => {
@@ -297,7 +297,7 @@ class Look {
     for (const row of this.#state.rows(
       sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND kind <> 'mentioned_together' AND EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') = ${document}) ORDER BY seq`,
     )) {
-      const connection = connectionOf(this.#state, row);
+      const connection = connectionOf(this.#state, this.#ctx, row);
       if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
       for (const passage of connection.cites)
         if (passage.document === document) yield recorded("connection", connection.id, passage, text(row.recorded_by));

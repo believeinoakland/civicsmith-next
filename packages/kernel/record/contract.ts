@@ -127,7 +127,8 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  write side, whatever gate the producing surface ran first. Every registration (packages, the team reader, the
  *  project reader, the use reader, the passage reader, the newer documents' reader, the readers of a type's files'
  *  references and of its focus, projectors, checks, audit checks, edge kinds, row kinds and mechanical operations) is
- *  made at startup: once the record has served a read or a write, one is a defect and throws. */
+ *  made at startup: once the record has served a read or a write, one is a defect and throws. So is a write of any kind
+ *  under the context of a call made for a member who is away, which only reads. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -296,15 +297,31 @@ export type DocumentVersion = {
   readonly text: (path: string) => string | null;
 };
 
+/** Nothing of the document can be cited yet: its first reading has not ended, or it waits for one. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export type NotCitableYet = "not_citable_yet";
+/** The document is an observation its author has withdrawn: nothing cites it anew, and what cited it before rests on
+ *  words their author took back. The word is here for the packages that cite one and cannot ask whoever keeps it. */
+// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+export type ObservationWithdrawn = "observation_withdrawn";
+/** That no passage of the document can be cited now, though it is held and in use, and why. */
+export type NotCitable = { readonly citable: false; readonly why: NotCitableYet | ObservationWithdrawn };
+
 /** Answers, at once or when its promise settles, whether that version of the document holds the passage's extent, as
  *  `found/passages`' `checkExtentBounds` judges it: inside; outside, refused by name with the figure where there is
  *  one; or undetermined, at which level and why (the version's text has not been read), which is never read as outside.
- *  Read at each use, never kept by the record; it judges bytes only, the record having applied the call's sight first.
- *  An answer of no such shape is read as undetermined, the record holding no fact of the document. */
+ *  Or it answers that no passage of the document can be cited now, and why (`NotCitable`). Read at each use, never kept
+ *  by the record; it is given no caller, the record having applied the call's sight first. An answer of no such shape
+ *  is read as undetermined, the record holding no fact of the document; one that says it is not citable and gives no
+ *  reason listed is read as not citable yet. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export type PassageReader = (passage: PassageRef, version: DocumentVersion) => ExtentBounds | Promise<ExtentBounds>;
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export type PassageReader = (
+  passage: PassageRef,
+  version: DocumentVersion,
+) => ExtentBounds | NotCitable | Promise<ExtentBounds | NotCitable>;
 
 /** A passage reader is already registered. */
 export type PassageReaderRegistered = "passage_reader_registered";
@@ -346,9 +363,9 @@ export const registerNewerDocumentsReader: (
 ) => Outcome<true, NewerDocumentsReaderRegistered> = registerNewerDocumentsReaderImpl;
 
 /** The newest document of another's address, last served after that one, that the call's sight may see: its id, its
- *  live version, whether that version holds the passage read (`null` when the passage reader cannot tell, and when the
- *  document is not released for use, which is named and not read), and the bounds that says it by, as `PassageRead` has
- *  them (`null` when the document was not read). */
+ *  live version, whether that version holds the passage read (`null` when the passage reader cannot tell, when the
+ *  document is not released for use, which is named and not read, and while it cannot be cited), and the bounds that
+ *  says it by, as `PassageRead` has them (`null` when no passage of the document was judged). */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type NewerDocument = {
   readonly document: Id<string>;
@@ -384,23 +401,24 @@ export type PassageRead = {
 export type PassageUnknown = "passage_unknown";
 /** No passage reader is registered, so no passage can be judged; nothing is answered. */
 export type PassagesUnreadable = "passages_unreadable";
-/** The document is held and the caller may see it, and the version judged is not released for use (`UseReader`), so no
- *  passage of it is read or newly cited; the detail says why, and names the newest later document of its address, and
- *  whether that address's history was read, as `PassageRead` does, so that a fact already held on that version still
- *  says whether a newer capture holds its passage. Judged after the sight, so a document the caller may not see is
- *  refused `passage_unknown`. */
+/** The document is held and the caller may see it, and no passage of the version judged is read or newly cited: it is
+ *  not released for use (`UseReader`), or the passage reader answers that it cannot be cited (`NotCitable`). The detail
+ *  says why (`heldFor`), and names the newest later document of its address, and whether that address's history was
+ *  read, as `PassageRead` does, so that a fact already held on that version still says whether a newer capture holds
+ *  its passage. Judged after the sight, so a document the caller may not see is refused `passage_unknown`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 export type DocumentNotInUse = "document_not_in_use";
 
 /** Takes a package's hold, the call's context, a passage and the version of its document it was cited from (`null` for
  *  the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
  *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
  *  `readBundle` applies it, a restriction included; then whether the version cited is released for use; then the
- *  passage reader judges that version and, when one is held and released, the newest later document of its address
- *  (`registerNewerDocumentsReader`), looked for and its sight applied as the document's are. A fact already
- *  held on the document is its owner's to answer, and is not refused for the document's use. A document held in
- *  another project's scope is reached only through a hold opened on that project, and a project-scoped hold not opened
- *  on one reaches none, as `readBundle` does. Writes nothing. */
+ *  passage reader judges that version, which it may answer cannot be cited, and, when one is held and released, the
+ *  newest later document of its address (`registerNewerDocumentsReader`), looked for and its sight applied as the
+ *  document's are. A fact already held on the document is its owner's to answer, and is not refused for the document's
+ *  use. A document held in another project's scope is reached only through a hold opened on that project, and a
+ *  project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -415,7 +433,7 @@ export const readPassage: (
     PassageRead,
     PassageUnknown | PassagesUnreadable | DocumentNotInUse,
     {
-      readonly heldFor?: ForeignCode | UsesUnreadable;
+      readonly heldFor?: ForeignCode | UsesUnreadable | NotCitable["why"];
       readonly newer?: PassageRead["newer"];
       readonly historyRead?: boolean;
     }
@@ -827,7 +845,8 @@ export const dependentsOf: (
  *  for use (`UseReader`; always, where it holds no large file), and, while it is not, why. Both are judged each time
  *  they are read from the value, not when it was made, so a caller that asks only whether the bundle is seen pays
  *  nothing for them. A new citation of a bundle not in use is refused by the package that takes it; reading a fact
- *  already held on it is not. The answer can be withdrawn, so nobody stores it. */
+ *  already held on it is not. The answer can be withdrawn, so nobody stores it. A document in use may still be one
+ *  nothing can be cited from now (`NotCitable`), which `readPassage` alone tells. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type HeldBundle = {
@@ -1799,18 +1818,31 @@ export type Cascaded = {
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle held
  *  where the hold is with a live or severed edge to the source, one hop and no further, a restricted bundle the caller
- *  may not see included; returns what it reached (`Cascaded`), or refuses. The source is a bundle held where the hold
- *  is that the caller may see; a row of a row kind another package registered that its owner's resolver answers held
- *  and seen under the call's context; or any row of a kind the hold's own package registered, which its owner names
- *  whether or not the call sees it, since an act on what the caller sees, or a purge, can leave a moved row seen
- *  through nothing the caller sees. Otherwise it refuses and nothing is flagged. Set off in a team-wide scope, it is
- *  kept in that scope's feed of cascades in the same commit, whether or not anything was flagged. Which cause fits
- *  which source is the caller's to say: the record judges none. */
+ *  may not see included; returns what it reached (`Cascaded`), or refuses. The source is a bundle that the caller may
+ *  see, held where the hold is or in a team-wide scope, as a published edition withdrawn is to a question that cites
+ *  it; a row of a row kind another package registered that its owner's resolver answers held and seen under the call's
+ *  context; or any row of a kind the hold's own package registered, which its owner names whether or not the call sees
+ *  it, since an act on what the caller sees, or a purge, can leave a moved row seen through nothing the caller sees.
+ *  Otherwise it refuses and nothing is flagged; so it does, whatever the source, through a hold opened on a project the
+ *  caller does not see. Set off in a team-wide scope, it is kept in that scope's feed of cascades in the same commit,
+ *  wherever its source is held and whether or not anything was flagged. Which cause fits which source is the caller's to
+ *  say: the record judges none.
+ *
+ *  Each call is a new event, which the record cannot tell from one set off before: a bundle re-evaluated since is
+ *  flagged again, one still flagged keeps its flag, gains the event (`ReevaluationFlag`'s `later`) and is answered as
+ *  flagged, and the feed holds both. So an event is set off once, in one scope. One that some scope's feed holds already
+ *  is replayed elsewhere (`replayCascade`), never set off there again; one no feed holds, as when the source's owner
+ *  sets off none, is set off by the package that learns of it, in the transaction that marks it done, so that a run
+ *  repeated does not set it off twice. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:b6n2zv — Distributed copies are immutable
+// canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+// canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
 export const cascade: (
   hold: RecordHold,
   tx: Transaction,

@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
-import { append, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -52,25 +52,13 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
-import { markDue } from "./acts.ts";
-import { parseArising, parseMatch, parseOccurrences } from "./declare.ts";
-import { hypothesisFence, judgeMatter } from "./fields.ts";
+import { parseArising, parseOccurrences } from "./declare.ts";
+import { judgeMatter } from "./fields.ts";
 import { fieldsOf, type Held, inForceOn, matterKey, periodOf, seenHeld } from "./held.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import { entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
-import {
-  addDays,
-  dayBand,
-  idText,
-  isObject,
-  json,
-  LIST_MAX,
-  memberText,
-  secondOf,
-  text,
-  textOrNull,
-} from "./shapes.ts";
-import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
+import { addDays, dayBand, idText, isObject, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
+import { type ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, MATCH, OBLIGATION, TRANSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -79,8 +67,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const EVENT_PAGES_MAX = 10;
 /** How far back from its adoption a derivation reads by default, in days: a year. */
 export const BACK_DAYS = 365;
-/** How far either side of the present a match looks for the occurrence it names, in days. */
-const MATCH_REACH_DAYS = 731;
+/** The days before a window's last that 24 months from its first always reach past. */
+const EXPANDED_DAYS = 729;
 /** The most matters one `arisingIn` takes. */
 const MATTERS_MAX = 200;
 
@@ -158,6 +146,34 @@ export type EventRests = {
   readonly putOff: boolean;
 };
 
+export const startedBy = (event: Event): OccurrenceTrigger => ({
+  kind: "event",
+  ref: event.id,
+  when: event.when,
+  label: null,
+});
+
+export const eventRests = (event: Event): EventRests => ({
+  governing: event.attestations.find((one) => one.governs)?.id ?? null,
+  status: event.status,
+  statusBy: event.statusBy,
+  putOff: event.putOff,
+});
+
+/** A recurrence expanded over the window's days. */
+const expansion = (
+  { rrule, start, zone }: Extract<ObligationFields["trigger"], { readonly kind: "recurrence" }>,
+  from: string,
+  to: string,
+) =>
+  expandRecurrence({
+    rrule,
+    dtstart: start,
+    zone,
+    from: { value: from, precision: "day", zone },
+    to: { value: to, precision: "day", zone },
+  });
+
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
  *  occurrence. Those with no date lie in no window, so they are read apart, at most `EVENTS_CONCERNING_MAX`, and
@@ -181,13 +197,8 @@ export async function triggersOf(
   const unread: SourceUnread[] = [];
   const resting = new Map<string, EventRests>();
   const take = (event: Event): void => {
-    items.push({ kind: "event", ref: event.id, when: event.when, label: null });
-    resting.set(event.id, {
-      governing: event.attestations.find((one) => one.governs)?.id ?? null,
-      status: event.status,
-      statusBy: event.statusBy,
-      putOff: event.putOff,
-    });
+    items.push(startedBy(event));
+    resting.set(event.id, eventRests(event));
   };
   if (t.kind === "event" && events === "concerning") {
     const read = eventsByWindow(state, ctx, t.entity, t.eventKind, from, to);
@@ -222,13 +233,7 @@ export async function triggersOf(
       after = read.value.next;
     }
   } else if (t.kind === "recurrence") {
-    const expanded = expandRecurrence({
-      rrule: t.rrule,
-      dtstart: t.start,
-      zone: t.zone,
-      from: { value: from, precision: "day", zone: t.zone },
-      to: { value: to, precision: "day", zone: t.zone },
-    });
+    const expanded = expansion(t, from, to);
     if ("refused" in expanded || "undetermined" in expanded)
       unread.push({ source: "recurrence", why: "refused", code: null });
     else {
@@ -644,7 +649,7 @@ export function deriveOccurrence(
 }
 
 /** Whether a trigger falls after the obligation's withdrawal, so derives no occurrence. */
-function afterWithdrawal(trigger: OccurrenceTrigger, withdrawnAt: string | null): boolean {
+export function afterWithdrawal(trigger: OccurrenceTrigger, withdrawnAt: string | null): boolean {
   if (withdrawnAt === null || trigger.when === null) return false;
   return compare(trigger.when, withdrawnAt) === "after";
 }
@@ -697,9 +702,20 @@ export async function deriveAll(
   return { occurrences, unread: unreadAll, whole: unread.length === 0, rests };
 }
 
-/** The default window's first day: a year before the obligation's adoption. */
-export const windowStart = (state: ObligationsState, held: Held): string =>
-  addDays(dayOf(state, text(held.row.adopted_at)), -BACK_DAYS);
+/** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
+ *  recurrence is expanded for 24 months or 500 instances and no further, so from that day alone its latest instances
+ *  would come to be left out: its window begins no more than two years before its end, or one where two hold too many. */
+// canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
+export function windowStart(state: ObligationsState, held: Held, to: string): string {
+  const adopted = addDays(dayOf(state, text(held.row.adopted_at)), -BACK_DAYS);
+  const { trigger } = fieldsOf(held);
+  if (trigger.kind !== "recurrence") return adopted;
+  const from = later(adopted, addDays(to, -EXPANDED_DAYS));
+  const expanded = expansion(trigger, from, to);
+  return "truncated" in expanded && expanded.truncated ? later(adopted, addDays(to, -BACK_DAYS)) : from;
+}
+
+const later = (a: string, b: string): string => (a > b ? a : b);
 
 /** An instant from outside at the second, `YYYY-MM-DDTHH:MM:SSZ`, or `null`. */
 export function instantOf(value: unknown): Instant | null {
@@ -723,8 +739,8 @@ export async function occurrencesRun(
     if (day !== null && !isCalendarDate(day)) return refuse("date_malformed");
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
-  const from = args.value.from ?? windowStart(state, held);
   const to = args.value.to ?? dayOf(state, asOf);
+  const from = args.value.from ?? windowStart(state, held, to);
   if (from > to) return refuse("date_malformed");
   const period = periodOf(state, ctx, fieldsOf(held));
   const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
@@ -756,93 +772,6 @@ function consumerUnread(
   if (!occurrences.some((one) => one.trigger.kind === "event" && one.transitions.length === 0)) return [];
   const why = text(row.why) as SourceUnread["why"];
   return [{ source: "transitions", why, code: row.code === null ? null : (text(row.code) as ForeignCode) }];
-}
-
-/** Takes an obligation, an occurrence's key, one of an event, an exception of the current version or the money facts
- *  that pay it, and a reason, and records the member's match with the current version. */
-// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-// canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
-// canon:y4pe10 — From a clause to a question
-export async function matchRun(
-  state: ObligationsState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<
-  Match,
-  | "arguments_malformed"
-  | "text_malformed"
-  | "not_a_member"
-  | "obligation_unknown"
-  | "occurrence_unknown"
-  | "event_unknown"
-  | "exception_unknown"
-  | "fact_unknown"
-  | "not_a_pay_obligation"
-  | "hypothesis_cited"
-  | "hypotheses_unreadable"
-> {
-  const args = parseMatch(given);
-  if (!args.ok) return args;
-  const a = args.value;
-  const named = [a.event !== null, a.exception !== null, a.payment !== null].filter(Boolean).length;
-  if (named !== 1) return refuse("arguments_malformed");
-  if (a.payment !== null && (a.payment.length === 0 || a.payment.some((one) => idText(one) === null)))
-    return refuse("arguments_malformed");
-  if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(a.reason);
-  if (reason === null) return refuse("text_malformed");
-  const fence = hypothesisFence(state, [a.event, a.payment, a.occurrence, reason]);
-  if (fence !== null) return refuse(fence);
-  const held = seenHeld(state, ctx, a.obligation);
-  if (held === null) return refuse("obligation_unknown");
-  const id = text(held.row.id);
-  const fields = fieldsOf(held);
-  if (!isKey(a.occurrence)) return refuse("occurrence_unknown");
-  const today = dayOf(state, state.now());
-  const from = [windowStart(state, held), addDays(today, -MATCH_REACH_DAYS)].sort()[0] as string;
-  const found = await triggersOf(state, ctx, id, fields, from, addDays(today, MATCH_REACH_DAYS));
-  if (!found.items.some((one) => occurrenceKey(id, one.kind, one.ref) === a.occurrence))
-    return refuse("occurrence_unknown");
-  if (a.event !== null && !eventOf(state.time, ctx, a.event).ok) return refuse("event_unknown");
-  if (a.exception !== null && (a.exception < 0 || a.exception >= fields.exceptions.length))
-    return refuse("exception_unknown");
-  if (a.payment !== null) {
-    if (fields.performance.moneyFacts.length === 0) return refuse("not_a_pay_obligation");
-    for (const fact of a.payment) if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
-  }
-  const at = state.now();
-  const written = inTransaction(state, ctx, (tx) => {
-    const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${MATCH} WHERE obligation = ${id}`);
-    const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
-    must(
-      append(tx, MATCH, {
-        obligation: id,
-        seq,
-        occurrence: a.occurrence,
-        version: Number(held.row.version),
-        event: a.event,
-        exception: a.exception,
-        payment: a.payment === null ? null : JSON.stringify([...new Set(a.payment)]),
-        reason,
-        author: ctx.caller,
-        made_at: at,
-      }),
-      "a match",
-    );
-    markDue(tx);
-    return accept(true);
-  });
-  if (!written.ok) return written;
-  return accept({
-    occurrence: a.occurrence as OccurrenceKey,
-    version: Number(held.row.version),
-    event: a.event as EventId | null,
-    exception: a.exception,
-    payment: a.payment === null ? null : ([...new Set(a.payment)] as MoneyFactId[]),
-    reason,
-    by: ctx.caller,
-    at,
-  });
 }
 
 /** A matter from outside, or `null`. */
@@ -901,7 +830,8 @@ export async function arisingRun(
       }
       const fields = fieldsOf(held);
       const period = periodOf(state, ctx, fields);
-      const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, period);
+      const today = dayOf(state, asOf);
+      const derived = await deriveAll(state, ctx, held, windowStart(state, held, today), today, asOf, period);
       whole &&= derived.whole;
       out.push({
         obligation: text(held.row.id) as ObligationId,

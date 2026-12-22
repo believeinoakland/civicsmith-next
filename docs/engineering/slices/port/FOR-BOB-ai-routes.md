@@ -1,6 +1,6 @@
 # For Bob: one question about AI tokens
 
-Entry: `mwzw51` (An AI token is a secret). Kind: question. Not raised yet. Nothing waits on it: the software is built as recommended.
+Entry: `mwzw51` (An AI token is a secret). Kind: question. **Raised in the canon viewer on 22 December 2026** (`qd8ns5a29`, and the same question before it as `qafbt92xm`). The software is built as recommended, and no installed site offers a subscription sign-in before Bob answers (harvest map §6 item 349).
 
 ---
 

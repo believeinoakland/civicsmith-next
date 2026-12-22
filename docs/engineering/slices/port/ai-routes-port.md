@@ -53,9 +53,9 @@ On `origin/main` one package uses this contract: `dist/ai-list`. Only its test f
 - **Composition root:** the page at `RETURN_TO` calls `finishSignIn` with the connection and receipt, in the member's session.
 
 ## Questions
-1. `avjdqm` (technical): a use switched off "is refused on that account". Does the work then go on with the next account? *Recommend* yes, asked first where the payer changes; the old words "never moves on" are gone. Built so.
-2. `avjdqm` (technical): is the team's account available past a project's limit without the team opening it? *Recommend* yes: `mpg6yx` counts it among a member's accounts. Built so.
-3. `b0zwn2` (technical): it has a reference "read at each call", and a key "passed" by the application. *Recommend* it say who reads and who passes, after `mwzw51`.
+1. `avjdqm` (technical): a use switched off "is refused on that account". Does the work then go on with the next account? *Recommend* yes, asked first where the payer changes; the old words "never moves on" are gone. Built so. **Superseded by harvest map §6 item 349 (p):** no. The use is refused, says whose setting stopped it, and never moves on, asked or not. The code is still to change (`integration-ai-routes.md`, "Left for other packages").
+2. `avjdqm` (technical; settled as recommended, item 349 (q)): is the team's account available past a project's limit without the team opening it? *Recommend* yes: `mpg6yx` counts it among a member's accounts. Built so.
+3. `b0zwn2` (technical; folded with item 349): it has a reference "read at each call", and a key "passed" by the application. *Recommend* it say who reads and who passes, after `mwzw51`.
 4. `pc2n6f` (to tell Bob, not to ask): the statement's words are in `src/openings.ts`; he may change them.
 
 ## Fixes

@@ -1,6 +1,6 @@
 # For Bob: one question about the procedure guides
 
-Not raised in the canon viewer. Nothing waits on it: a guide is written for option A and is easy to change.
+Raised in the canon viewer on 22 December 2026 (`qagqje217`). Nothing waits on it: a guide is written for option A and is easy to change.
 
 ## `vh1bas` · kind: question
 
