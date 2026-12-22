@@ -226,11 +226,11 @@ export const Cases = casesObject({
     const all = await look(w, "cy", guideHistory, { guide: id, after: null, limit: 200 });
     assert.deepEqual(all, {
       items: [
-        { did: "written", by: "ann", at },
-        { did: "adopted", by: "ann", at },
-        { did: "shared", by: "bo", at, for: "civicsmith", reason: "Everyone needs it." },
-        { did: "withdrawn", by: "bo", at, reason: "It misses the recusals." },
-        { did: "retired", by: "ann", at, reason: "I wrote a better one." },
+        { n: 1, did: "written", by: "ann", at },
+        { n: 2, did: "adopted", by: "ann", at },
+        { n: 3, did: "shared", by: "bo", at, for: "civicsmith", reason: "Everyone needs it." },
+        { n: 4, did: "withdrawn", by: "bo", at, reason: "It misses the recusals." },
+        { n: 5, did: "retired", by: "ann", at, reason: "I wrote a better one." },
       ],
       next: null,
     });
@@ -251,7 +251,7 @@ export const Cases = casesObject({
     const words = "  It misses\nthe recusals. ";
     await foreseesNothing(w, "bo", reviewGuide, { guide: id, words });
     const review = await act(w, "bo", reviewGuide, { guide: id, words });
-    assert.deepEqual(review, { by: "bo", words, at: new Date(START).toISOString() });
+    assert.deepEqual(review, { n: 1, by: "bo", words, at: new Date(START).toISOString() });
     const shown = given(await look(w, "ann", readGuide, { guide: id }));
     assert.deepEqual(shown.reviews, { count: 1, latest: [review] });
     assert.equal(shown.guide.standing.state, "own");
@@ -267,7 +267,8 @@ export const Cases = casesObject({
     const w = await world(state);
     const { id } = await teams(w, "ann");
     for (let n = 1; n <= 23; n += 1) await act(w, n % 2 === 0 ? "bo" : "cy", reviewGuide, { guide: id, words: `${n}` });
-    const words = (reviews: readonly { readonly words: string }[] | undefined) => reviews?.map((one) => one.words);
+    const words = (reviews: readonly { readonly words: string | null }[] | undefined) =>
+      reviews?.map((one) => one.words);
     const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, n) => `${from + n}`);
     const { reviews } = given(await look(w, "ann", readGuide, { guide: id }));
     assert.equal(reviews?.count, 23);
@@ -327,7 +328,7 @@ export const Cases = casesObject({
     w.runClock();
     const { id, at } = await write(w, "ann");
     const last = async () => (await look(w, "cy", guideHistory, { guide: id, after: null, limit: 9 })).items.at(-1);
-    assert.deepEqual(await last(), { did: "written", by: "ann", at });
+    assert.deepEqual(await last(), { n: 1, did: "written", by: "ann", at });
     const { standing } = (await act(w, "ann", adoptGuide, { guide: id })).guide;
     const adoptedAt = (await last())?.at;
     assert.deepEqual(standing, { state: "team", adoptedBy: "ann", adoptedAt });

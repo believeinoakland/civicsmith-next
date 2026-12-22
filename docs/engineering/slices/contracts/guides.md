@@ -29,6 +29,11 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 21. **Civicsmith's guides cannot be adopted, withdrawn, retired or shared.** A member writes their own from one. Anyone who may contribute can review one.
 22. **At most 20 kinds of document are asked about at once.**
 23. **The assistant always works from its member's own guide where there is one**, and cannot ask to leave it out.
+24. **Any contributing member may expunge what they can read**: a guide's text, a review, the reason for an act, or a proposal, their own or another's, on one of the four grounds (`9vk4q9`, `etn4a5`). *Provisional:* who may expunge is asked of Bob for every kind of material at once (Q3 of `capture.md`).
+25. **An expunged guide is retired for good, for everyone.** It is still listed, with who wrote it and when, only where no purpose or kind is asked for. The team's guide adopted before it is in force again.
+26. **A lawful demand must be of a kind an active profile lists** (`9vk4q9`); any other is refused (`demand_kind_unlisted`). A kind on which profiles differ counts as listed by each. A team with no profile can use the other three grounds.
+27. **While a litigation hold stands, or cannot be told, confidential words stay** (`5qbxm3`): a hold on the project for a proposal from a run over one, any hold in the team for the rest.
+28. **Expunging one text leaves its twin.** A guide taken up from a proposal, and that proposal, are expunged by two acts. The first answers where the same words still stand (`remains`), even to a member who does not see the proposal's project; one who does must expunge it. A file already given to another team is beyond reach.
 
 ## Choices, with tradeoffs
 
@@ -49,6 +54,9 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 - **A profile's guide is named by profile, kind and digest.** A team's guide written from one records it, and a run can log it. *Cost:* the digest shows that the text has changed, but does not bring the old text back.
 - **Reviews are shown in the order written** (`28aawv`): beside a guide, the latest 20, in that order.
 - **A blank source is `route_unsourced` alone**, so each fault has one code.
+- **Expunged words read as `null`, never as a guide not found.** `Guide.body`, `GuideReview.words` and `GuideAct.reason` are `null` once expunged, and the act that expunged a guide's text stands in its history (`text_expunged`), so an id named elsewhere still says what became of it. The ground is the tombstone's. *Cost:* every reader of a guide must allow for no text.
+- **Reviews and acts are numbered** (`n`), so that an expunging can name one.
+- **A kind with no guide says why** (`vh1bas`): `missing`, it follows a procedure and no active profile holds a guide yet; `none_needed`, every profile that holds the kind says it follows none; `not_given`, no active profile holds the kind. Where profiles differ on whether it follows one, `undetermined` gives each one's word in `says`, and chooses none. *Cost:* a guide only one of them gives is withheld there.
 
 ## Canon coverage
 
@@ -60,6 +68,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 | `gaj5pq` | `CIVICSMITH_GUIDES`, `guidesInForce`, `shareGuide` |
 | `wfft93` | the package; no import of the assistant |
 | `0g18m6`, `vh1bas` | `procedureGuides`, `ProcedureItem`, `ProfileGuides` |
+| `9vk4q9`, `etn4a5`, `5qbxm3`, `5sa174` | `expungeGuideWords`, `GuideWordsItem`, `DemandKindUnlisted`, `WordsExpunged` |
 | `26aehp`, `d4my3b` | `GUIDE_TARGET`, the dry runs, `checkGuide` |
 | `bdshj6` | `GuideOrigin`, `takeInGuide`: integrity only; the signature is question 4 |
 
@@ -71,7 +80,7 @@ One thing is not covered: a signature on a shared guide (question 4). The librar
 - **`slice/action`**: gives the reader of the kinds of action a member can start (`ActionKindReader`: the product's three and the profiles'). It reads routes through `procedureGuides` and states the outcome words `after` uses (`23vax9`).
 - **`slice/filings`**: offers a procedure guide only after the member has chosen the act (`0c0fxw`). It does not hold procedure guides itself.
 - **`kernel/authority`** and **`kernel/instance`**: nothing new; `contributeReader`, `teamReader`.
-- **`found/jurisdictions`**: data owed. No real profile carries a procedure guide yet (survey G, C6). Its strings have no length limit; none is applied to them here.
+- **`found/jurisdictions`**: gives the kinds of lawful demand an expunging may name (`lawful_demands`) and the procedure guides; the first profile has one for every kind that follows a procedure. Its strings have no length limit; none is applied to them here.
 - **`app/plane`**: binds `GUIDE_WORK_KINDS`, gives the readers and fills the slot.
 - **`edge/words`**: the eight document kinds, the codes, the fields of `GuidePlace` and the label `legal_information_not_legal_advice`.
 - **No merged contract changes.**

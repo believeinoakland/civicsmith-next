@@ -37,7 +37,7 @@ import {
   teamsStands,
 } from "./standing.ts";
 import { add, type GuidesState, runIn } from "./state.ts";
-import { ACT, GUIDE, REVIEW, STANDING } from "./tables.ts";
+import { ACT, ACT_REASON, GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
 
 /** The codes an act's refusals may give. */
 export type CodeOf<R> = R extends Iterable<infer C extends string> ? C : never;
@@ -55,7 +55,7 @@ export const acting = <T, C extends string>(
   });
 
 /** A guide as a member is answered it once an act has written to it. */
-function guideNow(state: GuidesState, ctx: CallContext, id: string): Guide {
+export function guideNow(state: GuidesState, ctx: CallContext, id: string): Guide {
   const found = find(state, id);
   if (found === null) throw new TypeError("guides: a guide its own act wrote was not read");
   return guideOf(state, { own: ctx.caller, assistant: false }, found);
@@ -81,16 +81,22 @@ export function record(
     did: act.did,
     by: ctx.caller,
     at,
-    reason: act.reason ?? null,
     shared_for: act.for ?? null,
     position: state.newPosition(),
   });
+  if (act.reason !== undefined) add(tx, ACT_REASON, { guide, n, reason: act.reason });
   const [placed] = runIn(tx, sql`SELECT write_order FROM ${ACT} WHERE guide = ${guide} AND n = ${n}`);
   return Number(placed?.write_order);
 }
 
+/** A guide's text, for an act that only one that has its text is let come to. */
+function textOf({ body }: Guide): GuideBody {
+  if (body === null) throw new TypeError("guides: an act came to a guide whose text is expunged");
+  return body;
+}
+
 /** Moves a guide to another state by the act recorded. */
-function move(
+export function move(
   state: GuidesState,
   tx: Transaction,
   ctx: CallContext,
@@ -130,7 +136,6 @@ export function hold(
   const member = source.origin === "member";
   add(tx, GUIDE, {
     id,
-    body: canonicalJson(body),
     origin: source.origin,
     by: ctx.caller,
     team: member ? null : source.team,
@@ -139,6 +144,7 @@ export function hold(
     began: asJson(began),
     at,
   });
+  add(tx, GUIDE_TEXT, { guide: id, body: canonicalJson(body) });
   const order = record(state, tx, ctx, id, { did: member ? "written" : "taken_in" }, at);
   runIn(
     tx,
@@ -189,7 +195,7 @@ export const adoptGuideRun = (state: GuidesState, ctx: CallContext, { guide }: {
     ctx,
     () => adoptRefusals(state, ctx, guide),
     (tx): GuideAdopted => {
-      const { body } = guideNow(state, ctx, guide);
+      const body = textOf(guideNow(state, ctx, guide));
       const displaces = teamsInForce(state, kindKey(body));
       move(state, tx, ctx, guide, "team", { did: "adopted" });
       return { guide: guideNow(state, ctx, guide), displaces };
@@ -213,8 +219,9 @@ export const withdrawGuideRun = (state: GuidesState, ctx: CallContext, args: Rea
     ctx,
     () => withdrawRefusals(state, ctx, args),
     (tx): GuideWithdrawn => {
-      const { id, body, origin } = guideNow(state, ctx, args.guide);
-      const kind = kindKey(body);
+      const guide = guideNow(state, ctx, args.guide);
+      const { id, origin } = guide;
+      const kind = kindKey(textOf(guide));
       const inForce = teamsInForce(state, kind) === id;
       const to = origin.from === "member" ? "own" : "copy";
       move(state, tx, ctx, args.guide, to, { did: "withdrawn", reason: args.reason });
@@ -257,14 +264,10 @@ export const reviewGuideRun = (state: GuidesState, ctx: CallContext, args: Revie
     () => reviewRefusals(state, ctx, args),
     (tx): GuideReview => {
       const [last] = runIn(tx, sql`SELECT COALESCE(MAX(n), 0) AS n FROM ${REVIEW} WHERE guide = ${args.guide}`);
-      const row = {
-        guide: args.guide,
-        n: Number(last?.n) + 1,
-        by: ctx.caller as Actor,
-        words: args.words,
-        at: state.now(),
-      };
+      const key = { guide: args.guide, n: Number(last?.n) + 1 };
+      const row = { ...key, by: ctx.caller as Actor, at: state.now() };
       add(tx, REVIEW, row);
-      return reviewOf(row);
+      add(tx, REVIEW_WORDS, { ...key, words: args.words });
+      return reviewOf({ ...row, words: args.words });
     },
   );
