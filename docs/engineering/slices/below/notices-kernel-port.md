@@ -1,9 +1,9 @@
 # The open notices on ten kernel packages
 
-Branch `claude/s-notices-kernel`, by harvest map §6 item 354. The packages: authority, credentials, dimension, grammar, instance, notice, ops, record, scheduler, work. Every notice was read against the package's contract and code: 48 in all, **46 change nothing, 2 stay open**. `kernel/grammar` had none. No code, contract, comment or test changed, so no test was run.
+Branch `claude/s-notices-kernel`, by harvest map §6 item 354. The packages: authority, credentials, dimension, grammar, instance, notice, ops, record, scheduler, work. Every notice was read against the package's contract and code: 48 in all, **45 change nothing, 1 is fixed (`ncpda5y6k`), 2 stay open**. `kernel/grammar` had none. No code changed for them; the blind verifier's findings then changed `record` and `credentials` (Fixes, below).
 ## The changes behind them
-- **`kernel/ops`, merge b7ebad1e:** a context may be `away`, made for a member nobody signed in for. It reaches no op (`admitClass` refuses it first) and has no session. A package must refuse it only where it writes for a call *outside* an op. In these ten that is `record` (`writeReach`, through which every write goes), `work` (`ask`) and `credentials` (`notAway`, in all four functions of sealed secrets). All three refuse it already.
-- **Smaller ones:** the caller's country, for the stranger's class only (fadfbdc1), which no package here but ops reads; `Sight.keptAway` (be1d28d4), which `authority` makes and `record` applies; and `kernel/grammar`'s `frontMatterCarries`, an addition that raised no notice here.
+- **`kernel/ops`, merge b7ebad1e:** a context may be `away`, made for a member nobody signed in for. It reaches no op (`admitClass` refuses it first) and has no session. A package must refuse it only where it writes for a call *outside* an op. In these ten that is `record` (`writeReach`, through which every write goes), `work` (`ask`) and `credentials` (`notAway`, in all four functions of sealed secrets and, since V2, wherever an attempt is counted). All three refuse it.
+- **Smaller ones:** the caller's country, for the stranger's class only (fadfbdc1), which here only ops and `credentials` read: `credentials` keeps it in its security tally at every counted attempt (`window.ts`), and takes `null` for every other class; `Sight.keptAway` (be1d28d4), which `authority` makes and `record` applies; and `kernel/grammar`'s `frontMatterCarries`, an addition that raised no notice here, though `record`'s `changeState` needed it (V1).
 ## Every notice
 | Notice | Package | Of | Verdict | Why |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Branch `claude/s-notices-kernel`, by harvest map §6 item 354. The packages: aut
 | `n4ge9sj2j` | credentials | `SessionRequired` | (a) | ops' own refusal; a test already meets it |
 | `n9mcq10ds` | credentials | `admitPackageCaller` | (a) | `AwayCredentials` already says it is given to it, anew for each look |
 | `na44x5ys1` | credentials | `ClassResolver` | (a) | what makes one away is an object no request can carry (`away.ts`) |
-| `ncpda5y6k` | credentials | `CallContext` | (a) | `notAway` in all four functions; `confirmPassword` answers `not_a_session` before it counts an attempt |
+| `ncpda5y6k` | credentials | `CallContext` | fixed | `notAway` in the four functions of sealed secrets; `confirmPassword` answers `not_a_session` before it counts an attempt; the founder's claim counted one, and now throws (V2) |
 | `nhmwtm3vw` | credentials | `RefusedWhy` | (a) | no refusal here is about a document |
 | `nz3y0rx26` | credentials | `ResolvedCaller` | (a) | met by that merge (`resolver.ts:89`): no session, the interface's class |
 ## Left open
@@ -63,5 +63,19 @@ Branch `claude/s-notices-kernel`, by harvest map §6 item 354. The packages: aut
    - *A limit can follow a release,* so `restrictions` and `releases`, append-only with one row for each bundle, need new keys and a migration.
    *Recommended:* a contract round over record, provenance and `intake/capture` (its notice is `n8hbkyrtj`), before capture's act is coded: `limitBundle`, judged by the type's owner as a release is, and refused while any reader says that something outside rests on it, or can't tell.
 ## Contract changes, tests, decisions, questions
-No contract change, no decision, and no test kept, dropped or added: nothing changed that one could prove. One question:
-- **`72kdx3`, for Bob, with the contract round.** A limit asked for afterward must be refused where a hidden project rests on the material. The refusal itself then tells the member that somebody they can't see uses it (`yw3b6b`, `m3nb22`). *Recommend:* refuse with one sentence, the same whether or not the member can see what rests on it, and name only what they can see.
+The notices themselves asked for no contract change; V1 made one (Fixes, below). No decision. One question, raised on its entry for Bob as `qqns9h8cy`:
+- **`72kdx3`.** A limit asked for afterward must be refused where a hidden project rests on the material, and the refusal then tells the member that somebody they can't see uses it (`m3nb22`, `yw3b6b`). *Recommend:* refuse in one sentence, always the same, and add only what they can see.
+- *The record met this once and settled it the other way:* a retirement whose only live citers the caller can't see is not refused, and those citers are flagged (`record/contract.ts`, `RetirementCited`; `state.ts`). It doesn't carry over. Those who cite a retired document can still read it; a limit would take it from them, against Bob's "nobody's work loses its evidence" (item 351 (e)). The question gives him that course as an option.
+
+## Fixes
+The blind verifier's four findings (`notices-kernel-verify.md`): four fixed, none rejected.
+- **V1, fixed.** `changeState` refuses, as `reason_missing`, a reason `frontMatterCarries` says the document can't carry. The four acts that take a reason (state change, release, re-evaluation, deletion) also refuse one holding half of a surrogate pair, which the store would have altered in each. Tests: `state`, `lifecycle` and `restriction` cases, and one that a reason with quotation marks and a `#` is kept exactly.
+- **V2, fixed.** `claim` in `window.ts`, through which every attempt is counted, throws under a member away before it writes. One test covers the founder's claim, `confirmPassword` and `confirm`, with nothing counted or kept.
+- **V3, fixed.** Raised as `qqns9h8cy`, with the record's earlier course beside it.
+- **V4, fixed.** The sentence on the caller's country is mended above.
+
+**Contract change:** the comment of `kernel/record`'s `ReasonMissing`, so that it names these cases; no type changed. No other package's contract uses it (those of `analysis`, `bias` and `ai-accounts` declare their own). `substrate/norms` handles the code in its source (`relations.ts`, as `text_malformed`), and needs no change.
+
+**Seen, not changed:** an annotation's text and its response (`annotate` and its answer, `isStated`) can also hold half of a surrogate pair, which is stored altered. Their codes are `annotation_empty` and `response_missing`, which don't say so; mending it changes two more contract items.
+
+**Tests run:** `record` (194) and `credentials` (134), once, all passing.
