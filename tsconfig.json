@@ -29,6 +29,9 @@
       "path": "packages/found/court-citations/test"
     },
     {
+      "path": "packages/found/recognisers/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {
