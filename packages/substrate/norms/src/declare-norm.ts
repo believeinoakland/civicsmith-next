@@ -12,7 +12,7 @@ import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civics
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
-import { answered, holdNames, namedPassages } from "./named.ts";
+import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
 import { normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -433,6 +433,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   const named = namedPassages(names);
   for (const one of named) if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
   if (!restrictionCovers(state, ctx, named, a.restrictedTo)) return refuse("restriction_refused");
+  if (!namedEvents(names).every((one) => eventSeen(state, ctx, one))) return refuse("event_unknown");
   return accept({
     citation,
     kind: a.kind as C.NormKind,

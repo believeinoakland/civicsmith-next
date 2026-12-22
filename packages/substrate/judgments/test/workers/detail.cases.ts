@@ -7,7 +7,14 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import { type DeclarationJudged, declareNorm, normOf, readNorm, recordForce } from "@civicsmith/substrate-norms";
+import {
+  type DeclarationJudged,
+  declareNorm,
+  type NamedDetail,
+  normOf,
+  readNorm,
+  recordForce,
+} from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { judgmentDetail } from "../../contract.ts";
 import { validators } from "../../src/detail.ts";
@@ -298,10 +305,21 @@ export const Cases = casesObject({
       return out.ok ? out.value : out.code;
     };
     assert.deepEqual(relation("court_stayed", { stated: false }), { stated: false });
-    assert.deepEqual(relation("court_stayed", { event: held.id }), { event: held.id });
-    assert.deepEqual(relation("court_stayed", { date: "2026-05-01", cites: page(doc, 0) }), {
-      date: "2026-05-01",
-      cites: page(doc, 0),
+    // A stay's event, and its date with the passage stating it, are named to the core, which withholds them by sight.
+    const named = (out: unknown) => {
+      const one = out as NamedDetail;
+      return { detail: one.detail, names: one.names };
+    };
+    assert.deepEqual(named(relation("court_stayed", { event: held.id })), {
+      detail: { event: held.id },
+      names: [{ at: ["event"], rests: [], events: [held.id] }],
+    });
+    assert.deepEqual(named(relation("court_stayed", { date: "2026-05-01", cites: page(doc, 0) })), {
+      detail: { date: "2026-05-01", cites: page(doc, 0) },
+      names: [
+        { at: ["date"], rests: [page(doc, 0)] },
+        { at: ["cites"], rests: [page(doc, 0)] },
+      ],
     });
     for (const bad of [
       null,

@@ -15,6 +15,7 @@ import {
   type DetailValidators,
   type Force,
   type ForceJudged,
+  type NamedDetail,
   namedDetail,
 } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -171,6 +172,19 @@ export function stayUntil(value: unknown): C.StayUntil | null {
   return null;
 }
 
+// canon:qzdqd7 — Whether a decision still stands depends on the viewer
+/** The parts of a stay's end that name a passage or an event: the event it ends at, or the date and the passage that
+ *  states it, each resting on that passage, so a viewer who may not read the passage is told neither. */
+function stayNames(until: C.StayUntil): DetailPart[] {
+  if ("event" in until) return [{ at: ["event"], rests: [], events: [until.event] }];
+  if ("date" in until)
+    return [
+      { at: ["date"], rests: [until.cites] },
+      { at: ["cites"], rests: [until.cites] },
+    ];
+  return [];
+}
+
 /** Every link's relationship kind name. */
 const LINK_NAMES: ReadonlySet<string> = new Set(LINK_KINDS.map((one) => `court_${one}`));
 
@@ -184,18 +198,20 @@ function judgeRelation(
   kind: RelationshipKindName,
   from: JsonValue,
   detail: JsonValue,
-): Judged<JsonValue> {
+): Judged<JsonValue | NamedDetail> {
   if (kind === "court_requires" && (!isObject(from) || from.form !== "order")) return refuse("requires_not_order");
   if (LINK_NAMES.has(kind)) return detail === null ? accept(null) : refuse("detail_not_taken");
   if (kind !== "court_stayed") return detail === null ? accept(null) : refuse("until_malformed");
   const until = stayUntil(detail);
   if (until === null) return refuse("until_malformed");
   if ("event" in until && !eventOf(state.given.time, ctx, until.event).ok) return refuse("until_malformed");
-  return accept(until as unknown as JsonValue);
+  const names = stayNames(until);
+  return accept(names.length === 0 ? (until as JsonValue) : namedDetail(until as unknown as JsonValue, names));
 }
 
-/** The validators the core is given: each judgment, naming the passages a judgment's detail holds so the core keeps
- *  them to the norm's sight, its refusal in the form the core carries a layer's code. */
+/** The validators the core is given: each judgment, naming the passages a judgment's detail holds and the passage or
+ *  event a stay's end rests on, so the core keeps them to the viewer's sight, its refusal in the form the core carries
+ *  a layer's code. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const validators = (state: JudgmentsState): DetailValidators => ({
   norm: (ctx, judged) => {

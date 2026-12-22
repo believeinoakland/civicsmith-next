@@ -282,9 +282,8 @@ export const bindingReader: (obligations: Obligations) => BindingReader = bindin
 /** Takes the handle, and answers the reader `substrate/norms`' `registerCommitmentsReader` is filled with: for a norm,
  *  each standing obligation whose source is a contract's clause and which commits its obligor to that norm, as a
  *  commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never as
- *  the norm binding the party. Its limit: a clause whose instrument is unpublished at source has no instrument key,
- *  which the core's `Commitment` requires, so such an obligation is not answered here; it is read through
- *  `obligationsOf` and `readObligation`. */
+ *  the norm binding the party; a clause of an instrument unpublished at source is answered with that instrument, which
+ *  names its contract. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 

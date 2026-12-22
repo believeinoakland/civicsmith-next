@@ -5,7 +5,14 @@ import assert from "node:assert/strict";
 import type { PortionPath } from "@civicsmith/found-passages";
 import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { recordTreatment, type StandingAnswer, standing, stillStanding } from "../../contract.ts";
+import {
+  type JudgmentRead,
+  readJudgment,
+  recordTreatment,
+  type StandingAnswer,
+  standing,
+  stillStanding,
+} from "../../contract.ts";
 import {
   act,
   captured,
@@ -261,6 +268,31 @@ export const Cases = casesObject({
     // Bo may not see the event, so the stay's end is not stated to him: never standing.
     assert.deepEqual(await as("2012-06-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
     assert.deepEqual(await as("2013-01-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
+  },
+
+  // canon:qzdqd7 — Whether a decision still stands depends on the viewer
+  "a stay's ending event is named to no viewer who may not see it, in the standing read or the judgment's": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const lower = await decision(w, "2010-05-01");
+    const lifted = await hiddenEvent(w, "2013-01-01");
+    const later = await decision(w, "2012-03-01");
+    const stay = await treat(w, "stayed", lower, later, { until: { event: lifted.id } });
+    const details = async (ctx: World["ctx"][keyof World["ctx"]]) => {
+      const asked = await ask(w, lower, "2012-06-01", null, ctx);
+      const read = await looked<unknown, JudgmentRead, string>(w, readJudgment, { norm: lower.id }, ctx);
+      const given = await looked<unknown, JudgmentRead, string>(w, readJudgment, { norm: later.id }, ctx);
+      return [
+        asked.treatments.map((one) => [one.treatment.id, one.treatment.detail]),
+        read.treatedBy.map((one) => [one.id, one.detail]),
+        given.treats.map((one) => [one.id, one.detail]),
+      ];
+    };
+    const named = [[stay, { event: lifted.id }]];
+    assert.deepEqual(await details(w.ctx.ann), [named, named, named]);
+    const withheld = [[stay, { event: null }]];
+    assert.deepEqual(await details(w.ctx.bo), [withheld, withheld, withheld]);
   },
 
   // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default

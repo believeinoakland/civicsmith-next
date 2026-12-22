@@ -758,6 +758,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities

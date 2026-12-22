@@ -236,7 +236,7 @@ export async function recordForceRun(
     args.value.detail,
   );
   if (!judged.ok) return refuse(judged.code);
-  const detail = answered(judged.value);
+  const detail = answered(judged.value, false);
   // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const named = namedPassages(detail.names);

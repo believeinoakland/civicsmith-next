@@ -181,7 +181,7 @@ export const Cases = casesObject({
       fields(hauler, standard, { source: { kind: "clause", clause, contract }, commitsTo: standard.id }),
     );
     await declared(w, fields(hauler, standard));
-    // The stated limit: a clause of a contract whose body publishes no number has no instrument key to carry.
+    // A clause of a contract whose body publishes no number is answered with the instrument naming its contract.
     const water = await contractClause(w, "the Ellery Water Board agreement for the Harbour Road main");
     assert.deepEqual(water.clause.instrument, { key: "unpublished_at_source", contract: water.contract });
     const unkeyed = await declared(
@@ -196,12 +196,15 @@ export const Cases = casesObject({
       standard.id,
     );
     const commitments = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
-    assert.equal(commitments.length, 1);
-    assert.deepEqual(commitments[0]?.contract, contract);
-    assert.deepEqual(commitments[0]?.clause, clause);
-    assert.equal(commitments[0]?.party, hauler);
+    assert.equal(commitments.length, 2);
+    const keyed = commitments.find((one) => one.contract === contract);
+    assert.deepEqual(keyed?.clause, clause);
+    assert.equal(keyed?.party, hauler);
+    const unpublished = commitments.find((one) => one.contract === water.contract);
+    assert.deepEqual(unpublished?.clause, water.clause);
+    assert.equal(unpublished?.party, hauler);
     const whom = await looked(w, whomItBinds, { norm: standard.id });
-    assert.ok(Array.isArray(whom.commitments) && whom.commitments.length === 1);
+    assert.ok(Array.isArray(whom.commitments) && whom.commitments.length === 2);
   },
 
   "the obligations arising in matters, with their occurrences, all met only when every one is": async (s) => {
