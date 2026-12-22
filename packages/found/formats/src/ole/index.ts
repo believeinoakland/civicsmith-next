@@ -211,8 +211,33 @@ type Known = { -readonly [K in keyof OleEntry]: OleEntry[K] } & {
   mini: boolean;
 };
 
+/** A file that is one stream of a compound file by itself, as the programs before compound files wrote it, given as a
+ * compound file that holds that stream alone under `name`. */
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
+export async function bareOle(source: Source, name: string): Promise<Ole | DocumentRefused> {
+  const file = fileOf(source);
+  const head = await file?.read(0, HEADER_BYTES);
+  if (file === null || head == null) return sourceUnreadable;
+  const children: OleEntry[] = [];
+  const root: OleEntry = { name: "", kind: "storage", parent: null, children, size: 0, damage: null };
+  const stream: OleEntry = { name, kind: "stream", parent: root, children: [], size: file.size, damage: null };
+  children.push(stream);
+  return {
+    ok: true,
+    root,
+    partial: false,
+    mark: crc32(head),
+    find: (path) => (path.toUpperCase() === name.toUpperCase() ? stream : null),
+    read: async (_, offset, length) => {
+      const want = Math.max(0, Math.min(length, file.size - offset));
+      const got = await file.read(offset, want);
+      return got === null || got.length < want ? sourceUnreadable : got;
+    },
+  };
+}
+
 /** Opens a compound file. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export async function openOle(source: Source): Promise<Ole | OleRefusal> {
   const file = fileOf(source);
   if (file === null) return sourceUnreadable;
