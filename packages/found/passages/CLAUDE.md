@@ -29,3 +29,7 @@ The content extent (`Extent`, ten kinds) and its one grammar: `readExtent` judge
 ## Dependencies
 
 `found/jurisdictions` and `found/civil-time` (same tier, below it by dependency level), for types only. No third-party dependency.
+
+## Notes
+
+A web page's paragraph (`doc-para` in a `web-page`) is a place: `found/formats` numbers the paragraphs of the page's visible text. Every other place in a web page is refused. The text of a standalone image is placed at `pdf-page` 0, the image's one page, with no region. A plain text and a standalone image hold no part outside the body and no envelope item, so both are refused there.

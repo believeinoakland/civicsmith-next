@@ -33,7 +33,14 @@ import {
 } from "./checks.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
-import { claimIdentityRun, identityOfRun, samePersonCandidatesRun, withdrawIdentityClaimRun } from "./identity.ts";
+import { organisationsFind } from "./find.ts";
+import {
+  claimIdentityRun,
+  claimSeen,
+  identityOfRun,
+  samePersonCandidatesRun,
+  withdrawIdentityClaimRun,
+} from "./identity.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
@@ -102,8 +109,8 @@ export function startOrganisations(
       return row !== null && !isTie(row) && lineView(state, ctx, row, "no ties") !== null;
     }),
     registerRowKind(state.record, D.IDENTITY_CLAIM_ID, (id, ctx) => {
-      const [row] = state.rows(sql`SELECT documents FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
-      return row !== undefined && (JSON.parse(String(row.documents)) as string[]).every((doc) => state.sees(ctx, doc));
+      const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
+      return row !== undefined && claimSeen(state, ctx, row);
     }),
     registerRowKind(state.record, D.PERSON_FACT_ID, (id, ctx) => {
       const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${id}`);
@@ -114,10 +121,11 @@ export function startOrganisations(
     if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const names = kindsToRegister();
   const registered = registerDimension(state.dimension, {
-    recordTypes: [],
+    recordTypes: [D.LINE_TYPE, D.IDENTITY_CLAIM_TYPE, D.PERSON_FACT_TYPE],
     relationshipKinds: names.map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" })),
-    // A member's declared tie is never answered or counted by this read, whoever calls.
+    // A member's declared tie is never answered or counted by either read, whoever calls.
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    find: organisationsFind(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const byName = new Map<string, RelationshipKindName>(

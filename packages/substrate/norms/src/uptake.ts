@@ -10,9 +10,9 @@ import { PROPOSAL } from "./tables.ts";
 /** A proposal being taken up: its id, and the uptake kept with it. */
 export type Taking = { readonly id: string; readonly uptake: JsonValue };
 
-/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction. The acceptance
- *  has refused a proposal already taken up before the act began, and nothing runs between, so one taken up here is a
- *  defect, thrown, which rolls the act back with it. */
+/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction. `acted`
+ *  has refused a proposal already taken up in the turn that writes the act, and nothing runs between, so one taken up
+ *  here is a defect, thrown, which rolls the act back with it. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function takeUp(

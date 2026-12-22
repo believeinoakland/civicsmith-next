@@ -6,6 +6,7 @@ import { type Validity, validAt } from "@civicsmith/found-civil-time";
 import {
   derivedRelationshipId,
   type Grade,
+  type Grounds,
   type NeighboursAsk,
   type NeighboursCursor,
   type NeighboursPage,
@@ -44,9 +45,15 @@ function cites(held: Held): readonly Id<string>[] {
   return [...out] as Id<string>[];
 }
 
+/** The grounds of an adopted obligation: what its adoption cites, as the testimony of the member who adopted it. */
+export const groundsOf = (held: Held): Grounds => ({
+  basis: { cites: cites(held) },
+  grade: testimony(text(held.row.adopted_by)),
+});
+
 /** When an obligation stands: from its adoption to its withdrawal, or with no end stated while it stands, read in
  *  UTC to the second. */
-const standingOf = (held: Held): Validity => ({
+export const standingOf = (held: Held): Validity => ({
   valid: {
     from: text(held.row.adopted_at),
     to: held.row.withdrawn_at === null ? null : text(held.row.withdrawn_at),
@@ -84,7 +91,7 @@ function adopted(
     kind: name,
     owner: PACKAGE_NAME,
     valid: standingOf(held),
-    grounds: { basis: { cites: cites(held) }, grade: testimony(text(held.row.adopted_by)) },
+    grounds: groundsOf(held),
     undeterminedAt: undetermined,
   };
 }

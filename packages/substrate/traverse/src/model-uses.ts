@@ -15,6 +15,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
       kinds: orNull(list("The kinds of connection to follow, by name; null for every kind.", text("A kind's name."))),
       at: text("The moment it is read as of, as YYYY-MM-DDTHH:MM:SSZ."),
       depth: orNull(whole("The most hops; null for 8.", { least: 1, most: 10 })),
+      inquiry: orNull(text("The id of the inquiry whose hunches are followed too; null to follow none.")),
     }),
   },
   verify_chain: {

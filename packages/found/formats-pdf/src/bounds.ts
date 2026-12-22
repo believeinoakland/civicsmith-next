@@ -31,5 +31,8 @@ export const DEST_HOPS_MAX = getBound("destination_hops");
 export const REF_HOPS_MAX = getBound("reference_hops");
 /** How many arithmetic `bfrange` lines one code map keeps once its expansion budget is spent. */
 export const CMAP_RANGES_MAX = getBound("cmap_ranges");
+/** The most bytes of an information string (a title, a producer, a creator) that is read, and the most characters of an
+ *  XMP title. Every range of a document states these again, so a longer one is not read at all, never cut. */
+export const INFO_STRING_MAX = getBound("info_string");
 /** How many image placements one reading lists, over all its pages: a placement is held as an answer. */
 export const IMAGES_MAX = getBound("image_placements");

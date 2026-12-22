@@ -23,6 +23,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import {
@@ -44,6 +45,7 @@ import {
   agedFlags,
   type BundleType,
   bindRecordPackage,
+  cascadesSetOff,
   createRecord,
   declareBundleType,
   heldAndVisible,
@@ -51,8 +53,10 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   registerEdgeKind,
+  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -277,6 +281,10 @@ export type World = {
   readonly findings: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
+  /** The documents held out of use, of those holding their captured bytes. */
+  readonly outOfUse: Set<string>;
+  /** How the passage reader answers for a document whose passages it does not find inside. */
+  readonly passages: Map<string, "outside" | "untold">;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
   /** Purges the rows keyed to one bundle, as expunging it does, no hold standing. */
@@ -291,6 +299,7 @@ export type World = {
 };
 
 export type Options = {
+  readonly passageReader?: boolean;
   readonly hypothesisTest?: boolean;
   readonly followReader?: boolean;
   /** Registers a fake owner of `part_of` as the governing lines, holding `World.lines`. */
@@ -299,7 +308,7 @@ export type Options = {
 };
 
 /** Binds every package as the composition root would and starts time; the hypothesis test and the follow reader are
- *  registered unless asked otherwise. */
+ *  registered unless asked otherwise, as the record's passage reader is. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -310,6 +319,20 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
   value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  const outOfUse = new Set<string>();
+  const passages: World["passages"] = new Map();
+  value(
+    registerUseReader(record, (document) =>
+      outOfUse.has(document) ? { use: "held", code: "scan_pending" as never } : { use: "released" },
+    ),
+  );
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(record, ({ document }) => {
+        const answer = passages.get(document);
+        return answer === "outside" ? false : answer === "untold" ? null : true;
+      }),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -459,6 +482,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     findings: { store: findingsStore, hold: findingsHold },
     docs: { store: docsStore, hold: docsHold },
     ctx,
+    outOfUse,
+    passages,
     setJurisdiction(j) {
       current = j;
     },
@@ -525,7 +550,8 @@ export function documentText(type: string, references: readonly JsonValue[]): st
   );
 }
 
-/** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its id. */
+/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, citing the ids
+ *  given; answers its id. */
 export function document(w: World, restricted = false, cites: readonly string[] = []): string {
   let made: string | null = null;
   value(
@@ -551,6 +577,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
               ),
               sha256: null,
             },
+            { held: "large", path: "capture.bin", sha256: sha256("captured"), bytes: 1000 },
           ],
           resolves: [],
         });
@@ -656,6 +683,13 @@ export async function event(
 }
 
 export const eventId = (e: Event): EventId => e.id;
+
+/** The cascades set off in time's scope, as the record's feed keeps them: the cause and the source of each. */
+export const cascadesFed = (w: World) =>
+  value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades.map(({ event }) => [
+    event.cause,
+    event.source,
+  ]);
 
 /** Fires the scheduler once, as its alarm would. */
 export const fireOnce = (w: World) => fire(w.scheduler);

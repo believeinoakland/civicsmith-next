@@ -25,6 +25,7 @@ import {
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
+import type { CitationRefused, Unchecked } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
@@ -266,7 +267,13 @@ export const parseRecordDatedFacts = parser<Args<typeof C.recordDatedFacts>>({
   requestedBy: "text",
   facts: "list",
 });
-export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp("record_dated_facts", parseRecordDatedFacts);
+// The scheduler's class is admitted as well: the slice that reads documents reads what a member cited or asked for in
+// the background, and names that request.
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp("record_dated_facts", parseRecordDatedFacts, [
+  "interface",
+  "scheduler",
+]);
 
 export const parseDocumentArgs = parser<Args<typeof C.datedFactsFor>>({ document: "text" });
 export const datedFactsFor: typeof C.datedFactsFor = lookOp("dated_facts_for", parseDocumentArgs);
@@ -505,8 +512,8 @@ export const proposeToTime: typeof C.proposeToTime = must(
   declareOp<
     Proposed<C.TimeProposal>,
     "one",
-    { readonly proposal: WorkProposalId },
-    C.ArgumentsMalformed | C.EventUnknown | C.EntityUnknown | C.PassageUnknown,
+    { readonly proposal: WorkProposalId } & Unchecked,
+    C.ArgumentsMalformed | CitationRefused | C.EventUnknown | C.EntityUnknown | C.PassageUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,

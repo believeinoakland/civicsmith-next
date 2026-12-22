@@ -3,9 +3,11 @@
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, createEntity, type EntityId } from "@civicsmith/substrate-entities";
-import type { Sector, SectorHeld, SeededOffice } from "../contract.ts";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
+import type { CitationRefused, Sector, SectorHeld, SeededOffice } from "../contract.ts";
 import { administers, inTransaction, isMember } from "./acts.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
 import { entityAt, markDue } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -26,20 +28,24 @@ export async function setSectorRun(
   given: unknown,
 ): Answer<
   SectorHeld,
-  "arguments_malformed" | "not_a_member" | "entity_refused" | "vocabulary_unknown" | "passage_unknown"
+  "arguments_malformed" | "not_a_member" | "entity_refused" | "vocabulary_unknown" | CitationRefused
 > {
   const args = parseSetSector(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const basis = args.value.basis === null ? null : passage(args.value.basis);
-  if (args.value.basis !== null && basis === null) return refuse("arguments_malformed");
+  const stated = args.value.basis === null ? null : passage(args.value.basis);
+  if (args.value.basis !== null && stated === null) return refuse("arguments_malformed");
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   const sector = args.value.sector;
   if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", { detail: "sector" });
-  if (basis !== null && !state.sees(ctx, basis.document)) return refuse("passage_unknown");
+  const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
+  if (cited !== null && !cited.ok) return cited;
+  const basis = cited === null ? null : cited.value;
   const at = state.now();
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, basis === null ? [] : [basis.document]);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${SECTOR} (entity, sector, basis, author, made_at) VALUES (${entity.id}, ${sector}, ${basis === null ? null : JSON.stringify(basis)}, ${ctx.caller}, ${at})`,
@@ -59,7 +65,7 @@ export function sectorOf(
 ): { readonly sector: string; readonly document: string | null } | null {
   const [row] = state.rows(sql`SELECT sector, basis FROM ${SECTOR} WHERE entity = ${entity} ORDER BY seq DESC LIMIT 1`);
   if (row === undefined) return null;
-  const basis = row.basis === null ? null : json<CitedPassage>(row.basis);
+  const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
   return { sector: text(row.sector), document: basis === null ? null : basis.document };
 }
 
@@ -78,7 +84,7 @@ export async function sectorsOfRun(
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   const out: SectorHeld[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
-    const basis = row.basis === null ? null : json<CitedPassage>(row.basis);
+    const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
     if (basis !== null && !state.sees(ctx, basis.document)) continue;
     out.push({
       entity: entity.id,

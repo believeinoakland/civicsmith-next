@@ -11,13 +11,20 @@ import {
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readBundle, readFile } from "@civicsmith/kernel-record";
+import { readBundle, readFile } from "@civicsmith/kernel-record";
 import { append, sql, transact } from "@civicsmith/kernel-store";
-import { type AsJson, type CitedPassage, type DocumentId, relationsOf } from "@civicsmith/substrate-entities";
+import {
+  type AsJson,
+  type CitationRefused,
+  type CitedPassage,
+  type DocumentId,
+  relationsOf,
+} from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   Connection,
   ConnectionUnknown,
+  DocumentNotInUse,
   EndNotInSpace,
   EndUnknown,
   MembershipJudgment,
@@ -27,9 +34,12 @@ import type {
   SharedEnd,
   SharedJudged,
   TextMalformed,
+  TextsUnreadable,
+  TextUnread,
   ValueNotCaptured,
   VerdictUnknown,
 } from "../contract.ts";
+import { mayCite, notInUse } from "./citing.ts";
 import { connectionGrade, connectionOf, seen, standingConnection, writeConnection } from "./connections.ts";
 import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -61,22 +71,29 @@ function sharedEnd(value: unknown): SharedEnd | null {
   return { document, value: value.value };
 }
 
-/** Whether the text of the document's captured content, the inline files of its live version as the call's sight
- *  reads them, holds the value exactly as written. A large file's bytes are not the record's to read here, so a
- *  document whose text is held only in one is not found to hold it, nor is one not released for use. */
+/** Whether the text of an end's document, already found in use, holds its value exactly as written, or why that cannot
+ *  be told. Captured bytes are a large file, which only the text reader reads, and what the record holds inline beside
+ *  one is about the document, not its content; a document holding none is read inline as the call's sight reads it. */
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-function captureHolds(state: TiesState, ctx: CallContext, end: SharedEnd): boolean {
-  const held = heldAndVisible(state.record, ctx, end.document);
-  if (!held.ok || held.value.held !== "bundle" || !held.value.inUse) return false;
+async function captureHolds(
+  state: TiesState,
+  ctx: CallContext,
+  end: SharedEnd,
+): Promise<true | ValueNotCaptured | TextUnread | TextsUnreadable> {
   const bundle = readBundle(state.record, ctx, end.document);
-  if (!bundle.ok) return false;
-  return bundle.value.files.some((file) => {
+  if (!bundle.ok) return "value_not_captured";
+  if (bundle.value.files.some((file) => file.held === "large")) {
+    if (state.texts === null) return "texts_unreadable";
+    const holds = await state.texts(ctx, end.document, end.value);
+    return holds === true ? true : holds === false ? "value_not_captured" : "text_unread";
+  }
+  const holds = bundle.value.files.some((file) => {
     if (file.held !== "inline") return false;
     const read = readFile(state.record, ctx, end.document, file.path);
     return read.ok && read.value.text.includes(end.value);
   });
+  return holds ? true : "value_not_captured";
 }
 
 /** The whole of an end's document, which the connection cites on that side. */
@@ -86,17 +103,21 @@ const wholeOf = (end: SharedEnd): CitedPassage =>
 /** Judges a pair with `found/id-spaces`, each end's system read through the origin reader, holds the judgment, and,
  *  where it is `shared` and the rule asserts, records a connection at B asserted by the system, citing each end's
  *  document. An identifier earns B only where each capture holds it as written, so each end's value is looked for in
- *  its document's text before the pair is judged. */
+ *  its document's text before the pair is judged, and each document is found in use before its text is read. */
 // canon:r5ex3z — Grade is improvable
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 export async function judgeSharedRun(
   state: TiesState,
   ctx: CallContext,
   args: JudgeSharedArgs,
-): Answer<SharedJudged, ArgumentsMalformed | EndUnknown | EndNotInSpace | ValueNotCaptured> {
+): Answer<
+  SharedJudged,
+  ArgumentsMalformed | EndUnknown | DocumentNotInUse | EndNotInSpace | ValueNotCaptured | TextUnread | TextsUnreadable
+> {
   const first = sharedEnd(args.first);
   const second = sharedEnd(args.second);
   if (first === null || second === null) return refuse("arguments_malformed");
@@ -113,9 +134,17 @@ export async function judgeSharedRun(
     if (recognized === null) return refuse("end_not_in_space", { items: [end.document as Id<string>] });
     ends.push({ recognized, system: state.origin(ctx, end.document) });
   }
-  const uncaptured = [first, second].filter((end) => !captureHolds(state, ctx, end));
-  if (uncaptured.length > 0)
-    return refuse("value_not_captured", { items: [...new Set(uncaptured.map((end) => end.document))] as Id<string>[] });
+  const documents = [first.document, second.document];
+  const outOfUse = notInUse(state, ctx, documents);
+  if (outOfUse !== null) return outOfUse;
+  const found = [await captureHolds(state, ctx, first), await captureHolds(state, ctx, second)];
+  for (const code of ["value_not_captured", "text_unread", "texts_unreadable"] as const) {
+    const items = [...new Set(documents.filter((_, i) => found[i] === code))] as Id<string>[];
+    if (items.length > 0) return refuse(code, { items });
+  }
+  // A document's use may have been withdrawn while the other's text was read.
+  const since = notInUse(state, ctx, documents);
+  if (since !== null) return since;
   const [a, b] = ends;
   if (a === undefined || b === undefined) throw new TypeError("ties: a pair has two ends");
   const judged = judgePair(jurisdiction, space, a, b, args.reading as ReferentReading | null);
@@ -147,6 +176,7 @@ export async function judgeSharedRun(
               grade: connectionGrade("B"),
               cites: [wholeOf(first), wholeOf(second)],
               pairKey,
+              recordedBy: ctx.caller,
               at: state.now(),
             })
           : text(held.id);
@@ -171,14 +201,17 @@ export async function attachRun(
   state: TiesState,
   ctx: CallContext,
   args: AttachArgs,
-): Answer<Connection, ArgumentsMalformed | NotAMember | RelationUnknown | PassageUnknown> {
+): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | RelationUnknown | PassageUnknown> {
   const cited = passage(args.passage);
   if (cited === null) return refuse("arguments_malformed");
   if (ctx.class !== "interface") return refuse("not_a_member");
+  // Read before the relation is, so that one withdrawn while a passage is read is found withdrawn.
+  const judged = state.sees(ctx, cited.document) ? await mayCite(state, ctx, [cited]) : null;
+  if (judged !== null && !judged.ok) return judged;
   const relations = await call(state.ops, ctx, relationsOf, { entity: args.entity });
   const relation = relations.ok ? relations.value.find((held) => held.id === args.relation) : undefined;
   if (relation === undefined) return refuse("relation_unknown");
-  if (!state.sees(ctx, cited.document)) return refuse("passage_unknown");
+  if (judged === null || !state.sees(ctx, cited.document)) return refuse("passage_unknown");
   const pairKey = `${relation.id}|${keyOf(cited)}`;
   return transact(state.store, state.attribution(ctx), (tx) => {
     const [held] = runIn(
@@ -195,6 +228,8 @@ export async function attachRun(
       cites: [cited],
       relation: relation.id,
       pairKey,
+      unchecked: judged.value[0] === true,
+      recordedBy: ctx.caller,
       at: state.now(),
     });
     return accept(readBack(state, tx, id));
@@ -233,7 +268,7 @@ export async function recordFilesRun(
   state: TiesState,
   ctx: CallContext,
   args: FileMembershipsArgs,
-): Answer<readonly Connection[], ArgumentsMalformed | EndUnknown> {
+): Answer<readonly Connection[], ArgumentsMalformed | CitationRefused | EndUnknown> {
   if (args.memberships.length > MEMBERSHIPS_MAX) return refuse("arguments_malformed");
   const given = args.memberships.map(membership);
   const memberships = given.filter((held) => held !== null);
@@ -247,12 +282,25 @@ export async function recordFilesRun(
     ),
   ];
   if (unseen.length > 0) return refuse("end_unknown", { items: unseen as Id<string>[] });
+  if (!currentRule(state, "file_containment").enabled) return accept([]);
+  const judged = await mayCite(
+    state,
+    ctx,
+    memberships.map((held) => held.basis),
+    memberships.flatMap((held) => [held.item, held.file]),
+  );
+  if (!judged.ok) {
+    const { code, items = [] } = judged;
+    return refuse(code === "passage_unknown" ? "end_unknown" : code, { items });
+  }
+  // Read again, since a member may have turned the rule off while the passages were read.
   const rule = currentRule(state, "file_containment");
   if (!rule.enabled) return accept([]);
   return transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.now();
     const out: Connection[] = [];
-    for (const held of memberships) {
+    for (const [index, held] of memberships.entries()) {
+      const unchecked = judged.value[index] === true;
       const pairKey = `${held.item}|${held.file}|${held.basis.document}`;
       const [standing] = runIn(
         tx,
@@ -261,7 +309,7 @@ export async function recordFilesRun(
       if (standing !== undefined) {
         runIn(
           tx,
-          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
+          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${unchecked ? 1 : 0}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
         );
         out.push(readBack(state, tx, text(standing.id)));
         continue;
@@ -275,6 +323,8 @@ export async function recordFilesRun(
         cites: [held.basis],
         inferred: true,
         pairKey,
+        unchecked,
+        recordedBy: ctx.caller,
         at,
       });
       out.push(readBack(state, tx, id));

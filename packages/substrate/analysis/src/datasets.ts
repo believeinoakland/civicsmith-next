@@ -17,6 +17,7 @@ import type {
   Column,
   ColumnRole,
   FigureLocale,
+  InputGradeWhy,
   SourceExtent,
   Table,
   TableKey,
@@ -25,24 +26,13 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
+import { readCapture } from "./citations.ts";
 import { COLUMN_ROLES, oneOf, parseDeclareTable, parseReadTable, parseValidOn, RESOLVED_ROLES } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
-import {
-  asJson,
-  idText,
-  isObject,
-  json,
-  keysAre,
-  NAME_MAX,
-  seqAfter,
-  shaKey,
-  text,
-  textOrNull,
-  wholeIn,
-} from "./shapes.ts";
+import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
-import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
+import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -313,15 +303,51 @@ export function repeated(state: AnalysisState, ctx: CallContext, key: string, sa
   );
 }
 
-/** Whether the call may see a held table. */
+/** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export function tableSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
+  if (!state.open(ctx, row.focus)) return false;
   if (row.document !== null) return state.sees(ctx, text(row.document));
   const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
   return events.every((event) => eventOf(state.time, ctx, event).ok);
 }
 
-/** A held table as the call reads it. */
-export function tableOf(ctx: CallContext, row: Row): Table {
+/** Whether the call may see a declaration, by its number. */
+export function declarationSeen(state: AnalysisState, ctx: CallContext, declaration: number): boolean {
+  const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`);
+  return row !== undefined && tableSeen(state, ctx, row);
+}
+
+/** One declaration of a table superseded by a later one of another table with the same vintage and period. */
+export type Supersession = { readonly superseded: number; readonly superseding: number };
+
+/** Every supersession of a table, whoever may see it, the earliest superseding declaration first. */
+export const supersessionsOf = (state: AnalysisState, key: string): readonly Supersession[] => {
+  const period = (vintage: unknown) => canonicalJson(json<Vintage>(vintage).valid as unknown as JsonValue);
+  return state
+    .rows(
+      sql`SELECT a.seq AS superseded, a.vintage AS held, b.seq AS superseding, b.vintage AS later FROM ${DATA_TABLE} a JOIN ${DATA_TABLE} b ON b.vintage_key = a.vintage_key AND b.seq > a.seq AND b.key != a.key WHERE a.key = ${key} ORDER BY b.seq, a.seq`,
+    )
+    .filter((one) => period(one.held) === period(one.later))
+    .map((one) => ({ superseded: Number(one.superseded), superseding: Number(one.superseding) }));
+};
+
+/** Whether a supersession holds for the call: only where it may see both declarations. */
+// canon:m3nb22 — A count is a disclosure
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const supersessionSeen = (state: AnalysisState, ctx: CallContext, one: Supersession): boolean =>
+  declarationSeen(state, ctx, one.superseded) && declarationSeen(state, ctx, one.superseding);
+
+/** The first table the call may see that superseded a table, or `null`. */
+function supersededBy(state: AnalysisState, ctx: CallContext, key: string): TableKey | null {
+  const first = supersessionsOf(state, key).find((one) => supersessionSeen(state, ctx, one));
+  if (first === undefined) return null;
+  const [later] = state.rows(sql`SELECT key FROM ${DATA_TABLE} WHERE seq = ${first.superseding}`);
+  return later === undefined ? null : (text(later.key) as TableKey);
+}
+
+/** A held table as the call reads it: a table that superseded it is named only where the call may see that one. */
+export function tableOf(state: AnalysisState, ctx: CallContext, row: Row): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
     key: text(row.key) as TableKey,
@@ -336,40 +362,47 @@ export function tableOf(ctx: CallContext, row: Row): Table {
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
     vintage,
-    supersededBy: textOrNull(row.superseded_by) as TableKey | null,
+    supersededBy: supersededBy(state, ctx, text(row.key)),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
   };
 }
 
-/** A table's rows in their order: the row number and the cells, and the entities its roster columns resolved to. */
+/** A table's rows in their order: the row number and the cells. */
 export function rowsOf(
   state: AnalysisState,
   key: string,
 ): readonly {
   readonly row: number;
   readonly cells: readonly (string | null)[];
-  readonly resolved: Readonly<Record<string, string>>;
 }[] {
-  return state
-    .rows(sql`SELECT row, cells, resolved FROM ${TABLE_ROW} WHERE data_table = ${key} ORDER BY seq`)
-    .map((one) => ({
-      row: Number(one.row),
-      cells: json<readonly (string | null)[]>(one.cells),
-      resolved: one.resolved === null ? {} : json<Record<string, string>>(one.resolved),
-    }));
+  return state.rows(sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${key} ORDER BY seq`).map((one) => ({
+    row: Number(one.row),
+    cells: json<readonly (string | null)[]>(one.cells),
+  }));
 }
 
-/** A held table's grade as an input: its capture's grade, capped by the reading of its cells, a single machine
- *  reading, at C; a frozen table of uses takes its weakest row's. */
+/** The entities the roster rows of a declaration resolved to, by each row's order in the table. */
+export const rosterMatches = (
+  state: AnalysisState,
+  declaration: number,
+): ReadonlyMap<number, Readonly<Record<string, string>>> =>
+  new Map(
+    state
+      .rows(sql`SELECT seq, resolved FROM ${ROSTER_MATCH} WHERE declaration = ${declaration}`)
+      .map((one) => [Number(one.seq), json<Record<string, string>>(one.resolved)]),
+  );
+
+/** A held table's grade as an input, with why: its capture's grade, capped by the reading of its cells, a single
+ *  machine reading, at C; a frozen table of uses takes its weakest row's. */
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
-export function tableGrade(row: Row): { readonly grade: Grade; readonly capped: boolean } {
+export function tableGrade(row: Row): { readonly grade: Grade; readonly why: InputGradeWhy } {
   const grade = json<Grade>(row.grade);
-  if (row.document === null) return { grade, capped: false };
+  if (row.document === null) return { grade, why: "testimony" };
   if (grade.scale === "capture" && (grade.letter === "A" || grade.letter === "B"))
-    return { grade: { scale: "capture", letter: "C" }, capped: true };
-  return { grade, capped: false };
+    return { grade: { scale: "capture", letter: "C" }, why: "derivation_cap" };
+  return { grade, why: "capture" };
 }
 
 // ---- the ops ----
@@ -387,6 +420,7 @@ export async function declareTableRun(
   | "arguments_malformed"
   | "not_a_member"
   | "capture_unknown"
+  | "document_not_in_use"
   | "vocabulary_unknown"
   | "schema_refused"
   | "date_malformed"
@@ -417,11 +451,11 @@ async function declareFrom(state: AnalysisState, ctx: CallContext, given: TableG
   const judged = await judgeTable(state, ctx, given);
   if (!judged.ok) return judged;
   const { key, held, write } = judged.value;
-  if (held !== null) return accept(tableOf(ctx, held));
+  if (held !== null) return accept(tableOf(state, ctx, held));
   state.write(ctx, write);
   const made = declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a declared table was not held");
-  return accept(tableOf(ctx, made));
+  return accept(tableOf(state, ctx, made));
 }
 
 /** What a table is declared from, already parsed. */
@@ -443,11 +477,11 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
   if ("refused" in cols) return refuse(cols.refused, { detail: cols.detail });
   const vintage = vintageOf(given.vintage);
   if (vintage === undefined) return refuse("date_malformed");
-  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(ctx, given.focus)))
+  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
     return refuse("focus_refused");
   const bound = "whole" in given.extent ? boundOf("table", "bytes") : boundOf("workbook", "bytes");
-  const captured = await state.captures(ctx, given.capture as never, bound);
-  if (!captured.ok) return refuse("capture_unknown");
+  const captured = await readCapture(state, ctx, given.capture, bound, "table_over");
+  if (!captured.ok) return captured;
   const read = await readCells(captured.value.bytes, cellsExtent(given.extent));
   if (!read.ok) {
     if (read.code === "over-limit") return refuse("table_over", { size: read.size, bound: read.limit });
@@ -481,25 +515,22 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
   );
   if (held !== null) return accept({ key, held, write: (_: Transaction): void => undefined });
   const rowsHeld = declarationsOf(state, key).length > 0;
-  const resolved = rowsHeld ? {} : await resolveRosters(state, ctx, cols, built, vintage);
+  const resolved = await resolveRosters(state, ctx, cols, built, vintage);
   const now = state.now();
   const write = (tx: Transaction): void => {
-    if (vintage !== null) {
-      const same = state
-        .rows(sql`SELECT key, vintage FROM ${DATA_TABLE} WHERE vintage_key = ${vintage.key} AND superseded_by IS NULL`)
-        .filter(
-          (one) =>
-            text(one.key) !== key &&
-            canonicalJson(json<Vintage>(one.vintage).valid as unknown as JsonValue) ===
-              canonicalJson(vintage.valid as unknown as JsonValue),
-        );
-      for (const one of same)
-        runIn(tx, sql`UPDATE ${DATA_TABLE} SET superseded_by = ${key} WHERE key = ${text(one.key)}`);
-    }
-    runIn(
+    const [made] = runIn(
       tx,
-      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${given.capture}, ${extentJson}, ${captured.value.document}, ${JSON.stringify(captured.value.grade)}, ${JSON.stringify(cols)}, ${JSON.stringify(names)}, ${built.rows.length}, ${bytes.byteLength}, ${built.count}, ${JSON.stringify(built.undetermined)}, ${vintage?.key ?? null}, ${vintageJson}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, uses, focus, author, made_at) VALUES (${key}, ${given.capture}, ${extentJson}, ${captured.value.document}, ${JSON.stringify(captured.value.grade)}, ${JSON.stringify(cols)}, ${JSON.stringify(names)}, ${built.rows.length}, ${bytes.byteLength}, ${built.count}, ${JSON.stringify(built.undetermined)}, ${vintage?.key ?? null}, ${vintageJson}, ${null}, ${given.focus}, ${ctx.caller}, ${now}) RETURNING seq`,
     );
+    for (const [seq, matched] of Object.entries(resolved))
+      must(
+        append(tx, ROSTER_MATCH, {
+          declaration: Number(made?.seq),
+          seq: Number(seq),
+          resolved: JSON.stringify(matched),
+        }),
+        "a roster's match",
+      );
     if (rowsHeld) return;
     for (const [seq, row] of built.rows.entries())
       must(
@@ -508,7 +539,6 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
           seq,
           row: built.rowNumbers[seq] as number,
           cells: JSON.stringify(row),
-          resolved: resolved[seq] === undefined ? null : JSON.stringify(resolved[seq]),
         }),
         "a table's row",
       );
@@ -576,7 +606,7 @@ export async function readTableRun(
     cells: json<readonly (string | null)[]>(one.cells),
   }));
   const next = page.length > limit ? String(after + limit) : null;
-  return accept({ table: tableOf(ctx, row), rows: { items, next } });
+  return accept({ table: tableOf(state, ctx, row), rows: { items, next } });
 }
 
 /** Answers which version of a dataset is valid on a date, among those the call may see. */

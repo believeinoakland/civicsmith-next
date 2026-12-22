@@ -36,6 +36,7 @@ import {
   declaration,
   GRADED,
   HUNCH,
+  INQUIRY,
   id,
   NODE,
   OTHER,
@@ -251,7 +252,7 @@ function registered(read: NeighboursRead, rederiveRead: RederiveRead = noRederiv
 }
 
 async function judged(items: readonly unknown[]) {
-  return neighbours(registered(answering(page(items))), await context(), SAMPLE, ask());
+  return neighbours(registered(answering(page(items))), await context(), SAMPLE, ask({ inquiry: INQUIRY }));
 }
 
 const ends = (from: Grade, to: Grade, weaker: Grade): EndGrades => ({ from, to, weaker });

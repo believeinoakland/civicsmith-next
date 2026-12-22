@@ -15,6 +15,7 @@ import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmit
 import type {
   Adoption,
   ArgumentsMalformed,
+  CitationRefused,
   Claimed,
   DateMalformed,
   DetailRefused,
@@ -200,6 +201,7 @@ export const incorporate: Op<
   | RelationEndsRefused
   | RelationSelf
   | RelationUncited
+  | CitationRefused
   | DetailRefused,
   "authored"
 > = incorporateImpl;

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindRecordPackage,
-  changesForProjection,
   createRecord,
   declareMechanicalOperation,
   RECORD_PACKAGE,
@@ -13,7 +12,7 @@ import {
   registerEdgeKind,
   registerTeamReader,
 } from "../../contract.ts";
-import { CASE, MEMO_TYPE, MEMOS, NOTE_TYPE, NOTES, refusedWith, typeOf, value, world } from "./support.ts";
+import { CASE, changesIn, MEMO_TYPE, MEMOS, NOTE_TYPE, NOTES, refusedWith, typeOf, value, world } from "./support.ts";
 
 const check = {
   name: "a_check",
@@ -123,7 +122,7 @@ export const Cases = casesObject({
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "every registration is made at startup: once the record serves a call, one throws": async (s) => {
     const w = await world(s);
-    assert.ok(changesForProjection(w.notes, null, 10));
+    assert.ok(changesIn(w));
     assert.throws(() => registerCheck(w.notes, check), TypeError);
     assert.throws(() => registerAuditCheck(w.notes, { ...check, judge: async () => [] }), TypeError);
     assert.throws(() => registerEdgeKind(w.notes, "supports", "the dependent leans on it"), TypeError);

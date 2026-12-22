@@ -17,6 +17,12 @@
     },
     {
       "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/query"
     }
   ]
 }

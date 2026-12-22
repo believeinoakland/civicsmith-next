@@ -1,0 +1,314 @@
+// Expunging a bundle's history: the versions and the texts gone from the record's own tables, what stays, the
+// tombstones read with the history, and what is refused.
+import assert from "node:assert/strict";
+import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { bindPackage, type ExpungeGround, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addressAnnotation,
+  agedFlags,
+  annotate,
+  bindRecordPackage,
+  bundleHistory,
+  classifyDivergence,
+  deleteBundle,
+  expungeHistory,
+  focusOf,
+  type HistoryExpunging,
+  type Promoted,
+  promote,
+  readBundle,
+  readFile,
+  readPassage,
+  registerFileReferences,
+  registerFocusReader,
+  registerPassageReader,
+  registerUseReader,
+  type VersionKey,
+} from "../../contract.ts";
+import {
+  bindTerms,
+  cites,
+  documentOf,
+  id,
+  inline,
+  inTx,
+  large,
+  MEMO,
+  MEMO_TYPE,
+  PROJECT_A,
+  pkg,
+  refusedWith,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
+
+const NOTE = "note" as ObjectTypeName;
+const ground: ExpungeGround = { ground: "unlawful_to_hold" };
+
+const expunging = (
+  w: World,
+  asked: Omit<HistoryExpunging, "ground">,
+  ctx: CallContext = w.ctx.ann,
+  on: ExpungeGround = ground,
+) => inTx(w.notesStore, (tx) => expungeHistory(w.notes, tx, ctx, { ...asked, ground: on }));
+
+const revise = (w: World, from: Promoted, words: string, files: Parameters<typeof writeNote>[1] = {}) =>
+  value(
+    writeNote(w, {
+      ...files,
+      target: { bundle: from.bundle, base: from.version },
+      files: [inline("words.txt", words), ...(files.files ?? [])],
+    }),
+  ) as Promoted;
+
+/** Every row of every table the storage holds, tombstones included, as one text. */
+const everythingHeld = (w: World): string => {
+  const tables = [...w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    .map((row) => String(row.name))
+    .filter((name) => !name.startsWith("_cf") && !name.startsWith("sqlite_"));
+  return JSON.stringify(tables.map((name) => [...w.state.storage.sql.exec(`SELECT * FROM "${name}"`)]));
+};
+
+const historyOf = (w: World, bundle: string, ctx = w.ctx.ann) => bundleHistory(w.notes, ctx, id(bundle), 0, 10);
+
+export const Cases = casesObject({
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "an earlier version is expunged with the text only it held, its tombstone read with the history": async (s) => {
+    const w = await world(s);
+    value(registerFileReferences(w.notes, NOTE, () => []));
+    value(registerUseReader(w.record, () => ({ use: "released" })));
+    value(registerPassageReader(w.record, () => true));
+    const first = value(
+      writeNote(w, {
+        files: [
+          inline("words.txt", "the secret words"),
+          inline("kept.txt", "plain words"),
+          large("a.pdf", "one"),
+          large("b.pdf", "two"),
+        ],
+      }),
+    ) as Promoted;
+    const second = revise(w, first, "clean words", { files: [large("a.pdf", "three")] });
+    assert.ok(everythingHeld(w).includes("the secret words"));
+    w.clock.advance(1000);
+    const order: ExpungeGround = { ground: "court_order", order: "Order 14" };
+    const done = value(expunging(w, { bundle: first.bundle, versions: [first.version] }, w.ctx.ann, order));
+    assert.deepEqual(done, {
+      landed: "history_expunged",
+      bundle: first.bundle,
+      largeFiles: [sha256("one")],
+    });
+    assert.ok(!everythingHeld(w).includes("the secret words"));
+    const history = value(historyOf(w, first.bundle));
+    assert.deepEqual(
+      history.revisions.map((one) => one.version),
+      [second.version],
+    );
+    assert.deepEqual(history.expunged, [
+      { version: first.version, ground: order, by: "ann", at: "2026-12-21T09:30:01.250Z" },
+    ]);
+    const read = (path: string) => value(readFile(w.notes, w.ctx.ann, first.bundle, path)).text;
+    assert.deepEqual(
+      [read("words.txt"), read("kept.txt")],
+      ["clean words", "plain words"],
+      "what a version left holds",
+    );
+    const cited = { document: first.bundle, extent: { kind: "document" } };
+    refusedWith(await readPassage(w.notes, w.ctx.ann, cited, first.version), "passage_unknown");
+    refusedWith(writeNote(w, { target: { bundle: first.bundle, base: first.version } }), "base_unknown");
+    assert.equal(revise(w, second, "later words").landed, "promoted", "the document goes on");
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "a bundle's whole history is expunged in the transaction of its gated deletion, whose cascade flags what cites it":
+    async (s) => {
+      const w = await world(s);
+      value(registerFocusReader(w.notes, NOTE, () => ({ ok: true, value: PROJECT_A })));
+      const first = value(
+        writeNote(w, {
+          fields: { title: "the secret title" },
+          files: [inline("words.txt", "the secret words"), large("a.pdf", "one")],
+        }),
+      ) as Promoted;
+      const second = revise(w, first, "more of the secret");
+      const citer = value(writeNote(w, { fields: { references: [cites(first.bundle)] } })) as Promoted;
+      const noted = value(
+        inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.ann, first.bundle, "the secret, said again")),
+      );
+      value(
+        inTx(w.notesStore, (tx) =>
+          addressAnnotation(w.notes, tx, w.ctx.ann, noted.id, "the secret is out of date", false),
+        ),
+      );
+      const both = (reason: string) =>
+        inTx(w.notesStore, (tx) => {
+          const deleted = deleteBundle(w.notes, tx, w.ctx.ann, {
+            bundle: first.bundle,
+            base: second.version,
+            reason: "It may not be held.",
+          });
+          if (!deleted.ok) return deleted;
+          assert.deepEqual(deleted.value.flagged, [citer.bundle]);
+          return expungeHistory(w.notes, tx, w.ctx.ann, {
+            bundle: first.bundle,
+            versions: "every",
+            ground: { ground: "court_order", order: reason },
+          });
+        });
+      refusedWith(both(" "), "ground_incomplete");
+      assert.equal(value(readBundle(w.notes, w.ctx.ann, first.bundle)).version, second.version, "nothing was written");
+      assert.deepEqual(value(both("Order 14")).largeFiles, [sha256("one")]);
+      assert.ok(!everythingHeld(w).includes("secret"));
+      refusedWith(readBundle(w.notes, w.ctx.ann, first.bundle), "bundle_unknown");
+      const history = value(historyOf(w, first.bundle));
+      assert.deepEqual([history.revisions, history.states, history.branches], [[], [], []]);
+      assert.equal(history.deletion?.reason, "It may not be held.");
+      assert.deepEqual(
+        history.expunged.map((one) => [one.version, one.ground, one.by]),
+        [[null, { ground: "court_order", order: "Order 14" }, "ann"]],
+      );
+      w.clock.advance(1);
+      assert.deepEqual(
+        agedFlags(w.notes, w.ctx.ann, 0, 0, 10).flags.map((flag) => flag.bundle),
+        [citer.bundle],
+      );
+      assert.equal(value(focusOf(w.notes, first.bundle)), PROJECT_A, "a litigation hold still reaches it");
+      refusedWith(expunging(w, { bundle: first.bundle, versions: "every" }), "version_unknown", "none is left");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a deleted bundle's annotations go when every version is asked for, though its versions were expunged by name":
+    async (s) => {
+      const w = await world(s);
+      const { bundle, version } = value(writeNote(w)) as Promoted;
+      const noted = value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.ann, bundle, "the annotated secret")));
+      value(
+        inTx(w.notesStore, (tx) => addressAnnotation(w.notes, tx, w.ctx.ann, noted.id, "the answered secret", false)),
+      );
+      value(
+        inTx(w.notesStore, (tx) =>
+          deleteBundle(w.notes, tx, w.ctx.ann, { bundle, base: version, reason: "Not ours." }),
+        ),
+      );
+      value(expunging(w, { bundle, versions: [version] }));
+      assert.ok(everythingHeld(w).includes("the annotated secret"), "an annotation is not of one version");
+      assert.deepEqual(value(expunging(w, { bundle, versions: "every" })).largeFiles, []);
+      assert.ok(!everythingHeld(w).includes("secret"));
+      assert.deepEqual(
+        value(historyOf(w, bundle)).expunged.map((one) => one.version),
+        [version],
+      );
+      refusedWith(expunging(w, { bundle, versions: "every" }), "version_unknown", "none is left");
+    },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "an expunging is a member's own, of versions held and not live, on a whole ground, by the bundle's owner": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const terms = bindTerms(w);
+    const secret = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
+    const live = revise(w, secret, "second");
+    const { bundle } = secret;
+    const versions = [secret.version];
+    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator]) {
+      refusedWith(expunging(w, { bundle, versions }, ctx), "expunging_unauthored", ctx.class);
+    }
+    refusedWith(expunging(w, { bundle, versions }, w.ctx.bo), "bundle_unknown", "out of sight");
+    refusedWith(expunging(w, { bundle: id("NOTE-2026-0404"), versions }), "bundle_unknown");
+    refusedWith(expunging(w, { bundle, versions: [] }), "version_unknown");
+    const absent = `${bundle}#9` as VersionKey;
+    const refused = expunging(w, { bundle, versions: [secret.version, absent] });
+    refusedWith(refused, "version_unknown");
+    assert.equal(!refused.ok && refused.version, absent);
+    refusedWith(expunging(w, { bundle, versions: [secret.version, live.version] }), "version_live");
+    refusedWith(expunging(w, { bundle, versions: "every" }), "version_live");
+    refusedWith(
+      expunging(w, { bundle, versions }, w.ctx.ann, { ground: "lawful_demand", demandKind: "subpoena", demand: "" }),
+      "ground_incomplete",
+    );
+    const term = value(
+      inTx(terms.store, (tx) =>
+        promote(terms.hold, tx, w.ctx.ann, {
+          target: { create: "term" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("term"))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    refusedWith(expunging(w, { bundle: term.bundle, versions: "every" }), "bundle_unknown", "held in another scope");
+    assert.equal(value(historyOf(w, bundle)).revisions.length, 2, "nothing was removed");
+    value(expunging(w, { bundle, versions }));
+    refusedWith(historyOf(w, bundle, w.ctx.bo), "bundle_unknown", "its tombstone is seen as the bundle is");
+  },
+
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "a bundle of another package's type is refused, and one in the published scope stands": async (s) => {
+    const w = await world(s);
+    const editions: PackageDeclaration<"published"> = {
+      name: pkg("slice-editions"),
+      scope: "published",
+      tables: [],
+      idKinds: [MEMO],
+      dependsOn: [],
+    };
+    const store = value(bindPackage(w.store, editions));
+    const hold = value(bindRecordPackage(w.record, w.stores.published, editions, [MEMO_TYPE]));
+    const other: PackageDeclaration<"corpus"> = {
+      name: pkg("slice-other"),
+      scope: "corpus",
+      tables: [],
+      idKinds: [],
+      dependsOn: [],
+    };
+    const otherStore = value(bindPackage(w.store, other));
+    const otherHold = value(bindRecordPackage(w.record, w.stores.corpus, other, []));
+    const note = value(writeNote(w)) as Promoted;
+    const asked = { bundle: note.bundle, versions: "every", ground } as const;
+    refusedWith(
+      inTx(otherStore, (tx) => expungeHistory(otherHold, tx, w.ctx.ann, asked)),
+      "type_not_owned",
+    );
+    const edition = value(
+      inTx(store, (tx) =>
+        promote(hold, tx, w.ctx.ann, {
+          target: { create: "memo" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("memo"))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    refusedWith(
+      inTx(store, (tx) => expungeHistory(hold, tx, w.ctx.ann, { ...asked, bundle: edition.bundle })),
+      "editions_stand",
+    );
+  },
+
+  // canon:ytjr6q — The divergence classifier has one implementation
+  "a kept branch whose base was expunged is classified as having changed every file": async (s) => {
+    const w = await world(s);
+    const first = value(writeNote(w)) as Promoted;
+    revise(w, first, "live words");
+    const branch = value(writeNote(w, { target: { bundle: first.bundle, base: first.version } }));
+    if (branch.landed !== "diverged") assert.fail("the write diverged");
+    assert.deepEqual(branch.divergence, { divergence: "disjoint" });
+    value(expunging(w, { bundle: first.bundle, versions: [first.version] }));
+    assert.deepEqual(value(classifyDivergence(w.notes, w.ctx.ann, first.bundle, branch.branch)), {
+      divergence: "overlapping",
+      paths: ["bundle.md"],
+    });
+    value(expunging(w, { bundle: first.bundle, versions: [branch.branch] }));
+    assert.deepEqual(value(historyOf(w, first.bundle)).branches, []);
+  },
+});

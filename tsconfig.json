@@ -20,6 +20,9 @@
       "path": "packages/found/passages/test"
     },
     {
+      "path": "packages/found/query/test"
+    },
+    {
       "path": "packages/found/id-spaces/test"
     },
     {
@@ -48,6 +51,9 @@
     },
     {
       "path": "packages/found/images/test"
+    },
+    {
+      "path": "packages/found/reading/test"
     },
     {
       "path": "packages/kernel/grammar/test"
@@ -81,6 +87,9 @@
     },
     {
       "path": "packages/kernel/scheduler/test"
+    },
+    {
+      "path": "packages/kernel/notice/test"
     },
     {
       "path": "packages/substrate/entities/test"

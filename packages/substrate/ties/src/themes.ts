@@ -13,7 +13,7 @@ import {
   type Uptake,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   NotAMember,
@@ -28,6 +28,7 @@ import type {
   ThemeProposal,
   ThemeUnknown,
 } from "../contract.ts";
+import { mayCite } from "./citing.ts";
 import { testimony } from "./connections.ts";
 import {
   type DeclareThemeArgs,
@@ -39,7 +40,7 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { fold, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage } from "./shapes.ts";
+import { fold, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedIf } from "./shapes.ts";
 import { runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
 
@@ -76,6 +77,7 @@ export function placementOf(row: Row): Placement {
     note: textOrNull(member ? row.note : row.proposal_note),
     at: text(member ? row.placed_at : row.proposed_at) as Instant,
     proposal: textOrNull(row.proposal) as WorkProposalId | null,
+    ...uncheckedIf(Number(row.unchecked) === 1),
   };
 }
 
@@ -126,6 +128,7 @@ function placeIn(
   theme: string,
   target: CitedPassage,
   note: string | null,
+  unchecked: boolean,
   uptake: Uptake<ThemeProposal> | null = null,
 ): Placement {
   const targetKey = keyOf(target);
@@ -135,12 +138,12 @@ function placeIn(
   if (standing !== null)
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET standing = 'member', placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET standing = 'member', unchecked = ${unchecked ? 1 : 0}, placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
     );
   else
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, 'member', ${ctx.caller}, ${at}, ${note})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, ${unchecked ? 1 : 0}, 'member', ${ctx.caller}, ${at}, ${note})`,
     );
   const placed = standingAt(tx, theme, targetKey);
   if (placed === null) throw new TypeError("ties: a placement written was not read back");
@@ -153,7 +156,10 @@ export async function placeRun(
   state: TiesState,
   ctx: CallContext,
   args: PlaceArgs,
-): Answer<Placement, ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed> {
+): Answer<
+  Placement,
+  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed
+> {
   const target = passage(args.target);
   if (target === null) return refuse("arguments_malformed");
   if (ctx.class !== "interface") return refuse("not_a_member");
@@ -161,8 +167,10 @@ export async function placeRun(
   if (!state.sees(ctx, target.document)) return refuse("passage_unknown");
   const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
   if (args.note !== null && note === null) return refuse("text_malformed");
+  const judged = await mayCite(state, ctx, [target]);
+  if (!judged.ok) return judged;
   return transact(state.store, state.attribution(ctx), (tx) =>
-    accept(placeIn(tx, state, ctx, args.theme, target, note)),
+    accept(placeIn(tx, state, ctx, args.theme, target, note, judged.value[0] === true)),
   );
 }
 
@@ -184,24 +192,30 @@ export async function proposeRun(
   state: TiesState,
   ctx: CallContext,
   args: Proposed<ThemeProposal>,
-): Answer<Placement, ArgumentsMalformed | ThemeUnknown | PassageUnknown> {
+): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown> {
   const proposal = proposalOf(args.proposal);
   if (proposal === null) return refuse("arguments_malformed");
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
+  const judged = await mayCite(state, ctx, [proposal.target]);
+  if (!judged.ok) return judged;
+  const unchecked = judged.value[0] === true ? 1 : 0;
   return transact(state.store, state.attribution(ctx), (tx) => {
     const targetKey = keyOf(proposal.target);
     const standing = standingAt(tx, proposal.theme, targetKey);
     if (standing !== null) return accept(placementOf(standing));
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
     );
     const held = standingAt(tx, proposal.theme, targetKey);
     if (held === null) throw new TypeError("ties: a hunch written was not read back");
     return accept(placementOf(held));
   });
 }
+
+/** A hunch being taken up, and what the member places in its stead. */
+type Taken = { readonly hunch: Row; readonly placed: ThemeProposal };
 
 /** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words. The content is placed,
  *  and how the proposal was taken up is kept on the row it was held in, in the same transaction: a hunch at the
@@ -214,7 +228,10 @@ export async function acceptRun(
   state: TiesState,
   ctx: CallContext,
   args: Acceptance<ThemeProposal>,
-): Answer<Placement, ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode> {
+): Answer<
+  Placement,
+  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode
+> {
   const taken = args.taken as { readonly uptake?: unknown; readonly content?: unknown };
   const edited = taken.uptake === "edited" || taken.uptake === "own_words";
   if (!edited && taken.uptake !== "as_proposed") return refuse("arguments_malformed");
@@ -224,10 +241,9 @@ export async function acceptRun(
   const judged = judgeUptake(THEME_PLACEMENT_WORK, args.taken);
   if (!judged.ok) return refuse(judged.code as ForeignCode);
   const uptake = judged.value;
-  type Refusal = ProposalUnknown | ThemeUnknown | PassageUnknown;
-  return transact<Placement, Refusal>(state.store, state.attribution(ctx), (tx) => {
-    const [hunch] = runIn(
-      tx,
+  // The hunch as it stands and what the member places, or why it cannot be taken up.
+  const read = (): Outcome<Taken, ProposalUnknown | ThemeUnknown | PassageUnknown> => {
+    const [hunch] = state.rows(
       sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${args.proposal} AND standing = 'hunch' AND ended IS NULL`,
     );
     if (hunch === undefined || !state.sees(ctx, text(hunch.document))) return refuse("proposal_unknown");
@@ -237,18 +253,29 @@ export async function acceptRun(
       note: text(hunch.proposal_note),
     };
     if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
-    if (!state.sees(ctx, placed.target.document)) return refuse("passage_unknown");
+    return state.sees(ctx, placed.target.document) ? accept({ hunch, placed }) : refuse("passage_unknown");
+  };
+  const first = read();
+  if (!first.ok) return first;
+  const cited = await mayCite(state, ctx, [first.value.placed.target]);
+  if (!cited.ok) return cited;
+  const unchecked = cited.value[0] === true;
+  // Read again, since the hunch may have been taken up or rejected while its passage was read.
+  const now = read();
+  if (!now.ok) return now;
+  const { hunch, placed } = now.value;
+  return transact(state.store, state.attribution(ctx), (tx) => {
     if (placed.theme === hunch.theme && keyOf(placed.target) === hunch.target_key)
-      return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, uptake));
+      return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked, uptake));
     runIn(
       tx,
       sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.now()} WHERE seq = ${Number(hunch.seq)}`,
     );
-    return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note));
+    return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked));
   });
 }
 
-/** Withdraws a membership (its placer, or an administrator) or rejects a hunch (any member), the act kept with who,
+/** Withdraws a membership (its placer alone) or rejects a hunch (any member), the act kept with who,
  *  when and why. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

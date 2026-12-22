@@ -54,8 +54,8 @@ const VALUE_ATTR: Readonly<Record<string, string>> = {
 };
 const VALUE_ATTRS = ["value", "date-value", "time-value", "boolean-value", "string-value"];
 
-// The value attribute as written: the one its declared type names, else the first one it carries, else null.
-function valueOf(attrs: readonly Attr[], type: string | null): string | null {
+/** The value attribute as written: the one its declared type names, else the first one it carries, else null. */
+export function valueOf(attrs: readonly Attr[], type: string | null): string | null {
   const own = type === null ? undefined : VALUE_ATTR[type];
   if (own !== undefined) {
     const v = attr(attrs, own);
@@ -74,7 +74,8 @@ const spanOf = (raw: string | null): number => {
   return Number.isInteger(n) && n > 0 ? n : 0;
 };
 
-const repeats = (raw: string | null): number => {
+/** How many times a repeated element stands, one where it does not say. */
+export const repeats = (raw: string | null): number => {
   const n = raw === null ? 1 : Number.parseInt(raw, 10);
   return Number.isInteger(n) && n > 0 ? n : 1;
 };
@@ -305,8 +306,11 @@ export async function walkOds(
   return { sheets, hidden, names, links, events };
 }
 
-// One cell as a walked cell: its text and kind from its declared type.
-function cellOf(c: PendingCell, display: string): WalkedCell {
+/** One cell as a walked cell: its text and kind from its declared type. */
+export function cellOf(
+  c: Pick<PendingCell, "column" | "type" | "error" | "value" | "formula">,
+  display: string,
+): WalkedCell {
   const base = { row: 0, column: c.column, formula: c.formula, array: null, undetermined: null };
   if (c.error) return { ...base, text: display, kind: "error", stored: display };
   if (c.formula !== null && c.value === null && display === "")

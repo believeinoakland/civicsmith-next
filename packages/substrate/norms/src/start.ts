@@ -11,7 +11,7 @@ import {
   type OpNotOwned,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { registerCheck, registerFileReferences, registerRowKind } from "@civicsmith/kernel-record";
+import { registerCheck, registerFileReferences, registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import { registerInForceResolver } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bindsAtRun, whomItBindsRun } from "./binding.ts";
@@ -65,6 +65,10 @@ export function startNorms(
   if (!row.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: row.code });
   const files = registerFileReferences(start.record, D.NORM_TYPE, normFileReferences(state));
   if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
+  // A norm is about no project, even one kept to projects' sight.
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  const focus = registerFocusReader(start.record, D.NORM_TYPE, () => ({ ok: true, value: null }));
+  if (!focus.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: focus.code });
   const held: object = state;
   const norms = held as C.Norms;
   const slot = registerInForceResolver(start.time, inForceResolver(norms));

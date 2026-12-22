@@ -16,6 +16,7 @@ import type {
   LineReader,
   Money,
   MoneyFact,
+  PositionReader,
   SlotClosed,
 } from "../contract.ts";
 import { contractMoney, debtService } from "./checks.ts";
@@ -37,6 +38,13 @@ export function registerLineReader(money: Money, reader: LineReader): Outcome<tr
   const state = MoneyState.of(money);
   return fillOnce(state, state.slots.lines !== null, () => {
     state.slots.lines = reader;
+  });
+}
+
+export function registerPositionReader(money: Money, reader: PositionReader): Outcome<true, SlotClosed> {
+  const state = MoneyState.of(money);
+  return fillOnce(state, state.slots.position !== null, () => {
+    state.slots.position = reader;
   });
 }
 
@@ -121,7 +129,10 @@ export function moneyLane(money: Money): TimelineSource {
         lane: "what_they_did",
         kind: `money_${text(row.kind)}`,
         when,
-        cites: "passage" in source ? [source.passage as CitedPassage] : [],
+        cites:
+          "passage" in source
+            ? [{ document: source.passage.document, extent: source.passage.extent } as CitedPassage]
+            : [],
         concerns: [...new Set([...concerns, ...parties])],
         source: "money",
       });

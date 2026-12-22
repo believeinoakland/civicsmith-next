@@ -24,6 +24,7 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { Hold, Kernel, sameKind } from "./kernel.ts";
+import { newerDocuments } from "./newer.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowSeen } from "./row-kinds.ts";
 import {
@@ -34,7 +35,6 @@ import {
   textOf,
   type VersionRow,
   versionRow,
-  versionRows,
   visible,
   type WriterReader,
 } from "./rows.ts";
@@ -72,13 +72,15 @@ export function registerPassageReader(
   return accept(true);
 }
 
+type Seen = { readonly reach: Reach; readonly row: BundleRow };
+
 /** A live bundle the sight may see, looked for where the hold is and then in each team-wide scope: its reach and row,
  *  or `null`. A deleted bundle has no live row and so is not found; a project-scoped hold not opened on a project
  *  reaches none, as `onProject` promises. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
-function bundleSeen(hold: Hold, sight: Sight, id: string): { readonly reach: Reach; readonly row: BundleRow } | null {
+function bundleSeen(hold: Hold, sight: Sight, id: string): Seen | null {
   if (readReach(hold) === null) return null;
   for (const reach of readReaches(hold)) {
     if (!visible(sight, reach.project)) continue;
@@ -148,28 +150,39 @@ async function judged(reach: Reach, reader: PassageReader, passage: PassageRef, 
   return typeof answer === "boolean" ? answer : null;
 }
 
-/** Whether two versions hold the same files, path for path and digest for digest, and state the same one of them to be
- *  the captured original. */
-const sameFiles = (one: VersionRow, other: VersionRow): boolean =>
-  one.capture === other.capture &&
-  one.files.length === other.files.length &&
-  one.files.every((file) => other.files.some((held) => held.path === file.path && held.sha256 === file.sha256));
+// The live version of a bundle found by `bundleSeen`.
+function liveVersion({ reach, row }: Seen, writerOf: WriterReader): VersionRow {
+  const version = versionRow(reach, row.id, row.version, writerOf);
+  if (version === null) throw new Error("record: a live bundle's version is held");
+  return version;
+}
 
-/** The kinds of write that capture a document's content; a state change, a re-evaluation or a migration does not. */
-const CAPTURES: ReadonlySet<string> = new Set(["revised", "accreted"]);
-
-/** The newest live version later than the one judged that captured the document anew: a revision or an accretion
- *  that changed the files, or the captured original, of the live version before it. `null` when there is none. */
+// The newest later document of the document's address that the sight may see, with whether it holds the passage, and
+// whether the address's history was read. One the sight may not see is passed over, and nothing says so.
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-function newerCapture(reach: Reach, judgedVersion: VersionRow, writerOf: WriterReader): VersionRow | null {
-  let newest: VersionRow | null = null;
-  let content = judgedVersion;
-  for (const version of versionRows(reach, judgedVersion.bundle, writerOf)) {
-    if (version.order <= judgedVersion.order || !version.live) continue;
-    if (CAPTURES.has(version.kind) && !sameFiles(version, content)) newest = version;
-    content = version;
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+async function newerOf(
+  hold: Hold,
+  sight: Sight,
+  reader: PassageReader,
+  passage: PassageRef,
+  writerOf: WriterReader,
+): Promise<Pick<PassageRead, "newer" | "historyRead">> {
+  const later = newerDocuments(hold.kernel, passage.document);
+  for (const document of later ?? []) {
+    const found = bundleSeen(hold, sight, document);
+    if (found === null) continue;
+    const version = liveVersion(found, writerOf);
+    // A newer document awaiting its verdict is not read for the passage either.
+    // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+    const holds =
+      heldFor(hold.kernel, document, version.files) === null
+        ? await judged(found.reach, reader, { ...passage, document }, version)
+        : null;
+    return { newer: Object.freeze({ document, version: version.version, holds }), historyRead: true };
   }
-  return newest;
+  return { newer: null, historyRead: later !== null };
 }
 
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
@@ -185,7 +198,11 @@ export async function readPassage(
   Outcome<
     PassageRead,
     PassageUnknown | PassagesUnreadable | DocumentNotInUse,
-    { readonly heldFor?: ForeignCode | UsesUnreadable; readonly newer?: PassageRead["newer"] }
+    {
+      readonly heldFor?: ForeignCode | UsesUnreadable;
+      readonly newer?: PassageRead["newer"];
+      readonly historyRead?: boolean;
+    }
   >
 > {
   const hold = Hold.of(given);
@@ -198,27 +215,17 @@ export async function readPassage(
   const found = bundleSeen(hold, ctx.sight, passage.document);
   if (found === null) return refuse("passage_unknown");
   const writerOf = writerReader(hold.kernel);
-  const live = versionRow(found.reach, passage.document, found.row.version, writerOf);
-  if (live === null) throw new Error("record: a live bundle's version is held");
-  const judgedVersion = cited === null ? live : versionRow(found.reach, passage.document, cited, writerOf);
+  const judgedVersion =
+    cited === null ? liveVersion(found, writerOf) : versionRow(found.reach, passage.document, cited, writerOf);
   // A kept branch was never the document's live text, so a passage is never cited from one.
   // canon:343836 — A write over a stale base is never silently applied
   if (judgedVersion === null || judgedVersion.kind === "diverged") return refuse("passage_unknown");
   const why = heldFor(hold.kernel, passage.document, judgedVersion.files);
   const holds = why === null ? await judged(found.reach, reader, passage, judgedVersion) : null;
-  const capture = newerCapture(found.reach, judgedVersion, writerOf);
-  // A newer capture awaiting its verdict is not read for the passage either.
-  const newer =
-    capture === null
-      ? null
-      : Object.freeze({
-          version: capture.version,
-          holds:
-            heldFor(hold.kernel, passage.document, capture.files) === null
-              ? await judged(found.reach, reader, passage, capture)
-              : null,
-        });
+  const { newer, historyRead } = await newerOf(hold, ctx.sight, reader, passage, writerOf);
   // A fact already held on the version cited still learns of a newer capture when that version's use is withdrawn.
-  if (why !== null) return refuse("document_not_in_use", { heldFor: why, newer });
-  return accept(Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer }));
+  if (why !== null) return refuse("document_not_in_use", { heldFor: why, newer, historyRead });
+  return accept(
+    Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer, historyRead }),
+  );
 }

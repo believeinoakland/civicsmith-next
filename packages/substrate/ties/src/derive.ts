@@ -14,6 +14,7 @@ import { type CallContext, call, type ForeignCode, type OffendingItems } from "@
 import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
 import { sql, transact } from "@civicsmith/kernel-store";
 import {
+  type CitationRefused,
   type ConcernedDocument,
   type EntityId,
   entityOf,
@@ -32,6 +33,7 @@ import type {
   MentionUnknown,
   NotAMember,
 } from "../contract.ts";
+import { mayCite, notInUse } from "./citing.ts";
 import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -86,7 +88,10 @@ function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
 
 /** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each
  *  graded by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the
- *  call cannot see are left as they are; a pair it sees that no longer resolves to the entity is removed. */
+ *  call cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one
+ *  not held already is left out, and the answer says that the set is cut. A pair the call sees that no longer resolves
+ *  to the entity is removed. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:0s66kg — Whether pairs stop being materialized above some number of documents is left to measurement
@@ -106,11 +111,19 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       const b = documents[j];
       if (a !== undefined && b !== undefined) pairs.push(pairOf(a, b));
     }
-  const truncated = strongest.value.more;
+  const outOfUse = new Set<string>(
+    notInUse(
+      state,
+      ctx,
+      documents.map((concerned) => concerned.document),
+    )?.items ?? [],
+  );
   const derivation: Derivation = { method: methodOf(rule.version, entity), asOf: state.today() };
   const memo = new Map<string, boolean>();
   const written = transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.now();
+    let truncated = strongest.value.more;
+    let made = 0;
     const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
     for (const row of runIn(
       tx,
@@ -124,6 +137,15 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE id = ${text(row.id)}`);
     for (const pair of pairs) {
       const pairKey = pairKeyOf(pair.first.document, pair.second.document, entity);
+      if (outOfUse.has(pair.first.document) || outOfUse.has(pair.second.document)) {
+        const held = runIn(
+          tx,
+          sql`SELECT id FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
+        );
+        if (held.length === 0) truncated = true;
+        continue;
+      }
+      made += 1;
       const id = derivedRelationshipId(kind, pair.first.document, pair.second.document, derivation);
       runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
       writeConnection(tx, {
@@ -139,14 +161,16 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         cites: [pair.first.strongest.reference.passage, pair.second.strongest.reference.passage],
         derivation,
         pairKey,
+        unchecked: pair.first.strongest.unchecked === true || pair.second.strongest.unchecked === true,
+        recordedBy: ctx.caller,
         at,
       });
     }
     runIn(
       tx,
-      sql`INSERT INTO ${DERIVATION} (entity, documents, pairs, bound, truncated, made_at) VALUES (${entity}, ${documents.length}, ${pairs.length}, ${bound}, ${truncated ? 1 : 0}, ${at}) ON CONFLICT (entity) DO UPDATE SET documents = excluded.documents, pairs = excluded.pairs, bound = excluded.bound, truncated = excluded.truncated, made_at = excluded.made_at`,
+      sql`INSERT INTO ${DERIVATION} (entity, documents, pairs, bound, truncated, made_at) VALUES (${entity}, ${documents.length}, ${made}, ${bound}, ${truncated ? 1 : 0}, ${at}) ON CONFLICT (entity) DO UPDATE SET documents = excluded.documents, pairs = excluded.pairs, bound = excluded.bound, truncated = excluded.truncated, made_at = excluded.made_at`,
     );
-    return accept({ entity, documents: documents.length, pairs: pairs.length, bound, truncated });
+    return accept({ entity, documents: documents.length, pairs: made, bound, truncated });
   });
   return must(written, "a derivation");
 }
@@ -262,7 +286,7 @@ export async function chooseRun(
   state: TiesState,
   ctx: CallContext,
   args: ChooseArgs,
-): Answer<Connection, ArgumentsMalformed | NotAMember | ConnectionUnknown | MentionUnknown> {
+): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown> {
   if ((args.end !== "from" && args.end !== "to") || !isObject(args.reference)) return refuse("arguments_malformed");
   if (ctx.class !== "interface") return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["mentioned_together"]);
@@ -283,8 +307,14 @@ export async function chooseRun(
     null,
   );
   if (chosen === null) return refuse("mention_unknown");
+  const judged = await mayCite(state, ctx, [chosen.reference.passage]);
+  if (!judged.ok)
+    return judged.code === "passage_unknown"
+      ? refuse("mention_unknown")
+      : refuse(judged.code, { items: judged.items ?? [] });
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
-  const pairKey = text(row?.pair_key);
+  if (row === undefined) return refuse("connection_unknown");
+  const pairKey = text(row.pair_key);
   return transact(state.store, state.attribution(ctx), (tx) => {
     const at: Instant = state.now();
     runIn(
@@ -293,7 +323,7 @@ export async function chooseRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${judged.value[0] === true ? 1 : 0}, ${ctx.caller}, ${at})`,
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");

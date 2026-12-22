@@ -19,6 +19,7 @@ type Codes =
   | N.RelationEndsRefused
   | N.RelationSelf
   | N.RelationUncited
+  | N.CitationRefused
   | N.DetailRefused;
 
 /** The incorporating law and its portion from outside, or `null`. */
@@ -45,7 +46,7 @@ export async function incorporateRun(
   const law = lawOf(args.value.law);
   const cites = passage(args.value.cites);
   if (law === null || cites === null) return refuse("arguments_malformed");
-  const written = writeRelation(state.layer(), ctx, {
+  const written = await writeRelation(state.layer(), ctx, {
     kind: state.incorporates(),
     from: law,
     to: { norm: args.value.standard as NormId, path: null },
@@ -63,6 +64,9 @@ export async function incorporateRun(
     case "relation_ends_refused":
     case "relation_self":
     case "relation_uncited":
+    case "document_not_in_use":
+    case "passage_outside_document":
+    case "passages_unreadable":
     case "text_malformed":
     case "detail_refused":
       // An op's refusal carries no detail: the edition's code stays with the core's answer to the layer.

@@ -19,7 +19,7 @@ export function feedKey(reach: Reach): string | null {
 }
 
 /** Makes the key where the reach is, from the randomness the record was given, if none is held yet, with no position
- *  given; in the commit of the feed's first change. */
+ *  given; in the commit of the scope's first change or cascade. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function keepFeedKey(reach: Reach, randomness: Randomness): void {
   if (feedKey(reach) !== null) return;
@@ -29,12 +29,12 @@ export function keepFeedKey(reach: Reach, randomness: Randomness): void {
   write(reach, sql`INSERT INTO ${FEED_KEYS} (project, key, last) VALUES (${reach.project}, ${key}, 0)`);
 }
 
-/** The next position of the feed where the reach is, taken in the commit of the change it is given to: one past the
+/** The next position where the reach is, taken in the commit of the change or the cascade it is given to: one past the
  *  last given, whatever a purge or an expunging has removed since. */
 export function nextPosition(reach: Reach): number {
   write(reach, sql`UPDATE ${FEED_KEYS} SET last = last + 1 WHERE project IS ${reach.project}`);
   const [row] = query(reach, sql`SELECT last FROM ${FEED_KEYS} WHERE project IS ${reach.project}`);
-  if (row === undefined) throw new Error("record: a feed's first change is a creation, which makes its key");
+  if (row === undefined) throw new Error("record: a scope's first change or cascade makes its feed's key");
   return Number(row.last);
 }
 

@@ -18,6 +18,7 @@ import type { Page } from "@civicsmith/substrate-entities";
 import type { AnalysisProposal, CalculationId, Column, SourceExtent, TableKey } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
+import { readCapture } from "./citations.ts";
 import { judgeTable, sourceExtent, tableRow } from "./datasets.ts";
 import { ANALYSIS_WORK_KINDS, parseSwitchSuggestions } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
@@ -39,14 +40,14 @@ function suggestionsOn(state: AnalysisState, member: string): boolean {
   return row !== undefined && Number(row.switched_on) === 1;
 }
 
-type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "capture_unknown" | "workbook_unknown";
+type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
-/** A proposal from outside, judged against what the call may see: its inputs, its table, its capture or its workbook
- *  must be material the member brought or chose, which the call sees. Words the machine wrote (`machine`) carry no
+/** A proposal from outside, judged against what the call may see: its inputs, its table or its workbook must be
+ *  material the member brought or chose, which the call sees; its capture is asked for apart (`captureRefused`). Words the machine wrote (`machine`) carry no
  *  figure: a recipe's input written as a figure is refused, since its value would be the model's. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
-async function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine: boolean): Promise<Judged> {
+function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine: boolean): Judged {
   if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
   if (isObject(value.recipe)) {
     const p = value.recipe;
@@ -72,8 +73,6 @@ async function judged(state: AnalysisState, ctx: CallContext, value: unknown, ma
     const extent = sourceExtent(p.extent);
     if (capture === null || extent === null || !p.header.every((name) => typeof name === "string"))
       return "arguments_malformed";
-    const seen = await state.captures(ctx, capture as never, 1);
-    if (!seen.ok) return "capture_unknown";
     return { structure: { capture: capture as never, extent, header: p.header as readonly string[] } };
   }
   if (isObject(value.lint)) {
@@ -89,14 +88,27 @@ async function judged(state: AnalysisState, ctx: CallContext, value: unknown, ma
 }
 
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
-const UNSEEN: readonly string[] = ["table_unknown", "capture_unknown", "workbook_unknown"];
+const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
-/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+/** Why the capture a proposed structure is read from may not be cited: unknown to the call, or not released for use;
+ *  `null` where it may, or the proposal names none. Its bytes are not asked for. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal) {
+  if (!("structure" in proposal)) return null;
+  const read = await readCapture(state, ctx, proposal.structure.capture, 0, "table_over");
+  if (read.ok) return null;
+  return read.code === "document_not_in_use"
+    ? refuse("document_not_in_use", { items: read.items ?? [] })
+    : refuse("capture_unknown");
+}
+
+/** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who may not, the proposal is as one not held:
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: AnalysisState, ctx: CallContext, held: AnalysisProposal): Promise<boolean> {
-  const read = await judged(state, ctx, held, true);
-  return typeof read !== "string" || !UNSEEN.includes(read);
+  const read = judged(state, ctx, held, true);
+  if (typeof read === "string") return !UNSEEN.includes(read);
+  return (await captureRefused(state, ctx, read))?.code !== "capture_unknown";
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -113,7 +125,12 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | "suggestions_off" | "table_unknown" | "capture_unknown" | "workbook_unknown"
+  | "arguments_malformed"
+  | "suggestions_off"
+  | "table_unknown"
+  | "capture_unknown"
+  | "document_not_in_use"
+  | "workbook_unknown"
 > {
   const args = parseProposed<AnalysisProposal>(given);
   if (!args.ok) return args;
@@ -122,8 +139,10 @@ export async function proposeRun(
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   const member = ctx.class === "interface" ? ctx.caller : null;
   if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
-  const proposal = await judged(state, ctx, args.value.proposal, true);
+  const proposal = judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
+  const refused = await captureRefused(state, ctx, proposal);
+  if (refused !== null) return refused;
   const id = newProposalId(state.work);
   state.write(ctx, (tx) =>
     runIn(
@@ -201,7 +220,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const asProposed = uptake.value.uptake === "as_proposed";
-  const content = await judged(state, ctx, asProposed ? held : uptake.value.content, asProposed);
+  const content = judged(state, ctx, asProposed ? held : uptake.value.content, asProposed);
   if (typeof content === "string") {
     if (content === "arguments_malformed") return refuse("arguments_malformed");
     return refuse(content === "table_unknown" ? "input_unknown" : content);

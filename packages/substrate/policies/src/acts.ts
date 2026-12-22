@@ -54,6 +54,7 @@ export async function recordImplementsRun(
   | N.RelationEndsRefused
   | N.RelationSelf
   | N.RelationUncited
+  | N.CitationRefused
 > {
   const args = parseRecordImplements(given);
   if (!args.ok) return args;
@@ -61,7 +62,7 @@ export async function recordImplementsRun(
   const to = end(args.value.implemented, true);
   const cites = passage(args.value.cites);
   if (from === null || to === null || cites === null) return refuse("arguments_malformed");
-  const written = writeRelation(state.layer(), ctx, {
+  const written = await writeRelation(state.layer(), ctx, {
     kind: implementsKindOf(state),
     from,
     to,
@@ -79,6 +80,9 @@ export async function recordImplementsRun(
     case "relation_ends_refused":
     case "relation_self":
     case "relation_uncited":
+    case "document_not_in_use":
+    case "passage_outside_document":
+    case "passages_unreadable":
     case "text_malformed":
       return refuse(written.code);
     default:
@@ -122,6 +126,7 @@ export async function recordOverrideRun(
   | N.PortionUnknown
   | N.RelationSelf
   | N.RelationUncited
+  | N.CitationRefused
   | N.EventUnknown
 > {
   const args = parseRecordOverride(given);
@@ -140,7 +145,7 @@ export async function recordOverrideRun(
   const onePortion = by.norm === target.norm && by.path === target.path;
   if (overridden.ok && overriding.ok && !onePortion && samePolicy(overriding.value, overridden.value))
     return refuse("same_policy");
-  const written = writeOverride(state.layer(), ctx, {
+  const written = await writeOverride(state.layer(), ctx, {
     by: { norm: by.norm, path: by.path },
     target: { norm: target.norm, path: target.path },
     until: lasts,

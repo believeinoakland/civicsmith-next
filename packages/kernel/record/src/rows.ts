@@ -107,7 +107,6 @@ export type VersionRow = {
   readonly files: readonly HeldFile[];
   readonly capture: string | null;
   readonly resolves: readonly VersionKey[];
-  readonly order: number;
 };
 
 /** How a version's writer is kept: `authored`, or the operation's owner and name. */
@@ -134,7 +133,6 @@ function versionOf(row: Row, writerOf: WriterReader): VersionRow {
     files: JSON.parse(String(row.files)) as HeldFile[],
     capture: text(row.capture),
     resolves: JSON.parse(String(row.resolves)) as VersionKey[],
-    order: Number(row.write_order),
   };
 }
 

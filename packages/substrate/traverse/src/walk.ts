@@ -31,27 +31,34 @@ export type LooseAsk = {
   readonly kinds: unknown;
   readonly at: unknown;
   readonly depth: unknown;
+  readonly inquiry?: unknown;
 };
 
-/** A walk checked: its ends, the kinds walked grouped by owner, the moment and the depth. */
+/** A walk checked: its ends, the kinds walked grouped by owner, whether they are every kind asked, the moment, the depth
+ *  and the inquiry it is in. */
 type Checked = {
   readonly from: Id<string>;
   readonly to: Id<string> | null;
   readonly byOwner: ReadonlyMap<PackageName, readonly KindEntry[]>;
+  readonly everyKind: boolean;
   readonly at: Instant;
   readonly depth: number;
+  readonly inquiry: Id<string> | null;
 };
 
 const isNode = (value: unknown): value is Id<string> => typeof value === "string" && value.trim() !== "";
 
 /** Checks a walk's fields, in order: their types and the stated moment, then the kinds asked against the registry,
- *  then the depth's range. A hunch kind is never walked: the read carries no inquiry it could be walked in. */
+ *  then the depth's range. Outside an inquiry a hunch kind is left out, and one asked by name leaves the look short of
+ *  what was asked. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 function check(state: TraverseState, ask: LooseAsk): Outcome<Checked, WalkCode, OffendingItems> {
   if (!isNode(ask.from) || !(ask.to === null || isNode(ask.to))) return refuse("arguments_malformed");
   if (ask.kinds !== null && !(Array.isArray(ask.kinds) && ask.kinds.every((kind) => typeof kind === "string")))
     return refuse("arguments_malformed");
+  const inquiry = ask.inquiry ?? null;
+  if (inquiry !== null && !isNode(inquiry)) return refuse("arguments_malformed");
   if (typeof ask.at !== "string") return refuse("arguments_malformed");
   const at = parseInstant(ask.at);
   if (!at.ok) return refuse("arguments_malformed");
@@ -62,17 +69,19 @@ function check(state: TraverseState, ask: LooseAsk): Outcome<Checked, WalkCode, 
   const registered = state.kinds();
   const asked: readonly unknown[] = ask.kinds === null ? [...registered.keys()] : ask.kinds;
   const walked: KindEntry[] = [];
+  let everyKind = true;
   for (const name of new Set(asked)) {
     const kind = typeof name === "string" ? registered.get(name) : undefined;
     if (kind === undefined) return refuse("kind_unregistered", { items: [String(name) as Id<string>] });
-    if (kind.class !== "hunch") walked.push(kind);
+    if (kind.class !== "hunch" || inquiry !== null) walked.push(kind);
+    else if (ask.kinds !== null) everyKind = false;
   }
   const depth = depthAsked === null ? DEPTH_DEFAULT : depthAsked;
   if (depth < 1 || depth > DEPTH_MAX) return refuse("depth_over");
 
   const byOwner = new Map<PackageName, KindEntry[]>();
   for (const kind of walked) byOwner.set(kind.owner, [...(byOwner.get(kind.owner) ?? []), kind]);
-  return accept({ from: ask.from, to: ask.to, byOwner, at: at.value, depth });
+  return accept({ from: ask.from, to: ask.to, byOwner, everyKind, at: at.value, depth, inquiry });
 }
 
 /** Walks an ask whose fields are checked here, for `walk` and for the op alike. */
@@ -122,7 +131,7 @@ function run(
     const next: Id<string>[] = [];
     const into = new Map<string, Step[][]>();
     expanding: for (const node of frontier) {
-      const read = readNode(state.reader, ctx, node, ask.at, ask.byOwner);
+      const read = readNode(state.reader, ctx, node, ask.at, ask.inquiry, ask.byOwner);
       if (!read.ok) return read;
       hubs.push(...read.value.hubs);
       cut.push(...read.value.cut);
@@ -173,9 +182,9 @@ function run(
     : cut.length > 0
       ? { bound: "fanout", cut }
       : null;
-  // An absence is stated only for a look that read every kind asked of every node it expanded: a bound, a hub or a
-  // walk of no kind leaves the end's absence undetermined, never "not reached".
-  const complete = truncated === null && hubs.length === 0 && ask.byOwner.size > 0;
+  // An absence is stated only for a look that read every kind asked of every node it expanded: a bound, a hub, a walk
+  // of no kind or a hunch kind left out leaves the end's absence undetermined, never "not reached".
+  const complete = truncated === null && hubs.length === 0 && ask.byOwner.size > 0 && ask.everyKind;
   const hit = ask.to === null ? null : reached() ? true : complete ? false : null;
   return accept({
     paths: answered.map((path) => path.path),

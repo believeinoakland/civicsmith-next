@@ -14,7 +14,7 @@ import type { DefinedName, OverLimit, PartRefused } from "../contract.ts";
 import { columnLetters, corner, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 import { hasPart, malformed, type Opened, partText, structuralText, textWithin } from "./package.ts";
 import { ArrayIndex, type HiddenRun, type SheetWalk, type WalkedCell } from "./sheet.ts";
-import { type Attr, attr, scanXml } from "./xml.ts";
+import { type Attr, attr, scanXml, type XmlReader } from "./xml.ts";
 
 const WORKBOOK_PART = "xl/workbook.xml";
 const SHARED_STRINGS_PART = "xl/sharedStrings.xml";
@@ -60,11 +60,30 @@ export function decodeEscapes(s: string): string {
 export async function readXlsxBook(opened: Opened): Promise<XlsxBook | Refusal> {
   const xml = await structuralText(opened, WORKBOOK_PART);
   if (typeof xml !== "string") return xml;
+  const { reader, bookOf } = bookReader(WORKBOOK_PART);
+  if (!scanXml(xml, reader)) return malformed(WORKBOOK_PART);
+  const relsPart = relsPartFor(WORKBOOK_PART);
+  const targets = new Map<string, string>();
+  if (hasPart(opened, relsPart)) {
+    const rels = await readRels(opened, relsPart);
+    if (!("relationships" in rels)) return rels;
+    for (const r of rels.relationships)
+      if (r.id !== null && !r.external) targets.set(r.id, resolveTarget(WORKBOOK_PART, r.target));
+  }
+  return bookOf(targets);
+}
+
+/** Reads the markup of the workbook part `part`: `bookOf` gives the workbook once the part is scanned, its sheets' parts
+ * found among `targets`, by relationship. */
+export function bookReader(part: string): {
+  readonly reader: XmlReader;
+  bookOf(targets: ReadonlyMap<string, string>): XlsxBook | Refusal;
+} {
   const raw: { name: string | null; state: string | null; id: string | null }[] = [];
   const names: { name: string; local: string | null; text: string }[] = [];
   let date1904 = false;
   let inName: { name: string; local: string | null; text: string } | null = null;
-  const ok = scanXml(xml, {
+  const reader: XmlReader = {
     open(name, attrs) {
       if (name === "sheet")
         raw.push({ name: attr(attrs, "name"), state: attr(attrs, "state"), id: attrOfPrefix(attrs, "id") });
@@ -85,40 +104,34 @@ export async function readXlsxBook(opened: Opened): Promise<XlsxBook | Refusal> 
     text(t) {
       if (inName !== null) inName.text += t;
     },
-  });
-  if (!ok) return malformed(WORKBOOK_PART);
-  const relsPart = relsPartFor(WORKBOOK_PART);
-  const targets = new Map<string, string>();
-  if (hasPart(opened, relsPart)) {
-    const rels = await readRels(opened, relsPart);
-    if (!("relationships" in rels)) return rels;
-    for (const r of rels.relationships)
-      if (r.id !== null && !r.external) targets.set(r.id, resolveTarget(WORKBOOK_PART, r.target));
-  }
-  const sheets: XlsxSheet[] = [];
-  const taken = new Set<string>();
-  for (const [i, s] of raw.entries()) {
-    if (s.name === null || taken.has(s.name.toLowerCase())) return malformed(WORKBOOK_PART);
-    taken.add(s.name.toLowerCase());
-    const state = s.state === "hidden" ? "hidden" : s.state === "veryHidden" ? "very-hidden" : "visible";
-    sheets.push({ name: s.name, state, part: s.id === null ? null : (targets.get(s.id) ?? null) });
-    if (i + 1 > readBounds.sheet.sheets.standard)
-      return {
-        ok: false,
-        code: "over-limit",
-        key: readBounds.sheet.sheets.key,
-        limit: readBounds.sheet.sheets.standard,
-        size: raw.length,
-      };
-  }
-  return {
-    sheets,
-    date1904,
-    names: names.map((n) => {
-      const local = n.local !== null && /^\d+$/.test(n.local) ? sheets[Number(n.local)] : undefined;
-      return { name: n.name, sheet: local?.name ?? null, refersTo: n.text.trim() };
-    }),
   };
+  const bookOf = (targets: ReadonlyMap<string, string>): XlsxBook | Refusal => {
+    const sheets: XlsxSheet[] = [];
+    const taken = new Set<string>();
+    for (const [i, s] of raw.entries()) {
+      if (s.name === null || taken.has(s.name.toLowerCase())) return malformed(part);
+      taken.add(s.name.toLowerCase());
+      const state = s.state === "hidden" ? "hidden" : s.state === "veryHidden" ? "very-hidden" : "visible";
+      sheets.push({ name: s.name, state, part: s.id === null ? null : (targets.get(s.id) ?? null) });
+      if (i + 1 > readBounds.sheet.sheets.standard)
+        return {
+          ok: false,
+          code: "over-limit",
+          key: readBounds.sheet.sheets.key,
+          limit: readBounds.sheet.sheets.standard,
+          size: raw.length,
+        };
+    }
+    return {
+      sheets,
+      date1904,
+      names: names.map((n) => {
+        const local = n.local !== null && /^\d+$/.test(n.local) ? sheets[Number(n.local)] : undefined;
+        return { name: n.name, sheet: local?.name ?? null, refersTo: n.text.trim() };
+      }),
+    };
+  };
+  return { reader, bookOf };
 }
 
 /** A relationships part's relationships, its text held to the structural limit and its markup well-formed, or its
@@ -207,7 +220,7 @@ export function serialToIso(lexical: string, date1904: boolean): string | null {
 /** What the workbook's shared parts give every sheet: the shared strings (null when the package has none) and which
  * cell styles are date formats. */
 export type XlsxSupport = {
-  readonly shared: readonly string[] | null;
+  readonly shared: { at(index: number): string | undefined } | null;
   readonly dateStyle: (style: string | null) => boolean;
   readonly date1904: boolean;
 };
@@ -226,50 +239,75 @@ export async function readXlsxSupport(
     const xml = await partText(opened, SHARED_STRINGS_PART);
     if (typeof xml !== "string") return xml;
     const strings: string[] = [];
-    let cur: string | null = null;
-    let inT = false;
-    let phonetic = 0;
-    const ok = scanXml(xml, {
-      open(name, _a, self) {
-        if (name === "si") cur = "";
-        else if (name === "rPh" && !self) phonetic++;
-        else if (name === "t" && phonetic === 0) inT = !self;
-      },
-      close(name) {
-        if (name === "si" && cur !== null) {
-          strings.push(decodeEscapes(cur));
-          cur = null;
-        } else if (name === "rPh") phonetic--;
-        else if (name === "t") inT = false;
-      },
-      text(t) {
-        if (inT && cur !== null) cur += t;
-      },
-    });
-    if (!ok) return malformed(SHARED_STRINGS_PART);
+    if (
+      !scanXml(
+        xml,
+        richTextReader("si", (text) => strings.push(text)),
+      )
+    )
+      return malformed(SHARED_STRINGS_PART);
     shared = strings;
   }
-  const numFmts = new Map<number, string>();
-  const xfs: number[] = [];
+  const formats = stylesReader();
   if (hasPart(opened, STYLES_PART)) {
     const xml = await structuralText(opened, STYLES_PART);
     if (typeof xml !== "string") return xml;
-    let inCellXfs = false;
-    const ok = scanXml(xml, {
-      open(name, attrs, self) {
-        if (name === "numFmt") {
-          const id = attr(attrs, "numFmtId");
-          if (id !== null) numFmts.set(Number.parseInt(id, 10), attr(attrs, "formatCode") ?? "");
-        } else if (name === "cellXfs" && !self) inCellXfs = true;
-        else if (name === "xf" && inCellXfs) xfs.push(Number.parseInt(attr(attrs, "numFmtId") ?? "0", 10));
-      },
-      close(name) {
-        if (name === "cellXfs") inCellXfs = false;
-      },
-      text() {},
-    });
-    if (!ok) return malformed(STYLES_PART);
+    if (!scanXml(xml, formats.reader)) return malformed(STYLES_PART);
   }
+  return { shared, dateStyle: formats.dateStyle, date1904: book.date1904 };
+}
+
+/** Reads each element `name` of rich text (a shared string, a comment) as the text of its runs, its phonetic runs left
+ * out, and gives it to `take` as it closes, with its attributes. `hold` is told the length of each run of text before
+ * it is added to what is in hand. */
+export function richTextReader(
+  name: string,
+  take: (text: string, attrs: readonly Attr[]) => void,
+  hold: (chars: number) => void = () => {},
+): XmlReader {
+  let cur: { text: string; readonly attrs: readonly Attr[] } | null = null;
+  let inT = false;
+  let phonetic = 0;
+  return {
+    open(local, attrs, self) {
+      if (local === name) cur = { text: "", attrs };
+      else if (local === "rPh" && !self) phonetic++;
+      else if (local === "t" && phonetic === 0) inT = !self;
+    },
+    close(local) {
+      if (local === name && cur !== null) {
+        take(decodeEscapes(cur.text), cur.attrs);
+        cur = null;
+      } else if (local === "rPh") {
+        if (phonetic > 0) phonetic--;
+      } else if (local === "t") inT = false;
+    },
+    text(t) {
+      if (!inT || cur === null) return;
+      hold(t.length);
+      cur.text += t;
+    },
+  };
+}
+
+/** Reads the number formats of a styles part: `dateStyle` says whether a cell's style is a date's. */
+export function stylesReader(): { readonly reader: XmlReader; readonly dateStyle: XlsxSupport["dateStyle"] } {
+  const numFmts = new Map<number, string>();
+  const xfs: number[] = [];
+  let inCellXfs = false;
+  const reader: XmlReader = {
+    open(name, attrs, self) {
+      if (name === "numFmt") {
+        const id = attr(attrs, "numFmtId");
+        if (id !== null) numFmts.set(Number.parseInt(id, 10), attr(attrs, "formatCode") ?? "");
+      } else if (name === "cellXfs" && !self) inCellXfs = true;
+      else if (name === "xf" && inCellXfs) xfs.push(Number.parseInt(attr(attrs, "numFmtId") ?? "0", 10));
+    },
+    close(name) {
+      if (name === "cellXfs") inCellXfs = false;
+    },
+    text() {},
+  };
   const kinds = new Map<number, boolean>();
   const dateStyle = (style: string | null): boolean => {
     const i = style !== null && /^\d+$/.test(style) ? Number(style) : 0;
@@ -283,7 +321,7 @@ export async function readXlsxSupport(
     }
     return known;
   };
-  return { shared, dateStyle, date1904: book.date1904 };
+  return { reader, dateStyle };
 }
 
 // ---- shared formulas ----
@@ -374,11 +412,12 @@ export function shiftFormula(f: string, dr: number, dc: number): string {
 
 // ---- one sheet's walk ----
 
-type Raw = {
-  row: number;
-  column: number;
-  t: string | null;
-  s: string | null;
+/** One cell as its markup states it: its reference, type and style, its formula with its type, range and shared index,
+ * its value and its inline text, each null when it states none. */
+export type RawCell = {
+  readonly ref: string | null;
+  readonly t: string | null;
+  readonly s: string | null;
   f: string | null;
   fType: string | null;
   fRef: string | null;
@@ -386,6 +425,104 @@ type Raw = {
   v: string | null;
   is: string | null;
 };
+
+/** What a sheet's markup tells: a row as it opens, each of its cells as it closes, the row's end, and an element outside
+ * the rows' cells. `hold`, when given, is told the length of each run of a cell's text before it is added to what is in
+ * hand; and a reader that sets `formulas` to false is given the empty text for a formula. */
+export interface SheetMarkup {
+  readonly formulas?: false;
+  hold?(chars: number): void;
+  row(attrs: readonly Attr[]): void;
+  cell(cell: RawCell): void;
+  endRow(): void;
+  other(name: string, attrs: readonly Attr[]): void;
+}
+
+/** Reads a sheet part's markup as rows and cells. */
+export function sheetReader(to: SheetMarkup): XmlReader {
+  let inRow = false;
+  let cell: RawCell | null = null;
+  let target: "f" | "v" | "t" | null = null;
+  let inIs = false;
+  let phonetic = 0;
+  let buf = "";
+  const endCell = (): void => {
+    const c = cell;
+    cell = null;
+    target = null;
+    if (c !== null) to.cell(c);
+  };
+  return {
+    open(name, attrs, self) {
+      if (name === "row") {
+        endCell();
+        if (inRow) to.endRow();
+        inRow = true;
+        to.row(attrs);
+        return;
+      }
+      if (name === "c" && inRow) {
+        endCell();
+        cell = {
+          ref: attr(attrs, "r"),
+          t: attr(attrs, "t"),
+          s: attr(attrs, "s"),
+          f: null,
+          fType: null,
+          fRef: null,
+          si: null,
+          v: null,
+          is: null,
+        };
+        return;
+      }
+      if (cell === null) {
+        to.other(name, attrs);
+        return;
+      }
+      if (name === "f") {
+        cell.fType = attr(attrs, "t");
+        cell.fRef = attr(attrs, "ref");
+        cell.si = attr(attrs, "si");
+        cell.f = "";
+        target = self || to.formulas === false ? null : "f";
+        buf = "";
+      } else if (name === "v") {
+        cell.v = "";
+        target = self ? null : "v";
+        buf = "";
+      } else if (name === "is") {
+        inIs = !self;
+        cell.is = "";
+      } else if (inIs && name === "rPh" && !self) phonetic++;
+      else if (inIs && name === "t" && phonetic === 0 && !self) {
+        target = "t";
+        buf = "";
+      }
+    },
+    close(name) {
+      if (name === "row") {
+        endCell();
+        if (inRow) to.endRow();
+        inRow = false;
+      } else if (name === "c") endCell();
+      else if (cell === null) return;
+      else if ((name === "f" || name === "v") && target === name) {
+        cell[name] = buf;
+        target = null;
+      } else if (name === "t" && target === "t") {
+        cell.is = (cell.is ?? "") + buf;
+        target = null;
+      } else if (name === "rPh" && phonetic > 0) phonetic--;
+      else if (name === "is") inIs = false;
+    },
+    text(t) {
+      if (target === null) return;
+      to.hold?.(t.length);
+      buf += t;
+    },
+  };
+}
 
 const ROWS_RANGE = /^\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?$/;
 
@@ -409,12 +546,6 @@ export async function walkXlsxSheet(
   let root: string | null = null;
   let rowNo = 0;
   let colNo = 0;
-  let inRow = false;
-  let cell: Raw | null = null;
-  let target: "f" | "v" | "t" | null = null;
-  let inIs = false;
-  let phonetic = 0;
-  let buf = "";
   let hiddenRowsFrom = 0;
   let hiddenRowsTo = 0;
   let bad = false;
@@ -422,136 +553,82 @@ export async function walkXlsxSheet(
     if (hiddenRowsFrom > 0) hidden.push({ what: "rows", first: hiddenRowsFrom, last: hiddenRowsTo });
     hiddenRowsFrom = 0;
   };
-  const endCell = (): void => {
-    const c = cell;
-    cell = null;
-    if (c === null) return;
-    if (c.si !== null && c.fType === "shared") {
-      if (c.f !== null && c.f !== "") masters.set(c.si, { formula: c.f, row: c.row, column: c.column });
-      else {
-        const m = masters.get(c.si);
-        if (m === undefined) {
+  const markup = sheetReader({
+    row(attrs) {
+      const r = attr(attrs, "r");
+      const given = r !== null && /^[1-9]\d*$/.test(r) ? Number(r) : null;
+      if (r !== null && (given === null || given <= rowNo)) bad = true;
+      rowNo = given ?? rowNo + 1;
+      if (rowNo > GRID_ROWS) bad = true;
+      colNo = 0;
+      const h = attr(attrs, "hidden");
+      if (h === "1" || h === "true") {
+        if (hiddenRowsFrom > 0 && hiddenRowsTo === rowNo - 1) hiddenRowsTo = rowNo;
+        else {
+          flushHiddenRows();
+          hiddenRowsFrom = rowNo;
+          hiddenRowsTo = rowNo;
+        }
+      }
+    },
+    cell(c) {
+      const at = c.ref === null ? null : corner(c.ref);
+      if (c.ref !== null && (at === null || at.column <= colNo)) bad = true;
+      colNo = at !== null ? at.column : colNo + 1;
+      if (colNo > GRID_COLUMNS || (at !== null && at.row !== rowNo)) bad = true;
+      const row = rowNo;
+      const column = colNo;
+      if (c.si !== null && c.fType === "shared") {
+        if (c.f !== null && c.f !== "") masters.set(c.si, { formula: c.f, row, column });
+        else {
+          const m = masters.get(c.si);
+          if (m === undefined) {
+            bad = true;
+            return;
+          }
+          c.f = shiftFormula(m.formula, row - m.row, column - m.column);
+        }
+      }
+      let array: string | null = null;
+      if (c.fType === "array" && c.f !== null) {
+        const m = c.fRef === null ? null : ROWS_RANGE.exec(c.fRef);
+        const a = m?.[1] !== undefined && m[2] !== undefined ? corner(`${m[1]}${m[2]}`) : null;
+        const b = m?.[3] !== undefined && m[4] !== undefined ? corner(`${m[3]}${m[4]}`) : a;
+        if (c.fRef === null || a === null || b === null || a.row !== row || a.column !== column) {
           bad = true;
           return;
         }
-        c.f = shiftFormula(m.formula, c.row - m.row, c.column - m.column);
+        const range = { ref: c.fRef, formula: c.f, r1: a.row, c1: a.column, r2: b.row, c2: b.column };
+        if (b.row < a.row || b.column < a.column || !arrays.add(range)) {
+          bad = true;
+          return;
+        }
+        array = c.fRef;
+      } else if (c.f === null) {
+        const a = arrays.find(row, column);
+        if (a !== null) {
+          c.f = a.formula;
+          array = a.ref;
+        }
       }
-    }
-    let array: string | null = null;
-    if (c.fType === "array" && c.f !== null) {
-      const m = c.fRef === null ? null : ROWS_RANGE.exec(c.fRef);
-      const a = m?.[1] !== undefined && m[2] !== undefined ? corner(`${m[1]}${m[2]}`) : null;
-      const b = m?.[3] !== undefined && m[4] !== undefined ? corner(`${m[3]}${m[4]}`) : a;
-      if (c.fRef === null || a === null || b === null || a.row !== c.row || a.column !== c.column) {
-        bad = true;
-        return;
-      }
-      const range = { ref: c.fRef, formula: c.f, r1: a.row, c1: a.column, r2: b.row, c2: b.column };
-      if (b.row < a.row || b.column < a.column || !arrays.add(range)) {
-        bad = true;
-        return;
-      }
-      array = c.fRef;
-    } else if (c.f === null) {
-      const a = arrays.find(c.row, c.column);
-      if (a !== null) {
-        c.f = a.formula;
-        array = a.ref;
-      }
-    }
-    if (c.v === null && c.f === null && c.is === null) return;
-    onCell(resolve(c, array, support));
-  };
+      if (c.v === null && c.f === null && c.is === null) return;
+      onCell(resolveCell(c, row, column, array, support));
+    },
+    endRow() {},
+    other(name, attrs) {
+      if (name !== "col") return;
+      const h = attr(attrs, "hidden");
+      const min = Number.parseInt(attr(attrs, "min") ?? "", 10);
+      const max = Number.parseInt(attr(attrs, "max") ?? "", 10);
+      if ((h === "1" || h === "true") && min >= 1 && max >= min && max <= GRID_COLUMNS)
+        hidden.push({ what: "columns", first: min, last: max });
+    },
+  });
   const ok = scanXml(xml, {
-    open(name, attrs, self) {
+    ...markup,
+    open(name, attrs, self, ns) {
       if (root === null) root = name;
-      if (name === "row") {
-        const r = attr(attrs, "r");
-        const given = r !== null && /^[1-9]\d*$/.test(r) ? Number(r) : null;
-        if (r !== null && (given === null || given <= rowNo)) bad = true;
-        rowNo = given ?? rowNo + 1;
-        if (rowNo > GRID_ROWS) bad = true;
-        colNo = 0;
-        inRow = !self;
-        const h = attr(attrs, "hidden");
-        if (h === "1" || h === "true") {
-          if (hiddenRowsFrom > 0 && hiddenRowsTo === rowNo - 1) hiddenRowsTo = rowNo;
-          else {
-            flushHiddenRows();
-            hiddenRowsFrom = rowNo;
-            hiddenRowsTo = rowNo;
-          }
-        }
-        return;
-      }
-      if (name === "c" && inRow) {
-        endCell();
-        const r = attr(attrs, "r");
-        const at = r === null ? null : corner(r);
-        if (r !== null && (at === null || at.column <= colNo)) bad = true;
-        colNo = at !== null ? at.column : colNo + 1;
-        if (colNo > GRID_COLUMNS || (at !== null && at.row !== rowNo)) bad = true;
-        cell = {
-          row: rowNo,
-          column: colNo,
-          t: attr(attrs, "t"),
-          s: attr(attrs, "s"),
-          f: null,
-          fType: null,
-          fRef: null,
-          si: null,
-          v: null,
-          is: null,
-        };
-        return;
-      }
-      if (cell !== null) {
-        if (name === "f") {
-          cell.fType = attr(attrs, "t");
-          cell.fRef = attr(attrs, "ref");
-          cell.si = attr(attrs, "si");
-          cell.f = "";
-          target = self ? null : "f";
-          buf = "";
-        } else if (name === "v") {
-          cell.v = "";
-          target = self ? null : "v";
-          buf = "";
-        } else if (name === "is") {
-          inIs = !self;
-          cell.is = "";
-        } else if (inIs && name === "rPh" && !self) phonetic++;
-        else if (inIs && name === "t" && phonetic === 0 && !self) {
-          target = "t";
-          buf = "";
-        }
-        return;
-      }
-      if (name === "col") {
-        const h = attr(attrs, "hidden");
-        const min = Number.parseInt(attr(attrs, "min") ?? "", 10);
-        const max = Number.parseInt(attr(attrs, "max") ?? "", 10);
-        if ((h === "1" || h === "true") && min >= 1 && max >= min && max <= GRID_COLUMNS)
-          hidden.push({ what: "columns", first: min, last: max });
-      }
-    },
-    close(name) {
-      if (name === "row") {
-        endCell();
-        inRow = false;
-      } else if (name === "c") endCell();
-      else if (cell === null) return;
-      else if ((name === "f" || name === "v") && target === name) {
-        cell[name] = buf;
-        target = null;
-      } else if (name === "t" && target === "t") {
-        cell.is = (cell.is ?? "") + buf;
-        target = null;
-      } else if (name === "rPh" && phonetic > 0) phonetic--;
-      else if (name === "is") inIs = false;
-    },
-    text(t) {
-      if (target !== null) buf += t;
+      markup.open(name, attrs, self, ns);
     },
   });
   flushHiddenRows();
@@ -561,9 +638,15 @@ export async function walkXlsxSheet(
 
 const BOOLEAN: Readonly<Record<string, string>> = { "1": "TRUE", "0": "FALSE", true: "TRUE", false: "FALSE" };
 
-// One raw cell as a walked cell: its text, kind and stored value as the file states them.
-function resolve(c: Raw, array: string | null, support: XlsxSupport): WalkedCell {
-  const base = { row: c.row, column: c.column, formula: c.f, array };
+/** One raw cell as a walked cell: its text, kind and stored value as the file states them. */
+export function resolveCell(
+  c: RawCell,
+  row: number,
+  column: number,
+  array: string | null,
+  support: XlsxSupport,
+): WalkedCell {
+  const base = { row, column, formula: c.f, array };
   const plain = (text: string | null, undetermined: WalkedCell["undetermined"] = null): WalkedCell => ({
     ...base,
     text,
@@ -575,7 +658,7 @@ function resolve(c: Raw, array: string | null, support: XlsxSupport): WalkedCell
   switch (c.t) {
     case "s": {
       const i = c.v !== null && /^\d+$/.test(c.v) ? Number(c.v) : -1;
-      const s = support.shared?.[i];
+      const s = i < 0 ? undefined : support.shared?.at(i);
       return s === undefined ? plain(null, "shared-string-absent") : plain(s);
     }
     case "inlineStr": {
