@@ -67,7 +67,14 @@ importers:
         version: 7.1.2
 
   packages/fleet/sheet-worker:
+    dependencies:
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
     devDependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
