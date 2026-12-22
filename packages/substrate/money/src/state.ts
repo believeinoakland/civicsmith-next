@@ -26,11 +26,17 @@ import type {
   HypothesisTest,
   LineReader,
   MoneyStart,
+  PositionReader,
   TeamFiscalYearReader,
 } from "../contract.ts";
 
 /** What higher packages registered at startup. */
-export type Slots = { lines: LineReader | null; bindings: BindingResolver | null; hypothesis: HypothesisTest | null };
+export type Slots = {
+  lines: LineReader | null;
+  bindings: BindingResolver | null;
+  hypothesis: HypothesisTest | null;
+  position: PositionReader | null;
+};
 
 export class MoneyState {
   readonly store: PackageStore;
@@ -49,7 +55,7 @@ export class MoneyState {
   flow: RelationshipKindName | null = null;
   /** Whether money has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null };
+  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null, position: null };
 
   constructor(given: MoneyStart) {
     this.store = given.store;

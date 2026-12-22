@@ -691,7 +691,7 @@ export const Cases = casesObject({
         },
       ],
     );
-    assert.deepEqual(read.fact.source, { tableRow: { table, row: "2", binding } });
+    assert.deepEqual(read.fact.source, { tableRow: { table, row: "2", binding, use: "undetermined" } });
     const again = await wrote(w, writeFactsFromTable, { ...args, rows: [row("2", "V-100")] });
     assert.deepEqual(again, [{ row: "2", alreadyWritten: written }]);
     await wrote(w, withdrawFact, { fact: written, reason: "re-read" });
@@ -726,7 +726,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordFact, factArgs(doc, { source })), "binding_refused");
     w.bindings.set(`${hex("a")}:${hex("b")}`, { by: "ann", seenBy: ["ann"] });
     const id = await fact(w, doc, { source, method: "table_binding" });
-    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.source, source);
+    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.source, {
+      tableRow: { ...source.tableRow, use: "undetermined" },
+    });
     refusedWith(await act(w, readFact, { fact: id }, w.ctx.bo), "fact_unknown");
     const unread = await world(s, { bindingResolver: false });
     refusedWith(await act(unread, recordFact, factArgs(document(unread), { source })), "bindings_unreadable");

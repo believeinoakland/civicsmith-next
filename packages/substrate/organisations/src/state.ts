@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
-import type { ContributeReader, Money } from "@civicsmith/substrate-money";
+import type { ContributeReader, Money, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
 import type {
   BindingReader,
@@ -39,6 +39,7 @@ export type Slots = {
   hypothesis: HypothesisTest | null;
   sources: SourceReader | null;
   projects: ProjectConcernsReader | null;
+  position: PositionReader | null;
 };
 
 /** The names `kernel/dimension` gave organisations' kinds. */
@@ -65,7 +66,14 @@ export class OrgState {
   kinds: KindNames | null = null;
   /** Whether organisations has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { bindings: null, rosters: new Map(), hypothesis: null, sources: null, projects: null };
+  readonly slots: Slots = {
+    bindings: null,
+    rosters: new Map(),
+    hypothesis: null,
+    sources: null,
+    projects: null,
+    position: null,
+  };
 
   constructor(given: OrganisationsStart) {
     this.store = given.store;

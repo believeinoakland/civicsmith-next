@@ -18,7 +18,7 @@ import type {
   TieDisclosure,
   TieNoticed,
 } from "../contract.ts";
-import { hypothesisIn, inTransaction, isMember, joined, seesTiesOf } from "./acts.ts";
+import { hypothesisIn, inTransaction, isMember, joined, seesProject, seesTiesOf } from "./acts.ts";
 import {
   ATTRIBUTIONS,
   CAPACITIES,
@@ -259,7 +259,7 @@ export async function discloseTieRun(
   const reader = state.slots.projects;
   if (reader === null) return refuse("projects_unreadable");
   const project = args.value.project;
-  const concerns = joined(ctx, project) ? reader.concerns(ctx, project as Id<string>) : null;
+  const concerns = seesProject(ctx, project) ? reader.concerns(ctx, project as Id<string>) : null;
   if (concerns === null) return refuse("project_unknown");
   if (namedBy(state, ctx, concerns, line.to.entity).length === 0) return refuse("project_not_concerned");
   if (concerns.published) return refuse("project_published");
@@ -302,8 +302,8 @@ export async function tieDisclosuresOfRun(
   );
 }
 
-/** The ties disclosed to a project, each shown at the attribution its member chose, to a caller whose sight holds the
- *  project as joined or who administers; never to the assistant's class, answered as any other caller, as for none. */
+/** The ties disclosed to a project, each shown at the attribution its member chose, to a caller who has joined the
+ *  project or who administers; never to the assistant's class, answered as any other caller, as for none. */
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export async function disclosedTiesRun(
@@ -314,7 +314,7 @@ export async function disclosedTiesRun(
   const args = parseDisclosedTies(given);
   if (!args.ok) return args;
   const project = args.value.project;
-  if (!isMember(ctx) || !(joined(ctx, project) || ctx.sight.administers)) return accept([]);
+  if (!isMember(ctx) || !(joined(state, ctx, project) || ctx.sight.administers)) return accept([]);
   const out: DisclosedTie[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${TIE_DISCLOSURE} WHERE project = ${project} ORDER BY seq`)) {
     const [tie] = state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${text(row.tie)}`);
@@ -396,7 +396,7 @@ export async function tieMatchesRun(
     sql`SELECT * FROM ${TIE_NOTICED} WHERE member = ${member} AND seq > ${after === null ? 0 : Number(after)} ORDER BY seq`,
   )) {
     const noticed = noticedOf(row);
-    if (!joined(ctx, noticed.project)) continue;
+    if (!seesProject(ctx, noticed.project)) continue;
     if ("vendor" in noticed.through && !factOf(state.money, ctx, noticed.through.vendor).ok) continue;
     if (items.length === limit) return accept({ items, next: String(last) });
     items.push(noticed);

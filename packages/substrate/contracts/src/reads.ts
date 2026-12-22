@@ -24,7 +24,7 @@ import type {
   RecordAbsent,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
+import { clauseOf, heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
 import { isKind, parseContract, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
@@ -171,7 +171,7 @@ export function clauseAtRun(
   if (clause === undefined || !state.sees(ctx, clause.passage.document)) return refuse("clause_unknown");
   return accept({
     contract,
-    clause: { ...clause, requires: clause.requires.filter((one) => state.sees(ctx, one.quoted.document)) },
+    clause: { ...clauseOf(clause), requires: clause.requires.filter((one) => state.sees(ctx, one.quoted.document)) },
   });
 }
 

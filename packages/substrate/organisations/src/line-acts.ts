@@ -17,6 +17,8 @@ import {
 } from "./declare.ts";
 import {
   bare,
+  basisInUse,
+  citedBy,
   entityAt,
   holdLine,
   holdWithdrawal,
@@ -27,6 +29,7 @@ import {
   linesAt,
   lineView,
   readBasis,
+  refusalOf,
   withdrawalOf,
 } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -55,20 +58,23 @@ export async function recordLineRun(
   // A member's act rests on a passage or their own word: a rule or a source row is the machine's.
   // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
   if (basis === null || "rule" in basis || "sourceRow" in basis) return refuse("basis_refused");
-  const judged = judgeLine(state, ctx, args.value, basis, ctx.caller);
-  if ("code" in judged) return refuse(judged.code, judged.detail === null ? {} : { detail: judged.detail });
+  const cited = await citedBy(state, ctx, basis);
+  const judged = judgeLine(state, ctx, args.value, basis, ctx.caller, cited);
+  if ("code" in judged) return refusalOf(judged);
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
-  return inTransaction(state, ctx, (tx) =>
-    accept({
+  return inTransaction(state, ctx, (tx) => {
+    const used = basisInUse(state, ctx, judged.basis);
+    if (!used.ok) return used;
+    return accept({
       line: holdLine(
         state,
         tx,
         { ...judged, from: { entity: judged.from }, attribution: null, machine: false },
         ctx.caller,
       ),
-    }),
-  );
+    });
+  });
 }
 
 /** Withdraws a line the call may see, the withdrawal kept; a declared tie only by its member or an administrator,

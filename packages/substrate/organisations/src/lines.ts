@@ -2,13 +2,14 @@
 // earned and never given, its one write site, its withdrawal, and its sight. A member's declared tie is a line whose
 // `from` is the member's handle; every read but the tie reads leaves it out.
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import type { Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Instant, Refused } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
-import type { Attribution, Capacity, Line, LineBasis, LineId, LineKind } from "../contract.ts";
+import type { Attribution, Capacity, CitationRefused, Line, LineBasis, LineId, LineKind } from "../contract.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
-import { must } from "./outcome.ts";
+import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { LINE, LINE_WITHDRAWAL, RUN } from "./tables.ts";
@@ -22,11 +23,15 @@ export type LineCode =
   | "line_self"
   | "validity_malformed"
   | "event_unknown"
-  | "passage_unknown"
+  | CitationRefused
   | "basis_refused";
 
 /** A refusal of a line's fields, with the field or end it names. */
-export type LineRefusal = { readonly code: LineCode; readonly detail: string | null };
+export type LineRefusal = {
+  readonly code: LineCode;
+  readonly detail: string | null;
+  readonly items?: OffendingItems["items"];
+};
 
 /** A line's fields as judged, ready to hold. */
 export type JudgedLine = {
@@ -59,6 +64,10 @@ const END_KINDS: Partial<Record<LineKind, { readonly from?: readonly string[]; r
 export const connection = (letter: "A" | "B" | "C" | "D"): Grade => ({ scale: "connection", letter });
 /** A member's testimony. */
 export const testimony = (author: Actor): Grade => ({ scale: "testimony", letter: "D", author });
+
+/** A line's refusal as an act answers it. */
+export const refusalOf = ({ code, detail, items }: LineRefusal): Refused<LineCode, OffendingItems> =>
+  refuse(code, { ...(detail === null ? {} : { detail }), ...(items === undefined ? {} : { items }) });
 
 /** The entity an id from outside names, as the call reads it, or `null`. */
 export function entityAt(state: OrgState, ctx: CallContext, id: unknown): Entity | null {
@@ -107,9 +116,21 @@ function resolvedIn(state: OrgState, ctx: CallContext, entity: EntityId, documen
 const holdsIn = (entity: Entity, space: string, value: string | null): boolean =>
   entity.identifiers.some((one) => one.space === space && (value === null || one.value === value));
 
+/** What the record answers of the passage a basis cites, or `null` where it cites none. */
+export type Cited = Awaited<ReturnType<typeof citePassage>> | null;
+
+/** Asks the record of the passage a basis cites, before the line is judged: the judging does not wait, so nothing is
+ *  written between what an act reads and what it holds. */
+export const citedBy = async (state: OrgState, ctx: CallContext, basis: LineBasis): Promise<Cited> =>
+  "passage" in basis ? await citePassage(state.record, ctx, basis.passage) : null;
+
+/** Whether the document a basis cites, if any, is in use as the line is written, or the refusal. */
+export const basisInUse = (state: OrgState, ctx: CallContext, basis: LineBasis) =>
+  documentsInUse(state.record, ctx, "passage" in basis ? [basis.passage.document] : []);
+
 /** Takes a line's fields from outside, and judges them, or names why they are refused: the kind, capacity, role and
  *  title against the closed lists; the ends against what the kind takes; the validity in the common form; and the
- *  basis, with the call's sight of its passage. The grade is earned here: who asserts it (a passage or a profile's
+ *  basis, its passage as the record answered it (`citedBy`). The grade is earned here: who asserts it (a passage or a profile's
  *  rule at C, a source system's own row at B, a member's testimony at D) and how each end resolved, never combined. */
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
@@ -129,6 +150,7 @@ export function judgeLine(
   },
   basis: LineBasis,
   by: Actor,
+  cited: Cited = null,
 ): JudgedLine | LineRefusal {
   const no = (code: LineCode, detail: string | null = null): LineRefusal => ({ code, detail });
   if (!oneOf(LINE_KINDS, given.kind)) return no("vocabulary_unknown", "kind");
@@ -158,7 +180,10 @@ export function judgeLine(
   let fromGrade: Grade;
   let toGrade: Grade;
   if ("passage" in basis) {
-    if (!state.sees(ctx, basis.passage.document)) return no("passage_unknown");
+    if (cited === null) throw new TypeError("organisations: a line's passage was not asked of the record");
+    if (!cited.ok)
+      return { code: cited.code, detail: null, ...(cited.items === undefined ? {} : { items: cited.items }) };
+    basis = { passage: cited.value };
     assertion = connection("C");
     fromGrade = resolvedIn(state, ctx, from.id, basis.passage.document, by);
     toGrade = resolvedIn(state, ctx, to.id, basis.passage.document, by);
