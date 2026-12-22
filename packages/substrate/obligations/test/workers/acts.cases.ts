@@ -1,7 +1,7 @@
 // The acts on obligations: a member declares one, adopting it naming the clause; revises and withdraws it; and reads the
 // generic obligation a profile's deadline gives.
 import assert from "node:assert/strict";
-import { recordImposition } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareObligation,
@@ -188,7 +188,9 @@ export const Cases = casesObject({
         act(w, declareObligation, { fields: fields(clerk, n, over), clause: CLAUSE });
       value(await declare({ obligor: council }));
       // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
-      refusedWith(await declare({ obligor: filer }), "obligor_refused", "a person a law does not bind");
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      // A person under a law whose binding of them is not recorded.
+      value(await declare({ obligor: filer }));
       // A person bound by an ordinance a held law imposes on them by name.
       const bylaw = await inForceNorm(w);
       const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
@@ -221,6 +223,57 @@ export const Cases = casesObject({
       const issued = await norm(w, { citation: "P.E.B.L. § 14", issuer: { entity: council } });
       // The source its public body issued ties it.
       value(await declare({ obligor: board, actingFor: council, enforcer: clerk }, issued));
+    },
+
+  // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+  "a person under a law the record does not say binds them is held with that binding undetermined and why; a benchmark refuses":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const filer = await entity(w, "person", "A Filer");
+      const bylaw = await inForceNorm(w);
+      const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
+      const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
+      assert.equal(read.obligorBinding?.answer, "undetermined");
+      assert.ok(read.obligorBinding?.answer === "undetermined" && read.obligorBinding.why === "not_recorded");
+      // An office's obligation states no person's binding.
+      const office = await declared(w, fields(clerk, bylaw));
+      assert.equal((await looked(w, readObligation, { obligation: office, at: "2026-03-01" })).obligorBinding, null);
+      // Once a held law imposes the bylaw on them, every read says it binds them; nothing is stored.
+      const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+      await wrote(w, recordImposition, {
+        norm: bylaw.id,
+        body: filer,
+        by: { norm: statute.id, path: null },
+        cites: statute.held.state === "text" ? statute.held.text[0] : null,
+        reason: "The Act binds each licensee to the bylaw.",
+      });
+      assert.equal(
+        (await looked(w, readObligation, { obligation: id, at: "2026-03-01" })).obligorBinding?.answer,
+        "binds",
+      );
+      // A law declared a benchmark for another person does not bind them, so they are refused as its obligor, on a
+      // declaration and on a revision.
+      const other = await entity(w, "person", "Another Filer");
+      await wrote(w, declareBenchmark, {
+        norm: bylaw.id,
+        body: other,
+        reason: "Compared with, never binding on them.",
+      });
+      refusedWith(
+        await act(w, declareObligation, { fields: fields(clerk, bylaw, { obligor: other }), clause: CLAUSE }),
+        "obligor_refused",
+      );
+      refusedWith(
+        await act(w, reviseObligation, {
+          obligation: id,
+          changes: { obligor: other },
+          reason: "Named the other filer.",
+        }),
+        "obligor_refused",
+      );
     },
 
   // canon:1gj7km — A contract an obligation arises under is held in the contracts dimension, and the obligation cites it

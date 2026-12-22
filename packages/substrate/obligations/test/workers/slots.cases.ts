@@ -2,7 +2,7 @@
 // packages; the obligations arising in a matter; and obligations as the one exploration walks them.
 import assert from "node:assert/strict";
 import { derivedRelationshipId, neighbours, rederive } from "@civicsmith/kernel-dimension";
-import { recordImposition, whomItBinds } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordImposition, whomItBinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   arisingIn,
@@ -167,6 +167,20 @@ export const Cases = casesObject({
     assert.deepEqual(read("2026-07-01"), [{ obligation: owedTo, as: "obligee" }], "no longer in force");
     await wrote(w, withdrawObligation, { obligation: owedTo, reason: "repealed" });
     assert.deepEqual(read("2026-07-01"), []);
+    // A person owing under a law whose binding of them is undetermined is answered; once the law is declared a
+    // benchmark for them, it does not bind them, and is not.
+    // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+    const holder = await entity(w, "person", "A Holder");
+    const licence = await inForceNorm(w, { citation: "P.E.B.L. § 14" });
+    const held = await declared(w, fields(await entity(w), licence, { obligor: holder }));
+    const readFor = () => value(bindingReader(w.obligations)(w.ctx.ann, holder, day("2026-03-01") as never));
+    assert.deepEqual(readFor(), [{ obligation: held, as: "obligor" }]);
+    await wrote(w, declareBenchmark, {
+      norm: licence.id,
+      body: holder,
+      reason: "Compared with, never binding on them.",
+    });
+    assert.deepEqual(readFor(), []);
   },
 
   // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so

@@ -3,9 +3,9 @@
 // read, and the obligation as answered.
 
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { type Period as ContractPeriod, clauseAt, readContract } from "@civicsmith/substrate-contracts";
+import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -19,7 +19,7 @@ import type {
   ObligationVersion,
   Withdrawal,
 } from "../contract.ts";
-import { judgeMatter, passagesCited } from "./fields.ts";
+import { judgeMatter, obligorBinding, passagesCited } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, USE_LINK, VERSION } from "./tables.ts";
@@ -127,16 +127,13 @@ export function inForceOn(
   }
 }
 
-/** The contract's period as the call may read it: through `readContract`, which admits a member's session and the
- *  assistant; `null` for any other caller, and where the read refuses. */
-export async function periodOf(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ObligationFields,
-): Promise<ContractPeriod | null> {
-  if (fields.source.kind !== "clause" || (ctx.class !== "interface" && ctx.class !== "assistant")) return null;
-  const read = await call(state.ops, ctx, readContract, { contract: fields.source.contract });
-  return read.ok ? read.value.period : null;
+/** The contract's period as the call may see it, read synchronously from contracts by any caller, the scheduler's
+ *  consumer among them; `null` for a source other than a clause, and where contracts holds no record of it. */
+// canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
+export function periodOf(state: ObligationsState, ctx: CallContext, fields: ObligationFields): ContractPeriod | null {
+  if (fields.source.kind !== "clause") return null;
+  const read = contractPeriod(state.contracts, ctx, fields.source.contract);
+  return read.ok ? read.value : null;
 }
 
 /** A version's fields as the call reads them: the project named as focus only to who may see it. */
@@ -176,7 +173,8 @@ export function useCount(state: ObligationsState, ctx: CallContext, power: strin
   return n;
 }
 
-/** An obligation as read on a date, with its period as given for a clause's obligation. */
+/** An obligation as read on a date, with its period as given for a clause's obligation and, for a person named
+ *  obligor under a law or an order, whether it binds them on the date. */
 export function obligationView(
   state: ObligationsState,
   ctx: CallContext,
@@ -203,16 +201,12 @@ export function obligationView(
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),
     inForce: inForceOn(state, ctx, fields, day, period),
+    obligorBinding: obligorBinding(state, ctx, fields, day),
     uses: fields.modality === "power" ? useCount(state, ctx, text(row.id)) : null,
   };
 }
 
-/** An obligation as read on a date, with the contract's period read where the call may read it. */
-export async function obligationRead(
-  state: ObligationsState,
-  ctx: CallContext,
-  held: Held,
-  day: string,
-): Promise<Obligation> {
-  return obligationView(state, ctx, held, day, await periodOf(state, ctx, fieldsOf(held)));
+/** An obligation as read on a date, with the contract's period beside a clause's obligation. */
+export function obligationRead(state: ObligationsState, ctx: CallContext, held: Held, day: string): Obligation {
+  return obligationView(state, ctx, held, day, periodOf(state, ctx, fieldsOf(held)));
 }

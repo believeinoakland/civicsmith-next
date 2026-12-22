@@ -1,0 +1,156 @@
+// Obligations set running by an event: the consumer reads the events concerning the trigger's entity through time's
+// synchronous read, so their occurrences get recorded changes, reach "Noticed" and are live deadlines, each only for a
+// call that may see the event and its naming the entity; the read is bounded, and its cut is stated.
+import assert from "node:assert/strict";
+import { attest, holdEvent } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  liveDeadlines,
+  type ObligationId,
+  type Occurrence,
+  occurrencesOf,
+  overdueNoticed,
+  type Transition,
+  transitionsOf,
+} from "../../contract.ts";
+import {
+  at,
+  declared,
+  entity,
+  event,
+  fields,
+  fireOnce,
+  hiddenFact,
+  looked,
+  norm,
+  value,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
+
+/** A duty of the clerk set running by each communication concerning the clerk, due by Port Ellery's reply rule,
+ *  declared on 1 March. */
+async function onRequests(w: World): Promise<{ readonly clerk: string; readonly id: ObligationId }> {
+  at(w, "2026-03-01T16:00:00Z");
+  const clerk = await entity(w);
+  const n = await norm(w);
+  const id = await declared(
+    w,
+    fields(clerk, n, { trigger: { kind: "event", eventKind: "communication", entity: clerk } }),
+  );
+  return { clerk, id };
+}
+
+const recorded = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly Transition[]> =>
+  (await looked(w, transitionsOf, { obligation: id, occurrence: null, knownOn: null, after: null, limit: 500 }, ctx))
+    .items;
+
+const derived = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly Occurrence[]> =>
+  (await looked(w, occurrencesOf, { obligation: id, asOf: "2026-03-04T16:00:00Z", from: null, to: null }, ctx))
+    .occurrences;
+
+export const Cases = casesObject({
+  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+  // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "an obligation set running by an event gets recorded changes, reaches Noticed and is a live deadline": async (s) => {
+    const w = await world(s);
+    const { clerk, id } = await onRequests(w);
+    const early = await event(w, "communication", "2026-02-02", [clerk]);
+    const late = await event(w, "communication", "2026-02-20", [clerk]);
+    await fireOnce(w);
+    const first = await recorded(w, id);
+    assert.equal(first.length, 2, "one change per event, as the members' read derives them");
+    assert.ok(first.every((t) => t.state === "pending" && t.cause === "first_derived" && t.by === "scheduler"));
+    const keys = new Map((await derived(w, id)).map((o) => [o.trigger.ref, o.key]));
+    assert.deepEqual(first.map((t) => t.occurrence).sort(), [keys.get(early.id), keys.get(late.id)].sort());
+    const live = value(liveDeadlines(w.obligations)(w.ctx.ann));
+    assert.deepEqual(live.map((one) => one.deadline).sort(), [...keys.values()].sort());
+    for (const one of live) assert.ok(one.ask.basis === "rule" && "event" in one.ask.anchor);
+    at(w, "2026-03-04T16:00:00Z");
+    await fireOnce(w);
+    const noticed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items;
+    assert.deepEqual(
+      noticed.map((t) => [t.occurrence, t.state, t.cause]),
+      [[keys.get(early.id), "overdue", "due_passed"]],
+    );
+    assert.deepEqual(noticed[0]?.derivation.triggerDate, early.when);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:vehp3e — Each participant cites the attestation that states it
+  "a change resting on an event is answered only to a call that may see the event and that it concerns the entity":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, id } = await onRequests(w);
+      const open = await event(w, "communication", "2026-02-02", [clerk]);
+      // An event only Ann may see.
+      const hidden = await wrote(w, holdEvent, {
+        kind: "communication",
+        status: "scheduled",
+        attestation: { datedFact: await hiddenFact(w, "2026-02-09"), passage: null },
+        where: null,
+        concerns: [clerk],
+        within: null,
+      });
+      // An event Bo sees through a public testimony, whose concerning the clerk only Ann's document states.
+      const linked = await wrote(w, holdEvent, {
+        kind: "communication",
+        status: "scheduled",
+        attestation: { datedFact: await hiddenFact(w, "2026-02-16"), passage: null },
+        where: null,
+        concerns: [clerk],
+        within: null,
+      });
+      await wrote(w, attest, {
+        event: linked.id,
+        attestation: { testimony: { basis: "I saw the letter.", date: "2026-02-16" } },
+      });
+      await fireOnce(w);
+      at(w, "2026-03-20T16:00:00Z");
+      await fireOnce(w);
+      const ann = await recorded(w, id);
+      assert.equal(new Set(ann.map((t) => t.occurrence)).size, 3, "the consumer read all three events");
+      const keys = new Map((await derived(w, id)).map((o) => [o.trigger.ref, o.key]));
+      const bo = await recorded(w, id, w.ctx.bo);
+      assert.deepEqual([...new Set(bo.map((t) => t.occurrence))], [keys.get(open.id)]);
+      // Bo's own read derives only the occurrence of the event he sees concerning the clerk.
+      assert.deepEqual(
+        (await derived(w, id, w.ctx.bo)).map((o) => o.trigger.ref),
+        [open.id],
+      );
+      assert.deepEqual(
+        value(overdueNoticed(w.obligations, w.ctx.bo, null, 10)).items.map((t) => t.occurrence),
+        [keys.get(open.id)],
+      );
+      assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 3);
+      assert.deepEqual(
+        value(liveDeadlines(w.obligations)(w.ctx.bo)).map((one) => one.deadline),
+        [keys.get(open.id)],
+      );
+      assert.ok(keys.has(hidden.id) && keys.has(linked.id));
+    },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "the consumer reads a bounded number of events by their dates, and an event past the cut is left to members' reads":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, id } = await onRequests(w);
+      for (let n = 0; n < 500; n++) await event(w, "communication", "2026-01-10", [clerk]);
+      const last = await event(w, "communication", "2026-02-20", [clerk]);
+      await fireOnce(w);
+      const keys = new Map((await derived(w, id)).map((o) => [o.trigger.ref, o.key]));
+      assert.equal(keys.size, 501, "a member's read pages through every event");
+      const past = await looked(w, transitionsOf, {
+        obligation: id,
+        occurrence: keys.get(last.id),
+        knownOn: null,
+        after: null,
+        limit: 10,
+      });
+      assert.deepEqual(past.items, [], "the latest event lies past the consumer's cut");
+      assert.equal((await recorded(w, id)).length, 500);
+    },
+});

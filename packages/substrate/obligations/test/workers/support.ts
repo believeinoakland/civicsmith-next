@@ -50,6 +50,7 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -132,8 +133,10 @@ import {
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
 import {
+  type DatedFactId,
   type Event,
   holdEvent,
+  recordDatedFacts,
   registerLiveDeadlines,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
@@ -386,6 +389,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  value(registerEdgeKind(intakeHold, "cites", "a member's request rests on what it names"));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -663,8 +667,9 @@ function documentText(type: string, cites: readonly string[] = []): string {
 
 let captures = 0;
 
-/** A captured document, held team-wide, or restricted to project A where asked; answers its id. */
-export function captured(w: World, restricted = false): string {
+/** A captured document, held team-wide, or restricted to project A where asked, citing the bundles given; answers its
+ *  id. */
+export function captured(w: World, restricted = false, cites: readonly string[] = []): string {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -682,7 +687,7 @@ export function captured(w: World, restricted = false): string {
           },
           writer: { writer: "authored" },
           files: [
-            { held: "inline", path: "bundle.md", text: documentText("document"), sha256: null },
+            { held: "inline", path: "bundle.md", text: documentText("document", cites), sha256: null },
             { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
           ],
           resolves: [],
@@ -779,6 +784,19 @@ export async function event(w: World, kind: string, date: unknown, concerns: rea
     concerns,
     within: null,
   });
+}
+
+/** A dated fact drawn from the first page of a fresh document restricted to project A, which Ann sees and Bo does
+ *  not, for a request citing it; answers its id. */
+export async function hiddenFact(w: World, date: string): Promise<DatedFactId> {
+  const doc = captured(w, true);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document: doc,
+    requestedBy: captured(w, true, [doc]),
+    facts: [{ passage: page(doc), kind: "meeting", value: date, method: "a member's reading", grade: "B" }],
+  });
+  if (fact === undefined) assert.fail("the dated fact was held");
+  return fact.id;
 }
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where

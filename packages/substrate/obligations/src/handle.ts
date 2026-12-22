@@ -21,6 +21,7 @@ import type {
   SourceNameTaken,
   TriggerSource,
 } from "../contract.ts";
+import { obligorBinding } from "./fields.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -88,9 +89,11 @@ export function registerHypothesisTest(obligations: Obligations, test: Hypothesi
 
 /** The reader organisations' `registerBindingReader` is filled with: the standing obligations binding a person on a
  *  date, as obligor or obligee, whose source is a held norm or an order in force for that date or undetermined, as the
- *  call may see them. */
+ *  call may see them; one owed by the person under a law the norms core answers does not bind them on that date is
+ *  left out. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:f85s4t — Every fact about a person lives with its one owner
+// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 export function bindingReader(obligations: Obligations): BindingReader {
   const state = ObligationsState.of(obligations);
   return (ctx, person, at): Outcome<readonly Binding[], ForeignCode> => {
@@ -108,7 +111,9 @@ export function bindingReader(obligations: Obligations): BindingReader {
       if (withdrawn !== null && dayOf(served, text(withdrawn)) <= day) continue;
       const read = inForceOn(served, ctx, fieldsOf(held), day, null);
       if (!("answer" in read) || (read.answer.answer !== "in_force" && read.answer.answer !== "undetermined")) continue;
-      out.push({ obligation: text(row.id) as never, as: text(row.obligor) === person ? "obligor" : "obligee" });
+      const owes = text(row.obligor) === person;
+      if (owes && obligorBinding(served, ctx, fieldsOf(held), day)?.answer === "benchmark") continue;
+      out.push({ obligation: text(row.id) as never, as: owes ? "obligor" : "obligee" });
     }
     return accept(out);
   };

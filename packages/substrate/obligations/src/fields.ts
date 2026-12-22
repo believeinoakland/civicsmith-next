@@ -9,7 +9,7 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type ClauseRef, clauseAt, type VersionNumber } from "@civicsmith/substrate-contracts";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { binds, type Norm, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type Binding, binds, type Norm, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
 import type { EventKind } from "@civicsmith/substrate-time";
 import type {
@@ -555,24 +555,33 @@ async function tiedTo(state: ObligationsState, ctx: CallContext, organisation: s
   return false;
 }
 
-/** Whether the held law or order binds the person named as obligor today, as the norms core answers it from the
- *  record: by name (the person issued or adopted it, or a held law imposes it on them) or by a role the record holds
- *  as such an act. A law whose binding of them is undetermined or a benchmark does not bind them. */
+/** For a person named obligor under a held law or order, whether it binds them on the day, as the norms core answers
+ *  it from the record (by issue, adoption, incorporation or a held law's imposition; otherwise undetermined for a law,
+ *  with why); `null` for any other obligor or source, and where the core does not answer for the call. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
-function lawBinds(state: ObligationsState, ctx: CallContext, norm: Norm, fields: ObligationFields): boolean {
-  const now = state.now();
-  const today = localDay(now, state.zone());
-  const date = typeof today === "string" ? today : now.slice(0, 10);
-  const answer = binds(state.norms, ctx, { norm: norm.id, body: fields.obligor, date });
-  return answer.ok && answer.value.answer === "binds";
+// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+export function obligorBinding(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  day: string,
+): Binding | null {
+  const s = fields.source;
+  if (s.kind !== "norm" && s.kind !== "court") return null;
+  const obligor = entityOf(state.entities, ctx, fields.obligor);
+  if (!obligor.ok || obligor.value.kind !== "person") return null;
+  const answer = binds(state.norms, ctx, { norm: s.norm, body: fields.obligor, date: day });
+  return answer.ok ? answer.value : null;
 }
 
 /** Whether the obligor may owe the obligation: an office or a public body; a person only where the source is a held
- *  law or order that binds them; an organisation outside government only where it names the public body it acts for, a line or the
- *  source's issuer ties it to that body, its own policy is not the source, and an enforcer is named. */
+ *  law or order the norms core does not answer as not binding them; an organisation outside government only where it
+ *  names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is not the
+ *  source, and an enforcer is named. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:qv4qky — A private body acting for government may owe a duty
 // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
 // canon:tc1fjg — An organization's own policy is tracked as an obligation only where it acts for a public body; otherwise it is a norm, measured on its own terms
@@ -585,10 +594,15 @@ async function judgeObligor(
   if (!obligor.ok) return "obligor_refused";
   const norm = sourceNorm(state, ctx, fields.source);
   const issuer = norm !== null && typeof norm === "object" && "entity" in norm.issuer ? norm.issuer.entity : null;
-  if (obligor.value.kind === "person")
-    return norm !== null && typeof norm === "object" && LAW_KINDS.has(norm.kind) && lawBinds(state, ctx, norm, fields)
-      ? null
-      : "obligor_refused";
+  if (obligor.value.kind === "person") {
+    if (norm === null || typeof norm !== "object" || !LAW_KINDS.has(norm.kind)) return "obligor_refused";
+    // Undetermined is an answer, held with its reason on every read; only a law the core answers does not bind the
+    // person (a benchmark declared for them) refuses them.
+    const now = state.now();
+    const today = localDay(now, state.zone());
+    const binding = obligorBinding(state, ctx, fields, typeof today === "string" ? today : now.slice(0, 10));
+    return binding === null || binding.answer === "benchmark" ? "obligor_refused" : null;
+  }
   if (await isPublic(state, ctx, fields.obligor)) return null;
   if (!ORGANISATION_KINDS.has(obligor.value.kind)) return "obligor_refused";
   if (norm !== null && typeof norm === "object" && POLICY_KINDS.has(norm.kind) && issuer === fields.obligor)

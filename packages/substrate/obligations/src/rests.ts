@@ -1,27 +1,45 @@
 // What a recorded change of state rests on beyond its obligation, and whether a call may see it. The consumer derives
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
-// rests on: the obligation, the occurrence's trigger, the governing match's event or money facts, the measured evidence
-// that counted, and the events and norms its source's in-force answer names. A public document a hidden project
-// captured is held team-wide and seen by all; what rests on confidential material or a project's own thinking is
-// withheld.
+// rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
+// governing match's event or money facts, the measured evidence that counted, the events and norms its source's
+// in-force answer names, and the clauses a contract's period beside that answer cites. A public document a hidden
+// project captured is held team-wide and seen by all; what rests on confidential material or a project's own thinking
+// is withheld.
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { clauseAt } from "@civicsmith/substrate-contracts";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
-import type { EvidenceAsk, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
+import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
 import { seenHeld } from "./held.ts";
 import { dayBand, isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
- *  (`null` for a trigger of another kind); the governing match's event or money facts (`null` where no match governs,
- *  or it names an exception); and the measured evidence that counted, with what its source was asked (`null` where none
- *  counted). Recorded with each change of state. */
+ *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning; the
+ *  governing match's event or money facts (`null` where no match governs, or it names an exception); and the measured
+ *  evidence that counted, with what its source was asked (`null` where none counted). Recorded with each change of
+ *  state. */
 export type Rests = {
   readonly triggerSource: string | null;
+  readonly concerning?: EntityId | null;
   readonly match: { readonly event: EventId | null; readonly payment: readonly MoneyFactId[] | null } | null;
   readonly evidence: { readonly source: string; readonly calculation: string; readonly ask: EvidenceAsk } | null;
 };
+
+/** The ids an entity is known by to the call: the id held and the one entities answers it as, after a merge. */
+export function entityIds(state: ObligationsState, ctx: CallContext, entity: string): ReadonlySet<string> {
+  const found = entityOf(state.entities, ctx, entity);
+  return new Set(found.ok ? [entity, found.value.id] : [entity]);
+}
+
+/** Whether an event, as the call sees it, names the entity: among the participants it may see, or in what an
+ *  attestation it may see says the event concerns. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export const namesEntity = (event: Event, ids: ReadonlySet<string>): boolean =>
+  event.participants.some((one) => ids.has(one.entity)) || event.concerns.some((one) => ids.has(one));
 
 /** What a governing match rests on. */
 export const matchRests = (match: Match | null): Rests["match"] =>
@@ -41,16 +59,24 @@ function idsIn(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
-/** Whether the call may see an occurrence's trigger: an event it may read, or an item its source answers it; a date or
- *  a recurrence's instance rests on nothing beyond the obligation. */
+/** Whether the call may see an occurrence's trigger: an event it may read, naming the entity it was read as
+ *  concerning through a participant or a concern the call may see; or an item its source answers it; a date or a
+ *  recurrence's instance rests on nothing beyond the obligation. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function triggerSeen(
   state: ObligationsState,
   ctx: CallContext,
   obligation: string,
   trigger: OccurrenceTrigger,
-  name: string | null,
+  rests: Rests,
 ): boolean {
-  if (trigger.kind === "event") return eventOf(state.time, ctx, trigger.ref).ok;
+  const name = rests.triggerSource;
+  if (trigger.kind === "event") {
+    const event = eventOf(state.time, ctx, trigger.ref);
+    if (!event.ok) return false;
+    const entity = rests.concerning ?? null;
+    return entity === null || namesEntity(event.value, entityIds(state, ctx, entity));
+  }
   if (trigger.kind !== "source") return true;
   const source = name === null ? undefined : state.slots.triggers.get(name);
   if (source === undefined) return false;
@@ -59,6 +85,17 @@ function triggerSeen(
   const to = band?.latest ?? band?.earliest ?? "9999-12-31";
   const read = source(ctx, { obligation: obligation as ObligationId, from, to });
   return read.ok && read.value.some((one) => one.ref === trigger.ref);
+}
+
+/** Whether the call may see every clause a contract's period beside the in-force answer cites: the consumer reads the
+ *  period with every project in sight, so a bound whose clause the call may not see withholds the change. */
+// canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
+function periodSeen(state: ObligationsState, ctx: CallContext, inForce: InForceRead): boolean {
+  if (inForce.source !== "clause" || inForce.period === null) return true;
+  const { start, end, longestExtension } = inForce.period;
+  return [start, end, longestExtension].every(
+    (bound) => bound.stated !== true || clauseAt(state.contracts, ctx, bound.cites).ok,
+  );
 }
 
 /** Whether the call may see what a recorded change of state rests on, the obligation aside. */
@@ -74,12 +111,13 @@ function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string
     const read = source === undefined ? null : source(ctx, ask);
     if (read === null || !read.ok || !read.value.some((one) => one.calculation === calculation)) return false;
   }
-  const derivation = json<{ readonly sourceInForce: unknown }>(row.derivation);
+  const derivation = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
   for (const id of idsIn(derivation.sourceInForce)) {
     const seen = id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : normOf(state.norms, ctx, id as NormId).ok;
     if (!seen) return false;
   }
-  return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests.triggerSource);
+  if (!periodSeen(state, ctx, derivation.sourceInForce)) return false;
+  return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests);
 }
 
 /** Whether the call may see a recorded change of state, memoised for one read by obligation. */

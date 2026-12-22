@@ -19,7 +19,16 @@ import { append, sql } from "@civicsmith/kernel-store";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { type DueAsk, dueDate, type Event, type EventId, eventOf, eventsFor } from "@civicsmith/substrate-time";
+import {
+  type DueAsk,
+  dueDate,
+  EVENTS_CONCERNING_MAX,
+  type Event,
+  type EventId,
+  eventOf,
+  eventsConcerning,
+  eventsFor,
+} from "@civicsmith/substrate-time";
 import type {
   Arising,
   Derivation,
@@ -44,7 +53,7 @@ import { parseArising, parseMatch, parseOccurrences } from "./declare.ts";
 import { hypothesisFence, judgeMatter } from "./fields.ts";
 import { fieldsOf, type Held, inForceOn, matterKey, periodOf, seenHeld } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { matchRests, type Rests, transitionSight } from "./rests.ts";
+import { entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import {
   addDays,
   dayBand,
@@ -95,7 +104,17 @@ function inWindow(when: AsJson<DateTime> | null, from: string, to: string): bool
   return (band.latest === null || band.latest >= from) && (band.earliest === null || band.earliest <= to);
 }
 
-/** The instances of the obligation's trigger in the window, with the sources that could not answer. */
+/** How an event trigger's events are read: `paged`, a member's or the assistant's read through time's op `eventsFor`,
+ *  page by page within the window; `concerning`, any caller's synchronous read through time's `eventsConcerning`, the
+ *  scheduler's consumer among them, which `eventsFor` does not admit. */
+export type EventsRead = "paged" | "concerning";
+
+/** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
+ *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
+ *  occurrence. The synchronous read is bounded: it reads the first `EVENTS_CONCERNING_MAX` events of the kind
+ *  concerning the entity, ordered by their whens, undated last, and where more were held it says the read was
+ *  truncated; an event past that cut starts no occurrence on that read. */
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export async function triggersOf(
   state: ObligationsState,
   ctx: CallContext,
@@ -103,11 +122,23 @@ export async function triggersOf(
   fields: ObligationFields,
   from: string,
   to: string,
+  events: EventsRead = "paged",
 ): Promise<{ readonly items: readonly OccurrenceTrigger[]; readonly unread: readonly SourceUnread[] }> {
   const t = fields.trigger;
   const items: OccurrenceTrigger[] = [];
   const unread: SourceUnread[] = [];
-  if (t.kind === "event") {
+  if (t.kind === "event" && events === "concerning") {
+    const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX);
+    if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
+    else {
+      const ids = entityIds(state, ctx, t.entity);
+      for (const event of read.value.events)
+        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids))
+          items.push({ kind: "event", ref: event.id, when: event.when, label: null });
+      if (read.value.truncated) unread.push({ source: "events", why: "truncated", code: null });
+    }
+  } else if (t.kind === "event") {
+    const ids = entityIds(state, ctx, t.entity);
     let after: string | null = null;
     for (let page = 0; ; page++) {
       if (page === EVENT_PAGES_MAX) {
@@ -128,7 +159,7 @@ export async function triggersOf(
         break;
       }
       for (const event of read.value.items)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to))
+        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids))
           items.push({ kind: "event", ref: event.id, when: event.when, label: null });
       if (read.value.next === null) break;
       after = read.value.next;
@@ -510,6 +541,7 @@ export function deriveOccurrence(
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
+      concerning: fields.trigger.kind === "event" ? fields.trigger.entity : null,
       match: matchRests(match),
       evidence: counted,
     },
@@ -532,6 +564,7 @@ export async function deriveAll(
   to: string,
   asOf: Instant,
   period: ContractPeriod | null,
+  events: EventsRead = "paged",
 ): Promise<{
   readonly occurrences: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
@@ -540,7 +573,7 @@ export async function deriveAll(
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const { items, unread } = await triggersOf(state, ctx, id, fields, from, to);
+  const { items, unread } = await triggersOf(state, ctx, id, fields, from, to, events);
   const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
@@ -586,7 +619,7 @@ export async function occurrencesRun(
   const from = args.value.from ?? windowStart(state, held);
   const to = args.value.to ?? dayOf(state, asOf);
   if (from > to) return refuse("date_malformed");
-  const period = await periodOf(state, ctx, fieldsOf(held));
+  const period = periodOf(state, ctx, fieldsOf(held));
   const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
   return accept({
     obligation: text(held.row.id) as ObligationId,
@@ -738,7 +771,7 @@ export async function arisingRun(
         continue;
       }
       const fields = fieldsOf(held);
-      const period = await periodOf(state, ctx, fields);
+      const period = periodOf(state, ctx, fields);
       const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, period);
       out.push({
         obligation: text(held.row.id) as ObligationId,

@@ -17,7 +17,7 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { parseTransitions } from "./declare.ts";
-import { fieldsOf, heldIds, seenHeld } from "./held.ts";
+import { fieldsOf, heldIds, periodOf, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
@@ -72,14 +72,24 @@ function lastRecorded(
 /** Derives one standing obligation's occurrences as of the firing's instant and appends a transition for each whose
  *  state differs from the last recorded, with what that state rests on. A firing repeated appends nothing more. A
  *  withdrawn obligation is no longer adopted, so nothing more is recorded for it. Occurrences whose trigger source
- *  could not be read are not derived, so nothing is recorded for them. */
+ *  could not be read are not derived, so nothing is recorded for them. An event trigger's events are read through
+ *  time's synchronous read, within its cut; a contract's period is read beside a clause's obligation. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 async function recordFor(state: ObligationsState, ctx: CallContext, id: string, asOf: Instant): Promise<void> {
   const held = seenHeld(state, ctx, id);
   if (held === null || held.row.withdrawn_at !== null) return;
-  const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, null);
+  const derived = await deriveAll(
+    state,
+    ctx,
+    held,
+    windowStart(state, held),
+    dayOf(state, asOf),
+    asOf,
+    periodOf(state, ctx, fieldsOf(held)),
+    "concerning",
+  );
   const at = state.now();
   inTransaction(state, ctx, (tx) => {
     for (const occurrence of derived.occurrences) {

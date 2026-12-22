@@ -2,16 +2,18 @@
 // is in force, derived on each read; and what the call's sight lets it see.
 import assert from "node:assert/strict";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { holdClause, holdTerms, recordContract, setPeriod } from "@civicsmith/substrate-contracts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { obligationOf, obligationsOf, readObligation, withdrawObligation } from "../../contract.ts";
+import { obligationOf, obligationsOf, readObligation, transitionsOf, withdrawObligation } from "../../contract.ts";
 import {
   act,
+  at,
   captured,
-  contractClause,
   day,
   declared,
   entity,
   fields,
+  fireOnce,
   looked,
   norm,
   page,
@@ -86,20 +88,72 @@ export const Cases = casesObject({
 
   // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
   // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
-  "a clause's obligation is read held under the contract, with the contract's period beside it where the call reads it":
+  "a clause's obligation is read held under the contract, with the contract's period beside it for every caller":
     async (s) => {
       const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
       const clerk = await entity(w);
       const n = await norm(w);
-      const { contract, clause } = await contractClause(w);
+      // Terms over a public page holding clause 4.2 and a page only Ann may see holding clause 9.1; the period starts
+      // under 4.2 and ends under 9.1.
+      const contract = await entity(w, "contract", "Harbour waste franchise");
+      await wrote(w, recordContract, { contract, kind: "franchise" });
+      const doc = captured(w);
+      const hidden = captured(w, true);
+      await wrote(w, holdTerms, {
+        contract,
+        citation: "Port Ellery Contract No. 2025-031",
+        text: [page(doc, 3), page(hidden, 0)],
+        amendedBy: null,
+        follows: null,
+      });
+      const clause = await wrote(w, holdClause, {
+        contract,
+        version: 1,
+        path: "4.2",
+        passage: page(doc, 3),
+        requires: [],
+      });
+      const ending = await wrote(w, holdClause, {
+        contract,
+        version: 1,
+        path: "9.1",
+        passage: page(hidden, 0),
+        requires: [],
+      });
+      const period = await wrote(w, setPeriod, {
+        contract,
+        start: { value: day("2025-07-01"), cites: { version: 1, path: "4.2" } },
+        end: { value: day("2030-06-30"), cites: { version: 1, path: "9.1" } },
+        longestExtension: null,
+      });
+      assert.deepEqual(period.end, { stated: true, value: day("2030-06-30"), cites: ending });
       const id = await declared(w, fields(clerk, n, { source: { kind: "clause", clause, contract } }));
       const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
-      assert.equal(read.inForce.source, "clause");
-      assert.ok("heldAs" in read.inForce && read.inForce.heldAs === "clause");
-      assert.ok("period" in read.inForce && read.inForce.period !== null);
-      assert.deepEqual("period" in read.inForce ? read.inForce.period?.start : null, { stated: false });
-      const forPackages = value(obligationOf(w.obligations, w.ctx.ann, id, "2026-03-01"));
-      assert.deepEqual(forPackages.inForce, { source: "clause", heldAs: "clause", period: null });
+      assert.deepEqual(read.inForce, { source: "clause", heldAs: "clause", period });
+      // The read for the packages above, and the scheduler's consumer, read the period too, each with its own sight.
+      for (const ctx of [w.ctx.ann, w.ctx.scheduler])
+        assert.deepEqual(value(obligationOf(w.obligations, ctx, id, "2026-03-01")).inForce, read.inForce);
+      const asBo = value(obligationOf(w.obligations, w.ctx.bo, id, "2026-03-01")).inForce;
+      assert.ok(asBo.source === "clause" && asBo.period?.end.stated === "withheld", "Bo may not see clause 9.1");
+      // The consumer records the period it read beside each change; a change citing clause 9.1 is withheld from Bo.
+      await fireOnce(w);
+      const recorded = await looked(w, transitionsOf, {
+        obligation: id,
+        occurrence: null,
+        knownOn: null,
+        after: null,
+        limit: 10,
+      });
+      assert.equal(recorded.items.length, 1);
+      assert.deepEqual(recorded.items[0]?.derivation.sourceInForce, read.inForce);
+      const bo = await looked(
+        w,
+        transitionsOf,
+        { obligation: id, occurrence: null, knownOn: null, after: null, limit: 10 },
+        w.ctx.bo,
+      );
+      assert.deepEqual(bo.items, []);
     },
 
   // canon:kv68j0 — Obligation
