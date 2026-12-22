@@ -17,6 +17,7 @@ import type {
   PdfRangeReading,
   PdfReading,
   PdfUnreadable,
+  Producer,
   TooLargeToRead,
 } from "../contract.ts";
 import { activeChecked } from "./active.ts";
@@ -28,6 +29,7 @@ import { anchorOf, readLinks } from "./links.ts";
 import { readMetadata } from "./metadata.ts";
 import { toNotes } from "./notes.ts";
 import { type PageContent, pageBoxes, pageBoxSteps, pageContent, showsText } from "./pages.ts";
+import { readProducer } from "./producer.ts";
 import {
   encryptedMarker,
   extractPageText,
@@ -228,7 +230,7 @@ interface OpenState {
   readonly doc: PdfDoc;
   readonly openNotes: readonly string[];
   readonly openNoted: ReadonlySet<number>;
-  level: { metadata: PdfMetadata; pageBoxes: PageBoxes | null; notes: string[] } | null;
+  level: { metadata: PdfMetadata; pageBoxes: PageBoxes | null; producer: Producer; notes: string[] } | null;
   peek: { idx: number; content: PageContent } | null;
 }
 
@@ -335,7 +337,8 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
       }
     } else boxes = pageBoxes(doc);
     const metadata = readMetadata(doc);
-    state.level = { metadata, pageBoxes: boxes, notes: doc.notes.slice(from0) };
+    const producer = readProducer(doc);
+    state.level = { metadata, pageBoxes: boxes, producer, notes: doc.notes.slice(from0) };
   } else for (const n of state.level.notes) doc.note(n);
   let glyphs = 0;
   let words = 0;
@@ -355,6 +358,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     pageBoxes: state.level.pageBoxes,
     images,
     ...(imagesWhy ? { imagesWhy } : {}),
+    producer: state.level.producer,
     textGlyphs: glyphs,
     wordsTotal: words,
     ...(encrypted && count > 0 ? { final: true as const } : {}),

@@ -4,6 +4,7 @@
 // move a document from undetermined to a named engine.
 
 import type { Producer } from "../contract.ts";
+import { INFO_STRING_MAX } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { isStr } from "./values.ts";
 
@@ -57,18 +58,21 @@ export function classifyProducer(fields: {
   };
 }
 
-/** Reads an opened document's `/Info` and classifies it; a read that fails is `info-unreadable`, a string that is not
- *  one is absent. */
+/** Reads an opened document's `/Info` and classifies it. A dictionary, or a producer or creator, that is there and is
+ *  not read is `info-unreadable`, and then nothing is classified; a value that is not a string is absent. */
 export function readProducer(doc: PdfDoc): Producer {
   if (doc.isEncrypted()) return classifyProducer({ unreadable: "encrypted" });
   try {
     const info = doc.infoDict();
-    if (!info) return classifyProducer({});
+    if (!info) return classifyProducer(doc.infoUnreadable() ? { unreadable: "info-unreadable" } : {});
+    let unread = false;
     const str = (k: string): string | null => {
       const v = doc.resolve(info[k]);
+      if (doc.unread(info[k]) || (isStr(v) && v.raw.length > INFO_STRING_MAX)) unread = true;
       return isStr(v) ? v.v : null;
     };
-    return classifyProducer({ producer: str("Producer"), creator: str("Creator") });
+    const fields = { producer: str("Producer"), creator: str("Creator") };
+    return classifyProducer(unread ? { unreadable: "info-unreadable" } : fields);
   } catch {
     return classifyProducer({ unreadable: "info-unreadable" });
   }

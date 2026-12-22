@@ -1,0 +1,149 @@
+// PowerPoint decks. A deck's text is its slides in the order it declares, each followed by its text boxes, then what
+// stands beside them: their speaker notes, the comments made on them, and the masters they are drawn from. `deck.ts` finds the
+// parts, `slide.ts` and `comments.ts` read them, `side.ts` places what is no slide's own, and `structure.ts` reads
+// what is no text.
+
+import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { bytesInFile, textOver } from "../office/parts.ts";
+import { readProperties, titleOf } from "../office/properties.ts";
+import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
+import { type Element, unread } from "../units.ts";
+import { readComments } from "./comments.ts";
+import { onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
+import { apartPlaces, commentPlace, masterPlace, notesPlace } from "./side.ts";
+import { isNotShown, readDrawn } from "./slide.ts";
+import { readStructure } from "./structure.ts";
+
+// The most pictures one slide states one by one; the rest are one statement with their count.
+const PICTURES_STATED = 4096;
+
+/** The pictures of a slide that has no words, each stated at its shape. */
+function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unread[] {
+  const { part, place } = slide;
+  const stated = pictures
+    .slice(0, PICTURES_STATED)
+    .map((shape) => unread("picture-unread", { part, at: shapePlace(slide, shape) }));
+  const more = pictures.length - stated.length;
+  return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
+}
+
+// Each section counts what it gathers by itself, since no other is held beside it: a deck then reads the same however
+// its pieces were asked for, and is never refused for the number of its slides. A section reads its own part, and of a
+// slide it hangs on no more than whether that is shown, so a piece reads its own bytes in a new opening too.
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+class SlideSections {
+  private readonly file: OfficeFile;
+  constructor(file: OfficeFile) {
+    this.file = file;
+  }
+
+  /** A slide's own text, then what of it stands apart, in the order of its shapes. */
+  slide(slide: Slide): Section {
+    return {
+      bytes: bytesInFile(this.file, slide.part),
+      read: async () => {
+        const missing: Unread[] = [];
+        const read = await readDrawn(this.file, slide.part, { at: slide.place, apart: true }, missing);
+        if (!read.ok) return read;
+        const { drawn } = read;
+        if (drawn === null) return { ok: true, elements: [], unread: missing };
+        const hidden = slide.unshown || drawn.notShown;
+        const places = apartPlaces(slide, drawn.apart);
+        const apart = drawn.apart.flatMap((t, k): Element[] => {
+          const place = places[k];
+          if (place === undefined) return [];
+          const beside = { place, text: t.text, hidden: hidden || t.hidden };
+          if (!t.box) return [{ kind: "body", ...beside }];
+          return [{ kind: "text-box", ...beside, anchor: slide.number === null ? null : shapePlace(slide, t.shape) }];
+        });
+        return {
+          ok: true,
+          elements: [{ kind: "body", place: slide.place, text: drawn.text, hidden }, ...apart],
+          unread: [...missing, ...picturesUnread(slide, drawn.pictures)],
+        };
+      },
+    };
+  }
+
+  /** What hangs on slides: `elements` reads it, given where in the deck it hangs and whether that is hidden. */
+  private side(
+    side: SidePart,
+    elements: (
+      beside: Pick<Element, "hidden" | "anchor">,
+      unread: Unread[],
+    ) => Promise<{ readonly ok: true; readonly elements: readonly Element[] } | DocumentRefusal>,
+  ): Section {
+    return {
+      bytes: bytesInFile(this.file, side.part),
+      read: async (): Promise<SectionRead | DocumentRefusal> => {
+        const slide = onlySlide(side);
+        const hidden = slide === null ? false : await isNotShown(this.file, slide);
+        if (typeof hidden !== "boolean") return hidden;
+        const unread: Unread[] = [];
+        const anchor = slide === null || slide.number === null ? null : slide.place;
+        const read = await elements({ hidden, anchor }, unread);
+        return read.ok ? { ok: true, elements: read.elements, unread } : read;
+      },
+    };
+  }
+
+  // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
+  notes(side: SidePart): Section {
+    return this.side(side, async (beside, unread) => {
+      const read = await readDrawn(this.file, side.part, { at: side.slides[0]?.place ?? null, apart: false }, unread);
+      if (!read.ok) return read;
+      const text = read.drawn?.text ?? "";
+      return { ok: true, elements: [{ kind: "speaker-note", place: notesPlace(side), text, ...beside }] };
+    });
+  }
+
+  // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
+  comments(side: SidePart): Section {
+    return this.side(side, async (beside, unread) => {
+      const read = await readComments(this.file, side, unread);
+      if (!read.ok) return read;
+      const elements = read.comments.map(
+        ({ text }, n): Element => ({ kind: "comment", place: commentPlace(side, n), text, ...beside }),
+      );
+      return { ok: true, elements };
+    });
+  }
+}
+
+/** Opens a PPTX. A deck whose slide, notes, comments and master parts together declare more text than an office
+ * document's may is refused before any of them is inflated; a part that cannot be read is stated, and the rest of the
+ * deck is read. */
+export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | DocumentRefusal> => {
+  const deck = await readDeck(file);
+  if (!deck.ok) return deck;
+  const { slides, notes, comments, masters } = deck;
+  const texts = new Set<string>([...slides, ...notes, ...comments].map((p) => p.part).concat(masters));
+  const over = textOver(file, (name) => texts.has(name));
+  if (over !== null) return over;
+  const stated = await readProperties(file, deck.relationships);
+  if (!stated.ok) return stated;
+  const read = new SlideSections(file);
+  return {
+    ok: true,
+    title: titleOf(stated.properties?.title ?? null),
+    sections: [
+      ...slides.map((slide) => read.slide(slide)),
+      ...notes.map((side) => read.notes(side)),
+      ...comments.map((side) => read.comments(side)),
+      ...masters.map(
+        (part): Section => ({
+          bytes: bytesInFile(file, part),
+          read: async () => {
+            const unread: Unread[] = [];
+            const master = await readDrawn(file, part, { at: null, apart: false }, unread);
+            if (!master.ok) return master;
+            const text = master.drawn?.text ?? "";
+            return { ok: true, elements: [{ kind: "master-text", place: masterPlace(part), text }], unread };
+          },
+        }),
+      ),
+    ],
+    unread: deck.unread,
+    structure: () => readStructure(file, deck, stated),
+  };
+};

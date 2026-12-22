@@ -1,0 +1,342 @@
+// The body of an OpenDocument text: its paragraphs in order, table cells' included, each by its index from zero; the
+// pieces that hang in it (notes, comments, text boxes) and the changes it tracks, each apart from the paragraph it
+// stands in; its tables, its links and the places they name.
+
+import type { TableRead } from "../../contract.ts";
+import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { Changes } from "../odf/changes.ts";
+import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
+import type { Attributes } from "../office/scan.ts";
+import { type Element, isVisible, paraPlace, tablePlace } from "../units.ts";
+
+/** A table as it is walked: its number, its rows and columns so far, repeats included, and the cell open in it. */
+type Table = {
+  readonly index: number;
+  rows: number;
+  columns: number;
+  row: number;
+  column: number;
+  /** `undefined` outside a cell, `null` in one past any grid. */
+  cell: string | null | undefined;
+};
+
+/** The drawings that hold words of their own, as a text box does. */
+const SHAPES: ReadonlySet<string> = new Set([
+  "draw:text-box",
+  "draw:custom-shape",
+  "draw:rect",
+  "draw:ellipse",
+  "draw:circle",
+  "draw:line",
+  "draw:polyline",
+  "draw:polygon",
+  "draw:regular-polygon",
+  "draw:path",
+  "draw:connector",
+  "draw:measure",
+  "draw:caption",
+  "draw:image",
+]);
+
+/** The pieces that were units when content was first cited. One of them that stands in no other keeps the plain name of
+ * its paragraph whatever else hangs there. */
+const CITED_FIRST: ReadonlySet<string> = new Set(["text:note", "office:annotation", "draw:text-box"]);
+
+// A repeat as a file states it; one it states wrongly is one.
+const repeated = (value: string | null): number => {
+  const n = value !== null && /^\d{1,15}$/.test(value.trim()) ? Number(value) : 1;
+  return n > 0 ? n : 1;
+};
+// A figure repeats have carried past what a number holds exactly is no figure.
+const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : null);
+
+export class TextBody extends Walk {
+  /** The body's paragraphs that show something. */
+  readonly elements: Element[] = [];
+  /** The pieces outside the body, in the order they open. */
+  readonly pieces: Piece[] = [];
+  /** Those of them that take their names after every other. */
+  readonly later = new Set<Piece>();
+  readonly changes: Changes;
+  readonly links: Made[] = [];
+  readonly missed: Missed[] = [];
+  /** The place each embedded object is drawn at, by its member's name as the part writes it. */
+  readonly objects = new Map<string, () => Element["place"] | null>();
+  readonly tables: Table[] = [];
+  /** The paragraph each bookmark stands in, and each named table. */
+  readonly bookmarks = new Map<string, number>();
+  readonly tableNames = new Map<string, number>();
+  /** Whether the part holds the body of a text at all. */
+  found = false;
+
+  /** The place of a piece, once every piece has one. */
+  private readonly placeOf: (piece: Piece) => Element["place"] | null;
+  private readonly body = new Holder();
+  private para = -1;
+  private inBody = false;
+  // Bodies within the body, which no file has: their ends are not its end.
+  private nested = 0;
+  // How many notes and comments are open: their paragraphs are none of the body's.
+  private apart = 0;
+  // How many of the pieces of `CITED_FIRST` are open.
+  private citedFirst = 0;
+  private readonly openTables: Table[] = [];
+  private readonly frames = new Frames();
+  private readonly headings: (number | null | undefined)[] = [];
+
+  constructor(part: string, gathered: ConstructorParameters<typeof Walk>[1], placeOf: TextBody["placeOf"]) {
+    super(part, gathered);
+    this.placeOf = placeOf;
+    this.changes = new Changes(gathered, this.holders, (kind, signed) => new Piece(kind, part, null, signed));
+  }
+
+  /** The body's paragraphs, empty ones and those of its text boxes included. */
+  get paragraphs(): number {
+    return this.para + 1;
+  }
+
+  private get here(): number | null {
+    return this.para < 0 ? null : this.para;
+  }
+
+  /** The place of what stands here: the piece's whose words these are, or the paragraph's. */
+  private place(): () => Element["place"] | null {
+    const { holder, here } = this;
+    const para = here === null ? null : paraPlace(here);
+    return holder instanceof Piece ? () => this.placeOf(holder) ?? para : () => para;
+  }
+
+  // ---- paragraphs ----
+
+  protected override paragraphOpens(name: string, attrs: Attributes): Holder | null {
+    const { holder } = this;
+    // What a declaration of changes holds outside a change's own words is no text.
+    if (holder === null || (!(holder instanceof Piece) && (holder !== this.body || this.changes.declaring)))
+      return null;
+    const slotted = !this.changes.declaring && this.apart === 0 && this.paragraphsOpen === 0;
+    if (slotted) {
+      this.para++;
+      if (holder instanceof Piece && holder.lines.length === 0) holder.para = this.para;
+    }
+    const level = attrs.get("outline-level")?.trim() ?? "";
+    this.headings.push(name === "text:p" ? undefined : /^[1-9]\d{0,3}$/.test(level) ? Number(level) : null);
+    if (holder instanceof Piece) this.lineEnds.push(this.lineOf(holder));
+    this.changes.opened();
+    return holder;
+  }
+
+  private readonly lineEnds: ((text: string) => void)[] = [];
+
+  protected override paragraphCloses(holder: Holder, paragraph: Paragraph): void {
+    const heading = this.headings.pop();
+    const { text } = paragraph;
+    if (this.paragraphsOpen > 0) this.changes.closed();
+    if (holder instanceof Piece) {
+      this.lineEnds.pop()?.(text);
+      return;
+    }
+    // A paragraph within a paragraph is no OpenDocument: its words are the outer one's, so no number moves.
+    const outer = holder.paragraphs.at(-1);
+    if (outer !== undefined) {
+      if (text !== "") outer.exact(text);
+      outer.picture ||= paragraph.picture;
+      outer.box ||= paragraph.box;
+      return;
+    }
+    const place = paraPlace(this.para);
+    if (!isVisible(text)) {
+      if (paragraph.picture && !paragraph.box) this.misses(place);
+      return;
+    }
+    this.gathered.object();
+    const table = this.openTables.at(-1);
+    if (table !== undefined && table.cell !== undefined)
+      this.elements.push({
+        kind: "table-cell",
+        place,
+        text,
+        cell: table.cell === null ? tablePlace(table.index) : tablePlace(table.index, table.cell),
+      });
+    else if (heading !== undefined) this.elements.push({ kind: "heading", place, text, level: heading });
+    else this.elements.push({ kind: "body", place, text });
+  }
+
+  // ---- everything else ----
+
+  protected override enter(name: string, attrs: Attributes): void {
+    if (!this.inBody) {
+      if (name !== "office:text") return;
+      this.inBody = true;
+      this.found = true;
+      this.holders.push(this.body);
+      return;
+    }
+    if (name === "office:text") {
+      this.nested++;
+      return;
+    }
+    if (name === "office:annotation") {
+      this.opens(name, new Piece("comment", this.part, this.changes.declaring ? null : this.here, unsigned()));
+      this.apart++;
+      this.changes.remarks++;
+      return;
+    }
+    if (this.changes.declaring) {
+      this.changes.enter(name, attrs);
+      return;
+    }
+    if (name === "text:tracked-changes") {
+      this.changes.declaring = true;
+      return;
+    }
+    if (name === "text:note") {
+      const kind = attrs.get("note-class") === "endnote" ? "endnote" : "footnote";
+      this.opens(name, new Piece(kind, this.part, this.here));
+      this.apart++;
+      return;
+    }
+    this.draws(name, attrs);
+    if (LINKS.has(name)) this.linked(attrs.get("href"));
+    else if (name.startsWith("table:")) this.tabled(name, attrs);
+    else if (name === "text:bookmark" || name === "text:bookmark-start") {
+      const bookmark = attrs.get("name");
+      if (bookmark !== null && this.para >= 0 && !this.bookmarks.has(bookmark)) {
+        this.keeps(bookmark);
+        this.bookmarks.set(bookmark, this.para);
+      }
+    } else if (name.startsWith("text:change")) this.changes.mark(name, attrs.get("change-id"), this.here);
+  }
+
+  protected override leave(name: string): void {
+    if (!this.inBody) return;
+    if (name === "office:text") {
+      if (this.nested > 0) {
+        this.nested--;
+        return;
+      }
+      this.inBody = false;
+      this.holders.length = 0;
+      return;
+    }
+    if (name === "office:annotation") {
+      this.closes(name);
+      this.apart--;
+      this.changes.remarks--;
+      return;
+    }
+    if (this.changes.declaring) {
+      this.changes.leave(name);
+      return;
+    }
+    if (name === "text:note") {
+      this.closes(name);
+      this.apart--;
+    } else if (SHAPES.has(name)) {
+      this.closes(name);
+    } else if (this.frames.leave(name)) this.pictures();
+    else if (name === "table:table") this.openTables.pop();
+    else if (name === "table:table-cell" || name === "table:covered-table-cell") {
+      const table = this.openTables.at(-1);
+      if (table !== undefined) table.cell = undefined;
+    }
+  }
+
+  private opens(name: string, piece: Piece): void {
+    this.gathered.object();
+    if (!CITED_FIRST.has(name) || this.citedFirst > 0) this.later.add(piece);
+    if (CITED_FIRST.has(name)) this.citedFirst++;
+    this.pieces.push(piece);
+    this.holders.push(piece);
+  }
+
+  private closes(name: string): void {
+    if (CITED_FIRST.has(name)) this.citedFirst--;
+    const piece = this.holders.pop();
+    // A picture's own paragraphs are its caption, and most have none.
+    if (piece !== undefined && name !== "draw:image") this.pictured(piece);
+  }
+
+  private draws(name: string, attrs: Attributes): void {
+    this.frames.enter(name);
+    if (name === "draw:object" || name === "draw:object-ole") {
+      const href = attrs.get("href");
+      const at = this.place();
+      this.keeps(href ?? "");
+      if (href === null) this.missed.push({ code: "part-not-opened", at });
+      else if (!this.objects.has(href)) this.objects.set(href, at);
+      return;
+    }
+    if (!SHAPES.has(name)) return;
+    const paragraph = this.holder?.paragraphs.at(-1);
+    if (paragraph !== undefined && name !== "draw:image") paragraph.box = true;
+    this.opens(name, new Piece("text-box", this.part, this.here));
+  }
+
+  /** A picture stands here, in a paragraph, a piece or the body itself. */
+  private pictures(): void {
+    const { holder } = this;
+    const paragraph = holder?.paragraphs.at(-1);
+    if (holder instanceof Piece) holder.picture = true;
+    else if (paragraph !== undefined) paragraph.picture = true;
+    else this.misses(null);
+  }
+
+  /** A piece whose only content is a picture is stated, at the paragraph it hangs at. */
+  private pictured(piece: Holder): void {
+    if (!(piece instanceof Piece) || !piece.picture || piece.lines.some(isVisible)) return;
+    this.misses(piece.para === null ? null : paraPlace(piece.para));
+  }
+
+  private misses(place: Element["place"] | null): void {
+    this.gathered.object();
+    this.missed.push({ code: "picture-unread", at: () => place });
+  }
+
+  private linked(href: string | null): void {
+    if (href === null) return;
+    this.keeps(href);
+    this.links.push({ href, from: this.place() });
+  }
+
+  // ---- tables ----
+
+  private tabled(name: string, attrs: Attributes): void {
+    if (name === "table:table") {
+      this.gathered.object();
+      const table: Table = { index: this.tables.length, rows: 0, columns: 0, row: 0, column: 0, cell: undefined };
+      const stated = attrs.get("name");
+      if (stated !== null && !this.tableNames.has(stated)) {
+        this.keeps(stated);
+        this.tableNames.set(stated, table.index);
+      }
+      this.tables.push(table);
+      this.openTables.push(table);
+      return;
+    }
+    const table = this.openTables.at(-1);
+    if (table === undefined) return;
+    if (name === "table:table-column") table.columns += repeated(attrs.get("number-columns-repeated"));
+    else if (name === "table:table-row") {
+      table.row = table.rows + 1;
+      table.rows += repeated(attrs.get("number-rows-repeated"));
+      table.column = 0;
+    } else if (name === "table:table-cell" || name === "table:covered-table-cell") {
+      const column = table.column + 1;
+      table.cell = table.row > GRID_ROWS || column > GRID_COLUMNS ? null : cellName(table.row, column);
+      table.column += repeated(attrs.get("number-columns-repeated"));
+    }
+  }
+
+  /** The tables in the order they open, nested ones included, each repeat of a row or a column counted. */
+  get tablesRead(): readonly TableRead[] {
+    return this.tables.map((t) => ({
+      place: tablePlace(t.index),
+      rows: counted(t.rows),
+      columns: t.columns === 0 ? null : counted(t.columns),
+    }));
+  }
+
+  protected override took(_holder: Holder, text: string): void {
+    this.changes.took(text);
+  }
+}

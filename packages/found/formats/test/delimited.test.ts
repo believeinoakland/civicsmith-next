@@ -202,6 +202,15 @@ test("a quote left open at the end is refused with the row it opened on, never a
   assert.deepEqual(r, { ok: false, code: "quote-unclosed", at: 3, extent: null, sheets: null });
 });
 
+test("a quoted field that is the file's last, with no line break after it, is closed", async () => {
+  const r = await read(enc('"a","b"\n"1","2"\n"3","4"'));
+  assert.deepEqual(r.rows, [
+    ["a", "b"],
+    ["1", "2"],
+    ["3", "4"],
+  ]);
+});
+
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
 test("bytes that open with a workbook's, a PDF's or another binary signature are not delimited, whatever the claim", async () => {
   for (const head of [
