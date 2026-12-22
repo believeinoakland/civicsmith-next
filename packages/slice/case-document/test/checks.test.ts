@@ -148,8 +148,8 @@ const LISTED = `
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed standard_misstated stake_misstated actions_misstated lens_misstated searched_misstated
-  machine_drafts_misstated framing_carried`;
+  edition_misstated tie_undisclosed standard_misstated stake_misstated calculation_misstated actions_misstated lens_misstated
+  searched_misstated machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
 // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
@@ -627,6 +627,23 @@ test("a calculation states all it needs to be made again: its recipe's inputs, t
   // A figure stated is the one its digest is of.
   const other = input({ name: "rate", is: "figure", figure: { value: "94", sign: "+", precision: "exact" } });
   has(check, { calculations: [workbook({ inputs: [input(), other] })] }, { calculation: workbook().calculation });
+});
+
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+test("a calculation by either engine says in words what it works out and what it counts, and leaves no part of its terms blank", () => {
+  const check = "calculation_incomplete";
+  const { terms } = calculation();
+  const full = { ...terms, population: "Every berth", definition: "Rent waived in writing" };
+  clean(check, { calculations: [calculation({ terms: full }), workbook({ terms: full })] });
+  for (const over of [
+    { question: " " },
+    { terms: { ...full, counts: "" } },
+    { terms: { ...full, population: "\u200b" } },
+    { terms: { ...full, definition: " " } },
+  ]) {
+    has(check, { calculations: [calculation(over)] }, { calculation: CALCULATION });
+    has(check, { calculations: [workbook(over)] }, { calculation: workbook().calculation });
+  }
 });
 
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file

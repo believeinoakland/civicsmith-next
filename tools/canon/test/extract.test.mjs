@@ -360,6 +360,14 @@ test("the command: sync-cites --since and merged run end to end against a local 
   assert.doesNotMatch(stale, /run\.ts/);
   writeFileSync(join(root, "packages/kernel/ops/src/run.ts"), files["packages/kernel/ops/src/run.ts"].replace("An op runs once", "An op runs"));
   assert.match(run("stale", "packages/kernel/ops", "--local"), /now: An op runs once/);
+  // a package may cite more entries than D1 takes values in one query
+  const many = Array.from({ length: 130 }, (_, i) => `z${String(i).padStart(5, "0")}`);
+  const cited = join(root, "packages/kernel/ops/src/many.ts");
+  writeFileSync(cited, `${many.map((k) => `// canon:${k} — Gone`).join("\n")}\nexport const many = 1;\n`);
+  const local = run("stale", "kernel/ops", "--local");
+  assert.equal(local.match(/\(no such entry\)/g).length, many.length + 1);
+  assert.match(local, /now: An op runs once/);
+  rmSync(cited);
   assert.match(run("notices", keys.b), /found\/signatures\.sign/);
   // a package is known by its key, its name or its folder, and one the canon does not have is refused, not answered as empty
   for (const named of ["kernel/ops", "packages/kernel/ops", "packages/kernel/ops/"]) assert.equal(run("notices", named), run("notices", keys.b));

@@ -15,6 +15,7 @@ import {
   receiptsOf,
   recordReceipt,
   registerBytes,
+  registeredHomes,
   weightOf,
 } from "../../contract.ts";
 import {
@@ -63,6 +64,7 @@ export const Cases = casesObject({
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), homed(held.document));
     assert.deepEqual(homesOf(w.provenance, w.ctx.scheduler, bytes), homed(held.document));
     assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), { home: "unregistered" });
+    assert.deepEqual(registeredHomes(w.provenance, bytes), homed(held.document));
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

@@ -1,7 +1,6 @@
 // The form of a case document's facts, checked where they enter: every field of its type, and none beside. The grading
 // method reads what is admitted here without checking it again.
 
-import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
   canonicalJson,
@@ -93,6 +92,7 @@ import { calculation } from "./calculation-shape.ts";
 import {
   chosen,
   count,
+  dateTime,
   digest,
   type Fields,
   flag,
@@ -105,6 +105,7 @@ import {
   none,
   object,
   oneOf,
+  opaqueId,
   ordinal,
   orNull,
   type Shape,
@@ -200,22 +201,6 @@ const passage: Shape<CitedPassage> = object({
   quoted: text,
   address,
 });
-
-/** A date-time by its form alone. Its zone is a name, since which zones a runtime knows is no fact of the case. */
-const dateTime: Shape<DateTime> = (value, at) => {
-  const bad = object<DateTime>({
-    value: text,
-    precision: oneOf({ day: true, minute: true, second: true, edtf: true }),
-    zone: matching((zone) => zone.trim() !== ""),
-  })(value, at);
-  if (bad !== null) return bad;
-  const { value: written, precision } = value as DateTime;
-  if (precision === "edtf") return "refused" in parseEdtf(written) ? `${at}.value` : null;
-  const time = { day: /^$/, minute: /^T([01]\d|2[0-3]):[0-5]\d$/, second: /^T([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/ }[
-    precision
-  ];
-  return isCalendarDate(written.slice(0, 10)) && time.test(written.slice(10)) ? null : `${at}.value`;
-};
 
 const target: Shape<LegTarget> = (value, at) => {
   const read = readLegTarget(value);
@@ -663,7 +648,7 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
   team: object({ slug: teamSlug, address: text }),
   case: caseId,
   edition: ordinal,
-  project: id<string>(),
+  project: opaqueId("PROJ"),
   title: text,
   addressed: object({ to: text, for: text }),
   area: text,

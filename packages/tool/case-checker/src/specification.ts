@@ -18,7 +18,7 @@ A case file carries one edition of a published case, with its evidence, so that 
 - **Digest:** the SHA-256 of some bytes, as 64 lower-case hexadecimal characters. The digest of a text is that of its UTF-8.
 - **Canonical JSON:** JSON with the keys of every object in order of their UTF-16 code units, no white space outside strings, and strings and numbers as JavaScript's \`JSON.stringify\` writes them. A field with no value is written \`null\` and never left out, unless this document says that it may be.
 - **Instant:** a moment in UTC, \`YYYY-MM-DDTHH:MM:SSZ\` or \`YYYY-MM-DDTHH:MM:SS.sssZ\`.
-- **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
+- **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-7h3k9m2x5q8d4w6r\` or \`INQ-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
 - **Place:** a position in a list, counted from 0. Parts and editions are counted from 1.
 - **Path of a field:** the names from the top down, joined by periods, a place in brackets: \`findings[0].strength\`.
 
@@ -87,7 +87,8 @@ The facts have exactly the fields below; a text that lacks one, or has another, 
 | \`format\`, \`language\` | \`civicsmith-case/1\`; \`en\` |
 | \`method\` | \`grading\` and \`checks\`: the versions of the grading method and of the publication checks |
 | \`team\` | \`slug\`, and \`address\`, that of its public page |
-| \`case\`, \`edition\`, \`project\`, \`title\` | the case's id, the edition's number, the project's id, the title |
+| \`case\`, \`edition\`, \`title\` | the case's id, the edition's number, the title |
+| \`project\` | the project's id: \`PROJ\`, a year and sixteen lower-case letters and digits, joined by hyphens. One of another form is refused |
 | \`addressed\` | \`to\` whom and \`for\` what |
 | \`area\` | the area of government, in words |
 | \`risk\` | \`file_freely\`, \`file_with_caution\`, \`not_without_counsel\` or \`undetermined\` |
@@ -160,7 +161,7 @@ A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\
 
 ### A calculation
 
-Every one has \`calculation\` (its id), \`question\`, \`inputs\`, \`method\` (\`bio-calc/1\`), \`recomputed\` (\`agrees\`, \`differs\` or \`unbound\`, as found when the case was prepared) and \`disclosed\` (words or null). One by a recipe also has \`recipe\`, \`settings\`, \`results\` and \`resultKey\`, and \`workbook\` is null; one by a workbook has \`workbook\`, and \`recipe\` is null. Section 8 says how each is made again.
+Every one has \`calculation\` (its id), \`question\`, \`terms\`, \`period\` (a date), \`inputs\`, \`method\` (\`bio-calc/1\`), \`recomputed\` (\`agrees\`, \`differs\` or \`unbound\`, as found when the case was prepared) and \`disclosed\` (words or null). \`terms\` is \`{counts, population, definition, measuresOn}\`: what is counted, in words; out of what and by what definition, each words or null; and the date it measures, or null. One by a recipe also has \`recipe\`, \`settings\`, \`moneyFacts\`, \`results\` and \`resultKey\`, and \`workbook\` is null; one by a workbook has \`workbook\`, and \`recipe\` is null. Section 8 says how each is made again.
 
 ## 6. The signatures
 
@@ -211,6 +212,8 @@ A \`rect\` is \`[least x, least y, greatest x, greatest y]\`. A cell is written 
 **A recipe** is \`{method, inputs, steps, output}\`: data, never code. Each step has a name, \`as\`, and an \`op\`: \`select\`, \`count\`, \`sum\`, \`difference\`, \`ratio\`, \`share\`, \`group\`, \`span\`, \`compare\`, \`round\`, \`join\` or \`sort\`. Numbers are exact decimals, and a rounding always states its places and its mode. A row that cannot be decided is set aside, counted by why, and never read as zero. The engine, \`bio-calc/1\`, is published with the checker's source.
 
 **\`settings\`** is what else the engine is given. \`calendar\` is null or \`{office, weekend, years}\`: the days of every week that are not worked, and for each \`year\` its other \`closed\` days. A business day of a year not listed is undetermined. \`identifiers\` is a list of \`{space, version, sha256}\`: the digest of a table with two fields, \`written\` and \`normal\`, by which a join reads the identifiers of that space.
+
+**\`moneyFacts\`** is null where the recipe was given no money facts of the publisher's record, and otherwise \`{withdrawn, transfers}\`: how many of those named for it, by itself or through another calculation, had been withdrawn and were left out, which are never counted as zero; and whether any that was counted moves money between two funds, so that a total across funds may hold one amount twice. Both are the publisher's word, as the engine reads neither.
 
 **\`results\`** is \`{output, undeterminedRows, steps}\`. An output is, by \`is\`: \`figure\`; \`ratio\`, with \`value\`, \`numerator\` and \`denominator\`; \`comparison\`, with \`stands\`; \`undetermined\`, with \`why\`; or \`table\`, with \`fields\` and \`rows\`. A step is \`{step, op, inputRows, output, apart}\`, a table given by its count of rows, \`{is: "rows", rows}\`, and \`apart\` the rows set aside as \`{why, side, rows}\`. The recipe made again over the inputs carried must give the same results, whole.
 
@@ -271,7 +274,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`standard_passage_unrelied\` | words of such a standard are quoted that no finding relies on |
 | \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body |
 | \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg |
-| \`calculation_incomplete\` | a calculation does not state what it needs to be made again |
+| \`calculation_incomplete\` | a calculation does not state what it needs to be made again, or leaves its question or a part of its terms blank |
 | \`custody_incomplete\` | a hop of custody is not recorded, or a name or a reason in the evidence is blank |
 | \`calculation_undisclosed\` | a relied-on calculation differs or is unbound and does not say so in words |
 | \`searched_inconsistent\` | what is said of a search is not what its counts give |
@@ -287,7 +290,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`sentence_fact_not_cited\` | a quotation, a date, a figure or a name in a sentence is in nothing it cites |
 | \`sentence_contradicted\` | a sentence denies a finding's claim, states one as established that is not, or reads a leg that cuts against as support |
 
-These need the publisher's record. The publisher's copy judged them before the case was signed, and nobody can judge them from the file, which a checker says: \`counsel_matter\`, \`finding_moved\`, \`contradiction_undisclosed\`, \`material_not_in_use\`, \`source_not_consented\`, \`withdrawal_waiting\`, \`person_without_basis\`, \`acceptance_lapsed\`, \`statement_repeated\`, \`copy_outdated\`, \`unpublished_reference\`, \`independence_misstated\`, \`edition_misstated\`, \`tie_undisclosed\`, \`standard_misstated\`, \`stake_misstated\`, \`actions_misstated\`, \`lens_misstated\`, \`searched_misstated\`, \`machine_drafts_misstated\` and \`framing_carried\`.
+These need the publisher's record. The publisher's copy judged them before the case was signed, and nobody can judge them from the file, which a checker says: \`counsel_matter\`, \`finding_moved\`, \`contradiction_undisclosed\`, \`material_not_in_use\`, \`source_not_consented\`, \`withdrawal_waiting\`, \`person_without_basis\`, \`acceptance_lapsed\`, \`statement_repeated\`, \`copy_outdated\`, \`unpublished_reference\`, \`independence_misstated\`, \`edition_misstated\`, \`tie_undisclosed\`, \`standard_misstated\`, \`stake_misstated\`, \`calculation_misstated\`, \`actions_misstated\`, \`lens_misstated\`, \`searched_misstated\`, \`machine_drafts_misstated\` and \`framing_carried\`.
 
 ## 12. The grading method
 

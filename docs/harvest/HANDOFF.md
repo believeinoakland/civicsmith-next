@@ -1,7 +1,63 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 22 December 2026, with the substrate complete and the foundations complete but for the fleet workers; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date on the evening of 22 December 2026. The newest "Now" section comes first and governs; the older ones below it are history: the substrate, its contracts, then the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
+
+## Now (22 December 2026, evening): the slices' level 0 and the published record built; intake's code next
+
+**Merged today, pull requests 131 to 169:**
+
+| Packages | Merged |
+|---|---|
+| Kernel, foundations, substrate | What the slices and intake need below them: #131, #142, #146, #155, #160 |
+| `found/reading`, the document readers, `.doc` and `.xls`, large PDFs | #133, #154, #140 |
+| `fleet/pdf-worker`, `ocr-worker`, `sheet-worker`, `file-scanner` | #135, #137. No scanner image was ever built or run |
+| `slice/basis`, `slice/case-document`, `slice/seal-format`, `tool/case-checker` | Contracts and code: #134, #144, #150, #152, #153 |
+| `slice/publication`, `slice/public-read`, `slice/network` | Contracts #139, #150; code #162 |
+| `slice/looks`, `bias`, `export`, `guides`, `ai-accounts`, `intake/fetch` | Contracts #138, #147, #149; code #165. **Build nothing on `slice/ai-accounts` until `claude/ai-routes` merges:** it still handles tokens, against items 332 and 333 |
+| `intake/capture`, `file-safety`, `sources`, `acquisition` | Contracts alone: #145 |
+| Canon folds, provider facts and terms, harvest map §6 items 314 to 336 | the rest |
+
+**Still running in Port #4** (session_018BhcedWseP9swXJGaqPhLm), "the runner". It stays open until each has merged, and messages you. Leave their branches to it; if it is silent for an hour, take over. Each batch is one workflow that merges itself. Its arguments are in `../engineering/slices/workflows/`.
+
+| Batch | Branch, and its units' | What it brings | Arguments |
+|---|---|---|---|
+| Below intake | `claude/below6`, `claude/s-b6-*` | Items 322 to 329 in the kernel, readers, intake's contracts, `substrate/time`. First stage integrated | `below6.json` |
+| Contracts, levels 4 and 5 | `claude/contracts-l45`, `claude/contract-*` | content, operations (integrated); find, following, inquiry | `l45.json` |
+| Three new units | `claude/new5`, `claude/s-restore`, `s-archive-worker`, `s-structure` | Putting a copy back and taking an export; large archives; structure in pieces | `new5.json` |
+| How AI accounts connect | `claude/ai-routes`, `claude/s-keyholder`, `s-provider-programs`, `s-ai-routes` | Two fleet programs, then `slice/ai-accounts` changed | `airoutes.json` |
+| Testing AIs | `claude/ai-tests`, `claude/s-ai-gate`, `s-ai-list`, `s-ai-tester` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
+
+**Next, yours to start,** in this order (Bob may change it):
+1. After `claude/below6`: the code of `intake/capture`; then `intake/file-safety` and `intake/sources`; then `intake/acquisition`. First do what its report (`../engineering/slices/below/integration-below6.md`, "In no unit yet") leaves without an owner: capture waits on two rows of `kernel/provenance` and `slice/looks` there.
+2. After `claude/contracts-l45`: the code of `slice/content`, `operations`, `find`, `following`, `inquiry`. Its `integration-contracts-l45.md` lists canon folds owed before it reaches `main` (agree with the runner who makes them) and what blocks the code of content and operations.
+3. The contracts of the next levels of `SURVEY.md`, from level 6 on, each checked blind before its code.
+4. The contracts of `slice/assistant` and `fleet/agent`, once inquiry, find and content have theirs. OpenAI comes first (item 335, `../engineering/slices/survey/i-openai.md`: no scoring or classifying of people; an opaque id for each member).
+5. The smaller owed items:
+
+| Owed | Where the detail is |
+|---|---|
+| Left by the published record and level 0: guides' expunging, tests of `slice/network` and `public-read` with the real `intake/fetch`, a list of `slice/case-document`'s record fields | `integration-slices-pub.md`, `integration-slices-l0.md`, `integration-case-tools.md` in `../engineering/slices/port/` |
+| **Before a first case is published:** the project id form, `sameCell`'s two cases, a clean copy that is the file itself | `integration-case-tools.md`; `integration-contracts-l45.md` |
+| Composition root, `edge` and `dist/bundler` (nobody's yet): every slot, reading and alarm the reports name; the checker published with each release; the Worker's `limits.subrequests` above 20,000, after checking Cloudflare's maximum, or `readyEdition` made resumable | the integration reports, "Left for other packages" |
+| Kinds of action with no guide yet: seven procedure guides | `integration-below6.md`, 5 |
+| Checks against real things: the four export renderings against their published standards; `intake/fetch` against one page, Drive, archive and timestamp; scanner images; memory in a deployed Worker; a named key at Cloudflare's gateway | `integration-slices-l0.md`; `../engineering/foundations/port/file-scanner-port.md`; `../engineering/slices/contracts/provider-facts.md` |
+| Litigation holds: with `slice/plans` or `slice/action`, no package of their own | `../engineering/slices/survey/g-action.md` |
+| Programs of AI providers, after Arch #4's new research on terms: add adapters for those newly allowed; the 17 and 12 of the first survey are provisional | item 336; `../engineering/slices/survey/provider-terms/` |
+| Lines to Bob, not questions, not known to have reached him: the assistant loses a login when its member signs out; turning archive saves off drops those waiting; no built-in AI until the founder answers; and what members see of `claude/below6` | `integration-below6.md`, decisions 4, 5, 7, 8 |
+| Open contract notices, each read before it is closed | `canon notices` |
+
+**Bob's open questions, 22, all in the canon viewer** (`NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`). Contracts go by each one's "Now" until he answers.
+- *Capture and files:* `qjbbebhsb` our own browser tool; `q9axa8kze` who sees a failed capture; `qepzek48a` sites with only `http`; `qjay4vwee` the original of a redacted document; `qgzx0xvt7` confidential files to a security company; `qgzrajqmx` limiting material later; `qjbx1rhhd` Word and Excel before 1993; `qt5nee3gx` files no scanner can clear; `qwt7vb1b2` three details on leaving members.
+- *AI accounts:* `qj44xbqsd` a member's account past a project's limit; `q0j0fxmkw` lending an API account; `qjje6q12q` the built-in AI's cost; `qyj8d028q` OpenAI and the privacy check. `qbhbw454w` providers' programs and `qxd2kjm9m` ChatGPT sign-ins wait on Arch #4's research.
+- *Cases and the rest:* `qe69t5mq5` destroying what is published; `q8hrb1sck` an order over a whole edition; `qenzjckx1` a withheld source at D; `qsmj61z44` a case's fixed words; `q3nfwcgb2` leads in an export; `qx1fqqjnt` withdrawing a teammate's guide; `qveq1w5bf` what grade `>=B` means.
+- *Not yet raised:* reading a document in one's own language, on `6mxbdz` (`FOR-BOB-l45.md` on `claude/contracts-l45`). Look also for a `FOR-BOB-*.md` from each batch above.
+
+**Only Bob can do, later:** make the key that signs the list of AIs; set the pass marks after the first measuring run; read the five procedure guides before the first release; open trial accounts with AI providers other than Anthropic, OpenAI first.
+
+**Decision texts waiting for a harvest map §6 number:** `integration-slices-pub.md` and `integration-slices-l0.md` (in `../engineering/slices/port/`), then those of `integration-below6.md` and `integration-contracts-l45.md` and of the other batches as they merge. The discussion session, now "Arch #4" (session_018BhcegEoqYUH5asH8KBnze), gives out the numbers; the next free is 337.
+
+**Lessons.** A worker's pull request subscribes the session to its notices, so its prompt tells it to unsubscribe at once (`level.js` now does). A workflow's agents take no messages: put everything in the prompt. Remove a worktree only after its workflow has ended. NODE_OPTIONS on this machine raises Node's memory and hides failures that a small heap would show. The week's usage limit was in its warning zone on 22 December; it resets on 26 December at 11:00 UTC (3:00 am Pacific).
 
 ## Now (22 December 2026, last): intake and the slices surveyed; the changes below them under way
 

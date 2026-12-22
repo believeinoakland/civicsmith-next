@@ -9,3 +9,4 @@ Read with `../SURVEY.md`, `../BELOW.md` and the survey report on the package. Wh
 4. **A refusal or a limit a member meets is Bob's to know of.** List every one that the canon does not state, in plain words, in the notes: the coordinator brings it to him through `../SUMMARY.md`.
 5. **Sight.** Every read says what a caller who may not see something is told: nothing, not a count, not a shape. Public documents are never hidden because a hidden project captured them.
 6. **No test is run unnecessarily.** A contract round runs none.
+7. **A question that is truly Bob's goes in the canon viewer.** Bob, 22 December 2026: "Why are you no longer putting questions in the viewer?" It is raised with `canon ask <key> <file> --kind question`, one on each entry it concerns, in plain words, in the layout of `docs/canon-index/population/BRIEF-POPULATE.md`. The notes and chat only say that it is there.

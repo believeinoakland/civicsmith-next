@@ -314,6 +314,11 @@ function couldGive({ settings }: RecipeCalculation, step: Step, made: Calculatio
   return true;
 }
 
+/** Whether a calculation says in words what it works out. */
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+const saysWhat = ({ question, terms: { counts, population, definition } }: CaseCalculation): boolean =>
+  ![question, counts, population, definition].some((words) => words !== null && blank(words));
+
 // canon:fp4kz9 — What the case file holds
 function canBeMade(one: CaseCalculation): boolean {
   const inputs = new Map(one.inputs.map((input) => [input.name, input]));
@@ -763,7 +768,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map(({ key }) => ({ finding: key })),
 
   calculation_incomplete: ({ doc }) =>
-    doc.calculations.filter((one) => !canBeMade(one)).map(({ calculation }) => ({ calculation })),
+    doc.calculations.filter((one) => !saysWhat(one) || !canBeMade(one)).map(({ calculation }) => ({ calculation })),
 
   custody_incomplete: ({ doc }) =>
     doc.materials.filter((one) => !saysWhence(one)).map(({ sha256: material }) => ({ material })),
@@ -894,6 +899,7 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   tie_undisclosed: true,
   standard_misstated: true,
   stake_misstated: true,
+  calculation_misstated: true,
   actions_misstated: true,
   lens_misstated: true,
   searched_misstated: true,

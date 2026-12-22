@@ -27,6 +27,7 @@ import type {
   PartsSound,
   PartsUndetermined,
   Provenance,
+  RegisteredHomesUnread,
   SameHome,
   Unregistered,
 } from "../contract.ts";
@@ -209,6 +210,24 @@ export function homesOf(
   if (first !== undefined) return { home: "held", documents: [first, ...rest], unresolved: unresolved.length };
   const [reason] = unresolved;
   return reason === undefined ? { home: "unregistered" } : { home: "undetermined", reason };
+}
+
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export function registeredHomes(
+  provenance: Provenance,
+  capture: Sha256Hex,
+): Homed | Unregistered | RegisteredHomesUnread {
+  const { store } = Kernel.of(provenance);
+  const found = read(store, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
+  if (!found.ok) return { home: "undetermined", reason: "row_unreadable" };
+  if (found.value.length === 0) return { home: "unregistered" };
+  const [first, ...rest] = found.value.flatMap(({ document }) =>
+    typeof document === "string" && document !== "" ? [document as Id<string>] : [],
+  );
+  return first === undefined
+    ? { home: "undetermined", reason: "row_unreadable" }
+    : { home: "held", documents: [first, ...rest], unresolved: found.value.length - rest.length - 1 };
 }
 
 // What one part's read through the reader shows: present when the bytes read are its own, missing when none are held

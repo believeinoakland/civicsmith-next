@@ -20,6 +20,7 @@ import {
   figureIn,
   figureWords,
   strengthWords,
+  termsWords,
   unlessWithheld,
   whenWords,
 } from "./content.ts";
@@ -42,11 +43,17 @@ const figureTexts = (say: Say, figure: Figure | Undetermined): readonly string[]
 const givenTexts = (say: Say, { inputs }: CaseCalculation): readonly string[] =>
   inputs.flatMap(({ figure }) => (figure === null ? [] : figureTexts(say, figure)));
 
-/** How many rows were set aside, where any were. With none there is no amount to hold, and a bare zero would bear out
- *  any other. */
+/** How many rows were set aside and how many money facts left out, where any were, and that transfers between funds were
+ *  counted. With none there is no amount to hold, and a bare zero would bear out any other. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
-const asideTexts = (say: Say, { results }: CaseCalculation & { readonly workbook: null }): readonly string[] =>
-  results.undeterminedRows === 0 ? [] : [say("label.undetermined_rows", { count: results.undeterminedRows })];
+// canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+const asideTexts = (say: Say, { results, moneyFacts }: CaseCalculation & { readonly workbook: null }) => [
+  ...(results.undeterminedRows === 0 ? [] : [say("label.undetermined_rows", { count: results.undeterminedRows })]),
+  ...(moneyFacts === null || moneyFacts.withdrawn === 0
+    ? []
+    : [say("label.money_withdrawn", { count: moneyFacts.withdrawn })]),
+  ...(moneyFacts?.transfers === true ? [say("label.money_transfers")] : []),
+];
 
 /** What a calculation came to, as it is printed: a figure with its unit, the two it was taken from where it is a ratio, a
  *  table cell by cell under its column's unit, and a workbook's cells as the file holds them. */
@@ -144,6 +151,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     if (calculation === undefined) return null;
     const made = [
       calculation.question,
+      ...termsWords(say, calculation),
       ...givenTexts(say, calculation),
       ...resultTexts(say, calculation),
       ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),

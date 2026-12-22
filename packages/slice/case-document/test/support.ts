@@ -325,13 +325,18 @@ export function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[
   if (!evaluation.ok) assert.fail(`refused with ${evaluation.code}`);
   return calculationResults(evaluation);
 }
+const terms = { counts: "The rent of each berth", population: null, definition: null, measuresOn: null } as const;
+const period = { value: "2024", precision: "edtf", zone: "America/Los_Angeles" } as const;
 /** A calculation by recipe, under the key its own recipe and inputs give. */
 export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalculation => {
   const made: RecipeCalculation = {
     calculation: CALCULATION,
     question: "What share of the rent was waived?",
+    terms,
+    period,
     recipe: SHARE,
     settings: { calendar: null, identifiers: [] },
+    moneyFacts: null,
     inputs: [input()],
     results: resultsOf(SHARE, { rents: RENTS }),
     resultKey: digest("none yet"),
@@ -352,6 +357,8 @@ export const workbook = (
 ): WorkbookCalculation => ({
   calculation: "CALC-2026-0003-by-sheet" as Id<"CALC">,
   question: "What was paid for dredging?",
+  terms,
+  period,
   recipe: null,
   inputs: [input(), input({ name: "rate", is: "figure" })],
   method: "bio-calc/1",
@@ -656,6 +663,14 @@ export function everyForm(): CaseDocument {
     materials: [...caseOf().materials, memo, photo, supplied, account, code],
     calculations: [
       calculation({
+        terms: {
+          counts: "Rent the port did not ask for",
+          population: "Every berth let by the port",
+          definition: "Rent waived in writing",
+          measuresOn: { ...due, value: "2024-12-31", precision: "day" },
+        },
+        period: { ...due, value: "2023-07-01/2024-06-30", precision: "edtf" },
+        moneyFacts: { withdrawn: 2, transfers: true },
         settings: {
           calendar: {
             office: { venue: "the harbor court" },

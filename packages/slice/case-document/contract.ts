@@ -777,22 +777,48 @@ export const evaluationOptions: (
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ) => EvaluateOptions = evaluationOptionsImpl;
 
-/** What is stated of any calculation: its question, its inputs and method version; whether it agreed when the case was
- *  prepared; and, where it did not, the publisher's disclosure. */
+/** What a calculation counts, in the words of the member who made it; the population counted and the measure's own
+ *  definition, each `null` where none is recorded; and the date it measures, `null` where it is evidence of no
+ *  occurrence. */
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+// canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
+// canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
+export type CalculationTerms = {
+  readonly counts: string;
+  readonly population: string | null;
+  readonly definition: string | null;
+  readonly measuresOn: DateTime | null;
+};
+
+/** What is stated of the money facts a recipe was given, by itself or through another calculation it takes a result
+ *  from: how many of those named for it had been withdrawn and so were left out, each counted once and never as zero;
+ *  and whether any that was counted is a transfer between two funds, so that a total across funds may hold one amount
+ *  twice. The rows its steps set aside are in its results. */
+// canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export type MoneyFactsGiven = { readonly withdrawn: number; readonly transfers: boolean };
+
+/** What is stated of any calculation: its question, terms and period; its inputs and method version; whether it agreed
+ *  when the case was prepared; and, where it did not, the publisher's disclosure. */
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 type AnyCalculation = {
   readonly calculation: Id<"CALC">;
   readonly question: string;
+  readonly terms: CalculationTerms;
+  readonly period: DateTime;
   readonly inputs: readonly CalculationInput[];
   readonly method: MethodVersion;
   readonly recomputed: "agrees" | "differs" | "unbound";
   readonly disclosed: string | null;
 };
 
-/** A calculation by a recipe: the recipe, what it was evaluated under, its results, and the key they are stated under.
- *  `recomputed` says whether the recipe gave these results again. */
+/** A calculation by a recipe: the recipe, what it was evaluated under, what is stated of the money facts it was given,
+ *  `null` where it was given none, its results, and the key they are stated under. `recomputed` says whether the recipe
+ *  gave these results again. */
 export type RecipeCalculation = AnyCalculation & {
   readonly recipe: Recipe;
   readonly settings: CalculationSettings;
+  readonly moneyFacts: MoneyFactsGiven | null;
   readonly results: CalculationResults;
   readonly resultKey: Sha256Hex;
   readonly workbook: null;
@@ -1134,6 +1160,9 @@ export type CaseDocument = {
   readonly team: { readonly slug: TeamSlug; readonly address: string };
   readonly case: Id<"CASE">;
   readonly edition: number;
+  /** The project's opaque id: `PROJ-`, a year and sixteen lower-case letters and digits. One of any other form is
+   *  refused, since a slug could say what a project is about. */
+  // canon:a7ncz0 — The id grammar
   readonly project: Id<string>;
   readonly title: string;
   /** Whom the case is addressed to, and for what. */
@@ -1278,8 +1307,9 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a material: its title, its named author and source, its addresses, its dates, and the words of every passage of it
  *    that any leg of the case quotes. The rest of its text is not in the document, and a sentence that leans on it
  *    needs a leg or a passage that quotes it;
- *  - a calculation: its question, the figures it was given and what it came to, as printed, with how many rows were set
- *    aside where any were; a workbook's results being the values of the cells it names;
+ *  - a calculation: its question, terms and period, the figures it was given and what it came to, as printed, with how
+ *    many rows were set aside and how many withdrawn money facts were left out, where any were, and that it was given
+ *    transfers between funds where it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a level's answer, a search, an exclusion, a bias statement, a contradiction or
  *    the edition before: all the document states of it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
@@ -1383,14 +1413,15 @@ export type DocumentCheck =
    *  the cause or the effect is taken from no leg of the finding, or from one it does not have. */
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "office_finding_unsupported"
-  /** A calculation does not state what it needs to be made again: its inputs are not its recipe's, each once and of its
-   *  kind; a figure's digest is not that of the figure stated; the key of its results is not the one they give, or its
-   *  recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a space of its
-   *  identifiers, is listed twice; it came to something by business days with no calendar, or by joining in a space
-   *  with no readings listed; or the digest of its readings is stated where an input is not carried, or not where every
-   *  one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a range of one
-   *  that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no binding, and is
-   *  not said to be unbound. */
+  /** A calculation does not state what it works out, its question or what it counts being blank, or its population or
+   *  definition where it states one; or not what it needs to be made again: its inputs are not its recipe's, each once
+   *  and of its kind; a figure's digest is not that of the figure stated; the key of its results is not the one they
+   *  give, or its recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a
+   *  space of its identifiers, is listed twice; it came to something by business days with no calendar, or by joining in
+   *  a space with no readings listed; or the digest of its readings is stated where an input is not carried, or not
+   *  where every one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a
+   *  range of one that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no
+   *  binding, and is not said to be unbound. */
   // canon:fp4kz9 — What the case file holds
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   | "calculation_incomplete"
@@ -1517,6 +1548,12 @@ export type RecordCheck =
   /** The stakes stated are not those the team has declared as the case is signed. */
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "stake_misstated"
+  /** What the case states of a calculation is not what the record holds: its question, terms or period, or of the money
+   *  facts it was given, how many were withdrawn and left out or whether any is a transfer between funds. */
+  // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+  // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+  // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+  | "calculation_misstated"
   /** The record of actions is not the team's outward acts as the record holds them: one is missing or other than it
    *  was, or it holds something weighed inside, a confidential act or anything of a counsel matter; or the risk class
    *  is not the one a member stated. */
@@ -1838,6 +1875,11 @@ export type FixedLabel =
   | "bound"
   | "bounds"
   | "calculation"
+  | "calculation_counts"
+  | "calculation_definition"
+  | "calculation_measures_on"
+  | "calculation_period"
+  | "calculation_population"
   | "calculation_question"
   | "calendar"
   | "calendar_weekend"
@@ -1915,6 +1957,8 @@ export type FixedLabel =
   | "look"
   | "looks"
   | "lowered_by_statement"
+  | "money_transfers"
+  | "money_withdrawn"
   | "named_source"
   | "no_legs"
   | "none"

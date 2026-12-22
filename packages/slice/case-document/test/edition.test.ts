@@ -327,6 +327,26 @@ test("what an order withholds of the edition before is said to be withheld by it
   assert.notEqual(orderedWords(by, CASE_FORMAT), orderedWords({ ...by, entry: 10 }, CASE_FORMAT));
 });
 
+// canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+test("a recipe given money facts says how many withdrawn ones were left out, and that transfers were counted only where they were", () => {
+  const of = (moneyFacts: { withdrawn: number; transfers: boolean } | null) => {
+    const doc = caseOf({ calculations: [calculation({ moneyFacts })] });
+    return [read(editionOf(doc)), writeCaseDocument(doc)];
+  };
+  const withdrawn = (count: number) => words["label.money_withdrawn"].replace("{count}", String(count));
+  const transfers = words["label.money_transfers"];
+  for (const text of of({ withdrawn: 2, transfers: true })) {
+    assert.ok(text.includes(withdrawn(2)));
+    assert.ok(text.includes(transfers));
+  }
+  for (const text of of({ withdrawn: 0, transfers: false })) {
+    assert.ok(text.includes(withdrawn(0)));
+    assert.ok(!text.includes(transfers));
+  }
+  for (const text of of(null)) assert.ok(!text.includes(withdrawn(0)) && !text.includes(transfers));
+});
+
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused

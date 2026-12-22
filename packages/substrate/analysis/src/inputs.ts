@@ -17,6 +17,7 @@ import type {
   Input,
   InputGradeWhy,
   InputRef,
+  Results,
   SetKey,
   TableKey,
   Threshold,
@@ -171,17 +172,20 @@ export function bindInput(
   if ("calculation" in ref) {
     const row = calculationRow(state, ctx, ref.calculation, seen);
     if (row === null) return "unknown";
-    const value = json<{ readonly value: { readonly figure?: Figure } }>(row.results).value;
-    if (value.figure === undefined) return "unknown";
+    const { value, apart, transfersBetweenFunds } = json<Pick<Results, "value" | "apart" | "transfersBetweenFunds">>(
+      row.results,
+    );
+    if (!("figure" in value)) return "unknown";
     const graded = gradeSeen(state, ctx, row);
     return {
-      bound: value.figure,
+      bound: value.figure as Figure,
       fingerprint: text(row.result_key) as Sha256Hex,
       grade: graded.grade,
       why: "capture",
       people: false,
-      withdrawn: 0,
-      transfers: false,
+      // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+      withdrawn: apart.withdrawn,
+      transfers: transfersBetweenFunds,
       refs: [text(row.id)],
       parties: graded.parties,
     };

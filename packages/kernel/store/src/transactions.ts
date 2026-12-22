@@ -10,6 +10,7 @@ import type {
   PackageStore,
   Row,
   RowMalformed,
+  Scope,
   Statement,
   StatementRefused,
   TableDeclaration,
@@ -62,7 +63,8 @@ const detailOf = (refused: RunDetail): RunDetail =>
 class WorkRefused extends Error {}
 
 // Every write in the transaction is attributed: once it commits having written, one row in the scope's commits names
-// the component and version that produced it and the actor whose act it was.
+// the component and version that produced it and the actor whose act it was. One that wrote ids alone wrote in the head,
+// so its row is there, and its own scope has nothing of it.
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 // canon:m86wyg — A write names the version of the component that produced it
 export function transact<T, C extends string>(
@@ -85,7 +87,8 @@ export function transact<T, C extends string>(
       outcome = work(new Tx(root, handle) as unknown as Transaction);
       if (!outcome.ok) throw new WorkRefused();
       for (const index of root.remake) makeAgain(state, index);
-      if (root.wrote) recordCommit(state, root);
+      if (root.wrote) recordCommit(state, root, root.handle.scope, root.handle.project);
+      else if (root.minted) recordCommit(state, root, "head", null);
       return outcome;
     });
   } catch (error) {
@@ -98,11 +101,11 @@ export function transact<T, C extends string>(
 }
 
 // canon:m86wyg — A write names the version of the component that produced it
-function recordCommit(state: StoreState, root: RootTransaction): void {
+function recordCommit(state: StoreState, root: RootTransaction, scope: Scope, project: string | null): void {
   const { producedBy, actor } = root.attribution;
   state.exec(
-    `INSERT INTO ${commitsOf(root.handle.scope)} (project, owner, component, version, actor, at) VALUES (?, ?, ?, ?, ?, ?)`,
-    root.handle.project,
+    `INSERT INTO ${commitsOf(scope)} (project, owner, component, version, actor, at) VALUES (?, ?, ?, ?, ?, ?)`,
+    project,
     root.handle.owner.name,
     producedBy.component,
     producedBy.version,

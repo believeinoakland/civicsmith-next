@@ -177,7 +177,7 @@ with its last line feed is \`198949091224edaad209aa6110f83d2ebc0362829dc402e4858
    \`\`\`
 
    It answers \`Verification: OK\`. If a certificate has expired since the timestamp was made, add \`-attime\` with the timestamp's instant in seconds since 1970. If the token does not hold the authority's other certificates, give them with \`-untrusted\`.
-6. **Compare it with the case.** Take the case from the team's own published record. Its id, edition, team and project are the ones the opening gives, and its signed text names every \`record\` in \`work\`. If anything differs, the opening says nothing about that case.
+6. **Compare it with the case.** Take the case from the team's own published record. Its id, edition, team and project are the ones the opening gives, and its signed text names every \`record\` in \`work\`. It names a thing where one of its facts gives the id, as for a finding, a document or a calculation. An id that only stands in a title or a sentence is that text's words, and names nothing. The project's own id is never a \`record\`. If anything differs, the opening says nothing about that case.
 
 Steps 2 to 5 fail if anything they cover was changed after the timestamp. A change to \`case\`, \`edition\`, \`part\`, \`parts\` or \`service\` makes none of them fail, since no digest covers those fields.
 `;

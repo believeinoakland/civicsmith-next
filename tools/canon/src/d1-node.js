@@ -5,7 +5,11 @@ import { readFileSync } from "node:fs";
 
 class Statement {
   constructor(db, sql, args = []) { this.db = db; this.sql = sql; this.args = args; }
-  bind(...args) { return new Statement(this.db, this.sql, args); }
+  // D1 refuses a query of more than 100 bound values, and SQLite here would take it: refused alike, so a test shows it.
+  bind(...args) {
+    if (args.length > 100) throw new Error("D1_ERROR: too many SQL variables: SQLITE_ERROR");
+    return new Statement(this.db, this.sql, args);
+  }
   #prep() { return this.db.prepare(this.sql); }
   async all() { return { results: this.#prep().all(...this.args) }; }
   async first(col) {

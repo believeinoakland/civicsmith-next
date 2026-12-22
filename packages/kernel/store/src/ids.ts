@@ -93,7 +93,7 @@ export function allocateId<P extends string>(
   const id = kind.form === "sequential" ? nextSequential(state, kind, year, slug) : nextOpaque(state, kind, year, slug);
   if (id === null) return refuse("ids_exhausted");
   recordInLedger(state, id, "allocated");
-  held.root.wrote = true;
+  held.root.minted = true;
   return accept(id);
 }
 
@@ -143,6 +143,6 @@ export function recordId<P extends string>(
   const state = held.handle.store;
   if (state.exec(`SELECT 1 AS held FROM ${IDS} WHERE id = ?`, id).length > 0) return refuse("id_spent");
   recordInLedger(state, id, "recorded");
-  held.root.wrote = true;
+  held.root.minted = true;
   return accept(id);
 }
