@@ -13,6 +13,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.left_out": "What was left out",
   "section.findings": "The findings",
   "section.accepted_work": "Other teams' findings this case accepts",
+  "section.determinations": "What the team determined",
+  "section.outcomes": "What came of it",
   "section.materials": "The documents and observations",
   "section.calculations": "The calculations",
   "section.timeline": "The timeline",
@@ -102,7 +104,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "credit.team": "a member, credited to the team",
   "credit.project": "a member, credited to the project",
   // canon:31kwke — Attribution level
-  "credit.cover": "{name}, the cover this team gave a member",
+  "credit.cover": "{name}, a member's cover",
   "credit.name": "{name}, a member's handle",
 
   "recomputed.agrees": "Recomputed when this case was prepared, and the result agreed.",
@@ -188,7 +190,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "inert.hunch": "counts for nothing: it is a hunch",
   "inert.beneath_unrated": "counts for nothing here: the finding it rests on is unrated on this axis",
   "inert.uncorroborated":
-    "counts for nothing here: it rests on the word of a member credited only to the team or the project, or on a source not named for whom no member this case names vouches, and nothing independent bears it out",
+    "counts for nothing here: it rests on the word of a member credited only to the team or the project, or on a source not named, for whom no member this case names vouches and whose document nothing shows to be genuine, and nothing independent bears it out",
   "inert.set_aside": "counts for nothing: a declared bias statement set it aside",
   "undetermined.depth_reached":
     "undetermined: the findings beneath it go too deep to follow, or rest on each other in a circle",
@@ -272,6 +274,73 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "action.stopped_pursuing": "Stopped pursuing: {what}",
   "action.reason": "Why: {reason}",
 
+  // canon:16nmcn — Determination
+  "determination.no_strength":
+    "Each is what a member of this team determined of one act of an office, from the findings named with it. It is judged against each norm by itself, and no outcome is made of several. A determination has no grade of its own, and no finding of this case rests on one.",
+  "determination.act": "{office}: {what}. When: {when}",
+  // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
+  "determination.acted_by": "Decided, signed or carried out by: {names}. The office is what is judged.",
+  "determination.on.this_case": "Rests on {finding} of this case",
+  "determination.on.published": "Rests on finding {finding} of published case {case}, edition {edition}",
+  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+  "determination.on.accepted":
+    "Rests on finding {finding} of case {case}, by another team, {team}, edition {edition}, published on {published}, which this team accepted",
+  "determination.its_claim": "Its claim: {claim}",
+  "determination.their_stake": "That team declares a stake: {says}",
+  "determination.their_stake_none_declared": "That team declares no stake.",
+  "determination.their_stake_not_read": "Whether that team declares a stake could not be read.",
+  "determination.norm": "Against {title} ({norm}), cited as {cited_as}: {outcome}",
+  "determination.norm_portion": "Against {title} ({norm}), cited as {cited_as}, the portion {portion}: {outcome}",
+  "determination.compliant": "compliant",
+  "determination.noncompliant": "noncompliant",
+  "determination.unclear": "unclear",
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  "force.in_force": "It was in force on the date of the act: {because}",
+  "force.undetermined": "Whether it was in force on the date of the act is undetermined: {because}",
+  "determination.asked": "What it asked: {says}",
+  "determination.done": "What was done: {says}",
+  "determination.done_not_shown": "What was done is not shown by the record.",
+  "determination.question": "Left open: {question}",
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  "determination.cause": "Why the act fell short: {says}",
+  "determination.cause_not_established": "Why the act fell short: cause not established.",
+  "determination.made_by": "Determined by {credit} at {at}",
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  "outcome.success": "{on}. A change for the better: {says}",
+  "outcome.harm_addressed": "{on}. Harm from a breach, addressed: {says}",
+  "outcome.cure": "{on}. A breach since cured: {says}",
+  "outcome.carried_by": "Carried into this case by {credit} at {at}",
+  "outcome.about": "In the matter of: {about}",
+  "outcome.figure": "{label}: {figure}",
+  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+  "outcome.sequence": "What happened, in order, which is not said to be why: {says}",
+  "outcome.cause": "What brought it about: {says}",
+  "outcome.cause_not_stated": "What brought it about is not stated.",
+  "outcome.breach": "The breach: {judged}",
+  "outcome.cured_by": "The later act that complied: {judged}",
+  "outcome.judged": "determination {item}, {office}: {what}; against {title}",
+  // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
+  "outcome.how.remedied": "How it was put right: remedied.",
+  "outcome.how.mitigated": "How it was put right: mitigated.",
+  "outcome.how.compensated": "How it was put right: compensated.",
+  "outcome.how.acknowledged": "How it was put right: acknowledged.",
+  "outcome.how.cannot_be_undone": "How it was put right: it cannot be undone.",
+  // canon:34yx72 — A consequence states who or what was affected, the measure and the period
+  "harm.reached": "Whom or what the harm reached: {reached}",
+  "harm.period": "Over the period: from {from} to {to}",
+  // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+  "harm.computed": "How much, computed from the record: {figure}",
+  "harm.assessed": "How much, as a member assessed it: {figure}. How they came to it: {how}",
+  "harm.undetermined": "How much is undetermined, and is not zero: {why}",
+  // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
+  "harm.follows_established": "That the harm came of the act is established.",
+  "harm.follows_unproven": "That the harm came of the act is unproven.",
+  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
+  "harm.follows_not_applicable": "It measures zero, so whether it came of the act does not apply.",
+  "shown.by": "Shown by: {shown}",
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  "shown.not_carried": "something in the team's record that this case does not carry",
+
   // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
   "risk.file_freely": "Risk class of filing on this evidence: file freely.",
   "risk.file_with_caution": "Risk class of filing on this evidence: file with caution.",
@@ -302,8 +371,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.knows_not_safe_to_say": "How the source knows is not said, because it is not safe to say.",
   "source.vouched": "{credit}, knows who the source is and vouches for them.",
   "source.vouched_by_nobody": "Nobody on the team who knows who the source is vouches for them.",
-  "source.supported": "Independent evidence in this case supports it: {legs}",
-  "source.supported_by_nothing": "Nothing independent in this case supports it.",
+  "source.supported": "Independent evidence in the findings that rest on it supports it: {legs}",
+  "source.supported_by_nothing": "Nothing independent in the findings that rest on it supports it.",
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   "source.genuine_issuer": "Shown independently to be genuine by the office that issued it, {who}: {how}",
   "source.genuine_public_copy": "Shown independently to be genuine by a copy from a public source, {who}: {how}",
@@ -317,16 +386,20 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "capture.co_attested_timestamp":
     "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",
   "capture.co_attested_archive": "Co-attested by a public archive, which holds a copy it took itself.",
-  "capture.self_attested_only":
-    "Self-attested only: this case can show neither a timestamp of this copy nor a public archive's own copy, so when and how it was obtained is the team's word.",
+  "capture.self_attested_no_timestamp":
+    "Self-attested only: this case can show no timestamp of this copy, so when it was obtained is the team's word.",
+  "capture.self_attested_no_archive":
+    "Self-attested only: this case can show no public archive's own copy, so that this is what its address gave is the team's word.",
+  "capture.self_attested_neither":
+    "Self-attested only: this case can show neither a timestamp of this copy nor a public archive's own copy, so when it was obtained, and that this is what its address gave, is the team's word.",
   "capture.self_attested_relied_on": "Relied on all the same by {credit} at {at}, because: {reason}",
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
   "release.found": "{engine} reported {name}.",
   "release.warned": "{engine} warned of {name}.",
   "release.members":
-    "A safety check once held this file back, and two members released it. One wrote: {first} The other wrote: {second}",
+    "A scan hold once kept this file back, and two members released it on {day}. One wrote: {first} The other wrote: {second}",
   "release.second_engine":
-    "A safety check once held this file back, and it was released because {engine} found it clean.",
+    "A scan hold once kept this file back, and it was released on {day} because {engine} found it clean.",
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
   "concluded.another":
     "This was concluded under another declared bias than the one this case prints, and has not been looked at again since.",
@@ -661,6 +734,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.cite_exclusion": "exclusion {item}",
   "label.cite_lens": "bias statement {statement}",
   "label.cite_contradiction": "contradiction {item}",
+  "label.cite_determination": "determination {item}",
+  "label.cite_outcome": "outcome {item}",
   "label.cite_previous_edition": "the edition before",
   "label.check_fingerprints":
     "The case file is this page with everything it rests on. Work out the SHA-256 of each file and compare it with the one its manifest.json lists. The SHA-256 of case.md is stated at the head of this page.",

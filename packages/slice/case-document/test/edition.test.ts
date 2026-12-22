@@ -89,6 +89,8 @@ test("the sections stand in their order under their headings, what changed only 
   for (const name of [
     "account",
     "accepted_work",
+    "determinations",
+    "outcomes",
     "materials",
     "calculations",
     "timeline",
@@ -111,7 +113,7 @@ test("nothing the document states is left out of the edition, however long", () 
   let minute = 0;
   let count = 70_000;
   // A number that is a place in a list or on a page is shown as a reader counts it.
-  const places = new Set(["item", "leg", "legs", "independentOf", "page", "part"]);
+  const places = new Set(["item", "leg", "legs", "independentOf", "page", "part", "determination", "norm"]);
   const apart = (value: unknown, name = ""): unknown =>
     typeof value === "number" && !places.has(name)
       ? ++count
@@ -861,7 +863,7 @@ test("each rule the method's words give is the one its version grades by", () =>
   };
   assert.ok(rules[6]?.includes("it is enough that one of them is credited by their cover or by their handle"));
   assert.deepEqual([strength(["team"], null), strength(["team", "name"], null)], [null, "B"]);
-  assert.ok(rules[6]?.includes("must be borne out if any that a member vouches for has none so credited"));
+  assert.ok(rules[6]?.includes("the leg must be borne out if any of them must be"));
   assert.deepEqual(
     [strength(["name"], ["team"]), strength(["name"], ["name"]), strength(["name"], [])],
     [null, "B", "B"],
@@ -981,16 +983,21 @@ test("a reader who cannot know a source is told how they know, who vouches, what
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
-test("each document says whether anything outside the team confirms it, who relied on it where nothing does, and what it was released from", () => {
+test("each document says what outside the team confirms it and what is lacking, who relied on it all the same, and what it was released from", () => {
   const stamped = document(digest("m"), "INFO-2026-0003-memo", {
     attestations: [{ by: "timestamp", authority: "An authority", at: instant(), token: digest("token") }],
   });
-  const [only, by] = [words["capture.self_attested_only"], opening("capture.self_attested_relied_on")];
+  const by = opening("capture.self_attested_relied_on");
+  const [neither, noTimestamp, noArchive] = [
+    words["capture.self_attested_neither"],
+    words["capture.self_attested_no_timestamp"],
+    words["capture.self_attested_no_archive"],
+  ];
   const own = section(editionOf(caseOf()), "materials");
   const [byTimestamp, byArchive] = [words["capture.co_attested_timestamp"], words["capture.co_attested_archive"]];
-  assert.ok(own.includes(only) && own.includes(by) && !own.includes(byTimestamp) && !own.includes(byArchive));
+  assert.ok(own.includes(neither) && own.includes(by) && !own.includes(byTimestamp) && !own.includes(byArchive));
   const confirmed = section(editionOf(caseOf({ materials: [stamped] })), "materials");
-  assert.ok(confirmed.includes(byTimestamp) && !confirmed.includes(only) && !confirmed.includes(by));
+  assert.ok(confirmed.includes(byTimestamp) && confirmed.includes(noArchive) && confirmed.includes(by));
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   assert.ok(byTimestamp.includes("existed by then. It shows nothing of how the copy was obtained."));
   const archive = { by: "archive", locator: "https://archive.example/1", at: instant() } as const;
@@ -998,11 +1005,14 @@ test("each document says whether anything outside the team confirms it, who reli
     editionOf(caseOf({ materials: [{ ...stamped, attestations: [archive] } as Material] })),
     "materials",
   );
-  assert.ok(saved.includes(byArchive) && !saved.includes(byTimestamp) && !saved.includes(only));
+  assert.ok(saved.includes(byArchive) && !saved.includes(byTimestamp) && saved.includes(noTimestamp));
+  const both = { attestations: [...stamped.attestations, archive], selfAttested: null };
+  const whole = section(editionOf(caseOf({ materials: [{ ...stamped, ...both } as Material] })), "materials");
+  assert.ok(![neither, noTimestamp, noArchive, by].some((one) => whole.includes(one)));
   const released = section(editionOf(everyForm()), "materials");
   const [found, clean] = [
     words["release.found"].replace("{engine}", "scan-one").replace("{name}", "Doc.Macro-7"),
-    words["release.second_engine"].replace("{engine}", "scan-two"),
+    words["release.second_engine"].replace("{engine}", "scan-two").replace("{day}", "2024-04-11 (UTC)"),
   ];
   assert.ok(released.includes(found) && released.includes(clean) && released.includes(opening("release.members")));
   assert.ok(!own.includes(opening("release.members")));
@@ -1076,13 +1086,41 @@ test("evidence for a claim that a withheld source's words cut against is not sai
 
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:31kwke — Attribution level
-test("the fixed words say the rules as they stand of a source not named, and of a cover", () => {
+test("the fixed words say the rules as they stand of a source not named", () => {
   assert.ok(!words["inert.uncorroborated"].includes("lowest grade"));
-  assert.ok(words["inert.uncorroborated"].includes("for whom no member this case names vouches"));
+  assert.ok(words["inert.uncorroborated"].includes("vouches and whose document nothing shows to be genuine"));
   assert.ok(
     words["label.meaning_capture"].includes("not named and nothing independent shows the document to be genuine"),
   );
-  assert.ok(words["credit.cover"].includes("gave a member"));
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+test("a determination and an outcome say what is not established, not shown or not carried, and never leave it to be missed", () => {
+  const page = (one: CaseDocument, name: string) => section(editionOf(one), name);
+  const every = everyForm();
+  const judgedPage = page(every, "determinations");
+  for (const key of ["determination.no_strength", "determination.done_not_shown", "shown.not_carried"] as const)
+    assert.ok(judgedPage.includes(words[key]), key);
+  const unstated = words["determination.cause_not_established"];
+  assert.ok(!judgedPage.includes(unstated));
+  assert.ok(unstated.includes("cause not established"));
+  // Where nothing was found noncompliant there is no cause to say that of.
+  const [breach, kept] = every.determinations;
+  assert.ok(breach !== undefined && kept !== undefined);
+  const silent = { ...breach, cause: "not_established" } as const;
+  assert.ok(page(caseOf({ determinations: [silent] }), "determinations").includes(unstated));
+  assert.ok(!page(caseOf({ determinations: [kept] }), "determinations").includes(unstated));
+  const came = page(every, "outcomes");
+  for (const key of [
+    "outcome.cause_not_stated",
+    "harm.follows_unproven",
+    "harm.follows_not_applicable",
+    "harm.follows_established",
+  ] as const)
+    assert.ok(came.includes(words[key]), key);
+  assert.ok(came.includes(opening("harm.undetermined")));
 });
 
 // canon:vdjs5z — Bias debt marks the work and never blocks it

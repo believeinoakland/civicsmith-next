@@ -37,16 +37,21 @@ import type {
 } from "../contract.ts";
 import { calculationKey, writeCalculationInput } from "./calculations.ts";
 import { LEVELS } from "./content.ts";
+import {
+  isAcceptanceTold,
+  overstatedDeterminations,
+  unsupportedDeterminations,
+  unsupportedOutcomes,
+} from "./determined.ts";
 import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
 import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, isCoAttested, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
+import { capturesOf, chainFacts, type Lists, lackingOf, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
 import { checkSentences } from "./sentences.ts";
-import { ownWords, plain } from "./stated.ts";
-import { onlySeen } from "./visible.ts";
+import { blank, ownWords, plain } from "./stated.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
 type Part = "account" | StatementKind;
@@ -60,7 +65,6 @@ const STATEMENTS: readonly StatementKind[] = [
   "acknowledgment",
   "what_changed",
 ];
-const blank = (text: string): boolean => plain(onlySeen(text)) === "";
 
 type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly place: number };
 
@@ -117,9 +121,7 @@ class Reading {
     return reached;
   }
 
-  resolves(cite: Cite): boolean {
-    return this.#resolves(cite);
-  }
+  readonly resolves = (cite: Cite): boolean => this.#resolves(cite);
 
   strengthOf(key: string): FrozenStrength | null {
     const read = this.#strengths.get(key);
@@ -169,8 +171,10 @@ class Norms {
   readonly #calculations = new Map<string, Measured>();
   readonly #findings: ReadonlyMap<ChainFinding, Measured>;
   readonly #relied: Measured;
+  readonly #doc: CaseDocument;
 
   constructor({ doc, chain, lists, legs }: Reading) {
+    this.#doc = doc;
     this.#chain = chain;
     this.#lists = lists;
     for (const { leg } of legs) {
@@ -256,6 +260,16 @@ class Norms {
     return this.#relied;
   }
 
+  /** What a determination judges by: each of its norms, or one of them. */
+  judgedBy(determination: number, norm: number | null = null): Measured {
+    const norms = this.#doc.determinations[determination]?.norms ?? [];
+    return together(
+      norms
+        .filter((_, place) => norm === null || norm === place)
+        .map(({ binding: { answer } }) => ({ loose: answer !== "binds", binding: answer === "binds", beyond: false })),
+    );
+  }
+
   /** What a sentence rests on by what it cites. */
   cited(cites: readonly Cite[]): Measured {
     const all = cites.flatMap((cite): readonly Measured[] => {
@@ -276,6 +290,14 @@ class Norms {
           return [this.#ofCalculation(cite.calculation)];
         case "previous_edition":
           return [BEYOND];
+        case "determination":
+          return [this.judgedBy(cite.item)];
+        case "outcome": {
+          const outcome = this.#doc.outcomes[cite.item];
+          return outcome === undefined || outcome.is === "success"
+            ? []
+            : [this.judgedBy(outcome.breach.determination, outcome.breach.norm)];
+        }
         default:
           return [];
       }
@@ -779,6 +801,15 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.chain
         .filter((one) => [one.claim, ...officeTexts(one.againstOffice)].some(saysViolation) && unfit(norms.of(one)))
         .map(({ key }) => ({ finding: key })),
+      ...doc.determinations.flatMap(({ norms: judged, cause }, determination) => {
+        const isCalled = judged.some(
+          ({ asked, done }, norm) =>
+            [asked.says, done?.says ?? ""].some(saysViolation) && unfit(norms.judgedBy(determination, norm)),
+        );
+        const isCause =
+          cause !== "not_established" && saysViolation(cause.says) && unfit(norms.judgedBy(determination));
+        return isCalled || isCause ? [{ determination }] : [];
+      }),
       ...(["account", ...STATEMENTS] as const).flatMap((part) =>
         (part === "account" ? doc.account : doc.statements[part]).flatMap(({ text, cites }, sentence) =>
           saysViolation(ownWords(text)) && unfit(norms.cited(cites)) ? [{ part, sentence }] : [],
@@ -824,10 +855,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .filter((one) => {
         if (one.is === "observation") return false;
         const { selfAttested: said } = one;
-        if (said === null) return relied.has(one) && !isCoAttested(one);
-        return (
-          !relied.has(one) || isCoAttested(one) || blank(said.reason) || ("name" in said.by && blank(said.by.name))
-        );
+        const isCoAttested = lackingOf(one).length === 0;
+        if (said === null) return relied.has(one) && !isCoAttested;
+        return !relied.has(one) || isCoAttested || blank(said.reason) || ("name" in said.by && blank(said.by.name));
       })
       .map(({ sha256: material }) => ({ material }));
   },
@@ -845,16 +875,14 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
   acceptance_incomplete: ({ legs }) =>
-    legs
-      .filter(({ leg }) => {
-        if (!("accepted" in leg)) return false;
-        const { recreated, missing, unconfirmed, openIssues, accepted } = leg.accepted;
-        return (
-          (recreated === "recreated_in_part" && missing.length === 0) ||
-          [accepted.reason, ...missing, ...unconfirmed, ...openIssues].some(blank)
-        );
-      })
-      .map((one) => at(one)),
+    legs.filter(({ leg }) => "accepted" in leg && !isAcceptanceTold(leg.accepted)).map((one) => at(one)),
+
+  determination_unsupported: ({ doc, resolves }) =>
+    unsupportedDeterminations(doc, resolves).map((determination) => ({ determination })),
+
+  determination_overstated: ({ doc }) => overstatedDeterminations(doc).map((determination) => ({ determination })),
+
+  outcome_unsupported: ({ doc, resolves }) => unsupportedOutcomes(doc, resolves).map((outcome) => ({ outcome })),
 
   hour_told: ({ doc }) => hourTold(doc),
 
@@ -996,6 +1024,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   extract_misstated: true,
   calculation_misstated: true,
   actions_misstated: true,
+  determination_misstated: true,
+  outcome_misstated: true,
   lens_misstated: true,
   searched_misstated: true,
   machine_drafts_misstated: true,
@@ -1019,6 +1049,8 @@ export function checkCaseDocument(document: CaseDocument): readonly CheckFault[]
       leg: null,
       material: null,
       calculation: null,
+      determination: null,
+      outcome: null,
       axis: null,
       part: null,
       sentence: null,

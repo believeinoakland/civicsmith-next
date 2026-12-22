@@ -119,6 +119,7 @@ import {
   nextEdition as nextEditionImpl,
   publishedCases as publishedCasesImpl,
   publishedEdition as publishedEditionImpl,
+  publishedRemovedUnderHold as publishedRemovedUnderHoldImpl,
   restingDocuments as restingDocumentsImpl,
   signaturesOf as signaturesOfImpl,
   signingKeys as signingKeysImpl,
@@ -237,7 +238,8 @@ export type PublishedList =
   | { readonly of: "editionsNaming"; readonly named: { readonly id: Id<string> } | { readonly capture: Sha256Hex } }
   | { readonly of: "restingDocuments" }
   | { readonly of: "docketOf"; readonly case: Id<"CASE"> }
-  | { readonly of: "movesAfter" };
+  | { readonly of: "movesAfter" }
+  | { readonly of: "publishedRemovedUnderHold" };
 
 /** The text is not a position in that list. */
 export type PositionUnknown = "position_unknown";
@@ -786,7 +788,8 @@ export type EntryDay = string;
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
  *  - `material`: one document or observation, by its capture's digest: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
- *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it; and each table or figure a
+ *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
+ *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it; and each table or figure a
  *    calculation was given from it, which holds its words again, with a workbook that is given one. A calculation's
  *    results are its own, and are named as a part of their own. The words so withheld are withheld too wherever they
  *    are the whole of a field, as a `field`'s are, but for what the case's list of documents says of it (its title,
@@ -1647,3 +1650,28 @@ export const movesAfter: (
   after: PublishedPosition | null,
   limit: number,
 ) => { readonly items: readonly Move[]; readonly next: PublishedPosition | null } = movesAfterImpl;
+
+/** Takes the handle, a position and a limit, and returns a page of the deleted editions whose files and texts were
+ *  destroyed while a litigation hold stood in the team, or could not be asked, oldest first: one for each edition,
+ *  however many files it had, written with the first removal made so; with its project, the ground, the key that signed
+ *  the deletion as an actor, since the published record names no member, and when. Neither ground of a deletion waits for
+ *  a hold, so each removal is recorded beside it here, for the package that keeps the holds, which alone can tell the
+ *  hold's placer and the administrators. A position given with nothing after it is given back. Internal: it applies no
+ *  sight, and is shown to no reader. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const publishedRemovedUnderHold: (
+  publication: Publication,
+  after: PublishedPosition | null,
+  limit: number,
+) => {
+  readonly removed: readonly {
+    readonly edition: EditionRef;
+    readonly project: Id<string>;
+    readonly ground: DeletionGround["is"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: PublishedPosition | null;
+} = publishedRemovedUnderHoldImpl;

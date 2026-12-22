@@ -23,6 +23,7 @@ import {
   caseOf,
   contentLeg,
   day,
+  determination,
   digest,
   document,
   everyForm,
@@ -41,6 +42,7 @@ import {
   RELIED_ON,
   register,
   said,
+  success,
   target,
   unnamed,
   workbook,
@@ -412,7 +414,9 @@ test("the hour in the team's own words of what it did is found wherever a case h
     [
       (reason) => ({
         materials: [
-          document(MINUTES, MINUTES_ID, { releases: [{ how: "members", found: [], reasons: ["It is safe", reason] }] }),
+          document(MINUTES, MINUTES_ID, {
+            releases: [{ how: "members", day: day("2024-03-20"), found: [], reasons: ["It is safe", reason] }],
+          }),
           unnamed(LETTER),
         ],
       }),
@@ -557,13 +561,46 @@ test("a time of day is found in the words on how the material came and was kept,
     reason: (reason) => ({ source: { ...source, reason } }),
     author: (basis) => ({ author: { undetermined: true, day: NINTH, basis } }),
     self_attested: (reason) => ({ attestations: [], selfAttested: { by: ANA, day: NINTH, reason } }),
-    release: (reason) => ({ releases: [{ how: "members", found: [], reasons: ["It is safe", reason] }] }),
+    release: (reason) => ({
+      releases: [{ how: "members", day: day("2024-03-20"), found: [], reasons: ["It is safe", reason] }],
+    }),
   };
   for (const [name, on] of Object.entries(ways)) {
     assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
     assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [], name);
     assert.deepEqual(told(withLetter(on("They sat in the meeting of April 2, 2024 at 7:00 pm"))), [], name);
   }
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+test("when something was determined or carried here, and the words of why and what came of it, tell no hour, and a day tells none", () => {
+  const at = "March 9, 2024 at 9:40 pm";
+  const [breach, came] = [{ determination: 0 }, { outcome: 0 }];
+  const of = (over: Parameters<typeof determination>[0]) => beside({ determinations: [determination(over)] });
+  const carrying = (over: Parameters<typeof success>[0]) => beside({ outcomes: [success(over)] });
+  const { shownBy } = success().cause ?? assert.fail();
+  const cause = (says: string) => ({ says, shownBy });
+  assert.deepEqual(told(of({ at: NOON })), [breach]);
+  assert.deepEqual(told(of({ at: NINTH })), []);
+  assert.deepEqual(told(of({ cause: cause(`It was settled on ${at}`) })), [breach]);
+  // What an office did, and when, only a reader can judge.
+  assert.deepEqual(told(of({ act: { ...determination().act, what: `It met on ${at}` } })), []);
+  assert.deepEqual(told(carrying({ carriedAt: NOON })), [came]);
+  for (const over of [
+    { says: `We heard on ${at}` },
+    { sequence: `They rang on ${at}` },
+    { cause: cause(`A call on ${at}`) },
+    // The day the outcome itself is dated stands beside a time in its words.
+    { on: "2024-03-09", says: "We heard at 9:40 pm" },
+  ])
+    assert.deepEqual(told(carrying(over)), [came]);
+  assert.deepEqual(told(carrying({ says: "We heard at 9:40 pm" })), []);
+  // A named source's file released near that day, its reason giving a time.
+  const release = { how: "members", day: NINTH, found: [], reasons: ["It is safe", "We looked at 9:40 pm"] } as const;
+  const released = document(MINUTES, MINUTES_ID, { releases: [release] });
+  assert.deepEqual(told(listed(caseOf({ materials: [released, lease, unnamed(LETTER)] }))), [{ material: MINUTES }]);
+  assert.deepEqual(told(withLetter({ releases: [{ ...release, reasons: ["It is safe", "We looked"] }] })), []);
 });
 
 /** A member's account that relays somebody who asked not to be named. */

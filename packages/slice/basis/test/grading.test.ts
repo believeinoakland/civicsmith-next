@@ -484,6 +484,8 @@ test("a document shown to be genuine and a spoken account keep their letters, an
 test("a withheld source counts by itself where who vouches is named, and otherwise only beside independent evidence", () => {
   for (const sourceWithheld of ["document", "shown_genuine", "account"] as const) {
     const isAccount = sourceWithheld === "account";
+    // A leg on a document shown to be genuine has such a level only where it is taken from something else too, which a
+    // member vouches for unnamed: the level then asks for support as any does.
     const leg = { capture: ["B"], testimony: isAccount, sourceWithheld, independentOf: [1] } as const;
     const counted = { document: "C", shown_genuine: "B", account: "unrated" }[sourceWithheld];
     const testimony = isAccount ? "D" : "unrated";

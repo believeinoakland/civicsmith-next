@@ -76,11 +76,15 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
   return withheld;
 }
 
-/** Whether something outside the team vouches for its copy of a document: that the copy existed by a time, or that an
- *  archive holds one of its own. */
+/** Which of the things outside the team that would vouch for its copy of a document the case lacks: that the copy existed
+ *  by a time; and that an archive holds one of its own, which nobody could take of what came from no address. With none
+ *  lacking the document is co-attested. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
-export const isCoAttested = ({ attestations }: Material): boolean =>
-  attestations.some(({ by }) => by === "timestamp" || by === "archive");
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+export const lackingOf = ({ attestations, origin }: Material): readonly ("timestamp" | "archive")[] =>
+  (origin === null ? (["timestamp"] as const) : (["timestamp", "archive"] as const)).filter(
+    (wanted) => !attestations.some(({ by }) => by === wanted),
+  );
 
 /** What a document or account is where its source is withheld, or `null` where it is not. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -95,13 +99,16 @@ export function withheldAs({ is, source }: Material): WithheldAs | null {
 }
 
 /** The level of the member who vouches for a document or observation: of several, the one that says most. For one from
- *  an unnamed source only a member who knows them does, and with none the team's word is all there is. */
+ *  an unnamed source only a member who knows them does, and with none the team's word is all there is; but a document
+ *  shown to be genuine has what shows it for a voucher, and needs none who is not named. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 function creditOf(material: Material): CreditLevel | null {
   const levels = material.attestations.flatMap((one) =>
     one.by === "member" && !("knowsSource" in one && !one.knowsSource) ? [one.credit.level] : [],
   );
   const most = LEVELS.findLast((level) => levels.includes(level)) ?? null;
+  if (withheldAs(material) === "shown_genuine") return most === "team" || most === "project" ? null : most;
   return most ?? (withheldAs(material) === null ? null : "team");
 }
 

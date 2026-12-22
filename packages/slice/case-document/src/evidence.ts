@@ -4,8 +4,10 @@ import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CaseCalculation,
+  CaseDetermination,
   CaseDocument,
   CaseLeg,
+  CaseOutcome,
   ChainFinding,
   Cite,
   CitedEdition,
@@ -113,6 +115,70 @@ export function officeTexts(against: ChainFinding["againstOffice"]): readonly st
     ),
     ...(recommendation === null ? [] : [recommendation]),
   ];
+}
+
+/** The words of something stated, or nothing where it is not. */
+const saidOf = (one: { readonly says: string } | null): string | null => one?.says ?? null;
+
+/** All that is stated of a determination: the act and who acted, what it rests on, each norm with its outcome, and why. */
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, one: CaseDetermination): Evidence {
+  const { act, rests, norms, cause, at } = one;
+  return texts(
+    act.what,
+    act.office,
+    whenWords(say, act.when),
+    ...act.actedBy,
+    ...rests.flatMap((on) =>
+      on.from === "this_case"
+        ? [chain.get(on.finding)?.claim ?? null]
+        : [on.claim, on.from === "accepted" ? on.accepted.team : on.case],
+    ),
+    ...norms.flatMap(({ title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [
+      title,
+      citedAs,
+      portion,
+      say(`determination.${outcome}`),
+      say(`force.${inForce.answer}`, { because: inForce.because }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      asked.says,
+      saidOf(done),
+      ...questions,
+    ]),
+    cause === "not_established" ? say("determination.cause_not_established") : cause.says,
+    at,
+  );
+}
+
+/** All that is stated of an outcome, its amounts as they are printed; and of a harm addressed or a cure, the acts judged. */
+function outcomeTexts(say: Say, { determinations }: CaseDocument, one: CaseOutcome): Evidence {
+  const judged = (at: number): readonly string[] => {
+    const act = determinations[at]?.act;
+    return act === undefined ? [] : [act.what, act.office];
+  };
+  const told = [one.on, one.says];
+  if (one.is === "success")
+    return texts(
+      ...told,
+      one.about,
+      ...one.figures.flatMap(({ label, figure }) => [label, ...figureTexts(say, figure)]),
+      one.sequence,
+      saidOf(one.cause),
+    );
+  if (one.is === "cure")
+    return texts(...told, ...judged(one.breach.determination), ...judged(one.curedBy.determination));
+  const { reached, amount, from, to, follows } = one.harm;
+  return texts(
+    ...told,
+    ...judged(one.breach.determination),
+    reached,
+    ...(amount.state === "undetermined" ? [amount.why] : figureTexts(say, amount.figure)),
+    amount.state === "assessed" ? amount.how : null,
+    from,
+    to,
+    say(`harm.follows_${follows.is}`),
+    one.how === null ? null : say(`outcome.how.${one.how}`),
+  );
 }
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {
@@ -235,6 +301,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       material.archivedCopy,
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
+      ...(material.is === "observation" ? [] : material.releases.map(({ day }) => day)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
         register.name,
@@ -285,6 +352,14 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
               whenWords(say, act.when),
               "reason" in act ? act.reason : null,
             );
+      }
+      case "determination": {
+        const determination = document.determinations[cite.item];
+        return determination === undefined ? null : determinationTexts(say, chain, determination);
+      }
+      case "outcome": {
+        const outcome = document.outcomes[cite.item];
+        return outcome === undefined ? null : outcomeTexts(say, document, outcome);
       }
       case "level": {
         const searched = document.searched.levels[cite.level];

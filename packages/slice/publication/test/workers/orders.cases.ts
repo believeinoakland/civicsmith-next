@@ -77,10 +77,18 @@ const whole = { offset: 0, length: 4_000_000 };
 const SECRET_TITLE = "Title of INFO-2026-0001-port-minutes";
 const HEARD = "The clerk read the lease aloud";
 const SIDE = "Approved with no vote";
+const DONE = "The Board approved the lease with none";
+const WHY = "The agenda listed the lease as a report";
+const CAME = "The Board now lists leases as votes";
 
 /** A case in which much is said of the minutes, and the claim stands in fields of its own alone. */
 function rich(of: Id<"CASE">): Partial<CaseDocument> {
   const first = caseOf(of);
+  const [minutes, lease] = [
+    { to: "leg", finding: "lease", leg: 0 },
+    { to: "leg", finding: "lease", leg: 1 },
+  ] as const;
+  const carried = { on: "2026-08-20", carriedBy: { level: "team" }, carriedAt: first.preparedAt } as const;
   const aboutLease: Sentence = said("The lease names the Port of Oakland.", {
     cites: [{ to: "leg", finding: "lease", leg: 1 }],
   });
@@ -103,6 +111,43 @@ function rich(of: Id<"CASE">): Partial<CaseDocument> {
       ],
       weDid: [],
     },
+    determinations: [
+      {
+        determination: "DETR-2026-2k7m2p9qa3xtn6bw" as Id<"DETR">,
+        act: { what: "It approved the lease", office: "The Port Board", when: null, actedBy: [] },
+        rests: [{ from: "this_case", finding: "lease" }],
+        norms: [
+          {
+            norm: "STD-2026-0001-port-rules" as Id<string>,
+            title: "Port rules",
+            citedAs: "Port rules, section 4",
+            portion: null,
+            inForce: { answer: "in_force", because: "it was adopted in 2019" },
+            binding: { answer: "binds", body: "The Port Board", because: "the council adopted it" },
+            outcome: "noncompliant",
+            asked: { says: "Every lease is put to a vote", shownBy: [{ notCarried: true }] },
+            done: { says: DONE, shownBy: [minutes, { notCarried: true }] },
+            questions: [],
+          },
+        ],
+        cause: { says: WHY, shownBy: [minutes, lease] },
+        by: { level: "team" },
+        at: first.preparedAt,
+      },
+    ],
+    outcomes: [
+      {
+        ...carried,
+        is: "success",
+        success: "GAIN-2026-2k7m2p9qa3xtn6bw" as Id<"GAIN">,
+        says: CAME,
+        shownBy: [{ to: "material", material: MINUTES }],
+        about: "How leases are listed",
+        figures: [],
+        sequence: null,
+        cause: null,
+      },
+    ],
     contradictions: [
       {
         findings: ["lease"],
@@ -294,13 +339,22 @@ export const Cases = casesObject({
       SECRET_TITLE,
       HEARD,
       SIDE,
+      DONE,
+      CAME,
       "approved the lease on March 3",
       "the minutes",
       "a second copy",
     ])
       assert.ok(!during.includes(words), words);
-    // What is said of the lease, and what only cites the minutes and quotes nothing, stays.
-    for (const words of ["The minutes are held by the city.", "The lease was signed", "Signed after a vote", CLAIM])
+    // What is said of the lease, and what only cites the minutes and quotes nothing, stays; and so does what something
+    // else the case carries shows as well.
+    for (const words of [
+      WHY,
+      "The minutes are held by the city.",
+      "The lease was signed",
+      "Signed after a vote",
+      CLAIM,
+    ])
       assert.ok(during.includes(words), words);
     const its = facts(w, two);
     assert.equal(its.materials[0]?.sha256, MINUTES);
@@ -309,7 +363,14 @@ export const Cases = casesObject({
       value(publishedEdition(w.publication, at(two)))
         .standing.withheld.map((one) => one.at)
         .filter((one) => !one?.startsWith("materials[0].")),
-      ["chain[0].legs[0].passages[0]", "timeline.theyDid[0]", "contradictions[0].sides[0]", "account[0]"],
+      [
+        "chain[0].legs[0].passages[0]",
+        "determinations[0].norms[0].done",
+        "outcomes[0].says",
+        "timeline.theyDid[0]",
+        "contradictions[0].sides[0]",
+        "account[0]",
+      ],
     );
     for (const digest of [MINUTES, MINUTES_TEXT, pathOf(w, two, `materials/${MINUTES}/material.sig`)]) {
       refused(whereIs(w.publication, digest), "file_withheld", { order: by });
