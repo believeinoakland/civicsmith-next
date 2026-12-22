@@ -4,9 +4,19 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": [
-    "contract.ts",
-    "src"
-  ],
-  "references": []
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/formats-pdf"
+    },
+    {
+      "path": "../../found/images"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../found/text-chain"
+    }
+  ]
 }
