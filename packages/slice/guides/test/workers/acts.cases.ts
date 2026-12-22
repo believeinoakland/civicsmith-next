@@ -24,7 +24,6 @@ import {
   item,
   library,
   look,
-  namedReading,
   procedure,
   published,
   purged,
@@ -323,19 +322,19 @@ export const Cases = casesObject({
     refusedWith(await ask(w, "ann", readGuide, { guide }), "guide_unknown");
   },
 
-  "two members who adopt one copy at once leave one adoption": async (state) => {
+  "one act is at one instant: where the guide stands says the same as its history": async (state) => {
     const w = await world(state);
-    const { id } = await write(w, "ann", namedReading("Contracts"));
-    const both = await Promise.all([
-      ask(w, "ann", adoptGuide, { guide: id }),
-      ask(w, "ann", adoptGuide, { guide: id }),
-    ]);
-    assert.equal(both.filter((one) => one.ok).length, 1);
-    const history = await look(w, "ann", guideHistory, { guide: id, after: null, limit: 9 });
-    assert.deepEqual(
-      history.items.map((one) => one.did),
-      ["written", "adopted"],
-    );
+    w.runClock();
+    const { id, at } = await write(w, "ann");
+    const last = async () => (await look(w, "cy", guideHistory, { guide: id, after: null, limit: 9 })).items.at(-1);
+    assert.deepEqual(await last(), { did: "written", by: "ann", at });
+    const { standing } = (await act(w, "ann", adoptGuide, { guide: id })).guide;
+    const adoptedAt = (await last())?.at;
+    assert.deepEqual(standing, { state: "team", adoptedBy: "ann", adoptedAt });
+    await act(w, "bo", withdrawGuide, { guide: id, reason: "Old." });
+    const retired = await act(w, "ann", retireGuide, { guide: id, reason: "Old." });
+    assert.deepEqual(retired.standing, { state: "retired", at: (await last())?.at });
+    assert.notEqual(adoptedAt, at);
   },
 
   "a purge of the whole store clears every guide, and no id is given twice": async (state) => {

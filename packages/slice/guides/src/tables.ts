@@ -13,7 +13,10 @@ const table = (
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
-  bundleColumn: string | null = null,
+  {
+    bundleColumn = null,
+    derivedFrom = [],
+  }: { readonly bundleColumn?: string | null; readonly derivedFrom?: readonly string[] } = {},
 ): TableDeclaration =>
   must(
     declareTable({
@@ -22,7 +25,7 @@ const table = (
       key,
       purge: "clear",
       exportClass: "exported",
-      derivedFrom: [],
+      derivedFrom,
       bundleColumn,
       migrations,
     }),
@@ -42,20 +45,24 @@ export const GUIDE = table(
   ]),
 );
 
-/** Each act on a guide, `n` counting those on the one guide; the order of all of them is `write_order`. */
+/** Each act on a guide, `n` counting those on the one guide; the order of all of them is `write_order`. `position` is
+ *  drawn at random, so that a page may name the act it ended at and tell nothing of the guide's history. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const ACT = table(
   "act",
   "append-only",
   ["guide", "n"],
   created((t) => [
-    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT, shared_for TEXT)`,
+    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT, shared_for TEXT, position TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
   ]),
 );
 
 /** Where each guide stands: its state, by whose act and when; `placed`, the order of the act that put it there; and
  *  `written`, the order of the act that made it. `kind` is the text guides for the same kind share, and `author` is
- *  `NULL` for another team's copy. */
+ *  `NULL` for another team's copy. Every column can be worked out again from the guides and the acts on them, so an
+ *  export carries no row of it. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 export const STANDING = table(
   "standing",
@@ -67,6 +74,7 @@ export const STANDING = table(
     sql`CREATE INDEX ${t}_by_author ON ${t} (author, kind, written)`,
     sql`CREATE INDEX ${t}_by_written ON ${t} (written)`,
   ]),
+  { derivedFrom: ["guide", "act"] },
 );
 
 /** Each review of a guide, Civicsmith's included, `n` counting those of the one guide. */
@@ -91,7 +99,7 @@ export const PROPOSAL = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, guide TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),
-  "project",
+  { bundleColumn: "project" },
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([GUIDE, ACT, STANDING, REVIEW, PROPOSAL]);

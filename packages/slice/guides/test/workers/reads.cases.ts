@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  adoptGuide,
   type DocumentKind,
   guideHistory,
   guideReviews,
@@ -79,6 +80,18 @@ export const Cases = casesObject({
     assert.deepEqual(await inForce(w, "ann", false, kind("generic")), [null]);
   },
 
+  // canon:253k7z — Of the team's guides for one kind of document, the one adopted last is in force
+  "the caller's own in force is the one written last, the team's the one adopted last": async (state) => {
+    const w = await world(state);
+    const minutes = kind("meeting_minutes");
+    const older = await write(w, "ann");
+    const newer = await write(w, "ann");
+    await act(w, "ann", adoptGuide, { guide: newer.id });
+    await act(w, "ann", adoptGuide, { guide: older.id });
+    assert.deepEqual(await inForce(w, "ann", true, minutes), [newer.id]);
+    assert.deepEqual(await inForce(w, "ann", false, minutes), [older.id]);
+  },
+
   // canon:drc8qt — A document may be more than one kind at once, and a reader must be able to say so
   "a document of several kinds is answered for each, in the order asked": async (state) => {
     const w = await world(state);
@@ -104,6 +117,18 @@ export const Cases = casesObject({
         null,
       ]);
       assert.deepEqual(await listed(w, { document: named("Meeting_Minutes") }), [minutes.id]);
+      // Letters that come apart, or have no capital of their own, as they change case; and a dot that is not case.
+      const pairs = [
+        ["\u0390", "\u0399\u0308\u0301"],
+        ["Gro\u1e9e", "gross"],
+        ["\u039f\u0394\u039f\u03a3", "\u03bf\u03b4\u03bf\u03c2"],
+      ] as const;
+      for (const [name, other] of pairs) {
+        const { id } = await teams(w, "ann", namedReading(name));
+        assert.deepEqual(await inForce(w, "bo", false, named(other)), [id], name);
+      }
+      await teams(w, "ann", namedReading("\u0130stanbul"));
+      assert.deepEqual(await inForce(w, "bo", false, named("istanbul")), [null]);
       assert.equal(
         given(await look(w, "bo", readGuide, { guide: contracts.id })).guide.body.purpose,
         "reading",
@@ -124,6 +149,9 @@ export const Cases = casesObject({
       assert.deepEqual(await inForce(w, "annRun", own, minutes), [anns.id]);
       assert.deepEqual(await inForce(w, "boRun", own, minutes), [bos.id]);
       assert.deepEqual(await inForce(w, "teamRun", own, minutes), [team.id]);
+      assert.deepEqual(await inForce(w, "noRun", own, minutes), [team.id]);
+      // A run that is not answered is no run for the team, whose guide would stand in for its member's unsaid.
+      await assert.rejects(inForce(w, "lostRun", own, minutes), TypeError);
     }
   },
 
@@ -204,6 +232,18 @@ export const Cases = casesObject({
       assert.deepEqual(met, all, `by ${limit}`);
     }
     refusedWith(await ask(w, "bo", listGuides, { ...EVERY, after: "GUD-2026-0099" }), "position_malformed");
+    // A guide the filter could never have listed is no position; one that has changed its state since is.
+    for (const [filter, after] of [
+      [{ purpose: "procedure" }, own.id],
+      [{ purpose: "procedure" }, "minutes"],
+      [{ document: kind("policy") }, own.id],
+      [{ action: COMPLAINT }, contracts.id],
+      [{ state: "library" }, own.id],
+      [{ state: "own" }, "minutes"],
+    ] as const)
+      refusedWith(await ask(w, "bo", listGuides, { ...EVERY, ...filter, after }), "position_malformed");
+    await act(w, "ann", adoptGuide, { guide: own.id });
+    assert.deepEqual(await listed(w, { state: "own", after: own.id }), [contracts.id]);
   },
 
   "a page of long guides ends early, and the next goes on from it": async (state) => {

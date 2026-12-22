@@ -1,6 +1,6 @@
 // The members' acts on guides: writing one, adopting, reviewing, withdrawing and retiring it. Each judges what refuses
 // it and writes in one transaction.
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -63,9 +63,16 @@ function guideNow(state: GuidesState, ctx: CallContext, id: string): Guide {
 
 type Did = Pick<GuideAct, "did"> & { readonly reason?: string; readonly for?: SharedFor };
 
-/** Adds an act to a guide's history, and answers its place in the order of every act. */
+/** Adds an act done at the instant given to a guide's history, and answers its place in the order of every act. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export function record(state: GuidesState, tx: Transaction, ctx: CallContext, guide: string, act: Did): number {
+export function record(
+  state: GuidesState,
+  tx: Transaction,
+  ctx: CallContext,
+  guide: string,
+  act: Did,
+  at: Instant,
+): number {
   const [last] = runIn(tx, sql`SELECT COALESCE(MAX(n), 0) AS n FROM ${ACT} WHERE guide = ${guide}`);
   const n = Number(last?.n) + 1;
   add(tx, ACT, {
@@ -73,9 +80,10 @@ export function record(state: GuidesState, tx: Transaction, ctx: CallContext, gu
     n,
     did: act.did,
     by: ctx.caller,
-    at: state.now(),
+    at,
     reason: act.reason ?? null,
     shared_for: act.for ?? null,
+    position: state.newPosition(),
   });
   const [placed] = runIn(tx, sql`SELECT write_order FROM ${ACT} WHERE guide = ${guide} AND n = ${n}`);
   return Number(placed?.write_order);
@@ -90,10 +98,11 @@ function move(
   to: Exclude<GuideStanding["state"], "library">,
   act: Did,
 ): void {
-  const placed = record(state, tx, ctx, guide, act);
+  const at = state.now();
+  const placed = record(state, tx, ctx, guide, act, at);
   runIn(
     tx,
-    sql`UPDATE ${STANDING} SET state = ${to}, by = ${ctx.caller}, at = ${state.now()}, placed = ${placed} WHERE guide = ${guide}`,
+    sql`UPDATE ${STANDING} SET state = ${to}, by = ${ctx.caller}, at = ${at}, placed = ${placed} WHERE guide = ${guide}`,
   );
 }
 
@@ -130,7 +139,7 @@ export function hold(
     began: asJson(began),
     at,
   });
-  const order = record(state, tx, ctx, id, { did: member ? "written" : "taken_in" });
+  const order = record(state, tx, ctx, id, { did: member ? "written" : "taken_in" }, at);
   runIn(
     tx,
     sql`INSERT INTO ${STANDING} (guide, purpose, kind, author, state, by, at, placed, written) VALUES (${id}, ${body.purpose}, ${kindKey(body)}, ${member ? ctx.caller : null}, ${member ? "own" : "copy"}, ${ctx.caller}, ${at}, ${order}, ${order})`,

@@ -76,7 +76,7 @@ export const shareGuideRun = (
     if (refused !== null) return refuse(refused);
     const found = find(state, args.guide);
     if (found === null) throw new TypeError("guides: a guide judged held was not read");
-    record(state, tx, ctx, args.guide, { did: "shared", for: args.for, reason: args.reason });
+    record(state, tx, ctx, args.guide, { did: "shared", for: args.for, reason: args.reason }, state.now());
     const file = fileOf(bodyOf(found), state.given.team());
     return accept({ file, digest: sha256(file) });
   });

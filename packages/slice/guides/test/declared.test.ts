@@ -7,10 +7,16 @@ import * as contract from "../contract.ts";
 const { tables } = contract.GUIDES_PACKAGE;
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("every table is exported, and each has a reading", () => {
-  assert.ok(tables.every(({ exportClass, derivedFrom }) => exportClass === "exported" && derivedFrom.length === 0));
+test("every table is exported, where each guide stands as its rule alone, and each whose rows travel has a reading", () => {
+  assert.ok(tables.every(({ exportClass }) => exportClass === "exported"));
+  const derived = tables.filter(({ derivedFrom }) => derivedFrom.length > 0);
+  assert.deepEqual(
+    derived.map(({ name, derivedFrom }) => [String(name), derivedFrom.map(String)]),
+    [["standing", ["guide", "act"]]],
+  );
+  const travelling = tables.filter((table) => !derived.includes(table)).map(({ name }) => String(name));
   assert.equal(contract.GUIDES_READINGS.owner, contract.GUIDES_PACKAGE.name);
-  assert.deepEqual(Object.keys(contract.GUIDES_READINGS.tables).sort(), tables.map(({ name }) => String(name)).sort());
+  assert.deepEqual(Object.keys(contract.GUIDES_READINGS.tables).sort(), travelling.sort());
 });
 
 // canon:28aawv — The append-only surfaces

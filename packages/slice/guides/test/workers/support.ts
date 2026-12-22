@@ -51,6 +51,7 @@ import {
   type GuideBody,
   type GuideId,
   type GuideProposal,
+  type GuidesStart,
   type LibraryGuide,
   type LibraryGuideId,
   type ProcedureItem,
@@ -58,6 +59,7 @@ import {
   type ReadingItem,
   type RulesCheck,
   registerRulesCheck,
+  startGuides,
   writeGuide,
 } from "../../contract.ts";
 import { libraryOf } from "../../src/library.ts";
@@ -109,7 +111,8 @@ const assistant = (run: CallerRun | null, actsFor: string | null): ResolvedCalle
   run,
 });
 
-/** Dee holds no capability. Each run is for the member it names, over a project or a question; one is for the team. */
+/** Dee holds no capability. Each run is for the member it names, over a project or a question; one is for the team, and
+ *  one is a run credentials does not answer. The assistant may also call in no run. */
 const CALLERS = {
   ann: session("ann"),
   bo: session("bo"),
@@ -119,6 +122,8 @@ const CALLERS = {
   annOtherRun: assistant(over("RUN-2", "question", "QST-1"), "ann"),
   boRun: assistant(over("RUN-3", "question", "QST-1"), "bo"),
   teamRun: assistant(over("RUN-4", "question", "QST-1"), null),
+  lostRun: assistant(over("RUN-9", "question", "QST-1"), "ann"),
+  noRun: assistant(null, "ann"),
 } as const satisfies Readonly<Record<string, ResolvedCaller>>;
 export type CallerName = keyof typeof CALLERS;
 
@@ -142,7 +147,11 @@ export type World = {
   readonly work: WorkHold;
   readonly ctx: Readonly<Record<CallerName, CallContext>>;
   readonly guides: Parameters<typeof registerRulesCheck>[0];
+  /** What guides was started with. */
+  readonly start: GuidesStart;
   readonly tick: (milliseconds: number) => void;
+  /** Moves the clock on at every read of it from here on. */
+  readonly runClock: () => void;
   /** What a case may change as it goes: the rules check registered, the kinds of action, the profiles and the team. */
   readonly now: {
     rules: RulesCheck;
@@ -164,14 +173,24 @@ export function profile(id: string, change: (copy: { [section: string]: any }) =
   return copy as unknown as Profile;
 }
 
-/** Guides started over a store, with a rules check that finds nothing unless told not to register one. Made again over
- *  one storage object, it is a restart. */
+/** Guides started over a store, with a rules check that finds nothing unless told not to register one: as a release
+ *  starts them, or over the library given. Made again over one storage object, it is a restart. */
 export async function world(
   state: DurableObjectState,
-  options: { readonly library?: readonly LibraryGuide[]; readonly unregistered?: boolean } = {},
+  options: {
+    readonly library?: readonly LibraryGuide[];
+    readonly unregistered?: boolean;
+    readonly admitNoOne?: boolean;
+  } = {},
 ): Promise<World> {
   let time = START;
-  const clock = { now: () => time };
+  let step = 0;
+  const clock = {
+    now: () => {
+      time += step;
+      return time;
+    },
+  };
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   value(registerHoldCheck(store, async () => false));
@@ -202,38 +221,43 @@ export async function world(
     profiles: [ELLERY],
     team: "oakland-team",
   };
+  const start: GuidesStart = {
+    store: guidesStore,
+    ops: value(bindOpsPackage(ops, GUIDES_PACKAGE)),
+    work,
+    contribute: (ctx) => ctx.caller !== "dee",
+    jurisdiction: () => {
+      const read = combine(now.profiles);
+      if (!read.ok) assert.fail(JSON.stringify(read.errors));
+      return read;
+    },
+    actionKinds: () => now.kinds,
+    team: () => now.team as TeamSlug | null,
+    clock,
+    randomness,
+  };
   const guides = value(
-    startOver(
-      {
-        store: guidesStore,
-        ops: value(bindOpsPackage(ops, GUIDES_PACKAGE)),
-        work,
-        contribute: (ctx) => ctx.caller !== "dee",
-        jurisdiction: () => {
-          const read = combine(now.profiles);
-          if (!read.ok) assert.fail(JSON.stringify(read.errors));
-          return read;
-        },
-        actionKinds: () => now.kinds,
-        team: () => now.team as TeamSlug | null,
-        clock,
-      },
-      libraryOf(options.library ?? []),
-    ),
+    options.library === undefined ? startGuides(start) : startOver(start, libraryOf(options.library)),
   );
   if (options.unregistered !== true) value(registerRulesCheck(guides, (body) => now.rules(body)));
   const user = value(bindOpsPackage(ops, USER));
   const ctx: Record<string, CallContext> = {};
-  for (const name of Object.keys(CALLERS)) ctx[name] = value(await admitCaller(ops, name));
+  // Once a caller is admitted, no op may be provided.
+  for (const name of options.admitNoOne === true ? [] : Object.keys(CALLERS))
+    ctx[name] = value(await admitCaller(ops, name));
   return {
     state,
     store,
     user,
     work,
     guides,
+    start,
     ctx: ctx as World["ctx"],
     tick: (milliseconds) => {
       time += milliseconds;
+    },
+    runClock: () => {
+      step = 1;
     },
     now,
   };

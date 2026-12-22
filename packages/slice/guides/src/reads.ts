@@ -21,6 +21,7 @@ import type {
 } from "../contract.ts";
 import { teamsInForce } from "./acts.ts";
 import {
+  bodyOf,
   type Found,
   find,
   giveShown,
@@ -117,21 +118,25 @@ export async function listGuidesRun(
   ctx: CallContext,
   { after, limit, ...filter }: Filter & { readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<Page<GuideShown>, PositionMalformed>> {
-  const from = after === null ? null : find(state, after);
-  if (after !== null && from === null) return refuse("position_malformed");
-  const viewer: Viewer = await viewerOf(state, ctx);
   const kinds = [
     ...(filter.document === null ? [] : [documentKey(filter.document)]),
     ...(filter.action === null ? [] : [actionKey(filter.action)]),
   ];
+  /** Whether a guide could ever pass the filter: all but which of the team's states it is in, which may change. */
+  const listable = (found: Found): boolean => {
+    const body = bodyOf(found);
+    return (
+      (filter.purpose === null || filter.purpose === body.purpose) &&
+      (filter.state === null || (filter.state === "library") === "library" in found) &&
+      kinds.every((kind) => kind === kindKey(body))
+    );
+  };
+  const from = after === null ? null : find(state, after);
+  if (after !== null && (from === null || !listable(from))) return refuse("position_malformed");
+  const viewer: Viewer = await viewerOf(state, ctx);
   const library = state.library
     .slice(from === null ? 0 : "library" in from ? state.library.indexOf(from.library) + 1 : state.library.length)
-    .filter(
-      ({ body }) =>
-        (filter.purpose === null || filter.purpose === body.purpose) &&
-        (filter.state === null || filter.state === "library") &&
-        kinds.every((kind) => kind === kindKey(body)),
-    );
+    .filter((one) => listable({ library: one }));
   const guides = function* (): Generator<Listed<GuideShown>> {
     const list = (found: Found): Listed<GuideShown> => ({
       position: "library" in found ? found.library.id : String(found.held.id),

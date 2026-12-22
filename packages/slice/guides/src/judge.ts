@@ -11,7 +11,7 @@ import type {
   WithheldFromAssistant,
 } from "../contract.ts";
 import { GUIDE_LIMITS } from "./limits.ts";
-import { shows } from "./shapes.ts";
+import { shown, shows } from "./shapes.ts";
 
 // canon:x0m0ts — The three axes
 export const DOCUMENT_KINDS: readonly string[] = Object.freeze(contentTypes.map((type) => type.key));
@@ -129,15 +129,29 @@ export function withheld(body: GuideBody, rules: RulesCheck | null): WithheldFro
   }
 }
 
-/** The text two guides for the same kind of document share: a named kind's without its letter case and spacing. */
+/** The text two guides for the same kind of document share: a named kind's without its letter case and spacing. Case is
+ *  Unicode's own, the same in every language: lowered first, since a capital sharp s has no capital to be raised to,
+ *  and composed again last, since some letters come apart as they change case. */
 // canon:ex610y — Reading guide
 export const documentKey = (document: DocumentKind): string =>
   document.by === "recognized"
     ? `recognized ${document.key}`
-    : `named ${document.name.normalize("NFC").replace(/\s+/gu, "").toUpperCase().toLowerCase()}`;
+    : `named ${document.name.normalize("NFC").replace(/\s+/gu, "").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")}`;
 
 export const actionKey = (action: string): string => `action ${action}`;
 
 /** The text two guides for the same kind of document or of action share. */
 export const kindKey = (body: GuideBody): string =>
   body.purpose === "reading" ? documentKey(body.document) : actionKey(body.action);
+
+/** Every text of a guide's items that shows something, as it shows. A route's outcomes are codes, not words. */
+const wordsOf = (body: GuideBody): readonly string[] =>
+  body.items.flatMap((item) => Object.values(item).flatMap((text) => (typeof text === "string" ? [shown(text)] : [])));
+
+/** Whether a guide says nothing another does not: every text in it is one of the other's, whatever their order, their
+ *  spacing and what is left out. */
+// canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+export function addsNoWords(body: GuideBody, to: GuideBody): boolean {
+  const held = new Set(wordsOf(to));
+  return wordsOf(body).every((text) => text === "" || held.has(text));
+}

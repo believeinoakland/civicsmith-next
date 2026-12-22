@@ -80,7 +80,19 @@ export const Cases = casesObject({
 
   "each text of an item is one line of plain text within its limit, and is not blank": async (state) => {
     const w = await world(state);
-    const bad = ["", "  ", "\u200b", "two\nlines", "a\ttab", "a\u2028b", "nul\u0000", "\u0085", "half \udc00"];
+    const bad = [
+      "",
+      "  ",
+      "\u200b",
+      "two\nlines",
+      "a\ttab",
+      "a\u2028b",
+      "nul\u0000",
+      "\u0085",
+      "half \udc00",
+      "\u2800",
+      "\u3164",
+    ];
     for (const field of ["label", "lookFor", "where"] as const) {
       const most = GUIDE_LIMITS[field];
       for (const text of [...bad, x(most + 1)])
@@ -99,7 +111,6 @@ export const Cases = casesObject({
     );
   },
 
-  // The old word lists refused ordinary public words and any language but English.
   "ordinary public words and other languages are no fault": async (state) => {
     const w = await world(state);
     await sound(
@@ -119,7 +130,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     const at = { item: 0, field: "citation" } as const;
-    for (const citation of ["", "  ", "\n", " ".repeat(300)])
+    for (const citation of ["", "  ", "\n", " ".repeat(300), "\u3164", "\u2800", "\u115f \u034f\ufe0f\u{e0041}"])
       await faulty(w, procedure(COMPLAINT, route({ citation })), "route_unsourced", at);
     for (const citation of [x(201), "§ 9\n§ 10"])
       await faulty(w, procedure(COMPLAINT, route({ citation })), "guide_malformed", at);

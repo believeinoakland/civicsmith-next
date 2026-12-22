@@ -126,26 +126,24 @@ function profilesGiven(state: GuidesState, viewer: Viewer, action: string): Prof
 /** Where a page starts: among the team's or the caller's own, after the act that placed or wrote the last guide. */
 type From = { readonly part: "team" | "own"; readonly after: number };
 
-/** A guide's position: its id, and which act on it put it in this part of the list, so that one adopted again
- *  meanwhile does not carry the reader past the guides between. */
+/** A guide's position: that of the act on it that put it in this part of the list, so that one adopted again meanwhile
+ *  does not carry the reader past the guides between. */
 const positionOf = (state: GuidesState, { held }: Held, part: From["part"]): string => {
   const [row] = state.rows(
-    sql`SELECT n FROM ${ACT} WHERE guide = ${held.id ?? null} AND write_order = ${(part === "team" ? held.placed : held.written) ?? null}`,
+    sql`SELECT position FROM ${ACT} WHERE guide = ${held.id ?? null} AND write_order = ${(part === "team" ? held.placed : held.written) ?? null}`,
   );
-  return `${String(held.id)}:${String(row?.n)}`;
+  return String(row?.position);
 };
 
-/** Where the position stands, or `null` for one this read did not make for the call. */
+/** Where the position stands, or `null` for one this read did not make for the call. An adoption's stands though the
+ *  guide has since left the team's: no one holds it who was not given it, so taking it tells nothing of the guide. */
 function fromPosition(state: GuidesState, viewer: Viewer, kind: string, position: string): From | null {
-  const match = /^(.+):([1-9]\d{0,14})$/.exec(position);
-  if (match === null) return null;
   const [row] = state.rows(
-    sql`SELECT a.did, a.write_order, s.author, s.state FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.guide = ${match[1] as string} AND a.n = ${Number(match[2])} AND s.kind = ${kind}`,
+    sql`SELECT a.did, a.write_order, s.author FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.position = ${position} AND s.kind = ${kind}`,
   );
   if (row === undefined) return null;
-  const own = viewer.own !== null && row.author === viewer.own;
-  if (viewer.assistant && !own && row.state !== "team") return null;
   if (row.did === "adopted") return { part: "team", after: Number(row.write_order) };
+  const own = viewer.own !== null && row.author === viewer.own;
   return row.did === "written" && own ? { part: "own", after: Number(row.write_order) } : null;
 }
 

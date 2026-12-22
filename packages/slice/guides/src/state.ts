@@ -43,6 +43,14 @@ export class GuidesState {
     return instantAt(this.given.clock.now(), "millisecond");
   }
 
+  /** A new position, which no one can guess and which says nothing. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  newPosition(): string {
+    const bytes = new Uint8Array(16);
+    this.given.randomness.fill(bytes);
+    return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   /** Rows a read statement answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {
     return rowsOf(read(this.given.store, statement));

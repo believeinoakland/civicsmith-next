@@ -23,6 +23,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -96,7 +97,8 @@ export type GuideRef = GuideId | LibraryGuideId | ProfileGuideRef;
 /** The kind of document a reading guide is for. `recognized` names one of `DOCUMENT_KINDS`, so the guide is found
  *  whenever a document is recognized as that kind. `named` is a kind in a member's own words, such as contracts, which
  *  no recognizer knows: its guide is found by that name or by its id, never from a document. Two names are the same
- *  kind when they differ only in letter case or spacing. */
+ *  kind when they differ only in letter case or spacing; letter case is Unicode's, the same in every language, so
+ *  `İstanbul`, whose dotted capital is a letter of its own, is not `istanbul`. */
 // canon:ex610y — Reading guide
 // canon:7c89s2 — Content type
 export type DocumentKind =
@@ -136,7 +138,8 @@ export type GuideBody =
 export type GuidePurpose = GuideBody["purpose"];
 
 /** The most a team's guide holds: items; characters in each text of an item, on one line, and in the name of a kind of
- *  document; outcomes in one route's `after`, and characters in each; characters in a review and in a reason; and
+ *  document; outcomes in one route's `after`, and characters in each; characters in a review, and in the reason for a
+ *  withdrawal, a retirement or a sharing (that for setting a proposal aside is `kernel/work`'s to limit); and
  *  characters in a shared guide's file. Characters are UTF-16 code units throughout. The file's limit is above what the
  *  others allow, so every guide accepted can be shared and taken in. A profile's guide is not held to these. */
 export const GUIDE_LIMITS: {
@@ -325,7 +328,8 @@ export type ActionKindReader = () => readonly string[];
 /** The team's recorded slug, or `null` while none is recorded. */
 export type TeamReader = () => TeamSlug | null;
 
-/** What guides is given at startup: its store handle; its holds on ops and work; the readers above; and the clock. */
+/** What guides is given at startup: its store handle; its holds on ops and work; the readers above; the clock; and the
+ *  randomness its positions are drawn from. */
 export type GuidesStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -335,6 +339,7 @@ export type GuidesStart = {
   readonly actionKinds: ActionKindReader;
   readonly team: TeamReader;
   readonly clock: Clock;
+  readonly randomness: Randomness;
 };
 
 /** Takes what guides is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
@@ -612,10 +617,11 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal, and writes the guide as the caller's own, exactly as `writeGuide` would, with
  *  how it was taken up; its author then adopts it for the team, or not. Where what was proposed or what would be
  *  written is a procedure guide, `judgeUptake` is asked with `procedure_guide_draft`, so only the member's own words
- *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse; and words that are
- *  the proposal's to the letter are not the member's own. A profile's guide
- *  the proposal was written from, and still names, is kept though the profile has changed since. Every member of the
- *  team may read the guide from then on, whatever project the run was over. Admitted to a member's session. */
+ *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse; and a guide every
+ *  text of whose items is one of the proposal's, whatever their order, their spacing and what is left out, is not in the
+ *  member's own words. A profile's guide the proposal was written from, and still names, is kept though the profile has
+ *  changed since. Every member of the team may read the guide from then on, whatever project the run was over. Admitted
+ *  to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
@@ -626,8 +632,9 @@ export const acceptGuideProposal: Op<
   "authored"
 > = acceptGuideProposalImpl;
 
-/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and is never
- *  taken up. What is proposed again is a new proposal. Admitted to a member's session. */
+/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and is
+ *  never taken up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`. What
+ *  is proposed again is a new proposal. Admitted to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideGuideProposal: Op<
   SettingAside,

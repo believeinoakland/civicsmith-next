@@ -65,13 +65,15 @@ export function find(state: GuidesState, id: string): Found | null {
 export type Viewer = { readonly own: Actor | null; readonly assistant: boolean };
 
 /** The viewer of a call: a member as themselves; the assistant as the member its run is for, which its run's owner says,
- *  so that no argument can name another. */
+ *  so that no argument can name another. That a call's own run is not answered is a defect: read as a run for the team,
+ *  it would give the assistant another guide than its member's, and nothing would say so. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export async function viewerOf(state: GuidesState, ctx: CallContext): Promise<Viewer> {
   if (ctx.class !== "assistant") return { own: ctx.caller, assistant: false };
   if (ctx.run === null) return { own: null, assistant: true };
   const run = await call(state.given.ops, ctx, runOf, { run: ctx.run.id });
-  return { own: run.ok && run.value.principal !== "team" ? run.value.principal : null, assistant: true };
+  if (!run.ok) throw new TypeError(`guides: the run a call is made in was not read (${run.code})`);
+  return { own: run.value.principal === "team" ? null : run.value.principal, assistant: true };
 }
 
 /** Whether a call is told of a guide: a member of every one, the assistant of the library's, the team's and those of

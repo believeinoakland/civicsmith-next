@@ -181,22 +181,46 @@ export const Cases = casesObject({
     assert.deepEqual((await page(second.next, 9)).ids, [made[2], made[3], made[1], made[4], made[5]]);
   },
 
+  // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+  "the assistant's pages go on though the guide its position names has left the team's, and tell nothing of its history":
+    async (state) => {
+      const w = await world(state);
+      const [first, second] = [await teams(w, "bo", procedure()), await teams(w, "bo", procedure())];
+      const page = async (after: string | null) => {
+        const { items, next } = (await guides(w, "annRun", { after, limit: 1 })).team;
+        return { ids: items.map((one) => given(one).guide.id), next };
+      };
+      const before = await page(null);
+      assert.deepEqual(before.ids, [first.id]);
+      // Nothing but chance is in a position: neither the guide's id nor the number of the act.
+      assert.match(String(before.next), /^[0-9a-f]{32}$/);
+      await act(w, "bo", withdrawGuide, { guide: first.id, reason: "Old." });
+      assert.deepEqual(await page(before.next), { ids: [second.id], next: null });
+      await act(w, "bo", adoptGuide, { guide: first.id });
+      const after = await page(before.next);
+      assert.deepEqual(after.ids, [second.id]);
+      assert.deepEqual((await page(after.next)).ids, [first.id]);
+    },
+
   "a position this read did not make for the caller is refused": async (state) => {
     const w = await world(state);
     const own = await write(w, "ann", procedure());
-    const other = await teams(w, "ann", reading());
+    await write(w, "ann", procedure());
+    const records = "records_request";
+    for (let n = 0; n < 2; n += 1) await teams(w, "ann", procedure(records));
     const limit = 1;
+    const madeFor = async (action: string) =>
+      String((await look(w, "ann", procedureGuides, { action, own: true, after: null, limit })).team.next);
+    const [after, elsewhere] = [await madeFor(COMPLAINT), await madeFor(records)];
     const bad = async (who: CallerName, after: string) =>
       refusedWith(
         await ask(w, who, procedureGuides, { action: COMPLAINT, own: true, after, limit }),
         "position_malformed",
         `${who} ${after}`,
       );
-    for (const after of ["", "x", own.id, `${own.id}:2`, `${own.id}:0`, `${other.id}:2`, "GUD-2026-0099:1"])
-      await bad("ann", after);
+    for (const other of ["", "x", "null", own.id, `${own.id}:1`, "0".repeat(32), elsewhere]) await bad("ann", other);
     // Another member's own guide is no position of the caller's, and the assistant is not told that it is there.
-    for (const who of ["bo", "boRun", "teamRun"] as const) await bad(who, `${own.id}:1`);
-    const after = `${own.id}:1`;
-    assert.deepEqual((await guides(w, "ann", { own: true, after })).team, { items: [], next: null });
+    for (const who of ["bo", "boRun", "teamRun"] as const) await bad(who, after);
+    assert.equal((await guides(w, "ann", { own: true, after })).team.items.length, 1);
   },
 });

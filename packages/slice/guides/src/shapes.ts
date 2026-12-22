@@ -23,8 +23,16 @@ export function keysAre(value: Loose, keys: readonly string[]): boolean {
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
 
-/** Whether a text shows anything: one of white space, controls and invisible marks alone is blank. */
-export const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
+/** What shows nothing: white space, controls, marks and letters drawn as nothing, and the blank Braille pattern, which
+ *  Unicode counts as a symbol. */
+const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+/** A text's characters that show, in Unicode's composed form: two texts that differ only in spacing or in marks no one
+ *  sees have the same. */
+export const shown = (value: string): string => value.replace(UNSEEN, "").normalize("NFC");
+
+/** Whether a text shows anything; one that does not is blank. */
+export const shows = (value: string): boolean => shown(value) !== "";
 
 /** Whether a text holds half of a surrogate pair, which storage would keep as another character. */
 export const holdsHalf = (value: string): boolean => /\p{Cs}/u.test(value);

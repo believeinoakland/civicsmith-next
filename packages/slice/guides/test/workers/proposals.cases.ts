@@ -128,9 +128,23 @@ export const Cases = casesObject({
     await refused(legal, procedure(COMPLAINT, route({ route: "Write to the clerk" })));
     await refused(legal, reading());
     await refused(plain, procedure());
-    // The machine's words to the letter are not the member's, whatever they say.
-    const copied = { uptake: "own_words", content: { body: procedure(), basedOn: null } } as const;
-    await refuses(w, "ann", acceptGuideProposal, { proposal: legal, taken: copied }, "own_words_required");
+    // The machine's words are not the member's, whatever they say of them, order them or leave out.
+    const [ask1, ask2] = [route({ expect: "A hearing" }), route({ route: "Appeal", citation: "\u00a7 10" })] as const;
+    const two = await propose(w, "annRun", procedure(COMPLAINT, ask1, ask2));
+    for (const body of [
+      procedure(COMPLAINT, ask1, ask2),
+      procedure(COMPLAINT, ask2, ask1),
+      procedure(COMPLAINT, ask2),
+      procedure(COMPLAINT, { ...ask1, expect: null }),
+      procedure(COMPLAINT, ask1, { ...ask2, after: ["denied"] }),
+      procedure(COMPLAINT, ask1, { ...ask2, route: "Appeal " }),
+      procedure(COMPLAINT, ask1, { ...ask2, route: "App\u200beal" }),
+      procedure("records_request", ask1, ask2),
+      reading("policy", { label: "Appeal", lookFor: ask1.route, where: null }),
+    ]) {
+      const copied = { uptake: "own_words", content: { body, basedOn: null } } as const;
+      await refuses(w, "ann", acceptGuideProposal, { proposal: two, taken: copied }, "own_words_required");
+    }
     const body = procedure(COMPLAINT, route({ route: "Write to the clerk" }));
     const taken = { uptake: "own_words", content: { body, basedOn: null } } as const;
     assert.deepEqual((await act(w, "ann", acceptGuideProposal, { proposal: legal, taken })).body, body);

@@ -16,6 +16,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  ask,
   COMPLAINT,
   foreseesNothing,
   look,
@@ -127,6 +128,25 @@ export const Cases = casesObject({
     await act(w, "bo", retireGuide, { guide: guide.id, reason: "Old." });
     const anew = await act(w, "cy", takeInGuide, { file });
     assert.deepEqual([anew.already, anew.guide.id === guide.id], [false, false]);
+  },
+
+  "two members who adopt one copy at once leave one adoption": async (state) => {
+    const w = await world(state);
+    const { file } = await fileFrom(w);
+    const { id } = (await act(w, "ann", takeInGuide, { file })).guide;
+    const both = await Promise.all([ask(w, "bo", adoptGuide, { guide: id }), ask(w, "cy", adoptGuide, { guide: id })]);
+    assert.deepEqual(
+      both.map((one) => (one.ok ? "adopted" : one.code)),
+      ["adopted", "guide_is_teams"],
+    );
+    const history = await look(w, "ann", guideHistory, { guide: id, after: null, limit: 9 });
+    assert.deepEqual(
+      history.items.map((one) => [one.did, one.by]),
+      [
+        ["taken_in", "ann"],
+        ["adopted", "bo"],
+      ],
+    );
   },
 
   "a file that names no team is held as one, and no team named is proved": async (state) => {

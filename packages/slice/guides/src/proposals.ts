@@ -29,9 +29,9 @@ import type {
 import { type CodeOf, hold } from "./acts.ts";
 import { workKindOf } from "./declare.ts";
 import { type Listed, pageOf, viewerOf } from "./held.ts";
-import { textRefusals } from "./judge.ts";
+import { addsNoWords, textRefusals } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
-import { guideProposal, json, same, textOrNull } from "./shapes.ts";
+import { guideProposal, json, textOrNull } from "./shapes.ts";
 import { basisRefusals, first, keepsBasis, mayContribute, type Refusals } from "./standing.ts";
 import { type GuidesState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -150,13 +150,13 @@ export function* acceptRefusals(
   if (held === null) return yield "proposal_unknown";
   const content = taken(held, args);
   if (content === null) return yield "arguments_malformed";
-  // Judged as a procedure guide where either is one, so that no edit turns one kind into the other; and words that are
-  // the machine's to the letter are not a member's own, whatever the acceptance says of them.
+  // Judged as a procedure guide where either is one, so that no edit turns one kind into the other; and a text that is
+  // the machine's throughout is not a member's own, whatever the acceptance says of it.
   // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
   const vouches = held.body.purpose === "procedure" || content.body.purpose === "procedure";
   const judged = judgeUptake(workKindOf(vouches ? "procedure" : "reading"), args.taken);
   if (!judged.ok) yield judged.code;
-  else if (vouches && same(content.body as JsonValue, held.body as JsonValue)) yield "own_words_required";
+  else if (vouches && addsNoWords(content.body, held.body)) yield "own_words_required";
   yield* textRefusals(content.body, state.judges);
   if (!keepsBasis(content.basedOn, held.basedOn))
     yield* basisRefusals(state, { own: ctx.caller, assistant: false }, content.basedOn);
@@ -180,7 +180,7 @@ export const acceptGuideProposalRun = (
     const guide = hold(state, tx, ctx, content.body, { origin: "member" }, content.basedOn, began);
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, guide = ${guide.id} WHERE id = ${args.proposal}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake}, taken_by = ${ctx.caller}, taken_at = ${guide.at}, guide = ${guide.id} WHERE id = ${args.proposal}`,
     );
     return accept(guide);
   });
