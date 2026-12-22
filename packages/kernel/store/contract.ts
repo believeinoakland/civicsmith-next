@@ -42,6 +42,7 @@ import {
   deleteFile as deleteFileImpl,
   FILE_PART_MIN as FILE_PART_MINImpl,
   fileKey as fileKeyImpl,
+  fileKindOf as fileKindOfImpl,
   fileSize as fileSizeImpl,
   hasFile as hasFileImpl,
   openFiles as openFilesImpl,
@@ -567,7 +568,8 @@ export type IdsExhausted = "ids_exhausted";
 /** Takes a transaction, one of the package's id kinds, the year and a slug (or `null`), and returns a new id of that
  *  kind for the creation the transaction makes: unique within the instance and never issued again, purge or not. The
  *  id ledger is the store's own and kept in the head, never in the caller's scope; the transaction only ties the id to
- *  its creation. Whether an id allocated in a transaction that rolls back may be issued again is not promised; no
+ *  its creation. One that writes nothing else leaves nothing in the caller's scope, the record of its commit included,
+ *  which is the head's. Whether an id allocated in a transaction that rolls back may be issued again is not promised; no
  *  caller relies on it either way. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:bj5zn3 — An id is unique within one instance and never reissued
@@ -1079,6 +1081,10 @@ export const fileKey: (name: StoreName, kind: FileKind, digest: Sha256Hex) => st
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 export const openFiles: (binding: unknown, name: StoreName, kind: FileKind) => Outcome<FileStore, BindingUnusable> =
   openFilesImpl;
+
+/** Takes a file store and returns which of the team's two it is, so that a package given the wrong one says so at
+ *  startup and not at the first file. */
+export const fileKindOf: (files: FileStore) => FileKind = fileKindOfImpl;
 
 /** The file was stored. */
 export type FileStored = "stored";

@@ -121,6 +121,8 @@ export function openFiles(binding: unknown, name: StoreName, kind: FileKind): Ou
   return accept(new FilesState(bucket, name, kind) as unknown as FileStore);
 }
 
+export const fileKindOf = (files: FileStore): FileKind => FilesState.of(files).kind;
+
 // ---- putting ----
 
 export async function putFile(

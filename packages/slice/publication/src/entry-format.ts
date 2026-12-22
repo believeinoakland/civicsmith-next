@@ -1,0 +1,165 @@
+// The docket entry's text: canonical JSON of the entry, written and read back by its form alone.
+import {
+  canonicalJson,
+  type GradeLetter,
+  type JsonValue,
+  type Outcome,
+  parseId,
+  parseSha256,
+  parseTeamSlug,
+  type Sha256Hex,
+  type TeamSlug,
+} from "@civicsmith/kernel-grammar";
+import type {
+  CourtOrder,
+  DocketEntry,
+  DocketFormat,
+  EntryBody,
+  EntryCapture,
+  EntryFrom,
+  EntryMalformed,
+  OrderedPart,
+} from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import {
+  day,
+  type Fields,
+  flag,
+  isRow,
+  object,
+  ordinal,
+  orNull,
+  type Shape,
+  some,
+  tagged,
+  text,
+  when,
+  word,
+} from "./shape.ts";
+import { CASE_KIND } from "./tables.ts";
+import { utf8 } from "./utf8.ts";
+
+export const DOCKET_FORMAT: DocketFormat = "civicsmith-docket/1";
+
+export const DOCKET_ENTRY_MAX = 64 * 1024;
+
+export const writeDocketEntry = (entry: DocketEntry): string => canonicalJson(entry as unknown as JsonValue);
+
+const digest: Shape<Sha256Hex> = when((value) => parseSha256(value).ok);
+
+const named = { name: text };
+const fromSubject = object<Extract<EntryFrom, { who: "subject" }>>({ who: word("subject"), ...named });
+const fromHolder = object<Extract<EntryFrom, { who: "holder" }>>({ who: word("holder"), ...named, grant: ordinal });
+const from: Shape<EntryFrom> = tagged<EntryFrom, "who">("who", {
+  subject: fromSubject,
+  holder: fromHolder,
+  other: object({ who: word("other"), ...named }),
+});
+const fromStanding = tagged<Extract<EntryFrom, { who: "subject" | "holder" }>, "who">("who", {
+  subject: fromSubject,
+  holder: fromHolder,
+});
+
+const captureFields: Fields<EntryCapture> = {
+  sha256: digest,
+  origin: text,
+  grade: orNull(when<GradeLetter>((value) => value === "A" || value === "B" || value === "C" || value === "D")),
+  archived: orNull(text),
+  carried: flag,
+};
+const capture = object<EntryCapture>(captureFields);
+const captureCarried = object<EntryCapture & { readonly carried: true }>({ ...captureFields, carried: word(true) });
+
+const part: Shape<OrderedPart> = tagged<OrderedPart, "part">("part", {
+  edition: object({ part: word("edition") }),
+  material: object({ part: word("material"), material: digest }),
+  file: object({ part: word("file"), edition: ordinal, path: text }),
+  field: object({ part: word("field"), edition: ordinal, at: text }),
+  entry: object({ part: word("entry"), entry: ordinal }),
+});
+const hold = <E extends "remove" | "redact" | "seal">(effect: E) => object({ effect: word(effect), parts: some(part) });
+const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
+  remove: hold("remove"),
+  redact: hold("redact"),
+  seal: hold("seal"),
+  unseal: object({ effect: word("unseal"), order: ordinal, parts: orNull(some(part)) }),
+});
+
+const listed = { shelf: word("listed") } as const;
+const outcomes: Readonly<Record<string, true>> = { success: true, harm_addressed: true, cure: true };
+const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
+  response: object({ kind: word("response"), ...listed, from, received: day, captured: captureCarried }),
+  statement: object({
+    kind: word("statement"),
+    ...listed,
+    from: fromStanding,
+    received: day,
+    captured: captureCarried,
+  }),
+  reaction: object({
+    kind: word("reaction"),
+    shelf: word("reactions"),
+    from,
+    received: day,
+    captured: object({ ...captureFields, archived: text, carried: word(false) }),
+    summary: text,
+  }),
+  receipt: object({ kind: word("receipt"), ...listed, from, received: day, reason: text }),
+  new_edition: object({ kind: word("new_edition"), ...listed, newer: ordinal, whatChanged: some(text) }),
+  disclosure: object({ kind: word("disclosure"), ...listed, says: text, captured: orNull(capture) }),
+  outcome: object({
+    kind: word("outcome"),
+    ...listed,
+    outcome: when<"success" | "harm_addressed" | "cure">(
+      (value) => typeof value === "string" && Object.hasOwn(outcomes, value),
+    ),
+    on: day,
+    says: text,
+    captured: orNull(capture),
+  }),
+  withdrawal: object({ kind: word("withdrawal"), ...listed, reason: text }),
+  standing_granted: object({ kind: word("standing_granted"), ...listed, holder: text, reason: text }),
+  standing_withdrawn: object({ kind: word("standing_withdrawn"), ...listed, grant: ordinal, reason: text }),
+  take_back: object({ kind: word("take_back"), ...listed, entry: ordinal, reason: text }),
+  court_order: object({ kind: word("court_order"), ...listed, captured: capture, order, says: text }),
+});
+
+const throughEdition = object<{ readonly through: number }>({ through: ordinal });
+const editions: Shape<DocketEntry["edition"]> = (value, at) => (isRow(value) ? throughEdition : ordinal)(value, at);
+
+const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof DocketEntry]: DocketEntry[K] }>({
+  format: word(DOCKET_FORMAT),
+  team: when<TeamSlug>((value) => parseTeamSlug(value).ok),
+  case: when((value) => parseId(CASE_KIND, value).ok),
+  entry: ordinal,
+  previous: (value, at) => orNull(digest)(value, at),
+  date: day,
+  edition: editions,
+  body,
+});
+
+/** What one field must be because of another, or the path of the one that is not. */
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+function misjoined({ entry, previous, edition, body }: DocketEntry): string | null {
+  if ((entry === 1) !== (previous === null)) return "previous";
+  if (typeof edition !== "number" && body.kind !== "withdrawal" && body.kind !== "court_order") return "edition";
+  // A newer edition is newer than the one its entry is about.
+  return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
+}
+
+export function readDocketEntry(written: string): Outcome<DocketEntry, EntryMalformed, { readonly at: string | null }> {
+  const whole = refuse("entry_malformed" as const, { at: null });
+  if (typeof written !== "string" || utf8(written).length > DOCKET_ENTRY_MAX) return whole;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(written);
+  } catch {
+    return whole;
+  }
+  if (!isRow(parsed)) return whole;
+  const at = fields(parsed, "") ?? misjoined(parsed as DocketEntry);
+  if (at !== null) return refuse("entry_malformed", { at });
+  // The same entry in another spelling would have another digest.
+  return writeDocketEntry(parsed as DocketEntry) === written ? accept(parsed as DocketEntry) : whole;
+}
