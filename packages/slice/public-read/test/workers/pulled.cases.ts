@@ -156,6 +156,12 @@ export const Cases = casesObject({
       [list, [...standing, "withheld", 0, "part", "part"], "all"],
       [list, [...standing, "withheld", 0, "effect"], "unseal"],
       [list, ["cases", 0, "project"], "../elsewhere"],
+      // A slug could say what a project is about, so an id with one, or of an older form, is none.
+      [list, ["cases", 0, "project"], "PROJ-2026-0001-harbor-lease"],
+      [list, ["cases", 0, "project"], "PROJ-2026-0001"],
+      [list, ["cases", 0, "project"], "INFO-2026-4k7m2p9qa3xtn6bw"],
+      [list, [...standing, "deletedBy"], undefined],
+      [list, [...standing, "deletedBy"], { case: "a case", entry: 1 }, [...standing, "deletedBy", "case"]],
       [list, ["cases", 0, "matterStake", "since"], null],
       [{ at: "team" }, ["identity", "team", "slug"], "Harbor Watch"],
       [
