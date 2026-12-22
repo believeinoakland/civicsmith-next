@@ -134,6 +134,9 @@
       "path": "packages/intake/file-safety/test"
     },
     {
+      "path": "packages/intake/sources/test"
+    },
+    {
       "path": "packages/slice/looks/test"
     },
     {
