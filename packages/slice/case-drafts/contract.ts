@@ -76,6 +76,7 @@ import type {
   CheckFault,
   Cite,
   Credit,
+  DisclosedContradiction,
   DocumentCheck,
   FindingRole,
   MachineDraft,
@@ -717,7 +718,8 @@ export type MissingShown = {
 /** The parts of a case document that come from the record and not from the draft's words. Left out is what exists only
  *  once a case is prepared or signed: its id, its publisher, the acknowledgments as printed with who wrote the
  *  statement, the ties attested, and what the publisher opens of the project's thinking; and the reviewers' comments it
- *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). */
+ *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). A
+ *  contradiction may be stated here before an owner has acknowledged it (`CopyContradiction`). */
 export type EvidencePart =
   | "method"
   | "team"
@@ -735,11 +737,24 @@ export type EvidencePart =
   | "lens"
   | "contradictions"
   | "people";
-/** The evidence of a case as a publication would state it, and the parts that could not be composed, each `null` and
- *  named in `undrawn`, since some may be `null` in a case too. */
+/** A contradiction as a publication would disclose it, whole but for who acknowledged it and when, `null` while nobody
+ *  has, which is then among what is missing. */
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:kz6rn4 — The disclosure is stated and attributed
+export type CopyContradiction = DisclosedContradiction extends infer One
+  ? One extends DisclosedContradiction
+    ? Omit<One, "acknowledged"> & { readonly acknowledged: One["acknowledged"] | null }
+    : never
+  : never;
+/** The evidence of a case as a publication would state it, but for what a contradiction may still lack, and the parts that
+ *  could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case too. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
-  readonly facts: { readonly [Part in EvidencePart]: AsData<CaseDocument[Part]> | null };
+  readonly facts: {
+    readonly [Part in EvidencePart]: AsData<
+      Part extends "contradictions" ? readonly CopyContradiction[] : CaseDocument[Part]
+    > | null;
+  };
   readonly undrawn: readonly EvidencePart[];
 };
 
