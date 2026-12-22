@@ -230,6 +230,9 @@
       "path": "packages/slice/following/test"
     },
     {
+      "path": "packages/slice/registers/test"
+    },
+    {
       "path": "packages/slice/inquiry/test"
     }
   ]
