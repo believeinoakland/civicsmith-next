@@ -527,3 +527,31 @@ print(json.dumps([a, s]))`,
     ]);
   }
 });
+
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+test("a project held as streams is read as the same project in a file of its own is", async () => {
+  const modules = [
+    { name: "ThisDocument", source: 'Sub Document_Open()\r\nShell "calc"\r\nEnd Sub\r\n' },
+    { name: "Gone", source: "x = 1\r\n" },
+  ];
+  const streams: Record<string, Uint8Array> = {
+    dir: ovbaCompress(vbaDir({ modules })),
+    ThisDocument: ovbaCompress(latin1(modules[0]?.source)),
+  };
+  const of = async (held: Record<string, Uint8Array>) => C.readVbaStreams("Macros", async (name) => held[name] ?? null);
+  const whole = await read(project({ modules: modules.slice(0, 1) }));
+  const streamed = await of({ ...streams, dir: ovbaCompress(vbaDir({ modules: modules.slice(0, 1) })) });
+  assert.deepEqual(streamed, { ...whole, part: "Macros" });
+  const partial = await of(streams);
+  assert.ok(partial.ok);
+  assert.deepEqual(partial.undetermined, [{ module: "Gone", code: "module-stream-absent" }]);
+  assert.deepEqual(await of({}), { ok: false, code: "vba-dir-absent", part: "Macros" });
+  assert.deepEqual(await of({ dir: latin1("no") }), { ok: false, code: "vba-dir-unreadable", part: "Macros" });
+});
+
+test("a hash taken over pieces is the hash of the whole", async () => {
+  const bytes = Uint8Array.from({ length: 100_000 }, (_, i) => (i * 7) % 251);
+  const hasher = C.sha256Hasher();
+  for (let at = 0; at < bytes.length; at += 777) await hasher.update(bytes.subarray(at, at + 777));
+  assert.equal(await hasher.finish(), Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex"));
+});

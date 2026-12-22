@@ -1,6 +1,6 @@
 // The contract of `found/formats`: the one place a format is known, and the readers of office, delimited and text
 // formats. It tells what a file is from its bytes and then its declared type, and names what has no reader. It reads
-// DOCX, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
+// DOCX, DOC, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
 // for all, each with its kind and the place a citation names it by, a piece at a time; and says what a document holds
 // beside its text. PDF and pictures are named here and read by other packages. For analysis it reads the cells of a
 // delimited file or of a sheet's range of a workbook to their end, or refuses; reads a workbook's formulas beside
@@ -281,8 +281,8 @@ export type MacroUnreadCode =
   | VbaCode
   | VbaModuleCode
   | MemberRefusal["code"]
-  /** An OpenDocument Basic or script part: this package lists it and does not open it, so its modules, auto-run
-   * procedures and suspicious names are not looked for. */
+  /** An OpenDocument Basic or script part, or the macros of a Word 6 or 95 document: this package lists it and does not
+   * open it, so its modules, auto-run procedures and suspicious names are not looked for. */
   | "macro-not-read";
 
 /** A macro project or part that was found and not read: its part and why. */
@@ -400,7 +400,20 @@ export const writeSpreadsheet: (
  * the pictures, and a plain ZIP archive. */
 // canon:jmb1aw — Format entry
 export type FormatKey =
-  SheetFormat | "docx" | "pptx" | "odt" | "odp" | "html" | "text" | "json" | "xml" | "pdf" | "jpeg" | "png" | "zip";
+  | SheetFormat
+  | "docx"
+  | "doc"
+  | "pptx"
+  | "odt"
+  | "odp"
+  | "html"
+  | "text"
+  | "json"
+  | "xml"
+  | "pdf"
+  | "jpeg"
+  | "png"
+  | "zip";
 
 /** The formats this package reads as units of text. */
 export type DocumentFormat = Exclude<FormatKey, "pdf" | "jpeg" | "png" | "zip">;
@@ -434,11 +447,13 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** The compound file of Office before 2007, told Word, Excel or PowerPoint by its declared type alone. */
+  /** A file declared as Word's that is too damaged to look into, or is Word's from before 6. */
   | "legacy-word"
+  /** Office before 2007: a compound file told Excel or PowerPoint by what it holds, or, where it is too damaged to look
+   * into or is none, by its declared type. */
   | "legacy-excel"
   | "legacy-powerpoint"
-  /** A compound file declared as none of them: an older office file, a mail message, or an encrypted office file. */
+  /** A compound file that is none of them: an older office file, a mail message, or an encrypted office file. */
   | "legacy-office"
   | "rtf"
   | "email"
@@ -656,7 +671,8 @@ export type UnreadCode =
   /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
    * `limit.office.retained_objects`, and then none of the part named is given. */
   | "links-unread"
-  /** The file's own properties could not be read. */
+  /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
+   * a code page this package does not read. */
   | "properties-unread"
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
@@ -758,7 +774,9 @@ export type TextEncodingRead = {
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
  * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
  * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
- * totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` of Word 6 or
+ * 95, whose text has one code page, assumed where the file gives only its language, and which a run's own font may set
+ * aside); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -793,11 +811,13 @@ export interface OpenedDocument {
  * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
  *
  * Per format:
- * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
- *   headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and the words of its charts
- *   and diagrams. Inserted text is body text. Where a file writes one content twice for older programs, one branch is
- *   read, the producer's first. A `docx`'s paragraph in a numbered list has its number for its `lead`; the numbers inside
- *   a note, a header or a box, and those an `odt`'s lists count, are not given, and are stated.
+ * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,
+ *   endnotes, headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and, but for a
+ *   `doc`, the words of its charts and diagrams. Inserted text is body text. Where a file writes one content twice for
+ *   older programs, one branch is read, the producer's first. A paragraph of a `docx` or a `doc` in a numbered list has
+ *   its number for its `lead`; the numbers inside a note, a header or a box, and those an `odt`'s lists count, are not
+ *   given, and are stated. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the
+ *   streams of its compound file, and one that is encrypted is refused as a part that is.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
@@ -819,6 +839,7 @@ export interface OpenedDocument {
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited

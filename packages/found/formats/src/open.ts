@@ -15,22 +15,24 @@ import type {
   UnitsPiece,
 } from "../contract.ts";
 import { readCursor, writeCursor } from "./cursor.ts";
-import { HEAD_BYTES, readHead, tellContainer } from "./detect.ts";
+import { HEAD_BYTES, readHead, tellCompound, tellContainer } from "./detect.ts";
+import { openDoc } from "./doc/index.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
 import { openOdp } from "./odp/index.ts";
 import { openOdt } from "./odt/index.ts";
+import { openOle } from "./ole/index.ts";
 import { pagerOf } from "./pager.ts";
 import { utf8 } from "./platform.ts";
 import { openPptx } from "./pptx/index.ts";
-import type { OfficeReader, TextOpened, TextPiece, TextReader } from "./reader.ts";
+import type { CompoundReader, OfficeReader, TextOpened, TextPiece, TextReader } from "./reader.ts";
 import { rowOf } from "./registry.ts";
 import { openDelimited, openSheets } from "./rows/index.ts";
 import { containerOf, type FileSource, fileOf, sourceUnreadable } from "./source.ts";
 import { openText } from "./text/index.ts";
 import { refused } from "./units.ts";
 
-type Entry = { readonly office: OfficeReader } | { readonly text: TextReader };
+type Entry = { readonly office: OfficeReader } | { readonly compound: CompoundReader } | { readonly text: TextReader };
 
 type Readers = { readonly [F in DocumentFormat]: Entry };
 
@@ -38,6 +40,7 @@ type Readers = { readonly [F in DocumentFormat]: Entry };
 // canon:ggpyge — Every format entry answers the same questions
 const READERS: Readers = {
   docx: { office: openDocx },
+  doc: { compound: openDoc },
   odt: { office: openOdt },
   pptx: { office: openPptx },
   odp: { office: openOdp },
@@ -88,15 +91,17 @@ export const openerOf =
       }
     };
     return answered(() =>
-      "office" in reader
-        ? openOffice(file, format, reader.office, breathe)
-        : openTextFile(
-            file,
-            format,
-            reader.text,
-            breathe,
-            typeof options.charset === "string" ? options.charset : null,
-          ),
+      "compound" in reader
+        ? openCompound(file, format, reader.compound, breathe)
+        : "office" in reader
+          ? openOffice(file, format, reader.office, breathe)
+          : openTextFile(
+              file,
+              format,
+              reader.text,
+              breathe,
+              typeof options.charset === "string" ? options.charset : null,
+            ),
     );
   };
 
@@ -159,6 +164,56 @@ async function openOffice(
   };
   return document(
     { format, variant, title: opened.title, dialect: null, encoding: null, head: null },
+    { units: pagerOf(opened), structure: opened.structure },
+    markOf,
+  );
+}
+
+/** An office file from before 2007: a compound file, told Word or Excel by what its root holds, then opened. */
+async function openCompound(
+  file: FileSource,
+  format: DocumentFormat,
+  reader: CompoundReader,
+  breathe: Breathe,
+): Promise<OpenedDocument | DocumentRefusal> {
+  const ole = await openOle(file.source);
+  if (!ole.ok) {
+    if (ole.code !== "not-ole") return ole;
+    const head = await file.read(0, HEAD_BYTES);
+    if (head === null) return sourceUnreadable;
+    const { named } = readHead(head, file.size > head.length, null);
+    if (named !== null) return refused("format-differs", "unread" in named ? named.unread : named.format);
+    const told = await tellContainer(file);
+    if (told === null) return sourceUnreadable;
+    return refused(
+      "format-differs",
+      !told.ok && told.code === "not-a-zip" ? "no-evidence" : "code" in told ? told.code : told.format,
+    );
+  }
+  const found = tellCompound(ole);
+  if (!("format" in found) || found.format !== format)
+    return refused("format-differs", "unread" in found ? found.unread : found.format);
+  const opened = await reader({ format, ole, breathe });
+  if (!opened.ok) return opened;
+  let mark: string | null = null;
+  // The directory names every stream, its size and where it is; an end of the file tells what is changed in place.
+  const markOf = async (): Promise<string | null> => {
+    if (mark !== null) return mark;
+    const head = await file.read(0, MARK_HEAD);
+    const tail = await file.read(Math.max(0, file.size - MARK_TAIL), MARK_TAIL);
+    if (head === null || tail === null) return null;
+    mark = `${format} ${file.size} ${ole.mark} ${crc32(head)} ${crc32(tail)}`;
+    return mark;
+  };
+  return document(
+    {
+      format,
+      variant: opened.variant ?? null,
+      title: opened.title,
+      dialect: null,
+      encoding: opened.encoding ?? null,
+      head: null,
+    },
     { units: pagerOf(opened), structure: opened.structure },
     markOf,
   );

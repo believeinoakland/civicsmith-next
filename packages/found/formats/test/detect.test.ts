@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { cat, DOCX_MAIN, noise, odfPackage, opc, PACKAGES, served } from "./support/files.ts";
+import { ole } from "./support/ole.ts";
 import { enc, zip } from "./support/zip.ts";
 
 const JPEG = [0xff, 0xd8, 0xff];
@@ -221,7 +222,19 @@ test("a binary workbook is named by its parts, and a ZIP with no members is a ZI
   await is(zip([]), "application/zip", known("zip", "signature", "same"));
 });
 
-test("a legacy office file is told Word, Excel or PowerPoint by its declared type alone", async () => {
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+test("an office file from before 2007 is told by what it holds, whatever is declared", async () => {
+  const holds = (stream: string): Uint8Array => ole({ [stream]: noise(5000), Other: noise(90) }).bytes;
+  await is(holds("WordDocument"), "application/msword", known("doc", "parts", "same"));
+  await is(holds("WordDocument"), "application/vnd.ms-excel", known("doc", "parts", "other"));
+  await is(holds("WordDocument"), null, known("doc", "parts"));
+  await is(holds("Workbook"), "application/vnd.ms-excel", unread("legacy-excel", "parts", "same"));
+  await is(holds("Book"), "application/msword", unread("legacy-excel", "parts", "other"));
+  await is(holds("PowerPoint Document"), null, unread("legacy-powerpoint", "parts"));
+  await is(holds("__properties_version1.0"), "application/msword", unread("legacy-office", "parts", "other"));
+});
+
+test("one too damaged to look into, or older than its container, is what it is declared to be", async () => {
   const file = cat(OLE, noise(600));
   await is(file, "application/msword", unread("legacy-word", "signature", "same"));
   await is(file, "application/vnd.ms-excel", unread("legacy-excel", "signature", "same"));

@@ -479,51 +479,62 @@ export async function readVbaProject(source: Source, container: Container, partN
     const cfb = readCfb(read.bytes);
     if (!cfb) return { ok: false, code: "cfb-invalid", part };
     const vba = childNamed(cfb, cfb.root, "VBA", 1);
-    const dirEntry = vba ? childNamed(cfb, vba, "dir", 2) : vba;
-    if (vba === undefined || dirEntry === undefined) return { ok: false, code: "cfb-invalid", part };
-    if (!vba || !dirEntry) return { ok: false, code: "vba-dir-absent", part };
-    const dirBytes = decompressOvba(cfb.data.get(dirEntry), 0);
-    const dir = dirBytes && parseVbaDir(dirBytes);
-    if (!dir) return { ok: false, code: "vba-dir-unreadable", part };
-
-    const autoRunMatchers = matchersOf(vbaAutorunNames);
-    const suspiciousMatchers = matchersOf(vbaSuspiciousKeywords);
-    const modules: VbaModule[] = [];
-    const undetermined: { module: string | null; code: NonNullable<VbaModule["code"]> }[] = [];
-    for (const m of dir.modules) {
-      const entry = m.stream == null ? null : childNamed(cfb, vba, m.stream, 2);
-      const sourceBytes =
-        entry && m.offset !== undefined && Number.isSafeInteger(m.offset)
-          ? decompressOvba(cfb.data.get(entry), m.offset)
-          : null;
-      if (!sourceBytes) {
-        const code = entry ? "module-source-undecompressable" : "module-stream-absent";
-        modules.push({ name: m.name, stream: m.stream, read: false, code, autoRun: [], suspicious: [] });
-        undetermined.push({ module: m.name, code });
-        continue;
-      }
-      const text = dir.text.decode(sourceBytes);
-      modules.push({
-        name: m.name,
-        stream: m.stream,
-        read: true,
-        code: null,
-        autoRun: found(autoRunMatchers, text),
-        suspicious: found(suspiciousMatchers, text),
-      });
-    }
-    const union = (table: readonly string[], key: "autoRun" | "suspicious"): string[] =>
-      table.filter((n) => modules.some((m) => m[key].includes(n)));
-    return {
-      ok: true,
-      part,
-      project: dir.project,
-      modules,
-      autoRun: union(vbaAutorunNames, "autoRun"),
-      suspicious: union(vbaSuspiciousKeywords, "suspicious"),
-      undetermined,
-    };
+    if (vba === undefined) return { ok: false, code: "cfb-invalid", part };
+    if (!vba) return { ok: false, code: "vba-dir-absent", part };
+    if (childNamed(cfb, vba, "dir", 2) === undefined) return { ok: false, code: "cfb-invalid", part };
+    return await readVbaStreams(part, async (name) => {
+      const entry = childNamed(cfb, vba, name, 2);
+      return (entry && cfb.data.get(entry)) ?? null;
+    });
   } catch {
     return { ok: false, code: "cfb-invalid", part };
   }
+}
+
+export async function readVbaStreams(
+  partName: string,
+  stream: (name: string) => Promise<Uint8Array | null>,
+): Promise<VbaProject | { readonly ok: false; readonly code: VbaCode; readonly part: PartName }> {
+  const part = normalizePartName(partName);
+  const packed = await stream("dir");
+  if (packed === null) return { ok: false, code: "vba-dir-absent", part };
+  const dirBytes = decompressOvba(packed, 0);
+  const dir = dirBytes && parseVbaDir(dirBytes);
+  if (!dir) return { ok: false, code: "vba-dir-unreadable", part };
+
+  const autoRunMatchers = matchersOf(vbaAutorunNames);
+  const suspiciousMatchers = matchersOf(vbaSuspiciousKeywords);
+  const modules: VbaModule[] = [];
+  const undetermined: { module: string | null; code: NonNullable<VbaModule["code"]> }[] = [];
+  for (const m of dir.modules) {
+    const held = m.stream == null ? null : await stream(m.stream);
+    const sourceBytes =
+      held && m.offset !== undefined && Number.isSafeInteger(m.offset) ? decompressOvba(held, m.offset) : null;
+    if (!sourceBytes) {
+      const code = held ? "module-source-undecompressable" : "module-stream-absent";
+      modules.push({ name: m.name, stream: m.stream, read: false, code, autoRun: [], suspicious: [] });
+      undetermined.push({ module: m.name, code });
+      continue;
+    }
+    const text = dir.text.decode(sourceBytes);
+    modules.push({
+      name: m.name,
+      stream: m.stream,
+      read: true,
+      code: null,
+      autoRun: found(autoRunMatchers, text),
+      suspicious: found(suspiciousMatchers, text),
+    });
+  }
+  const union = (table: readonly string[], key: "autoRun" | "suspicious"): string[] =>
+    table.filter((n) => modules.some((m) => m[key].includes(n)));
+  return {
+    ok: true,
+    part,
+    project: dir.project,
+    modules,
+    autoRun: union(vbaAutorunNames, "autoRun"),
+    suspicious: union(vbaSuspiciousKeywords, "suspicious"),
+    undetermined,
+  };
 }

@@ -4,7 +4,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { scanPart } from "../src/office/parts.ts";
 import { openerOf } from "../src/open.ts";
-import type { OfficeReader, TextFile, TextReader } from "../src/reader.ts";
+import type { CompoundReader, OfficeReader, TextFile, TextReader } from "../src/reader.ts";
 import { paraPlace } from "../src/units.ts";
 import { cat, noise, PACKAGES, served } from "./support/files.ts";
 import { enc } from "./support/zip.ts";
@@ -145,7 +145,8 @@ const officeReader: OfficeReader = async (file) => ({
   unread: [],
   structure,
 });
-const allOf = <T>(o: T) => ({ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o });
+const compound: CompoundReader = async () => assert.fail();
+const allOf = <T>(o: T) => ({ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o, doc: { compound } });
 const opener = (text: TextReader) => {
   const t = { text };
   return openerOf({
