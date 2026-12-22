@@ -20,17 +20,18 @@ What happens to a case after it is published, in the meaning scope: rows and no 
 
 **From outside:** `docketDoor`, `sendToDocket`, into the inbox of `intake/sources`; `setClaimAside`. **The team's record:** `fileToDocket`, `filings`, `readFiling`, `restateFiling`, `takeBackFiling`, `declineFiling`, `markPressure`; `fileFor`, for `slice/action`. **The assistant:** `RESPONSE_WORK`, `askForResponses`, `suggestResponse`, `openSuggestedResponses`, `takeUpResponse`, `setResponseAside`. **Standing:** `subjectsOf`, `standingOf`. **What is owed:** `docketOwes`; slot `registerLateDisclosures`, filled by `slice/case-preparation`. **In public, signed by an owner:** `prepareEntry`, then `placeEntry`, `withdrawEditions`, `enterCourtOrder` or, after `beforeDeletion`, `deleteForCause`; `placings` says who signed. **When a cited document changes:** `citationsMoved`. **Removing:** `expungeFromDocket`. **For others:** `docketMovedAfter`, `docketExpungedUnderHold`, `publishedLane`. Items: `DOCKET_ITEMS`. Consumers: `docket-placing`, `docket-cited`, `docket-late`.
 
-Nine rules a change must keep.
+Ten rules a change must keep.
 
 1. Nothing becomes public but by an owner's signature over the exact text, made for what they asked. A consumer only finishes an act already signed.
 2. What a stranger sends is in no row of this package until a member files it.
 3. No text here names a member in public. Who signed is kept here and told to members alone.
-4. A response or a statement of the subject's, or of a holder of the subject's rights, can't be kept to the record: it is placed, listed as received, or declined because parts were taken out.
+4. A response or a statement of the subject's, or of a holder of the subject's rights, can't be kept to the record: it is placed, listed as received, or declined because parts were taken out or what it stated was expunged. Only an owner ends it otherwise: files a claimed item as another's, restates it so, or takes it back. An entry taken back leaves it owed again.
 5. An entry is public whole or not at all. Nothing here shortens or covers what another sent.
-6. A withdrawal, a court order and a deletion never wait: not for another placing, a counsel matter or a litigation hold.
+6. A withdrawal, a court order and a deletion never wait: not for another placing, a counsel matter, a litigation hold or a file. An order whose copy can't go at once goes without it.
 7. What is owed is worked out at each reading, in the owner's own call. What could not be looked for is said, never read as nothing.
 8. A published edition is never marked by a changed source, and only its owners are told, once for each passage and newer copy.
 9. Nothing here is evidence: no act writes a leg, a grade or a finding.
+10. A docket entry is never deleted; the copy it carries may be, on the two grounds. Whoever may act on what still holds such material is told, whatever the owner who deleted could see.
 
 Export classes: filings, their acts and who signed are exported; the session of an act, to administrators only; undecided suggestions and placings not done, never.
 
