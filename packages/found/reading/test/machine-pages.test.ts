@@ -63,8 +63,6 @@ test("the first piece says what the document is, and what a recognizer read of i
     detection: detected("pdf"),
     title: "Budget 2027",
     head: null,
-    structure: null,
-    structureRefused: null,
     pageCount: 120,
     notes: [{ code: "xref-reconstructed" }],
   });
