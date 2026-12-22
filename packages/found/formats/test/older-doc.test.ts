@@ -1,6 +1,6 @@
 // Word's files from before Word 6: Word for Windows 1 and 2, for the Macintosh 1, 3, 4 and 5, and for DOS. The files are
-// written here (`support/older-doc.ts`); LibreOffice reads what it writes to the same text, and the reader was also
-// checked by hand against a file of Word 2's own form, Apache POI's `word2.doc`.
+// written here (`support/older-doc.ts`); LibreOffice reads what it writes to the same text, tables and fields of
+// Word for Windows aside, and the reader was also checked by hand against a file of Word 2's own form, Apache POI's `word2.doc`.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";

@@ -540,8 +540,7 @@ test("a damaged package and an encrypted one are refused as unreadable", async (
 
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 test("what stands beside a text is read to its end, however many links come before it", async () => {
-  // Links enough for several pieces of what the reader gives, then a change that is marked. That a file of more than is
-  // held at once is copied too was tried by hand with 260,000 links, which take too long to try each time.
+  // Links enough for several pieces of what the reader gives, then a change that is marked.
   const links = '<w:hyperlink w:anchor="b"/>'.repeat(50);
   const change =
     '<w:p><w:r><w:t>Kept.</w:t></w:r><w:ins w:id="9" w:author="Rosa Quill" w:date="2020-01-01T00:00:00Z"><w:r><w:t>Added.</w:t></w:r></w:ins></w:p>';
