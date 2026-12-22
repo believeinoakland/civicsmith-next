@@ -1,0 +1,331 @@
+// Helpers shared by the cases: a Civicsmith over the case's own object, reached as the program's entry would reach it;
+// a folder kept in memory; and a run of the program, whose words are their own keys.
+import assert from "node:assert/strict";
+import { type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import {
+  bindOpsPackage,
+  createOps,
+  registerClassResolver,
+  registerSightProducer,
+  registerSourceKey,
+  serve,
+} from "@civicsmith/kernel-ops";
+import {
+  bindPackage,
+  declareTable,
+  type ExportClass,
+  exportTables,
+  type Migration,
+  nameExporter,
+  nameRestorer,
+  type OwnerReadings,
+  openFiles,
+  openStore,
+  type PackageStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  putFile,
+  type Row,
+  type RowNames,
+  read,
+  registerHoldCheck,
+  run,
+  type Scope,
+  type Statement,
+  sql,
+  type TableDeclaration,
+  type TableReading,
+  transact,
+} from "@civicsmith/kernel-store";
+import {
+  EXPORT_PACKAGE,
+  EXPORT_READINGS,
+  registerOwnerReadings,
+  startExport,
+  type TableExpected,
+} from "@civicsmith/slice-export";
+import { RESTORE_PACKAGE, RESTORE_READINGS, registerRestoredReadings, startRestore } from "@civicsmith/slice-restore";
+import {
+  type Civicsmith,
+  type CopyFolder,
+  type OwnCivicsmith,
+  runProgram,
+  type TeamCopyWords,
+} from "../../contract.ts";
+
+export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
+  return outcome.value;
+}
+
+export const PROBE = value(parsePackageName("@civicsmith/slice-probe"));
+
+// ---- a Civicsmith ----
+
+const table = (name: string, exportClass: ExportClass, key: readonly string[], ...steps: Migration["statements"][]) =>
+  value(
+    declareTable({
+      name,
+      mode: "mutable",
+      key,
+      purge: "clear",
+      exportClass,
+      bundleColumn: null,
+      migrations: steps.map((statements, i) => ({ step: i + 1, statements })),
+    }),
+  );
+
+/** Each version of an item, with the file it names and the text it names, by their digests. */
+export const VERSION = table("version", "exported", ["item", "n"], (t) => [
+  sql`CREATE TABLE ${t} (item TEXT, n INTEGER, file TEXT, body TEXT, PRIMARY KEY (item, n))`,
+]);
+export const BODY = table("body", "exported", ["sha256"], (t) => [
+  sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY, body TEXT)`,
+]);
+export const SECRET = table("secret", "never", ["id"], (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`]);
+export const TABLES = [BODY, VERSION, SECRET];
+
+const NOTHING: RowNames = { names: [], texts: [], wholes: [], history: [], standsAt: [] };
+const reading = (says: TableReading["says"], names: (row: Row) => Partial<RowNames>): TableReading => ({
+  says,
+  read: (row) => ({ ...NOTHING, ...names(row) }),
+});
+const PROBE_READINGS: OwnerReadings = {
+  owner: PROBE,
+  tables: {
+    version: reading(["names", "history"], ({ item, n, file, body }) => ({
+      names: [
+        ...(file === null
+          ? []
+          : [{ held: "file" as const, files: "captured" as const, sha256: file as Sha256Hex, size: null }]),
+        ...(body === null ? [] : [{ held: "text" as const, sha256: body as Sha256Hex, size: null }]),
+      ],
+      history: [
+        { item: String(item), entry: String(n), place: Number(n), base: n === 1 ? null : String(Number(n) - 1) },
+      ],
+    })),
+    body: reading(["texts"], (row) => ({ texts: [{ sha256: row.sha256 as Sha256Hex, text: String(row.body) }] })),
+  },
+  accounts: ({ key }) => ({ items: typeof key.item === "string" ? [key.item] : [], texts: [] }),
+};
+const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
+const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
+const WRITER = { producedBy: { component: PROBE, version: "1.0.0" }, actor: value(parseActor("ann")) };
+
+export type World = {
+  readonly probe: PackageStore;
+  readonly own: OwnCivicsmith;
+  /** Calls an op at the door, with the hosting account's credential or another. */
+  readonly at: (credential: string) => Civicsmith;
+  readonly store: (text: string) => Promise<Sha256Hex>;
+};
+
+/** A Civicsmith as its composition root starts it, over the case's object as it stands. */
+export async function world(
+  state: DurableObjectState,
+  env: { readonly FILES: R2Bucket },
+  name: string,
+  tables: readonly TableDeclaration[] = TABLES,
+): Promise<World> {
+  const clock = { now: () => Date.UTC(2026, 11, 22, 9, 30) };
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const named = value(parseStoreName(name));
+  const database = value(openStore(state.storage, named, clock, randomness));
+  value(registerHoldCheck(database, async () => false));
+  const declared = { name: PROBE, scope: "corpus" as const, tables, idKinds: [], dependsOn: [] };
+  const probe = value(bindPackage(database, declared));
+  const ops = createOps<"credential_unknown", never>(clock);
+  value(registerSourceKey(ops, "a key of thirty-two characters or more"));
+  value(
+    registerClassResolver(ops, async (presented) => {
+      const actor = value(parseActor(String(presented)));
+      const isOperator = presented === "operator";
+      return {
+        ok: true as const,
+        value: {
+          caller: actor,
+          class: isOperator ? ("operator" as const) : ("stranger" as const),
+          actsFor: null,
+          session: null,
+        },
+      };
+    }),
+  );
+  value(
+    registerSightProducer(ops, () => ({
+      ok: true as const,
+      value: { projects: "all" as const, skeleton: [], administers: false },
+    })),
+  );
+  const files = {
+    captured: value(openFiles(env.FILES, named, "captured")),
+    published: value(openFiles(env.FILES, named, "published")),
+  };
+  const unread = {} as never;
+  const exporter = value(nameExporter(database, EXPORT_PACKAGE.name));
+  const exporting = value(
+    startExport({
+      store: value(bindPackage(database, EXPORT_PACKAGE)),
+      ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
+      exporter,
+      ...files,
+      team: () => "harbor-team" as never,
+      entities: unread,
+      time: unread,
+      money: unread,
+      organisations: unread,
+      clock,
+    }),
+  );
+  const restoring = value(
+    startRestore({
+      store: value(bindPackage(database, RESTORE_PACKAGE)),
+      ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
+      restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
+      ...files,
+      clock,
+    }),
+  );
+  for (const readings of READINGS) {
+    value(registerOwnerReadings(exporting, readings));
+    value(registerRestoredReadings(restoring, readings));
+  }
+  const expected = SCOPES.flatMap((scope) =>
+    exportTables(exporter, scope).map(
+      ({ owner, table: of, exportClass }) =>
+        ({
+          scope,
+          owner,
+          table: of,
+          carried: exportClass === "never" ? "none" : "rows",
+          class: exportClass,
+        }) as TableExpected,
+    ),
+  );
+  const at =
+    (credential: string): Civicsmith =>
+    (op, args) =>
+      serve(ops, { op, args, credential, dryRun: undefined, target: undefined }) as Promise<Outcome<JsonValue, string>>;
+  const store = async (text: string): Promise<Sha256Hex> => {
+    const bytes = new TextEncoder().encode(text);
+    value(await putFile(files.captured, sha256(bytes), bytes));
+    return sha256(bytes);
+  };
+  return { probe, own: { readings: READINGS, tables: expected }, at, store };
+}
+
+export function write(w: World, ...statements: readonly Statement[]): void {
+  value(
+    transact(w.probe, WRITER, (tx) => {
+      for (const statement of statements) value(run(tx, statement));
+      return { ok: true, value: true };
+    }),
+  );
+}
+export const rowsOf = (w: World, of: TableDeclaration): readonly Row[] =>
+  value(read(w.probe, sql`SELECT * FROM ${of}`));
+export const AS_ANN = WRITER;
+
+export const version = (item: string, n: number, file: string | null = null, body: string | null = null): Statement =>
+  sql`INSERT INTO ${VERSION} (item, n, file, body) VALUES (${item}, ${n}, ${file}, ${body === null ? null : sha256(body)})`;
+export const text = (body: string): Statement =>
+  sql`INSERT INTO ${BODY} (sha256, body) VALUES (${sha256(body)}, ${body})`;
+
+/** A small record: two items, a file, a text and a secret. */
+export async function fill(w: World): Promise<Sha256Hex> {
+  const letter = await w.store("The letter, as captured.");
+  write(
+    w,
+    text("Draft one."),
+    version("ITEM-1", 1, letter, "Draft one."),
+    version("ITEM-1", 2),
+    version("ITEM-2", 1),
+    sql`INSERT INTO ${SECRET} (id) VALUES ('the giver was Dana')`,
+  );
+  return letter;
+}
+
+// ---- a folder ----
+
+/** A folder in memory, its files by name; `fails` names what a call of it answers it could not do. */
+export class MemoryFolder implements CopyFolder {
+  readonly files = new Map<string, Uint8Array>();
+  fails: "read" | "write" | null = null;
+
+  async read(name: string, offset: number, length: number) {
+    if (this.fails === "read") return { ok: false as const, code: "copy_unreadable" as const };
+    const held = this.files.get(name);
+    if (held === undefined) return { ok: false as const, code: "copy_lacks" as const };
+    // Given a little at a time, as a disk may.
+    return { ok: true as const, value: held.subarray(offset, offset + Math.min(length, 1_000_003)) };
+  }
+  async size(name: string) {
+    return this.files.get(name)?.length ?? null;
+  }
+  async write(name: string, bytes: Uint8Array) {
+    assert.match(name, /^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/);
+    if (this.fails === "write") return false;
+    this.files.set(name, bytes.slice());
+    return true;
+  }
+  async append(name: string, size: number, bytes: Uint8Array) {
+    const held = this.files.get(name)?.subarray(0, size) ?? new Uint8Array();
+    assert.equal(held.length, size, "bytes are added where the file ends");
+    return this.write(name, new Uint8Array(await new Blob([held, bytes]).arrayBuffer()));
+  }
+  async remove(name: string) {
+    for (const one of [...this.files.keys()]) if (one === name || one.startsWith(`${name}/`)) this.files.delete(one);
+    return true;
+  }
+
+  names(under: string): readonly string[] {
+    return [...this.files.keys()].filter((name) => name.startsWith(under)).sort();
+  }
+  text(name: string): string {
+    return new TextDecoder().decode(this.files.get(name));
+  }
+  put(name: string, held: string): void {
+    this.files.set(name, new TextEncoder().encode(held));
+  }
+}
+
+// ---- a run ----
+
+/** Each word is its key, with every value it could be filled with, so that a case reads codes. */
+const WORDS = new Proxy({} as TeamCopyWords, {
+  get: (_, key) => `${String(key)} {what}|{count}|{code}|{fingerprint}|{ends}`,
+});
+
+export type Ran = {
+  readonly status: number;
+  readonly lines: readonly string[];
+  /** The keys printed, each once, in order. */
+  readonly keys: readonly string[];
+};
+
+export async function program(
+  args: readonly string[],
+  folder: CopyFolder | null,
+  civicsmith: Civicsmith | null,
+  own: OwnCivicsmith,
+): Promise<Ran> {
+  const lines: string[] = [];
+  const host = {
+    connect: async (address: string) => {
+      assert.equal(address, "https://harbor.example");
+      return civicsmith;
+    },
+    open: async () => folder,
+    print: (line: string) => {
+      lines.push(line);
+    },
+  };
+  const status = await runProgram(args, host, own, WORDS);
+  return { status, lines, keys: [...new Set(lines.map((line) => line.slice(0, line.indexOf(" "))))] };
+}
+
+export const TAKE = ["take", "copy", "--from", "https://harbor.example", "--reason", "The team is moving."];
+export const PUT_BACK = ["put-back", "copy", "--to", "https://harbor.example", "--reason", "The team has moved."];
+
+export const emptied = (state: DurableObjectState): Promise<void> => state.storage.deleteAll();

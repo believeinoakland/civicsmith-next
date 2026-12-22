@@ -200,6 +200,9 @@
       "path": "packages/tool/case-checker/test"
     },
     {
+      "path": "packages/tool/team-copy/test"
+    },
+    {
       "path": "packages/slice/public-read/test"
     }
   ]

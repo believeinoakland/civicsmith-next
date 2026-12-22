@@ -1,0 +1,196 @@
+// The contract of `tool/team-copy`: the program by which whoever holds a team's root of trust takes the whole record
+// out into a folder of their own, checks it, and puts it back into a new Civicsmith. The app cannot: it holds a session
+// and not that credential. The program runs on that person's own computer. It never sees the credential either: its
+// entry, which the edge builds, holds it and adds it to each call. It holds no words, and is given them.
+
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { AdmissionCode } from "@civicsmith/kernel-ops";
+import type {
+  CopyDisturbed,
+  CopyNotEmpty,
+  FilesUnavailable,
+  MigrationFailed,
+  OwnerReadings,
+  RowMalformed,
+} from "@civicsmith/kernel-store";
+import type {
+  CheckCode,
+  CopyLacks,
+  CopyUnreadable,
+  ExportCopy,
+  ExportEnded,
+  ExportUnknown,
+  ExportVerdict,
+  ReadingsUnready,
+  ReasonMalformed,
+  RemarkCode,
+  TableExpected,
+  UncheckedCode,
+} from "@civicsmith/slice-export";
+import type { Misfit, NotCarried, RestoreUnready } from "@civicsmith/slice-restore";
+import { copyIn as copyInImpl } from "./src/folder.ts";
+import { runProgram as runProgramImpl } from "./src/program.ts";
+
+// ---- what the program is given ----
+
+/** The team's Civicsmith could not be reached, or did not answer as one does. What was asked may have been done. */
+export type Unreachable = "unreachable";
+
+/** A team's Civicsmith, as the entry reaches it: takes an op's name and its arguments, calls it at the door with the
+ *  hosting account's credential, and answers what the op answered, a receipt or a value as it came, or the code it
+ *  refused with. The entry asks again by itself where a connection breaks, as often as it sees fit, before it answers
+ *  `unreachable`. */
+// canon:cvdzrd — A full export of the working record needs the root of trust
+// canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
+export type Civicsmith = (op: string, args: JsonValue) => Promise<Outcome<JsonValue, string>>;
+
+/** A folder a copy is kept in. A name is relative, its steps divided by `/`, and the program makes every one it uses of
+ *  letters, digits, `-`, `_` and `.` alone, never `..`. A folder a name needs is made with it. */
+export type CopyFolder = {
+  /** Reads at most so many bytes of a file from an offset: none only at its end. */
+  readonly read: (
+    name: string,
+    offset: number,
+    length: number,
+  ) => Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
+  /** The size of a file in bytes, or `null` where there is none. */
+  readonly size: (name: string) => Promise<number | null>;
+  /** Writes a file whole, so that a program broken off leaves the old one or the new; answers whether it could. */
+  readonly write: (name: string, bytes: Uint8Array) => Promise<boolean>;
+  /** Cuts a file to a size, 0 making it anew, and writes the bytes after it; answers whether it could. */
+  readonly append: (name: string, size: number, bytes: Uint8Array) => Promise<boolean>;
+  /** Removes a file, or a folder and all in it; one that is not there is accepted. Answers whether it is gone. */
+  readonly remove: (name: string) => Promise<boolean>;
+};
+
+/** What the program does outside itself. It has no other reach. */
+export type ProgramHost = {
+  /** Reaches the Civicsmith at an address, having found the hosting account's credential for it where the person keeps
+   *  it, never among the arguments; or answers `null` where none was found or the address is no address. */
+  readonly connect: (address: string) => Promise<Civicsmith | null>;
+  /** Opens the folder at a path, making it where asked; `null` where it is not there, or cannot be opened. */
+  readonly open: (path: string, make: boolean) => Promise<CopyFolder | null>;
+  /** Prints a line. */
+  readonly print: (line: string) => void;
+};
+
+/** What the program's own Civicsmith declares, by which a copy is checked and never by what came with it: every
+ *  package's readings, and every table with how it is carried. The edge gives both as the composition root has them. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export type OwnCivicsmith = {
+  readonly readings: readonly OwnerReadings[];
+  readonly tables: readonly TableExpected[];
+};
+
+// ---- its words ----
+
+/** The codes the program tells apart where a Civicsmith refuses to go on; any other is told as `other`, by its code. */
+export type ToldRefusal =
+  | Unreachable
+  | Extract<AdmissionCode, "class_refused">
+  | ReasonMalformed
+  | ReadingsUnready
+  | ExportUnknown
+  | ExportEnded
+  | FilesUnavailable
+  | RestoreUnready
+  | CopyNotEmpty
+  | CopyDisturbed
+  | MigrationFailed
+  | RowMalformed
+  | "other";
+
+/** The keys of the words the program prints, a closed list: every code it can meet, and its own lines.
+ *
+ *  Of its own: `usage`; `folder_unopened`, `folder_unwritten`, `folder_other` (the folder holds the copy of another
+ *  Civicsmith) and `copy_unreadable`; `unconnected`; `begun`, `goes_on` and `took` a table, a scope's markers, files or a
+ *  rendering; `taking_again` what a check found torn; `restless`, where the record changed faster than it was taken;
+ *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
+ *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
+ *  destroyed; `more` findings than are listed; `comes_back_empty`; `checking_there`, `writing` and `put_back`; and
+ *  `enter_again`, what no copy carries. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type TeamCopyWordKey =
+  | `verdict.${ExportVerdict["verdict"]}`
+  | `found.${CheckCode}`
+  | `remark.${RemarkCode}`
+  | `unchecked.${UncheckedCode}`
+  | `refused.${ToldRefusal}`
+  | `misfit.${Misfit}`
+  | `empty.${NotCarried}`
+  | "program.usage"
+  | "program.folder_unopened"
+  | "program.folder_unwritten"
+  | "program.folder_other"
+  | "program.copy_unreadable"
+  | "program.unconnected"
+  | "program.begun"
+  | "program.goes_on"
+  | "program.took"
+  | "program.taking_again"
+  | "program.restless"
+  | "program.completed"
+  | "program.fingerprint"
+  | "program.destroyed"
+  | "program.outdated"
+  | "program.more"
+  | "program.checking_there"
+  | "program.writing"
+  | "program.put_back"
+  | "program.enter_again";
+
+/** The program's words, a sentence for each key, `{name}` in one filled from what the program has to tell: `{what}`, the
+ *  thing by its place in the copy; `{count}`; `{code}`; `{fingerprint}`; and `{ends}`, an instant. The edge that builds
+ *  the program binds them, so a code without words does not compile. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type TeamCopyWords = Readonly<Record<TeamCopyWordKey, string>>;
+
+// ---- the copy in a folder ----
+
+/** Takes a folder, and returns the copy in it as `verifyExport` is given one. The folder holds `manifest.json`, its
+ *  parts as `manifest/<n>.json`, each page as `rows/<scope>/<package>/<table>/<n>.json`, each page of markers as
+ *  `removed/<scope>/<n>.json`, and each file as `files/<store>/<first two of its digest>/<digest>`; the manifest, its
+ *  parts and the pages each being exactly the text its fingerprint is over. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const copyIn: (folder: CopyFolder) => ExportCopy = copyInImpl;
+
+// ---- the program ----
+
+/** How the program ended. 0: what was asked is done, and the copy is verified, with remarks or without. 1: the copy is
+ *  not verified, or cannot be put back into that Civicsmith; the program said why. 2: it could not go on, which says
+ *  nothing of the copy; run again with the same arguments, it goes on from where it stopped. */
+export type ProgramStatus = 0 | 1 | 2;
+
+/** Takes the arguments a person typed, the host, its own Civicsmith and the words, does what they ask, and prints what
+ *  came of it:
+ *
+ *       take <folder> --from <address> --reason <text> [--render <format> …]
+ *       check <folder> [--fingerprint <fingerprint>]
+ *       put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]
+ *
+ *  `take` begins an export and takes every page, marker and file into the folder; has the manifest made, and checks the
+ *  whole copy against it before it is sealed; takes again what the check finds torn, since work goes on meanwhile; and
+ *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
+ *  completed it tells, and changes nothing. `--render` adds the record in an
+ *  open standard. Given a folder that holds an export it began, it goes on with that one.
+ *
+ *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
+ *  without it the program says that it cannot tell whether this is the copy the team took.
+ *
+ *  `put-back` checks the copy here first, says which tables will come back empty, and gives it to a new Civicsmith,
+ *  which checks it again whole before it writes any of it, and completes it. A copy an earlier release took may state
+ *  fewer tables than this program knows; that Civicsmith tells which.
+ *
+ *  It asks for no credential, holds none and prints none, and prints nothing the record holds but the names of tables,
+ *  digests and items' ids. Never throws for what a folder holds or a Civicsmith answers. */
+// canon:cvdzrd — A full export of the working record needs the root of trust
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export const runProgram: (
+  args: readonly string[],
+  host: ProgramHost,
+  own: OwnCivicsmith,
+  words: TeamCopyWords,
+) => Promise<ProgramStatus> = runProgramImpl;

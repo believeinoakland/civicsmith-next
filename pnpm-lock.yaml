@@ -2371,6 +2371,37 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/tool/team-copy:
+    dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-export':
+        specifier: workspace:*
+        version: link:../../slice/export
+      '@civicsmith/slice-restore':
+        specifier: workspace:*
+        version: link:../../slice/restore
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   tools/workers-test:
     dependencies:
       esbuild:

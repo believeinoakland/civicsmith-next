@@ -310,7 +310,8 @@ export const filesWanted: Op<
 > = filesWantedImpl;
 
 /** Takes nothing, and judges the copy once every page and file was given, as much as one call may; it is called until
- *  it answers the verdict, which is the one `verifyExport` gives of the same copy, but that a table this Civicsmith does
+ *  it answers the verdict, whose findings and remarks are those `verifyExport` gives of the same copy, in an order of
+ *  their own, but that a table this Civicsmith does
  *  not declare, or declares and the copy does not state, is told by `readCopy`. A file is judged by the digest it was
  *  held under, and one held in parts by its parts read in order. A copy not verified is `refused`, and no row of it is
  *  ever written: what is at fault is mended in the copy, and the restoration begun again. One verified, with remarks or
