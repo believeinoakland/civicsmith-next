@@ -33,6 +33,7 @@ import {
   entity,
   inUse,
   norm,
+  OUTSIDE,
   on,
   PROJECT_A,
   page,
@@ -41,6 +42,7 @@ import {
   released,
   requestId,
   revised,
+  UNCHECKED,
   UNSTATED,
   value,
   versionOf,
@@ -176,15 +178,16 @@ export const Cases = casesObject({
       const w = await world(s);
       const { doc, acts: each } = await acts(w);
       const before = await held(w);
-      const refusedAll = async (code: string) => {
-        for (const [name, done] of Object.entries(each)) refusedWith(await done(), code, name);
-        refusedWith(await act(w, proposeToNorms, proposed(doc), w.ctx.assistant), code, "a proposal");
+      const refusedAll = async (code: string, why: object) => {
+        const refusal = { ok: false, code, items: [doc], ...why };
+        for (const [name, done] of Object.entries(each)) assert.deepEqual(await done(), refusal, name);
+        assert.deepEqual(await act(w, proposeToNorms, proposed(doc), w.ctx.assistant), refusal, "a proposal");
       };
       inUse(w, doc, false);
-      await refusedAll("document_not_in_use");
+      await refusedAll("document_not_in_use", { heldFor: "threat_found" });
       inUse(w, doc, true);
       w.passages.of = (document) => document !== doc;
-      await refusedAll("passage_outside_document");
+      await refusedAll("passage_outside_document", { outside: OUTSIDE });
       assert.equal(await held(w), before, "nothing was written");
       w.passages.of = null;
       for (const [name, done] of Object.entries(each))
@@ -209,7 +212,7 @@ export const Cases = casesObject({
     const { doc, acts: each } = await acts(w);
     w.passages.of = (document) => (document === doc ? null : true);
     for (const [name, done] of Object.entries(each))
-      assert.deepEqual(value(await done()).placeUndetermined, [page(doc, 0)], name);
+      assert.deepEqual(value(await done()).placeUndetermined, [{ ...page(doc, 0), ...UNCHECKED }], name);
   },
 
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -240,15 +243,24 @@ export const Cases = casesObject({
     const proposal = value(await act(w, proposeToNorms, proposed(doc))).proposal;
     w.passages.holds = true;
     const read = value(await act(w, readNorm, { norm: n.id }));
-    assert.deepEqual(read.norm.placeUndetermined, [whole(doc), whole(hidden)], "as it was known when declared");
-    assert.deepEqual(read.portions[0]?.placeUndetermined, [whole(doc)]);
+    assert.deepEqual(
+      read.norm.placeUndetermined,
+      [
+        { ...whole(doc), ...UNCHECKED },
+        { ...whole(hidden), ...UNCHECKED },
+      ],
+      "as it was known when declared",
+    );
+    assert.deepEqual(read.portions[0]?.placeUndetermined, [{ ...whole(doc), ...UNCHECKED }]);
     assert.deepEqual([read.portions[0]?.by, read.portions[0]?.at], [w.ctx.ann.caller, read.norm.at]);
-    assert.deepEqual(read.forces[0]?.placeUndetermined, [whole(doc)]);
-    assert.deepEqual(value(normOf(w.norms, w.ctx.bo, n.id)).placeUndetermined, [whole(doc)]);
+    assert.deepEqual(read.forces[0]?.placeUndetermined, [{ ...whole(doc), ...UNCHECKED }]);
+    assert.deepEqual(value(normOf(w.norms, w.ctx.bo, n.id)).placeUndetermined, [{ ...whole(doc), ...UNCHECKED }]);
     const ask = { norm: n.id, set: "referential", side: "from", withdrawn: false, after: null, limit: 10 };
     assert.deepEqual(value(await act(w, relationsOf, ask)).items, [relation]);
-    assert.deepEqual(relation.placeUndetermined, [whole(doc)]);
-    assert.deepEqual(value(await act(w, readProposal, { proposal })).placeUndetermined, [page(doc, 0)]);
+    assert.deepEqual(relation.placeUndetermined, [{ ...whole(doc), ...UNCHECKED }]);
+    assert.deepEqual(value(await act(w, readProposal, { proposal })).placeUndetermined, [
+      { ...page(doc, 0), ...UNCHECKED },
+    ]);
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -310,7 +322,12 @@ export const Cases = casesObject({
       const made = await act(w, declareNorm, declaration([page(one, 0), page(two, 0)]));
       assert.notEqual(versionOf(w, one), was, "the document was revised in the wait");
       if (holds === false) refusedWith(made, answer);
-      else assert.deepEqual(value(made).written.placeUndetermined, holds === null ? [page(one, 0)] : [], answer);
+      else
+        assert.deepEqual(
+          value(made).written.placeUndetermined,
+          holds === null ? [{ ...page(one, 0), ...UNCHECKED }] : [],
+          answer,
+        );
     }
     assert.equal(await held(w), 2);
   },
@@ -386,11 +403,12 @@ export const Cases = casesObject({
     assert.deepEqual(value(await judge(doc, doc)), []);
     refusedWith(await judge(doc, hidden), "passage_unknown");
     w.passages.holds = null;
-    assert.deepEqual(value(await judge(doc, doc)), [page(doc, 0)]);
+    assert.deepEqual(value(await judge(doc, doc)), [{ ...page(doc, 0), ...UNCHECKED }]);
     w.passages.holds = false;
-    refusedWith(await judge(doc), "passage_outside_document");
+    const refusal = { ok: false, items: [doc] };
+    assert.deepEqual(await judge(doc), { ...refusal, code: "passage_outside_document", outside: OUTSIDE });
     inUse(w, doc, false);
-    refusedWith(await judge(doc), "document_not_in_use");
+    assert.deepEqual(await judge(doc), { ...refusal, code: "document_not_in_use", heldFor: "threat_found" });
   },
 
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way

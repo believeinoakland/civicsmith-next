@@ -19,7 +19,7 @@ import type {
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
+import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -100,7 +100,7 @@ export function identifierOf(
     value: text(row.normal),
     valid: row.valid === null ? null : (parsed(row.valid) as unknown as SchemeIdentifier["valid"]),
     basis,
-    ...uncheckedIf(basis !== null && Number(row.unchecked) === 1),
+    ...(basis === null ? {} : uncheckedOf(row)),
   };
 }
 

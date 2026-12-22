@@ -22,6 +22,7 @@ import {
   entityOf,
   type Page,
   strongestByDocument,
+  type UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type {
   Decision,
@@ -51,7 +52,19 @@ import { limitOk, PAGE_MAX } from "./event-reads.ts";
 import { entityHeld, eventIdOf, eventView, hypothesisFence, isMember, seenStanding, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text, uncheckedIf } from "./shapes.ts";
+import {
+  boundIn,
+  heldBound,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  memberText,
+  NAME_MAX,
+  passage,
+  text,
+  uncheckedAt,
+} from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
 
@@ -155,7 +168,7 @@ function basisOf(
   state: TimeState,
   ctx: CallContext,
   value: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): DefinitionBasis | null | "basis_missing" | "passage_unknown" {
   if (value === null) return null;
   if (!isObject(value) || !keysAre(value, [], ["statement", "cites"])) return "basis_missing";
@@ -169,7 +182,7 @@ function basisOf(
   const at = passage(cites);
   if (at === null) return "basis_missing";
   if (!state.sees(ctx, at.document)) return "passage_unknown";
-  return { statement, cites: at, ...uncheckedIf(unchecked) };
+  return { statement, cites: at, ...uncheckedAt(unchecked) };
 }
 
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
@@ -216,7 +229,7 @@ export async function declareProgressionRun(
   const current = definition(state, key, null);
   if ((current === null) !== (revises === null) || (current !== null && revises !== current.version))
     return refuse("version_not_current");
-  const basis = basisOf(state, ctx, stated, judged.value[0] === true);
+  const basis = basisOf(state, ctx, stated, judged.value[0] ?? null);
   if (basis === "basis_missing" || basis === "passage_unknown") return refuse(basis);
   if (current !== null && basis === null) return refuse("basis_missing");
   const followed = [...new Set(follows)];
@@ -398,13 +411,13 @@ function readStages(
   const discharges = state.rows(
     sql`SELECT stage, document, unchecked FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   );
-  // The latest exception document of a stage the call may see says whether its passage went unchecked.
-  const uncheckedAt = (stage: string): boolean => {
+  // The latest exception document of a stage the call may see says at which bound its passage went unchecked.
+  const exceptionBound = (stage: string): UncheckedBound | null => {
     const seen = discharges.filter((row) => {
       const cited = json<CitedPassage | string>(row.document);
       return row.stage === stage && state.sees(ctx, typeof cited === "string" ? cited : cited.document);
     });
-    return Number(seen[seen.length - 1]?.unchecked ?? 0) === 1;
+    return boundIn(seen[seen.length - 1] ?? {});
   };
   const now = instantAt(state.nowMs(), "second");
   const reads = def.stages.map((stage): Read => {
@@ -439,7 +452,7 @@ function readStages(
           due: null,
           why: null,
           level: null,
-          ...uncheckedIf(uncheckedAt(stage.key)),
+          ...uncheckedAt(exceptionBound(stage.key)),
         });
       return stage.required === "unless_exception"
         ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
@@ -628,7 +641,7 @@ export async function dischargeStageRun(
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${judged.value[0] === true ? 1 : 0}, ${reason}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${reason}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(true);
   });

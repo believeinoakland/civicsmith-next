@@ -141,6 +141,12 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 
 export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "scheduler", CallContext>>;
 
+/** What the judge answers of a passage: inside, past the last page, or a page count the record does not hold. */
+const INSIDE = { ok: true, within: "inside" } as const;
+export const OUTSIDE = { ok: false, code: "extent_outside", field: "page", value: 40, figure: 12 } as const;
+export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
+const UNTOLD = { ok: true, ...UNCHECKED } as const;
+
 /** Everything a case starts from. */
 export type World = {
   readonly clock: TestClock;
@@ -211,11 +217,15 @@ export async function world(
   const judged: World["judged"] = new Map();
   const judge: PassageJudge = async (_ctx, { document }) => {
     const answer = judged.get(document);
-    if (answer === "held") return { ok: false, code: "document_not_in_use" };
-    return { ok: true, value: { holds: answer === "outside" ? false : answer === "untold" ? null : true } };
+    if (answer === "held") return { ok: false, code: "document_not_in_use", heldFor: "awaiting_scan" };
+    return { ok: true, value: { bounds: answer === "outside" ? OUTSIDE : answer === "untold" ? UNTOLD : INSIDE } };
   };
   if (options.passageJudge !== false)
-    value(registerPassageJudge(entities, judge, (_ctx, document) => judged.get(document) !== "held"));
+    value(
+      registerPassageJudge(entities, judge, (_ctx, document) =>
+        judged.get(document) === "held" ? { inUse: false, heldFor: "awaiting_scan" } : { inUse: true, heldFor: null },
+      ),
+    );
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),

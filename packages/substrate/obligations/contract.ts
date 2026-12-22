@@ -53,6 +53,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type {
@@ -479,16 +480,10 @@ export type ObligationFields = {
 };
 
 /** A passage admitted though the record could not tell, when it was cited, whether it lies within its document: the
- *  passage, and that this is undetermined, at the level of content, since the record's passage reader could not tell.
- *  Never read as lying within, nor as not. */
+ *  passage, and that this is undetermined, at which level, and why. Never read as lying within, nor as not. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type PassageUndetermined = {
-  readonly passage: CitedPassage;
-  readonly within: "undetermined";
-  readonly level: "content";
-  readonly why: "reader_cannot_tell";
-};
+export type PassageUndetermined = { readonly passage: CitedPassage } & UncheckedBound;
 
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
  *  record could not place when each was first cited (none where it could place every one), with, on the first version of
@@ -583,10 +578,12 @@ export type PortionUnknown = "portion_unknown";
 export type ClauseUnknown = "clause_unknown";
 /** A norm committed to is named for a source other than a contract's clause. */
 export type CommitmentRefused = "commitment_refused";
-/** A passage lies in no document the call's sight may see, or its document does not hold it. */
+/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+ *  the document, and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
-/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it. What was cited
- *  before its release was withdrawn stays held and read, and a revision may keep it. */
+/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it,
+ *  and why it is held (`heldFor`). What was cited before its release was withdrawn stays held and read, and a revision may keep it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */

@@ -20,7 +20,7 @@ const table = (
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
  *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and
- *  whether one of them went unchecked; whether it is machine work graded as inferred; a derived one's method and as-of
+ *  the bound one of them went unchecked at, or `null`; whether it is machine work graded as inferred; a derived one's method and as-of
  *  date; the declared relation a step source backs; the key the act that writes it again finds it by; whose call wrote
  *  it; when it was made; and its withdrawal. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
@@ -33,7 +33,7 @@ export const CONNECTION = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked INTEGER NOT NULL, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked TEXT, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_id, kind)`,
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_id, kind)`,
     sql`CREATE INDEX ${t}_by_through ON ${t} (through, kind)`,
@@ -43,7 +43,7 @@ export const CONNECTION = table(
 );
 
 /** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with
- *  whether its passage went unchecked, who chose it and when; a later choice on that end supersedes it, and both are
+ *  the bound its passage went unchecked at, or `null`, who chose it and when; a later choice on that end supersedes it, and both are
  *  kept. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 export const CHOICE = table(
@@ -53,7 +53,7 @@ export const CHOICE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair_key, side)`,
   ]),
 );
@@ -113,7 +113,7 @@ export const THEME = table(
   ]),
 );
 
-/** Every placement in a theme: its target (as JSON, with its key and document, and whether it went unchecked), whether
+/** Every placement in a theme: its target (as JSON, with its key and document, and the bound it went unchecked at, or `null`), whether
  *  it stands as membership or a hunch, who placed it and who proposed it with their notes, the proposal it was held as
  *  a hunch under with the request that answered (both `null` where there was none) and how it was taken up, and how it
  *  ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and,
@@ -127,7 +127,7 @@ export const PLACEMENT = table(
   [],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, unchecked INTEGER NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, unchecked TEXT, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_theme ON ${t} (theme, standing, seq)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (theme, target_key)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,

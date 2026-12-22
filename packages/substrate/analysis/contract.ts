@@ -395,11 +395,13 @@ export type DateMalformed = "date_malformed";
 export type NotAMember = "not_a_member";
 /** No capture of that address is held, or the call's sight may not see it. */
 export type CaptureUnknown = "capture_unknown";
-/** A passage lies in no document the call's sight may see, or its document does not hold it. */
+/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+ *  the document, and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
 /** A document newly cited is not released for use, whether for a passage, as the capture a table or workbook is read
  *  from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail
- *  names it. What rested on it before its release was withdrawn stays held and read. */
+ *  names it, and where it names that one alone, says why it is held (`heldFor`). What rested on it before its release was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */

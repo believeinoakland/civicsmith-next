@@ -92,9 +92,7 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
   if (!("structure" in proposal)) return null;
   const read = await readCapture(state, ctx, proposal.structure.capture, 0, "table_over");
   if (read.ok) return null;
-  return read.code === "document_not_in_use"
-    ? refuse("document_not_in_use", { items: read.items ?? [] })
-    : refuse("capture_unknown");
+  return read.code === "document_not_in_use" ? { ...read, code: read.code } : refuse("capture_unknown");
 }
 
 /** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who may not, the proposal is as one not held:

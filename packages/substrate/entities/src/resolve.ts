@@ -27,6 +27,7 @@ import type {
   ResolutionMethod,
   ResolutionUnknown,
   TextMalformed,
+  UncheckedBound,
   Unresolved,
 } from "../contract.ts";
 import { judgeCited } from "./citing.ts";
@@ -35,7 +36,7 @@ import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
+import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -123,8 +124,13 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
   return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
-/** Keeps the reference as read in the document, once, with whether its passage went unchecked when first cited. */
-function keepReference(tx: Transaction, document: DocumentId, ref: Reference, unchecked: boolean): string {
+/** Keeps the reference as read in the document, once, with the bound its passage went unchecked at when first cited. */
+function keepReference(
+  tx: Transaction,
+  document: DocumentId,
+  ref: Reference,
+  unchecked: UncheckedBound | null,
+): string {
   const key = referenceKey(ref);
   const held = runIn(tx, sql`SELECT 1 AS held FROM ${REFERENCE} WHERE document = ${document} AND ref_key = ${key}`);
   if (held.length > 0) return key;
@@ -136,7 +142,7 @@ function keepReference(tx: Transaction, document: DocumentId, ref: Reference, un
       text_fold: fold(ref.text),
       key_fold: ref.key === null ? null : fold(ref.key),
       name_fold: ref.name === null ? null : fold(ref.name),
-      unchecked: unchecked ? 1 : 0,
+      unchecked: heldBound(unchecked),
     }),
     "a reference's row",
   );
@@ -239,7 +245,7 @@ export function resolutionsOfRows(
       at: madeAt,
       basis: row.basis === null ? null : text(row.basis),
       disputed,
-      ...uncheckedIf(Number(row.unchecked) === 1),
+      ...uncheckedOf(row),
     };
   });
 }
@@ -264,7 +270,7 @@ function heldFor(
     const mine = resolutions.filter((_, i) => text(rows[i]?.ref_key) === key);
     if (mine.length > 0) return mine;
     const reference = JSON.parse(text(ref.body)) as Reference;
-    return [{ reference, unresolved: true, ...uncheckedIf(Number(ref.unchecked) === 1) }];
+    return [{ reference, unresolved: true, ...uncheckedOf(ref) }];
   });
 }
 
@@ -305,7 +311,7 @@ export async function resolveRun(
     const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(state, tx) };
     const keys: string[] = [];
     for (const [index, ref] of references.entries()) {
-      const refKey = keepReference(tx, document, ref, judged.value[index] === true);
+      const refKey = keepReference(tx, document, ref, judged.value[index] ?? null);
       keys.push(refKey);
       const found = recognizeReference(context, tx, ref);
       if (found === null) continue;
@@ -345,7 +351,7 @@ export async function testifyRun(
     if (entity === null) return refuse("entity_unknown");
     const basis = memberText(args.value.basis, PROSE_MAX, false);
     if (basis === null) return refuse("text_malformed");
-    const refKey = keepReference(tx, document, ref, judged.value[0] === true);
+    const refKey = keepReference(tx, document, ref, judged.value[0] ?? null);
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
     const read = (statement: Statement) => runIn(tx, statement);
     const rows = read(

@@ -30,8 +30,7 @@ export type LineCode =
 export type LineRefusal = {
   readonly code: LineCode;
   readonly detail: string | null;
-  readonly items?: OffendingItems["items"];
-};
+} & OffendingItems;
 
 /** A line's fields as judged, ready to hold. */
 export type JudgedLine = {
@@ -66,8 +65,8 @@ export const connection = (letter: "A" | "B" | "C" | "D"): Grade => ({ scale: "c
 export const testimony = (author: Actor): Grade => ({ scale: "testimony", letter: "D", author });
 
 /** A line's refusal as an act answers it. */
-export const refusalOf = ({ code, detail, items }: LineRefusal): Refused<LineCode, OffendingItems> =>
-  refuse(code, { ...(detail === null ? {} : { detail }), ...(items === undefined ? {} : { items }) });
+export const refusalOf = ({ code, detail, ...why }: LineRefusal): Refused<LineCode, OffendingItems> =>
+  refuse(code, { ...(detail === null ? {} : { detail }), ...why });
 
 /** The entity an id from outside names, as the call reads it, or `null`. */
 export function entityAt(state: OrgState, ctx: CallContext, id: unknown): Entity | null {
@@ -181,8 +180,10 @@ export function judgeLine(
   let toGrade: Grade;
   if ("passage" in basis) {
     if (cited === null) throw new TypeError("organisations: a line's passage was not asked of the record");
-    if (!cited.ok)
-      return { code: cited.code, detail: null, ...(cited.items === undefined ? {} : { items: cited.items }) };
+    if (!cited.ok) {
+      const { ok: _, code, ...why } = cited;
+      return { code, detail: null, ...why };
+    }
     basis = { passage: cited.value };
     assertion = connection("C");
     fromGrade = resolvedIn(state, ctx, from.id, basis.passage.document, by);

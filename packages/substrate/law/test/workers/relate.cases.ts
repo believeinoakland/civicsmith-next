@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { type Norm, relationsAt } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { relateLaw } from "../../contract.ts";
-import {
-  act,
+import { act,
   captured,
   citedOver,
   event,
@@ -15,8 +14,7 @@ import {
   value,
   type World,
   whole,
-  world,
-} from "./support.ts";
+  world, UNCHECKED } from "./support.ts";
 
 /** The first text passage of a norm. */
 const textOf = (n: Norm) => {
@@ -187,6 +185,6 @@ export const Cases = casesObject({
       const { a, b } = await two(w);
       const { refused, written } = await citedOver(w, () => act(w, relateLaw, amends(a, b)));
       assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-      assert.deepEqual(written.written.placeUndetermined, [textOf(a)]);
+      assert.deepEqual(written.written.placeUndetermined, [{ ...textOf(a), ...UNCHECKED }]);
     },
 });

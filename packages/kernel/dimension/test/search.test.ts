@@ -72,7 +72,7 @@ test("a dimension's read and count are the one judge's over its records for the 
   assert.deepEqual([second.items.map((one) => one.record), second.next], [["PAY-3"], null]);
   assert.deepEqual(value(made.count(ctx, ASK)), { n: 2, undetermined: 0, bounded: false });
   assert.deepEqual(asked[0], [ctx, ASK]);
-  refusedWith(made.find(ctx, { ...ASK, after: "elsewhere" as FindAsk["after"] }), { code: "position_malformed" });
+  refusedWith(made.find(ctx, { ...ASK, after: "elsewhere" as FindAsk["after"] }), { code: "position_malformed" as never });
 });
 
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

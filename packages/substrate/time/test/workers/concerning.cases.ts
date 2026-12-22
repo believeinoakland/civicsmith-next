@@ -219,7 +219,7 @@ export const Cases = casesObject({
     const tables = TIME_PACKAGE.tables.map((one) => (one === CONCERN ? first : one));
     const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
     const attestation = (seq: number) =>
-      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${0}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${null}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
     value(
       transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
         value(run(tx, attestation(2)));

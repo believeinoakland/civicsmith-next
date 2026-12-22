@@ -46,7 +46,7 @@ import { connectionOf, standingConnection, writeConnection } from "./connections
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
-import { asJson, isObject } from "./shapes.ts";
+import { asJson, heldBound, isObject } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
 
@@ -175,7 +175,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         cites: [pair.first.strongest.reference.passage, pair.second.strongest.reference.passage],
         derivation,
         pairKey,
-        unchecked: pair.first.strongest.unchecked === true || pair.second.strongest.unchecked === true,
+        unchecked: pair.first.strongest.unchecked ?? pair.second.strongest.unchecked ?? null,
         recordedBy: ctx.caller,
         at,
       });
@@ -377,10 +377,10 @@ export async function chooseRun(
   );
   if (chosen === null) return refuse("mention_unknown");
   const judged = await mayCite(state, ctx, [chosen.reference.passage]);
-  if (!judged.ok)
-    return judged.code === "passage_unknown"
-      ? refuse("mention_unknown")
-      : refuse(judged.code, { items: judged.items ?? [] });
+  if (!judged.ok) {
+    const { ok: _, code, ...why } = judged;
+    return code === "passage_unknown" ? refuse("mention_unknown") : refuse(code, why);
+  }
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
   if (row === undefined) return refuse("connection_unknown");
   const pairKey = text(row.pair_key);
@@ -392,7 +392,7 @@ export async function chooseRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${judged.value[0] === true ? 1 : 0}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${at})`,
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");

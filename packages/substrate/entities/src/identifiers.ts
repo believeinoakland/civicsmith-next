@@ -26,7 +26,7 @@ import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdenti
 import { accept, refuse } from "./outcome.ts";
 import { heldEntity, identifierOf } from "./registry.ts";
 import { asJson, isObject, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
-import { type EntitiesState, runIn, text } from "./state.ts";
+import { type EntitiesState, heldBound, runIn, text } from "./state.ts";
 import { IDENTIFIER } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -107,7 +107,7 @@ export async function addIdentifierRun(
   if (basis !== null && !state.sees(ctx, basis.document as DocumentId)) return refuse("document_unknown");
   const judged = await judgeCited(state, ctx, [basis]);
   if (!judged.ok) return judged;
-  const unchecked = judged.value[0] === true ? 1 : 0;
+  const unchecked = heldBound(judged.value[0]);
   type Code = EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld;
   type Added = { readonly entity: EntityId; readonly identifier: SchemeIdentifier };
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx): Outcome<Added, Code> => {

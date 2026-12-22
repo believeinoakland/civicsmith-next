@@ -27,13 +27,13 @@ import {
 import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DefinitionBasis, EventId, Recurrence, Stage, TimeField, TimePart, TimeRecordType } from "../contract.ts";
 import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } from "./declare.ts";
 import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { json, text } from "./shapes.ts";
+import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import {
   ATTESTATION,
@@ -89,8 +89,6 @@ const POSITION = /^[0-4]:.+$/;
 
 const UNDATED = (): Stands => "undetermined";
 const part = (name: TimePart, value: FindPart["value"]): FindPart => ({ part: name, value });
-const uncheckedPart = (row: Row): readonly FindPart[] =>
-  Number(row.unchecked ?? 0) === 1 ? [part("unchecked", true)] : [];
 const cited = (passage: CitedPassage): FoundPassage => ({
   document: passage.document as Id<string>,
   extent: passage.extent as unknown as JsonValue,
@@ -272,7 +270,7 @@ class Look {
           ...named.map((label) => part("participant", label)),
           ...concerned.map((label) => part("concern", label)),
           ...bases.map((basis) => part("basis", basis)),
-          ...(event.attestations.some((one) => one.unchecked) ? [part("unchecked", true)] : []),
+          ...uncheckedParts(event.attestations.find((one) => one.unchecked !== undefined)?.unchecked ?? null),
         ],
         texts: [...stated, ...named, ...concerned, ...bases],
         concerns: [...place, ...participants, ...event.concerns],
@@ -331,7 +329,7 @@ class Look {
           part("from", text(row.from_event)),
           part("to", text(row.to_event)),
           ...basis.map((words) => part("basis", words)),
-          ...uncheckedPart(row),
+          ...uncheckedParts(boundIn(row)),
         ],
         texts: basis,
         concerns: [text(row.from_event), text(row.to_event)],
@@ -362,7 +360,7 @@ class Look {
           by: { words: [text(row.author)] },
           recorded: { date: text(row.made_at) },
         },
-        shown: [...dateParts(when), ...uncheckedPart(row)],
+        shown: [...dateParts(when), ...uncheckedParts(boundIn(row))],
         texts: [],
         concerns: [],
         cites: [cited(json<CitedPassage>(row.passage))],
@@ -387,7 +385,7 @@ class Look {
           part("rule", text(row.rule)),
           part("start", text(row.start)),
           part("zone", text(row.zone)),
-          ...uncheckedPart(row),
+          ...uncheckedParts(boundIn(row)),
         ],
         texts: body,
         concerns: [text(row.body)],
@@ -412,7 +410,7 @@ class Look {
         shown: [
           part("name", text(row.name)),
           ...names.map((name) => part("stage", name)),
-          ...(unchecked ? [part("unchecked", true)] : []),
+          ...uncheckedParts(unchecked),
         ],
         texts: [text(row.name), ...names],
         concerns: [],
@@ -464,11 +462,11 @@ class Look {
 /** A progression's id as a record: its key, set apart from the ids time makes, which a member's key could equal. */
 const progressionRecord = (row: { readonly key?: unknown }): string => `progression:${text(row.key)}`;
 
-/** The passage a definition's basis cites, or `null` for none or a norm, and whether it went unchecked. */
-function basisPassage(row: Row): { readonly passage: CitedPassage | null; readonly unchecked: boolean } {
+/** The passage a definition's basis cites, or `null` for none or a norm, and the bound it went unchecked at. */
+function basisPassage(row: Row): { readonly passage: CitedPassage | null; readonly unchecked: UncheckedBound | null } {
   const basis = json<DefinitionBasis>(row.basis);
-  if (!("statement" in basis) || !("document" in basis.cites)) return { passage: null, unchecked: false };
-  return { passage: basis.cites, unchecked: basis.unchecked === true };
+  if (!("statement" in basis) || !("document" in basis.cites)) return { passage: null, unchecked: null };
+  return { passage: basis.cites, unchecked: basis.unchecked ?? null };
 }
 
 /** Whether a recurrence's rule gives an instance in the days, read in its own zone: none before it starts, and

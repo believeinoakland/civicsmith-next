@@ -18,6 +18,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -61,6 +62,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import { adoptionsOf as adoptionsOfImpl, binds as bindsImpl, isMeasure as isMeasureImpl } from "./src/binding.ts";
@@ -511,10 +513,12 @@ export type EntityUnknown = "entity_unknown";
 export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
-/** The passage lies outside its document: the record's passage reader says that the document does not hold it. */
+/** The passage lies outside its document, as the record's passage reader judges it; the detail names the document
+ *  (`items`), and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutsideDocument = "passage_outside_document";
-/** Why a passage newly cited is refused though the call sees its document: the document is not released for use; the
- *  passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
+/** Why a passage newly cited is refused though the call sees its document: the document is not released for use, the
+ *  detail naming it and why it is held (`items`, `heldFor`); the passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
  *  here that takes a passage asks the record of each one it names, its detail's included, once the rest of it is judged
  *  but for whether a portion or a force is already held; the refusal of an unseen document comes first, in that act's
  *  own code. A fact already held is never refused or withheld for this. */
@@ -537,16 +541,15 @@ export type FactWithdrawn = "fact_withdrawn";
 // ---- a passage whose place could not be told ----
 
 /** The passages a fact cites whose place in their document could not be told when it was recorded (the document's text
- *  not yet read, say): cited all the same, and never read as lying outside. Empty where each was found inside, and for
- *  a fact recorded before the record was asked. It is what was known then, not judged again at a read; and, as in
- *  every read, one the call may not read is left out. The level at which the bound was not checked, and why, are not
- *  told: `kernel/record`'s passage reader answers only that it cannot tell. */
+ *  not yet read, say), each with the level at which the bound went unchecked, and why: cited all the same, and never
+ *  read as lying outside. Empty where each was found inside. It is what was known then, not judged again at a read;
+ *  and, as in every read, one the call may not read is left out. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export type PlaceUndetermined = readonly CitedPassage[];
+export type PlaceUndetermined = readonly (CitedPassage & UncheckedBound)[];
 
 /** Takes a layer's hold, the call's context and passages the layer's own act cites beside the core's, and judges each
- *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those whose place cannot
- *  be told, for the layer to hold and state, or the first refusal. It waits, so what the layer judged before it is
+ *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those
+ *  whose place cannot be told, for the layer to hold and state, or the first refusal, with why. It waits, so what the layer judged before it is
  *  judged again before the write. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -554,7 +557,7 @@ export const judgeCited: (
   hold: LayerHold,
   ctx: CallContext,
   passages: readonly CitedPassage[],
-) => Promise<Outcome<PlaceUndetermined, PassageUnknown | CitationRefused>> = judgeCitedImpl;
+) => Promise<Outcome<PlaceUndetermined, PassageUnknown | CitationRefused, OffendingItems>> = judgeCitedImpl;
 
 // ---- a target, the one shape every layer's detail carries it in ----
 
@@ -1009,7 +1012,7 @@ export const writeRelation: (
     | TextMalformed
     | DetailRefused
     | DetailNotTaken,
-    { readonly end?: "from" | "to"; readonly layerCode?: string }
+    { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems
   >
 > = writeRelationImpl;
 
@@ -1090,7 +1093,8 @@ export const writeOverride: (
     | RelationUncited
     | CitationRefused
     | EventUnknown
-    | TextMalformed
+    | TextMalformed,
+    OffendingItems
   >
 > = writeOverrideImpl;
 

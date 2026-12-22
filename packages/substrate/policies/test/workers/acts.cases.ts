@@ -5,8 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { inForce, normsIn, relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { readPolicy, recordImplements, recordOverride, releasePolicy } from "../../contract.ts";
-import {
-  act,
+import { act,
   captured,
   citedOver,
   event,
@@ -21,8 +20,7 @@ import {
   type World,
   whole,
   world,
-  wrote,
-} from "./support.ts";
+  wrote, UNCHECKED } from "./support.ts";
 
 const period = (doc: string, start: string, end: string) => ({
   start: on(start, whole(doc)),
@@ -334,7 +332,7 @@ export const Cases = casesObject({
       );
       for (const { refused, written } of [implement, override]) {
         assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-        assert.deepEqual(written.written.placeUndetermined, [cites]);
+        assert.deepEqual(written.written.placeUndetermined, [{ ...cites, ...UNCHECKED }]);
       }
     },
 });

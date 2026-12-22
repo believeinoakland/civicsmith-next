@@ -12,7 +12,7 @@ import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence } f
 import { inTransaction } from "./event-acts.ts";
 import { entityHeld, eventView, hypothesisFence, isMember, linkedEvents, nextSeq } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
+import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
 
@@ -115,7 +115,7 @@ export async function holdRecurrenceRun(
     const id = `rec-${seq}`;
     runIn(
       tx,
-      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${judged.value[0] === true ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${state.now()})`,
     );
     const [row] = runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE id = ${id}`);
     return accept(recurrenceOf(row ?? {}));

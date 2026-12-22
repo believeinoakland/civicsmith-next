@@ -31,6 +31,7 @@ import {
   portEllery,
   proceeding,
   refusedWith,
+  UNCHECKED,
   value,
   world,
   wrote,
@@ -325,13 +326,13 @@ export const Cases = casesObject({
       );
       for (const { refused, written } of [registered, corrected]) {
         assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-        assert.deepEqual(written.written.placeUndetermined, [caption]);
+        assert.deepEqual(written.written.placeUndetermined, [{ ...caption, ...UNCHECKED }]);
       }
       const seen = (ctx: typeof w.ctx.ann) => {
         const facet = value(proceedingOf(w.judgments, ctx, held));
         return [facet.caption, facet.placeUndetermined];
       };
-      assert.deepEqual(seen(w.ctx.ann), [caption, [caption]]);
+      assert.deepEqual(seen(w.ctx.ann), [caption, [{ ...caption, ...UNCHECKED }]]);
       assert.deepEqual(seen(w.ctx.bo), [null, []]);
       const again = { ...facetArgs(held, forum, { caption }), reason };
       assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, []);
@@ -404,6 +405,6 @@ export const Cases = casesObject({
     assert.deepEqual([facet.number, facet.caption, facet.placeUndetermined], ["MC-2026-114", caption, []]);
     w.passages.holds = null;
     const again = { ...facetArgs(held, forum, { caption }), reason: "The caption was read again." };
-    assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, [caption]);
+    assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, [{ ...caption, ...UNCHECKED }]);
   },
 });

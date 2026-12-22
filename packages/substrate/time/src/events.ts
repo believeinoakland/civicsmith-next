@@ -6,7 +6,7 @@ import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   Attestation,
   AttestationId,
@@ -25,6 +25,7 @@ import { plain, readDate } from "./dates.ts";
 import { EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { refuse } from "./outcome.ts";
 import {
+  heldBound,
   idText,
   isObject,
   json,
@@ -246,21 +247,21 @@ export function givenAttestation(
   return "arguments_malformed";
 }
 
-/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` says that
- *  the record could not tell whether its passage lies in its document. */
+/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` is
+ *  the bound at which the record could not tell whether its passage lies in its document, or `null`. */
 export function holdAttestation(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
   event: EventId | null,
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): AttestationId {
   const seq = nextSeq(tx, ATTESTATION);
   const id = `att-${seq}` as AttestationId;
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${unchecked ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
   );
   return id;
 }

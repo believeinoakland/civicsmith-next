@@ -61,11 +61,7 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const PAGE_MAX = 500;
 
 /** A refusal of the computation, as an op answers it. */
-const refused = (one: ComputeRefusal) =>
-  refuse(one.code, {
-    ...(one.detail === undefined ? {} : { detail: one.detail }),
-    ...(one.items === undefined ? {} : { items: one.items }),
-  });
+const refused = ({ ok: _, code, ...why }: ComputeRefusal) => refuse(code, why);
 
 /** A calculation held, as the call reads it: its focus only to who may see that project, and its grade and where it
  *  stands from what the call may see. */

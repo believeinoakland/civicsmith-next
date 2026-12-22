@@ -24,8 +24,10 @@ import {
   line,
   lineArgs,
   looked,
+  OUTSIDE,
   onPage,
   refusedWith,
+  UNCHECKED,
   type World,
   world,
   wrote,
@@ -79,12 +81,12 @@ const acts = (w: World, c: Cast, doc: string, good: string): Readonly<Record<str
 });
 
 /** Every act's answer: refused with the code, naming the document where `items`, or done where the code is `null`. */
-async function each(w: World, doc: string, code: string | null, items?: readonly string[]): Promise<void> {
+async function each(w: World, doc: string, code: string | null, why?: object): Promise<void> {
   const [c, good] = [await cast(w), document(w)];
   for (const [what, run] of Object.entries(acts(w, c, doc, good))) {
     const answer = (await run()) as { readonly ok: boolean; readonly code?: string; readonly items?: unknown };
     assert.equal(answer.ok ? null : answer.code, code, what);
-    if (items !== undefined) assert.deepEqual(answer.items, items, what);
+    if (why !== undefined) assert.deepEqual(answer, { ok: false, code, items: [doc], ...why }, what);
   }
 }
 
@@ -103,7 +105,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     w.heldFor.set(doc, "awaiting_a_scan");
-    await each(w, doc, "document_not_in_use", [doc]);
+    await each(w, doc, "document_not_in_use", { heldFor: "awaiting_a_scan" });
     w.heldFor.delete(doc);
     await each(w, doc, null);
   },
@@ -113,7 +115,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     w.inside.set(doc, false);
-    await each(w, doc, "passage_outside_document", [doc]);
+    await each(w, doc, "passage_outside_document", { outside: OUTSIDE });
   },
 
   "with no reader of passages registered, no act cites one": async (s) => {
@@ -141,7 +143,7 @@ export const Cases = casesObject({
       const c = await cast(w);
       const [doc, told] = [document(w), document(w)];
       w.inside.set(doc, null);
-      const marked = { ...onPage(doc), within: "undetermined" };
+      const marked = { ...onPage(doc), ...UNCHECKED };
       const held = await line(w, c.pat, c.office, { basis: { passage: onPage(doc) } });
       await wrote(w, setSector, { entity: c.town, sector: "government", basis: onPage(doc) });
       await wrote(w, claimIdentity, named(c, onPage(doc), onPage(told)));
@@ -187,7 +189,11 @@ export const Cases = casesObject({
     ]);
     for (const [what, run] of Object.entries({ ...acts(w, c, doc, good), ...Object.fromEntries(uptakes) })) {
       w.heldFor.delete(doc);
-      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+      assert.deepEqual(
+        await run(),
+        { ok: false, code: "document_not_in_use", items: [doc], heldFor: "threat_found" },
+        what,
+      );
     }
     assert.equal(
       (await looked(w, openOrganisationsProposals, { request: null, after: null, limit: 10 })).items.length,
@@ -207,6 +213,7 @@ export const Cases = casesObject({
         ok: false,
         code: "passage_outside_document",
         items: [doc],
+        outside: OUTSIDE,
       });
   },
 });

@@ -1,5 +1,6 @@
 // Ties' records as a search reads them, under the call's sight: the connections it holds, its themes, and what is
 // placed or proposed in one; and which of them cite a passage.
+
 import { bearsOn, dateHeld, type Holding, keysHeld, type PagePlace } from "@civicsmith/found-query";
 import {
   type CountAsk,
@@ -16,11 +17,12 @@ import {
 import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { TiesField, TiesPart, TiesRecordType } from "../contract.ts";
 import { connectionOf, KINDS, seen, testimony } from "./connections.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
+import { boundIn, uncheckedParts } from "./shapes.ts";
 import { type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
 
@@ -160,7 +162,7 @@ class Look {
       readonly concerns: readonly string[];
       readonly cites: readonly CitedPassage[];
       readonly grounds: FindItem["grounds"];
-      readonly unchecked: boolean;
+      readonly unchecked: UncheckedBound | null;
     },
   ): FindRecord {
     const order = TYPES.indexOf(type);
@@ -180,7 +182,7 @@ class Look {
       item: () => ({
         record: id as Id<string>,
         type: recordType,
-        shown: [...shownFields(made.fields), ...made.shown, ...(made.unchecked ? [part("unchecked", true)] : [])],
+        shown: [...shownFields(made.fields), ...made.shown, ...uncheckedParts(made.unchecked)],
         concerns,
         cites,
         grounds: made.grounds,
@@ -227,7 +229,7 @@ class Look {
         concerns: labelled.map((one) => one.id),
         cites: connection.cites,
         grounds: { basis: { cites: citesOf(connection) }, grade, ...(ends === null ? {} : { ends }) },
-        unchecked: connection.unchecked === true,
+        unchecked: connection.unchecked ?? null,
       });
     }
   }
@@ -246,7 +248,7 @@ class Look {
         concerns: [],
         cites: [],
         grounds: { basis: { cites: [] }, grade: null },
-        unchecked: false,
+        unchecked: null,
       });
     }
   }
@@ -281,7 +283,7 @@ class Look {
         concerns: [],
         cites: [JSON.parse(text(row.target)) as CitedPassage],
         grounds: { basis: { cites: [text(row.document) as Id<string>] }, grade },
-        unchecked: Number(row.unchecked) === 1,
+        unchecked: boundIn(row),
       });
     }
   }

@@ -235,7 +235,7 @@ export type AssertedBy =
  *  as-of date), from which with its kind and ends its id is made, so a leg can cite it as `traverse`'s `ChainHop`
  *  (`null` for any other); for an inferred membership in a file, the latest member's judgment of it (`null` until one
  *  is made, and for every other kind); and when it was made. It is `unchecked` where a passage it cites, or
- *  one a member chose on an end, is. */
+ *  one a member chose on an end, is, at the bound of the first such passage. */
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -336,7 +336,8 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
 /** The parts ties' records show, beside the fields above: a connection's ends (`from`, `to`), the label of each entity
  *  at an end or that it runs through (`label`), its stated `basis` and whether it is machine work graded as `inferred`,
  *  with a member's latest `verdict` on an inferred membership (`confirmed` or `rejected`), where one is given;
- *  a theme's `name` and `test`; a placement's or a proposal's `note`; and `unchecked`, as `Unchecked` says. A search's
+ *  a theme's `name` and `test`; a placement's or a proposal's `note`; and `unchecked`, the level at which
+ *  a bound went unchecked, with `unchecked_why`. A search's
  *  words are matched against the labels, the basis, the name, the test and the note, and never against a code, an id
  *  or a grade.
  *
@@ -349,7 +350,18 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
 export type TiesPart =
-  TiesField | "from" | "to" | "label" | "basis" | "inferred" | "verdict" | "name" | "test" | "note" | "unchecked";
+  | TiesField
+  | "from"
+  | "to"
+  | "label"
+  | "basis"
+  | "inferred"
+  | "verdict"
+  | "name"
+  | "test"
+  | "note"
+  | "unchecked"
+  | "unchecked_why";
 
 // ---- codes ----
 

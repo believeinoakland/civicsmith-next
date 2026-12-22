@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { CitationRefused } from "@civicsmith/substrate-entities";
+import type { CitationRefused, UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
   CascadeReach,
@@ -75,7 +75,7 @@ async function attested<T, C extends string>(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  act: (unchecked: boolean) => Outcome<T, C, OffendingItems>,
+  act: (unchecked: UncheckedBound | null) => Outcome<T, C, OffendingItems>,
 ): Answer<T, C | CitationRefused> {
   const judged = await mayAttest(state, ctx, isObject(given) ? given.attestation : null);
   return judged.ok ? act(judged.value) : judged;
@@ -149,7 +149,7 @@ export function holdEventNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking | null = null,
 ): Outcome<
   Event,
@@ -218,7 +218,7 @@ function attestNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -260,7 +260,7 @@ function attestOnce(
   ctx: CallContext,
   event: EventId,
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): AttestationId {
   const same = sameAttestation(tx, event, given);
   if (same !== null) return same;
@@ -287,7 +287,7 @@ function setWhereNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -333,7 +333,7 @@ function setStatusNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -473,7 +473,7 @@ export function attestParticipant(
   ctx: CallContext,
   part: { readonly event: EventId; readonly entity: string; readonly role: string },
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking,
 ): ParticipantId {
   const held = inTransaction(state, ctx, (tx) => {
@@ -692,7 +692,7 @@ export function relateEventsNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking | null = null,
 ): Outcome<
   EventRelation,

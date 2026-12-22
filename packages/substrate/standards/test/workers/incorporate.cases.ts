@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import { binds, relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { incorporate, incorporatesKind } from "../../contract.ts";
-import {
-  act,
+import { act,
   captured,
   citedOver,
   entity,
@@ -18,8 +17,7 @@ import {
   value,
   whole,
   world,
-  wrote,
-} from "./support.ts";
+  wrote, UNCHECKED } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:7b2ck1 — Incorporation, of a standard
@@ -176,6 +174,6 @@ export const Cases = casesObject({
         }),
       );
       assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-      assert.deepEqual(written.written.placeUndetermined, [page(lawDoc, 0)]);
+      assert.deepEqual(written.written.placeUndetermined, [{ ...page(lawDoc, 0), ...UNCHECKED }]);
     },
 });

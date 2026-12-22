@@ -562,14 +562,13 @@ export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
- *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
  *  fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
 /** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
- *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
+ *  document (`items`), and what the passage is outside, with the figure (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutside = "passage_outside_document";
 /** The record has no passage reader yet, so no passage can be judged and none is cited. */

@@ -44,7 +44,7 @@ import { connectionGrade, connectionOf, seen, standingConnection, writeConnectio
 import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
-import { documentId, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
+import { documentId, heldBound, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
 import { runIn, type TiesState, text } from "./state.ts";
 import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
 
@@ -228,7 +228,7 @@ export async function attachRun(
       cites: [cited],
       relation: relation.id,
       pairKey,
-      unchecked: judged.value[0] === true,
+      unchecked: judged.value[0] ?? null,
       recordedBy: ctx.caller,
       at: state.now(),
     });
@@ -290,8 +290,8 @@ export async function recordFilesRun(
     memberships.flatMap((held) => [held.item, held.file]),
   );
   if (!judged.ok) {
-    const { code, items = [] } = judged;
-    return refuse(code === "passage_unknown" ? "end_unknown" : code, { items });
+    const { ok: _, code, ...why } = judged;
+    return refuse(code === "passage_unknown" ? "end_unknown" : code, why);
   }
   // Read again, since a member may have turned the rule off while the passages were read.
   const rule = currentRule(state, "file_containment");
@@ -300,7 +300,7 @@ export async function recordFilesRun(
     const at = state.now();
     const out: Connection[] = [];
     for (const [index, held] of memberships.entries()) {
-      const unchecked = judged.value[index] === true;
+      const unchecked = judged.value[index] ?? null;
       const pairKey = `${held.item}|${held.file}|${held.basis.document}`;
       const [standing] = runIn(
         tx,
@@ -309,7 +309,7 @@ export async function recordFilesRun(
       if (standing !== undefined) {
         runIn(
           tx,
-          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${unchecked ? 1 : 0}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
+          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${heldBound(unchecked)}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
         );
         out.push(readBack(state, tx, text(standing.id)));
         continue;

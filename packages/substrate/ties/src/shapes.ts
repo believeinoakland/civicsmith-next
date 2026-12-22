@@ -2,7 +2,7 @@
 // a document's id. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CitedPassage, DocumentId, Unchecked } from "@civicsmith/substrate-entities";
+import type { CitedPassage, DocumentId, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 
 /** The most characters a theme's name holds. */
 export const NAME_MAX = 200;
@@ -78,9 +78,28 @@ export function passage(value: unknown): CitedPassage | null {
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 
+/** The one shape a bound that went unchecked is kept and stated in. */
+export const uncheckedBound = ({ within, level, why }: UncheckedBound): UncheckedBound => ({ within, level, why });
+
 /** The mark a fact shows where the record could not check, when it was cited, that its passage lies in its document. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export const uncheckedIf = (unchecked: boolean): Unchecked => (unchecked ? { unchecked: true } : {});
+export const uncheckedAt = (bound: UncheckedBound | null): Unchecked => (bound === null ? {} : { unchecked: bound });
+/** The bound as a row holds it. */
+export const boundIn = (row: { readonly unchecked?: unknown }): UncheckedBound | null =>
+  row.unchecked === null || row.unchecked === undefined ? null : (JSON.parse(String(row.unchecked)) as UncheckedBound);
+/** The mark as a row holds it. */
+export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked => uncheckedAt(boundIn(row));
+/** A bound as it is written in a row: its canonical JSON, or `null`. */
+export const heldBound = (bound: UncheckedBound | null): string | null =>
+  bound === null ? null : canonicalJson(bound);
+/** The mark as a search shows it: the level the bound went unchecked at, and why. */
+export const uncheckedParts = (bound: UncheckedBound | null) =>
+  bound === null
+    ? []
+    : ([
+        { part: "unchecked", value: bound.level },
+        { part: "unchecked_why", value: bound.why },
+      ] as const);
 
 /** A value's key: the digest of its canonical JSON, so the same passage or reference given again is the same one. */
 export const keyOf = (value: unknown): Sha256Hex => sha256(canonicalJson(value as JsonValue));

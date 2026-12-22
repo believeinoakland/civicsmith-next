@@ -6,7 +6,7 @@ import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@c
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readBundle } from "@civicsmith/kernel-record";
 import { append, sql } from "@civicsmith/kernel-store";
-import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { plain, readDate } from "./dates.ts";
@@ -15,6 +15,7 @@ import { inTransaction } from "./event-acts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundedList,
+  heldBound,
   idText,
   isObject,
   json,
@@ -35,7 +36,7 @@ export type Given = {
   readonly value: DateTime;
   readonly method: string;
   readonly grade: Grade;
-  readonly unchecked: boolean;
+  readonly unchecked: UncheckedBound | null;
 };
 
 /** One fact from outside, as the slice that reads documents draws it: the passage in the document that states the
@@ -125,7 +126,7 @@ export async function recordDatedFactsRun(
     facts.map((fact) => fact.passage),
   );
   if (!judged.ok) return judged;
-  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] === true }));
+  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] ?? null }));
   return holdFacts(state, ctx, document, request, held);
 }
 
@@ -163,7 +164,7 @@ export function holdFacts(
           zone: fact.value.zone,
           method: fact.method,
           grade: canonicalJson(fact.grade as unknown as JsonValue),
-          unchecked: fact.unchecked ? 1 : 0,
+          unchecked: heldBound(fact.unchecked),
           requested_by: request,
           author: ctx.caller,
           made_at: state.now(),

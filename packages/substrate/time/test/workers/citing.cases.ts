@@ -32,9 +32,11 @@ import {
   entity,
   event,
   finding,
+  OUTSIDE,
   onPage,
   refusedWith,
   testimony,
+  UNCHECKED,
   value,
   type World,
   whole,
@@ -128,8 +130,11 @@ export const Cases = casesObject({
     w.outOfUse.add(doc);
     for (const [name, cite] of [...Object.entries(passages), ...Object.entries(documents)]) {
       const outcome = await cite();
-      refusedWith(outcome, "document_not_in_use", name);
-      assert.deepEqual(itemsOf(outcome), [doc], name);
+      assert.deepEqual(
+        outcome,
+        { ok: false, code: "document_not_in_use", items: [doc], heldFor: "scan_pending" },
+        name,
+      );
     }
     w.outOfUse.clear();
     for (const [name, cite] of Object.entries(documents)) assert.ok((await cite()).ok, name);
@@ -143,8 +148,7 @@ export const Cases = casesObject({
     w.passages.set(doc, "outside");
     for (const [name, cite] of Object.entries(passages)) {
       const outcome = await cite();
-      refusedWith(outcome, "passage_outside", name);
-      assert.deepEqual(itemsOf(outcome), [doc], name);
+      assert.deepEqual(outcome, { ok: false, code: "passage_outside", items: [doc], outside: OUTSIDE }, name);
     }
     for (const [name, cite] of Object.entries(documents)) assert.ok((await cite()).ok, name);
   },
@@ -160,15 +164,15 @@ export const Cases = casesObject({
       const outcome = value(await cite()) as { readonly written?: unknown };
       written[name] = outcome.written ?? outcome;
     }
-    assert.equal((written.holdRecurrence as { unchecked?: true }).unchecked, true);
-    assert.equal((written.proposeToTime as { unchecked?: true }).unchecked, true);
+    assert.deepEqual((written.holdRecurrence as { unchecked?: object }).unchecked, UNCHECKED);
+    assert.deepEqual((written.proposeToTime as { unchecked?: object }).unchecked, UNCHECKED);
     value(await (documents.placeInStage as () => Answered)());
     w.passages.clear();
     assert.deepEqual(
       value(await act(w, datedFactsFor, { document: doc })).map((fact) => [fact.kind, fact.unchecked]),
       [
         ["meeting", undefined],
-        ["adopted", true],
+        ["adopted", UNCHECKED],
       ],
     );
     const read = value(await act(w, readEvent, { event: a.id }));
@@ -176,14 +180,14 @@ export const Cases = casesObject({
       read.attestations.map((one) => ["testimony" in one.by, one.unchecked]),
       [
         [true, undefined],
-        [false, true],
+        [false, UNCHECKED],
       ],
     );
     const { basis } = value(await act(w, readProgression, { key: "minutes", version: null }));
-    assert.ok("statement" in basis && basis.unchecked === true);
+    assert.deepEqual("statement" in basis && basis.unchecked, UNCHECKED);
     const instance = async (ctx = w.ctx.ann) =>
       value(await act(w, readInstance, { progression: "award", entity: contract }, ctx)).stages[1];
-    assert.deepEqual([(await instance())?.state, (await instance())?.unchecked], ["skipped_with_exception", true]);
+    assert.deepEqual([(await instance())?.state, (await instance())?.unchecked], ["skipped_with_exception", UNCHECKED]);
   },
 
   "that an exception document went unchecked is told only to a caller who may see it": async (s) => {
@@ -195,7 +199,7 @@ export const Cases = casesObject({
     value(await act(w, placeInStage, { progression: "award", entity: contract, stage: "contract", item: document(w) }));
     const stage = async (ctx = w.ctx.ann) =>
       value(await act(w, readInstance, { progression: "award", entity: contract }, ctx)).stages[1];
-    assert.equal((await stage())?.unchecked, true);
+    assert.deepEqual((await stage())?.unchecked, UNCHECKED);
     const unseen = await stage(w.ctx.bo);
     assert.deepEqual([unseen?.state, unseen !== undefined && "unchecked" in unseen], ["skipped_with_exception", false]);
   },
@@ -346,7 +350,7 @@ export const Cases = casesObject({
     const { items } = value(await act(w, openTimeProposals, { request: null, after: null, limit: 10 }));
     assert.deepEqual(
       items.map((one) => one.unchecked),
-      [undefined, true],
+      [undefined, UNCHECKED],
     );
   },
 });

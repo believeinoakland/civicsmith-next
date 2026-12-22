@@ -23,7 +23,19 @@ import {
   TIES_PACKAGE,
   withdrawFromTheme,
 } from "../../contract.ts";
-import { act, capture, entity, onPage, ref, refusedWith, value, type World, world } from "./support.ts";
+import {
+  act,
+  capture,
+  entity,
+  OUTSIDE,
+  onPage,
+  ref,
+  refusedWith,
+  UNCHECKED,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 type Answered = Promise<Parameters<typeof refusedWith<unknown, string, object>>[0]>;
 
@@ -74,10 +86,16 @@ export const Cases = casesObject({
     const w = await world(state);
     const { doc, item, file, theme, relation, acts } = await citing(w);
     w.outOfUse.add(doc);
-    for (const [name, cite] of Object.entries(acts)) refusedWith(await cite(), "document_not_in_use", [doc], name);
+    for (const [name, cite] of Object.entries(acts))
+      assert.deepEqual(
+        await cite(),
+        { ok: false, code: "document_not_in_use", items: [doc], heldFor: "scan_pending" },
+        name,
+      );
     w.outOfUse.clear();
     w.passages.set(doc, "outside");
-    for (const [name, cite] of Object.entries(acts)) refusedWith(await cite(), "passage_outside", [doc], name);
+    for (const [name, cite] of Object.entries(acts))
+      assert.deepEqual(await cite(), { ok: false, code: "passage_outside", items: [doc], outside: OUTSIDE }, name);
     assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ann, relation), []);
     const read = value(await act(w, readTheme, { theme, limit: 10 }));
     assert.deepEqual([read.members, read.hunches], [[], []]);
@@ -124,13 +142,13 @@ export const Cases = casesObject({
     w.passages.set(doc, "untold");
     for (const [name, cite] of Object.entries(acts)) assert.ok((await cite()).ok, name);
     w.passages.clear();
-    assert.equal((await membership())?.unchecked, true);
+    assert.deepEqual((await membership())?.unchecked, UNCHECKED);
     assert.deepEqual(
       stepSourcesOf(w.ties, w.ctx.ann, relation).map((one) => one.unchecked),
-      [true],
+      [UNCHECKED],
     );
     const read = value(await act(w, readTheme, { theme, limit: 10 }));
-    assert.deepEqual([read.members[0]?.unchecked, read.hunches[0]?.unchecked], [true, true]);
+    assert.deepEqual([read.members[0]?.unchecked, read.hunches[0]?.unchecked], [UNCHECKED, UNCHECKED]);
     const proposal = read.hunches[0]?.proposal;
     const taken = value(await act(w, acceptThemeProposal, { proposal, taken: { uptake: "as_proposed" } })).written;
     assert.deepEqual([taken.standing, "unchecked" in taken], ["member", false]);
@@ -209,13 +227,13 @@ export const Cases = casesObject({
             after: null,
             limit: 10,
           }),
-        ).items.map((one) => one.shown.some(({ part }) => part === "unchecked"));
+        ).items.map((one) => one.shown.some(({ part, value }) => part === "unchecked" && value === "page_count"));
       assert.deepEqual([(await read()).map((one) => "unchecked" in one), found()], [[false], [false]]);
       w.passages.set(doc, "untold");
       const chosen = value(await (acts.chooseMention as () => Answered)()) as { readonly written: object };
       w.passages.clear();
       assert.equal("unchecked" in chosen.written, true);
-      assert.deepEqual([(await read()).map((one) => one.unchecked), found()], [[true], [true]]);
+      assert.deepEqual([(await read()).map((one) => one.unchecked), found()], [[UNCHECKED], [true]]);
       value(await (acts.chooseMention as () => Answered)());
       assert.deepEqual([(await read()).map((one) => "unchecked" in one), found()], [[false], [false]]);
       const other = await entity(w, "Cal Reyes", "person", ["Cal Reyes"]);
@@ -225,7 +243,7 @@ export const Cases = casesObject({
       w.passages.clear();
       value(await act(w, deriveThrough, { entity: other, bound: null }));
       const [derived] = value(await act(w, connectionsOf, { of: other, after: null, limit: 10 })).items;
-      assert.equal(derived?.unchecked, true);
+      assert.deepEqual(derived?.unchecked, UNCHECKED);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

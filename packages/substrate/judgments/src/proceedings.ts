@@ -10,6 +10,7 @@ import {
   entityOf,
   type Page,
   type PositionMalformed,
+  type UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
 import { judgeCited } from "@civicsmith/substrate-norms";
@@ -69,7 +70,10 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
     kind: text(row.kind),
     description,
     caption,
-    placeUndetermined: caption !== null && Number(row.caption_undetermined) === 1 ? [caption] : [],
+    placeUndetermined:
+      caption !== null && row.caption_undetermined !== null
+        ? [{ ...caption, ...(JSON.parse(text(row.caption_undetermined)) as UncheckedBound) }]
+        : [],
     label,
     by: text(row.author) as Actor,
     at: text(row.made_at) as C.ProceedingFacet["at"],
@@ -179,6 +183,9 @@ function judgedFacet(
   });
 }
 
+/** The bound at which whether the caption lies in its document went unchecked, or `null`. */
+type Captioned = { readonly captionBound: UncheckedBound | null };
+
 /** The facet's fields judged, its caption with the record too: judged whole, then the record asked and waited for, then
  *  judged again, so that nothing runs between the last judgment and the write that follows it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -187,22 +194,27 @@ async function citedFacet(
   state: JudgmentsState,
   ctx: CallContext,
   given: Parameters<typeof judgedFacet>[2],
-): Promise<Outcome<Facet & { readonly captionUndetermined: boolean }, FacetCodes | N.CitationRefused>> {
+): Promise<Outcome<Facet & Captioned, FacetCodes | N.CitationRefused, OffendingItems>> {
   const first = judgedFacet(state, ctx, given);
   if (!first.ok) return first;
   const { caption } = first.value;
-  if (caption === null) return accept({ ...first.value, captionUndetermined: false });
+  if (caption === null) return accept({ ...first.value, captionBound: null });
   const cited = await judgeCited(state.layer(), ctx, [caption]);
   const now = judgedFacet(state, ctx, given);
   if (!now.ok) return now;
-  return cited.ok ? accept({ ...now.value, captionUndetermined: cited.value.length > 0 }) : cited;
+  if (!cited.ok) return cited;
+  const [bound] = cited.value;
+  return accept({
+    ...now.value,
+    captionBound: bound === undefined ? null : { within: bound.within, level: bound.level, why: bound.why },
+  });
 }
 
 /** Writes one version of a facet, the first when `version` is 1, and answers it as read. */
 function written(
   state: JudgmentsState,
   ctx: CallContext,
-  facet: Facet & { readonly captionUndetermined: boolean },
+  facet: Facet & Captioned,
   version: (held: Row | null) => Outcome<number, C.ProceedingHeld | C.ProceedingAbsent>,
 ): Outcome<C.ProceedingFacet, C.ProceedingHeld | C.ProceedingAbsent> {
   const at = state.now();
@@ -217,7 +229,7 @@ function written(
       kind: facet.kind,
       description: facet.description,
       caption: facet.caption === null ? null : JSON.stringify(facet.caption),
-      caption_undetermined: facet.captionUndetermined ? 1 : 0,
+      caption_undetermined: facet.captionBound === null ? null : JSON.stringify(facet.captionBound),
       reason: facet.reason,
       author: ctx.caller,
       made_at: at,

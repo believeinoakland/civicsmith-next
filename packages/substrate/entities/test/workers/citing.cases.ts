@@ -15,7 +15,7 @@ import {
   resolve,
   testify,
 } from "../../contract.ts";
-import { act, entity, onPage, ref, refusedWith, value, type World, world } from "./support.ts";
+import { act, entity, OUTSIDE, onPage, ref, refusedWith, UNCHECKED, value, type World, world } from "./support.ts";
 
 const DOC = "DOC-2026-0001";
 
@@ -43,13 +43,14 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     const acts = await citing(w);
-    for (const [answer, code] of [
-      ["held", "document_not_in_use"],
-      ["outside", "passage_outside"],
+    const { ok: _, ...outside } = OUTSIDE;
+    for (const [answer, why] of [
+      ["held", { code: "document_not_in_use", items: [DOC], heldFor: "awaiting_scan" }],
+      ["outside", { code: "passage_outside", items: [DOC], outside }],
     ] as const) {
       w.judged.set(DOC, answer);
       for (const cite of [acts.relation, acts.identifier, acts.resolved, acts.testified])
-        refusedWith<unknown, string, object>(await cite(), code, [DOC]);
+        assert.deepEqual(await cite(), { ok: false, ...why });
     }
     assert.deepEqual(value(await act(w, relationsOf, { entity: acts.person })), []);
     assert.deepEqual(value(await act(w, readEntity, { entity: acts.person })).identifiers, []);
@@ -61,27 +62,27 @@ export const Cases = casesObject({
     const w = await world(state);
     const acts = await citing(w);
     w.judged.set(DOC, "untold");
-    assert.equal(value(await acts.identifier()).written.identifier.unchecked, true);
+    assert.deepEqual(value(await acts.identifier()).written.identifier.unchecked, UNCHECKED);
     value(await acts.relation());
     const pushed = value(await acts.resolved()).written;
     assert.deepEqual(
       pushed.map((held) => ["unresolved" in held, held.unchecked]),
       [
-        [false, true],
-        [true, true],
+        [false, UNCHECKED],
+        [true, UNCHECKED],
       ],
     );
-    assert.equal(value(await acts.testified()).written.unchecked, true);
+    assert.deepEqual(value(await acts.testified()).written.unchecked, UNCHECKED);
     w.judged.clear();
     const [relation] = value(await act(w, relationsOf, { entity: acts.person }));
-    assert.equal(relation?.unchecked, true);
-    assert.equal(value(await act(w, readEntity, { entity: acts.person })).identifiers[0]?.unchecked, true);
+    assert.deepEqual(relation?.unchecked, UNCHECKED);
+    assert.deepEqual(value(await act(w, readEntity, { entity: acts.person })).identifiers[0]?.unchecked, UNCHECKED);
     assert.deepEqual(
       value(await act(w, resolutionsFor, { document: DOC })).map((held) => held.unchecked),
-      [true, true, true],
+      [UNCHECKED, UNCHECKED, UNCHECKED],
     );
     const [concerned] = value(await act(w, concerns, { entity: acts.person, after: null, limit: 10 })).items;
-    assert.equal(concerned?.strongest.unchecked, true);
+    assert.deepEqual(concerned?.strongest.unchecked, UNCHECKED);
     // A citation the call may not see is not told of, and neither is that it went unchecked.
     w.hidden.add(DOC);
     const [unseen] = value(await act(w, relationsOf, { entity: acts.person }, w.ctx.bo));
@@ -111,16 +112,16 @@ export const Cases = casesObject({
     value(
       registerPassageJudge(
         w.entities,
-        async () => ({ ok: true, value: { holds: true } }),
-        () => true,
+        async () => ({ ok: true, value: { bounds: { ok: true, within: "inside" } } }),
+        () => ({ inUse: true, heldFor: null }),
       ),
     );
     value(await acts.resolved());
     assert.deepEqual(
       registerPassageJudge(
         w.entities,
-        async () => ({ ok: true, value: { holds: true } }),
-        () => true,
+        async () => ({ ok: true, value: { bounds: { ok: true, within: "inside" } } }),
+        () => ({ inUse: true, heldFor: null }),
       ),
       { ok: false, code: "passage_judge_registered" },
     );
@@ -185,13 +186,19 @@ export const Cases = casesObject({
         w.entities,
         async (_ctx, { document }) => {
           withdrawn.add(document);
-          return { ok: true, value: { holds: true } };
+          return { ok: true, value: { bounds: { ok: true, within: "inside" } } };
         },
-        (_ctx, document) => !withdrawn.has(document),
+        (_ctx, document) =>
+          withdrawn.has(document) ? { inUse: false, heldFor: "scan_failed" } : { inUse: true, heldFor: null },
       ),
     );
     for (const cite of [acts.relation, acts.identifier, acts.resolved, acts.testified])
-      refusedWith<unknown, string, object>(await cite(), "document_not_in_use", [DOC]);
+      assert.deepEqual(await cite(), {
+        ok: false,
+        code: "document_not_in_use",
+        items: [DOC],
+        heldFor: "scan_failed",
+      });
     assert.deepEqual(value(await act(w, relationsOf, { entity: acts.person })), []);
     assert.deepEqual(value(await act(w, readEntity, { entity: acts.person })).identifiers, []);
     assert.deepEqual(value(await act(w, resolutionsFor, { document: DOC })), []);

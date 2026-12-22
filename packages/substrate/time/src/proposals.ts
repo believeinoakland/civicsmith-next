@@ -13,7 +13,7 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, CitedPassage, Page, Unchecked } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, Page, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { holdFacts } from "./dated-facts.ts";
@@ -31,7 +31,18 @@ import {
   seenStanding,
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, passage, text, textOrNull, uncheckedIf, uncheckedOf } from "./shapes.ts";
+import {
+  heldBound,
+  isObject,
+  json,
+  keysAre,
+  LIST_MAX,
+  passage,
+  text,
+  textOrNull,
+  uncheckedAt,
+  uncheckedOf,
+} from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
@@ -149,9 +160,9 @@ export async function proposeToTimeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${cited.value[0] === true ? 1 : 0}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(cited.value[0] ?? null)}, ${state.now()})`,
     );
-    return accept({ proposal: id, ...uncheckedIf(cited.value[0] === true) });
+    return accept({ proposal: id, ...uncheckedAt(cited.value[0] ?? null) });
   });
 }
 
@@ -258,7 +269,7 @@ export async function acceptTimeProposalRun(
   if (!now.ok) return now;
   const { content, uptake } = now.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  const made = perform(state, ctx, content, cited.value[0] === true, taking);
+  const made = perform(state, ctx, content, cited.value[0] ?? null, taking);
   return made.ok ? accept({ made: made.value as Id<string> | null }) : made;
 }
 
@@ -269,7 +280,7 @@ function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking,
 ): Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown"> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
@@ -309,7 +320,7 @@ function perform(
         concerns: proposal.event.concerns,
         within: null,
       },
-      unchecked && attestation.passage !== null,
+      attestation.passage === null ? null : unchecked,
       taking,
     );
     return held.ok ? accept(held.value.id) : foreign(held);
@@ -325,14 +336,14 @@ function perform(
     const event = seenStanding(state, ctx, p.event);
     if (event === null) throw new TypeError("time: a judged event is not read back");
     const part = { event, entity: p.entity, role: p.role };
-    return accept(attestParticipant(state, ctx, part, given, unchecked && given.passage !== null, taking));
+    return accept(attestParticipant(state, ctx, part, given, given.passage === null ? null : unchecked, taking));
   }
   if ("relation" in proposal) {
     const p = proposal.relation;
     const attestation = documentAttestation(state, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const asked = { from: p.from, to: p.to, kind: p.kind, attestation };
-    const held = relateEventsNow(state, ctx, asked, unchecked && attestation.passage !== null, taking);
+    const held = relateEventsNow(state, ctx, asked, attestation.passage === null ? null : unchecked, taking);
     return held.ok ? accept(held.value.id) : foreign(held);
   }
   must(

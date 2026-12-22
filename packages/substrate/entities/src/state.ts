@@ -3,7 +3,7 @@
 // so nothing outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Clock,
@@ -22,6 +22,7 @@ import type {
   PassageJudge,
   RelationKind,
   Unchecked,
+  UncheckedBound,
 } from "../contract.ts";
 
 /** The names `kernel/dimension` gave entities' kinds. */
@@ -89,7 +90,14 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 
 /** The mark a fact shows where the record could not check, when it was cited, that its passage lies in its document. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export const uncheckedIf = (unchecked: boolean): Unchecked => (unchecked ? { unchecked: true } : {});
+export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked =>
+  row.unchecked === null || row.unchecked === undefined
+    ? {}
+    : { unchecked: JSON.parse(String(row.unchecked)) as UncheckedBound };
+
+/** The bound a passage went unchecked at as a row holds it: its canonical JSON, or `null`. */
+export const heldBound = (bound: UncheckedBound | null | undefined): string | null =>
+  bound === null || bound === undefined ? null : canonicalJson(bound);
 
 export const text = (value: unknown): string => String(value);
 export const textOrNull = (value: unknown): string | null =>

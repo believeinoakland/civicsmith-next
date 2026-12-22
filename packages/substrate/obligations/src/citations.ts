@@ -19,6 +19,7 @@ export const passageKey = (passage: CitedPassage): string => canonicalJson(passa
  *  it, or where no passage can be judged at all; else those it could not place, each said to be undetermined. A
  *  document cited whole (a matter's) is asked only for its use. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export async function judgeCitations(
   state: ObligationsState,
@@ -28,7 +29,7 @@ export async function judgeCitations(
 ): Promise<Outcome<readonly PassageUndetermined[], CitationCode, OffendingItems>> {
   if (document !== null) {
     const held = heldAndVisible(state.record, ctx, document as Id<string>);
-    if (held.ok && held.value.held === "bundle" && !held.value.inUse) return notInUse(document);
+    if (held.ok && held.value.held === "bundle" && !held.value.inUse) return notInUse(document, held.value.heldFor);
   }
   const undetermined: PassageUndetermined[] = [];
   for (const passage of new Map(passages.map((one) => [passageKey(one), one])).values()) {
@@ -38,12 +39,16 @@ export async function judgeCitations(
       { document: passage.document as unknown as Id<string>, extent: passage.extent as unknown as JsonValue },
       null,
     );
-    if (!read.ok) return read.code === "document_not_in_use" ? notInUse(passage.document) : refuse(read.code);
-    if (read.value.holds === false) return refuse("passage_unknown");
-    if (read.value.holds === null)
-      undetermined.push({ passage, within: "undetermined", level: "content", why: "reader_cannot_tell" });
+    if (!read.ok)
+      return read.code === "document_not_in_use" ? notInUse(passage.document, read.heldFor ?? null) : refuse(read.code);
+    const { bounds } = read.value;
+    if (!bounds.ok) return refuse("passage_unknown", { items: [passage.document as Id<string>], outside: bounds });
+    if (bounds.within === "undetermined")
+      undetermined.push({ passage, within: bounds.within, level: bounds.level, why: bounds.why });
   }
   return accept(undetermined);
 }
 
-const notInUse = (document: string) => refuse("document_not_in_use", { items: [document as Id<string>] });
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: string, heldFor: string | null) =>
+  refuse("document_not_in_use", { items: [document as Id<string>], ...(heldFor === null ? {} : { heldFor }) });

@@ -343,7 +343,7 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
  *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`,
  *  `to`); a recurrence's body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and
- *  `unchecked`, as `Unchecked` says. A search's words are matched against the place, the labels, the basis and the
+ *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`. A search's words are matched against the place, the labels, the basis and the
  *  names, and never against a code, an id or a grade.
  *
  *  An event is answered as `readEvent` answers it: resting on the attestations the call may see, with nothing that
@@ -373,7 +373,8 @@ export type TimePart =
   | "start"
   | "name"
   | "stage"
-  | "unchecked";
+  | "unchecked"
+  | "unchecked_why";
 
 // ---- codes ----
 
@@ -1697,7 +1698,7 @@ export const proposeToTime: Op<
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work
- *  and whether its passage was `unchecked` when it was made; one that names anything the call may not see is neither
+ *  and the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
  *  listed nor counted. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them

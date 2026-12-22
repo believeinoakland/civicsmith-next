@@ -178,7 +178,7 @@ export async function importSourceRowsRun(
           directness: "direct",
           grade: { scale: "capture", letter: null },
         },
-        false,
+        null,
       );
       holdStated(state, tx, ctx, id, attestation, { status: row.status, place: row.where });
       addConcerns(tx, id, attestation, [body as Id<string>]);

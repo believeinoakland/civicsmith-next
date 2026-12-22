@@ -13,7 +13,13 @@ import {
   type Uptake,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type {
+  CitationRefused,
+  CitedPassage,
+  Page,
+  PositionMalformed,
+  UncheckedBound,
+} from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   NotAMember,
@@ -40,7 +46,7 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { fold, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedIf } from "./shapes.ts";
+import { fold, heldBound, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedOf } from "./shapes.ts";
 import { runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
 
@@ -77,7 +83,7 @@ export function placementOf(row: Row): Placement {
     note: textOrNull(member ? row.note : row.proposal_note),
     at: text(member ? row.placed_at : row.proposed_at) as Instant,
     proposal: textOrNull(row.proposal) as WorkProposalId | null,
-    ...uncheckedIf(Number(row.unchecked) === 1),
+    ...uncheckedOf(row),
   };
 }
 
@@ -128,7 +134,7 @@ function placeIn(
   theme: string,
   target: CitedPassage,
   note: string | null,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   uptake: Uptake<ThemeProposal> | null = null,
 ): Placement {
   const targetKey = keyOf(target);
@@ -138,12 +144,12 @@ function placeIn(
   if (standing !== null)
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET standing = 'member', unchecked = ${unchecked ? 1 : 0}, placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET standing = 'member', unchecked = ${heldBound(unchecked)}, placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
     );
   else
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, ${unchecked ? 1 : 0}, 'member', ${ctx.caller}, ${at}, ${note})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, ${heldBound(unchecked)}, 'member', ${ctx.caller}, ${at}, ${note})`,
     );
   const placed = standingAt(tx, theme, targetKey);
   if (placed === null) throw new TypeError("ties: a placement written was not read back");
@@ -170,7 +176,7 @@ export async function placeRun(
   const judged = await mayCite(state, ctx, [target]);
   if (!judged.ok) return judged;
   return transact(state.store, state.attribution(ctx), (tx) =>
-    accept(placeIn(tx, state, ctx, args.theme, target, note, judged.value[0] === true)),
+    accept(placeIn(tx, state, ctx, args.theme, target, note, judged.value[0] ?? null)),
   );
 }
 
@@ -199,7 +205,7 @@ export async function proposeRun(
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [proposal.target]);
   if (!judged.ok) return judged;
-  const unchecked = judged.value[0] === true ? 1 : 0;
+  const unchecked = heldBound(judged.value[0] ?? null);
   return transact(state.store, state.attribution(ctx), (tx) => {
     const targetKey = keyOf(proposal.target);
     const standing = standingAt(tx, proposal.theme, targetKey);
@@ -259,7 +265,7 @@ export async function acceptRun(
   if (!first.ok) return first;
   const cited = await mayCite(state, ctx, [first.value.placed.target]);
   if (!cited.ok) return cited;
-  const unchecked = cited.value[0] === true;
+  const unchecked = cited.value[0] ?? null;
   // Read again, since the hunch may have been taken up or rejected while its passage was read.
   const now = read();
   if (!now.ok) return now;

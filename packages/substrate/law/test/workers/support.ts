@@ -307,9 +307,11 @@ export type Options = {
   readonly withoutLaw?: boolean;
 };
 
+/** The bound the passage reader could not check, as it answers it. */
+export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
 /** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
 const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
-  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  if (holds === null) return { ok: true, ...UNCHECKED };
   return holds
     ? { ok: true, within: "inside" }
     : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };

@@ -21,13 +21,12 @@ import {
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import {
   canonicalJson,
-  type Id,
   type JsonValue,
   type Sha256Hex,
   sha256,
   startSha256,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
@@ -105,8 +104,7 @@ type Refusal = {
   readonly ok: false;
   readonly code: ComputeCode;
   readonly detail?: JsonValue;
-  readonly items?: readonly Id<string>[];
-};
+} & OffendingItems;
 const no = (code: ComputeCode, detail?: JsonValue): Refusal =>
   detail === undefined ? { ok: false, code } : { ok: false, code, detail };
 
@@ -472,8 +470,10 @@ export async function passagesOf(
     cited.push({ passage: asked.threshold.cites, detail: "threshold" });
   for (const { passage, detail } of cited) {
     const judged = await judgePassage(state, ctx, passage);
-    if (!judged.ok)
-      return { ...no(judged.code, detail), ...(judged.items === undefined ? {} : { items: judged.items }) };
+    if (!judged.ok) {
+      const { ok: _, code, ...why } = judged;
+      return { ...no(code, detail), ...why };
+    }
     undetermined.push(...judged.value);
   }
   return { undetermined };
