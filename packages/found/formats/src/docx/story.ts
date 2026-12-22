@@ -38,8 +38,9 @@ export type Piece = {
   readonly text: string;
 };
 
-/** A text box: its first paragraph's place, the place in the text around it that it hangs from, and its words. */
-export type Box = { readonly first: Spot; readonly from: Spot | null; readonly text: string };
+/** A text box: its number, its first paragraph's place, the place in the text around it that it hangs from, and its
+ * words. Words drawn as a picture, a watermark's, are a box at the paragraph that holds them. */
+export type Box = { readonly index: number; readonly first: Spot; readonly from: Spot | null; readonly text: string };
 
 /** A tracked change: a move is a deletion where the text was and an insertion where it went. */
 export type Change = {
@@ -58,9 +59,18 @@ export type Link = {
   readonly anchor: string | null;
 };
 
+/** A field that acts when a program opens or updates the document: its name in upper case, and what it names, the words
+ * of its code before its first switch. */
+export type Action = { readonly type: string; readonly target: string };
+
+/** A paragraph whose only content is a picture, with its text box's number or -1. */
+export type Picture = { readonly at: Spot; readonly box: number };
+
 /** What a part holds beside its paragraphs. A map's first entry for a name stands. */
 export type Story = {
   readonly root: string | null;
+  /** Whether the root element closed: a part that ends before it does is not whole. */
+  readonly ended: boolean;
   readonly paragraphs: number;
   readonly pieces: readonly Piece[];
   readonly tables: readonly TableRead[];
@@ -72,8 +82,10 @@ export type Story = {
   readonly marks: ReadonlyMap<string, Spot>;
   /** Where each relationship of the part is first used, by its id. */
   readonly uses: ReadonlyMap<string, Spot>;
-  /** The paragraphs whose only content is a picture. */
-  readonly pictures: readonly Spot[];
+  readonly pictures: readonly Picture[];
+  readonly actions: readonly Action[];
+  /** How many things are kept here, paragraphs apart, and the characters of their texts, names and addresses. */
+  readonly held: { readonly objects: number; readonly chars: number };
 };
 
 type OpenParagraph = {
@@ -96,7 +108,15 @@ type OpenChange = Pick<Change, "change" | "author" | "date"> & {
   /** Whether a paragraph began since its last text: what it holds of two paragraphs is two lines. */
   parted: boolean;
 };
-type OpenBox = { readonly index: number; first: Spot | null; readonly from: Spot | null };
+type OpenBox = {
+  readonly index: number;
+  first: Spot | null;
+  readonly from: Spot | null;
+  /** The words of one that is drawn, which has no paragraphs. */
+  readonly drawn: string | null;
+};
+/** An element that links while it is open, `spot` null for one that proved no link. */
+type OpenLink = { readonly name: string; readonly spot: OpenSpot | null };
 type OpenField = { readonly at: Spot | null; readonly code: Kept; told: boolean };
 
 const NOWHERE = -1;
@@ -124,15 +144,20 @@ function* wordsOf(code: string): Generator<{ readonly word: string; readonly quo
       continue;
     }
     const quoted = code.charAt(i) === '"';
-    let word = "";
-    for (i += quoted ? 1 : 0; i < n; i++) {
+    if (quoted) i++;
+    // Joined from its stretches: a string grown a character at a time takes many times its size.
+    const word = new Kept();
+    let from = i;
+    for (; i < n; i++) {
       const c = code.charAt(i);
       if (c === '"' || (!quoted && /\s/.test(c))) break;
-      if (quoted && c === "\\" && /["\\]/.test(code.charAt(i + 1))) word += code.charAt(++i);
-      else word += c;
+      if (!quoted || c !== "\\" || !/["\\]/.test(code.charAt(i + 1))) continue;
+      if (i > from) word.add(code.slice(from, i));
+      from = ++i;
     }
+    if (i > from) word.add(code.slice(from, i));
     if (quoted) i++;
-    yield { word, quoted };
+    yield { word: word.text(), quoted };
   }
 }
 
@@ -157,6 +182,36 @@ export function linkOfField(code: string): { readonly url: string | null; readon
   return url === null && anchor === null ? null : { url: url || null, anchor };
 }
 
+// The fields that start a program or fetch a file, and which word of their code after the name is an address.
+const ACTS: ReadonlyMap<string, number | null> = new Map([
+  ["DDE", null],
+  ["DDEAUTO", null],
+  ["IMPORT", 0],
+  ["INCLUDE", 0],
+  ["INCLUDEPICTURE", 0],
+  ["INCLUDETEXT", 0],
+  ["LINK", 1],
+]);
+
+/** What a field's code does when a program opens or updates the document, and the address it fetches, or null for a
+ * field that does neither. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+function actionOfField(code: string): { readonly action: Action; readonly url: string | null } | null {
+  let type: string | null = null;
+  const named: string[] = [];
+  for (const { word, quoted } of wordsOf(code)) {
+    if (type === null) {
+      type = word.toUpperCase();
+      if (quoted || !ACTS.has(type)) return null;
+    } else if (!quoted && /^\\[^\\]$/.test(word)) {
+      if (named.length > 0) break;
+    } else named.push(word);
+  }
+  if (type === null) return null;
+  const at = ACTS.get(type) ?? null;
+  return { action: { type, target: named.join(" ") }, url: at === null ? null : named[at] || null };
+}
+
 /** Reads one part. `unit` is the element that divides it into pieces, null where the part is one text. `ids` are its
  * relationships' ids. */
 export class StoryReader {
@@ -176,17 +231,23 @@ export class StoryReader {
   private readonly tables = new Tables();
   private readonly boxes: OpenBox[] = [];
   private readonly inBoxes: OpenBox[] = [];
-  private readonly changes: Change[] = [];
+  private readonly changes: (Change & { readonly at: OpenSpot })[] = [];
   private readonly insertions: OpenChange[] = [];
   private readonly deletions: OpenChange[] = [];
+  /** The deletion that text marked deleted outside any makes of itself. */
+  private loose: OpenChange | null = null;
   private readonly links: Link[] = [];
   private readonly fields: OpenField[] = [];
-  // What was opened since the last run and so stands at the next one.
-  private waiting: OpenSpot[] = [];
+  private readonly linking: OpenLink[] = [];
+  private readonly actions: Action[] = [];
+  // What was opened since the last run and is open still, and so stands at the next one.
+  private readonly waiting = new Set<OpenSpot>();
   private readonly bookmarks = new Map<string, OpenSpot>();
   private readonly marks = new Map<string, Spot>();
   private readonly uses = new Map<string, Spot>();
-  private readonly pictures: Spot[] = [];
+  private readonly pictures: Picture[] = [];
+  private readonly held = { objects: 0, chars: 0 };
+  private ended = false;
 
   private reading: "text" | "deleted" | "code" | null = null;
   private former: { readonly name: string; depth: number } | null = null;
@@ -218,22 +279,29 @@ export class StoryReader {
 
   /** What the part holds, once it is scanned; `paragraphs` are then whole. */
   story(): Story {
+    this.endLoose();
     while (this.open.length > 0) this.endParagraph();
     while (this.deletions.length > 0) this.endChange(this.deletions);
     while (this.insertions.length > 0) this.endChange(this.insertions);
     const words = this.words();
     const last = this.count - 1;
-    // A bookmark between two paragraphs names the one after it, and after the last, the last.
-    for (const [name, at] of this.bookmarks)
-      if (last < 0) this.bookmarks.delete(name);
-      else at.para = Math.min(at.para, last);
+    // What stands between two paragraphs is placed at the one after it, and after the last, at the last. A part with
+    // no paragraph has no place for either.
+    if (last < 0) {
+      this.bookmarks.clear();
+      this.changes.length = 0;
+    }
+    for (const at of this.bookmarks.values()) at.para = Math.min(at.para, last);
+    for (const { at } of this.changes) at.para = Math.min(at.para, last);
+    for (const text of [...words.pieces, ...words.boxes]) this.held.chars += text.length;
     return {
       root: this.root,
+      ended: this.ended,
       paragraphs: this.count,
       pieces: this.pieceOf.map((p, k) => ({ ...p, text: words.pieces[k] ?? "" })),
       tables: this.tables.all(),
       boxes: this.boxes.flatMap(({ index, first, from }) =>
-        first === null ? [] : [{ first, from, text: words.boxes[index] ?? "" }],
+        first === null ? [] : [{ index, first, from, text: words.boxes[index] ?? "" }],
       ),
       changes: this.changes,
       links: this.links,
@@ -241,16 +309,30 @@ export class StoryReader {
       marks: this.marks,
       uses: this.uses,
       pictures: this.pictures,
+      actions: this.actions,
+      held: this.held,
     };
   }
 
   /** The words of each piece and each box, a line a paragraph; a box's are in no piece and in no box around it. */
   private words(): { readonly pieces: readonly string[]; readonly boxes: readonly string[] } {
     const pieces: string[][] = this.pieceOf.map(() => []);
-    const boxes: string[][] = this.boxes.map(() => []);
+    const boxes: string[][] = this.boxes.map((b) => (b.drawn === null ? [] : [b.drawn]));
     for (const { piece, box, text } of this.paragraphs)
       if (text !== "") (box === NOWHERE ? pieces[piece] : boxes[box])?.push(text);
     return { pieces: pieces.map((p) => p.join("\n")), boxes: boxes.map((b) => b.join("\n")) };
+  }
+
+  // ---- counting ----
+
+  /** Counts a thing kept after the scan, with the texts it is kept with. */
+  private holds(...texts: readonly (string | null)[]): void {
+    this.gathered.object();
+    this.held.objects++;
+    let chars = 0;
+    for (const text of texts) chars += text?.length ?? 0;
+    this.gathered.text(chars);
+    this.held.chars += chars;
   }
 
   // ---- places ----
@@ -268,8 +350,15 @@ export class StoryReader {
   /** The place of the next run, in this paragraph or, outside one, in the next that holds a run. */
   private ahead(): OpenSpot {
     const spot = { piece: this.piece, para: this.para?.number ?? NOWHERE, run: null };
-    this.waiting.push(spot);
+    this.waiting.add(spot);
     return spot;
+  }
+
+  /** Ends the wait of what closed: with no run in it, it stands at its paragraph alone, and between two paragraphs at
+   * the one after it. */
+  private settle(spot: OpenSpot): void {
+    this.waiting.delete(spot);
+    if (spot.para === NOWHERE) spot.para = this.count;
   }
 
   private used(attrs: Attributes): void {
@@ -279,7 +368,9 @@ export class StoryReader {
       // A relationship is named in a namespace of its own: `r:id` on `w:hyperlink`, never `w:id`.
       if (!name.includes(":") || name.startsWith(own) || !this.ids.has(value) || this.uses.has(value)) continue;
       const at = this.here();
-      if (at !== null) this.uses.set(owned(value), at);
+      if (at === null) continue;
+      this.holds(value);
+      this.uses.set(owned(value), at);
     }
   }
 
@@ -287,7 +378,7 @@ export class StoryReader {
     const at = this.here();
     const key = `${name} ${id ?? ""}`;
     if (id === null || at === null || this.marks.has(key)) return;
-    this.gathered.object();
+    this.holds(key);
     this.marks.set(owned(key), at);
   }
 
@@ -300,7 +391,23 @@ export class StoryReader {
       if (field === undefined || field.told) return;
       this.gathered.text(text.length);
       field.code.add(text);
+    } else if (this.reading === "deleted" && this.deletions.length === 0) {
+      this.loose ??= this.newLoose();
+      this.gathered.text(text.length);
+      this.change(this.loose, text);
     } else this.put(text);
+  }
+
+  // canon:pzyr5w — Text from the envelope is never presented as the document's own text
+  private newLoose(): OpenChange {
+    this.holds();
+    const at = this.here() ?? { piece: this.piece, para: NOWHERE, run: null };
+    return { change: "deletion", author: null, date: null, at: { ...at }, text: new Kept(), parted: false };
+  }
+
+  private endLoose(): void {
+    if (this.loose !== null) this.keepChange(this.loose);
+    this.loose = null;
   }
 
   /** Text goes to the deletion it stands in, and is then no part of what the document says; else to its paragraph, and
@@ -326,6 +433,7 @@ export class StoryReader {
   private change(change: OpenChange, text: string): void {
     if (change.parted && !change.text.empty) change.text.add("\n");
     change.parted = false;
+    if (change.at.para === NOWHERE && this.para !== null) change.at.para = this.para.number;
     change.text.add(text);
   }
 
@@ -337,7 +445,11 @@ export class StoryReader {
   // ---- elements ----
 
   private opened(name: string, attrs: Attributes, empty: boolean): void {
-    this.root ??= name;
+    if (this.root === null) {
+      this.root = name;
+      this.ended = empty;
+    }
+    this.endLoose();
     if (this.former !== null) {
       if (!CONTENT.has(name)) {
         if (name === this.former.name && !empty) this.former.depth++;
@@ -352,7 +464,8 @@ export class StoryReader {
     }
     this.used(attrs);
     if (this.tables.open(name, attrs, empty)) {
-      if (name === "tbl" || name === "tc") this.gathered.object();
+      if (name === "tbl") this.holds();
+      else if (name === "tc") this.gathered.object();
       return;
     }
     if (INSERTS.has(name)) this.openChange("insertion", this.insertions, attrs, empty);
@@ -375,7 +488,7 @@ export class StoryReader {
           if (spot.para === NOWHERE) spot.para = para.number;
           if (spot.para === para.number) spot.run = para.run;
         }
-        this.waiting = [];
+        this.waiting.clear();
         break;
       case "t":
         if (!empty) this.reading = "text";
@@ -401,7 +514,9 @@ export class StoryReader {
         this.putInRun(symbolOf(attrs));
         break;
       case "pStyle":
-        if (para !== null) para.style = owned(attrs.get("val") ?? "") || null;
+        if (para === null) break;
+        para.style = owned(attrs.get("val") ?? "") || null;
+        this.gathered.text(para.style?.length ?? 0);
         break;
       case "outlineLvl":
         if (para !== null) para.outline = outlineOf(attrs.get("val"));
@@ -413,12 +528,15 @@ export class StoryReader {
       case "txbxContent":
         if (!empty) this.openBox();
         break;
+      case "textpath":
+        this.drawn(attrs.get("string") ?? "");
+        break;
       case "hyperlink":
-        this.link(attrs.prefixed("id"), null, attrs.get("anchor"));
+        this.link(name, attrs.prefixed("id"), null, attrs.get("anchor"), empty);
         break;
       case "fldSimple": {
-        const link = linkOfField(attrs.get("instr") ?? "");
-        if (link !== null) this.link(null, link.url, link.anchor);
+        const link = this.does(attrs.get("instr") ?? "");
+        this.link(name, null, link?.url ?? null, link?.anchor ?? null, empty);
         break;
       }
       case "fldChar":
@@ -427,7 +545,7 @@ export class StoryReader {
       case "bookmarkStart": {
         const mark = attrs.get("name");
         if (mark === null || this.bookmarks.has(mark)) break;
-        this.gathered.object();
+        this.holds(mark);
         this.bookmarks.set(owned(mark), { piece: this.piece, para: para?.number ?? this.count, run: null });
         break;
       }
@@ -445,6 +563,8 @@ export class StoryReader {
   }
 
   private closed(name: string): void {
+    if (name === this.root) this.ended = true;
+    this.endLoose();
     if (this.former !== null) {
       if (!CONTENT.has(name)) {
         if (name === this.former.name && --this.former.depth === 0) this.former = null;
@@ -460,29 +580,43 @@ export class StoryReader {
     else if (name === "r" && this.para !== null) this.para.runs = Math.max(0, this.para.runs - 1);
     else if (name === "t" || name === "delText" || name === "instrText") this.reading = null;
     else if (name === "txbxContent") this.inBoxes.pop();
+    else if (name === this.linking.at(-1)?.name) {
+      const spot = this.linking.pop()?.spot ?? null;
+      if (spot !== null) this.settle(spot);
+    }
   }
 
   private openPiece(attrs: Attributes, empty: boolean): void {
-    this.gathered.object();
     const stated = (local: string): string | null => {
       const value = attrs.get(local);
       return value === null ? null : owned(value);
     };
     if (!empty) this.piece = this.pieceOf.length;
-    this.pieceOf.push({
+    const piece = {
       id: stated("id"),
       type: stated("type"),
       author: stated("author"),
       date: stated("date"),
       initials: stated("initials"),
-    });
+    };
+    this.holds(piece.id, piece.type, piece.author, piece.date, piece.initials);
+    this.pieceOf.push(piece);
   }
 
   private openBox(): void {
-    this.gathered.object();
-    const box: OpenBox = { index: this.boxes.length, first: null, from: this.here() };
+    this.holds();
+    const box: OpenBox = { index: this.boxes.length, first: null, from: this.here(), drawn: null };
     this.boxes.push(box);
     this.inBoxes.push(box);
+  }
+
+  /** Words a file draws, as a watermark is: they are in no paragraph's text. */
+  private drawn(words: string): void {
+    const from = this.here();
+    if (words === "" || from === null) return;
+    this.holds();
+    this.gathered.text(words.length);
+    this.boxes.push({ index: this.boxes.length, first: { ...from, run: null }, from, drawn: owned(words) });
   }
 
   private openParagraph(empty: boolean): void {
@@ -516,14 +650,16 @@ export class StoryReader {
     const { number, piece, box, cell, style, outline } = para;
     const text = para.text.text();
     this.paragraphs[number] = { piece, box, cell, text, style, outline };
-    if (para.picture && !isVisible(text)) this.pictures.push({ piece, para: number, run: null });
+    if (!para.picture || isVisible(text)) return;
+    this.holds();
+    this.pictures.push({ at: { piece, para: number, run: null }, box });
   }
 
   private openChange(change: Change["change"], into: OpenChange[], attrs: Attributes, empty: boolean): void {
     // One that holds nothing marks a paragraph's end, a row or a cell, and changes no text.
     if (empty) return;
-    this.gathered.object();
     const [author, date] = [attrs.get("author"), attrs.get("date")];
+    this.holds(author, date);
     into.push({
       change,
       author: author === null ? null : owned(author),
@@ -536,16 +672,38 @@ export class StoryReader {
 
   private endChange(from: OpenChange[]): void {
     const ended = from.pop();
-    if (ended === undefined || ended.at.run === null) return;
-    const { change, author, date, at, text } = ended;
-    this.changes.push({ change, author, date, at, text: text.text() });
+    if (ended !== undefined) this.keepChange(ended);
   }
 
-  private link(rid: string | null, url: string | null, anchor: string | null): void {
-    this.gathered.object();
-    if (this.para === null || (rid === null && url === null && anchor === null)) return;
+  // One with neither a run nor text in it marks a paragraph's end and changes no text.
+  private keepChange({ change, author, date, at, text }: OpenChange): void {
+    this.settle(at);
+    if (at.run === null && text.empty) return;
+    const words = text.text();
+    this.held.chars += words.length;
+    this.changes.push({ change, author, date, at, text: words });
+  }
+
+  /** A link an element makes, placed at its first run. */
+  private link(name: string, rid: string | null, url: string | null, anchor: string | null, empty: boolean): void {
+    const none = this.para === null || (rid === null && url === null && anchor === null);
     const own = (text: string | null): string | null => (text === null ? null : owned(text));
-    this.links.push({ at: this.ahead(), rid: own(rid), url: own(url), anchor: own(anchor) });
+    this.holds(...(none ? [] : [rid, url, anchor]));
+    const spot = none ? null : this.ahead();
+    if (spot !== null) this.links.push({ at: spot, rid: own(rid), url: own(url), anchor: own(anchor) });
+    if (!empty) this.linking.push({ name, spot });
+    else if (spot !== null) this.settle(spot);
+  }
+
+  /** Takes what a field's code does on opening, and gives what it links to or fetches; null for neither. */
+  private does(code: string): { readonly url: string | null; readonly anchor: string | null } | null {
+    const link = linkOfField(code);
+    if (link !== null) return link;
+    const acts = actionOfField(code);
+    if (acts === null) return null;
+    this.holds(acts.action.target);
+    this.actions.push(acts.action);
+    return acts.url === null ? null : { url: acts.url, anchor: null };
   }
 
   /** A field's code stands between its beginning and its separator, or its end where it has no result. */
@@ -559,9 +717,9 @@ export class StoryReader {
     if (field === undefined) return;
     if (!field.told) {
       field.told = true;
-      const link = linkOfField(field.code.text());
+      const link = this.does(field.code.text());
       if (link !== null && field.at !== null) {
-        this.gathered.object();
+        this.holds(link.url, link.anchor);
         this.links.push({ at: field.at, rid: null, url: link.url, anchor: link.anchor });
       }
     }

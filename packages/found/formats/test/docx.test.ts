@@ -295,6 +295,82 @@ test("a body that breaks off is read to there and says so, and its counts are no
     [[null, 2]],
   );
   assert.deepEqual(unread, piece.unread);
+  assert.equal(piece.totals?.paragraphs, null);
+  assert.equal((await read(docx(""))).totals?.paragraphs, null);
+});
+
+test("a part that ends between two tags is as cut as one that ends inside a tag, and each is told once", async () => {
+  const cut = documentOf(p(r("whole")) + table(1, row(cell("", p(r("seen")))))).replace(/<\/w:tc>.*$/, "");
+  const styles = '<w:styles><w:style w:styleId="Part"><w:name w:val="heading 2"/></w:style>';
+  const bytes = opc(
+    DOCX_MAIN,
+    "word/document.xml",
+    [
+      { name: "word/header1.xml", data: partOf("hdr", p(r("head"))).replace("</w:hdr>", "") },
+      { name: "word/styles.xml", data: styles },
+    ],
+    cut,
+  );
+  const piece = await read(bytes);
+  assert.deepEqual(
+    piece.units.map((u) => u.text),
+    ["whole", "seen", "head"],
+  );
+  assert.deepEqual(
+    unreads(piece.unread),
+    ["document", "styles", "header1"].map((name) => ["markup-unterminated", `word/${name}.xml`, "-", null]),
+  );
+  assert.equal(piece.totals?.paragraphs, null);
+  const { facts, unread } = await hold(bytes);
+  assert.deepEqual([facts.paragraphs, facts.tables], [null, null]);
+  assert.deepEqual(unread, piece.unread);
+});
+
+test("a cell merged both down and across is named by the first of all it is merged with", async () => {
+  const t = (text: string): string => p(r(text));
+  const down = (how: string): string => `<w:vMerge w:val="${how}"/>`;
+  const across = (how: string): string => `<w:hMerge w:val="${how}"/>`;
+  const body = table(
+    3,
+    row(cell("", t("A1")), cell(down("restart") + across("restart"), t("B1")), cell(across("continue"), t("b"))),
+    row(
+      cell("", t("A2")),
+      cell(down("continue") + across("restart"), t("c")),
+      cell(down("continue") + across("continue"), t("d")),
+    ),
+    row(cell("", t("A3")), cell(down("continue"), t("e")), cell(across("continue"), t("f"))),
+    row(cell("", t("A4")), cell("", t("B4")), cell(down("continue"), t("C4"))),
+  );
+  assert.deepEqual(
+    (await read(docx(body))).units.map((u) => [u.text, u.cell?.cell]),
+    [
+      ["A1", "A1"],
+      ["B1", "B1"],
+      ["b", "B1"],
+      ["A2", "A2"],
+      ["c", "B1"],
+      ["d", "B1"],
+      ["A3", "A3"],
+      ["e", "B1"],
+      ["f", "B1"],
+      ["A4", "A4"],
+      ["B4", "B4"],
+      ["C4", "C4"],
+    ],
+  );
+});
+
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+test("a cell past the last column there is a name for is told by its table alone, never by a name no reader takes", async () => {
+  const wide = (text: string): string => cell('<w:gridSpan w:val="16384"/>', p(r(text)));
+  const bytes = docx(table(1, row(wide("a"), wide("b"), wide("c"))));
+  const cells = (await read(bytes)).units.map((u) => u.cell);
+  assert.deepEqual(
+    cells.map((c) => c?.ref),
+    ["table 1, A1", "table 1", "table 1"],
+  );
+  for (const one of cells) assert.ok(readExtent(one).ok);
+  assert.equal((await hold(bytes)).tables?.[0]?.columns, null);
 });
 
 // ---- the parts beside the body ----
@@ -410,6 +486,86 @@ test("text moved with changes tracked is said once, where it went, and what a de
   );
 });
 
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+test("a change is kept with its words whether or not a run holds them, and text marked deleted is never the body's", async () => {
+  const lost = "<w:del><w:delText>lost</w:delText></w:del>";
+  const bytes = docx(
+    p(r("kept "), "<w:r><w:delText>go</w:delText><w:delText>ne</w:delText></w:r>", lost, r("on")) +
+      p(lost, "<w:ins><w:t>put</w:t></w:ins>", r("in")) +
+      "<w:del><w:delText>between</w:delText></w:del>" +
+      p(r("next")) +
+      "<w:del><w:delText>after</w:delText></w:del>",
+  );
+  assert.deepEqual(kinds(await read(bytes)), [
+    ["body", "0", "kept on", "-"],
+    ["body", "1", "putin", "-"],
+    ["body", "2", "next", "-"],
+    ["tracked-deletion", "word/document.xml|\u00b61 run 2", "go", "0.1"],
+    ["tracked-deletion", "word/document.xml|\u00b61 run 2 #2", "ne", "0.1"],
+    ["tracked-deletion", "word/document.xml|\u00b61", "lost", "0"],
+    ["tracked-deletion", "word/document.xml|\u00b62", "lost", "1"],
+    ["tracked-deletion", "word/document.xml|\u00b63", "between", "2"],
+    ["tracked-deletion", "word/document.xml|\u00b63 #2", "after", "2"],
+  ]);
+  const { envelope, facts } = await hold(bytes);
+  assert.deepEqual(
+    envelope.map((e) => [e.item === "tracked-change" && e.change, spell(e.at), e.text]),
+    [
+      ["deletion", "0.1", "go"],
+      ["deletion", "0.1", "ne"],
+      ["deletion", "0", "lost"],
+      ["deletion", "1", "lost"],
+      ["insertion", "1", "put"],
+      ["deletion", "2", "between"],
+      ["deletion", "2", "after"],
+    ],
+  );
+  for (const { at, place } of envelope)
+    for (const extent of [at, place]) assert.ok(extent !== null && checkExtentBounds(extent, facts).ok);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("the words of a watermark, which are drawn, are a text box of the paragraph that holds it", async () => {
+  const drawn = '<w:r><w:pict><v:shape xmlns:v="v"><v:textpath string="DRAFT &amp; copy"/></v:shape></w:pict></w:r>';
+  const bytes = docx(p(r("a"), drawn), [], [{ name: "word/header1.xml", data: partOf("hdr", p(drawn)) }]);
+  assert.deepEqual(kinds(await read(bytes)), [
+    ["body", "0", "a", "-"],
+    ["text-box", "word/header1.xml|\u00b61", "DRAFT & copy", "-"],
+    ["text-box", "word/document.xml|\u00b61", "DRAFT & copy", "0.1"],
+  ]);
+});
+
+test("a comment made on a note hangs where the note does, and one marked nowhere hangs nowhere", async () => {
+  const comment = (id: number): string => `<w:comment w:id="${id}">${p(r(`c${id}`))}</w:comment>`;
+  const bytes = docx(
+    p(r("a"), mark("footnote", 1)) + p(mark("comment", 6), mark("footnote", 2)),
+    [],
+    [
+      { name: "word/comments.xml", data: partOf("comments", comment(5) + comment(6) + comment(7)) },
+      {
+        name: "word/footnotes.xml",
+        data: partOf(
+          "footnotes",
+          `<w:footnote w:id="1">${p(r("n"), mark("comment", 5))}</w:footnote><w:footnote w:id="2">${p(mark("comment", 6))}</w:footnote>`,
+        ),
+      },
+    ],
+  );
+  const comments = (await read(bytes)).units.filter((u) => u.kind === "comment");
+  assert.deepEqual(
+    comments.map((u) => [u.text, spell(u.anchor)]),
+    [
+      ["c5", "0.1"],
+      ["c6", "1.0"],
+      ["c7", "-"],
+    ],
+  );
+  assert.deepEqual(
+    (await hold(bytes)).envelope.map((e) => spell(e.at)),
+    ["0.1", "1.0", "-"],
+  );
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("what is not read is stated: a picture alone, a chart, a diagram, an embedded file, a part that is damaged", async () => {
   const body =
@@ -455,6 +611,43 @@ test("what is not read is stated: a picture alone, a chart, a diagram, an embedd
   const pictures = await read(docx(p(picture).repeat(many) + p(r("end"))));
   assert.equal(pictures.unread.length, many - 4);
   assert.equal(pictures.unread.at(-1)?.count, 5);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a part the text shows and the package lacks is stated where it is shown, and an embedded one is a link to nothing held", async () => {
+  const object = '<w:r><w:object><o:OLEObject xmlns:o="o" r:id="rIdOle"/></w:object></w:r>';
+  const bytes = docx(
+    p(r("a"), object) + p('<w:r><c:chart xmlns:c="c" r:id="rIdChart"/></w:r>', r("b")) + p(r("c"), picture),
+    [
+      rel("rIdOle", "oleObject", "embeddings/gone.bin"),
+      rel("rIdChart", "chart", "charts/chart1.xml"),
+      rel("rIdPic", "image", "media/gone.png"),
+      rel("rIdUnused", "image", "NULL"),
+    ],
+    [
+      { name: "word/header1.xml", data: partOf("hdr", p(r("City"), picture)) },
+      { name: "word/_rels/header1.xml.rels", data: rels([rel("rIdPic", "image", "media/logo.png")]) },
+    ],
+  );
+  const { links, unread } = await hold(bytes);
+  assert.deepEqual(
+    links?.map((l) => [l.partition === "undetermined" && [l.why, l.target], spell(l.from)]),
+    [[["target-absent", "embeddings/gone.bin"], "0.1"]],
+  );
+  const header = "word/header1.xml|word/header1.xml";
+  assert.deepEqual(unreads(unread), [
+    ["part-unreadable", "word/embeddings/gone.bin", "0.1", "part-absent"],
+    ["part-unreadable", "word/charts/chart1.xml", "1.0", "part-absent"],
+    ["part-unreadable", "word/media/gone.png", "2.1", "part-absent"],
+    ["part-unreadable", "word/media/logo.png", header, "part-absent"],
+  ]);
+  assert.deepEqual((await read(bytes)).unread, unread);
+});
+
+test("a text box beside the body that holds only a picture is stated by its own place, whatever words stand around it", async () => {
+  const head = partOf("hdr", p(r("City"), box(p(picture), p(picture)), box(p(r("words")), p(picture))));
+  const piece = await read(docx(p(r("a")), [], [{ name: "word/header1.xml", data: head }]));
+  assert.deepEqual(unreads(piece.unread), [["picture-unread", "word/header1.xml", "word/header1.xml|\u00b62", null]]);
 });
 
 // ---- pieces ----
@@ -576,6 +769,60 @@ test("every link is in its partition, with the place it is made from, and none i
   ]);
   // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
   assert.deepEqual(active?.map((a) => a.kind).sort(), ["external", "object", "object"]);
+});
+
+test("a link that holds no run is placed at its paragraph, never at the run after it", async () => {
+  const bytes = docx(
+    p('<w:hyperlink w:anchor="z1"/>', r("a")) +
+      p('<w:hyperlink w:anchor="z2"></w:hyperlink><w:fldSimple w:instr="HYPERLINK \\l z3"/>', r("b")) +
+      p(`<w:hyperlink w:anchor="z4"><w:fldSimple w:instr="PAGE"/>${r("c")}</w:hyperlink>`),
+  );
+  assert.deepEqual(
+    (await hold(bytes)).links?.map((l) => [l.partition === "undetermined" && l.target, spell(l.from)]),
+    [
+      ["z1", "0"],
+      ["z2", "1"],
+      ["z3", "1"],
+      ["z4", "2.0"],
+    ],
+  );
+});
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+test("a field that starts a program or fetches a file is among what can act, and the address it fetches is a link", async () => {
+  const field = (code: string): string =>
+    `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>${code}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const bytes = docx(
+    p(
+      field(' ddeauto c:\\windows\\cmd.exe "/k calc" \\* MERGEFORMAT'),
+      field('INCLUDEPICTURE "http://example.org/t.png" \\d'),
+      field("PAGE"),
+    ),
+    [],
+    [
+      {
+        name: "word/footer1.xml",
+        data: partOf(
+          "ftr",
+          p(`<w:fldSimple w:instr='LINK Excel.Sheet.12 "\\\\\\\\host\\\\b.xlsx" R1C1 \\a'>${r("x")}</w:fldSimple>`),
+        ),
+      },
+    ],
+  );
+  const { active, links } = await hold(bytes);
+  const external = (part: string, type: string, target: string) => ({ kind: "external", link: { part, type, target } });
+  assert.deepEqual(active, [
+    external("word/document.xml", "DDEAUTO", "c:\\windows\\cmd.exe /k calc"),
+    external("word/document.xml", "INCLUDEPICTURE", "http://example.org/t.png"),
+    external("word/footer1.xml", "LINK", "Excel.Sheet.12 \\\\host\\b.xlsx R1C1"),
+  ]);
+  assert.deepEqual(
+    links?.map((l) => ["url" in l && l.url, l.partition, spell(l.from)]),
+    [
+      ["http://example.org/t.png", "deferred", "0.3"],
+      ["\\\\host\\b.xlsx", "refused", "word/footer1.xml|word/footer1.xml"],
+    ],
+  );
 });
 
 test("relationships that cannot be read are links that may be missing, never none", async () => {
@@ -705,6 +952,19 @@ test("the images are every one the container holds, by its hash, or none with wh
   );
   assert.equal(held.imagesWhy, null);
   assert.ok(checkExtentBounds({ kind: "image", ref: "image", part: sha }, held.facts).ok);
+  // A picture is held wherever in the package it stands, in a folder of any name.
+  const elsewhere = await hold(
+    docx(
+      p(r("a")),
+      [],
+      ["pics/b.png", "word/Media/b.PNG"].map((name) => ({ name, data: name })),
+    ),
+  );
+  assert.deepEqual(
+    elsewhere.images?.map((i) => i.name),
+    ["b.png", "b.PNG"],
+  );
+  assert.equal(elsewhere.facts.parts?.filter((part) => elsewhere.images?.some((i) => i.part === part)).length, 2);
   const lost = await hold(docx(p(r("a")), [], [{ ...image, declaredSize: 99 }]));
   assert.equal(lost.images, null);
   assert.equal(lost.imagesWhy?.code, "media-part-unreadable");
@@ -788,6 +1048,51 @@ test("a document that holds more than may be kept is refused with the limit, and
     limit: text.standard,
     size: text.standard + 1,
   });
+});
+
+const CHARS = readBounds.office.decoded_chars;
+const isOver = (answer: { readonly ok: boolean }, bound: { readonly key: string; readonly standard: number }): void => {
+  assert.ok(!answer.ok && "limit" in answer && "key" in answer, JSON.stringify(answer).slice(0, 200));
+  assert.deepEqual([answer.key, answer.limit], [bound.key, bound.standard]);
+};
+
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("names and addresses are held to the limit on characters as text is, a part beside the body as the body is", async () => {
+  const long = "n".repeat(60_000);
+  const many = Math.ceil(CHARS.standard / long.length) + 1;
+  const names = Array.from({ length: many }, (_, i) => `<w:bookmarkStart w:name="${i}${long}"/>`).join("");
+  isOver(await refusalOf(docx(p(names))), CHARS);
+  const beside = [{ name: "word/header1.xml", data: partOf("hdr", "<w:p/>".repeat(RETAINED + 1)) }];
+  isOver(await refusalOf(docx(p(r("a")), [], beside)), readBounds.office.retained_objects);
+
+  // One address, however many links name it, is one; joined with a place of its own for each link, it is many.
+  const linksTo = (n: number, place: (i: number) => string): Uint8Array =>
+    docx(p(...Array.from({ length: n }, (_, i) => `<w:hyperlink r:id="h" w:anchor="${place(i)}"/>`)), [
+      web("h", `http://example.org/${long}`),
+    ]);
+  assert.equal((await hold(linksTo(many, () => "i"))).links?.length, many);
+  isOver(await (await open(linksTo(many, (i) => `i${i}`))).structure(), CHARS);
+});
+
+test("what a document's parts hold together is held to the limits, though each part alone is within them", async () => {
+  const each = RETAINED / 2 + 1;
+  const links = partOf("hdr", p('<w:hyperlink w:anchor="a"/>'.repeat(each)));
+  const parts = [1, 2].map((n) => ({ name: `word/header${n}.xml`, data: links }));
+  const doc = await open(docx(p(r("a")), [], parts));
+  assert.ok((await doc.units(null)).ok);
+  isOver(await doc.structure(), readBounds.office.retained_objects);
+  // The paragraphs of a part are let go once it is read.
+  const paragraphs = parts.map(({ name }) => ({ name, data: partOf("hdr", "<w:p/>".repeat(each)) }));
+  assert.equal((await hold(docx(p(r("a")), [], paragraphs))).facts.paragraphs, 1);
+});
+
+test("styles past the limit are stated by the units and the structure alike, and the text is read", async () => {
+  const styles = partOf("styles", '<w:style w:styleId="a"/>'.repeat(RETAINED + 1));
+  const bytes = docx(styled('<w:pStyle w:val="Heading1"/>', "a"), [], [{ name: "word/styles.xml", data: styles }]);
+  const piece = await read(bytes);
+  assert.equal(piece.units[0]?.level, 1);
+  assert.deepEqual(unreads(piece.unread), [["part-unreadable", "word/styles.xml", "-", "over-limit"]]);
+  assert.deepEqual((await hold(bytes)).unread, piece.unread);
 });
 
 test("markup of any shape is read for what stands before its fault", async () => {

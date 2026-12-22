@@ -2,7 +2,7 @@
 // grid, and the cell each paragraph stands in.
 
 import type { TableRead } from "../../contract.ts";
-import { cellName, GRID_COLUMNS } from "../address.ts";
+import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import type { Attributes } from "../office/scan.ts";
 import { tablePlace } from "../units.ts";
 
@@ -29,7 +29,7 @@ type Open = {
   cell: Cell | null;
   /** The column the row's next cell starts at. */
   column: number;
-  /** The cell before in the row, and by column the cell a vertical merge goes on from. */
+  /** The cell before in the row, and by column the cell a vertical merge goes on from; of a merged one, its first. */
   before: Cell | null;
   readonly above: Map<number, Cell>;
 };
@@ -43,10 +43,12 @@ function columnsOf(attrs: Attributes): number | null {
   return n > 0 && n <= GRID_COLUMNS ? n : null;
 }
 
-/** The place of a cell, a merged one's its first. */
+/** The place of a cell, a merged one's its first. One past the last column or row a cell can be named by is told by its
+ * table alone. */
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
 export const cellPlace = (cell: Cell) => {
   const { table, row, column } = cell.as ?? cell;
-  return tablePlace(table, cellName(row, column));
+  return row > GRID_ROWS || column > GRID_COLUMNS ? tablePlace(table) : tablePlace(table, cellName(row, column));
 };
 
 export class Tables {
@@ -140,15 +142,14 @@ export class Tables {
     if (cell === null) return;
     t.cell = null;
     t.column = cell.column + cell.span;
+    const down = cell.vertical === "continue" ? t.above.get(cell.column) : undefined;
+    const across = cell.horizontal === "continue" ? t.before : null;
     // A continuation with nothing to go on from is a cell of its own.
-    const into =
-      cell.vertical === "continue" ? t.above.get(cell.column) : cell.horizontal === "continue" ? t.before : null;
-    if (into) {
-      cell.as = into;
-      return;
-    }
-    t.before = cell;
-    if (cell.vertical === "restart") t.above.set(cell.column, cell);
+    cell.as = down ?? across;
+    const first = cell.as ?? cell;
+    t.before = first;
+    if (cell.vertical === "restart" || (cell.vertical === "continue" && cell.as !== null))
+      t.above.set(cell.column, first);
     else t.above.delete(cell.column);
   }
 
@@ -159,14 +160,16 @@ export class Tables {
     t.before = null;
   }
 
-  // The columns are never fewer than a row's own cells take, so a cell a paragraph names is always on its table's grid.
+  // The columns are never fewer than a row's own cells take, so a cell a paragraph names is always on its table's grid;
+  // a table wider than any grid establishes none.
   // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
   private finish(t: Open, closed: boolean): void {
     this.endRow(t);
+    const columns = Math.max(t.declared, t.widest);
     this.read[t.table] = {
       place: tablePlace(t.table),
       rows: closed && t.rows > 0 ? t.rows : null,
-      columns: Math.max(t.declared, t.widest) || null,
+      columns: columns > 0 && columns <= GRID_COLUMNS ? columns : null,
     };
   }
 }

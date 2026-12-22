@@ -32,6 +32,14 @@ const EMBEDDED: ReadonlySet<string> = new Set(["oleObject", "package", "aFChunk"
 const UNOPENED: ReadonlySet<string> = new Set(["chart", "chartEx", "diagramData", "glossaryDocument"]);
 const UNOPENED_NAME = /^(?:charts\/chart[^/]*|diagrams\/data[^/]*|glossary\/document)\.xml$/i;
 
+/** Whether a relationship embeds a file in the part it is of. */
+export const embeds = (r: Relationship): boolean => EMBEDDED.has(typeOf(r));
+
+/** Whether a relationship's target is told of elsewhere when the package lacks it: a link among the links, a part of
+ * text by its own reading. */
+export const toldElsewhere = (r: Relationship): boolean =>
+  typeOf(r) === "hyperlink" || KINDS.some((k) => SIDES[k].type === typeOf(r));
+
 /** The last word of a relationship's type, which says what its target is. */
 export const typeOf = (r: Relationship): string => /\/relationships\/([^/]+)$/.exec(r.type ?? "")?.[1] ?? "";
 
@@ -95,7 +103,7 @@ export class WordParts {
   }
 
   /** The part that defines the styles, or null for none. */
-  styles(): string | null {
+  styles(): PartName | null {
     const stated = this.ofBody().find((r) => typeOf(r) === "styles");
     if (stated !== undefined) return this.target(this.file.mainPart, stated).part;
     return this.byName.get(sameName(`${this.folder}styles.xml`)) ?? null;

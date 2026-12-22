@@ -1,6 +1,7 @@
 // Which paragraphs a Word file makes headings, and at what level: by a paragraph's own outline level, else by its
 // style's or by that of the styles it is based on. How a paragraph looks is never asked.
 
+import type { PartName } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { Gathered, scanSidePart } from "../office/parts.ts";
@@ -65,29 +66,41 @@ export class Styles {
   }
 }
 
-/** Reads the part that defines a file's styles, `null` where it has none. One that cannot be read is stated among
- * `into`, and the styles are then known by their ids alone. */
+/** Reads the part that defines a file's styles, `null` where it has none. One that cannot be read, or that holds more
+ * than may be kept, is stated among `into`, and the styles are then known by their ids alone. Only a source that did
+ * not give its bytes refuses. */
 export async function readStyles(
   file: OfficeFile,
-  part: string | null,
+  part: PartName | null,
   into: Unread[],
 ): Promise<{ readonly ok: true; readonly styles: Styles } | DocumentRefusal> {
   if (part === null) return { ok: true, styles: new Styles() };
-  const size = file.container.byName.get(part as never)?.uncompressedSize ?? 0;
-  if (size > readBounds.office.structural_part_bytes.standard) {
-    into.push(unread("part-unreadable", { part, detail: "over-limit" }));
-    return { ok: true, styles: new Styles() };
-  }
+  const byIdAlone = (code: "part-unreadable" | "part-malformed") => {
+    into.push(unread(code, { part, detail: code === "part-unreadable" ? "over-limit" : null }));
+    return { ok: true, styles: new Styles() } as const;
+  };
+  const size = file.container.byName.get(part)?.uncompressedSize ?? 0;
+  if (size > readBounds.office.structural_part_bytes.standard) return byIdAlone("part-unreadable");
   const styles = new Styles();
   const gathered = new Gathered();
   let style: Style | null = null;
   // Inside a tracked change of formatting, which holds what a style said before.
   let former = false;
+  const seen: { root: string | null; ended: boolean } = { root: null, ended: false };
+  const own = (text: string | null): string => {
+    gathered.text(text?.length ?? 0);
+    return owned(text ?? "");
+  };
+  const notes: Unread[] = [];
   const read = await scanSidePart(
     file,
     part,
     {
       open(name, attrs, empty) {
+        if (seen.root === null) {
+          seen.root = name;
+          seen.ended = empty;
+        }
         if (name === "style") {
           const id = attrs.get("styleId");
           const type = attrs.get("type") ?? "paragraph";
@@ -96,23 +109,29 @@ export async function readStyles(
           if (id === null || type !== "paragraph") return;
           gathered.object();
           style = { name: null, basedOn: null, outline: null };
-          styles.add(owned(id), style, /^(?:1|true|on)$/.test(attrs.get("default") ?? ""));
+          styles.add(own(id), style, /^(?:1|true|on)$/.test(attrs.get("default") ?? ""));
           if (empty) style = null;
         } else if (name === "pPrChange") former = !empty;
         else if (style === null || former) return;
-        else if (name === "name") style.name = owned(attrs.get("val") ?? "");
-        else if (name === "basedOn") style.basedOn = owned(attrs.get("val") ?? "") || null;
+        else if (name === "name") style.name = own(attrs.get("val"));
+        else if (name === "basedOn") style.basedOn = own(attrs.get("val")) || null;
         else if (name === "outlineLvl") style.outline = outlineOf(attrs.get("val"));
       },
       close(name) {
         if (name === "style") style = null;
         else if (name === "pPrChange") former = false;
+        else if (name === seen.root) seen.ended = true;
       },
       text() {},
     },
-    into,
+    notes,
     gathered,
   );
+  if (gathered.refusal !== null) return byIdAlone("part-unreadable");
   if (typeof read !== "boolean") return read;
+  if (read && seen.root !== "styles") return byIdAlone("part-malformed");
+  into.push(...notes);
+  if (read && !seen.ended && !notes.some((n) => n.code === "markup-unterminated"))
+    into.push(unread("markup-unterminated", { part }));
   return { ok: true, styles: read ? styles : new Styles() };
 }
