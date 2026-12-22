@@ -5,5 +5,18 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "files": ["contract.ts"]
+  "files": [
+    "contract.ts",
+    "src/agree.ts",
+    "src/client.ts",
+    "src/codec.ts",
+    "src/limits.ts",
+    "src/line.ts",
+    "src/presenting.ts",
+    "src/sealing.ts",
+    "src/secret.ts",
+    "src/view.ts",
+    "src/view-host.ts",
+    "src/wire.ts"
+  ]
 }

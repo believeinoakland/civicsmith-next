@@ -1,0 +1,103 @@
+// A plain request, with no browser: sent as given, and answered with what came back.
+
+import { request as httpRequest, type IncomingMessage } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { pipeline, type Readable } from "node:stream";
+import { connect as secure } from "node:tls";
+import { createBrotliDecompress, createGunzip, createInflate, createZstdDecompress } from "node:zlib";
+import type { Header } from "../contract.ts";
+import type { SendAnswered, SendAsked, SendRefused } from "../src/wire.ts";
+import { type Network, reach } from "./reach.mts";
+
+const UNPACK: { readonly [coding: string]: () => NodeJS.ReadWriteStream } = {
+  gzip: createGunzip,
+  "x-gzip": createGunzip,
+  deflate: createInflate,
+  br: createBrotliDecompress,
+  zstd: createZstdDecompress,
+};
+const TAKEN = "gzip, deflate, br, zstd";
+
+/** The headers of an answer as they came, names in lower case. */
+export const headersOf = (raw: readonly string[]): readonly Header[] =>
+  raw.flatMap((name, i) => (i % 2 === 0 ? [{ name: name.toLowerCase(), value: raw[i + 1] ?? "" }] : []));
+
+/** The body with what the transfer packed it in undone. One that breaks off gives an error, packed or not. */
+function unpacked(answer: IncomingMessage): Readable {
+  const codings = (answer.headers["content-encoding"] ?? "").toLowerCase().split(",").reverse();
+  let body: Readable = answer;
+  for (const coding of codings) {
+    const unpack = UNPACK[coding.trim()];
+    if (unpack === undefined) return body;
+    body = pipeline(body, unpack() as NodeJS.ReadWriteStream, () => {}) as unknown as Readable;
+  }
+  return body;
+}
+
+export type Certified = { readonly ca?: string };
+
+/** Sends the request, following no redirect. The answer's body is read by whoever takes it, and destroying it ends the
+ *  connection. */
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+export async function sendPlain(
+  network: Network,
+  asked: SendAsked["request"],
+  body: Uint8Array | null,
+  trust: Certified = {},
+): Promise<SendRefused | { readonly said: SendAnswered; readonly body: Readable }> {
+  const address = new URL(asked.address);
+  const isSecure = address.protocol === "https:";
+  const at = new Date().toISOString();
+  const left = new AbortController();
+  const timer = setTimeout(() => left.abort(), asked.answerWithinMs);
+  const late = new Promise<"late">((resolve) => left.signal.addEventListener("abort", () => resolve("late")));
+  const reached = reach(network, address.hostname, Number(address.port) || (isSecure ? 443 : 80));
+  const socket = await Promise.race([reached, late]);
+  if (socket === "late") {
+    void reached.then((made) => typeof made === "string" || made.destroy());
+    return { ok: false, code: "no-answer" };
+  }
+  if (typeof socket === "string") {
+    clearTimeout(timer);
+    return { ok: false, code: socket };
+  }
+  const servername = address.hostname.replace(/^\[|\]$/g, "");
+  const wire = isSecure
+    ? secure({ socket, ...(/^[\d.]+$|:/.test(servername) ? {} : { servername }), ...trust })
+    : socket;
+  const request = (isSecure ? httpsRequest : httpRequest)({
+    method: asked.method,
+    host: address.hostname,
+    port: address.port,
+    path: address.pathname + address.search,
+    createConnection: () => wire,
+    // A header may be longer than Node would take by itself.
+    maxHeaderSize: 256 * 1024,
+  });
+  for (const { name, value } of asked.headers) request.appendHeader(name, value);
+  if (!request.hasHeader("connection")) request.setHeader("connection", "keep-alive");
+  if (!request.hasHeader("accept-encoding")) request.setHeader("accept-encoding", TAKEN);
+  if (body !== null) request.setHeader("content-length", body.length);
+  const answered = new Promise<IncomingMessage | "failed">((resolve) => {
+    request.once("response", resolve);
+    request.on("error", () => resolve("failed"));
+    // A switch to another protocol was not asked for, so it is no answer.
+    request.once("upgrade", () => resolve("failed"));
+  });
+  request.end(body ?? undefined);
+  const answer = await Promise.race([answered, late]);
+  clearTimeout(timer);
+  if (typeof answer === "string") {
+    request.destroy();
+    wire.destroy();
+    return { ok: false, code: answer === "late" ? "no-answer" : "unreachable" };
+  }
+  const read = unpacked(answer);
+  read.once("close", () => wire.destroy());
+  const has =
+    asked.method === "GET" || asked.method === "POST" ? ![204, 205, 304].includes(answer.statusCode ?? 0) : false;
+  return {
+    said: { ok: true, status: answer.statusCode ?? 0, headers: headersOf(answer.rawHeaders), body: has, at },
+    body: read,
+  };
+}

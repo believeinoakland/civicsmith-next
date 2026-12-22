@@ -9,6 +9,12 @@
 // image, whose build is its own. Every refusal is a returned code, and nothing here carries a sentence a person
 // reads. An instant is ISO 8601 text, in UTC.
 
+import { browserImpl } from "./src/client.ts";
+import { browserConfigurationImpl, browserLimitsImpl, browserNoticesImpl } from "./src/limits.ts";
+import { laterVersionImpl } from "./src/presenting.ts";
+import { memberSecretImpl, secretMakingsImpl } from "./src/secret.ts";
+import { signInViewImpl } from "./src/view.ts";
+
 // ---- what a member is told first ----
 
 /** What a member is told before anything of a sign-in is first kept for them. */
@@ -16,10 +22,13 @@ export type BrowserNotice =
   /** The browser's program is software Civicsmith wrote. */
   | "written-by-civicsmith"
   /** Whoever controls the team's hosting account could replace it with a program that reads sign-ins. */
-  | "replaceable-by-hosting-account";
+  | "replaceable-by-hosting-account"
+  /** The page a member signs in through is Civicsmith's own, and a Civicsmith changed to do so could read a sign-in as
+   *  it is made. */
+  | "readable-by-changed-civicsmith";
 
 /** Every such notice, in the order told. */
-export declare const browserNotices: readonly BrowserNotice[];
+export const browserNotices: readonly BrowserNotice[] = browserNoticesImpl;
 
 // ---- names ----
 
@@ -63,7 +72,7 @@ export type Presenting = { readonly identification: string | null; readonly hint
  *  same. False where either has no identification. It knows no browser by name, so it never takes a phone's for a
  *  laptop's. Pure. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-export declare const laterVersion: (before: Presenting, now: Presenting) => boolean;
+export const laterVersion: (before: Presenting, now: Presenting) => boolean = laterVersionImpl;
 
 // ---- the browser not answering ----
 
@@ -321,30 +330,33 @@ export type SecretMaking = "pbkdf2-sha256-600000";
 /** Every way there has been, the one to use first. A way once released stays here: a page that finds `SecretOther`
  *  makes the secret in each earlier way from the password in hand, and mends it with `changeSecret`, so that a new way
  *  loses no one their sign-ins. */
-export declare const secretMakings: readonly SecretMaking[];
+export const secretMakings: readonly SecretMaking[] = secretMakingsImpl;
 
 /** Takes a member's Civicsmith password, exactly as they give it to sign in, the name of their browser and the way, and
  *  returns their secret: the way's name, a dot, and as base64url text the 32 bytes that PBKDF2 with SHA-256 derives in
  *  that many rounds, its salt this package's own label with the way and the name. No other use of the password has that
  *  salt, what the main program keeps to check it by included, so neither tells the other. It is slow by design, and is
  *  for the member's page: a Worker allows no more than 100,000 rounds. */
-export declare const memberSecret: (from: {
+export const memberSecret: (from: {
   readonly password: string;
   readonly owner: OwnerName;
   readonly making: SecretMaking;
-}) => Promise<MemberSecret>;
+}) => Promise<MemberSecret> = memberSecretImpl;
 
 /** Leave to use what is remembered at one place of one member's, for `browserLimits.openingMs`. It is made for one act
  *  of the member's, or for a direction of theirs to an assistant that is still being carried out, and only by a call
  *  that carries the member's secret. It is never renewed, and never made because a page was opened, stays open or came
- *  back: a direction that outlasts it asks the member's page again. A visit begun in time goes on to its end. It holds
- *  nothing that opens anything without this program, which destroys its own half when the opening ends. */
+ *  back. A direction that outlasts it asks the member's page again, and that page, while the member is signed in and the
+ *  direction still runs, makes the next with the secret it holds and asks the member nothing: the time an opening lasts
+ *  is never met as another sign-in. A visit begun in time goes on to its end. It holds nothing that opens anything
+ *  without this program, which destroys its own half when the opening ends. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Opening = Named<"opening">;
 
 /** What is held was sealed with another secret of this member's: their password was changed, or set anew, since.
- *  `changeSecret` with the earlier one mends it; without that nothing opens it again, and the member forgets it and
- *  signs in afresh. */
+ *  `changeSecret` with the earlier one mends it, and nothing is lost. Without that, as when the password was forgotten,
+ *  nothing opens it again: every remembered site and every saved password is lost, and the member forgets them and signs
+ *  in afresh. */
 export type SecretOther = "secret-other";
 
 /** How a member is known to a site: by what it set when they signed in on its `page`; by a name and password it asks
@@ -552,7 +564,7 @@ export type SignInPage = {
  *  so no password, code, key or picture passes the main program in the open, and none can be in its logs or its record.
  *  It is no guard against a main program changed to read them: that program serves the member's page and carries the
  *  agreeing of the key, and neither side can tell who answered. */
-export declare const signInView: (page: SignInPage) => SignInView;
+export const signInView: (page: SignInPage) => SignInView = signInViewImpl;
 
 // ---- the client the main program uses ----
 
@@ -676,7 +688,7 @@ export type Browser = {
 };
 
 /** The browser behind `binding`. A copy with none has no binding: every method then answers `browser-absent`. */
-export declare const browser: (binding: BrowserBinding | null | undefined) => Browser;
+export const browser: (binding: BrowserBinding | null | undefined) => Browser = browserImpl;
 
 // ---- the limits ----
 
@@ -712,7 +724,7 @@ export type BrowserLimits = {
  *  seconds to start and 120 idle; 15 seconds to rest and 12 for a ruling; 15 minutes for an opening and 20 for a
  *  sign-in; 10 minutes for a joining and 5 to come back; 10 MiB at a place. A browser already installed may be another
  *  build: its own are what `version` says. */
-export declare const browserLimits: BrowserLimits;
+export const browserLimits: BrowserLimits = browserLimitsImpl;
 
 // ---- what an installation gives the browser ----
 
@@ -745,4 +757,4 @@ export type BrowserConfiguration = {
 };
 
 /** The browser's configuration, for the programs that bundle and install it. It names no copy's resource. */
-export declare const browserConfiguration: BrowserConfiguration;
+export const browserConfiguration: BrowserConfiguration = browserConfigurationImpl;
