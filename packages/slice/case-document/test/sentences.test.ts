@@ -391,6 +391,17 @@ test("a calculation's results are held as they are printed, a share as the perce
     checkSentences([said(text, { cites })], caseEvidence(caseOf({ calculations: [made] }))).map((fault) => fault.said);
   assert.deepEqual(beside("The table set aside 12 rows, and the rest came to less than $93.50."), []);
   assert.deepEqual(beside("The table set aside 13 rows, and the rest came to less than $94."), ["13"]);
+  // What it counts, over what period, and what was left out of it are printed with it too.
+  const money = calculation({
+    terms: { counts: "Rent", population: "All 40 berths", definition: null, measuresOn: null },
+    moneyFacts: { withdrawn: 7, transfers: true },
+  });
+  const told = (text: string) =>
+    checkSentences([said(text, { cites })], caseEvidence(caseOf({ calculations: [money] }))).map((fault) => fault.said);
+  assert.deepEqual(told("Of 40 berths in 2024, 7 withdrawn facts were left out."), []);
+  assert.deepEqual(told("Of 41 berths in 2024, 7 withdrawn facts were left out."), ["41"]);
+  assert.deepEqual(told("Of 40 berths in 2023, 7 withdrawn facts were left out."), ["2023"]);
+  assert.deepEqual(told("Of 40 berths in 2024, 8 withdrawn facts were left out."), ["8"]);
   // A share rounded in its recipe is still the share a sentence says it is.
   const third = { value: "0.33", sign: "+", precision: "rounded" } as const;
   const rounded = { ...calculation().results, output: { is: "figure", figure: third } } as const;

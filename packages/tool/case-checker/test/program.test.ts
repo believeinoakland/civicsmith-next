@@ -144,6 +144,11 @@ test("a file that cannot be read, and keys, a lens or a seal that is refused, en
     [["case.zip", "--lens", "lens"], { lens: "{" }, "[refused.lens_malformed file=lens"],
     [["case.zip", "--seal", "seal"], { seal: "{}" }, "[refused.opening_format_unknown file=seal"],
     [
+      ["case.zip", "--seal", "seal"],
+      { seal: '{"format":"civicsmith-weekly-seal/1"}' },
+      "[refused.opening_malformed file=seal",
+    ],
+    [
       ["case.zip", "--lens", "lens"],
       { lens: '{"is":"own","keeps":["s9"],"statements":[],"applications":[]}' },
       "[refused.lens_does_not_fit file=lens",
@@ -155,7 +160,7 @@ test("a file that cannot be read, and keys, a lens or a seal that is refused, en
     assert.ok(text.includes(said), text);
     assert.ok(!text.includes("[result."), said);
   }
-  const misfit = await run(["case.zip", "--lens", "lens"], cases[5]?.[1]);
+  const misfit = await run(["case.zip", "--lens", "lens"], cases[6]?.[1]);
   assert.match(misfit.text, /\[misfit\.statement .* statement=\[lens\.statement\.case .* statement=s9 /);
 });
 
