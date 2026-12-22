@@ -1557,11 +1557,14 @@ export declare const registerMarkable: (
 ) => Outcome<true, MarkableKindTaken>;
 
 /** What a reading serves now: a project's open gap, an aspiration in force, or neither; for the order of work alone,
- *  and never told. */
+ *  and never told. It is asked with the follow or the policy's watch, its project, and the entry of the registry or the
+ *  norms core it is over: the body followed; what a register is about; whom or what a followed identifier belongs to;
+ *  the policy watched; and `null` where the subject names none. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export type FollowOrder = (followed: {
   readonly followed: FollowedId;
   readonly project: Id<string> | null;
+  readonly over: Id<string> | null;
 }) => "objective_gap" | "aspiration" | null;
 /** Takes the handle and the reader the package that keeps objectives and aspirations offers, and registers it; there is
  *  one. Until it is, what has waited longest goes first. */

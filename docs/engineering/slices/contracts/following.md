@@ -35,7 +35,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.5, §
 24. **Stopping the watch of a duty stops only the telling, and only of the member who answered.** The duty stays held (old R25), and everyone else is told its dates as before. *Tradeoff:* a teammate whose plan has ended too mutes it for themself. *For:* one project's answer costs nobody a deadline.
 25. **Marks tell once a day for each marked thing.** *Tradeoff:* a second change the same day waits in the same item. What another item of following's tells the same member is left out of the mark's.
 26. **A flag's note is one line of 500 characters, read by all who see the item;** anyone who contributes may clear it (old R33).
-27. **A follow of a closed address** (a document there was expunged or given up) isn't read until a member captures it again, and says so. As operations.
+27. **A follow of a closed address** (an original document there was expunged) isn't read until a member's own act, asked for since, brings a document in there: a capture of the address, or a file they say is from it. It says so. As operations.
 28. **A register's new rows alone are `routine`** and flag nothing that cites it; a row gone or altered does. *Tradeoff:* a finding that rested on "no later filing" isn't flagged; the item still tells of the filing.
 
 29. **That someone follows a body can be told from what it leads to.** The machine writes a body's meetings and seats only where a member follows it (`cfje48`), so a teammate who sees them, and no follow in the list, learns that somebody they can't see follows that body; and weekly copies of a policy kept to a project tell that something watches its address. Who and which project are never told. *Tradeoff:* against hiding public evidence, which `2x4bv8` forbids, or writing the events late.
@@ -71,7 +71,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.5, §
 
 **Blocks a part**
 - **The active profiles** (`found/jurisdictions`): for each legislative system read here, how a body is addressed (the system's client name and the identifier's space). The old code worked the client out from the site's host; the systems of one profile alone name the Web API today.
-- **The package that keeps plans** fills `registerPlanReader`; the one that keeps standing questions `registerStandingQuestions`; the owners of questions, actions and plans `registerMarkable`, saying a change in the three codes of `MarkableChange`; the one that keeps objectives `registerFollowOrder`. Until then no watch is linked and those kinds can't be marked.
+- **The package that keeps plans** fills `registerPlanReader`; the one that keeps standing questions `registerStandingQuestions`; the owners of questions, actions and plans `registerMarkable`, saying a change in the three codes of `MarkableChange`; the one that keeps objectives `registerFollowOrder`, asked for the follow and for the entry it is over (`over`). Until then no watch is linked and those kinds can't be marked.
 
 **Comments only**
 - `kernel/provenance` (`DirectedByFollow`) already fits. `substrate/time`: `registerFollowReader` is filled at this package's start, and `importSourceRows`' `body` may be a proceeding.
