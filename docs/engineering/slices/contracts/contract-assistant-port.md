@@ -2,7 +2,7 @@
 
 22 December 2026, branch `claude/contract-assistant`. Contracts only: every item is declared and none is bound.
 
-**Done.** `packages/slice/assistant` and `packages/fleet/agent`, scaffolded as the merged contracts are, with `CLAUDE.md` (keys generated), `contract.ts` and type tests, and named in the root `tsconfig.json`. Notes: `assistant.md`, `agent.md`. Two questions for Bob, in the viewer's layout: `FOR-BOB-assistant.md`, not raised.
+**Done.** `packages/slice/assistant` and `packages/fleet/agent`, scaffolded as the merged contracts are, with `CLAUDE.md` (keys generated), `contract.ts` and type tests, and named in the root `tsconfig.json`. Notes: `assistant.md`, `agent.md`. Two questions for Bob, in the viewer's layout: `FOR-BOB-contract-assistant.md`, not raised.
 
 **Checked** (as first written; for the present, see Fixes). Both packages type-check, their type tests with them: each slot this package fills is held to the shape its owner declares, and what the worker tells to what `slice/ai-accounts` counts. Biome is clean. Every citation has its entry's present title. No test was run, no old test was ported (there is no code), and no provider was called. Provider facts are in `agent.md`, each with where it was read, or that it is unchecked.
 
@@ -78,3 +78,29 @@
 **Checked.** Both packages type-check with their type tests, and Biome is clean on both. There is no code, so no test beyond those.
 
 **To decide by the coordinator.** T1 (`4d7cme`) now holds up the interview and handed-over work besides asking, and should be folded first. Row 7 (`intake/fetch`: is a fetch to read or to capture) is what `address_undirected` waits for.
+
+## On landing (22 December 2026)
+
+`main` was merged in with no conflict; neither side changed a package the other did. The whole tree type-checks, no citation has an old title, and Biome is clean. No test was run: neither package has any but its type tests.
+
+**One thing `main` brought was carried out here.** By item 370 the keyholder starts and runs providers' own programs, and no other program can reach them. The worker's contract had a binding of its own to their host. It is gone (`agentConfiguration`, `AgentVersion.bound`), and `Presents` says that such a call goes to the keyholder. The forms of what is asked (`Ask`, `ProgramId`, `SignInRef`) are taken from `fleet/provider-programs` as before.
+
+**No change listed for another package was made here.** Rows 1 and 2 (`kernel/ops`, `kernel/credentials`) wait for `4d7cme` to be reworded. Row 3 is a package nobody has yet. Rows 4 and 5 are in `slice/ai-accounts`, and rows 7 and 8 in `intake/fetch`; both packages have work under way on branches of their own. Row 6 comes with a new version of the first test gate. Row 9 comes with each package's code, and row 12 with the composition root.
+
+**Notices:** none was open on either package.
+
+**What this rests on, and who now has a taker:**
+
+| Package | What now takes it, or what this rests on |
+|---|---|
+| `kernel/ops`, `kernel/credentials` | rests on: a run over the team's record alone, and a run opened with no session. First to build: the first holds up asking outside a question, the interview and some handed-over work |
+| `fleet/keyholder`, `fleet/provider-programs` | rests on: asking a provider's own program through the keyholder (item 370, under way) |
+| `slice/ai-accounts` | its account for a run, leave for a call and telling of what a call took have their taker; rests on the adapter by plan, and a read of a run's AI's measured false alarms |
+| `found/ai-gate`, `fleet/ai-tester`, `dist/ai-scorer` | are to take `ADAPTERS` and `instructionsFor`; rests on the gate for the judging of pairs and for hypotheses |
+| `intake/fetch` | its mandate for a run has its taker; rests on being told whether a page is to be read or captured |
+| `slice/looks`, `intake/capture`, `intake/acquisition`, `slice/content`, `slice/guides`, `slice/bias`, `slice/steps`, `slice/contradiction`, `slice/understanding`, `slice/projects` | the slot each declared for the assistant is now promised here; `assistant.md` names each |
+| standing questions (no package) | `standingReading` is promised for whoever keeps them |
+
+## For harvest map §6, the next item
+
+**What the contracts of the assistant and of its worker decided before their code** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/assistant.md`, points 13 to 27 and structure 1 to 8, and `agent.md`, points 1 to 17, which hold every other point with its tradeoff). (a) *What was asked, found and answered is deleted a day after a run ends*, and nothing while any litigation hold stands in the team (`5qbxm3`); a document expunged leaves every run and judged answer at once. *Tradeoff:* a member who comes back later asks again, and a long hold keeps every member's questions as long. (b) *A conversation is a run, seen by its member alone;* a run that looks in order to raise or propose something is seen by whoever sees what it is over, never with what was asked (`dgrs2v`). *Tradeoff:* a colleague may start the same search unaware. (c) *Work handed over from a package waits until the member has seen what it would take.* *Tradeoff:* one more press. (d) *An answer a member judges is kept with its question, and read by whoever sees what it was over; they are told first* (`vm8xj2`). *Tradeoff:* their question is then seen by others. (e) *A page of the open web is read only where its address was shown to the run, never one the assistant composed.* *Tradeoff:* it can't guess a site's address, against an address that carries the record's contents out. (f) *A find is set aside for the whole team by one member who sees the question.* *Tradeoff:* one decides for others, on the record. (g) *A teammate sees which bound stopped a run, and not what it was allowed or cost* (`weerrh`). *Tradeoff:* they can't tell how near its bounds it was. (h) *A run that shows no sign of life for ten minutes is begun again, three times at most.* *Tradeoff:* a slow provider can end a run. (i) *Ten runs open at once for each member,* a protective limit, to be told to Bob as done (K1881). *Tradeoff:* chosen, not measured. (j) *The worker works through a door of the main program's own, with the bearer of the run's credential,* asking before each step and each call. *Tradeoff:* a round trip for each call, and a live bearer in the worker's storage for up to an hour, against a stop or a limit that holds from the next call. (k) *The account changes only between steps.* *Tradeoff:* a step may end past a limit by its last call. (l) *What an AI is told stands with the worker,* so that tests use the words members' runs use. *Tradeoff:* longer orders for each step. (m) *No tool of a provider's own is offered, its web search included* (item 170). *Tradeoff:* some AIs search better by their own. (n) *A provider's own program is asked in words alone, through the keyholder that runs it* (item 370). *Tradeoff:* less reliable than a provider's own tool calls, so an AI is tested in that form before a part is offered through it. (o) *A member's unattended work on their own subscription opens the sign-in under the run's own credential,* never as a member away (item 353 (b)). To fold: `4d7cme` gains a run over the team's record alone; `sppjdb` says the worker holds a run's bearer and what each call presents; `145c0n` closes; `7z23py` says what is held until a day after a run; and a package entry for standing questions. Two questions are Bob's: which search of the open web a team has and who pays (`sepgak`), and whether an address in a document already held may be captured at the assistant's request (`rf0e22`).

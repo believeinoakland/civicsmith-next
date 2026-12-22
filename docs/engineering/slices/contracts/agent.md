@@ -1,6 +1,6 @@
 # Contract of `fleet/agent`
 
-Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; survey F §2.3, §5; `survey/i-openai.md`; `PROVIDERS.md`; `provider-facts.md`). Contract only, type-checked; no test run. What is used of `fleet/provider-programs` (`Ask`, `ProgramId`, `SignInRef`) is as on `main`. Some programs take no model by name (`modelTaken`): the program's adapter then sends none, and the name that answered may be unknown.
+Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; survey F §2.3, §5; `survey/i-openai.md`; `PROVIDERS.md`; `provider-facts.md`). Contract only, type-checked; no test run. What is used of `fleet/provider-programs` (`Ask`, `ProgramId`, `SignInRef`) is as on `main`. Some programs take no model by name (`modelTaken`): the program's adapter then sends none, and the name that answered may be unknown. Since item 370 the keyholder itself starts and runs these programs, so the worker is bound to the keyholder alone and asks them through it.
 
 **In short.** The assistant's worker walks one run, step by step. It asks the main program before each step and each call, and does everything it does to the record there. It holds the adapter for each provider, what an AI is told, and the table a run walks. It holds no record and no provider's token.
 

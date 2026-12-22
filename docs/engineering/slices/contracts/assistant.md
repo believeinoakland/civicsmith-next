@@ -55,7 +55,7 @@ So when a standing question's search finds something new, the assistant reads it
 24. **Exploring looks at a question once something new in the record bears on it,** within its account's setting. *Against:* a question with nothing new is never explored again.
 
 ### Truly Bob's
-Two. Both stand in `FOR-BOB-assistant.md`, and neither holds up the rest: which search of the open web a team has, and whether an address in a document the team holds may be captured at the assistant's request.
+Two. Both stand in `FOR-BOB-contract-assistant.md`, and neither holds up the rest: which search of the open web a team has, and whether an address in a document the team holds may be captured at the assistant's request.
 
 ## Choices of structure, with tradeoffs
 

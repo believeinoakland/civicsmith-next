@@ -203,7 +203,8 @@ export declare const ADAPTERS: readonly Adapter[];
  *  - `gateway`: the place of a key in the gateway's store. The worker calls the provider's own endpoint there, naming
  *    the place, asks that no credit of the gateway's pay and that no content be logged.
  *  - `keyholder`: a connection. `fleet/keyholder` adds the token.
- *  - `program`: a sign-in in the provider's own program, in `fleet/provider-programs`.
+ *  - `program`: a sign-in in the provider's own program. `fleet/keyholder` runs that program and alone can reach it, so
+ *    the call goes to the keyholder.
  *  - `federated`: a binding of this worker's own deployment, which calls the provider itself.
  *  - `reference`: a store that adds the secret to the call: a binding of this worker's own deployment too, under the
  *    store's name, with the secret's name in it.
@@ -366,7 +367,6 @@ export type AgentVersion = {
     readonly desk: boolean;
     readonly gateway: boolean;
     readonly keyholder: boolean;
-    readonly programs: boolean;
     readonly federated: readonly string[];
     readonly references: readonly string[];
   };
@@ -448,11 +448,12 @@ export declare const agent: (binding: AgentBinding | null | undefined) => Agent;
 /** What an installation of the worker binds and sets, by the names it reads. It has no secret and no public address.
  *
  *  `stretches` binds the Durable Object class `stretchClass`, with SQLite storage. `desk` is a service binding to the
- *  main program's entrypoint `deskEntrypoint`. `ai` is the platform's AI binding, by which it reaches both the built-in
- *  AI and the gateway that `gatewayId` names. `keyholder` and `programs` are service bindings to those two programs,
- *  each absent where the copy has none. A federated account is a binding under the name its deployment gives it, of
- *  this worker and no other, since the provider's trust is of the one worker that calls; and a store that keeps a key
- *  for its owner is one under the store's name. Neither has a fixed name to be listed here. `version` is the build.
+ *  main program's entrypoint `deskEntrypoint`. `ai` is the platform's AI binding, by which it reaches both the
+ *  built-in AI and the gateway that `gatewayId` names. `keyholder` is a service binding to that program, absent where
+ *  the copy has none; providers' own programs are asked through it, and have no binding here. A federated account is
+ *  a binding under the name its deployment gives it, of this worker and no other, since the provider's trust is of
+ *  the one worker that calls; and a store that keeps a key for its owner is one under the store's name. Neither has a
+ *  fixed name to be listed here. `version` is the build.
  *  `invocationLogs` is off. */
 export type AgentConfiguration = {
   readonly stretches: "STRETCHES";
@@ -462,7 +463,6 @@ export type AgentConfiguration = {
   readonly ai: "AI";
   readonly gatewayId: "GATEWAY_ID";
   readonly keyholder: "KEYHOLDER";
-  readonly programs: "PROGRAMS";
   readonly version: "VERSION";
   readonly invocationLogs: false;
 };

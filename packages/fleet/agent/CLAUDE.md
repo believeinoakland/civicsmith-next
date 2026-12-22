@@ -34,4 +34,4 @@ Eight rules a change must keep.
 
 ## Dependencies
 
-`fleet/keyholder` and `fleet/provider-programs` (their clients), `found/ai-gate` (the parts, and the turns a test sends). No third-party dependency.
+`fleet/keyholder` (its client) and `fleet/provider-programs` (how a provider's own program is asked, through the keyholder that runs it), `found/ai-gate` (the parts, and the turns a test sends). No third-party dependency.
