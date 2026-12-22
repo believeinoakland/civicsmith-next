@@ -196,13 +196,18 @@ const table: ReadBoundsTable = {
     // The old reader's whole-read ceiling inline; the published limit of a document.
     bytes: heavy(24 * mib, mb100, "office", "bytes"),
     entries: same(100_000, "office", "entries"),
-    // A paragraph and a cell count for one; a link, a change or another thing kept with places and names of its own for
-    // two. Measured: a text of 499,000 paragraphs, or a table of 249,000 cells and their paragraphs, is read within a
-    // heap of 128 MB beside as many characters as `decoded_chars` allows.
+    // What a reading holds at once, which a longer body is divided by and what stands beside it is refused by. A
+    // paragraph and a cell count for one; a link, a change or another thing kept with places and names of its own for
+    // two. Measured: 499,000 paragraphs, or 249,000 cells and their paragraphs, are held within a heap of 128 MB beside
+    // as many characters as `decoded_chars` allows.
     // canon:pwc60v — A Worker has a 128 MB memory ceiling
     retained_objects: same(500_000, "office", "retained_objects"),
     text_bytes: row(mb100, 20 * mib, mb100, "limit.office.text_bytes"),
-    streamed_text_bytes: row(mb100, 32 * mib, mb100, "limit.office.streamed_text_bytes"),
+    // Markup read in pieces, a window of its text held at a time. A file within its 100 MB may hold ten times as much
+    // markup, so the limit is that: it stays under what an archive may unpack to, by which the file would be told as
+    // damaged and not as large.
+    // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+    streamed_text_bytes: row(gib, 32 * mib, gib, "limit.office.streamed_text_bytes"),
     // A count of characters, not bytes.
     decoded_chars: same(64 * mib, "office", "decoded_chars"),
     structural_part_bytes: same(8 * mib, "office", "structural_part_bytes"),

@@ -309,12 +309,13 @@ export type Options = {
 
 /** The bound the passage reader could not check, as it answers it. */
 export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
+/** The bound the passage reader answers a passage lies outside. */
+const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
+
 /** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
 const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
   if (holds === null) return { ok: true, ...UNCHECKED };
-  return holds
-    ? { ok: true, within: "inside" }
-    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
 };
 
 /** Binds every package as the composition root would, starts the core, registers the test layers and opens it. */
@@ -736,20 +737,27 @@ export async function event(
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
 
+/** The two refusals `citedOver` answers for a passage in a document: why the document is held, and the bound the
+ *  passage lies outside. */
+export const refusedOver = (document: string) => [
+  { ok: false, code: "document_not_in_use", items: [document], heldFor: "threat_found" },
+  { ok: false, code: "passage_outside_document", items: [document], outside: OUTSIDE },
+];
+
 /** Runs an act that cites a passage while its document is not in use, while the passage lies outside it, and while its
- *  place cannot be told, and answers what came of the three: two refusals' codes, and the last, which is written. */
+ *  place cannot be told, and answers what came of the three: the two refusals whole, and the last, which is written. */
 export async function citedOver<T>(
   w: World,
   done: () => Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }>,
-): Promise<{ readonly refused: readonly string[]; readonly written: T }> {
-  const refused: string[] = [];
+): Promise<{ readonly refused: readonly unknown[]; readonly written: T }> {
+  const refused: unknown[] = [];
   for (const [holds, inUse] of [
     [true, false],
     [false, true],
   ] as const) {
     Object.assign(w.passages, { holds, inUse });
     const out = await done();
-    refused.push(out.ok ? "written" : out.code);
+    refused.push(out);
   }
   w.passages.holds = null;
   const last = await done();

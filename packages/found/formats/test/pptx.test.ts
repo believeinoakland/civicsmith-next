@@ -656,10 +656,124 @@ test("a chart of a hidden shape is hidden on a slide that is shown, and one cut 
   assert.deepEqual((await structureOf(deck)).unread, cut);
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a slide's numbered paragraphs keep their numbers beside its text, counted as PowerPoint counts them", async () => {
+  const line = (words: string, type = "", more = "", level = 0): string =>
+    `<a:p><a:pPr lvl="${level}">${type && `<a:buAutoNum type="${type}"${more}/>`}</a:pPr><a:r><a:t>${words}</a:t></a:r></a:p>`;
+  const [one, sub] = ["arabicPeriod", "alphaLcParenBoth"];
+  const lines = [
+    line("Bridge", one),
+    line("Road", one),
+    line("Deck", sub, "", 1),
+    line("Rail", sub, "", 1),
+    line("School", one),
+    line("Roof", sub, "", 1),
+    line("", one),
+    line("Library", one),
+    line("Notes"),
+    line("Again", one),
+    line("Fifth", "romanUcParenR", ' startAt="5"'),
+    line("Sixth", "romanUcParenR", ' startAt="5"'),
+    line("Plain", "arabicPlain"),
+    line("Capital", "alphaUcPeriod"),
+  ];
+  const text = (inner: string): string => `<p:sp><p:txBody>${inner}</p:txBody></p:sp>`;
+  const boxed = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="B"/><p:cNvSpPr txBox="1"/></p:nvSpPr><p:txBody>${line("In a box", one)}</p:txBody></p:sp>`;
+  const { units, unread: stated } = await whole({
+    slides: [{ file: "a.xml", shapes: text(lines.join("")) + text(line("Another shape", one)) + boxed }],
+  });
+  const numbered = (u: C.Unit | undefined): string[] =>
+    (u?.numbers ?? []).map(({ at, number }) => `${number} ${u?.text.slice(at).split("\n", 1)[0]}`);
+  assert.deepEqual(numbered(units[0]), [
+    "1. Bridge",
+    "2. Road",
+    "(a) Deck",
+    "(b) Rail",
+    "3. School",
+    "(a) Roof",
+    "4. Library",
+    "1. Again",
+    "V) Fifth",
+    "VI) Sixth",
+    "1 Plain",
+    "A. Capital",
+    "1. Another shape",
+  ]);
+  assert.deepEqual(numbered(units[1]), ["1. In a box"]);
+  assert.deepEqual(stated, []);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a paragraph that states no mark is numbered by its shape's layout, its master, the master's styles or the deck", async () => {
+  const auto = (type: string, more = ""): string => `<a:buAutoNum type="${type}"${more}/>`;
+  const level = (n: number, mark: string): string => `<a:lvl${n}pPr>${mark}</a:lvl${n}pPr>`;
+  const line = (words: string, more = "", mark = ""): string =>
+    `<a:p><a:pPr${more}>${mark}</a:pPr><a:r><a:t>${words}</a:t></a:r></a:p>`;
+  const holds = (ph: string, own: string, ...lines: readonly string[]): string =>
+    `<p:sp><p:nvSpPr><p:cNvPr id="2" name="B"/><p:cNvSpPr/><p:nvPr>${ph}</p:nvPr></p:nvSpPr><p:txBody><a:lstStyle>${own}</a:lstStyle>${lines.join("")}</p:txBody></p:sp>`;
+  const two = [line("one"), line("two"), line("sub", ' lvl="1"')];
+  const layout = tree(
+    holds('<p:ph type="body" idx="1"/>', level(1, auto("arabicPeriod")) + level(2, auto("alphaLcParenR"))) +
+      holds('<p:ph type="body" idx="2"/>', level(2, "<a:buNone/>")),
+    "p:sldLayout",
+  );
+  const master = tree(holds('<p:ph type="body" idx="1"/>', level(1, auto("romanUcPeriod"))), "p:sldMaster").replace(
+    "</p:sldMaster>",
+    `<p:txStyles><p:titleStyle>${level(1, auto("arabicParenBoth"))}</p:titleStyle><p:bodyStyle>${level(2, auto("arabicPlain"))}</p:bodyStyle></p:txStyles></p:sldMaster>`,
+  );
+  const notesMaster = tree(holds('<p:ph type="body" idx="3"/>', ""), "p:notesMaster").replace(
+    "</p:notesMaster>",
+    `<p:notesStyle>${level(1, auto("alphaUcPeriod"))}</p:notesStyle></p:notesMaster>`,
+  );
+  const shapes = [
+    holds('<p:ph idx="1"/>', "", ...two),
+    // Its layout says that its second level has no mark, and leaves the first to the master.
+    holds('<p:ph type="body" idx="2"/>', "", ...two),
+    // Its layout holds no shape for it.
+    holds('<p:ph type="title"/>', "", ...two),
+    holds('<p:ph idx="1"/>', level(1, auto("arabicPeriod", ' startAt="4"')), ...two, line("none", "", "<a:buNone/>")),
+    holds("", "", ...two),
+  ];
+  const drawn = (id: string, kind: string, folder: string): ReturnType<typeof rel> =>
+    rel(id, kind, `../${folder}/${kind}1.xml`);
+  const { units, unread: stated } = await whole({
+    slides: [
+      {
+        file: "slide1.xml",
+        shapes: shapes.join(""),
+        rels: [drawn("l", "slideLayout", "slideLayouts"), drawn("n", "notesSlide", "notesSlides")],
+      },
+    ],
+    presentation: presentation(
+      '<p:sldId id="256" r:id="s1"/>',
+      `<p:defaultTextStyle>${level(1, auto("romanLcPeriod"))}</p:defaultTextStyle>`,
+    ),
+    extra: [
+      { name: "ppt/slideLayouts/slideLayout1.xml", data: layout },
+      { name: "ppt/slideLayouts/_rels/slideLayout1.xml.rels", data: rels([drawn("m", "slideMaster", "slideMasters")]) },
+      { name: "ppt/slideMasters/slideMaster1.xml", data: master },
+      {
+        name: "ppt/notesSlides/notesSlide1.xml",
+        data: tree(holds('<p:ph type="body" idx="1"/>', "", ...two), "p:notes"),
+      },
+      { name: "ppt/notesSlides/_rels/notesSlide1.xml.rels", data: rels([drawn("m", "notesMaster", "notesMasters")]) },
+      { name: "ppt/notesMasters/notesMaster1.xml", data: notesMaster },
+    ],
+  });
+  const numbered = (u: C.Unit | undefined): string =>
+    (u?.numbers ?? []).map(({ at, number }) => `${number} ${u?.text.slice(at).split("\n", 1)[0]}`).join("|");
+  assert.equal(
+    numbered(units[0]),
+    ["1. one|2. two|a) sub", "I. one|II. two", "(1) one|(2) two", "4. one|5. two|a) sub", "i. one|ii. two"].join("|"),
+  );
+  assert.equal(numbered(units.find((u) => u.kind === "speaker-note")), "A. one|B. two");
+  assert.deepEqual(stated, []);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("a deck's numbers and symbol characters are stated where they stand, and a bullet or a slide with neither is not", async () => {
+test("a number in a form that is not read and a symbol font's characters are stated where they stand, and a bullet or a slide with neither is not", async () => {
   const line = (words: string, own = ""): string => `<a:p>${own}<a:r><a:t>${words}</a:t></a:r></a:p>`;
-  const auto = '<a:buAutoNum type="arabicPeriod"/>';
+  const auto = '<a:buAutoNum type="thaiNumPeriod"/>';
   const styles = `<a:lstStyle><a:lvl1pPr>${auto}</a:lvl1pPr><a:lvl2pPr><a:buChar char="o"/></a:lvl2pPr></a:lstStyle>`;
   const text = (...lines: readonly string[]): string => `<p:sp><p:txBody>${lines.join("")}</p:txBody></p:sp>`;
   const { units, unread: stated } = await whole({

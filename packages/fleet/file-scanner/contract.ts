@@ -463,6 +463,9 @@ export type StatedSharing =
 /** What is known of a tool's sample sharing. Silence is a value of its own, never read as `none`. */
 export type SampleSharing =
   | StatedSharing
+  /** The tool is sent counts and never a file, so it has no sample to share. It says nothing of what the maker does with
+   * the counts. */
+  | "no-sample-sent"
   /** No statement of the maker's own is recorded: it makes none, or its page was not read. */
   | "not-stated";
 
@@ -475,11 +478,13 @@ export interface MakerWords {
   readonly words: string;
 }
 
-/** A catalog entry's sample sharing: what its maker states, with its words, or that it states nothing. A tool that
- * shares with third parties or the public has no entry: it is refused by name. */
+/** A catalog entry's sample sharing: what its maker states, with its words; that it states nothing; or, for a tool sent
+ * only counts, that no sample is sent, which needs no maker's words. A tool that shares with third parties or the
+ * public has no entry: it is refused by name. */
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 export type SharingStatement =
   | { readonly value: Exclude<StatedSharing, "third-parties" | "public">; readonly said: MakerWords }
+  | { readonly value: "no-sample-sent" }
   | { readonly value: "not-stated" };
 
 /** Who receives what is sent. */
@@ -585,7 +590,8 @@ export interface Handling {
   readonly neverSends: readonly NeverSent[];
   /** The company is null when none receives it; for a generic tool, `said` is what its administrator typed. */
   readonly recipient: { readonly code: RecipientCode; readonly company: string | null } | { readonly said: string };
-  /** The companies the maker names as working for it. */
+  /** The companies the maker names as working for it; `not-stated` where no page of its is recorded as naming any or as
+   * saying that there are none. */
   readonly subProcessors: readonly string[] | "not-stated";
   readonly region: Statement;
   readonly fileRetention: Statement;
@@ -707,7 +713,7 @@ export interface ToolEntry {
   readonly company: string | null;
   readonly product: string | null;
   /** True for any server that speaks a protocol. Its administrator states its engines and its handling, which until
-   * then the entry gives as `not-stated`. */
+   * then the entry gives as `not-stated`, but for the `sharing` of a log tool, which is sent no sample. */
   readonly generic: boolean;
   readonly kinds: readonly ToolKind[];
   readonly transport: ToolTransport;
@@ -731,8 +737,8 @@ export interface ToolEntry {
   readonly sources: readonly string[];
 }
 
-/** The catalog: the tools offered, those refused and why, and those held back until their makers' statement of sample
- * sharing is recorded. Any other part a maker does not state is shown as `not-stated` and holds nothing back. */
+/** The catalog: the tools offered, those refused and why, and those sent a sample that are held back until their makers'
+ * statement of sample sharing is recorded. Any other part a maker does not state is shown as `not-stated` and holds nothing back. */
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 // canon:51abrn — A team chooses its file safety tools from a catalog; the built-in scanner is the default
 export interface ToolCatalog {
@@ -756,7 +762,9 @@ export interface ToolStatement {
   readonly fileRetention: string;
   readonly resultRetention: string;
   readonly ownServers: boolean;
-  readonly sharing: StatedSharing;
+  /** Needed of a tool that is sent files. A log tool is sent none, so it is not asked of one, and is ignored if given. */
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  readonly sharing?: StatedSharing;
 }
 
 /**

@@ -9,8 +9,10 @@ import { type CellAt, tablePlace } from "../units.ts";
 type Merge = "restart" | "continue" | null;
 
 /** A cell by its table's index from zero and its place on the table's grid, from one. `as` is the cell it is merged
- * into, whose text its own is. */
+ * into, whose text its own is; and `at` is where a paragraph of it is said to be, that cell's place once it is known,
+ * one for all of them. */
 export type Cell = {
+  readonly at: { readonly table: number; row: number; column: number };
   readonly table: number;
   readonly row: number;
   readonly column: number;
@@ -43,11 +45,8 @@ function columnsOf(attrs: Attributes): number | null {
   return n > 0 && n <= GRID_COLUMNS ? n : null;
 }
 
-/** Where a paragraph's cell is, a merged one's its first. */
-export const cellOf = (cell: Cell): CellAt => {
-  const { table, row, column } = cell.as ?? cell;
-  return { table, row, column };
-};
+/** Where a paragraph's cell is, a merged one's its first, once the cell has ended. */
+export const cellOf = (cell: Cell): CellAt => cell.at;
 
 export class Tables {
   private readonly read: TableRead[] = [];
@@ -96,12 +95,14 @@ export class Tables {
       case "gridBefore":
         if (top.cell === null && top.before === null) top.column = 1 + (columnsOf(attrs) ?? 0);
         return true;
-      case "tc":
+      case "tc": {
         this.endCell(top);
+        const [table, row, column] = [top.table, Math.max(1, top.rows), top.column];
         top.cell = {
-          table: top.table,
-          row: Math.max(1, top.rows),
-          column: top.column,
+          at: { table, row, column },
+          table,
+          row,
+          column,
           as: null,
           span: 1,
           vertical: null,
@@ -109,6 +110,7 @@ export class Tables {
         };
         if (empty) this.endCell(top);
         return true;
+      }
       case "gridSpan":
         if (top.cell !== null) top.cell.span = columnsOf(attrs) ?? 1;
         return true;
@@ -150,6 +152,8 @@ export class Tables {
     // A continuation with nothing to go on from is a cell of its own.
     cell.as = down ?? across;
     const first = cell.as ?? cell;
+    cell.at.row = first.row;
+    cell.at.column = first.column;
     t.before = first;
     if (cell.vertical === "restart" || (cell.vertical === "continue" && cell.as !== null))
       t.above.set(cell.column, first);

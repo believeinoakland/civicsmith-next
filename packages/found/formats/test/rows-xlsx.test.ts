@@ -368,7 +368,7 @@ test("a workbook whose few bytes stand for more text than may be held is refused
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("a sheet is not refused for the size of its markup alone", async () => {
-  const far = " ".repeat(readBounds.office.streamed_text_bytes.standard);
+  const far = " ".repeat(readBounds.office.text_bytes.standard);
   const bytes = one(row(1, inline("A1", "first")) + far + row(2, inline("A2", "last")));
   assert.deepEqual(linesOf(await whole(bytes, "xlsx")), [
     [1, "first"],

@@ -99,7 +99,7 @@ async function readChart(
     return { ok: true, text: null } as const;
   };
   const declared = file.container.byName.get(part)?.uncompressedSize ?? 0;
-  if (declared > readBounds.office.streamed_text_bytes.standard) return over();
+  if (declared > readBounds.office.text_bytes.standard) return over();
   const gathered = new Gathered();
   const words = new ChartWords(gathered);
   const notes: Unread[] = [];
