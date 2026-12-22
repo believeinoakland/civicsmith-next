@@ -114,6 +114,19 @@ export const RUN = table(
   ]),
 );
 
+/** Where the transitions' consumer last could not read an event trigger's events whole, by obligation: why (the read
+ *  was cut, or refused, with the refusal's code) and the instant of the pass. Set by each pass that could not, cleared
+ *  by each that could, so members' reads state that the recorded changes may be missing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const EVENTS_UNREAD = table(
+  "events_unread",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (obligation TEXT PRIMARY KEY, why TEXT NOT NULL, code TEXT, as_of TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OBLIGATION,
   VERSION,
@@ -122,4 +135,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   USE_LINK,
   PROPOSAL,
   RUN,
+  EVENTS_UNREAD,
 ]);

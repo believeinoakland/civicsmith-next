@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type Validity, validAt } from "@civicsmith/found-civil-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { contractsOfKind, holdClause, holdTerms, readContract, setPeriod } from "../../contract.ts";
+import { contractsOfKind, holdClause, holdTerms, periodOf, readContract, setPeriod } from "../../contract.ts";
 import { act, captured, contract, day, entity, page, refusedWith, value, whole, world } from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2025-031";
@@ -256,5 +256,29 @@ export const Cases = casesObject({
     refusedWith(await act(w, setPeriod, { ...base, contract: 7 }), "arguments_malformed");
     refusedWith(await act(w, setPeriod, { ...base, contract: await entity(w) }), "record_absent");
     refusedWith(await act(w, setPeriod, { ...base, contract: await entity(w, "office", "Clerk") }), "not_a_contract");
+  },
+  // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
+  "the period is read synchronously as readContract gives it, with each caller's sight, or refused": async (s) => {
+    const w = await world(s);
+    const hidden = captured(w, true);
+    const { made } = await withTerms(w, hidden);
+    const full = value(
+      await act(w, setPeriod, {
+        contract: made,
+        start: day("2025-07-01", at(1, "1")),
+        end: day("2030-06-30", at(1, "3")),
+        longestExtension: null,
+      }),
+    ).written;
+    assert.deepEqual(value(periodOf(w.contracts, w.ctx.ann, made)), full);
+    for (const ctx of [w.ctx.bo, w.ctx.assistant])
+      assert.deepEqual(
+        value(periodOf(w.contracts, ctx, made)),
+        value(await act(w, readContract, { contract: made }, ctx)).period,
+      );
+    assert.deepEqual(value(periodOf(w.contracts, w.ctx.bo, made)).end, { stated: "withheld" });
+    refusedWith(periodOf(w.contracts, w.ctx.ann, 7), "not_a_contract");
+    refusedWith(periodOf(w.contracts, w.ctx.ann, await entity(w, "office", "Clerk")), "not_a_contract");
+    refusedWith(periodOf(w.contracts, w.ctx.ann, await entity(w, "contract", "Unrecorded")), "record_absent");
   },
 });

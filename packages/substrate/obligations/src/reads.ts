@@ -5,7 +5,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
 import type { Modality, Obligation } from "../contract.ts";
 import { MODALITIES, oneOf, PLACES, parseObligationsOf, parseRead } from "./declare.ts";
-import { obligationRead, obligationView, seenHeld, withdrawalOf } from "./held.ts";
+import { obligationRead, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, isCalendarDateText, pageLimit, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -25,7 +25,7 @@ export async function readRun(
   if (!isCalendarDateText(args.value.at)) return refuse("date_malformed");
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
-  return accept(await obligationRead(state, ctx, held, args.value.at));
+  return accept(obligationRead(state, ctx, held, args.value.at));
 }
 
 /** Takes an entity, its place, modalities, a date, whether withdrawn obligations are listed, a position and a limit,
@@ -69,14 +69,13 @@ export async function obligationsOfRun(
       more = true;
       break;
     }
-    items.push(await obligationRead(state, ctx, held, a.at));
+    items.push(obligationRead(state, ctx, held, a.at));
   }
   const last = items.at(-1);
   return accept({ items, next: more && last !== undefined ? last.id : null });
 }
 
-/** An obligation as read on a date, for the packages above; a contract's period, which no read open to every caller
- *  gives, is answered as unread. */
+/** An obligation as read on a date, for the packages above, with a contract's period beside a clause's obligation. */
 export function obligationOfRead(
   state: ObligationsState,
   ctx: CallContext,
@@ -87,5 +86,5 @@ export function obligationOfRead(
   if (!isCalendarDateText(at)) return refuse("date_malformed");
   const held = seenHeld(state, ctx, id);
   if (held === null) return refuse("obligation_unknown");
-  return accept(obligationView(state, ctx, held, at, null));
+  return accept(obligationRead(state, ctx, held, at));
 }

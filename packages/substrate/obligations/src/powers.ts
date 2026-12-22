@@ -55,7 +55,7 @@ export async function powersRun(
     const withdrawn = held.row.withdrawn_at;
     if (withdrawn !== null && dayOf(state, text(withdrawn)) <= args.value.at) continue;
     const fields = fieldsOf(held);
-    const inForce = inForceOn(state, ctx, fields, args.value.at, await periodOf(state, ctx, fields));
+    const inForce = inForceOn(state, ctx, fields, args.value.at, periodOf(state, ctx, fields));
     const read: PowerRead = {
       obligation: text(held.row.id) as ObligationId,
       act: fields.performance.act,
