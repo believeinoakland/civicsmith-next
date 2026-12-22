@@ -1,0 +1,56 @@
+# Contract of `fleet/agent`
+
+Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; survey F §2.3, §5; `survey/i-openai.md`; `PROVIDERS.md`; `provider-facts.md`). Contract only, type-checked; no test run. `fleet/provider-programs` was read on `origin/claude/s-provider-tokens`, which has not merged; what is used of it (`Ask`, `ProgramId`, `SignInRef`) is the same on `main`.
+
+**In short.** The assistant's worker walks one run, step by step. It asks the main program before each step and each call, and does everything it does to the record there. It holds the adapter for each provider, what an AI is told, and the table a run walks. It holds no record and no provider's token.
+
+## Decided by the session, with the tradeoff
+
+1. **The worker asks at a door of the main program's own** (`Desk`), an entrypoint with no public address that it alone is bound to. A step's order, leave for one call, what a call took, and every use of a tool pass there. *Against:* a round trip for each call. For it: no op at the public door answers what a call presents, so no holder of an AI credential can ask for it (the old lane had such an op); and a stop, a keep-away or a limit holds from the very next call.
+2. **The bearer of the run's credential travels with each request,** and the main program makes the run's context from it. The main program keeps no bearer, since the kernel holds only its digest and memory does not last. *Against:* the worker's storage holds a live bearer for up to an hour.
+3. **A stretch lasts as long as one bearer at most** (an hour). A longer run goes on in another, begun by the main program. *Against:* a conversation with the AI is lost at that point; the run rebuilds from what it found (`trqgam`), which costs more tokens.
+4. **The account may change between steps and not within one.** *Against:* a step may end past a limit by its last call.
+5. **The table is a pure function** (`nextStep`) that both programs ask. *Against:* builds that differ could disagree; then the main program's answer holds, since the worker takes each step from it.
+6. **What an AI is told stands here and not in `slice/assistant`,** so that the tester and the scorer, which cannot import a slice, test an AI with the very words members' runs use (item 346 (e)). *Against:* a change of words is a build of the worker.
+7. **Rules are data** (`RULES`), quoted whole. A test checks that each binding sentence is one. *Against:* stiff prose.
+8. **An adapter is pure:** it writes a request and reads an answer. Sending, paying and trying again are apart. So the tester can use the same one, through the keyholder. *Against:* an answer is read whole, not as it streams. Nothing unchecked may be shown anyway (`gzmswj`).
+9. **A provider's own program has an adapter too.** It takes text and gives text, and ends an answer that tries a tool, so tools are described in the text and the calls read out of the answer. *Against:* less reliable than a provider's own tool calls. An AI must therefore be tested in this form before a part is offered through it (see `slice/ai-accounts` below).
+10. **A ChatGPT plan's form is an adapter of its own,** since it takes no limit on what is written. A step's room in tokens cannot be held within such a call, only between calls.
+11. **No tool of a provider's own is ever offered,** web search included. What one brings was not fetched by the system (item 170), and may pass text on to others. *Against:* some AIs search better by their own.
+12. **The opening statement goes out in a call of its own,** which asks only whether the AI objects. *Against:* one more small call for each connecting. For it: a reply is told apart from the work.
+13. **An answer cut at its length is never taken as whole;** where a program does not say, that is `length_unknown`, and the main program treats it as cut if it does not read.
+14. **A translation, a transcription and a connection's test are one call** (`askOnce`), with no tool and no run.
+15. **The federated binding is this worker's.** The provider's trust names the one worker that calls. *Against:* each team's deployment sets it here, and recreating the worker breaks it.
+
+## Facts of providers, and where each was read
+
+| Fact | Where, and standing |
+|---|---|
+| OpenAI: strict tool schemas need every field required and no other taken; `strict: true` is recommended | developers.openai.com, function calling; read 22 December 2026 for this contract |
+| OpenAI: with `store: false`, reasoning comes back encrypted by default and is to be sent back whole. `include` is no longer needed for it | developers.openai.com, reasoning; read the same day. The tester's adapter still sends `include`, which is accepted |
+| OpenAI: `safety_identifier` labels a user, with no name or address | developers.openai.com, safety best practices; read the same day |
+| Cloudflare: a Durable Object has 30 s of CPU for each request by default, up to 5 minutes; one idle and not asleep is evicted after 70 to 140 s with nothing coming in | developers.cloudflare.com, limits and lifecycle; read the same day. An alarm's own work ends at 15 minutes. So a stretch keeps its place in storage before each call and goes on by alarms, and no one call may take as long as that |
+| A ChatGPT plan's form refuses `max_output_tokens`, needs `store: false` and `stream: true` | `provider-facts.md`; not read again |
+| Gateway: the alias header, `byok_only`, `cf-aig-no-wholesale`, no content in logs, 7 days of log | `provider-facts.md`; not read again |
+| Anthropic's Messages, chat completions, Workers AI: the forms | **unchecked here**; to be read on each provider's page when the adapter is written |
+| That a named key works for a custom provider; that an unknown alias is refused; background runs through the gateway | **not known from any page**; needs a live account |
+
+## What other packages must change
+
+| Package | Change | Blocks |
+|---|---|---|
+| `slice/ai-accounts`, `dist/ai-list` | **The adapter belongs to a plan, not to an AI.** `ListedAi.adapter` is one for each AI, but the same model is asked in another form by a key, a ChatGPT plan and a program. `Chosen.adapter` follows the plan. The parts' results then belong to the AI in that form | every plan through a program or the keyholder; not an API key |
+| `found/ai-gate` | `drawSet` takes the words an AI is told, as an argument: it cannot import this package, which imports it. The tools and answer forms likewise, under a new `GATE_VERSION` (item 346 (e)) | testing the AI members will meet; not this package's code |
+| `fleet/ai-tester`, `dist/ai-scorer` | Use `ADAPTERS` and `instructionsFor`; the tester's own three adapters go | the same |
+| Composition root, `dist/bundler` | An entrypoint `AssistantDesk` that is `answerDesk(assistantDesk(…), request)`; the worker's bindings | running it |
+| `kernel/ops` | Nothing. An op whose argument shape is `shapes.json` is offered with `whole: false`, as strict mode refuses it | no |
+
+**What blocks the code:** nothing for an API key by the gateway, the built-in AI or a federated account. A program's sign-in waits for `claude/s-provider-tokens` and for the first row.
+
+## What a member would meet
+
+**Settled:** no provider is named outside this package (`ytmrs2`). A copy with no worker says the assistant is unavailable (`s185ka`). A brief failure is tried again a few times (`236385`).
+
+**Decided by the session:** three tries at a brief failure; an answer not in its form is asked for once more; one call at a time for a sign-in, so a member's parallel work waits.
+
+**Truly Bob's:** the words of `RULES`, which `mhtmea` has him approve. They are written with the code and brought to him then. It is an act of his to come, not a question.

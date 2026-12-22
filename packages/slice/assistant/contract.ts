@@ -1,8 +1,8 @@
 // The contract of `slice/assistant`: the assistant as the rest of Civicsmith meets it. A member asks it to find, read,
 // answer, check or draft; each time it does, a run is opened, bounded, recorded and closed here. Every call of an AI
-// passes this package, a conversation's too, whoever asked for it, and is judged here first: what is kept from AI, whose
-// run it is, which account pays, who receives what is sent, what it may cost, and whether its AI has passed for the
-// part.
+// passes this package, a conversation's too, whoever asked for it, but for those by which an AI is itself tested. It is
+// judged here first: what is kept from AI, whose run it is, which account pays, who receives what is sent, what it may
+// cost, and whether its AI has passed for the part.
 //
 // It never accepts, concludes or captures. What a run would add to the record it proposes at the op of the package that
 // keeps such things, which holds it apart until a member acts. What it answers is checked by code before anyone sees it.
@@ -10,7 +10,8 @@
 // where a run looked is `slice/looks`'; a run's credential is `kernel/credentials`'. No provider is named here.
 //
 // It lives in the head, beside the account and the credential it works by. What was said is not kept: a member's device
-// keeps the conversation, and what a run was asked and answered is gone from here a day after it ends.
+// keeps the conversation, and what a run was asked and answered is gone from here a day after it ends, unless that member
+// has judged the answer for the team to learn from.
 //
 // **In whose call an account's sign-in is opened.** An account may present a member's own sign-in in a provider's
 // program, and what opens that is kept sealed to the member. For a run it is opened in the run's own call: the context
@@ -20,7 +21,7 @@
 // answers for whose work it is. It is never the context of a member who is away: that one only reads, opens no secret,
 // and is what a standing question's own search is made again under.
 
-import type { Agent, Bound, Bounds, Desk } from "@civicsmith/fleet-agent";
+import type { Agent, Bound, Bounds, Desk, StepName } from "@civicsmith/fleet-agent";
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
 import type { Capturing, RunReader } from "@civicsmith/intake-capture";
@@ -316,12 +317,12 @@ export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: 
  *  - `pursue`: look for what bears on the question, for and against.
  *  - `objective`: look for what the project's condition still lacks (`slice/projects`' `gapsOf`).
  *  - `step`: do a step that a member hands over.
- *  - `plan`: propose options for a plan. It drafts no letter.
  *  - `suggest`: what might be done next, on a page the member has open.
  *  - `interview`: ask the intake interview's questions, one at a time, skipping what was said.
  *  - `draft`: words for one field, from what the member typed, and from the record only where their suggestions are on.
  *  - `note`: a short account of what a document says about a question, and what it does not.
- *  - `request`: work a package asked for, which the member hands over. */
+ *  - `request`: work a package asked for, options for a plan among it. It is for `quoteRun` alone: its run is opened as
+ *    the member hands it over (`assistantRoute`), and goes on by `answerWait`. */
 // canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
@@ -336,7 +337,6 @@ export type AskedFor =
   | { readonly is: "pursue"; readonly words: string | null }
   | { readonly is: "objective" }
   | { readonly is: "step"; readonly step: string }
-  | { readonly is: "plan"; readonly plan: string }
   | { readonly is: "suggest"; readonly about: string }
   | { readonly is: "interview"; readonly before: readonly SaidBefore[] }
   | {
@@ -391,7 +391,8 @@ export type RunQuoted = {
 /** This copy has no worker for the assistant, or it is off. */
 // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
 export type AssistantUnavailable = "assistant_unavailable";
-/** What is asked for cannot be done over that: an objective is a project's, a note is on a question. */
+/** What is asked for cannot be done over that, or is not started so: an objective is a project's, a note is on a question,
+ *  and a request's run is opened by handing it over. */
 export type AskedElsewhere = "asked_elsewhere";
 /** What is asked about is not held, or the call may not see it, or a run over that would not. */
 export type SubjectAbsent = "subject_absent";
@@ -513,7 +514,7 @@ export type RunEnd =
   | { readonly why: "refused"; readonly code: ForeignCode };
 
 /** What a run is doing, in the words of its table. */
-export type RunStepName = "plan" | "look" | "compose" | "mend" | "send";
+export type RunStepName = Exclude<StepName, "transcribe">;
 
 /** Where a run stands: at work, with the step and the pass; waiting, since when; or ended, when and how. */
 export type RunState =
@@ -530,8 +531,9 @@ export type RunMade = { readonly by: OpName; readonly proposal: WorkProposalId |
  *  call may see; and, once it ended a run it did again, what came of that run's bias debt. `own` is there for its member
  *  alone. No one else is told what was asked, answered, sent or paid.
  *
- *  A teammate sees a run over a question or a project they can see. One over the record, one that reads a member's
- *  standing question, and a draft are seen by their member alone. */
+ *  A teammate sees a run that looks in order to raise or propose something, over a question or a project they can see.
+ *  Any other is seen by its member alone: a conversation, a draft or a note, one over the record, and one that reads a
+ *  standing question. */
 // canon:dgrs2v — Read a run: its log, lens, bar and bounds
 // canon:jyarfw — The assistant panel
 // canon:esqt04 — The assistant
