@@ -179,4 +179,35 @@ export const Cases = casesObject({
       assert.equal(value(await act(w, readEvent, { event: id })).status, status);
     }
   },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a row that states its event rescheduled leaves it put off until the row states another day, however often it is read":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      w.follows.bodies.add(council);
+      const importing = async (key: string, status: string, date: string | null) => {
+        const rows = [row(key, date, { status })];
+        const args = { body: council, from: "2026-12-01", to: "2026-12-31", rows };
+        return (await wrote(w, importSourceRows, args)).written[0];
+      };
+      const putOff = async (event: unknown) => value(await act(w, readEvent, { event })).putOff;
+      const held = await importing("E-1", "scheduled", "2026-12-08");
+      assert.equal(await putOff(held), false);
+      for (const [status, date, off] of [
+        ["rescheduled", "2026-12-08", true],
+        ["rescheduled", "2026-12-08", true],
+        ["rescheduled", "2026-12-15", false],
+        ["rescheduled", "2026-12-15", false],
+        ["postponed", "2026-12-15", true],
+        ["rescheduled", "2026-12-15", true],
+        ["scheduled", "2026-12-15", false],
+        ["rescheduled", "2026-12-17", false],
+        ["rescheduled", null, true],
+      ] as const) {
+        await importing("E-1", status, date);
+        assert.equal(await putOff(held), off, `${status} ${date}`);
+      }
+      assert.equal(await putOff(await importing("E-2", "rescheduled", "2026-12-08")), true, "it may be the old day");
+    },
 });

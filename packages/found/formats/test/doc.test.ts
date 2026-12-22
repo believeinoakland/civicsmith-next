@@ -978,8 +978,9 @@ test("every picture is known by its hash, wherever the file keeps it, and a pack
     ],
   );
   for (const image of s.images ?? []) assert.equal(checkExtentBounds(imagePlace(image), s.facts).ok, true);
-  // The group that shows a picture stands alone in its paragraph; the shape beside words shows none.
-  assert.deepEqual(await unreadOf(bytes), ["picture-unread WordDocument ¶2"]);
+  // Pictures stand in line among the first paragraph's words, and the second's group shows one; the shape in the third
+  // shows none.
+  assert.deepEqual(await unreadOf(bytes), ["picture-unread WordDocument ¶1", "picture-unread WordDocument ¶2"]);
   assert.deepEqual((await linesOf(bytes)).slice(2), [
     "text-box ¶1 (drawn text): SOUTH",
     "picture-text ¶1 (picture): The bridge from the south",
@@ -1027,10 +1028,13 @@ test("one drawing that many marks point into is not read again for each, and one
   assert.ok(units.reduce((n, u) => n + u.text.length, 0) < 3 * words.length);
   assert.deepEqual(
     pieces.flatMap((x) => x.unread).map((u) => [u.code, u.part]),
-    [["part-malformed", "Data"]],
+    [
+      ["picture-unread", "WordDocument"],
+      ["part-malformed", "Data"],
+    ],
   );
   const { images, unread } = await structureOf(bytes);
-  assert.deepEqual([images, unread.map((u) => u.code)], [null, ["part-malformed"]]);
+  assert.deepEqual([images, unread.map((u) => u.code)], [null, ["picture-unread", "part-malformed"]]);
 
   // Shapes may be many in a few bytes each, and count as any other thing kept does.
   const { standard, key } = readBounds.office.retained_objects;
@@ -1208,7 +1212,10 @@ test("what is drawn where the text shows nothing is hidden: by its shape, its gr
       ["picture-text section 1 header (drawing): In the header", null, true],
     ],
   );
-  assert.deepEqual(await unreadOf(bytes), ["hidden-words-kept WordDocument text box 3"]);
+  assert.deepEqual(await unreadOf(bytes), [
+    "picture-unread WordDocument ¶1",
+    "hidden-words-kept WordDocument text box 3",
+  ]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

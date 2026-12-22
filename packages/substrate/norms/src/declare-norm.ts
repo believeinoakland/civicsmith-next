@@ -494,6 +494,12 @@ const RESTRICTION_CODES = new Set([
   "projects_unreadable",
 ]);
 
+// Every document a passage the declaration names lies in, each once.
+const documentsNamed = (d: Declaration): Id<string>[] => {
+  const passages = [...passagesNamed(d.held, d.copy, d.period, d.basis), ...namedPassages(d.names)];
+  return [...new Set(passages.map((one) => one.document as Id<string>))];
+};
+
 /** Writes the declaration judged as the norm's bundle and row, and answers the norm. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
@@ -545,7 +551,10 @@ export function writeNorm(
         create: NORM_TYPE,
         year: state.year(),
         slug: null,
-        ...(d.restrictedTo === null ? {} : { restrictedTo: d.restrictedTo as Id<string>[] }),
+        // The member names the projects they see; the record adds any other its material is limited to, untold.
+        ...(d.restrictedTo === null
+          ? {}
+          : { restrictedTo: d.restrictedTo as Id<string>[], capturedFrom: documentsNamed(d) }),
       },
       writer: { writer: "authored" },
       files: [

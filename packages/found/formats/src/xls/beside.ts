@@ -4,7 +4,7 @@
 import type { DocumentRefusal } from "../../contract.ts";
 import { cellName } from "../address.ts";
 import { Gathered } from "../office/parts.ts";
-import { headerWords, type SheetNote } from "../rows/beside.ts";
+import { headerPictured, headerWords, type SheetNote } from "../rows/beside.ts";
 import { cellPlace } from "../rows/blocks.ts";
 import type { Taken } from "../rows/held.ts";
 import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
@@ -39,7 +39,11 @@ export type Beside = SheetLinks & {
   }[];
   /** The words of each chart that shows any, null for one of more than may be kept, and where it is drawn. */
   readonly charts: readonly ({ readonly text: string | null } & Drawn)[];
+  /** Where each picture is drawn. The likeness of an object the file holds is none: the object is stated. */
+  readonly pictures: readonly (At | null)[];
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
+  /** How many pictures stand at no cell: those its headers and footers show, and the one behind its cells. */
+  readonly aroundPictured: number;
   readonly tables: readonly { readonly name: string; readonly range: string }[];
   /** Shapes that may hold words and that are not opened: those of the older form. */
   readonly unopened: number;
@@ -52,6 +56,7 @@ export type Beside = SheetLinks & {
 // What an object is, as its record says (MS-XLS 2.5.143).
 const NOTE = 0x19;
 const CHART = 5;
+const PICTURE = 8;
 // The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
 const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
 
@@ -60,6 +65,25 @@ const DRAWN: ReadonlySet<number> = new Set([ID.drawing, ID.obj, ID.txO]);
 
 const visible = (text: string): boolean => /\S/.test(text);
 const lines = (text: string): string => text.replace(/\r\n?/g, "\n");
+
+// The parts an object's record is made of after what it is, each a number, a length and its bytes: a picture's flags, and
+// the formula it is drawn by (MS-XLS 2.5.151, 2.5.150). A formula that begins with a table's token is of an object the
+// file holds; one of a control is a control's.
+const FLAGS_PART = 0x08;
+const FORMULA_PART = 0x09;
+const CONTROL = 0x10;
+const TABLE_TOKEN = 0x02;
+
+/** Whether a picture's record is of the likeness of another program's object the file holds. */
+function isLikeness(object: Uint8Array): boolean {
+  let control = false;
+  for (let at = 0; at + 4 <= object.length; at += 4 + u16(object, at + 2)) {
+    const part = u16(object, at);
+    if (part === FLAGS_PART) control = (u16(object, at + 4) & CONTROL) !== 0;
+    else if (part === FORMULA_PART) return !control && u16(object, at + 6) > 0 && object[at + 12] === TABLE_TOKEN;
+  }
+  return false;
+}
 
 /** Gathers a sheet's links from its records, each counted in `taken`. */
 class LinkRecords {
@@ -140,7 +164,9 @@ export async function besideOf(
     drawn.chart = new Chart(texts);
     return drawn.chart;
   };
+  const pictures: (At | null)[] = [];
   const headers: { kind: "header" | "footer"; text: string }[] = [];
+  let aroundPictured = 0;
   const linked = new LinkRecords(texts, taken);
   const tables: { name: string; range: string }[] = [];
   let unopened = 0;
@@ -151,6 +177,8 @@ export async function besideOf(
   const marks: { row: number; column: number; object: number | null; author: string | null; parts: Uint8Array[] }[] =
     [];
   let anchor: At | null = null;
+  const onGrid = (row: number, column: number): At | null =>
+    row < gridRows(texts) && column < GRID_COLUMNS ? { row, column } : null;
   // What the drawing says of the shape whose object comes next.
   let said: string | null = null;
   // Whether that shape is hidden.
@@ -160,7 +188,7 @@ export async function besideOf(
   let object: ({ readonly type: number; readonly id: number } & Drawn) | null = null;
   const drawing = new Drawing({
     anchor(row, column) {
-      anchor = row < gridRows(texts) && column < GRID_COLUMNS ? { row, column } : null;
+      anchor = onGrid(row, column);
     },
     said(text) {
       if (text === null) broken++;
@@ -175,6 +203,7 @@ export async function besideOf(
       broken++;
       return;
     }
+    if (headerPictured(told.text)) aroundPictured++;
     const text = headerWords(told.text);
     if (text === "") return;
     taken.keep(text);
@@ -218,6 +247,11 @@ export async function besideOf(
           // What is left of a drawing after an object or its words may come as records that go on.
           return biff8 && DRAWN.has(before) ? drawing.push(data).then(() => undefined) : undefined;
         case ID.obj:
+          if (u16(data, 4) === PICTURE && !(biff8 && isLikeness(data))) {
+            taken.keep();
+            // The older form's record holds its own anchor: the column and the row its corner stands in, and how far.
+            pictures.push(biff8 ? anchor : data.length < 16 ? null : onGrid(u16(data, 14), u16(data, 10)));
+          }
           if (biff8) {
             object = { type: u16(data, 4), id: u16(data, 6), at: anchor, hidden: gone };
             if (said !== null && object.type !== NOTE && visible(said)) {
@@ -262,6 +296,10 @@ export async function besideOf(
             }
             return undefined;
           });
+        case ID.bkHim:
+          // The picture behind a sheet's cells, whose bytes may go on in the records after it.
+          aroundPictured++;
+          return undefined;
         case ID.imData:
           return pictureOf(r);
         default:
@@ -300,9 +338,8 @@ export async function besideOf(
       broken++;
       text = "";
     }
-    const onGrid = row < gridRows(texts) && column < GRID_COLUMNS;
     notes.push({
-      at: onGrid ? cellPlace(sheet.name, row + 1, column + 1) : null,
+      at: onGrid(row, column) === null ? null : cellPlace(sheet.name, row + 1, column + 1),
       author,
       date: null,
       text: lines(text),
@@ -311,7 +348,10 @@ export async function besideOf(
   // Words of a note no record gives a cell are still words the file holds.
   for (const [id, under] of words)
     if (!used.has(id)) for (const text of under) notes.push({ at: null, author: null, date: null, text });
-  return { ...linked.all, notes, shapes, charts, headers, tables, unopened, unnamed, broken };
+  return {
+    ...linked.all,
+    ...{ notes, shapes, charts, pictures, headers, aroundPictured, tables, unopened, unnamed, broken },
+  };
 
   /** Hands on a picture as its records come. */
   async function pictureOf(r: Records): Promise<undefined> {

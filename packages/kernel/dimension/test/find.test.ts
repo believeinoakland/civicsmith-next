@@ -426,7 +426,8 @@ test("a count is whole numbers, those undetermined apart, and says whether it wa
 
 // ---- what is recorded at a passage ----
 
-test("what is recorded at a passage is each record that cites it or a part of it, with who recorded it", async () => {
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+test("what is recorded at a passage is each record that cites it or a part of it, with who recorded it, or null where that is not told", async () => {
   const ctx = await context();
   const at = (record: string, extra: object = {}) => ({
     record: id(record),
@@ -435,7 +436,10 @@ test("what is recorded at a passage is each record that cites it or a part of it
     recordedBy: "ann",
     ...extra,
   });
-  const given = { items: [at("PAY-1"), at("PAY-1", { extent: region }), at("PAY-2")], bounded: true };
+  const given = {
+    items: [at("PAY-1"), at("PAY-1", { extent: region }), at("PAY-2", { recordedBy: null })],
+    bounded: true,
+  };
   const { reader, calls } = world({ recorded: given });
   const asked = recordedAsk();
   const got = recordedAtIn(reader, ctx, MONEY, asked);
@@ -450,6 +454,7 @@ test("what is recorded at a passage is each record that cites it or a part of it
     ["one record twice at a passage", [at("PAY-1"), at("PAY-1", { extent: { ...page14, ref: "p. 14" } })]],
     ["a type not the owner's", [at("PAY-1", { type: type("vigil") })]],
     ["no one who recorded it", [at("PAY-1", { recordedBy: "" })]],
+    ["nothing of who recorded it", [at("PAY-1", { recordedBy: undefined })]],
     ["more than asked", [at("PAY-1"), at("PAY-2")], { limit: 1 }],
   ];
   for (const [label, items, extra] of broken)

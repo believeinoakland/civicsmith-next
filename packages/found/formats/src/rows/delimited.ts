@@ -492,7 +492,7 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
     head: {
       title: null,
       dialect,
-      encoding: encoding === null ? null : { encoding, assumed, replaced: 0 },
+      encoding: encoding === null ? null : { encoding, assumed, replaced: 0, disagree: null },
       head: null,
     },
     units,

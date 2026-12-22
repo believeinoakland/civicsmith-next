@@ -151,8 +151,10 @@ export const CONCERN = table(
 /** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or `place`),
  *  its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps, who recorded it
  *  and when. The latest a call may see is what it reads. A source's row states one status, brought to what it now
- *  states. */
+ *  states. A status that puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null`
+ *  where it held none; one made before that was kept takes what gives the event's day as this step runs. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const STATED = table(
   "event_stated",
   "exported",
@@ -162,7 +164,13 @@ export const STATED = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, part TEXT NOT NULL, value TEXT NOT NULL, attestation TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, part, seq)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN put_off_from TEXT`,
+      sql`UPDATE ${t} SET put_off_from = (SELECT json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json(w.value) END) FROM ${WHEN} w JOIN ${ATTESTATION} a ON a.id = w.governing WHERE w.event = ${t}.event) WHERE part = 'status' AND value IN ('"postponed"', '"rescheduled"')`,
+    ],
+  }),
 );
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
@@ -324,8 +332,9 @@ export const PROPOSAL = table(
   ]),
 );
 
-/** Every stage the overdue scan raised, once each, keyed by instance, stage and due day; and the last local day the
- *  scan read. */
+/** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
+ *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though the
+ *  same day is due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const RAISED = table(
   "overdue_raised",
@@ -335,7 +344,13 @@ export const RAISED = table(
   null,
   created((t) => [
     sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, due TEXT NOT NULL, day TEXT NOT NULL, derivation TEXT NOT NULL, UNIQUE (progression, entity, stage, due))`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} RENAME COLUMN due TO counted`,
+      sql`UPDATE ${t} SET counted = json_array(json_extract(derivation, '$.from'), json_extract(derivation, '$.fromWhen'), counted)`,
+    ],
+  }),
 );
 
 /** The local days the overdue scan has read, one row each. */

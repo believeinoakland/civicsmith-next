@@ -149,12 +149,13 @@ function eventsByWindow(
   return { events: found.values(), cut: truncated };
 }
 
-/** What an event's occurrence rests on beside its date: the attestation that governs its when, and its status with the
- *  attestation stating it, each as the call reads the event. */
+/** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
+ *  attestation stating it; and whether it was put off with no new day known. Each is as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
+  readonly putOff: boolean;
 };
 
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
@@ -185,6 +186,7 @@ export async function triggersOf(
       governing: event.attestations.find((one) => one.governs)?.id ?? null,
       status: event.status,
       statusBy: event.statusBy,
+      putOff: event.putOff,
     });
   };
   if (t.kind === "event" && events === "concerning") {
@@ -330,7 +332,7 @@ export function askOf(fields: ObligationFields, trigger: OccurrenceTrigger): Due
 
 /** An occurrence's due date as derived by `substrate/time`'s `dueDate`, with why it is undetermined. Its trigger's
  *  status, where it is an event, is judged first and on every basis: for one canceled nothing is owed, even by a date
- *  stated; what is timed from one put off is undetermined. */
+ *  stated; what is timed from one put off is undetermined until its new day is known. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -339,12 +341,12 @@ export function dueOf(
   ctx: CallContext,
   fields: ObligationFields,
   trigger: OccurrenceTrigger,
-  status: EventStatus | null,
+  event: Pick<EventRests, "status" | "putOff"> | null,
 ): { readonly due: DueDate; readonly reason: UndeterminedReason | null } {
   const basis = fields.due.basis;
-  if (status === "canceled")
+  if (event?.status === "canceled")
     return { due: { nothingOwed: "event_canceled", basisKind: basis, lawSet: basis === "rule" }, reason: null };
-  if (status === "postponed" && timedFromTrigger(fields.due))
+  if (event?.putOff === true && timedFromTrigger(fields.due))
     return { due: postponed(basis), reason: "trigger_postponed" };
   const ask = askOf(fields, trigger);
   if (ask === null)
@@ -552,7 +554,7 @@ export function deriveOccurrence(
   resting: EventRests | null,
 ): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
   const key = occurrenceKey(obligation, trigger.kind, trigger.ref);
-  const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting?.status ?? null);
+  const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const match = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

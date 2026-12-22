@@ -56,8 +56,9 @@ export interface PageLine {
   readonly words: number;
   /** The words an engine read there and the floor discarded. */
   readonly discarded: number;
-  /** The pictures that stand unread beside its text. */
+  /** The pictures that stand unread beside its text, and whether its pictures could not be listed. */
   readonly pictures: number;
+  readonly unlisted: boolean;
   /** Text is missing from it that nobody can count. */
   readonly gap: boolean;
   /** It needed the PDF worker and none is installed. */
@@ -81,12 +82,13 @@ export interface OpenPicture extends LadderPage {
   readonly standing: boolean;
 }
 
-/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles, and what its reader noted,
+/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles (`null` where they could not be
+ *  listed), and what its reader noted,
  *  save of the first range, whose notes are the document's. */
 export interface Hand {
   readonly notes: readonly Note[];
   readonly pages: readonly LadderPage[];
-  readonly regions: readonly (readonly Rect[])[] | null;
+  readonly regions: readonly (readonly Rect[] | null)[] | null;
 }
 
 /** A page an engine read, waiting for its engine's calibration. */
@@ -252,8 +254,8 @@ export function factsFrom(stored: StoredFacts): DocumentFacts {
 
 /**
  * What a recognizer reads of a piece: the document's own words in its body, by page or by paragraph where its places
- * are those, else as one text with each sheet's apart; and what could not be decoded, an unread picture beside text
- * being no undecoded character. The runs of one page or paragraph are joined again. The page number of a page that is
+ * are those, else as one text with each sheet's apart; and what could not be decoded, a picture beside text, unread or
+ * not looked for, being no undecoded character. The runs of one page or paragraph are joined again. The page number of a page that is
  * otherwise unread is left out: it says nothing of the document, and the page's picture is read apart.
  */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
@@ -271,7 +273,9 @@ export function classifiableOf(
     if (last !== undefined && last.unit.seq === unit.seq && unit.kind !== "sheet-rows") last.text += unit.text;
     else items.push({ unit, text: unit.text });
   }
-  const undetermined = pages.flatMap((page) => page.marks.filter((mark) => mark.reason !== "image-unread"));
+  const undetermined = pages.flatMap((page) =>
+    page.marks.filter(({ reason }) => reason !== "image-unread" && reason !== "images-undetermined"),
+  );
   const placed = items.map(({ unit: { place }, text }) => ({ place, text }));
   if (pages.length > 0)
     return {
@@ -306,7 +310,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/2";
+const FORM = "reading-state/3";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */
@@ -339,6 +343,7 @@ const lineTable = table<PageLine>({
   words: true,
   discarded: true,
   pictures: true,
+  unlisted: true,
   gap: true,
   noPdfWorker: true,
 });

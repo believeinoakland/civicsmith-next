@@ -10,7 +10,7 @@
 import type { Figure } from "@civicsmith/found-calc";
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
-import type { DimensionHold, FindField, RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { DimensionHold, FindField, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -231,15 +231,20 @@ export type Period = {
 };
 
 /** A contract's own record: the contract entity it is keyed by, its kind, its terms (the instrument and its versions,
- *  oldest first; `null` while no text is held) and its period. It holds no value and no party. */
+ *  oldest first; `null` while no text is held), its period, and the grade of its terms and period as the call sees them:
+ *  C on the capture scale, each clause and each bound being read from one passage, a single reading; undetermined where
+ *  no passage is held, as while there are no terms. It holds no value and no party. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
 // canon:1wwb06 — Each fact about a contract lives in its owner's home
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 export type ContractRecord = {
   readonly contract: EntityId;
   readonly kind: ContractKind;
   readonly terms: { readonly instrument: ContractInstrument; readonly versions: readonly TermsVersion[] } | null;
   readonly period: Period;
+  readonly grade: Grade;
 };
 
 // ---- codes ----
@@ -304,7 +309,8 @@ export const recordContract: Op<
   "authored"
 > = recordContractImpl;
 
-/** Takes a contract and a kind, and corrects the record's kind, as the caller's act. */
+/** Takes a contract and a kind, and corrects the record's kind, as the caller's act; answers the record as
+ *  the call may see it. */
 export const setKind: Op<
   { readonly contract: string; readonly kind: string },
   ContractRecord,
@@ -488,7 +494,8 @@ export const CONTRACTS_LOOK_MAX: 500 = CONTRACTS_LOOK_MAXImpl;
 
 /** The fields a search may ask of a contract's record: its `kind`; its `instrument`'s key (none where no text is held
  *  or the key reads unpublished at source); how many `versions` its terms have; when its latest text was held
- *  (`terms_held`); and its `start`, `end` and `longest_extension`, each undetermined where it is not stated.
+ *  (`terms_held`); its `start`, `end` and `longest_extension`, each undetermined where it is not stated; and its
+ *  `grade`, undetermined where it holds no text.
  *
  *  The days asked are set against the period from its start to its end. A record is answered only where the call may
  *  see every passage, amending document and clause it rests on; otherwise it is left out and not counted, though
@@ -496,7 +503,7 @@ export const CONTRACTS_LOOK_MAX: 500 = CONTRACTS_LOOK_MAXImpl;
  *  contract is not found by its name, which is its entity's, nor by the words of its captured text. A document asked
  *  finds the records that quote it or were amended by it; an amending document, held with no passage, is cited whole.
  *  "Find in this" also answers the standing joins of a subcontract at a passage, each named by its subcontract where
- *  that contract has a record the call sees so. The record holds no grade of its own, so a search reads it undetermined. */
+ *  that contract has a record the call sees so. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8ghvb1 — Undetermined is a first-class answer

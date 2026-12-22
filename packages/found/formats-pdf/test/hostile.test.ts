@@ -166,7 +166,7 @@ test("a predictor's row is never allocated past the data it is given: an oversta
   assert.equal(r.ok, true);
   assert.deepEqual(
     r.text.pages[0].undetermined.map((m: any) => m.reason),
-    ["content-stream-undecodable"],
+    ["content-stream-undecodable", "images-undetermined"],
   );
   const d = await openPdf(f);
   assert.deepEqual(await pageImages(d, 0), { images: null, why: { code: "content-stream-undecodable", page: 0 } });

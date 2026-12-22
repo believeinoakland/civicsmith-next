@@ -2,7 +2,7 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ChainFacts, CreditLevel, LegFacts } from "@civicsmith/slice-basis";
-import type { CaseCalculation, CaseDocument, CaseLeg, ChainFinding, Material, MemberAttestation } from "../contract.ts";
+import type { CaseCalculation, CaseDocument, CaseLeg, ChainFinding, Material } from "../contract.ts";
 
 // How much each level says of who the member is, the least first.
 // canon:31kwke — Attribution level
@@ -72,8 +72,7 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
 /** The level of the member who vouches for a document or observation: of several, the one that says most. */
 const creditOf = (material: Material): CreditLevel | null =>
   material.attestations
-    .filter((one): one is MemberAttestation => one.by === "member")
-    .map((one) => one.credit.level)
+    .flatMap((one) => (one.by === "member" ? [one.credit.level] : []))
     .reduce<CreditLevel | null>(
       (most, level) => (most === null || LEVELS.indexOf(level) > LEVELS.indexOf(most) ? level : most),
       null,

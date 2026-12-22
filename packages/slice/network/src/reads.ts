@@ -89,12 +89,14 @@ function awaitsFocus(kernel: Kernel): boolean {
 function oldestWaiting(kernel: Kernel, ctx: CallContext, project: Id<string>, last: SealWeek): SealWeek | null {
   const closed = kernel.closed() ?? "";
   const waiting = kernel
-    .rows(sql`SELECT DISTINCT week, source FROM ${GATHERED} WHERE project IS NULL`)
+    .rows(sql`SELECT DISTINCT week, source FROM ${GATHERED} WHERE projects IS NULL`)
     .filter((row) => heldAndVisible(kernel.start.record, ctx, text(row, "source") as Id<string>).ok)
     .map((row) => text(row, "week") as SealWeek);
   if (!awaitsFocus(kernel)) {
     const line = kernel
-      .rows(sql`SELECT DISTINCT week, place, source FROM ${GATHERED} WHERE project = ${project} ORDER BY week`)
+      .rows(
+        sql`SELECT DISTINCT week, place, source FROM ${GATHERED} WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) ORDER BY week`,
+      )
       .find(
         (row) => text(row, "place") === project || seesRecord(kernel, ctx, project, text(row, "source") as Id<string>),
       );
@@ -123,7 +125,7 @@ export function weeksToOpen(
   const weeks = new Set<SealWeek>();
   for (const records of inJson(seen))
     for (const row of kernel.rows(
-      sql`SELECT l.week FROM ${LINES} l JOIN ${WEEKS} w ON w.week = l.week WHERE l.project = ${project} AND l.record IN (SELECT value FROM json_each(${records})) UNION SELECT week FROM ${GATHERED} WHERE project = ${project} AND record IN (SELECT value FROM json_each(${records}))`,
+      sql`SELECT l.week FROM ${LINES} l JOIN ${WEEKS} w ON w.week = l.week WHERE l.project = ${project} AND l.record IN (SELECT value FROM json_each(${records})) UNION SELECT week FROM ${GATHERED} WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) AND record IN (SELECT value FROM json_each(${records}))`,
     ))
       weeks.add(text(row, "week") as SealWeek);
   return {

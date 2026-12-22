@@ -185,6 +185,6 @@ function recordedConforms(
     const at = `${item.record}\u0000${canonicalExtent(read.extent)}`;
     if (seen.has(at)) return false;
     seen.add(at);
-    return parseActor(item.recordedBy).ok;
+    return item.recordedBy === null || parseActor(item.recordedBy).ok;
   });
 }

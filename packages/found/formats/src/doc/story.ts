@@ -69,7 +69,7 @@ export type Story = {
   readonly pictures: ReadonlyMap<number, number>;
   /** The number of each object's storage, and where it is first shown. */
   readonly objects: ReadonlyMap<number, number>;
-  /** Paragraphs that show no word and hold a picture, or a drawing, by the drawing's place. */
+  /** Paragraphs that hold a picture, or a drawing, by the drawing's place. */
   readonly pictured: readonly { readonly at: number; readonly drawings: readonly number[] | null }[];
   /** The marks of pictures and drawings that the text does not show: deleted with changes tracked, or hidden. */
   readonly unseen: ReadonlySet<number>;
@@ -268,8 +268,9 @@ export class StoryReader {
           this.marks.push({ cp, run });
         }
         if (code === DRAWING) this.drawings.push(cp);
-        // The same mark carries what a form's field or a link holds beside its words.
-        else if (!run.data) this.picture = true;
+        // The same mark carries what a form's field or a link holds beside its words; and one that leads to no picture, or
+        // to the likeness of another program's object, which is stated by itself, shows none of its own.
+        else if (!run.data) this.picture ||= run.picture !== null && !run.object;
         else {
           const field = this.fields.at(-1);
           if (field !== undefined) field.form = run.picture;
@@ -417,7 +418,7 @@ export class StoryReader {
       this.unseen.add(cp);
     }
     this.ended(end);
-    if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
+    if (this.picture || this.drawings.length > 0) {
       this.holds();
       this.pictured.push({ at: end - 1, drawings: this.picture ? null : this.drawings });
     }

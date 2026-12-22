@@ -63,7 +63,7 @@ test("a delimited file is one sheet named csv, a line a row, each empty cell kee
   const { dialect, ...totals } = read.totals;
   assert.deepEqual(totals, { paragraphs: null, rows: 4, words: 7, setAside: 0 });
   assert.equal(dialect?.delimiter, "comma");
-  assert.deepEqual(read.head.encoding, { encoding: "us-ascii", assumed: true, replaced: 0 });
+  assert.deepEqual(read.head.encoding, { encoding: "us-ascii", assumed: true, replaced: 0, disagree: null });
   assert.equal(read.head.title, null);
   assert.equal(read.head.head, null);
 });
@@ -312,19 +312,34 @@ test("a declared encoding is read under any name it has, and is then not assumed
     const text = new TextDecoder(encoding).decode(new Uint8Array([0xcf, 0xf0, 0xe8]));
     const read = await whole(russian, "delimited", { options: { charset } });
     assert.equal(linesOf(read)[1]?.[1], `${text}\t1`, charset);
-    assert.deepEqual(read.head.encoding, { encoding, assumed: false, replaced: 0 }, charset);
+    assert.deepEqual(read.head.encoding, { encoding, assumed: false, replaced: 0, disagree: null }, charset);
     const cells = await C.readCells(russian, { whole: "delimited" }, { charset });
     assert.ok(cells.ok);
     assert.deepEqual([cells.rows[1]?.[0], cells.dialect], [text, read.totals.dialect], charset);
   }
   const of = async (bytes: Uint8Array, charset: string | null): Promise<unknown> =>
     (await opened(bytes, "delimited", { charset })).head.encoding;
-  assert.deepEqual(await of(enc("é,ü\n"), "UTF8"), { encoding: "utf-8", assumed: false, replaced: 0 });
-  assert.deepEqual(await of(enc("é,ü\n"), null), { encoding: "utf-8", assumed: true, replaced: 0 });
-  assert.deepEqual(await of(utf16("日本,東京\n"), "utf-16le"), { encoding: "utf-16le", assumed: false, replaced: 0 });
+  assert.deepEqual(await of(enc("é,ü\n"), "UTF8"), { encoding: "utf-8", assumed: false, replaced: 0, disagree: null });
+  assert.deepEqual(await of(enc("é,ü\n"), null), { encoding: "utf-8", assumed: true, replaced: 0, disagree: null });
+  assert.deepEqual(await of(utf16("日本,東京\n"), "utf-16le"), {
+    encoding: "utf-16le",
+    assumed: false,
+    replaced: 0,
+    disagree: null,
+  });
   // What the bytes are, against what was declared, is assumed.
-  assert.deepEqual(await of(russian, "utf-8"), { encoding: "windows-1252", assumed: true, replaced: 0 });
-  assert.deepEqual(await of(russian, "us-ascii"), { encoding: "windows-1252", assumed: true, replaced: 0 });
+  assert.deepEqual(await of(russian, "utf-8"), {
+    encoding: "windows-1252",
+    assumed: true,
+    replaced: 0,
+    disagree: null,
+  });
+  assert.deepEqual(await of(russian, "us-ascii"), {
+    encoding: "windows-1252",
+    assumed: true,
+    replaced: 0,
+    disagree: null,
+  });
 });
 
 test("the dialect a file opens with is its first window's alone; its totals give the whole file's", async () => {
