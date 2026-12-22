@@ -46,6 +46,9 @@ export function parseQuery(typed: string, vocabulary: Vocabulary, join: "all" | 
   const unused = (token: Token): void => reading.warn(token, { code: "operator_unused" });
   /** The last run whose parts were joined by nothing but standing side by side. */
   const sideBySide: { run: Node | null } = { run: null };
+  /** Whether what is being read is excluded. There parts side by side stay all wanted in the wider reading too: were any
+   *  of them enough, more would be excluded. */
+  let excluding = false;
 
   /** One part, with what excludes it: a group, a term, a proximity or a selector. */
   const part = (): Node | null => {
@@ -62,24 +65,32 @@ export function parseQuery(typed: string, vocabulary: Vocabulary, join: "all" | 
       return null;
     }
     p++;
+    const excludes = nots.length % 2 === 1;
     let node: Node | null;
     if (token.k === "(") {
       const empty = peek()?.k === ")";
+      const outside = excluding;
+      excluding ||= excludes;
       node = anyOf();
+      excluding = outside;
       const close = peek();
       p++;
       if (empty && close !== undefined) reading.warn({ start: token.start, end: close.end }, { code: "word_missing" });
     } else if (token.k === "term") node = term(reading, token, token.term);
     else if (token.k === "near") node = near(reading, token, token.field, token.near);
-    else node = selector(reading, token, token.field, token.value);
-    return node !== null && nots.length % 2 === 1 ? { op: "not", of: node } : node;
+    else {
+      // An order selects nothing, so there is nothing to exclude.
+      if (token.field.toLowerCase() === "sort") for (const not of nots) unused(not);
+      node = selector(reading, token, token.field, token.value);
+    }
+    return node !== null && excludes ? { op: "not", of: node } : node;
   };
 
   /** Parts side by side or joined by `AND`, up to an `OR`, a closing parenthesis or the end. */
   const allOf = (): Node | null => {
-    const parts: Node[] = [];
+    /** The parts, those an `AND` joins together in one chain. */
+    const chains: Node[][] = [];
     let and: Token | null = null;
-    let explicit = false;
     let first = true;
     for (let token = peek(); token !== undefined && token.k !== ")" && token.k !== "or"; token = peek()) {
       if (token.k === "and") {
@@ -89,25 +100,25 @@ export function parseQuery(typed: string, vocabulary: Vocabulary, join: "all" | 
         continue;
       }
       const node = part();
-      if (node !== null) parts.push(node);
-      if (and !== null) explicit = true;
+      if (and === null) chains.push([]);
+      if (node !== null) chains.at(-1)?.push(node);
       and = null;
       first = false;
     }
     if (and !== null) unused(and);
-    if (explicit || parts.length < 2) return joined("and", parts);
+    const parts = chains.flat();
+    const wanted = chains
+      .map((chain) => chain.filter((node) => node.op !== "not"))
+      .map((chain) => joined("and", chain))
+      .filter((node) => node !== null);
+    if (wanted.length < 2 || excluding) return joined("and", parts);
     if (join === "all") {
       sideBySide.run = joined("and", parts);
       return sideBySide.run;
     }
     // What is excluded stays excluded in the wider reading: joined by `OR` it would match nearly everything.
     // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
-    const wanted = joined(
-      "or",
-      parts.filter((node) => node.op !== "not"),
-    );
-    const excluded = parts.filter((node) => node.op === "not");
-    return joined("and", wanted === null ? excluded : [wanted, ...excluded]);
+    return joined("and", [{ op: "or", of: wanted }, ...parts.filter((node) => node.op === "not")]);
   };
 
   const anyOf = (): Node | null => {
@@ -131,10 +142,6 @@ export function parseQuery(typed: string, vocabulary: Vocabulary, join: "all" | 
 
   const tree = anyOf();
   // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
-  const widenable =
-    tree !== null &&
-    tree === sideBySide.run &&
-    tree.op === "and" &&
-    tree.of.filter((node) => node.op !== "not").length > 1;
+  const widenable = tree !== null && tree === sideBySide.run;
   return { tree, sort: reading.sort, widenable, warnings: reading.warnings };
 }

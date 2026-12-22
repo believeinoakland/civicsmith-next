@@ -67,6 +67,18 @@ function searchable({ fields }: FindDeclaration): ReturnType<typeof createVocabu
   return pointed === undefined ? createVocabulary({ fields, arms: [] }) : { ok: false, name: pointed.name };
 }
 
+/** The registry's own copy of what a dimension answers to a search, which its declarer cannot change; each read is
+ *  still called on the declaration it came from. */
+function held(find: FindDeclaration, fields: FindDeclaration["fields"]): FindDeclaration {
+  const { recordedAt } = find;
+  return Object.freeze({
+    fields,
+    find: find.find.bind(find),
+    count: find.count.bind(find),
+    recordedAt: recordedAt === null ? null : recordedAt.bind(find),
+  });
+}
+
 /** The registry at run time. */
 export class Registry {
   readonly #bound = new Map<string, Hold>();
@@ -158,17 +170,16 @@ export class Registry {
     const fields = find === null ? null : searchable(find);
     if (fields !== null && !fields.ok) return refuse("find_field_malformed", { field: fields.name });
 
+    const kept = find === null || fields === null ? null : held(find, fields.vocabulary.fields);
+
     // Nothing is kept until every check has passed, so a refusal registers nothing.
     const entry: DimensionEntry = Object.freeze({
       owner,
       recordTypes: Object.freeze([...recordTypes]) as readonly ObjectTypeName[],
       relationshipKinds: Object.freeze([...kinds.values()]),
-      find:
-        find === null || fields === null
-          ? null
-          : Object.freeze({ fields: fields.vocabulary.fields, recordedAt: find.recordedAt !== null }),
+      find: kept && Object.freeze({ fields: kept.fields, recordedAt: kept.recordedAt !== null }),
     });
-    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive, find });
+    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive, find: kept });
     for (const type of types) this.#typeOwners.set(type, owner);
     for (const name of kinds.keys()) this.kindOwners.set(name, owner);
     return accept(Object.freeze(entry.relationshipKinds.map((kind) => kind.name)));

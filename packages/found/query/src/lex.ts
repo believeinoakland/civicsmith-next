@@ -3,10 +3,17 @@
 /** A term as typed: its text, and whether it was one quoted run, in which a star is only a star. */
 export type RawTerm = { readonly text: string; readonly quoted: boolean };
 
-/** A proximity as typed: its terms, the distance after its last comma (or `null`), and whether it was closed. */
+/** A selector's value as typed, with where in its text a quoted end begins, or `null` where its end is bare. */
+export type RawValue = RawTerm & { readonly quotedFrom: number | null };
+
+/** A term in a proximity, with where it stands. */
+export type NearTerm = Span & { readonly term: RawTerm };
+
+/** A proximity as typed: its terms, commas between them or not; what follows its last comma (or `null` with none), as
+ *  text and as the terms it would be; and whether it was closed. */
 export type RawNear = {
-  readonly terms: readonly RawTerm[];
-  readonly distance: string | null;
+  readonly terms: readonly NearTerm[];
+  readonly last: { readonly text: string; readonly terms: readonly NearTerm[] } | null;
   readonly closed: boolean;
 };
 
@@ -22,11 +29,15 @@ export type Token = Span &
     | { readonly k: "not" }
     | { readonly k: "term"; readonly term: RawTerm }
     /** `field:value`; a proximity's field is `null` when it was typed bare. */
-    | { readonly k: "selector"; readonly field: string; readonly value: RawTerm }
+    | { readonly k: "selector"; readonly field: string; readonly value: RawValue }
     | { readonly k: "near"; readonly field: string | null; readonly near: RawNear }
   );
 
-const OPERATORS: Readonly<Record<string, "and" | "or" | "not">> = { AND: "and", OR: "or", NOT: "not" };
+const OPERATORS: ReadonlyMap<string, "and" | "or" | "not"> = new Map([
+  ["AND", "and"],
+  ["OR", "or"],
+  ["NOT", "not"],
+]);
 
 const isSpace = (c: string | undefined): boolean => c !== undefined && /\s/.test(c);
 
@@ -52,24 +63,26 @@ export function tokens(typed: string, takesWords: (field: string) => boolean): r
   /** Reads a proximity's group from its opening parenthesis; a quoted run in it may hold any character. */
   const readNear = (): RawNear => {
     i++;
-    const terms: RawTerm[] = [];
-    let distance: string | null = null;
+    const terms: NearTerm[] = [];
+    /** Where the last comma ends, and how many terms stand before it. */
+    let comma: { readonly end: number; readonly before: number } | null = null;
     while (i < typed.length && typed[i] !== ")") {
       if (isSpace(typed[i])) i++;
-      else if (typed[i] === ",") {
-        const start = ++i;
-        while (i < typed.length && typed[i] !== ")") i++;
-        distance = typed.slice(start, i).trim();
-      } else if (typed[i] === '"') terms.push(readRun());
-      else {
+      else if (typed[i] === ",") comma = { end: ++i, before: terms.length };
+      else if (typed[i] === '"') {
+        const start = i;
+        const term = readRun();
+        terms.push({ term, start, end: i });
+      } else {
         const start = i;
         while (i < typed.length && !isSpace(typed[i]) && !',")'.includes(typed[i] as string)) i++;
-        terms.push({ text: typed.slice(start, i), quoted: false });
+        terms.push({ term: { text: typed.slice(start, i), quoted: false }, start, end: i });
       }
     }
+    const last = comma && { text: typed.slice(comma.end, i).trim(), terms: terms.splice(comma.before) };
     const closed = i < typed.length;
     if (closed) i++;
-    return { terms, distance, closed };
+    return { terms, last, closed };
   };
 
   while (i < typed.length) {
@@ -91,16 +104,16 @@ export function tokens(typed: string, takesWords: (field: string) => boolean): r
           continue;
         }
         // A value is read to its end in as many pieces as it takes (`created:>"2026-01-01"`), so none of it falls out
-        // as a separate term. It is one quoted run only when that is all it is.
-        let quoted = text === "" && typed[i] === '"';
-        for (let pieces = 1; i < typed.length && !isSpace(typed[i]) && !"()".includes(typed[i] as string); pieces++) {
+        // as a separate term. It is quoted only when all of it is.
+        let quotedFrom: number | null = null;
+        while (i < typed.length && !isSpace(typed[i]) && !"()".includes(typed[i] as string)) {
           const piece = readRun();
+          quotedFrom = piece.quoted ? (quotedFrom ?? text.length) : null;
           text += piece.text;
-          quoted = quoted && pieces === 1;
         }
-        out.push({ k: "selector", field, value: { text, quoted }, start, end: i });
+        out.push({ k: "selector", field, value: { text, quoted: quotedFrom === 0, quotedFrom }, start, end: i });
       } else {
-        const operator = run.quoted ? undefined : OPERATORS[run.text];
+        const operator = run.quoted ? undefined : OPERATORS.get(run.text);
         if (operator !== undefined) out.push({ k: operator, start, end: i });
         else out.push({ k: "term", term: run, start, end: i });
       }

@@ -9,6 +9,7 @@ import {
   NEAR_DEFAULT as NEAR_DEFAULTImpl,
   NEAR_MAX as NEAR_MAXImpl,
   NESTING_MAX as NESTING_MAXImpl,
+  wordsFit as wordsFitImpl,
 } from "./src/grammar.ts";
 import { wordsMatch as wordsMatchImpl } from "./src/match.ts";
 import { parseQuery as parseQueryImpl } from "./src/parse.ts";
@@ -45,6 +46,7 @@ declare const vocabularyBrand: unique symbol;
 
 /** The fields and arms a query is read against, as the caller's registries give them, and what it publishes to a
  *  member. Made only by `createVocabulary`. */
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export type Vocabulary = {
   readonly fields: readonly QueryField[];
   readonly arms: readonly QueryArm[];
@@ -55,7 +57,8 @@ export type Vocabulary = {
 export type VocabularyFault =
   /** A field's, an arm's or a part's name is not of the form `QueryField` states. */
   | "name_malformed"
-  /** The name is one the grammar keeps for itself: `has`, `sort`, `text` or `relevance`. */
+  /** A field's or an arm's name is one the grammar keeps for itself: `has`, `sort`, `text` or `relevance`. A part, always
+   *  named after its arm, may have one. */
   | "name_reserved"
   /** Two fields, two arms, a field and an arm, or two parts of one arm share a name. */
   | "name_taken"
@@ -67,6 +70,7 @@ export type VocabularyFault =
 
 /** Takes the fields and arms a caller's registries hold and returns a frozen copy as a vocabulary, or refuses it,
  *  naming the field, arm or part at fault. */
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const createVocabulary: (entries: {
   readonly fields: readonly QueryField[];
   readonly arms: readonly QueryArm[];
@@ -97,6 +101,11 @@ export type Tree<L> =
 /** Words joined by and, or and not, with nothing else: what a holder of records is asked to match against the texts it
  *  shows. */
 export type Words = Tree<Match>;
+
+/** Takes words and returns whether they are in the form their types state: every join of at least one part, every term
+ *  with a letter or a digit, every proximity of two terms or more within 0 to `NEAR_MAX`. All words the grammar makes
+ *  are; others would match nothing, or everything, whatever a record holds. */
+export const wordsFit: (words: Words) => boolean = wordsFitImpl;
 
 // ---- conditions ----
 
@@ -156,7 +165,8 @@ export type QueryFault =
   | "near_unclosed"
   /** A proximity has fewer than two terms; it is read as the one it has, or dropped with none. */
   | "near_too_few"
-  /** A proximity's distance is not a whole number; its terms are read as all wanted. */
+  /** What follows a proximity's last comma is not a whole number; its terms are read as all wanted, and what follows the
+   *  comma among them unless it is a number. */
   | "near_distance_malformed";
 
 /** What was wrong with a part of a query that names a field or an arm, or would. */
@@ -169,9 +179,13 @@ export type QueryFieldFault =
   | "sort_unknown"
   /** `sort:` names a field no answer is ordered by, or an arm. */
   | "sort_unsortable"
+  /** What `sort:` gives as the direction is not `asc` or `desc`, or goes against a leading `-`, and the order is read as
+   *  descending; or relevance is given a direction, and the order is read without it. */
+  | "sort_direction_unread"
   /** A comparison or a quoted value holds no value. */
   | "value_missing"
-  /** The value is not a day or an instant, a number, or a grade, as the field holds. */
+  /** The value is not a day or an instant, a number, or a grade, as the field holds; or it is a number of more digits
+   *  than can be held exactly. */
   | "value_unreadable"
   /** A comparison is asked of a field that has no order: a text, an id or one of a list of words. */
   | "comparison_unsupported"
@@ -179,8 +193,9 @@ export type QueryFieldFault =
   | "range_inverted";
 
 /** Something typed that could not be read as typed: the part of the text it is about; its code, with the field, arm or
- *  part it is about where there is one; and whether the part was dropped, which makes the answer wider than what was
- *  typed and never silently narrower, or was read otherwise. */
+ *  part it is about where there is one; and whether the part was dropped or was read otherwise. With a part dropped the
+ *  query asks what is left: wider than what was typed where the part was one of several wanted, and narrower where it
+ *  was a side of an `OR` or one of several in an excluded group. */
 export type QueryWarning = { readonly typed: string; readonly dropped: boolean } & (
   | { readonly code: QueryFault }
   /** A proximity's distance is outside 0 to `NEAR_MAX`; it is read as the nearer of the two, given here. */
@@ -196,8 +211,8 @@ export type QueryWarning = { readonly typed: string; readonly dropped: boolean }
 
 /** A query as read: its tree, or `null` when nothing in it selects; the order it asks for, or `null` when it asks for
  *  none; whether a wider reading exists, which `parseQuery` gives when asked to join by any (two parts or more, besides
- *  what is excluded, stand side by side with no operator between them, and nothing else is joined to them); and the
- *  warnings. */
+ *  what is excluded, stand side by side with no operator between them, those an `AND` joins counting as one part, and
+ *  no `OR` joins anything to them); and the warnings. */
 // canon:pbn3q9 — A bare string of several words means all of them
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
 export type ParsedQuery = {
@@ -220,15 +235,16 @@ export const NESTING_MAX: 32 = NESTING_MAXImpl;
  *
  *  The grammar. Words side by side are all wanted; `AND`, `OR` and `NOT` are operators only in capitals, `OR` binding
  *  loosest; a leading `-` excludes; parentheses group. `"a b"` is a phrase, `term*` a prefix, and `NEAR(a b, n)` a
- *  proximity, of words, phrases or prefixes, `n` being `NEAR_DEFAULT` when absent. `text:` limits a term or a proximity
+ *  proximity, of words, phrases or prefixes, commas between them or not, `n` being `NEAR_DEFAULT` when absent. `text:` limits a term or a proximity
  *  to the team's own text. `field:value` asks a field, its name in any case, a value holding spaces in quotes;
  *  `field:>value`, `>=`, `<` and `<=` compare; `field:a..b` is a range of dates or numbers; `field:` and `field:*` ask
  *  that it holds any value, as `has:field` does. `arm:value` asks an arm's bare part, or the part whose word the value
  *  is; `arm:part=value` and `arm:part>value` ask a part; `arm:`, `arm:*` and `has:arm` ask that the arm selects
- *  anything. `sort:field` orders by a field, descending unless `sort:field:asc`; the last one stands.
+ *  anything. `sort:field`, `sort:-field` and `sort:field:desc` order by a field, descending, and `sort:field:asc`
+ *  ascending; the last one stands.
  *
- *  Joined by `any`, parts side by side are any of them wanted, except that what is excluded stays excluded and an
- *  `AND` stays an `AND`. */
+ *  Joined by `any`, parts side by side are any of them wanted, except that what is excluded stays excluded, as it was and
+ *  no more, and what an `AND` joins is wanted together: `a b AND c` is `a`, or `b` and `c`. */
 // canon:xympyj — One grammar, and one compiler that turns it into every statement a search runs
 // canon:qvabwp — Phrases, a prefix marker, proximity, nested and/or/not and field-limited terms are always available
 // canon:pbn3q9 — A bare string of several words means all of them

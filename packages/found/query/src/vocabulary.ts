@@ -3,7 +3,7 @@ import type { FieldHolds, QueryArm, QueryField, Vocabulary, VocabularyFault } fr
 import { ASKED } from "./grammar.ts";
 
 const NAME = /^[a-z0-9]+(?:[_.][a-z0-9]+)*$/;
-/** The names the grammar reads itself, which no field, arm or part can answer to. */
+/** The names the grammar reads itself, which no field or arm can answer to. */
 const RESERVED: readonly string[] = ["has", "sort", "text", "relevance"];
 
 /** Why a name cannot be taken, or `null`; a name that can is taken. */
@@ -28,6 +28,7 @@ const copyOf = ({ name, holds, values, sortable }: QueryField): QueryField =>
 type Refused = { readonly ok: false; readonly code: VocabularyFault; readonly name: string };
 const refuse = (code: VocabularyFault, name: string): Refused => ({ ok: false, code, name });
 
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export function createVocabulary(entries: {
   readonly fields: readonly QueryField[];
   readonly arms: readonly QueryArm[];

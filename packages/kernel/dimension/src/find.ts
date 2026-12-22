@@ -2,7 +2,7 @@
 // answer judged against the read's promise before it is returned. Nothing is searched here, and nothing merged.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
-import { conditionFits } from "@civicsmith/found-query";
+import { conditionFits, wordsFit } from "@civicsmith/found-query";
 import type { ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type PackageName, parseActor } from "@civicsmith/kernel-store";
@@ -24,6 +24,7 @@ import { isId, isObject, judged, type Loose } from "./answer.ts";
 import { factGradeConforms, groundsConform } from "./grounds.ts";
 import { refuse } from "./outcome.ts";
 import { Reader } from "./registry.ts";
+import { isValidity } from "./validity.ts";
 
 export const FIND_PAGE_MAX = 200 as const;
 export const FIND_IDS_MAX = 1000 as const;
@@ -45,18 +46,17 @@ function declared(
   const dimension = registry.dimensions.get(owner);
   if (dimension === undefined) return refuse("owner_unknown");
   if (dimension.find === null) return refuse("find_undeclared");
-  // The fields judged by are the registry's own copy, which its declarer cannot change.
-  const fields = dimension.entry.find?.fields ?? [];
-  return { ok: true, value: { find: { ...dimension.find, fields }, types: dimension.entry.recordTypes } };
+  return { ok: true, value: { find: dimension.find, types: dimension.entry.recordTypes } };
 }
 
 const limited = (limit: number): boolean => Number.isSafeInteger(limit) && limit >= 1 && limit <= FIND_PAGE_MAX;
 const listed = (list: readonly unknown[]): boolean => list.length >= 1 && list.length <= FIND_IDS_MAX;
 
-/** Whether an ask is one the owner can answer: its types and fields the owner's, its lists of ids neither empty, which
+/** Whether an ask is one the owner can answer: its types and fields the owner's, its words well formed, its lists of ids neither empty, which
  *  an owner might read as nothing asked, nor past the bound, and its days in order. */
 function askFits(ask: CountAsk, find: FindDeclaration, types: readonly ObjectTypeName[]): boolean {
   if (ask.types !== null && !(ask.types.length > 0 && ask.types.every((type) => types.includes(type)))) return false;
+  if (ask.terms !== null && !wordsFit(ask.terms)) return false;
   for (const ids of [ask.entities, ask.documents]) if (ids !== null && !(listed(ids) && ids.every(isId))) return false;
   if (!ask.fields.every((condition) => find.fields.some((field) => conditionFits(field, condition)))) return false;
   if (ask.on === null) return true;
@@ -112,7 +112,7 @@ function itemConforms(item: Loose, ask: FindAsk): boolean {
   if (!Array.isArray(cites) || !cites.every(citeConforms)) return false;
   if (ask.documents !== null && !cites.some((cite) => ask.documents?.includes(cite.document))) return false;
   if (!groundsConform(item.grounds, factGradeConforms)) return false;
-  if (valid !== null && !(isObject(valid) && isObject(valid.valid))) return false;
+  if (valid !== null && !isValidity(valid)) return false;
   if (typeof item.undeterminedAt !== "boolean" || (item.undeterminedAt && ask.on === null)) return false;
   if (!Array.isArray(undetermined) || new Set(undetermined).size !== undetermined.length) return false;
   return undetermined.every((name) => ask.fields.some((condition) => condition.field === name));

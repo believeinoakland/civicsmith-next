@@ -51,3 +51,31 @@ BELOW.md, wave 2 (`kernel/dimension` with `found/query`) and survey D's addition
 1. `9tr6f2` (product; for the coordinator to weigh whether it is Bob's). **Which way does `>=B` run on a grade?** As in the old code, on purpose: letters in order, so `<=B` is "B or better" and `>=B` is "B or weaker". Many members will read `>=B` as "B or better". Recommend keeping it for now, with find's screen offering "B or better" as a choice. No canon entry says.
 2. `6n16ma` (technical). Add to its entry that it also holds the one match of words against a text. Recommend yes.
 3. `em9qzk`, `y0f0b8` (technical). A walk lists only shortest paths, so in an inquiry a direct hunch hides a longer evidenced path to the same node; a declared hop does the same already. Recommend leaving it: the walk without the inquiry shows the evidenced path.
+
+## Fixes
+
+From the blind check (`below2-find-verify.md`): 15 fixed, none rejected, 1 for the coordinator (V12). Each has a test that would have caught it, except V9 and V16, whose tests pin behaviour that was right and only wrongly described, and V14 and V15, which are citations and comments.
+
+- **V1** fixed: operators are looked up in a map, so `constructor`, `toString` and the like are words.
+- **V2** fixed: commas separate a proximity's terms, and only what follows the last one is its distance. Where that is no number it is read among the wanted terms, with `near_distance_malformed`; a term with no letter or digit is named by `word_missing`. The expectation for `text:NEAR(a b, x)` now holds `x` too, since the old one accepted its loss.
+- **V3** fixed: a named part's value keeps that it was quoted. A value of several quoted runs and nothing else is also quoted, so `state:""""` is `value_missing`.
+- **V4** fixed: inside what is excluded, parts side by side stay all wanted in the wider reading.
+- **V5** fixed: a validity is judged with no moment asked (`src/validity.ts`): both bounds stated, each a real time, an event or `null`, in a real zone, and the end not before the start. With no zone stated it is refused as inverted only when it is so in the furthest zones either side.
+- **V6** fixed: a proximity's distance must be a whole number from 0 to `NEAR_MAX`.
+- **V7** fixed: a direction that is not `asc` or `desc`, or one given to relevance, is named by `sort_direction_unread`; a minus before `sort:` by `operator_unused`.
+- **V8** fixed: `findIn` and `countIn` refuse words that `wordsFit` does not accept.
+- **V9** fixed in the contract and comments: they now say that a dropped part narrows the answer in an `OR` or an excluded group; tests show both. Dropping the whole group instead would lose more of what was asked.
+- **V10** fixed: in the wider reading an `AND` joins only the parts either side of it, and one beside a dropped part or a sort joins nothing. `a b AND c` is now widenable, as `a`, or `b` and `c`.
+- **V11** fixed: the registry keeps its own frozen copy of the reads, bound to the declaration, so methods of a class work.
+- **V12** not changed, for the coordinator: `t144kd` against `sortable` (question 4). The test that shows the refusal no longer cites `t144kd`.
+- **V13** fixed: a number of more digits than can be held exactly is `value_unreadable`.
+- **V14** fixed: `Vocabulary`, `createVocabulary` and their test cite `5besgf`.
+- **V15** fixed: the comment and `name_reserved` say that the reserved names bind fields and arms, not parts.
+- **V16** fixed: the instant pattern has no fraction.
+
+Contract changes, with their users:
+
+- `found/query`, added: `wordsFit` (V8: the registry must judge words, and their form is this package's); the fault `sort_direction_unread` (V7: no code said it). Reworded to what is now so: `name_reserved`, `near_distance_malformed`, `value_unreadable`, `QueryWarning`, `ParsedQuery.widenable`, `parseQuery`. The one contract that uses this package is `kernel/dimension`, which uses `Words`, `FieldCondition` and `QueryField`, none of them changed.
+- `kernel/dimension`: no type changed. `AskMalformed` now names the words, and `FindNonconforming` says what a validity must be. No package declares `find` yet, so none is affected.
+
+Question 4. `t144kd` (settled, 19 December) says every listed field can be sorted on; survey C §3.1 (22 December) gives each field `sortable`, and the contract follows the survey. Recommend correcting the entry to "every field listed as sortable": a field holding several values in one record has no one place in an order, and an owner must be able to say so. The other way is to remove `sortable` and `sort_unsortable`.

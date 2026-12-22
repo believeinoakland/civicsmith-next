@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conditionFits, createVocabulary, type FieldCondition, parseQuery } from "../contract.ts";
+import { conditionFits, createVocabulary, type FieldCondition, parseQuery, type Words, wordsFit } from "../contract.ts";
 import { ARMS, FIELDS, field, read, readsAs, shown, vocabularyOf } from "./support.ts";
 
 /** Asserts that each query's selector is not read as typed: the one warning, and what is left of the tree. */
@@ -28,6 +28,9 @@ test("a field is asked for a value, a comparison, a range or any value, each rea
     "amount:42": "amount=42",
     "amount:>=1.50": "amount>=1.5",
     "amount:-3..5": "amount[-3..5]",
+    "amount:9007199254740991": "amount=9007199254740991",
+    "amount:0100.0": "amount=100",
+    "amount:0": "amount=0",
     "created:2026-03-01": 'created="2026-03-01"',
     "created:>2026-03-01": 'created>"2026-03-01"',
     'created:<="2026-03-01"': 'created<="2026-03-01"',
@@ -51,10 +54,14 @@ test("a value a field cannot hold, or a question it cannot answer, is dropped wi
   warned([
     ["state:bogus", { code: "value_unlisted", field: "state", listed }],
     ['state:""', { code: "value_missing", field: "state" }],
+    ['state:""""', { code: "value_missing", field: "state" }],
+    ['state:"*"', { code: "value_unlisted", field: "state", listed }],
     ["state:>open", { code: "comparison_unsupported", field: "state" }],
     ["id:>=X", { code: "comparison_unsupported", field: "id" }],
     ["title:>5", { code: "comparison_unsupported", field: "title" }],
     ["title:---", { code: "word_missing" }],
+    ["amount:9007199254740993", { code: "value_unreadable", field: "amount" }],
+    ["amount:>0.12345678901234567890", { code: "value_unreadable", field: "amount" }],
     ["amount:lots", { code: "value_unreadable", field: "amount" }],
     ["amount:>", { code: "value_missing", field: "amount" }],
     ["amount:5..1", { code: "range_inverted", field: "amount" }],
@@ -63,12 +70,29 @@ test("a value a field cannot hold, or a question it cannot answer, is dropped wi
     ["capture:<undetermined", { code: "value_unreadable", field: "capture" }],
     ["created:2026-02-31", { code: "value_unreadable", field: "created" }],
     ["created:2026", { code: "value_unreadable", field: "created" }],
+    ["created:2026-03-01T10:00:00.5Z", { code: "value_unreadable", field: "created" }],
     ["created:2026-03-01T25:00:00Z", { code: "value_unreadable", field: "created" }],
     ["created:2026-03-09..2026-03-07", { code: "range_inverted", field: "created" }],
     ["created:2026-03-09T00:00:00Z..2026-03-07T00:00:00Z", { code: "range_inverted", field: "created" }],
     ["has:nope", { code: "has_unknown", field: "nope" }],
   ]);
   assert.equal(shown(read("state:bogus water").tree), "'water'", "the rest of the query stands");
+});
+
+test("a part dropped leaves the rest standing alone, narrower in an OR or an excluded group than what was typed", () => {
+  for (const [typed, tree] of [
+    ["water amount:lots", "'water'"],
+    ["water OR amount:lots", "'water'"],
+    ["-(water amount:lots)", "(not 'water')"],
+  ] as const) {
+    const query = read(typed);
+    assert.equal(shown(query.tree), tree, typed);
+    assert.deepEqual(
+      query.warnings,
+      [{ typed: "amount:lots", dropped: true, code: "value_unreadable", field: "amount" }],
+      typed,
+    );
+  }
 });
 
 test("a name that is no field's is searched for as a phrase, and the warning says so", () => {
@@ -90,6 +114,11 @@ test("an arm is asked by its bare part, by the part whose word the value is, or 
     "leg:grade<C": 'leg:grade<"C"',
     "leg:ground=*": "leg:ground?",
     'leg:ground="a b"': 'leg:ground="a b"',
+    'leg:ground="*"': 'leg:ground="*"',
+    'passage:text="budget short*"': "passage:text~'budget short*'",
+    'passage:text=">5"': "passage:text~'>5'",
+    "passage:text=short*": "passage:text~'short'*",
+    'concerns:E"a=b"': 'concerns:entity="Ea=b"',
     "leg:": "leg?",
     "leg:*": "leg?",
     "concerns:ENT-1": 'concerns:entity="ENT-1"',
@@ -103,6 +132,7 @@ test("an arm is asked by its bare part, by the part whose word the value is, or 
   warned([
     ["leg:capture", { code: "word_ambiguous", field: "leg", parts: ["axis", "source"] }],
     ["leg:bogus=x", { code: "part_unknown", field: "leg", parts }],
+    ['leg:ground=""', { code: "value_missing", field: "ground" }],
     ["leg:grade>=", { code: "value_missing", field: "grade" }],
     ["leg:nonsense", { code: "value_unreadable", field: "grade" }],
     ["leg:role=nonsense", { code: "value_unlisted", field: "role", listed: ["supports", "cuts_against"] }],
@@ -127,6 +157,25 @@ test("a sort asks an order and selects nothing, descending unless ascending is a
     assert.deepEqual([query.sort, query.warnings], [sort, []], typed);
   }
   assert.equal(shown(read("sort:created water").tree), "'water'");
+});
+
+test("a sort that cannot be read as typed is named in a warning, and orders by what can be read of it", () => {
+  const descending = { by: "field", field: "created", descending: true };
+  const unread = (field: string) => ({ code: "sort_direction_unread", dropped: false, field });
+  const cases: [string, object, object][] = [
+    ["sort:created:banana", descending, unread("created")],
+    ["sort:created:ascorbic", descending, unread("created")],
+    ["sort:-created:asc", descending, unread("created")],
+    ["sort:relevance:asc", { by: "relevance" }, unread("relevance")],
+    ["sort:-relevance", { by: "relevance" }, unread("relevance")],
+  ];
+  for (const [typed, sort, warning] of cases) {
+    const query = read(typed);
+    assert.deepEqual([query.sort, query.warnings], [sort, [{ typed, ...warning }]], typed);
+  }
+  const excluded = read("-sort:created");
+  assert.deepEqual(excluded.sort, descending);
+  assert.deepEqual(excluded.warnings, [{ typed: "-", dropped: true, code: "operator_unused" }]);
   warned([
     ["sort:nope", { code: "sort_unknown", field: "nope" }],
     ["sort:title", { code: "sort_unsortable", field: "title" }],
@@ -136,6 +185,7 @@ test("a sort asks an order and selects nothing, descending unless ascending is a
 
 // ---- the vocabulary ----
 
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 test("a vocabulary is a frozen copy of what it was given, and a faulty one is refused by the name at fault", () => {
   const given = [field("state", "closed", ["open"])];
   const made = vocabularyOf(given, ARMS);
@@ -184,6 +234,16 @@ test("a condition fits the field it names when the field can answer it, its valu
     ["title", { is: "matching", match: { op: "near", terms: [term, term], within: 3 } }, true],
     ["title", { is: "matching", match: { op: "near", terms: [term], within: 3 } }, false],
     ["title", { is: "matching", match: { ...term, text: "--" } }, false],
+    ...[0, 100].map((within): [string, object, boolean] => [
+      "title",
+      { is: "matching", match: { op: "near", terms: [term, term], within } },
+      true,
+    ]),
+    ...[-5, 101, 1.5, Number.NaN, 1e9].map((within): [string, object, boolean] => [
+      "title",
+      { is: "matching", match: { op: "near", terms: [term, term], within } },
+      false,
+    ]),
     ["title", { is: "=", value: "water" }, false],
     ["state", { is: "matching", match: term }, false],
     ["state", { is: "=", value: "Set aside" }, true],
@@ -204,4 +264,24 @@ test("a condition fits the field it names when the field can answer it, its valu
   for (const [name, condition, fits] of cases)
     assert.equal(fit(name, condition), fits, `${name} ${JSON.stringify(condition)}`);
   assert.equal(conditionFits(field("other", "id"), { field: "id", is: "present" }), false, "another field's condition");
+});
+
+test("words fit when every join has a part, every term a word and every proximity two terms within the bound", () => {
+  const term = { op: "term", text: "water", prefix: false } as const;
+  const near = { op: "near", terms: [term, term], within: 3 } as const;
+  for (const words of [term, near, { op: "and", of: [term, { op: "or", of: [near, { op: "not", of: term }] }] }])
+    assert.equal(wordsFit(words as Words), true, JSON.stringify(words));
+  const faulty: unknown[] = [
+    null,
+    { op: "xx" },
+    { op: "and", of: [] },
+    { op: "or" },
+    { op: "not", of: null },
+    { ...term, text: "---" },
+    { op: "term", prefix: false },
+    { ...near, terms: [term] },
+    { ...near, within: -1 },
+    { op: "and", of: [term, { op: "not", of: { ...term, text: "" } }] },
+  ];
+  for (const words of faulty) assert.equal(wordsFit(words as Words), false, JSON.stringify(words));
 });

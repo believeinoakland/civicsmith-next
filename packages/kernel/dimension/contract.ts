@@ -535,10 +535,11 @@ export type OwnerUnknown = "owner_unknown";
  *  id, or a hunch kind is asked by name outside an inquiry; for `rederive`, the
  *  kind is not one of the owner's derived kinds, an end is not a string, or the derivation is not as `Derivation`
  *  states (its method blank or past 512 characters, its as-of neither a calendar date nor an instant);
- *  for a search, the types are none or one is not the owner's, a condition is not on a declared field or does not fit it, the order is not
- *  by a sortable field, a list of entities or documents is empty, too long or holds what is not an id, the days are not
- *  calendar days in order, or the limit is not a whole number from 1 to `FIND_PAGE_MAX`; for `recordedAtIn`, the
- *  document is not an id, the extents are none, too many or not extents, or the limit is as for a search. */
+ *  for a search, the types are none or one is not the owner's, the words are not in the form `found/query` states, a
+ *  condition is not on a declared field or does not fit it, the order is not by a sortable field, a list of entities or
+ *  documents is empty, too long or holds what is not an id, the days are not calendar days in order, or the limit is not
+ *  a whole number from 1 to `FIND_PAGE_MAX`; for `recordedAtIn`, the document is not an id, the extents are none, too
+ *  many or not extents, or the limit is as for a search. */
 export type AskMalformed = "ask_malformed";
 /** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end or with
  *  an end that is not an id, out at the moment asked, marked undetermined where it holds there or where no moment was
@@ -592,9 +593,9 @@ export const rederive: (
  *  next page though everything was looked at; a record of a type not the owner's or not asked, given twice, showing a
  *  part whose name is no code or whose value is no plain value, concerning none of the entities asked or resting on none
  *  of the documents asked, citing what is not a passage, with grounds that are not as `Grounds` states (a grade on
- *  capture, connection or testimony with a letter of its scale, or none), with a validity that is not one, or marked
- *  undetermined in days or a field not asked; a count that is not whole numbers of zero or more; for `recordedAtIn`, a
- *  record at a passage none of those asked covers, given twice at one, or recorded by no actor; or a refusal as
+ *  capture, connection or testimony with a letter of its scale, or none), with a validity that is not one (a bound
+ *  missing or no real time, or its end before its start), or marked undetermined in days or a field not asked; a count
+ *  that is not whole numbers of zero or more; for `recordedAtIn`, a record at a passage none of those asked covers, given twice at one, or recorded by no actor; or a refusal as
  *  `AnswerNonconforming` states. What only the owner can see is its own duty: its sight, its match of the words, the
  *  fields and the days, and its order. */
 export type FindNonconforming = AnswerNonconforming;

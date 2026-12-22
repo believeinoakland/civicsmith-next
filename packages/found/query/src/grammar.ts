@@ -1,7 +1,7 @@
 // What the grammar allows: its bounds, the reading of a value as a field holds it, and whether a condition fits a
 // field.
 import { compare, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
-import type { FieldCondition, FieldHolds, Match, QueryField } from "../contract.ts";
+import type { FieldCondition, FieldHolds, Match, QueryField, Words } from "../contract.ts";
 
 export const NEAR_DEFAULT = 10 as const;
 export const NEAR_MAX = 100 as const;
@@ -20,10 +20,30 @@ export const ASKED: Readonly<Record<FieldHolds, { readonly compares: boolean; re
 /** Whether a text has a letter or a digit in it, without which it matches nothing. */
 export const hasWord = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
 
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const isInstant = (text: string): boolean => INSTANT.test(text) && typeof localDay(text, "UTC") === "string";
 
 const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/** Whether a text is a number, whole or not. */
+export const isNumber = (text: string): boolean => NUMBER.test(text);
+
+/** A number's digits without the zeros around them. */
+function digitsOf(text: string): string {
+  const digits = text.replace(/\D/g, "").replace(/^0+/, "");
+  let end = digits.length;
+  while (digits[end - 1] === "0") end--;
+  return digits.slice(0, end);
+}
+
+/** A typed number, or `null` where it is none or has more digits than a number here can hold, which would be read as
+ *  another number. */
+function numberOf(typed: string): number | null {
+  if (!isNumber(typed)) return null;
+  const read = Number(typed);
+  const [held = ""] = read.toExponential().split("e");
+  return Number.isFinite(read) && digitsOf(held) === digitsOf(typed) ? read : null;
+}
 
 /** A typed value as a field that is not free text holds it, in the one form a condition states, or `null` where it is
  *  not one. */
@@ -31,10 +51,8 @@ export function readValue(field: QueryField, typed: string): string | number | n
   switch (field.holds) {
     case "date":
       return isCalendarDate(typed) || isInstant(typed) ? typed : null;
-    case "number": {
-      const read = NUMBER.test(typed) ? Number(typed) : Number.NaN;
-      return Number.isFinite(read) ? read : null;
-    }
+    case "number":
+      return numberOf(typed);
     case "grade": {
       if (typed.toLowerCase() === "undetermined") return "undetermined";
       return /^[A-Da-d]$/.test(typed) ? typed.toUpperCase() : null;
@@ -55,9 +73,34 @@ export function inverted(from: string | number, to: string | number): boolean {
   return isCalendarDate(from) ? from > to : compare(from, to) === "after";
 }
 
-const termFits = (term: { readonly text: string }): boolean => hasWord(term.text);
-const matchFits = (match: Match): boolean =>
-  match.op === "term" ? termFits(match) : match.terms.length > 1 && match.terms.every(termFits);
+const termFits = (term: Match): boolean =>
+  term?.op === "term" && typeof term.text === "string" && hasWord(term.text) && typeof term.prefix === "boolean";
+
+function matchFits(match: Match): boolean {
+  if (match.op !== "near") return termFits(match);
+  const { terms, within } = match;
+  return (
+    Array.isArray(terms) &&
+    terms.length > 1 &&
+    terms.every(termFits) &&
+    Number.isInteger(within) &&
+    within >= 0 &&
+    within <= NEAR_MAX
+  );
+}
+
+export function wordsFit(words: Words): boolean {
+  if (typeof words !== "object" || words === null) return false;
+  switch (words.op) {
+    case "and":
+    case "or":
+      return Array.isArray(words.of) && words.of.length > 0 && words.of.every(wordsFit);
+    case "not":
+      return wordsFit(words.of);
+    default:
+      return matchFits(words);
+  }
+}
 
 export function conditionFits(field: QueryField, condition: FieldCondition): boolean {
   if (condition.field !== field.name) return false;

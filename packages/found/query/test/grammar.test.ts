@@ -41,6 +41,8 @@ test("a proximity holds words, phrases and prefixes within its distance, bare or
     "title:NEAR(a b)": "title~near('a' 'b', 10)",
     "passage:NEAR(a b, 2)": "passage:text~near('a' 'b', 2)",
     "NEAR alpha": "(and 'NEAR' 'alpha')",
+    "NEAR(a b, c d, 3)": "near('a' 'b' 'c' 'd', 3)",
+    "NEAR(water, main, 3)": "near('water' 'main', 3)",
     "near(alpha beta)": "(and 'near' (and 'alpha' 'beta'))",
   });
   const cases: [string, string, object][] = [
@@ -48,7 +50,10 @@ test("a proximity holds words, phrases and prefixes within its distance, bare or
     ["NEAR(a b, -2)", "near('a' 'b', 0)", { code: "near_distance_bounded", read: 0, dropped: false }],
     ["NEAR(a b, 2.5)", "(and 'a' 'b')", { code: "near_distance_malformed", dropped: false }],
     ["NEAR(a b, )", "(and 'a' 'b')", { code: "near_distance_malformed", dropped: false }],
-    ["text:NEAR(a b, x)", "(and text~'a' text~'b')", { code: "near_distance_malformed", dropped: false }],
+    ["text:NEAR(a b, x)", "(and text~'a' text~'b' text~'x')", { code: "near_distance_malformed", dropped: false }],
+    ["NEAR(water, main)", "(and 'water' 'main')", { code: "near_distance_malformed", dropped: false }],
+    ["NEAR(a, b, c*)", "(and 'a' 'b' 'c'*)", { code: "near_distance_malformed", dropped: false }],
+    ["NEAR(a, b", "(and 'a' 'b')", { code: "near_unclosed", dropped: false }],
     ["NEAR(a b", "(and 'a' 'b')", { code: "near_unclosed", dropped: false }],
     ["NEAR(a --- , 3)", "'a'", { code: "near_too_few", dropped: false }],
     ["NEAR(, 3)", "nothing", { code: "near_too_few", dropped: true }],
@@ -75,6 +80,7 @@ test("each part that cannot be read is named in a warning, and the rest stands",
     ],
     ['water ""', "'water'", [["word_missing", '""']]],
     ["text:---", "nothing", [["word_missing", "text:---"]]],
+    ["NEAR(a --- b)", "near('a' 'b', 10)", [["word_missing", "---"]]],
     ["water AND", "'water'", [["operator_unused", "AND"]]],
     [
       "OR water OR",
@@ -109,14 +115,31 @@ test("joined by any, parts side by side are any of them wanted, what is excluded
       "main NOT sewer NOT budget": "(and 'main' (not 'sewer') (not 'budget'))",
       "NOT water NOT sewer": "(and (not 'water') (not 'sewer'))",
       "water AND budget": "(and 'water' 'budget')",
+      "a b AND c": "(or 'a' (and 'b' 'c'))",
+      "a AND b c AND d -e": "(and (or (and 'a' 'b') (and 'c' 'd')) (not 'e'))",
+      "a AND NOT b c": "(and (or 'a' 'c') (not 'b'))",
+      "a sort:created AND b": "(or 'a' 'b')",
+      "a AND sort:created b": "(or 'a' 'b')",
+      "a AND sort:created AND b": "(and 'a' 'b')",
+      "water fund -(main sewer)": "(and (or 'water' 'fund') (not (and 'main' 'sewer')))",
+      "a b -((c d) OR e)": "(and (or 'a' 'b') (not (or (and 'c' 'd') 'e')))",
+      "a (b c) -(d e) (f g)": "(and (or 'a' (or 'b' 'c') (or 'f' 'g')) (not (and 'd' 'e')))",
     },
     "any",
   );
+  assert.equal(shown(read("a b AND c").tree), "(and 'a' 'b' 'c')", "joined by all, every part is wanted alike");
 });
 
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
-test("a wider reading exists only where two parts or more stand side by side and nothing else joins them", () => {
-  for (const typed of ["water budget", "(water budget)", "water budget -main", "water state:open"])
+test("a wider reading exists only where two parts or more stand side by side and no OR joins anything to them", () => {
+  for (const typed of [
+    "water budget",
+    "(water budget)",
+    "water budget -main",
+    "water state:open",
+    "a b AND c",
+    "a b AND sort:created",
+  ])
     assert.equal(read(typed).widenable, true, typed);
   for (const typed of [
     "",
@@ -125,6 +148,7 @@ test("a wider reading exists only where two parts or more stand side by side and
     "water OR budget",
     "(water main) OR budget",
     "water AND budget",
+    "water AND budget AND sort:created",
     "NEAR(water x, y)",
     "-(water budget)",
   ])
@@ -143,6 +167,13 @@ test("whatever is typed is read, however deep or odd, and parentheses past the b
   const deep = 50_000;
   for (const typed of ["(".repeat(deep), "-(".repeat(deep), ")".repeat(100), "-".repeat(deep), "NOT ".repeat(deep)])
     assert.equal(read(typed).tree, null, typed.slice(0, 5));
+  for (const [typed, tree] of [
+    ["constructor", "'constructor'"],
+    ["toString water", "(and 'toString' 'water')"],
+    ["valueOf OR x", "(or 'valueOf' 'x')"],
+    ["hasOwnProperty __proto__", "(and 'hasOwnProperty' '__proto__')"],
+  ] as const)
+    assert.equal(shown(read(typed).tree), tree, typed);
   for (const typed of ['"', ":", '":"', "NEAR(", "a:", "\u0000", "sort:", "has:", 'x:""', "((((", "NEAR(,,)"])
     assert.doesNotThrow(() => read(typed), typed);
 });

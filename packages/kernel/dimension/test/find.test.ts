@@ -233,6 +233,9 @@ test("an ask the owner did not declare it can answer is refused before the owner
     { fields: [{ field: "kind", is: "=", value: "gift" }] },
     { fields: [{ field: "kind", is: ">", value: "payment" }] },
     { on: { from: "2026-02-30", to: "2026-03-01" } },
+    { terms: { op: "term", text: "---", prefix: false } },
+    { terms: { op: "and", of: [] } },
+    { terms: { op: "xx" } as never },
     { on: { from: "2026-03-02", to: "2026-03-01" } },
   ];
   for (const extra of both) {
@@ -289,6 +292,23 @@ test("every way a page breaks the read's promise is refused whole, never trimmed
       }),
     ],
     ["a validity that is not one", one({ valid: "2026" })],
+    ["a validity with no bounds", one({ valid: { valid: {} } })],
+    ["a validity with a bound missing", one({ valid: { valid: { from: null } } })],
+    ["bounds that are no times", one({ valid: { valid: { from: "banana", to: 7 } } })],
+    ["a start that is no day", one({ valid: { valid: { from: "2026-02-30", to: null } } })],
+    ["a zone that is none", one({ valid: { valid: { from: "2026-01-01", to: null, zone: "Nowhere" } } })],
+    ["an end before its start", one({ valid: { valid: { from: "2026-01-02", to: "2026-01-01", zone: "UTC" } } })],
+    ["an end before its start, its zone unstated", one({ valid: { valid: { from: "2026-01-02", to: "2026-01-01" } } })],
+    [
+      "an event's time before the start",
+      one({
+        valid: { valid: { from: "2026", to: { event: "repeal", at: "2025-06-01T00:00:00Z" }, precision: "edtf" } },
+      }),
+    ],
+    [
+      "a bound that is a value and an event",
+      one({ valid: { valid: { from: { value: "2026", event: "x" }, to: null } } }),
+    ],
     ["undetermined on days not asked", one({ undeterminedAt: true })],
     ["undetermined in a field not asked", one({ undetermined: ["amount"] })],
     [
@@ -302,6 +322,27 @@ test("every way a page breaks the read's promise is refused whole, never trimmed
     refusedWith(findIn(world({ page }).reader, ctx, MONEY, ask(asked)), { code: "answer_nonconforming" }, label);
   const cut = answered([], { next: "after-2", scanned: "bounded" });
   assert.deepEqual(findIn(world({ page: cut }).reader, ctx, MONEY, ask()), { ok: true, value: cut });
+});
+
+// canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
+test("a validity of any precision, open, on an event or with no zone stated is one", async () => {
+  const ctx = await context();
+  const valids = [
+    { from: null, to: null },
+    { from: "2026-01-01", to: "2026-01-01" },
+    { from: "2024", to: "2026-05", precision: "edtf", zone: "UTC" },
+    { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:00:00Z", precision: "instant" },
+    { from: { event: "adoption" }, to: { event: "repeal", at: "2026-06-01T00:00:00Z" } },
+    { from: { value: "2026-01-02", zone: "UTC" }, to: "2026-01-01" },
+  ];
+  for (const valid of valids) {
+    const page = answered([item("PAY-1", { valid: { valid } })]);
+    assert.deepEqual(
+      findIn(world({ page }).reader, ctx, MONEY, ask()),
+      { ok: true, value: page },
+      JSON.stringify(valid),
+    );
+  }
 });
 
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -328,6 +369,43 @@ test("a first search closes registration, as a first walk does", async () => {
   const { reader, registry } = world();
   value(countIn(reader, await context(), MONEY, ask()));
   assert.throws(() => bindDimensionPackage(registry, declaration("later")), TypeError);
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("the reads are those declared, whatever becomes of the declaration, and may be methods of a class", async () => {
+  class Answers {
+    fields = FIELDS;
+    n = 2;
+    find() {
+      return { ok: true, value: answered([]) } as const;
+    }
+    count() {
+      return { ok: true, value: { n: this.n, undetermined: 0, bounded: false } } as const;
+    }
+    recordedAt() {
+      return { ok: true, value: { items: [], bounded: this.n > 2 } } as const;
+    }
+  }
+  const find = new Answers();
+  const registry = createDimensions();
+  value(
+    registerDimension(value(bindDimensionPackage(registry, declaration("money"))), {
+      recordTypes: [type("payment")],
+      relationshipKinds: [],
+      neighbours: null,
+      find,
+    }),
+  );
+  const reader = dimensionsReader(registry);
+  const ctx = await context();
+  Object.assign(find, {
+    find: () => ({ ok: false, code: "replaced" }),
+    count: () => ({ ok: true, value: { n: 99, undetermined: 0, bounded: false } }),
+    recordedAt: null,
+  });
+  assert.deepEqual(value(findIn(reader, ctx, MONEY, ask())), answered([]));
+  assert.deepEqual(value(countIn(reader, ctx, MONEY, ask())), { n: 2, undetermined: 0, bounded: false });
+  assert.deepEqual(value(recordedAtIn(reader, ctx, MONEY, recordedAsk())), { items: [], bounded: false });
 });
 
 // ---- the count ----

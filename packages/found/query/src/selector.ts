@@ -1,6 +1,5 @@
 // What one term, proximity or selector asks, resolved against the vocabulary, with a warning where it cannot be read as
-// typed. What cannot be read is dropped, which widens the answer where a member sees it, and is never read as something
-// that matches nothing.
+// typed. What cannot be read is dropped or read otherwise, and is never read as something that matches nothing.
 import type {
   Comparison,
   FieldCondition,
@@ -14,8 +13,8 @@ import type {
   Tree,
   Vocabulary,
 } from "../contract.ts";
-import { ASKED, hasWord, inverted, NEAR_DEFAULT, NEAR_MAX, readValue } from "./grammar.ts";
-import type { RawNear, RawTerm, Span } from "./lex.ts";
+import { ASKED, hasWord, inverted, isNumber, NEAR_DEFAULT, NEAR_MAX, readValue } from "./grammar.ts";
+import type { RawNear, RawTerm, RawValue, Span } from "./lex.ts";
 
 type Node = Tree<QueryLeaf>;
 type WithoutPlace<W> = W extends unknown ? Omit<W, "typed" | "dropped"> : never;
@@ -29,6 +28,7 @@ const READ_OTHERWISE: readonly QueryWarning["code"][] = [
   "near_distance_malformed",
   "near_distance_bounded",
   "field_unknown",
+  "sort_direction_unread",
 ];
 
 /** One reading of one text: the vocabulary by name, the warnings met and the order asked for. */
@@ -91,8 +91,16 @@ export function near(reading: Reading, at: Span, field: string | null, raw: RawN
     if (arm === undefined) return { op: "field", on: { field: name, is: "matching", match } };
     return { op: "arm", arm: arm.name, on: { field: arm.bare, is: "matching", match } };
   };
-  const terms = raw.terms.map(termOf).filter((one) => one !== null);
-  const distance = raw.distance === null ? NEAR_DEFAULT : /^[+-]?\d+$/.test(raw.distance) ? Number(raw.distance) : null;
+  const { last } = raw;
+  const distance = last === null ? NEAR_DEFAULT : /^[+-]?\d+$/.test(last.text) ? Number(last.text) : null;
+  // What follows the last comma is a term where it is no number: `NEAR(water, main)`.
+  const more = last === null || isNumber(last.text) ? [] : last.terms.filter(({ term }) => hasWord(term.text));
+  const typedTerms = [...raw.terms, ...more].map((one) => ({ ...one, read: termOf(one.term) }));
+  const terms = typedTerms.map(({ read }) => read).filter((one) => one !== null);
+  // With too few terms the warning on the whole says so already.
+  if (!raw.closed || terms.length > 1)
+    for (const { read, start, end } of typedTerms)
+      if (read === null) reading.warn({ start, end }, { code: "word_missing" });
   if (raw.closed && distance !== null && terms.length > 1) {
     const within = Math.max(0, Math.min(NEAR_MAX, distance));
     if (within !== distance) reading.warn(at, { code: "near_distance_bounded", read: within });
@@ -102,14 +110,14 @@ export function near(reading: Reading, at: Span, field: string | null, raw: RawN
   else if (terms.length < 2) reading.warn(at, { code: "near_too_few" }, terms.length === 0);
   else reading.warn(at, { code: "near_distance_malformed" });
   // The group's own parentheses keep its terms wanted together, whatever joins the parts beside it.
-  const [only, ...more] = terms.map(leaf);
+  const [only, ...others] = terms.map(leaf);
   if (only === undefined) return null;
-  return more.length === 0 ? only : { op: "and", of: [only, ...more] };
+  return others.length === 0 ? only : { op: "and", of: [only, ...others] };
 }
 
 /** `name:value`: the grammar's own `has:`, `sort:` and `text:`, then an arm, then a field, and what is none of them
  *  read as a phrase of free text, since a member who typed `sewer:fund` was searching. */
-export function selector(reading: Reading, at: Span, typedName: string, value: RawTerm): Node | null {
+export function selector(reading: Reading, at: Span, typedName: string, value: RawValue): Node | null {
   const name = typedName.toLowerCase();
   if (name === "has") return has(reading, at, value.text.toLowerCase());
   if (name === "sort") {
@@ -137,18 +145,26 @@ function has(reading: Reading, at: Span, name: string): Node | null {
 }
 
 function sort(reading: Reading, at: Span, asked: string): void {
-  const [, typedName = "", direction = ""] = /^-?([^:]*):?(.*)$/s.exec(asked) ?? [];
+  const [, minus = "", typedName = "", typedDirection = ""] = /^(-?)([^:]*):?(.*)$/s.exec(asked) ?? [];
   const name = typedName.toLowerCase();
+  const direction = typedDirection.toLowerCase();
+  const ascending = minus === "" && direction === "asc";
+  const unread = (): void => reading.warn(at, { code: "sort_direction_unread", field: name });
   const field = reading.fields.get(name);
-  if (name === "relevance") reading.sort = { by: "relevance" };
-  else if (field === undefined && !reading.arms.has(name)) reading.warn(at, { code: "sort_unknown", field: name });
+  if (name === "relevance") {
+    reading.sort = { by: "relevance" };
+    if (minus !== "" || direction !== "") unread();
+  } else if (field === undefined && !reading.arms.has(name)) reading.warn(at, { code: "sort_unknown", field: name });
   else if (field === undefined || !field.sortable) reading.warn(at, { code: "sort_unsortable", field: name });
-  else reading.sort = { by: "field", field: name, descending: !/^a/i.test(direction) };
+  else {
+    reading.sort = { by: "field", field: name, descending: !ascending };
+    if (!ascending && direction !== "" && direction !== "desc") unread();
+  }
 }
 
 /** What a selector asks of an arm: the part it names, or the part whose word its value is, or the arm's bare part. */
 // canon:vsw90h — Arm
-function ofArm(reading: Reading, at: Span, arm: QueryArm, value: RawTerm): Node | null {
+function ofArm(reading: Reading, at: Span, arm: QueryArm, value: RawValue): Node | null {
   if (!value.quoted && (value.text === "" || value.text === "*")) return { op: "arm", arm: arm.name, on: null };
   const parts = new Map(arm.parts.map((part) => [part.name, part]));
   const asked = (part: QueryField | undefined, raw: RawTerm): Node | null => {
@@ -158,10 +174,16 @@ function ofArm(reading: Reading, at: Span, arm: QueryArm, value: RawTerm): Node 
   // A quoted value is all value. Unquoted, a comparison names a part only when the arm has one of that name, since an
   // id may hold the same signs; an equals sign after a name always means a part.
   const named = value.quoted ? null : /^([A-Za-z0-9_.]+)(>=|<=|>|<|=)(.*)$/s.exec(value.text);
-  if (named !== null) {
-    const [, typedPart = "", sign = "", rest = ""] = named;
+  const [, typedPart = "", sign = "", rest = ""] = named ?? [];
+  // Where the part's value starts; a sign inside the quotes is of the value, and names no part.
+  const from = typedPart.length + sign.length;
+  if (named !== null && (value.quotedFrom === null || from <= value.quotedFrom)) {
     const part = parts.get(typedPart.toLowerCase());
-    if (part !== undefined) return asked(part, { text: sign === "=" ? rest : sign + rest, quoted: false });
+    if (part !== undefined)
+      return asked(
+        part,
+        sign === "=" ? { text: rest, quoted: value.quotedFrom === from } : { text: sign + rest, quoted: false },
+      );
     if (sign === "=") {
       reading.warn(at, { code: "part_unknown", field: arm.name, parts: [...parts.keys()] });
       return null;
