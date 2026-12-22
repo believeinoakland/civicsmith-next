@@ -30,7 +30,7 @@ import type {
   ContractMoney,
   ContractRead,
   ContractRecord,
-  DebtServiceRow,
+  DebtService,
   InstrumentHeld,
   InstrumentKeyUnresolved,
   KindUnknown,
@@ -341,7 +341,7 @@ export const contractValue: Op<
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const debtService: Op<
   ContractArgs,
-  readonly DebtServiceRow[],
+  DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
 > = lookOp("debt_service", parseContract);

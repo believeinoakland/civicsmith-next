@@ -14,7 +14,7 @@ import type {
   ContractMoney,
   ContractRead,
   ContractRecord,
-  DebtServiceRow,
+  DebtService,
   KindUnknown,
   MoneyUnread,
   NotAContract,
@@ -190,7 +190,7 @@ export async function debtServiceRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  readonly DebtServiceRow[],
+  DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode
 > {
   const target = moneyTarget(state, ctx, given);

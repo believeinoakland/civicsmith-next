@@ -19,7 +19,7 @@ import type {
   PositionReader,
   SlotClosed,
 } from "../contract.ts";
-import { contractMoney, debtService } from "./checks.ts";
+import { contractMoney, dateOf, debtService } from "./checks.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
 import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -150,11 +150,12 @@ export function moneyLane(money: Money): TimelineSource {
       const [row] = served.rows(sql`SELECT * FROM ${FACT} WHERE id = ${id}`);
       if (row === undefined || withdrawnOf(served, id) !== null || !factSeen(served, ctx, row)) continue;
       const concerns = concernsSeen(served, ctx, id);
-      const when =
+      const when = dateOf(
         concerns
           .filter((target) => target.startsWith("EVT-"))
           .map((target) => eventOf(served.time, ctx, target))
-          .flatMap((event) => (event.ok && event.value.when !== null ? [event.value.when] : []))[0] ?? null;
+          .flatMap((event) => (event.ok ? [event.value] : [])),
+      );
       if (when !== null && ((ask.from !== null && dayOf(when) < ask.from) || (ask.to !== null && dayOf(when) > ask.to)))
         continue;
       const source = json<FactSource>(row.source);

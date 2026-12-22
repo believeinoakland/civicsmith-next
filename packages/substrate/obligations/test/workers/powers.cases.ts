@@ -2,6 +2,7 @@
 // obligation.
 import assert from "node:assert/strict";
 import { writeOverride } from "@civicsmith/substrate-norms";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
@@ -207,6 +208,27 @@ export const Cases = casesObject({
         "entity_unknown",
       );
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  "a use put off is placed nowhere: read whatever the days asked, after every dated one": async (s) => {
+    const w = await world(s);
+    const p = await powers(w);
+    const off = await event(w, "waiver", "2026-02-10");
+    const march = await event(w, "waiver", "2026-03-10");
+    for (const one of [off, march]) value(await link(w, p.held, one.id));
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: off.id, status: "postponed", attestation: said });
+    const both = async (from: string | null, to: string | null) => {
+      const page = await looked(w, usesOfPower, { obligation: p.held, from, to, after: null, limit: 10 });
+      const held = value(heldUses(w.obligations, w.ctx.ann, { office: null, from, to, limit: 10 }));
+      return [page.items.map((one) => one.event), held.uses.map((one) => one.event)];
+    };
+    const [dated, alone] = [[march.id, off.id], [off.id]];
+    assert.deepEqual(await both(null, null), [dated, dated]);
+    assert.deepEqual(await both("2026-03-01", "2026-03-31"), [dated, dated]);
+    assert.deepEqual(await both("2026-02-10", "2026-02-10"), [alone, alone]);
+  },
 
   // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
   "money set against a prohibition's terms: each fact of what it reaches compared with each term, never a verdict":
