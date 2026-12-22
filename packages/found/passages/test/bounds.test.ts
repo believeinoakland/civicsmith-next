@@ -305,7 +305,8 @@ test("a kind that does not address the document's kind is refused, naming both",
     assert.equal(check(e, { container: container as DocumentFacts["container"] }).ok, true, `${container} ${e.kind}`);
 });
 
-// canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
+// canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 test("a paragraph of a web page is a place, bounded by the page's paragraphs as any document's are", () => {
   const web = { container: "web-page" as const, paragraphs: 4 };
   assert.deepEqual(check({ kind: "doc-para", para: 3 }, web), INSIDE);
@@ -314,15 +315,25 @@ test("a paragraph of a web page is a place, bounded by the page's paragraphs as 
   assert.deepEqual(check({ kind: "doc-para", para: 0 }, { container: "web-page" }), unchecked("paragraph_count"));
 });
 
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
 test("a standalone image is one page, page 0, whether or not a page count is held", () => {
   const photo = { container: "image" as const };
   assert.deepEqual(check({ kind: "pdf-page", page: 0 }, photo), INSIDE);
   assert.deepEqual(check({ kind: "pdf-page", page: 0, run: 2 }, photo), unchecked("run_count"));
-  assert.deepEqual(check({ kind: "pdf-page", page: 0, rect: [0, 0, 1, 1] }, photo), unchecked("page_box"));
+  for (const pageBoxes of [null, new Map<number, Rect>([[0, [0, 0, 9, 9]]])])
+    assert.deepEqual(
+      check({ kind: "pdf-page", page: 0, rect: [1, 1, 0, 0] }, { ...photo, pageBoxes }),
+      outside("rect", "[0,0,1,1]", null),
+      "no region: a photo has no user space",
+    );
   for (const pages of [null, 0, 3])
     assert.deepEqual(check({ kind: "pdf-page", page: 1 }, { ...photo, pages }), outside("page", 1, 1), `${pages}`);
   for (const e of [
     { kind: "doc-para", para: 0 },
+    { kind: "doc-table", table: 0 },
+    { kind: "sheet-cell", sheet: "S", cell: "A1" },
+    { kind: "sheet-range", sheet: "S", range: "A1:B2" },
+    { kind: "slide-shape", slide: 1 },
     { kind: "image", page: 0 },
   ])
     assert.deepEqual(check(e, photo), {
@@ -331,6 +342,22 @@ test("a standalone image is one page, page 0, whether or not a page count is hel
       kind: e.kind,
       container: "image",
     });
+});
+
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+test("a part outside the body and an envelope item are refused in a plain text and a standalone image, which hold none", () => {
+  for (const container of ["plain-text", "image"] as const)
+    for (const e of [
+      { kind: "doc-part", part: "p", element: "e" },
+      { kind: "envelope", item: "comment", part: "p", n: 0 },
+      { kind: "envelope", item: "core-property", part: "p", name: "creator", n: 0 },
+    ])
+      assert.deepEqual(check(e, { container }), {
+        ok: false,
+        code: "extent_wrong_container",
+        kind: e.kind,
+        container,
+      });
 });
 
 test("an image named by a member of a document that holds no members is refused", () => {

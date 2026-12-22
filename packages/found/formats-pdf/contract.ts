@@ -180,7 +180,7 @@ export type Note =
   | { readonly code: "text-extraction-error" }
   /** A Flate stream carried `bytes` after its own end; its data was kept. */
   | { readonly code: "flate-trailing-bytes"; readonly bytes: number }
-  /** The document's title could not be decoded exactly, so none is given. */
+  /** The document's title could not be decoded exactly, or is longer than the reader reads, so none is given. */
   | { readonly code: "title-undecodable" }
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
@@ -387,11 +387,13 @@ export type ProducerWhy =
   | "no-producer-metadata"
   /** The document is encrypted; its strings are not read. */
   | "encrypted"
-  /** The information dictionary could not be read. */
+  /** The information dictionary, or a producer or creator in it, is there and could not be read, or is a string longer
+   *  than the reader reads. */
   | "info-unreadable";
 
 /** Who made the text layer, from the document's own `/Info`: `ocr` only with the product named from the file's own
- *  bytes (the field, and the table row that matched); otherwise undetermined with the reason, never authored. */
+ *  bytes (the field, and the table row that matched); otherwise undetermined with the reason, never authored. Each
+ *  string is stated whole or, past the reader's ceiling, not at all. */
 export interface Producer {
   readonly producer: string | null;
   readonly creator: string | null;
@@ -615,11 +617,11 @@ export type UnreadPart =
 export const readActive: (doc: PdfDocument) => readonly ActiveItem[] = readActiveImpl;
 
 /** The document's `/Title` from the `/Info` the producer is read from, decoded exactly and present only when not
- *  blank; null when no `/Info` can be read or the file is encrypted. */
+ *  blank or longer than the reader reads; null when no `/Info` can be read or the file is encrypted. */
 export type PdfMetadata = { readonly title?: string; readonly source: "/Info" } | null;
 
 /** The document's title read without reading a page: `/Info /Title`, else the catalog's XMP `dc:title`, uncleaned;
- *  null for none, an encrypted file, or bytes that are not a PDF. XMP is held to its ceiling. Never throws. */
+ *  null for none, one longer than the reader reads, an encrypted file, or bytes that are not a PDF. XMP is held to its ceiling. Never throws. */
 export const pdfTitle: (bytes: unknown) => string | null = pdfTitleImpl;
 
 // ---- readings ----

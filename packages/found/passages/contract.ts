@@ -87,7 +87,7 @@ export interface ExtentBase<K extends ExtentKind> {
 export interface DocumentExtent extends ExtentBase<"document"> {}
 
 /** A page of a PDF by its index from zero, with a region of it and the run a chunk of it is, when stated. The text read
- *  from a standalone image is placed at page 0 of it. */
+ *  from a standalone image is placed at page 0 of it, never with a region: a standalone image has no user space. */
 export interface PdfPageExtent extends ExtentBase<"pdf-page"> {
   readonly page: number;
   readonly rect?: Rect;
@@ -354,8 +354,8 @@ export type BoundUnchecked =
   | "format_unbounded";
 
 /** The extent lies outside its document: which field, the value it names, and the figure it is outside (the page
- *  count, the deck's slides, the paragraph count, the format's grid); a sheet the document does not have carries no
- *  figure. */
+ *  count, the deck's slides, the paragraph count, the format's grid); a sheet the document does not have, and a region
+ *  of a standalone image, which has no user space, carry no figure. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export interface ExtentOutside {
   readonly ok: false;
@@ -367,7 +367,8 @@ export interface ExtentOutside {
 
 /** The extent's kind, or the kind of an envelope item's anchor, does not address this kind of document: a page of a
  *  word-processing document, a shape anchoring a comment in one, any place in a web page but a paragraph of its
- *  visible text, the one place its reader produces, or a paragraph, cell or shape of a standalone image. */
+ *  visible text, the one place its reader produces, a paragraph, cell or shape of a standalone image, or a part
+ *  outside the body or an envelope item of a plain text or a standalone image, which hold none. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 export interface ExtentWrongContainer {

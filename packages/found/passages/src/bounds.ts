@@ -15,9 +15,8 @@ import { cellAt, orderedRect, rangeCorners, readExtent } from "./extent.ts";
 
 type Container = Exclude<ContainerKind, null>;
 
-/** The kinds that address a place in one kind of document, and the documents each is addressed in. A whole document,
- *  an image, a part outside the body and an envelope item are held by more than one kind of document and are not
- *  judged here, but for a web page, whose reader places nothing but paragraphs. */
+/** The kinds that address a place in a document's body, by the documents each is addressed in. An image is judged on its
+ *  own; a part outside the body and an envelope item are refused only by the documents that hold none. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 const HOLDS: { readonly [C in Container]: readonly ExtentKind[] } = {
@@ -30,6 +29,11 @@ const HOLDS: { readonly [C in Container]: readonly ExtentKind[] } = {
   image: ["pdf-page"],
 };
 const PLACE_KINDS: ReadonlySet<ExtentKind> = new Set(Object.values(HOLDS).flat());
+
+/** The documents with no part outside the body and no envelope: a web page's reader places nothing but paragraphs, and a
+ *  plain text and a standalone image are one piece. */
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+const NO_PARTS: ReadonlySet<Container> = new Set(["web-page", "plain-text", "image"]);
 
 /** The documents whose own bytes hold members an image can be. */
 const MEMBER_HOLDERS: ReadonlySet<Container> = new Set(["word-processing", "spreadsheet", "presentation"]);
@@ -83,10 +87,10 @@ function misfit(extent: Extent, container: ContainerKind): ExtentBounds | null {
   if (extent.kind === "image") {
     if (extent.part !== undefined)
       return MEMBER_HOLDERS.has(container) ? null : { ok: false, code: "extent_not_a_container" };
-    // An image on a page is on a page of a PDF; no other document read here has pages.
+    // An image on a page is painted on a page of a PDF; a standalone image is the whole of its one page.
     return container === "pdf" ? null : { ok: false, code: "extent_wrong_container", kind: extent.kind, container };
   }
-  const placed = container === "web-page" || PLACE_KINDS.has(extent.kind);
+  const placed = NO_PARTS.has(container) || PLACE_KINDS.has(extent.kind);
   if (placed && !HOLDS[container].includes(extent.kind))
     return { ok: false, code: "extent_wrong_container", kind: extent.kind, container };
   return null;
@@ -131,6 +135,8 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
       const off = page(extent.page, facts, judge);
       if (off !== null) return off;
       if (extent.rect !== undefined) {
+        // A rectangle is in PDF user space, which a standalone image does not have: no fact could ever place it.
+        if (facts.container === "image") return outside("rect", JSON.stringify(orderedRect(extent.rect)), null);
         const box = facts.pageBoxes?.get(extent.page);
         if (box === undefined) judge.unchecked("page_box");
         else if (!within(box, extent.rect)) return outside("rect", JSON.stringify(orderedRect(extent.rect)), null);
