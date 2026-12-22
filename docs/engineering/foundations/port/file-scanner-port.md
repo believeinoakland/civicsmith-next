@@ -57,6 +57,40 @@ This section holds over those above. Bob's K1949 (Q8) holds back a tool whose ma
 - **Where to read first**, from a web search's digests and the old study, which are leads and not sources: MetaDefender's private scanning, product licensing and privacy policy pages (private mode "not stored or shared"); `joesecurity.org/security` (no sharing but in Cloud Basic); Scanii's security overview, which also names Amazon Rekognition for pictures, a sub-processor the entry does not list. For Cloudflare's lookup no statement about the addresses asked was found. For Web Risk, Google is said to describe what it learns (hash prefixes, not addresses) but nothing was found on whether it shares them. Sophos and Palo Alto keep malicious files, so their value would be `maker-research`, confirmed by the administrator (DEC-168 S10).
 - **To settle**: the four log tools are sent counts and never a sample, yet are held by the same rule read to the letter. Whether the rule should reach them is Bob's.
 
+## Makers' pages read (22 December 2026, later the same day)
+
+Bob allowed the makers' hosts, and their pages were read. This section holds over "Held back" and "Where to read first" above. The four log tools are not covered here: another change has them.
+
+**Offered now, four.** Each entry has the page, the day and the words.
+
+| Tool | Value | Where and how long, by its maker |
+|---|---|---|
+| Sophos Intelix | `maker-research`: called only once the administrator confirms the keeping | The region chosen, but the network traffic of a running sample "might be routed to another region"; files up to 30 days, malicious ones "retained indefinitely" in the United Kingdom. As the entry has it |
+| Glasswall Halo | `none` | On the organization's own deployment; removed by its own retention setting, at once through the synchronous interface. As the entry has it. Read in the current version, 2.25.2; the entry cited 2.18.1, "no longer actively maintained" |
+| Joe Sandbox | `none`, but for the free Cloud Basic, which the private mode refuses on every call | "All Data Centers are ISO 27001 certified and located in Europe"; "Configurable Data Retention (1 - 30 days max)"; "Secure deletion at any time". **The entry differs**, see below |
+| VMRay | `none` | United States or Germany, as the customer chooses; deleted "immediately after processing" or kept "as long as needed", as the customer sets. **The entry differs**, see below |
+
+**Still held, nine makers' tools.**
+
+| Tool | Why |
+|---|---|
+| MetaDefender Cloud, MetaDefender Core, Deep CDR | `www.opswat.com` refuses automated reading of every page tried (403, "Request blocked"). Not worked around. A person must read them in a browser |
+| Scanii | No sentence says whether files sent for scanning are shared. The pages come near: files "are deleted when analysis completes", are never used "to train detection models", and Amazon Web Services is the only sub-processor named for them; but what is said not to be shared with third parties is the checksums. A sample someone emails to Scanii "may be shared with third-party security researchers", which is another route. Reading `none` from this is an inference |
+| Defender for Storage | "The service doesn't store scanned files. In limited cases, the service might share file metadata such as the SHA-256 hash with Defender for Endpoint". The file is not kept, but something of it goes to another Microsoft service, and nothing is said of others. Whether that is `none` is a judgement |
+| Falcon Sandbox | With `is_confidential` true, which the adapter always sends, the "File is only shown to users within your customer account". The page says this of "visibility of this file in Falcon MalQuery" alone, and not whether CrowdStrike keeps or uses the file itself |
+| WildFire | Malicious files "are retained for 10 years", benign ones 14 days. Neither why nor who else receives them is said there; the page sends the reader to a privacy datasheet on `www.paloaltonetworks.com`, a host not allowed here. The entry's comment took `maker-research` for granted; it no longer does |
+| Cloudflare's address lookup | Its page says nothing of what becomes of the address asked |
+| Google Web Risk | The page says the server "never knows" the addresses asked, since hashes are sent, but not whether what it receives is shared; nor does Google Cloud's service terms page name the product |
+
+**What the entries now say wrongly.** The codes and their meanings are in the contract, which another change is editing, so they were left:
+
+- `joe-files` and `joe-results` mean "kept until the customer deletes it"; its maker says at most 30 days. Joe Sandbox's region is `not-stated`; its maker says Europe.
+- `vmray-files` means "not stated beyond the account"; its maker says the customer sets it, down to immediate deletion.
+
+Correct these before either tool can be enabled in a team's copy: K1929 (3) has the rest of a tool's handling stated first, and an administrator would read a wrong period.
+
+**Checked**: the package's types, Biome on the catalog, and the catalog's tests alone, all passing. No test was added or changed: the one over the real catalog already asks each offered tool for its page, day and words.
+
 ## Questions (not raised here)
 
 1. `vzbf9v`, for Bob: MetaDefender Cloud, Joe Sandbox, Cloudflare and Web Risk do not state where they process, or for how long they keep results; the old catalog held a tool back only for unstated sharing. Recommend keeping that, each unstated part shown as not stated. Followed.
