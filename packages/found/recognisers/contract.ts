@@ -1334,9 +1334,13 @@ export interface Matched {
 }
 
 /** An amount of money, or two joined as a range. `figure` is the amount written as `found/calc`'s `parseFigure` takes
- *  it, which that function then reads or says why it cannot: the words themselves where a sign is printed, a qualifier
- *  ("about") among them; and with the sign and the digits put in where the text names its currency or its number in
- *  words ("fifty dollars" is `$50`, "10 cents" `$0.10`). `bracketed` is whether brackets of its own close it in, which
+ *  it, which that function then reads or says why it cannot: its sign, digits and magnitude as printed, a qualifier
+ *  ("about") before them, with the sign and the digits put in where the text names its currency or its number in words
+ *  ("fifty dollars" is `$50`, "10 cents" `$0.10`), a range's ends joined by "to", and a hundred multiplied out ("$5
+ *  hundred thousand" is `$500 thousand`). Where what is written makes no one amount, `figure` is its words with a `?`
+ *  after them, which that function refuses: words that make no number, words and digits that differ, digits in groups
+ *  parted by spaces, two amounts side by side ("$3 or 4 million"), or a second number that may be a range's end or a
+ *  count ("$5 to 10"). `bracketed` is whether brackets of its own close it in, which
  *  in a table commonly says that it is below zero, and in a sentence does not: only where the amount and its brackets
  *  are all of the text given are they part of the words and of the figure. */
 // canon:r36beb — "Find in this", and browse
@@ -1347,16 +1351,19 @@ export interface AmountMatched extends Matched {
 
 /** A calendar date, as `YYYY-MM-DD`; `null` where the words do not name one whole day that there is: no year, or two
  *  digits of one; two days joined; a day its month lacks; or numbers that two orders read differently, in a view whose
- *  locale does not say which is meant. */
+ *  locale does not say which is meant, as one that names no region does not. Four digits after a day that are no likely
+ *  year (1700 to 2199), or that count something, are no part of it ("March 3 2500 residents"). */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface DateMatched extends Matched {
   readonly date: string | null;
 }
 
-/** A length of time: how many, `null` where the words name no one number (a range, words that make no number, or words
- *  and the digits in brackets after them that differ); of what; and the words before it that make a limit of it
- *  ("within"), outside `words`, `null` for none. It says how long and never from when. */
+/** A length of time: how many, `null` where the words name no one number (a range, two numbers side by side, words that
+ *  make no number, a number and the one in brackets after it that differ, digits in groups parted by spaces, or a minus
+ *  sign, which may be a list's mark); of what; and the words before it that make a limit of it ("within"), outside
+ *  `words` and without the article or "approximately" after them, `null` where none that the language's list holds stand
+ *  there. It says how long and never from when. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface PeriodMatched extends Matched {
@@ -1371,10 +1378,11 @@ export interface PeriodMatched extends Matched {
  * that nothing is there. Work is linear in the text. An offset is into the text given; one line break reads as a space.
  *
  * - `amounts`: a currency sign and digits, or a number and a currency's name, with a magnitude ("million") and as a
- *   range. A bare number is none.
+ *   range. A bare number is none, and a part in words ("half a million", "five and a half million") is not read.
  * - `dates`: a month named with a day, and a weekday before it; or a day, a month and a year in digits. A month with no
  *   day, or a name in small letters that its language capitalizes ("may 3 people"), is none.
- * - `periods`: a number, in digits or words, and a unit of time. "A year" is none.
+ * - `periods`: a number, in digits or words, and a unit of time. "A year" is none, nor is a calendar year's number
+ *   before a unit ("the 2025 year-end").
  * - `requirements`: each whole sentence that says somebody shall or must do something, once. It is told by its words
  *   alone, and no force is given to it.
  */

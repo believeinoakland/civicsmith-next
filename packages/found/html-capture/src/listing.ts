@@ -1,79 +1,67 @@
 // What a listing lists: a page's links with their words, a feed's items, a sitemap's entries. The listing is
 // adversary-chosen, so one pass reads it, and no address or text it holds is copied more than a bounded number of times.
+//
+// What a feed or sitemap is made of was read, 22 December 2026, from: RFC 4287 (Atom), sections 2 (`xml:base`), 4.1.2 and
+// 4.2.7.2 (an absent `rel` is `alternate`), and RDF Site Summary 1.0, sections 5.2 and 5.5, both in the copies the W3C
+// Feed Validator keeps; that validator's notes on RSS 2.0 (a `guid` is an address unless `isPermaLink="false"`); and the
+// schema `sitemap.xsd` of sitemaps.org, of 26 March 2008 (at most 50,000 entries).
 
 import type { Listing, ListingEntry, ListingForm, ListingRefusal, Region } from "../contract.ts";
 import { pageBounds } from "./limits.ts";
-import { type Attr, attr, decodeAttr, tokens, type Work } from "./markup.ts";
-import { parseUrl, utf8Length } from "./platform.ts";
+import { type Attr, attr, spend, tokens, type Work } from "./markup.ts";
+import { type ParsedUrl, parseUrl, utf8Length } from "./platform.ts";
+import { decodeText } from "./references.ts";
 import { regionStack } from "./scan.ts";
-import { xmlTokens } from "./xml.ts";
+import { type XmlAttr, xmlTokens } from "./xml.ts";
 
 // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
 export const linkTextMax = 2048;
-// Each address is joined to the listing's own, so a long one of either, times every link, would be work past the page.
 const ADDRESS_MAX = 8192;
-// What is gathered of an entry's text before its spaces are run together.
+// Every relative address is given its base's path, so a long base times every entry would be memory past the listing's
+// own: one longer than this is joined to none.
+const BASE_MAX = 1024;
+// What is gathered of an entry's text, its spaces already run together, before its words are cut.
 const RAW_TEXT_MAX = 16_384;
+// The longest reference decoded, so that text taken in pieces is never parted inside one.
+const REFERENCE_MAX = 40;
 
 // ---- text ----
 
-// The named references of Latin-1 in code order from U+00A0, and the punctuation civic pages write titles with. A name
-// that is none of these, nor one an attribute is decoded by, stays as written.
-const LATIN1 = (
-  "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro " +
-  "para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil " +
-  "Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave " +
-  "Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml " +
-  "igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute " +
-  "thorn yuml"
-).split(" ");
-const TEXT_NAMES: ReadonlyMap<string, string> = new Map([
-  ...LATIN1.map((name, i): [string, string] => [name, String.fromCharCode(0xa0 + i)]),
-  ["ndash", "\u2013"],
-  ["mdash", "\u2014"],
-  ["lsquo", "\u2018"],
-  ["rsquo", "\u2019"],
-  ["sbquo", "\u201a"],
-  ["ldquo", "\u201c"],
-  ["rdquo", "\u201d"],
-  ["bdquo", "\u201e"],
-  ["bull", "\u2022"],
-  ["hellip", "\u2026"],
-  ["trade", "\u2122"],
-  ["raquo", "\u00bb"],
-  ["rarr", "\u2192"],
-  ["larr", "\u2190"],
-  ["ensp", "\u2002"],
-  ["emsp", "\u2003"],
-  ["thinsp", "\u2009"],
-  ["zwnj", "\u200c"],
-  ["zwj", "\u200d"],
-]);
-// One pass, so that `&amp;ndash;` is the text `&ndash;` and never a dash.
-const decodeText = (s: string): string =>
-  s.includes("&")
-    ? s.replace(/&(?:#[xX][0-9a-fA-F]{1,8}|#[0-9]{1,8}|[A-Za-z][A-Za-z0-9]{0,31});?/g, (m) => {
-        const named = m.endsWith(";") ? TEXT_NAMES.get(m.slice(1, -1)) : undefined;
-        return named ?? decodeAttr(m);
-      })
-    : s;
-
-/** Text gathered in pieces up to a bound. */
+/** Text gathered in pieces up to a bound: words, their spaces run together, or an address, as a URL parser reads it. */
 class Gathered {
+  readonly #address: boolean;
   #text = "";
   #over = false;
+  #spaced = true;
+  constructor(what: "words" | "address") {
+    this.#address = what === "address";
+  }
   /** Adds markup's text, its references decoded where they are `references`. */
   add(markup: string, references = false): void {
-    if (markup.length > RAW_TEXT_MAX) this.#over = true;
-    const piece = references ? decodeText(markup.slice(0, RAW_TEXT_MAX)) : markup;
-    const room = RAW_TEXT_MAX - this.#text.length;
-    if (piece.length > room) this.#over = true;
-    if (room > 0) this.#text += piece.slice(0, room);
+    let at = 0;
+    while (at < markup.length && this.#text.length < RAW_TEXT_MAX) {
+      let to = Math.min(markup.length, at + RAW_TEXT_MAX);
+      if (references && to < markup.length) {
+        const from = Math.max(at + 1, to - REFERENCE_MAX);
+        const amp = markup.slice(from, to).lastIndexOf("&");
+        if (amp !== -1) to = from + amp;
+      }
+      const raw = markup.slice(at, to);
+      const text = references ? decodeText(raw) : raw;
+      let piece = this.#address ? text.replace(/[\t\n\r]+/g, "") : text.replace(/\s+/g, " ");
+      if (this.#spaced) piece = piece.trimStart();
+      if (piece) {
+        this.#text += piece;
+        this.#spaced = !this.#address && piece.endsWith(" ");
+      }
+      at = to;
+    }
+    if (!this.#over && at < markup.length && /\S/.test(markup.slice(at))) this.#over = true;
   }
   get text(): string {
     return this.#text;
   }
-  /** Its words, its spaces run together, or null where there are none. */
+  /** Its words, or null where there are none. */
   words(): { text: string | null; cut: boolean } {
     return worded(this.#text, this.#over);
   }
@@ -90,18 +78,25 @@ function worded(raw: string, over = false): { text: string | null; cut: boolean 
 
 type LeftOut = { -readonly [K in keyof Listing["leftOut"]]: number };
 
+/** An address as a listing gives it: what it stands on, left out where only a whole address resolves, and whether it
+ *  names an entity that is not read. */
+interface Given {
+  readonly href: string;
+  readonly base: string | undefined;
+  readonly unread?: boolean;
+}
+
 /** Takes the addresses a listing gives and keeps those that can be followed, counting the rest. */
 class Entries {
   readonly entries: ListingEntry[] = [];
   readonly leftOut: LeftOut = { no_address: 0, refused_scheme: 0, unresolvable: 0, too_long: 0 };
-  readonly #base: string | undefined;
-  /** `base` left out: an address that is not whole does not resolve. */
-  constructor(base?: string) {
-    this.#base = base;
+  readonly #work: Work | undefined;
+  constructor(work?: Work) {
+    this.#work = work;
   }
-  add(href: string | null, said: { text: string | null; cut: boolean }, region: Region, regionBasis: string): void {
-    const ref = href?.trim();
-    if (!ref) {
+  add(given: Given | null, said: { text: string | null; cut: boolean }, region: Region, regionBasis: string): void {
+    const ref = given?.href.trim();
+    if (!given || !ref) {
       this.leftOut.no_address++;
       return;
     }
@@ -109,7 +104,7 @@ class Entries {
       this.leftOut.too_long++;
       return;
     }
-    const u = parseUrl(ref, this.#base);
+    const u = given.unread ? null : parseUrl(ref, given.base);
     if (!u) {
       this.leftOut.unresolvable++;
       return;
@@ -119,19 +114,40 @@ class Entries {
       return;
     }
     u.hash = "";
-    this.entries.push({ url: u.toString(), text: said.text, cut: said.cut, region, regionBasis });
+    const url = u.toString();
+    spend(this.#work, url.length);
+    this.entries.push({ url, text: said.text, cut: said.cut, region, regionBasis });
   }
 }
 
 const isWeb = (protocol: string): boolean => protocol === "http:" || protocol === "https:";
 
+// An address as a base others are joined to, or none where it is too long. Only a reference that is a bare fragment
+// keeps its base's query, and no entry is one, so a long query is dropped first.
+function joinable(u: ParsedUrl): string | undefined {
+  u.hash = "";
+  if (u.toString().length > BASE_MAX) u.search = "";
+  const base = u.toString();
+  return base.length > BASE_MAX ? undefined : base;
+}
+
+// The base a declared one makes of the one it stands in: one that is no web address changes nothing, and one too long to
+// join is still the one that relative addresses stand on, so that none of them resolves.
+function within(outer: string | undefined, declared: string): string | undefined {
+  const ref = declared.trim();
+  if (!ref) return outer;
+  if (ref.length > ADDRESS_MAX) return undefined;
+  const u = parseUrl(ref, outer);
+  return u && isWeb(u.protocol) ? joinable(u) : outer;
+}
+
 // ---- a page ----
 
-// Elements that stand in a line of text, so that their edges part no word; any other element's do.
+// Elements that stand in a line of text, or show nothing, so that their edges part no word; any other element's do.
 const INLINE: ReadonlySet<string> = new Set(
   (
     "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd mark nobr q s samp small span strike strong " +
-    "sub sup time tt u var wbr"
+    "sub sup time tt u var wbr script style"
   ).split(" "),
 );
 
@@ -169,30 +185,34 @@ function pageLinks(src: string, max: number, work?: Work): { links: PageLink[]; 
   };
   const take = (as: readonly Attr[]): string | null => {
     const href = attr(as, "href")?.trim();
-    if (!href || href.startsWith("#") || template > 0) return null;
+    if (!href || href.startsWith("#")) return null;
     total++;
     return total > max ? null : href;
   };
   const toks = tokens(src, work, false);
   let at = 0;
   for (let t = toks.next(); t; t = toks.next()) {
-    if (open && t.start > at) open.text.add(src.slice(at, t.start), true);
+    if (open && template === 0 && t.start > at) open.text.add(src.slice(at, t.start), true);
     at = t.kind === "tag" && t.raw ? t.raw.closeEnd : t.end;
     if (t.kind !== "tag") continue;
+    // What a template holds is no part of the page: it shows no words, opens no link and closes none.
+    if (t.name === "template") {
+      template = t.closing ? Math.max(0, template - 1) : template + 1;
+      continue;
+    }
+    if (template > 0) continue;
     if (open && !INLINE.has(t.name)) open.text.add(" ");
     if (t.closing) {
       if (t.name === "a") close();
-      else if (t.name === "template") template = Math.max(0, template - 1);
       else if (t.name === "noscript") noscript = Math.max(0, noscript - 1);
       region.close(t.name);
       continue;
     }
     if (t.raw) continue;
     region.open(t.name, t.attrs, t.selfClose);
-    if (t.name === "template") template++;
-    else if (t.name === "noscript") noscript++;
+    if (t.name === "noscript") noscript++;
     else if (t.name === "base") {
-      if (base === null && template === 0 && noscript === 0) base = attr(t.attrs, "href")?.trim() ?? null;
+      if (base === null && noscript === 0) base = attr(t.attrs, "href")?.trim() ?? null;
     } else if (t.name === "img" || (t.name === "input" && attr(t.attrs, "type")?.toLowerCase() === "image")) {
       if (open) open.text.add(attr(t.attrs, "alt") ?? "");
     } else if (t.name === "a") {
@@ -200,7 +220,7 @@ function pageLinks(src: string, max: number, work?: Work): { links: PageLink[]; 
       close();
       const href = take(t.attrs);
       const r = region.here();
-      if (href !== null) open = { href, attrs: t.attrs, text: new Gathered(), region: r.region, basis: r.basis };
+      if (href !== null) open = { href, attrs: t.attrs, text: new Gathered("words"), region: r.region, basis: r.basis };
     } else if (t.name === "area") {
       const href = take(t.attrs);
       const r = region.here();
@@ -214,7 +234,7 @@ function pageLinks(src: string, max: number, work?: Work): { links: PageLink[]; 
         });
     }
   }
-  if (open) (open as { text: Gathered }).text.add(src.slice(at), true);
+  if (open && template === 0) (open as { text: Gathered }).text.add(src.slice(at), true);
   close();
   return { links, total, base };
 }
@@ -224,104 +244,180 @@ function pageLinks(src: string, max: number, work?: Work): { links: PageLink[]; 
 interface Item {
   text: { text: string | null; cut: boolean } | null;
   /** The address of the first link that says it is the item's own, or says nothing of what it is. */
-  own: string | null;
-  first: string | null;
+  own: Given | null;
+  first: Given | null;
+  /** The address its identifier is, where the item has no link. */
+  id: Given | null;
 }
 
-const ROOTS: Readonly<Record<string, Exclude<ListingForm, "page">>> = {
-  rss: "feed",
-  RDF: "feed",
-  feed: "feed",
-  urlset: "sitemap",
-  sitemapindex: "sitemap_index",
+/** An element open in the text. `given` is its `xml:base`, and `base` what that makes, worked out when first asked. */
+interface Frame {
+  readonly name: string;
+  readonly given: string | null;
+  base: { readonly href: string | undefined } | null;
+}
+
+const FORMS: Readonly<Record<string, { readonly form: Exclude<ListingForm, "page">; readonly entry: string }>> = {
+  rss: { form: "feed", entry: "item" },
+  RDF: { form: "feed", entry: "item" },
+  feed: { form: "feed", entry: "entry" },
+  urlset: { form: "sitemap", entry: "url" },
+  sitemapindex: { form: "sitemap_index", entry: "sitemap" },
 };
 const local = (name: string): string => name.slice(name.indexOf(":") + 1);
 const prefix = (name: string): string => name.slice(0, name.indexOf(":") + 1);
+// Elements nested deeper than this are not followed: an adversary's nesting would be memory past the listing's own.
+const DEPTH_MAX = 256;
 
 // A title may be markup written as text: its tags are dropped, and its references decoded once more.
 const titled = (raw: string): string =>
   /<[A-Za-z/!]|&/.test(raw) ? decodeText(raw.replace(/<[A-Za-z/!][^<>]*>/g, " ")) : raw;
 
 // The items of a feed or the entries of a sitemap. An element is known by its name under the prefix the listing's own
-// elements have (the first element's, or none under `RDF`), so that another vocabulary's `title` or `link` beside them
-// is not taken for theirs.
+// elements have (the first element's, or under `RDF` that of its first channel or item), so that another vocabulary's
+// `title` or `link` beside them is not taken for theirs.
+//
+// The text need not be well formed. An end tag closes the last element open under its name and all inside that; one with
+// nothing open closes nothing. So what an item's own text quotes, a tag never closed or an item among it, stays inside
+// that text. An entry standing directly in another says that the other was never closed, and ends it.
 function xmlEntries(
   src: string,
   root: string,
-  form: Exclude<ListingForm, "page">,
+  address: string | undefined,
   max: number,
   work?: Work,
 ): { items: Item[]; total: number; endless: boolean } {
-  const own = local(root) === "RDF" ? "" : prefix(root);
-  const entryNames = form === "feed" ? ["item", "entry"] : [form === "sitemap" ? "url" : "sitemap"];
-  const isEntry = (name: string): boolean => entryNames.some((e) => name === own + e);
+  const { form, entry } = FORMS[local(root)] as (typeof FORMS)[string];
+  const feed = form === "feed";
+  let own: string | null = local(root) === "RDF" ? null : prefix(root);
   const items: Item[] = [];
   let total = 0;
-  let endless = true;
-  let item: Item | null = null;
-  // Elements open inside the entry, and the child whose text is being gathered.
-  let depth = 0;
-  let child: { name: string; rel: string | null; text: Gathered } | null = null;
-  const linked = (href: string, rel: string | null): void => {
-    if (!item || !href.trim()) return;
-    item.first ??= href;
-    if (rel === null || rel === "alternate") item.own ??= href;
+  const stack: Frame[] = [];
+  const open = new Map<string, number>();
+  // The entry being read: its place on the stack, and how many entries stand in a child of it that is still open.
+  let item: { readonly at: number; readonly read: Item; inner: number } | null = null;
+  let child: {
+    readonly at: number;
+    readonly is: "title" | "link" | "guid";
+    readonly rel: string | null;
+    readonly text: Gathered;
+    unread: boolean;
+  } | null = null;
+
+  const baseAt = (i: number): string | undefined => {
+    let k = i;
+    while (k >= 0 && !stack[k]?.base) k--;
+    let href = k < 0 ? address : stack[k]?.base?.href;
+    for (k++; k <= i; k++) {
+      const f = stack[k] as Frame;
+      if (f.given !== null) href = within(href, f.given);
+      f.base = { href };
+      spend(work, 1 + (href?.length ?? 0));
+    }
+    return href;
   };
-  const end = (): void => {
-    if (item && total <= max) items.push(item);
+  const push = (name: string, attrs: readonly XmlAttr[]): void => {
+    const b = attrs.find((a) => a.name === "xml:base");
+    // A base that is not read is one nothing can be joined to.
+    stack.push({ name, given: b && !b.unread ? b.value : null, base: b?.unread ? { href: undefined } : null });
+    open.set(name, (open.get(name) ?? 0) + 1);
+  };
+  const linked = (href: string, rel: string | null, unread: boolean, at: number): void => {
+    if (!item || total > max || !href.trim()) return;
+    const mine = rel === null || rel === "alternate";
+    if (item.read.first && (item.read.own || !mine)) return;
+    const given = { href, base: baseAt(at), unread };
+    item.read.first ??= given;
+    if (mine) item.read.own ??= given;
+  };
+  const list = (read: Item): void => {
+    if (total <= max) items.push(read);
+  };
+  // Takes the last element off the stack, closed by its own end tag or by what ended around it.
+  const pop = (closed: boolean): void => {
+    const f = stack.pop();
+    if (!f) return;
+    const at = stack.length;
+    open.set(f.name, (open.get(f.name) ?? 1) - 1);
+    if (child?.at === at) {
+      if (closed && item) {
+        const text = child.text.text;
+        if (child.is === "title") item.read.text ??= titledWords(child.text);
+        else if (child.is === "link") {
+          stack.push(f);
+          linked(text, child.rel, child.unread, at);
+          stack.pop();
+        } else if (/^https?:/i.test(text)) item.read.id ??= { href: text, base: undefined, unread: child.unread };
+      }
+      child = null;
+    }
+    if (!item) return;
+    if (closed && at === item.at + 1) item.inner = 0;
+    if (at !== item.at) return;
+    list(item.read);
+    // Entries in a child that never closed may be the listing's own: they are counted, and not guessed at.
+    if (!closed)
+      for (let i = 0; i < item.inner; i++) {
+        total++;
+        list({ text: null, own: null, first: null, id: null });
+      }
     item = null;
-    child = null;
   };
-  const finish = (): void => {
-    if (!item || !child) return;
-    if (child.name === own + "title") item.text ??= titledWords(child.text);
-    else linked(child.text.text, child.rel);
-    child = null;
-  };
+
   const toks = xmlTokens(src, work);
   for (let t = toks.next(); t; t = toks.next()) {
     if (t.kind === "text") {
-      child?.text.add(t.text, !t.cdata);
+      if (!child) continue;
+      child.text.add(t.text, !t.cdata);
+      child.unread ||= t.unread;
       continue;
     }
     if (t.kind === "close") {
-      if (t.name === root) {
-        endless = false;
-        break;
-      }
-      if (!item) continue;
-      if (isEntry(t.name)) end();
-      else {
-        // An end tag with nothing open is a feed's mistake, and closes nothing.
-        if (depth > 0) depth--;
-        if (depth === 0) finish();
-      }
+      if (!open.get(t.name)) continue;
+      while (stack[stack.length - 1]?.name !== t.name) pop(false);
+      pop(true);
+      if (!stack.length) return { items, total, endless: false };
       continue;
     }
-    if (isEntry(t.name)) {
-      end();
+    if (own === null && stack.length && ["channel", "item"].includes(local(t.name))) own = prefix(t.name);
+    const direct = item !== null && stack.length === item.at + 1;
+    if (own !== null && t.name === own + entry && (!item || direct)) {
+      if (item) pop(false);
       total++;
-      depth = 0;
-      item = { text: null, own: null, first: null };
-      if (t.empty) end();
+      item = { at: stack.length, read: { text: null, own: null, first: null, id: null }, inner: 0 };
+      push(t.name, t.attrs);
+      if (t.empty) pop(true);
       continue;
     }
-    if (!item) {
-      if (t.name === root && t.empty) endless = false;
-      continue;
-    }
-    if (depth === 0) {
-      const link = t.name === own + (form === "feed" ? "link" : "loc");
-      const href = link && form === "feed" ? attr(t.attrs, "href") : null;
-      const rel = link ? attr(t.attrs, "rel") : null;
-      if (href !== null) linked(href, rel);
-      else if (!t.empty && (link || (form === "feed" && t.name === own + "title")))
-        child = { name: t.name, rel, text: new Gathered() };
+    if (item && t.name === own + entry) item.inner++;
+    if (direct || stack.length < DEPTH_MAX) push(t.name, t.attrs);
+    else continue;
+    if (direct) {
+      const at = stack.length - 1;
+      const name = own !== null && t.name.startsWith(own) ? t.name.slice(own.length) : "";
+      const value = (n: string): XmlAttr | undefined => t.attrs.find((a) => a.name === n);
+      const rel = value("rel")?.value ?? null;
+      const href = feed && name === "link" ? value("href") : undefined;
+      if (href) linked(href.value, rel, href.unread, at);
+      else {
+        const is =
+          name === (feed ? "link" : "loc")
+            ? "link"
+            : feed && name === "title"
+              ? "title"
+              : feed && name === "guid" && value("isPermaLink")?.value !== "false"
+                ? "guid"
+                : null;
+        if (is) child = { at, is, rel, text: new Gathered(is === "title" ? "words" : "address"), unread: false };
+      }
     } else if (child) child.text.add(" ");
-    if (!t.empty) depth++;
+    if (t.empty) {
+      pop(true);
+      if (!stack.length) return { items, total, endless: false };
+    }
   }
   // An entry the text ends inside was never listed whole.
-  return { items, total, endless };
+  return { items, total, endless: true };
 }
 
 const titledWords = (g: Gathered): { text: string | null; cut: boolean } => {
@@ -332,44 +428,44 @@ const titledWords = (g: Gathered): { text: string | null; cut: boolean } => {
 
 // ---- a listing ----
 
-export function readListing(listing: { readonly text: string; readonly base: string }): Listing | ListingRefusal {
+export function readListing(
+  listing: { readonly text: string; readonly base: string },
+  work?: Work,
+): Listing | ListingRefusal {
   const src = String(listing.text).replace(/^\ufeff/, "");
   const address = String(listing.base);
-  const own = address.length <= ADDRESS_MAX ? parseUrl(address) : null;
-  if (!own || !isWeb(own.protocol)) return { ok: false, code: "base_invalid" };
-  const { bytes, links } = pageBounds;
+  const served = address.length <= ADDRESS_MAX ? parseUrl(address) : null;
+  if (!served || !isWeb(served.protocol)) return { ok: false, code: "base_invalid" };
+  const own = joinable(served);
+  const { bytes, links, sitemapEntries } = pageBounds;
   const size = utf8Length(src);
   if (size > bytes.bound) return { ok: false, code: "page_too_large", size, bound: bytes.bound, key: bytes.key };
 
   let root: string | null = null;
-  const head = xmlTokens(src);
+  const head = xmlTokens(src, work);
   for (let t = head.next(); t && root === null; t = head.next()) if (t.kind === "open") root = t.name;
-  const form: ListingForm = (root !== null && Object.hasOwn(ROOTS, local(root)) && ROOTS[local(root)]) || "page";
+  const form: ListingForm = (root !== null && Object.hasOwn(FORMS, local(root)) && FORMS[local(root)]?.form) || "page";
+  const most = form === "sitemap" || form === "sitemap_index" ? sitemapEntries : links;
   const tooMany = (n: number): ListingRefusal => ({
     ok: false,
     code: "too_many_links",
     size: n,
-    bound: links.bound,
-    key: links.key,
+    bound: most.bound,
+    key: most.key,
   });
+  const out = new Entries(work);
 
   if (form !== "page" && root !== null) {
-    const r = xmlEntries(src, root, form, links.bound);
-    if (r.total > links.bound) return tooMany(r.total);
-    const out = new Entries(own.toString());
-    for (const i of r.items) out.add(i.own ?? i.first, i.text ?? { text: null, cut: false }, "body", "default");
+    const r = xmlEntries(src, root, own, most.bound, work);
+    if (r.total > most.bound) return tooMany(r.total);
+    for (const i of r.items) out.add(i.own ?? i.first ?? i.id, i.text ?? { text: null, cut: false }, "body", "default");
     return { ok: true, form, entries: out.entries, leftOut: out.leftOut, endless: r.endless };
   }
   if (root === null || (/^\s*<\?xml\s/.test(src) && local(root).toLowerCase() !== "html"))
     return { ok: false, code: "not_a_listing" };
-  const p = pageLinks(src, links.bound);
-  if (p.total > links.bound) return tooMany(p.total);
-  // A `<base>` too long to join is still the one the page's relative links stand on, so none of them is resolved.
-  const long = p.base !== null && p.base.length > ADDRESS_MAX;
-  const declared = p.base && !long ? parseUrl(p.base, own.toString()) : null;
-  const out = new Entries(
-    long ? undefined : declared && isWeb(declared.protocol) ? declared.toString() : own.toString(),
-  );
-  for (const l of p.links) out.add(l.href, l.said, l.region, l.basis);
+  const p = pageLinks(src, most.bound, work);
+  if (p.total > most.bound) return tooMany(p.total);
+  const base = within(own, p.base ?? "");
+  for (const l of p.links) out.add({ href: l.href, base }, l.said, l.region, l.basis);
   return { ok: true, form, entries: out.entries, leftOut: out.leftOut, endless: false };
 }

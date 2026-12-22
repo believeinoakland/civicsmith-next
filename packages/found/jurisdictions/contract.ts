@@ -446,12 +446,16 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  and nothing of what was meant; none found says nothing. One sentence may hold several kinds, and which counts first
  *  is the reader's to say.
  *
- *  Amounts, dates, periods and requirements are read by nine more: the number words that `numbers` lacks, which its
+ *  Amounts, dates, periods and requirements are read by thirteen more, which were measured on no documents and carry the
+ *  basis `UNMEASURED`: the number words that `numbers` lacks, which its
  *  other readers were not measured with (`other_numbers`); a power of ten after a number (`magnitudes`); a currency's
  *  name and its hundredth part's (`currency_words`, `currency_hundredths`); what makes an amount approximate
  *  (`amount_qualifiers`); what joins the two ends of a range (`range_words`); what follows a day's number ("3rd",
- *  `ordinal_suffixes`) and joins it to its month (`date_joiners`); and what says that somebody shall or must do
- *  something (`requirement_words`). */
+ *  `ordinal_suffixes`) and joins it to its month (`date_joiners`); what says that somebody shall or must do
+ *  something (`requirement_words`); what opens a range that "and" joins ("between", `range_openers`); and, beside the
+ *  kinds other readers were measured with, the article that stands for one before a magnitude ("a million",
+ *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
+ *  time (`other_time_limits`). */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar

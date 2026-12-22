@@ -248,7 +248,10 @@ export interface ListingEntry {
 export const linkTextMax: number = linkTextMaxImpl;
 
 /** A listing read whole. `leftOut` counts what it lists that cannot be followed: an item with no address, an address
- *  of another scheme (`mailto:`), one that does not resolve, and one longer than 8,192 characters. `endless` is whether
+ *  of another scheme (`mailto:`), one that does not resolve, and one longer than 8,192 characters. One that names an
+ *  entity the text declares for itself does not resolve, nor does a relative one whose base is longer than 1,024
+ *  characters without its query. An entry never closed is listed by what was read whole in it, and one that stands in
+ *  a part of it never closed either is counted as having no address. `endless` is whether
  *  a feed or sitemap stops before its first element closes, as a file cut short does, so that more may have been
  *  listed; of a page it is never said, since a page's markup need not close. */
 export interface Listing {
@@ -275,10 +278,12 @@ export type ListingRefusal =
  * Reads what a listing page lists: its markup decoded to text, and the address it was served at, which relative
  * addresses resolve against. A page's links are its `<a>` and `<area>` elements with an `href`, a `noscript`'s among
  * them, as a browser running no script shows them; a link into the page itself (`#top`), one in a template and one a
- * script would write are none. A page's first `<base href>` that names a web address stands in for its own address. An
- * item's address is its `link`: the text, or an `href`, of several the first that is `rel="alternate"` or names no
- * `rel`, else the first. It is read within `pageBounds`, whatever its form, its entries counted against the links
- * bound, and refused past one, never read in part. It follows nothing. Work is linear in the text. Never throws.
+ * script would write are none. A page's first `<base href>` that names a web address stands in for its own address, and so,
+ * in a feed or sitemap, does an `xml:base` for what stands in its element. An item's address is its `link`: the text, or
+ * an `href`, of several the first that is `rel="alternate"` or names no `rel`, else the first; with no `link`, a `guid`
+ * that is a web address and does not say `isPermaLink="false"`. An entry quoted in another's text is none. It is read
+ * within `pageBounds`, whatever its form, its entries counted against the links bound, or a sitemap's own, and refused
+ * past one, never read in part. It follows nothing. Work is linear in the text. Never throws.
  */
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
@@ -384,12 +389,13 @@ export interface CaptureLimits {
 /** The most a capture spends, frozen; a caller may set any limit lower, never higher. */
 export const captureLimits: CaptureLimits = captureLimitsImpl;
 
-/** The bounds a page is read within: its UTF-8 bytes, and how many references and links it may carry, each with the
- *  key of the reading ceiling it is. */
+/** The bounds a page is read within: its UTF-8 bytes, how many references and links it may carry, and how many entries a
+ *  sitemap may, each with the key of the reading ceiling it is. */
 export interface PageBounds {
   readonly bytes: { readonly bound: number; readonly key: BoundKey };
   readonly references: { readonly bound: number; readonly key: BoundKey };
   readonly links: { readonly bound: number; readonly key: BoundKey };
+  readonly sitemapEntries: { readonly bound: number; readonly key: BoundKey };
 }
 
 /** The bounds every page is read within, frozen. */
