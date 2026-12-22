@@ -8,7 +8,7 @@
 
 1. **Members on a Claude plan pay nothing extra for search.** It is part of the plan. ChatGPT plans, used through Codex, have it too, and we found no separate charge.
 2. **A separate engine matters only for an AI with no search of its own.** The main case is Cloudflare's built-in AI, which needs no account with any AI company.
-3. **For those, Cloudflare's own web search is the best fit.** It runs in the account the team already has and costs from a few cents to about $3.50 a month.
+3. **For those, Cloudflare's own web search is the easiest to set up.** It runs in the account the team already has. Its default index, Ceramic's, costs from a few cents to about $3.50 a month, and may be weak. Exa's, reached the same way, costs about $1.50 to $96.
 4. **How well any of them finds local records is unknown.** No published test covers it.
 
 ## What it would cost a month
@@ -49,7 +49,7 @@ On a plan, searches count toward the plan's ordinary limits. Anthropic: "Usage o
 
 These are for the whole team, after each engine's free monthly allowance.
 
-**Reading the results costs more than searching.** A member on an API key also pays the AI to read what each search returns. We estimate 2,000 tokens a search, which at $4 a million is under a cent: roughly $2, $14 and $100 a month for the three teams, whichever engine is used. On a plan, that too is part of the plan.
+**Reading the results costs more than searching.** A member on an API key also pays the AI to read what each search returns. We estimate 2,000 tokens a search, which at $4 a million is under a cent: roughly $2, $14 and $100 a month for the three teams, whichever engine is used. That assumes Civicsmith trims each result to a short extract. Ceramic can send 8,000 characters for each of 10 results, up to ten times as much to read. On a plan, reading is part of the plan.
 
 ## The test each engine was put to
 
@@ -61,7 +61,7 @@ An engine fails only where its own words forbid that, or where there is no way i
 
 | Engine | Strengths | Limits |
 |---|---|---|
-| **Cloudflare web search** | No new account; cheapest; runs beside the built-in AI | In beta since October. English pages only *(reported)*, 10 results a search, no date or PDF setting. Quality untested |
+| **Cloudflare web search** | No new account; cheapest; runs beside the built-in AI | In beta since October. English pages only *(reported)*, 10 results a search, no date or PDF setting. **Matches exact words only:** its own guide says it "does not infer meaning, intent, or synonyms". No independent benchmark includes it; one small test had it well behind Exa *(reported)* |
 | **Brave** | Own index. `site:` and `filetype:pdf` work, which suits agendas and contracts | Keeps searches up to 90 days |
 | **Parallel** | First of six in one independent test *(reported)*, at its $5 setting | Keeps a perpetual license over searches; states no limit on how long it keeps them |
 | **Exa** | Second in that test *(reported)*; also sold through Cloudflare, at about $1.50, $12.50 and $96 | Trains its AI on searches unless paid $1,000 a month |
@@ -89,7 +89,7 @@ You.com also fits, at about $1, $8.50 and $65. We found no reason to prefer it.
 ## What we recommend
 
 - An AI with its own search uses it, as you ruled. A Gemini key is the exception, for the reason above.
-- Any other AI uses Cloudflare's web search by default. An administrator can change it, and a member can choose their own.
+- Any other AI uses Cloudflare's web search by default. Whether that means Ceramic's index or Exa's waits for the trial. An administrator can change it, and a member can choose their own.
 - Google opens in the member's own browser whenever the member does the searching.
 
 *Cost:* an administrator must first add credit in Cloudflare; until then an AI with no search can't search. The service is in beta, so it may change. Its results are untested on local records.
@@ -98,7 +98,7 @@ You.com also fits, at about $1, $8.50 and $65. We found no reason to prefer it.
 
 Take 40 public documents we know exist: Oakland and Alameda County agendas, contracts, budgets, audits, court filings and local news. Write the search a member would plausibly make for each, and count how often each engine finds it in its first ten results.
 
-Cloudflare's search can be tried first, in your own Cloudflare account, for about a cent. The others need accounts you would open; the searches themselves should cost under $2 in all, before any minimum payment.
+Cloudflare's search can be tried first, in your own Cloudflare account, with both Ceramic and Exa, for about 30 cents. The others need accounts you would open; the searches themselves should cost under $2 in all, before any minimum payment.
 
 ## A useful addition
 
