@@ -3,8 +3,9 @@
 // stands in; its tables, its links and the places they name.
 
 import type { TableRead } from "../../contract.ts";
-import { Changes } from "../odf/changes.ts";
-import type { Into } from "../odf/document.ts";
+import { owned } from "../docx/kept.ts";
+import { type Change, Changes } from "../odf/changes.ts";
+import { CHANGE_OBJECTS, type Into, type Reach } from "../odf/document.ts";
 import { Hiding } from "../odf/hidden.ts";
 import {
   type Drawn,
@@ -77,6 +78,8 @@ export class TextBody extends Walk {
   /** The place each embedded object is drawn at, by its member's name as the part writes it. */
   readonly objects = new Map<string, Drawn>();
   readonly tables: Table[] = [];
+  /** How many tables it has, asked for or not. */
+  tableCount = 0;
   /** The paragraph each bookmark stands in, and each named table. */
   readonly bookmarks = new Map<string, number>();
   readonly tableNames = new Map<string, number>();
@@ -98,6 +101,8 @@ export class TextBody extends Walk {
   private readonly frames = new Frames();
   private readonly headings: (number | null | undefined)[] = [];
 
+  private readonly reach: Reach;
+  private readonly tellsLink: Into["linked"];
   private readonly window: Into["window"];
   private readonly ofMasters: Into["styles"];
   // Made once the body begins, before which the part's own styles stand.
@@ -107,18 +112,49 @@ export class TextBody extends Walk {
     part: string,
     gathered: ConstructorParameters<typeof Walk>[1],
     placeOf: TextBody["placeOf"],
-    { window, styles, lists }: Into,
+    { window, styles, lists, reach, linked }: Into,
   ) {
     super(part, gathered, lists);
     this.window = window;
     this.ofMasters = styles;
     this.placeOf = placeOf;
-    this.changes = new Changes(gathered, this.holders, (kind, signed) => new Piece(kind, part, null, signed));
+    this.reach = reach;
+    this.tellsLink = linked;
+    this.changes = new Changes(
+      gathered,
+      this.holders,
+      (kind, signed) => new Piece(kind, part, null, signed),
+      reach.asks,
+    );
   }
 
   /** The body's paragraphs, empty ones and those of its text boxes included. */
   get paragraphs(): number {
     return this.para + 1;
+  }
+
+  get reached(): number {
+    return this.para + 1;
+  }
+  get declared(): number {
+    return this.changes.count;
+  }
+
+  /** Whether what is named by this paragraph is asked for; what stands before any goes with the first. */
+  asks(para: number | null): boolean {
+    const at = para ?? 0;
+    return at >= this.reach.from && at < this.reach.to;
+  }
+  /** The same of a change, by where it is marked. */
+  asksChange({ id }: Change): boolean {
+    const { reach, changes } = this;
+    if (reach.asks === null) return true;
+    const at = id === null ? undefined : changes.marks.get(id);
+    return reach.unmarked ? at === undefined : at !== undefined && this.asks(at);
+  }
+  protected override get asked(): boolean {
+    const { holder } = this;
+    return holder instanceof Piece ? !holder.passing : this.asks(this.here);
   }
 
   private get here(): number | null {
@@ -134,15 +170,22 @@ export class TextBody extends Walk {
 
   // ---- paragraphs ----
 
+  /** Whether a paragraph that opens here is one of the body's, with a number. */
+  private get slots(): boolean {
+    return !this.changes.declaring && this.apart === 0 && this.paragraphsOpen === 0;
+  }
+
   protected override paragraphOpens(name: string, attrs: Attributes): Holder | null {
     const { holder } = this;
     // What a declaration of changes holds outside a change's own words is no text.
     if (holder === null || (!(holder instanceof Piece) && (holder !== this.body || this.changes.declaring)))
       return null;
-    const slotted = !this.changes.declaring && this.apart === 0 && this.paragraphsOpen === 0;
-    if (slotted) {
+    if (this.slots) {
       this.para++;
-      if (holder instanceof Piece && holder.lines.length === 0) holder.para = this.para;
+      if (holder instanceof Piece && this.unsettled.has(holder)) {
+        holder.para = this.para;
+        this.settles(holder);
+      }
     }
     const level = attrs.get("outline-level")?.trim() ?? "";
     this.headings.push(name === "text:p" ? undefined : /^[1-9]\d{0,3}$/.test(level) ? Number(level) : null);
@@ -177,7 +220,7 @@ export class TextBody extends Walk {
     // Its words are the window's to count, where that keeps them.
     this.gathered.release(0, text.length);
     if (!isVisible(text)) {
-      if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
+      if (paragraph.picture && !paragraph.box && this.asks(para)) this.misses(paraPlace(para));
       return;
     }
     this.hiding ??= new Hiding([this.styles, ...this.ofMasters]);
@@ -212,7 +255,9 @@ export class TextBody extends Walk {
       return;
     }
     if (name === "office:annotation") {
-      this.opens(name, new Piece("comment", this.part, this.changes.declaring ? null : this.here, unsigned()));
+      // One within a change's declaration is that change's.
+      const within = this.changes.declaring ? this.holder : null;
+      this.opens(name, new Piece("comment", this.part, within === null ? this.here : null, unsigned()), within);
       this.apart++;
       this.changes.remarks++;
       return;
@@ -241,11 +286,23 @@ export class TextBody extends Walk {
     else if (name.startsWith("table:")) this.tabled(name, attrs);
     else if (name === "text:bookmark" || name === "text:bookmark-start") {
       const bookmark = attrs.get("name");
-      if (bookmark !== null && this.para >= 0 && !this.bookmarks.has(bookmark)) {
+      if (
+        bookmark !== null &&
+        this.para >= 0 &&
+        !this.bookmarks.has(bookmark) &&
+        this.reach.names?.has(bookmark) !== false
+      ) {
         this.keeps(bookmark);
         this.bookmarks.set(bookmark, this.para);
       }
-    } else if (name.startsWith("text:change")) this.changes.mark(name, attrs.get("change-id"), this.here);
+    } else if (name.startsWith("text:change")) {
+      const id = attrs.get("change-id");
+      this.changes.mark(name, id, this.here);
+      const { marked } = this.reach;
+      if (marked === null || id === null || marked.has(id) || !this.asks(this.here)) return;
+      this.gathered.spend(CHANGE_OBJECTS, id.length);
+      marked.add(owned(id));
+    }
   }
 
   protected override leave(name: string): void {
@@ -283,7 +340,7 @@ export class TextBody extends Walk {
   }
 
   protected override described(text: string, table: boolean): void {
-    if (!this.inBody) return;
+    if (!this.inBody || (this.changes.declaring ? !this.asked : !this.asks(this.here))) return;
     this.gathered.object();
     const piece = new Piece("picture-text", this.part, this.changes.declaring ? null : this.here);
     piece.lines.push(text);
@@ -292,17 +349,46 @@ export class TextBody extends Walk {
     this.pictureTexts.set(piece, table ? (this.openTables.at(-1)?.index ?? null) : null);
   }
 
-  private opens(name: string, piece: Piece): void {
-    this.gathered.object();
-    if (!CITED_FIRST.has(name) || this.citedFirst > 0) this.later.add(piece);
+  /** A piece opens, `within` the declaration of a change, or null. */
+  private opens(name: string, piece: Piece, within: Holder | null = null): void {
+    const later = !CITED_FIRST.has(name) || this.citedFirst > 0;
     if (CITED_FIRST.has(name)) this.citedFirst++;
-    this.pieces.push(piece);
     this.holders.push(piece);
+    const settled = within !== null || !this.slots;
+    if (within !== null) piece.passing = within.passing;
+    else piece.passing = settled ? !this.asks(piece.para) : (piece.para ?? 0) >= this.reach.to;
+    if (piece.passing) return;
+    // With what is made of it, its place, its words and who signed it, it has the memory of five paragraphs.
+    this.gathered.spend(5, 0);
+    if (later) this.later.add(piece);
+    this.pieces.push(piece);
+    if (!settled) this.unsettled.set(piece, { links: this.links.length, missed: this.missed.length });
+  }
+
+  // The pieces that a paragraph of their own may yet name, one after the paragraph they open at, and what was kept
+  // before each.
+  private readonly unsettled = new Map<Piece, { readonly links: number; readonly missed: number }>();
+
+  /** A piece has its paragraph: one that is not asked for is let go. */
+  private settles(piece: Piece): void {
+    const before = this.unsettled.get(piece);
+    if (before === undefined) return;
+    this.unsettled.delete(piece);
+    if (this.asks(piece.para)) return;
+    piece.passing = true;
+    this.gathered.release(3, 0);
+    this.later.delete(piece);
+    this.pieces.splice(this.pieces.lastIndexOf(piece), 1);
+    this.gathered.release(2 * (this.links.length - before.links + this.missed.length - before.missed), 0);
+    this.links.length = before.links;
+    this.missed.length = before.missed;
   }
 
   private closes(name: string): void {
     if (CITED_FIRST.has(name)) this.citedFirst--;
     const piece = this.holders.pop();
+    piece?.closes();
+    if (piece instanceof Piece) this.settles(piece);
     // A picture's own paragraphs are its caption, and most have none.
     if (piece !== undefined && name !== "draw:image") this.pictured(piece);
   }
@@ -313,6 +399,7 @@ export class TextBody extends Walk {
       const href = attrs.get("href");
       const at = this.place();
       if (href === null) {
+        if (!this.asked) return;
         this.gathered.object();
         this.missed.push({ code: "part-not-opened", at });
       } else this.drawn(href, at);
@@ -327,8 +414,9 @@ export class TextBody extends Walk {
   }
 
   private drawn(href: string, at: Drawn["at"]): void {
+    if (this.objects.has(href)) return;
     this.keeps(href);
-    if (!this.objects.has(href)) this.objects.set(href, { at, cover: this.cover() });
+    this.objects.set(href, { at, cover: this.cover() });
   }
 
   /** A picture stands here, in a paragraph, a piece or the body itself. */
@@ -337,13 +425,13 @@ export class TextBody extends Walk {
     const paragraph = holder?.paragraphs.at(-1);
     if (holder instanceof Piece) holder.picture = true;
     else if (paragraph !== undefined) paragraph.picture = true;
-    else this.misses(null);
+    else if (this.asks(this.here)) this.misses(null);
   }
 
   /** A piece whose only content is a picture is stated, at the paragraph it hangs at. */
   private pictured(piece: Holder): void {
-    if (!(piece instanceof Piece) || !piece.picture || piece.lines.some(isVisible)) return;
-    this.misses(piece.para === null ? null : paraPlace(piece.para));
+    if (!(piece instanceof Piece) || piece.passing || !piece.picture || piece.lines.some(isVisible)) return;
+    if (this.asks(piece.para)) this.misses(piece.para === null ? null : paraPlace(piece.para));
   }
 
   private misses(place: Element["place"] | null): void {
@@ -353,22 +441,26 @@ export class TextBody extends Walk {
 
   private linked(href: string | null): void {
     if (href === null) return;
+    this.tellsLink(href);
+    if (!this.asked) return;
     this.keeps(href);
-    this.links.push({ href, from: this.place() });
+    this.links.push({ href: owned(href), from: this.place() });
   }
 
   // ---- tables ----
 
   private tabled(name: string, attrs: Attributes): void {
     if (name === "table:table") {
-      this.gathered.object();
-      const table: Table = { index: this.tables.length, rows: 0, columns: 0, row: 0, column: 0, cell: undefined };
+      const table: Table = { index: this.tableCount++, rows: 0, columns: 0, row: 0, column: 0, cell: undefined };
       const stated = attrs.get("name");
-      if (stated !== null && !this.tableNames.has(stated)) {
+      if (stated !== null && !this.tableNames.has(stated) && this.reach.names?.has(stated) !== false) {
         this.keeps(stated);
         this.tableNames.set(stated, table.index);
       }
-      this.tables.push(table);
+      if (this.asks(this.here)) {
+        this.gathered.object();
+        this.tables.push(table);
+      }
       this.openTables.push(table);
       return;
     }

@@ -80,7 +80,8 @@ import { fixedWords as fixedWordsImpl, orderedWords as orderedWordsImpl } from "
 // ---- the format ----
 
 /** The format of the case document and of the case file that carries it, one version for both. Any change to a field,
- *  its meaning, a path or a fixed word is a new version, and an earlier one is read as it was signed. */
+ *  its meaning, a path or a fixed word is a new version, and an earlier one is read as it was signed. A version is open
+ *  until the first case is signed in it: until then no signed text rests on it, and a change is to that version. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type CaseFormat = "civicsmith-case/1";
@@ -90,8 +91,8 @@ export type CaseFormat = "civicsmith-case/1";
 export const CASE_FORMAT: CaseFormat = CASE_FORMATImpl;
 
 /** The version of the publication checks. It names exactly one set, `DocumentCheck` and `RecordCheck` together: a check
- *  added, removed or changed is a new version. Once there is a second, the first stays runnable, chosen by the version
- *  a case names. */
+ *  added, removed or changed is a new version, but for one no case was yet judged against, which is open as a format is
+ *  until its first case. Once there is a second, the first stays runnable, chosen by the version a case names. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export type ChecksVersion = "civicsmith-checks/1";
 
@@ -754,6 +755,50 @@ export type CalculationTerms = {
   readonly measuresOn: DateTime | null;
 };
 
+/** What a calculation computes, by the record's own closed list: a count, a total, a share, a ratio, a difference, a
+ *  comparison, a span, a unit cost, budget against actuals, a ranking, an estimate over a draw, whether a target was
+ *  met; or a measure over uses of powers: outcome shares, consistency among like cases, before and after a norm changed,
+ *  reasons missing, reasons repeated, waivers as a share of all acts. */
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+// canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+export type CalculationKind =
+  | "count"
+  | "total"
+  | "share"
+  | "ratio"
+  | "difference"
+  | "comparison"
+  | "span"
+  | "unit_cost"
+  | "budget_against_actuals"
+  | "ranking"
+  | "estimate"
+  | "target"
+  | "outcome_share"
+  | "consistency"
+  | "before_after"
+  | "reasons_missing"
+  | "reasons_repeated"
+  | "waiver_share";
+
+/** The method note of a workbook, in its author's words: each of its four parts, none blank. It is the one in force as
+ *  the case is prepared; earlier ones stay in the record. */
+// canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+export type WorkbookMethodNote = {
+  readonly purpose: string;
+  readonly sources: string;
+  readonly steps: string;
+  readonly limitations: string;
+};
+
+/** That a second member checked a workbook, what they found and when. Neither their name nor their note is stated:
+ *  whether a member is named is each member's own choice, made for their credit. */
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+export type WorkbookCheck = {
+  readonly outcome: "agrees" | "disagrees" | "could_not_check";
+  readonly at: Instant;
+};
+
 /** What is stated of the money facts a recipe was given, by itself or through another calculation it takes a result
  *  from: how many of those named for it had been withdrawn and so were left out, each counted once and never as zero;
  *  and whether any that was counted is a transfer between two funds, so that a total across funds may hold one amount
@@ -762,25 +807,28 @@ export type CalculationTerms = {
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type MoneyFactsGiven = { readonly withdrawn: number; readonly transfers: boolean };
 
-/** What is stated of any calculation: its question, terms and period; its inputs and method version; whether it agreed
- *  when the case was prepared; and, where it did not, the publisher's disclosure. */
+/** What is stated of any calculation: its question, terms and period; its kind, `null` where the record holds none; its
+ *  inputs and method version; whether it agreed when the case was prepared; and, where it did not, the publisher's
+ *  disclosure. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 type AnyCalculation = {
   readonly calculation: Id<"CALC">;
   readonly question: string;
   readonly terms: CalculationTerms;
   readonly period: DateTime;
+  readonly kind: CalculationKind | null;
   readonly inputs: readonly CalculationInput[];
   readonly method: MethodVersion;
   readonly recomputed: "agrees" | "differs" | "unbound";
   readonly disclosed: string | null;
 };
 
-/** A calculation by a recipe: the recipe, what it was evaluated under, what is stated of the money facts it was given,
- *  `null` where it was given none, its results, and the key they are stated under. `recomputed` says whether the recipe
- *  gave these results again. */
+/** A calculation by a recipe: the recipe, its method note, `null` where none was written, what it was evaluated under,
+ *  what is stated of the money facts it was given, `null` where it was given none, its results, and the key they are
+ *  stated under. `recomputed` says whether the recipe gave these results again. */
 export type RecipeCalculation = AnyCalculation & {
   readonly recipe: Recipe;
+  readonly methodNote: string | null;
   readonly settings: CalculationSettings;
   readonly moneyFacts: MoneyFactsGiven | null;
   readonly results: CalculationResults;
@@ -827,19 +875,23 @@ export type WorkbookRecompute = { readonly at: Instant } & (
 
 /** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
  *  file as a member supplied it, named by its digest and never carried; its bindings; the cells the case reads its
- *  results from, by sheet and cell, each with the value the file holds, as text; and what recomputing it found. Its
- *  inputs are what its cells are tied to and nothing else. `recomputed` says whether its input cells are their
- *  sources', and is `unbound` where any is tied to none. */
+ *  results from, by sheet and cell, each with the value the file holds, as text; what recomputing it found; its method
+ *  note, `null` where none was written; and every check a second member made of it, in their order, none where none was
+ *  made, which is said too. Its inputs are what its cells are tied to and nothing else. `recomputed` says whether its
+ *  input cells are their sources', and is `unbound` where any is tied to none. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 export type WorkbookCalculation = AnyCalculation & {
   readonly recipe: null;
+  readonly methodNote: WorkbookMethodNote | null;
   readonly workbook: {
     readonly copy: Sha256Hex;
     readonly original: Sha256Hex;
     readonly bindings: readonly WorkbookBinding[];
     readonly results: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
     readonly recompute: WorkbookRecompute;
+    readonly checks: readonly WorkbookCheck[];
   };
 };
 
@@ -1378,14 +1430,14 @@ export type DocumentCheck =
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "office_finding_unsupported"
   /** A calculation does not state what it works out, its question or what it counts being blank, or its population or
-   *  definition where it states one; or not what it needs to be made again: its inputs are not its recipe's, each once
-   *  and of its kind; a figure's digest is not that of the figure stated; the key of its results is not the one they
-   *  give, or its recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a
-   *  space of its identifiers, is listed twice; it came to something by business days with no calendar, or by joining in
-   *  a space with no readings listed; or the digest of its readings is stated where an input is not carried, or not
-   *  where every one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a
-   *  range of one that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no
-   *  binding, and is not said to be unbound. */
+   *  definition where it states one, or its method note or a part of it; or not what it needs to be made again: its
+   *  inputs are not its recipe's, each once and of its kind; a figure's digest is not that of the figure stated; the
+   *  key of its results is not the one they give, or its recipe is of another method; its steps are not its recipe's,
+   *  in order; a year of its calendar, or a space of its identifiers, is listed twice; it came to something by business
+   *  days with no calendar, or by joining in a space with no readings listed; or the digest of its readings is stated
+   *  where an input is not carried, or not where every one is. Or a workbook names no cell its results are read from; a
+   *  binding of it names no input, or a range of one that is a figure, or none of one that is a table; no binding names
+   *  one of its inputs; or it has no binding, and is not said to be unbound. */
   // canon:fp4kz9 — What the case file holds
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   | "calculation_incomplete"
@@ -1512,11 +1564,13 @@ export type RecordCheck =
   /** The stakes stated are not those the team has declared as the case is signed. */
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "stake_misstated"
-  /** What the case states of a calculation is not what the record holds: its question, terms or period, or of the money
-   *  facts it was given, how many were withdrawn and left out or whether any is a transfer between funds. */
+  /** What the case states of a calculation is not what the record holds: its question, terms, period, kind or method
+   *  note; of the money facts it was given, how many were withdrawn and left out or whether any is a transfer between
+   *  funds; or of its workbook, the checks a second member made, one left out among them. */
   // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
   // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
   // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+  // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
   | "calculation_misstated"
   /** The record of actions is not the team's outward acts as the record holds them: one is missing or other than it
    *  was, or it holds something weighed inside, a confidential act or anything of a counsel matter; or the risk class
@@ -1918,6 +1972,12 @@ export type FixedLabel =
   | "look"
   | "looks"
   | "lowered_by_statement"
+  | "method_note"
+  | "method_note_limitations"
+  | "method_note_none"
+  | "method_note_purpose"
+  | "method_note_sources"
+  | "method_note_steps"
   | "money_transfers"
   | "money_withdrawn"
   | "named_source"
@@ -2033,6 +2093,12 @@ export type FixedWordKey =
   | "recompute.agreement"
   | "recompute.not_measured"
   | "recompute.open_anywhere"
+  // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+  | `kind.${CalculationKind}`
+  | "kind.none"
+  // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+  | `second_check.${WorkbookCheck["outcome"]}`
+  | "second_check.none"
   | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
   | `uncounted.${UndeterminedCode}`
   | `weekday.${Weekday}`

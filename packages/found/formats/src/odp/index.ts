@@ -42,11 +42,11 @@ const unsigned = { author: null, date: null, initials: null } as const;
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 const deck: Kind<Deck> = {
   deck: true,
-  walk: (part, gathered, placeOf, { window, lists }) =>
-    new Deck(part, gathered, placeOf, lists, (slide) => {
+  walk: (part, gathered, placeOf, { window, ...into }) =>
+    new Deck(part, gathered, placeOf, into, (slide) => {
       for (const element of slideText(part, slide)) window.take(element);
     }),
-  read(walked, masters, places) {
+  read(walked, masters, places, held, before) {
     walked.finish();
     const said: Element[] = [];
     const remarks: Element[] = [];
@@ -89,11 +89,11 @@ const deck: Kind<Deck> = {
       }
     }
     const beside: Element[] = [...said, ...remarks];
-    for (const { piece, name } of walked.running) {
+    for (const { piece, name } of held ? walked.running : []) {
       places.give(piece, name);
       beside.push(...places.element(piece));
     }
-    for (const piece of masters?.pieces ?? []) {
+    for (const piece of held ? (masters?.pieces ?? []) : []) {
       places.give(piece, piece.name);
       beside.push(...places.element(piece));
     }
@@ -102,16 +102,17 @@ const deck: Kind<Deck> = {
       facts: {
         container: "presentation",
         paragraphs: null,
-        slides: walked.slides.length,
-        shapes: new Map(walked.slides.map((s) => [s.number, s.count])),
+        slides: walked.counts.length,
+        shapes: new Map(walked.counts.map((count, k) => [k + 1, count])),
         tables: null,
       },
       tables: null,
       envelope: envelope.items,
       kept: { body: [], beside: [] },
-      hides: (at) =>
-        at?.kind === "slide-shape" &&
-        (walked.slides[at.slide - 1]?.hidden === true || walked.unshown.has(`${at.slide} ${at.shape}`)),
+      changes: 0,
+      // Every piece names its slide.
+      after: before,
+      hides: ({ unseen }) => unseen === true,
       named(fragment) {
         const slide = walked.names.get(fragment);
         if (slide !== undefined) return slidePlace(slide);

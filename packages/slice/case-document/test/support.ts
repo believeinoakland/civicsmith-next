@@ -334,7 +334,9 @@ export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalcul
     question: "What share of the rent was waived?",
     terms,
     period,
+    kind: "share",
     recipe: SHARE,
+    methodNote: null,
     settings: { calendar: null, identifiers: [] },
     moneyFacts: null,
     inputs: [input()],
@@ -359,7 +361,9 @@ export const workbook = (
   question: "What was paid for dredging?",
   terms,
   period,
+  kind: null,
   recipe: null,
+  methodNote: null,
   inputs: [input(), input({ name: "rate", is: "figure" })],
   method: "bio-calc/1",
   recomputed: "agrees",
@@ -381,6 +385,7 @@ export const workbook = (
         agreement: { cells: "99.8%", workbooks: "97%", measuredOn: "2026-07-01" },
       },
     },
+    checks: [],
     ...book,
   },
   ...over,
@@ -665,6 +670,7 @@ export function everyForm(): CaseDocument {
           measuresOn: { ...due, value: "2024-12-31", precision: "day" },
         },
         period: { ...due, value: "2023-07-01/2024-06-30", precision: "edtf" },
+        methodNote: "Waived rent over all rent owed",
         moneyFacts: { withdrawn: 2, transfers: true },
         settings: {
           calendar: {
@@ -724,8 +730,20 @@ export function everyForm(): CaseDocument {
       }),
       workbook(),
       workbook(
-        { calculation: "CALC-2026-0004-by-sheet" as Id<"CALC">, recomputed: "differs", disclosed: "One cell is off" },
         {
+          calculation: "CALC-2026-0004-by-sheet" as Id<"CALC">,
+          kind: "budget_against_actuals",
+          methodNote: {
+            purpose: "To set what was paid against the budget",
+            sources: "The port's ledger",
+            steps: "Summed by month",
+            limitations: "March is missing",
+          },
+          recomputed: "differs",
+          disclosed: "One cell is off",
+        },
+        {
+          checks: [{ outcome: "could_not_check", at: instant() }],
           copy: digest("another cleaned workbook"),
           bindings: [{ sheet: "Sheet1", range: "A1", input: "rate", inputRange: null, agreed: false }],
           recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" },

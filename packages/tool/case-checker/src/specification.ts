@@ -161,7 +161,7 @@ A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\
 
 ### A calculation
 
-Every one has \`calculation\` (its id), \`question\`, \`terms\`, \`period\` (a date), \`inputs\`, \`method\` (\`bio-calc/1\`), \`recomputed\` (\`agrees\`, \`differs\` or \`unbound\`, as found when the case was prepared) and \`disclosed\` (words or null). \`terms\` is \`{counts, population, definition, measuresOn}\`: what is counted, in words; out of what and by what definition, each words or null; and the date it measures, or null. One by a recipe also has \`recipe\`, \`settings\`, \`moneyFacts\`, \`results\` and \`resultKey\`, and \`workbook\` is null; one by a workbook has \`workbook\`, and \`recipe\` is null. Section 8 says how each is made again.
+Every one has \`calculation\` (its id), \`question\`, \`terms\`, \`period\` (a date), \`kind\` (what it computes, or null), \`inputs\`, \`method\` (\`bio-calc/1\`), \`recomputed\` (\`agrees\`, \`differs\` or \`unbound\`, as found when the case was prepared) and \`disclosed\` (words or null). \`terms\` is \`{counts, population, definition, measuresOn}\`: what is counted, in words; out of what and by what definition, each words or null; and the date it measures, or null. \`kind\` is one of \`count\`, \`total\`, \`share\`, \`ratio\`, \`difference\`, \`comparison\`, \`span\`, \`unit_cost\`, \`budget_against_actuals\`, \`ranking\`, \`estimate\`, \`target\`, \`outcome_share\`, \`consistency\`, \`before_after\`, \`reasons_missing\`, \`reasons_repeated\`, \`waiver_share\`. One by a recipe also has \`recipe\`, \`methodNote\` (its author's words, or null), \`settings\`, \`moneyFacts\`, \`results\` and \`resultKey\`, and \`workbook\` is null; one by a workbook has \`workbook\` and \`methodNote\`, which is \`{purpose, sources, steps, limitations}\`, each in words, or null, and \`recipe\` is null. Section 8 says how each is made again.
 
 ## 6. The signatures
 
@@ -219,7 +219,7 @@ A \`rect\` is \`[least x, least y, greatest x, greatest y]\`. A cell is written 
 
 **\`resultKey\`** is the digest of the canonical JSON of \`{inputs, method_version, recipe}\`, \`inputs\` holding each input's digest by its name, or \`not_carried\`.
 
-**A workbook** is \`{copy, original, bindings, results, recompute}\`. A binding is \`{sheet, range, input, inputRange, agreed}\`: a rectangle of the workbook's cells, and the input it is tied to. Of a table, \`inputRange\` is a range of the same size in which the names of the fields are row 1 and the first field is column A. Each cell must be its source's: numbers by exact decimal value, text exactly. \`results\` is a list of \`{sheet, cell, value}\`, the cells the case reads its results from and what the file holds there. \`recompute\` says what making the formulas again found when the case was prepared: \`{at, outcome, engine}\`, or \`{at, outcome: "not_recomputed_here", why}\`. A checker that does not run a workbook's formulas says so.
+**A workbook** is \`{copy, original, bindings, results, recompute, checks}\`. A binding is \`{sheet, range, input, inputRange, agreed}\`: a rectangle of the workbook's cells, and the input it is tied to. Of a table, \`inputRange\` is a range of the same size in which the names of the fields are row 1 and the first field is column A. Each cell must be its source's: numbers by exact decimal value, text exactly. \`results\` is a list of \`{sheet, cell, value}\`, the cells the case reads its results from and what the file holds there. \`recompute\` says what making the formulas again found when the case was prepared: \`{at, outcome, engine}\`, or \`{at, outcome: "not_recomputed_here", why}\`. A checker that does not run a workbook's formulas says so. \`checks\` is a list of \`{outcome, at}\`, each check a second member made: \`agrees\`, \`disagrees\` or \`could_not_check\`. It is empty where none was made, which is no fault. A kind, a method note and a check are the team's own statements, and no checker can confirm them.
 
 ## 9. The complete edition
 
@@ -274,7 +274,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`standard_passage_unrelied\` | words of such a standard are quoted that no finding relies on |
 | \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body |
 | \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg |
-| \`calculation_incomplete\` | a calculation does not state what it needs to be made again, or leaves its question or a part of its terms blank |
+| \`calculation_incomplete\` | a calculation does not state what it needs to be made again, or leaves its question or a part of its terms or of its method note blank |
 | \`custody_incomplete\` | a hop of custody is not recorded, or a name or a reason in the evidence is blank |
 | \`calculation_undisclosed\` | a relied-on calculation differs or is unbound and does not say so in words |
 | \`searched_inconsistent\` | what is said of a search is not what its counts give |

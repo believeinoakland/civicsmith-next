@@ -12,7 +12,7 @@ import { owned } from "../docx/kept.ts";
 import { Gathered, scanPart } from "../office/parts.ts";
 import type { PartReader } from "../office/scan.ts";
 import type { OfficeFile, Section } from "../reader.ts";
-import { type Element, symbolsIn, symbolsUnread, unread } from "../units.ts";
+import { type Element, isVisible, symbolsIn, symbolsUnread, unread } from "../units.ts";
 import type { Block } from "./blocks.ts";
 
 /** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
@@ -44,8 +44,8 @@ const over = (
 export class Taken extends Gathered {
   private markup: number;
   private room = 0;
-  constructor(markup = 0) {
-    super();
+  constructor(markup = 0, share = 1) {
+    super(share);
     this.markup = markup;
   }
   override text(chars: number): void {
@@ -53,10 +53,13 @@ export class Taken extends Gathered {
     this.markup -= own;
     super.text(chars - own);
   }
+  override get filled(): number {
+    return Math.max(super.filled, (this.room * this.share) / DECODED.standard);
+  }
   /** Counts bytes held until the walk's answer is let go. */
   hold(bytes: number): void {
     this.room += bytes;
-    if (this.room > DECODED.standard) this.refusal ??= over(DECODED, this.room);
+    if (this.room > DECODED.standard / this.share) this.refusal ??= over(DECODED, this.room);
   }
   /** Counts a thing held until the walk's answer is let go, with the texts it states. */
   keep(...texts: readonly (string | null)[]): void {
@@ -122,6 +125,86 @@ export class StringTable {
   }
 }
 
+// What tells a string's size beside its length: whether a character of it takes two bytes, and whether it shows any.
+const SIZE_FLAGS = 2;
+const IS_WIDE = 1;
+const IS_BLANK = 2;
+
+/** The shared strings of a workbook that states more of them than are held at once: their sizes, and the texts of those
+ * a window's rows use. The rows are walked with a stand-in of its size for each string, which cuts them into the same
+ * blocks; the strings the window's blocks use are then read, and the rows walked once more. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export class PagedStrings {
+  private sizes = new Uint32Array(CHUNK);
+  private count = 0;
+  private readonly taken: Taken;
+  private held = new Map<number, string>();
+  // The strings of the row in hand, of the rows since the last block, and of the window's blocks.
+  private row: number[] = [];
+  private rows = new Set<number>();
+  private asked = new Set<number>();
+  // Whether the sheet's first row with words, which every block repeats, is still to come.
+  private leading = true;
+  constructor(taken: Taken) {
+    this.taken = taken;
+  }
+
+  /** Takes the size of the next string. */
+  add(text: string): void {
+    this.taken.hold(this.sizes.BYTES_PER_ELEMENT);
+    if (this.count === this.sizes.length) {
+      const more = new Uint32Array(2 * this.count);
+      more.set(this.sizes);
+      this.sizes = more;
+    }
+    const flags = (WIDE.test(text) ? IS_WIDE : 0) | (isVisible(text) ? 0 : IS_BLANK);
+    this.sizes[this.count++] = (text.length << SIZE_FLAGS) | flags;
+  }
+
+  at(index: number): string | undefined {
+    if (index >= this.count) return undefined;
+    this.row.push(index);
+    const known = this.held.get(index);
+    if (known !== undefined) return known;
+    const size = this.sizes[index] ?? 0;
+    const as = (size & IS_BLANK) !== 0 ? (size & IS_WIDE ? "\u2003" : " ") : size & IS_WIDE ? "\u0100" : "x";
+    return as.repeat(size >> SIZE_FLAGS);
+  }
+
+  /** Begins a walk of a sheet: `again` keeps the strings that were read for it. */
+  begins(again: boolean): void {
+    if (!again) this.held = new Map();
+    this.row = [];
+    this.rows = new Set();
+    this.asked = new Set();
+    this.leading = true;
+  }
+  /** A row ended, after the block it closed was given. */
+  rowEnds(): void {
+    for (const index of this.row) {
+      this.rows.add(index);
+      if (this.leading) this.asked.add(index);
+    }
+    if (this.row.some((index) => (this.sizes[index] ?? 0) >> SIZE_FLAGS > 0)) this.leading = false;
+    this.row = [];
+  }
+  /** A block of the rows ended before this one was given: whether it is one of the window asked for. */
+  blockEnds(asked: boolean): void {
+    if (asked) for (const index of this.rows) this.asked.add(index);
+    this.rows = new Set();
+  }
+
+  /** What takes every string again, in their order, and keeps those asked for. */
+  filling(): (text: string) => void {
+    let index = 0;
+    return (text) => {
+      if (this.asked.has(index)) this.held.set(index, kept(text));
+      index++;
+    };
+  }
+}
+
 // ---- a part beside the rows ----
 
 /** As `scanPart`, for a part the workbook stands without: one that could not be read is stated among `into`, with
@@ -159,6 +242,9 @@ const WINDOW = 2 * IN_HAND.standard;
 // A walk whose window is behind it ends as one over a limit does, by this refusal, which no answer gives.
 const PASSED: OverLimit = Object.freeze(over(DECODED, null));
 
+/** Whether a walk was ended since its window is behind it, and for no limit. */
+export const isPassed = (refusal: DocumentRefusal | null): boolean => refusal === PASSED;
+
 /** The characters of symbol fonts in what a part's elements say. */
 export const symbolsOf = (part: string | null, elements: readonly Element[]): readonly Unread[] =>
   symbolsUnread(
@@ -170,18 +256,23 @@ export const symbolsOf = (part: string | null, elements: readonly Element[]): re
  * part was, and the blocks given are let go. */
 export type RowsWalked = { readonly unread: readonly Unread[]; readonly lost: boolean };
 
+/** What a walk answers that is to be made again, with less kept beside the rows. */
+export const AGAIN = Symbol("again");
+
 /** The sections of a part whose rows `walk` gives as blocks, a section a window of their text. How many there are comes
  * from the most the part could give, since its text is not known until it is walked; those past its end are empty. The
  * first asked of an opened document walks the part to its end, so nothing is given of a part that then proves damaged;
- * the others end where their window does. */
+ * the others end where their window does. `strings` is what a part beside it holds of the text its rows give. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export function rowSections(
-  part: { readonly name: string | null; readonly markup: number; readonly bytes: number },
-  walk: (taken: Taken, take: (block: Block) => void) => Promise<RowsWalked | DocumentRefusal>,
+  part: { readonly name: string | null; readonly markup: number; readonly bytes: number; readonly strings?: number },
+  walk: (taken: Taken, take: (block: Block) => void) => Promise<RowsWalked | DocumentRefusal | typeof AGAIN>,
+  paged: { readonly strings: PagedStrings; fill(): Promise<DocumentRefusal | null> } | null = null,
 ): Section[] {
   // The windows that hold text, once the part was walked to its end.
   let windows: number | null = null;
-  const most = Math.floor((2 * (part.markup + DECODED.standard)) / WINDOW) + 1;
+  const stated = part.markup + (part.strings ?? 0);
+  const most = Math.floor((2 * (stated + DECODED.standard)) / WINDOW) + 1;
   const shares = Math.min(most, Math.max(1, Math.ceil(part.markup / WINDOW)));
   const share = Math.floor(part.bytes / shares);
   const section = (index: number): Section => ({
@@ -189,18 +280,38 @@ export function rowSections(
     async read() {
       if (index > 0 && windows !== null && index >= windows) return { ok: true, elements: [], unread: [] };
       const whole = index === 0 || windows === null;
-      const taken = new Taken(part.markup);
+      let taken = new Taken(stated);
       const elements: Element[] = [];
       const notes: Unread[] = [];
       let room = 0;
-      const walked = await walk(taken, (block) => {
+      const take = (block: Block): void => {
         const window = Math.floor(room / WINDOW);
+        paged?.strings.blockEnds(window === index);
         room += roomOf(block.element.text);
         if (window === index) {
           elements.push(block.element);
           for (const u of block.unread) notes.push({ ...u, part: part.name });
         } else if (window > index && !whole) taken.refusal ??= PASSED;
-      });
+      };
+      const again = (): void => {
+        elements.length = notes.length = room = 0;
+        taken = new Taken(stated);
+      };
+      paged?.strings.begins(false);
+      let walked = await walk(taken, take);
+      while (walked === AGAIN) {
+        again();
+        walked = await walk(taken, take);
+      }
+      if (paged !== null && (!("ok" in walked) || walked === PASSED)) {
+        again();
+        const no = await paged.fill();
+        if (no !== null) return no;
+        paged.strings.begins(true);
+        const filled = await walk(taken, take);
+        if (filled === AGAIN) throw new Error("a walk asked for a third time");
+        walked = filled;
+      }
       if ("ok" in walked) {
         if (walked !== PASSED) return walked;
       } else {

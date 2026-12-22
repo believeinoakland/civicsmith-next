@@ -4,7 +4,7 @@
 // still checks each figure it reads back.
 
 import { crc32 } from "@civicsmith/found-formats-container";
-import type { UnitsCursor } from "../contract.ts";
+import type { StructureCursor, UnitsCursor } from "../contract.ts";
 import { utf8 } from "./platform.ts";
 
 /** What a reader keeps between two pieces: plain data. */
@@ -13,7 +13,7 @@ export type CursorState =
 
 // The form of the state. It changes with any change to what a reader keeps or to how a document is cut into units, so
 // a cursor stored under an earlier form is refused, never read as this one.
-const FORM = "2";
+const FORM = "3";
 const MAX_CHARS = 2000;
 
 const checksum = (mark: string, json: string): string =>
@@ -23,15 +23,18 @@ const checksum = (mark: string, json: string): string =>
 
 /** The cursor holding `state`, for the file `mark` tells apart. A state too long for a cursor is a defect of its
  * reader. */
-export function writeCursor(mark: string, state: CursorState): UnitsCursor {
+export function writeCursor<C extends UnitsCursor | StructureCursor = UnitsCursor>(
+  mark: string,
+  state: CursorState,
+): C {
   const json = JSON.stringify(state);
   const cursor = `${FORM}.${checksum(mark, json)}.${json}`;
   if (cursor.length > MAX_CHARS) throw new Error(`a cursor of ${cursor.length} characters`);
-  return cursor as UnitsCursor;
+  return cursor as C;
 }
 
 /** The state a cursor holds, or `undefined` when it was not written for the file `mark` tells apart. */
-export function readCursor(mark: string, cursor: UnitsCursor): CursorState | undefined {
+export function readCursor(mark: string, cursor: UnitsCursor | StructureCursor): CursorState | undefined {
   if (typeof cursor !== "string" || cursor.length > MAX_CHARS) return undefined;
   const parts = /^([^.]*)\.([0-9a-f]{8})\.([\s\S]*)$/.exec(cursor);
   const json = parts?.[3];

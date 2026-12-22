@@ -696,8 +696,8 @@ export type UnreadCode =
   | "picture-unread"
   /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
-  /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
-   * `limit.office.retained_objects` allows, and then none of the part named is given. */
+  /** Links may be missing: a relationships part or a manifest could not be read, or one part of a deck makes more than
+   * are held at once. */
   | "links-unread"
   /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
    * a code page this package does not read. */
@@ -754,6 +754,10 @@ declare const unitsCursorBrand: unique symbol;
  * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. What of a web page
  * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
 export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
+
+declare const structureCursorBrand: unique symbol;
+/** Where the next piece of a document's structure begins, held as a `UnitsCursor` is. One is never the other. */
+export type StructureCursor = string & { readonly [structureCursorBrand]: true };
 
 /** The most one piece answers: units, and bytes of their text in UTF-8. Each absent is its ceiling in
  * `limit.reading`; a figure above the ceiling is read as the ceiling. A piece holds at least one unit whatever the
@@ -819,13 +823,20 @@ export type DocumentHead = {
 
 /** A document opened for reading. It keeps what its opening read (a container's directory, a body already inflated) for
  * the pieces after it, so a caller keeps it between pieces where it can, and opens it again where it cannot: the pieces
- * are the same. No method throws or rejects. */
+ * are the same. Of pieces asked for at once, each is read when the one asked before it is done. No method throws or
+ * rejects. */
 export interface OpenedDocument {
   readonly ok: true;
   readonly head: DocumentHead;
   /** The piece at `cursor`, `null` for the first. */
   units(cursor: UnitsCursor | null, budget?: PieceBudget): Promise<UnitsPiece | DocumentRefusal>;
-  /** What the document holds beside its text. Asked apart from the units, since neither needs the other. */
+  /** What the document holds beside its text, a piece at a time: the piece at `cursor`, `null` for the first. Asked apart
+   * from the units, since neither needs the other. However much a document holds, no more than a stretch of it is held at
+   * once; a stretch is found by reading the parts again, so a document of very many is read slowly and not refused. */
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  structurePiece(cursor: StructureCursor | null, budget?: PieceBudget): Promise<StructurePiece | DocumentRefusal>;
+  /** The same in one answer, for a caller that holds all of it: refused by `limit.office.retained_objects` or
+   * `limit.office.decoded_chars` where it is more than is held at once, which `structurePiece` still gives. */
   structure(): Promise<DocumentStructure | DocumentRefusal>;
 }
 
@@ -835,12 +846,13 @@ export interface OpenedDocument {
  * and a delimited file in windows of `limit.reading.window_bytes`, never held whole; a container by its directory and
  * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
  * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
- * own markup holds, and to `limit.office.piece_chars` in one row. Its strings and what stands beside its rows are held
- * together, so `limit.office.decoded_chars` counts the bytes they take in memory. The body of a word-processing document
- * and the slides of an `odp` are of any length: their text is read again for each part of it that is held at once. What
- * stands beside them (notes, comments, boxes, changes, links, tables), one slide and one paragraph are each held to
- * `limit.office.retained_objects` and `limit.office.decoded_chars`, and the parts' markup to
- * `limit.office.streamed_text_bytes`.
+ * own markup and its shared strings hold, and to `limit.office.piece_chars` in one row. The body of a word-processing
+ * document, the slides of an `odp` and a workbook's strings are of any length, and so is the number of what stands
+ * beside them (notes, comments, boxes, changes, links, tables, named ranges): what is more than is held at once is read
+ * again for each part of it. What `limit.office.retained_objects` and `limit.office.decoded_chars` refuse is what one
+ * thing alone would hold: one paragraph with all that stands in it, one note, one slide, one part of a deck beside its
+ * slides, the charts, headers and tables of one sheet of an `xls`, or a text's headers and footers together. The parts'
+ * markup is held to `limit.office.streamed_text_bytes`.
  *
  * Per format:
  * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,
@@ -872,6 +884,7 @@ export interface OpenedDocument {
  */
 // canon:ggpyge — Every format entry answers the same questions
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
@@ -983,4 +996,28 @@ export type DocumentStructure = {
   readonly envelope: readonly EnvelopeRead[];
   readonly active: readonly ActivePart[] | null;
   readonly unread: readonly Unread[];
+};
+
+/** The lists of a document's structure, each of any length. */
+export type StructureLists = Pick<
+  DocumentStructure,
+  "tables" | "named" | "images" | "links" | "envelope" | "active" | "unread"
+>;
+
+/** What of a document's structure only its end tells: the facts, the properties, why the images are not listed, and
+ * which lists are `null` in `DocumentStructure`: those the reader did not establish, whose items no piece holds. */
+// canon:2j973e — A container's extents have three states, and are never zero
+export type StructureEnd = Pick<DocumentStructure, "facts" | "imagesWhy" | "properties"> & {
+  readonly unestablished: readonly ("tables" | "images" | "links" | "active")[];
+};
+
+/** A piece of a document's structure: the next items of its lists; where the next piece begins, `null` when this is the
+ * last; and, on the last, its end. The items of all pieces, list by list, are those of one reading with no budget, each
+ * once. A `PieceBudget` counts items as units, and the bytes of the texts, names and addresses in them. In a document of
+ * more than is held at once, a list's order is that of the parts and stretches it was read by. */
+export type StructurePiece = {
+  readonly ok: true;
+  readonly lists: { readonly [L in keyof StructureLists]: NonNullable<StructureLists[L]> };
+  readonly next: StructureCursor | null;
+  readonly end: StructureEnd | null;
 };
