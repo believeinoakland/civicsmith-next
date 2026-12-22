@@ -1,6 +1,6 @@
 // Helpers shared by the cases run in workerd: network started over the case's own object as the composition root starts
 // it, beside the published record; three packages whose records members work on (papers and plans, questions, and what a
-// project keeps); and a stand-in for the timestamp authorities, whose package binds nothing yet.
+// project keeps); and a stand-in for the timestamp authorities, which no case reaches.
 import assert from "node:assert/strict";
 import type { AttestFailure, Fetching } from "@civicsmith/intake-fetch";
 import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
@@ -186,7 +186,8 @@ export type Answering =
   | { readonly heldUntil: number }
   | { readonly token: (made: Uint8Array, now: number) => Uint8Array }
   | { readonly after: Promise<void> }
-  | { readonly service: string };
+  | { readonly service: string }
+  | { readonly throws: true };
 
 const SERVICE = "http://timestamp.example";
 const goodToken = (made: Uint8Array, now: number): Uint8Array => tokenOver(sha256(made), now);
@@ -226,15 +227,17 @@ export type Now = {
   draws: number;
 };
 
-/** Network over the case's own object. Given the world of before, it is that copy started again. */
+/** Network over the case's own object. Given the world of before, it is that copy started again. A budget given is how
+ *  much one run does. */
 export async function world(
   state: DurableObjectState,
   env: CasesEnv,
   before: World | null = null,
   storage: unknown = before?.storage ?? state.storage,
+  budget?: number,
 ): Promise<World> {
   const { given, now, begin } = await bound(state, env, before, storage);
-  return begin(value(startWith(given, stamperOf(now))));
+  return begin(value(startWith(given, stamperOf(now), budget)));
 }
 
 /** Everything bound as before network starts; `begin` takes its handle and serves the first call. */
@@ -387,6 +390,7 @@ const stamperOf =
     if (typeof how === "string" && how !== "good") return { ok: false, code: how };
     if (typeof how === "object" && "heldUntil" in how)
       return { ok: false, code: "host_held", until: instantAt(how.heldUntil, "millisecond") };
+    if (typeof how === "object" && "throws" in how) throw new Error("the asking failed");
     if (typeof how === "object" && "after" in how) await how.after;
     const token = typeof how === "object" && "token" in how ? how.token(made, now.at) : goodToken(made, now.at);
     return {
@@ -534,6 +538,28 @@ export async function run(w: World): Promise<FiringReport> {
   }
   throw new Error("the alarm keeps firing");
 }
+
+/** The name the storage holds a table of network's by. */
+function heldAs({ state }: World, name: string): string {
+  const [held] = state.storage.sql.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?",
+    `%network%${name}`,
+  );
+  assert.ok(held !== undefined, name);
+  return `"${String(held["name"])}"`;
+}
+
+/** Empties every table that does not travel, as in a copy made from an export. */
+export function dropDerived(w: World): void {
+  for (const { name, derivedFrom } of NETWORK_PACKAGE.tables)
+    if (derivedFrom.length > 0) w.state.storage.sql.exec(`DELETE FROM ${heldAs(w, name)}`);
+}
+
+/** Every record a sealed line names, which no answer of network's tells. */
+export const recordsSealed = (w: World): readonly string[] =>
+  [...w.state.storage.sql.exec(`SELECT DISTINCT record FROM ${heldAs(w, "lines")}`)].map((row) =>
+    String(row["record"]),
+  );
 
 /** The weeks a case of the project would open for a record, by name. */
 export const weeksOf = (w: World, record: Id<string>, project: Id<string> = LEASE): readonly string[] =>

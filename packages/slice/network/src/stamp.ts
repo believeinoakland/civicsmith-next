@@ -19,7 +19,7 @@ import { STAMPS, SYSTEM, WAITS, WEEKS } from "./tables.ts";
 /** Asks for a timestamp over a text's bytes. */
 export type Stamper = (made: Uint8Array) => ReturnType<typeof fetch.timestampMade>;
 
-/** `intake/fetch`'s own, looked up when it is called: that package's contract binds nothing yet. */
+/** `intake/fetch`'s own way. */
 export const stampBy =
   ({ fetching }: NetworkStart): Stamper =>
   (made) =>
@@ -33,6 +33,7 @@ const ASKED_A_RUN = 10;
 type Sealed = { readonly week: SealWeek; readonly team: TeamSlug; readonly root: Sha256Hex; readonly at: Instant };
 
 /** The oldest week sealed and not timestamped, or `null`. */
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function oldestUnstamped(kernel: Kernel): Sealed | null {
   const row = kernel.one(
     sql`SELECT * FROM ${WEEKS} w WHERE NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.week = w.week) ORDER BY week LIMIT 1`,

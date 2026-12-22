@@ -15,7 +15,7 @@ import { type SealWeek, weekOf, weekSpan } from "@civicsmith/slice-seal-format";
 import type { WorkCounted } from "../contract.ts";
 import { type Feed, feedNamed, keepPosition, positionOf } from "./feeds.ts";
 import { change, type Kernel, text, whole } from "./kernel.ts";
-import { GATHERED } from "./tables.ts";
+import { GATHERED, PURGED } from "./tables.ts";
 
 const PAGE = 200;
 
@@ -61,13 +61,20 @@ export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean
     const changes = happened.flatMap((one) => (one.happened === "changed" ? [one.change] : []));
     const own = open ? changes.filter((one) => weekOf(one.at) === week) : [];
     const read = own.map((one) => ({ one, lines: linesOf(kernel, feed, one) }));
+    const purged = happened.flatMap((one) => (one.happened === "purged" ? [one.bundle] : []));
     kernel.write((tx) => {
+      // canon:0c6kn6 — Purge
+      for (const bundle of purged) {
+        change(tx, sql`INSERT OR IGNORE INTO ${PURGED} (bundle) VALUES (${bundle})`);
+        // A feed read before this one may have given a line for it.
+        change(tx, sql`DELETE FROM ${GATHERED} WHERE record = ${bundle}`);
+      }
       for (const { one, lines } of read) {
         for (const { source, record, kind } of lines) {
           if (record === feed.project) continue;
           change(
             tx,
-            sql`INSERT OR IGNORE INTO ${GATHERED} (week, place, source, record, kind, project) VALUES (${week}, ${feed.name}, ${source}, ${record}, ${kind}, ${feed.project})`,
+            sql`INSERT OR IGNORE INTO ${GATHERED} (week, place, source, record, kind, project) SELECT ${week}, ${feed.name}, ${source}, ${record}, ${kind}, ${feed.project} WHERE NOT EXISTS (SELECT 1 FROM ${PURGED} WHERE bundle = ${record})`,
           );
         }
         if (one.change === "deleted")

@@ -66,12 +66,19 @@ export function firstUngathered(kernel: Kernel, feed: Feed): SealWeek | null {
   return first === null ? null : weekOf(first.at);
 }
 
-/** The oldest ended week with a change not gathered yet, whoever made it, or `null`. */
-export function oldestUngathered(kernel: Kernel, feeds: readonly Feed[]): SealWeek | null {
+/** The oldest ended week with a change not gathered yet, whoever made it, or `null`; of the weeks after one given, where
+ *  one is. A copy made from an export reads its feeds again, so the first change of a feed may be of a closed week. */
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+export function oldestUngathered(
+  kernel: Kernel,
+  feeds: readonly Feed[],
+  after: SealWeek | null = null,
+): SealWeek | null {
   const last = lastEnded(kernel);
   let oldest: SealWeek | null = null;
   for (const feed of feeds) {
-    const week = firstUngathered(kernel, feed);
+    const first = firstChange(kernel, feed, (one) => after === null || weekOf(one.at) > after);
+    const week = first === null ? null : weekOf(first.at);
     if (week !== null && week <= last && (oldest === null || week < oldest)) oldest = week;
   }
   return oldest;

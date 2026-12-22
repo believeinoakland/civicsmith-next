@@ -168,6 +168,7 @@ function linesNamed(
 /** Opens every timestamped week for every edition it relates to, and returns whether it did anything. */
 export function openEditions(kernel: Kernel, budget: Budget): boolean {
   let did = takeEditions(kernel);
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
   for (const edition of kernel.rows(sql`SELECT * FROM ${EDITIONS} ORDER BY published_at, case_id, edition`)) {
     const ref: EditionRef = { case: text(edition, "case_id") as Id<"CASE">, edition: whole(edition, "edition") };
     const project = text(edition, "project") as Id<string>;

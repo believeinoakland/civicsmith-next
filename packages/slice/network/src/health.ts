@@ -16,7 +16,10 @@ function healthOf(kernel: Kernel): SealHealth {
   const sealing = kernel.wait("seal");
   const week =
     (kernel.mark("gathering") as SealWeek | null) ??
-    [oldestUngathered(kernel, feedsFor(kernel, projects)), sealing?.why === "projects_unread" ? sealing.week : null]
+    [
+      oldestUngathered(kernel, feedsFor(kernel, projects), kernel.closed()),
+      sealing?.why === "projects_unread" ? sealing.week : null,
+    ]
       .filter((one) => one !== null)
       .sort()[0] ??
     null;

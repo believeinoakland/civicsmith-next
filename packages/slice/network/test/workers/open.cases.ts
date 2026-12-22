@@ -1,5 +1,6 @@
 // What is opened when a project publishes: only the lines its text names, checked as a stranger checks them.
 import assert from "node:assert/strict";
+import { fire } from "@civicsmith/kernel-scheduler";
 import { parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
 import { checkOpening, OPENING_LINES, type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -17,14 +18,19 @@ import {
   create,
   DAY,
   DREDGING,
+  dropDerived,
   HIDDEN,
+  health,
   iso,
   LEASE,
   mondayAfter,
+  recordsSealed,
   revise,
   run,
   value,
+  WEEK,
   type World,
+  weeksOf,
   world,
 } from "./support.ts";
 
@@ -272,6 +278,92 @@ export const Cases = casesObject({
     assert.deepEqual(openingsAfter(w.network, null, 100), before);
   },
 
+  // canon:0c6kn6 — Purge
+  "a record purged before the weeks it was cited in are read has a line in none of them": async (state, env) => {
+    const w = await world(state, env);
+    value(registerHoldCheck(w.store, async () => false));
+    const question = create(w, "question", { by: "scheduler" });
+    const kept = create(w, "paper", { by: "scheduler" });
+    const [paper, older, asked] = [
+      create(w, "paper", { by: "scheduler" }),
+      create(w, "note", { by: "scheduler" }),
+      create(w, "question", { by: "scheduler" }),
+    ];
+    const gone = [paper, older, asked];
+    // The purge of the question is told of in a feed read after the one that tells of this.
+    create(w, "paper", { focus: LEASE, cites: [asked.id] });
+    const cites = [kept.id, paper.id, older.id];
+    const note = create(w, "note", { cites });
+    w.now.at += WEEK;
+    revise(w, note, { cites });
+    const name = value(parseStoreName(w.storeName));
+    for (const { id: bundle } of gone) value(await purge(w.store, name, { form: "bundle", bundle }));
+    await mondayAfter(w, 2);
+    await run(w);
+    const sealed = recordsSealed(w);
+    for (const one of gone) assert.ok(!sealed.includes(one.id), one.kind);
+    assert.deepEqual(weeksOf(w, kept.id), ["2026-W50", "2026-W51"]);
+    await publish(w, { project: LEASE, question: question.id, papers: [kept.id, paper.id] });
+    await arm(w);
+    assert.deepEqual(opened(w).map(linesOf), [[`cited ${kept.id}`], [`cited ${kept.id}`]]);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "an asking that fails leaves the sealing and the openings working, and is tried again later each time": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const question = create(w, "question", { by: "scheduler" });
+    const paper = create(w, "paper", { by: "scheduler" });
+    const note = create(w, "note", { cites: [paper.id] });
+    await mondayAfter(w, 1);
+    await run(w);
+    revise(w, note, { cites: [paper.id] });
+    await mondayAfter(w, 2);
+    const ref = await publish(w, { project: LEASE, question: question.id, papers: [paper.id] });
+    w.now.answering = { throws: true };
+    for (const wait of [60_000, 120_000]) {
+      const { threw, held, next } = await fire(w.scheduler);
+      assert.deepEqual([threw, held], [["weekly-seal"], []]);
+      assert.equal(next, iso(w.now.at + wait));
+      assert.deepEqual(summary(opened(w)), [`${ref.case} 1 2026-W50`]);
+      assert.deepEqual(health(w), { unsealed: null, untimestamped: { week: "2026-W51", why: null }, leftOut: null });
+      w.now.at += wait;
+    }
+    w.now.answering = "good";
+    await run(w);
+    assert.equal(health(w).untimestamped, null);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "an opening that fails leaves the sealing and the asking working, and is tried again later each time": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const question = create(w, "question", { by: "scheduler" });
+    const paper = create(w, "paper", { by: "scheduler" });
+    const note = create(w, "note", { cites: [paper.id] });
+    // No line fits an opening beside this name.
+    w.now.answering = { service: `http://${"é".repeat(300_000)}.example` };
+    await mondayAfter(w, 1);
+    await run(w);
+    w.now.answering = "good";
+    revise(w, note, { cites: [paper.id] });
+    await mondayAfter(w, 2);
+    await publish(w, { project: LEASE, question: question.id, papers: [paper.id] });
+    for (const wait of [60_000, 120_000]) {
+      const { threw, held, next } = await fire(w.scheduler);
+      assert.deepEqual([threw, held], [["weekly-seal"], []]);
+      assert.equal(next, iso(w.now.at + wait));
+      assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: null });
+      assert.deepEqual(weeksOf(w, paper.id), ["2026-W50", "2026-W51"]);
+      w.now.at += wait;
+    }
+    assert.deepEqual(opened(w), []);
+  },
+
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "a copy made from an export seals and opens nothing a second time, and can still open what it was given": async (
     state,
@@ -290,18 +382,10 @@ export const Cases = casesObject({
     assert.equal(before.items.length, 1);
 
     // The copy has every row that travels: none of a table that can be made again from others.
-    const { sql } = state.storage;
     const travelling = Object.keys(NETWORK_READINGS.tables);
-    for (const { name, derivedFrom } of NETWORK_PACKAGE.tables) {
+    for (const { name, derivedFrom } of NETWORK_PACKAGE.tables)
       assert.equal(travelling.includes(name), derivedFrom.length === 0, name);
-      if (derivedFrom.length === 0) continue;
-      const [held] = sql.exec(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?",
-        `%network%${name}`,
-      );
-      assert.ok(held !== undefined, name);
-      sql.exec(`DELETE FROM "${String(held["name"])}"`);
-    }
+    dropDerived(w);
     w = await world(state, env, w);
     await arm(w);
     assert.equal(w.now.asked.length, 1, "no week is sealed again");

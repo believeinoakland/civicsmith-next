@@ -56,9 +56,9 @@ export const POSITIONS = sealing("positions", "mutable", [], { derivedFrom: [REC
   sql`CREATE TABLE ${t} (feed TEXT NOT NULL PRIMARY KEY, position TEXT)`,
 ]);
 
-/** The lines of the week being gathered, each with the record whose change gave it (`source`) and where that is kept.
- *  `project` is `null` until the focus of a team-wide source is said; `gone` says that the source was deleted in that
- *  week, after which nothing changes it. */
+/** The lines of the week being gathered, and of the ended weeks after it while it waits, each with the record whose
+ *  change gave it (`source`) and where that is kept. `project` is `null` until the focus of a team-wide source is said;
+ *  `gone` says that the source was deleted in that week, after which nothing changes it. */
 export const GATHERED = sealing(
   "gathered",
   "mutable",
@@ -69,6 +69,13 @@ export const GATHERED = sealing(
     sql`CREATE INDEX ${t}_by_project ON ${t} (project, record)`,
   ],
 );
+
+/** Each record a purge cleared, as the feeds told of it: a version of a week read later may name one, and gives no
+ *  line for it. It holds the id alone, as the record itself does, so a purge of that record leaves it. */
+// canon:0c6kn6 — Purge
+export const PURGED = sealing("purged", "mutable", [], { derivedFrom: [RECORD_NAME] }, (t) => [
+  sql`CREATE TABLE ${t} (bundle TEXT NOT NULL PRIMARY KEY)`,
+]);
 
 /** A line of a project's sealed week, with its salt and its place in the project's tree. The digests beside it are kept
  *  and not made again, since a purge takes other lines of the tree away. */
@@ -137,7 +144,19 @@ export const OPENINGS = must(
 export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: Object.freeze([POSITIONS, GATHERED, LINES, PROJECTS, WEEKS, STAMPS, MARKS, WAITS, EDITIONS, OPENINGS]),
+  tables: Object.freeze([
+    POSITIONS,
+    GATHERED,
+    PURGED,
+    LINES,
+    PROJECTS,
+    WEEKS,
+    STAMPS,
+    MARKS,
+    WAITS,
+    EDITIONS,
+    OPENINGS,
+  ]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     must(parsePackageName("@civicsmith/intake-fetch"), "fetch's name"),

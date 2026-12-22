@@ -117,8 +117,9 @@ export type RegistrationRefused = "registration_refused";
  *  wake is never left in the past: the projects, the slug or a focus not read, and a timestamp not given. Only a
  *  timestamp is put off longer, where `host_held` says until when not to ask, which always holds. An edition that waits
  *  for its week to end, to be sealed or to be timestamped wants nothing of its own: the run that ends the wait opens
- *  for it. A run that stops with work left reports that it ended rows. Otherwise it wants none. The first change of a
- *  week moves the alarm only through `armWeeklySeal`.
+ *  for it. A run that stops with work left reports that it ended rows; one that throws, since one of the three failed,
+ *  cannot, so what the others left waits for an instant too. Otherwise it wants none. The first change of a week moves
+ *  the alarm only through `armWeeklySeal`.
  *
  *  **What it costs a team.** Asked for its wake, it reads its own rows, what was published since it last looked and, until
  *  it finds one change since the last week it closed, one row of the feed of each project and team-wide scope; of all

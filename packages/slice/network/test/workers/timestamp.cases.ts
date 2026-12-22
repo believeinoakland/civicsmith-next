@@ -134,6 +134,21 @@ export const Cases = casesObject({
     );
   },
 
+  "a copy many weeks behind asks for ten in a run, and the next run goes on": async (state, env) => {
+    const w = await world(state, env);
+    for (let week = 0; week < 12; week++) {
+      w.now.at = MONDAY + week * WEEK + HOUR;
+      create(w, "note");
+    }
+    await mondayAfter(w, 12);
+    const { held, next } = await fire(w.scheduler);
+    assert.deepEqual([w.now.asked.length, held], [10, []]);
+    assert.ok(next !== null && Date.parse(next) <= w.now.at + 60_000);
+    await run(w);
+    assert.equal(w.now.asked.length, 12);
+    assert.equal(health(w).untimestamped, null);
+  },
+
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   "two runs at once ask for one timestamp, and a run that died asking is taken up": async (state, env) => {
     const w = await world(state, env);

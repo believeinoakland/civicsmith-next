@@ -13,9 +13,9 @@ import {
 } from "@civicsmith/slice-seal-format";
 import type { WorkCounted } from "../contract.ts";
 import { fromHex, toHex } from "./bytes.ts";
-import { feedsFor, firstUngathered, keepProjects, oldestUngathered } from "./feeds.ts";
+import { type Feed, feedsFor, firstUngathered, keepProjects, oldestUngathered } from "./feeds.ts";
 import { askFocus, type Budget, gather } from "./gather.ts";
-import { add, change, DAY, type Kernel, lastEnded, setMark, text } from "./kernel.ts";
+import { add, change, DAY, earliest, type Kernel, lastEnded, type Mark, setMark, text } from "./kernel.ts";
 import { GATHERED, LINES, MARKS, PROJECTS, WEEKS } from "./tables.ts";
 
 /** How long a week waits for an owner that cannot say a record's focus, from the first asking. */
@@ -129,12 +129,49 @@ function close(kernel: Kernel, week: SealWeek, team: string | null, leftOut: boo
         tx,
         sql`UPDATE ${PROJECTS} SET place = ${place}, beside = ${fromHex(beside.get(place) as string)} WHERE project = ${project} AND week = ${week}`,
       );
-    change(tx, sql`DELETE FROM ${GATHERED}`);
-    change(tx, sql`DELETE FROM ${MARKS} WHERE mark IN ('gathering', 'focus_asked')`);
+    change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week}`);
+    change(
+      tx,
+      sql`DELETE FROM ${MARKS} WHERE mark = 'gathering' OR (mark LIKE 'focus_asked %' AND mark <= ${focusAsked(week)})`,
+    );
+    // A later week gathered while this one waited is no longer found in the feeds.
+    change(tx, sql`INSERT INTO ${MARKS} (mark, value) SELECT 'gathering', week FROM ${GATHERED} ORDER BY week LIMIT 1`);
     if (leftOut) setMark(tx, "left_out", week);
     setMark(tx, "closed", week);
     if (projects.length > 0) add(tx, WEEKS, { week, team, root, sealed_at: kernel.now() });
   });
+}
+
+const focusAsked = (week: SealWeek): Mark => `focus_asked ${week}`;
+
+/** Asks the focuses of the week not said yet, and returns when one still unsaid was first asked for, or `null` where
+ *  none is. */
+function unsaidSince(kernel: Kernel, week: SealWeek, projects: ReadonlySet<Id<string>>): Instant | null {
+  const asked = kernel.mark(focusAsked(week)) as Instant | null;
+  const first = asked ?? kernel.now();
+  if (!askFocus(kernel, week, projects)) return null;
+  if (asked === null) kernel.write((tx) => setMark(tx, focusAsked(week), first));
+  return first;
+}
+
+/** Gathers the ended weeks after one that waits for a focus, and asks theirs, so that a member who does not see the
+ *  record waited for is told of them as if nothing waited. Returns whether the budget was enough. */
+// canon:m3nb22 — A count is a disclosure
+function gatherLater(
+  kernel: Kernel,
+  feeds: readonly Feed[],
+  week: SealWeek,
+  projects: ReadonlySet<Id<string>>,
+  budget: Budget,
+): boolean {
+  for (;;) {
+    const later = oldestUngathered(kernel, feeds, week);
+    if (later === null) break;
+    if (!feeds.every((feed) => gather(kernel, feed, later, true, budget))) return false;
+  }
+  for (const row of kernel.rows(sql`SELECT DISTINCT week FROM ${GATHERED} WHERE week > ${week} ORDER BY week`))
+    unsaidSince(kernel, text(row, "week") as SealWeek, projects);
+  return true;
 }
 
 /** Seals every ended week it can, and returns whether it did anything. It stops at the first thing in its way, which it
@@ -148,9 +185,12 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
     const projects = kernel.start.projects();
     const feeds = feedsFor(kernel, projects);
     const gathering = kernel.mark("gathering") as SealWeek | null;
-    const oldest = gathering ?? oldestUngathered(kernel, feeds);
     if (projects === null) {
-      if (oldest === null && closed !== null && closed >= last) return did;
+      const oldest = gathering ?? oldestUngathered(kernel, feeds, closed);
+      if (oldest === null && closed !== null && closed >= last) {
+        kernel.proceed("seal");
+        return did;
+      }
       // The week first found in the way stays the one told of, however long the projects go unread.
       const before = kernel.wait("seal");
       const week = [oldest, before?.why === "projects_unread" ? before.week : null]
@@ -159,6 +199,7 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
       kernel.putOff("seal", week[0] ?? last, "projects_unread");
       return did;
     }
+    const oldest = gathering ?? oldestUngathered(kernel, feeds);
     keepProjects(kernel, projects);
     if (kernel.wait("seal")?.why === "projects_unread") kernel.proceed("seal");
     if (oldest === null) {
@@ -175,14 +216,15 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
     if (!feeds.every((feed) => gather(kernel, feed, week, open, budget))) return did;
     if (!open) continue;
 
-    const asked = kernel.mark("focus_asked");
-    const first = (asked ?? kernel.now()) as Instant;
-    const unsaid = askFocus(kernel, week, new Set(projects));
-    if (unsaid) {
-      if (asked === null) kernel.write((tx) => setMark(tx, "focus_asked", first));
-      const until = instantAt(Date.parse(first) + FOCUS_WAIT, "millisecond");
+    const held = new Set(projects);
+    const unsaid = unsaidSince(kernel, week, held);
+    if (unsaid !== null) {
+      const until = instantAt(Date.parse(unsaid) + FOCUS_WAIT, "millisecond");
       if (compareInstants(kernel.now(), until) < 0) {
-        kernel.putOff("seal", week, "focus_unsaid", null, until);
+        if (!gatherLater(kernel, feeds, week, held, budget)) return did;
+        // The present week is gathered as it ends, too.
+        const most = earliest(until, weekSpan(weekOf(kernel.now())).until);
+        kernel.putOff("seal", week, "focus_unsaid", null, most);
         return did;
       }
     }
@@ -204,8 +246,11 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
       if (budget.left <= 0) return did;
       sealProject(kernel, week, project, budget);
     }
+    // A focus said only after its project was sealed, in a run stopped before the week was, comes too late as well.
     const leftOut =
-      kernel.one(sql`SELECT 1 FROM ${GATHERED} WHERE week = ${week} AND project IS NULL LIMIT 1`) !== null;
+      kernel.one(
+        sql`SELECT 1 FROM ${GATHERED} g WHERE week = ${week} AND NOT EXISTS (SELECT 1 FROM ${LINES} l WHERE l.week = g.week AND l.project = g.project AND l.record = g.record AND l.kind = g.kind) LIMIT 1`,
+      ) !== null;
     close(kernel, week, team, leftOut);
     kernel.proceed("seal");
   }

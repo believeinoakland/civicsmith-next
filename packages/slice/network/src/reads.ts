@@ -68,9 +68,23 @@ const seesChange =
     return restrictedTo === null || projects === "all" || restrictedTo.some((one) => projects.includes(one));
   };
 
+/** Whether what is in the way of the weeks gathered is a focus not said. The projects unread since change nothing: but for
+ *  that focus the week would have been sealed before. */
+function awaitsFocus(kernel: Kernel): boolean {
+  const gathering = kernel.mark("gathering") as SealWeek | null;
+  const why = kernel.wait("seal")?.why;
+  return (
+    (why === "focus_unsaid" || why === "projects_unread") &&
+    gathering !== null &&
+    kernel.mark(`focus_asked ${gathering}`) !== null &&
+    kernel.start.team() !== null
+  );
+}
+
 /** The oldest ended week that still waits to be sealed, as far as the call can see: by a change in the project's feed
- *  or a team-wide one that the call sees, or by a record it sees whose focus was not said. What waits for anything
- *  else is not told, since that would tell of it. */
+ *  or a team-wide one that the call sees; by a record it sees whose focus was not said; or by a line of the project's
+ *  it sees, gathered and not sealed for another reason than a focus. What waits for anything else is not told, since
+ *  that would tell of it. */
 // canon:m3nb22 — A count is a disclosure
 function oldestWaiting(kernel: Kernel, ctx: CallContext, project: Id<string>, last: SealWeek): SealWeek | null {
   const closed = kernel.closed() ?? "";
@@ -78,6 +92,14 @@ function oldestWaiting(kernel: Kernel, ctx: CallContext, project: Id<string>, la
     .rows(sql`SELECT DISTINCT week, source FROM ${GATHERED} WHERE project IS NULL`)
     .filter((row) => heldAndVisible(kernel.start.record, ctx, text(row, "source") as Id<string>).ok)
     .map((row) => text(row, "week") as SealWeek);
+  if (!awaitsFocus(kernel)) {
+    const line = kernel
+      .rows(sql`SELECT DISTINCT week, place, source FROM ${GATHERED} WHERE project = ${project} ORDER BY week`)
+      .find(
+        (row) => text(row, "place") === project || seesRecord(kernel, ctx, project, text(row, "source") as Id<string>),
+      );
+    if (line !== undefined) waiting.push(text(line, "week") as SealWeek);
+  }
   for (const feed of [projectFeed(project), ...teamFeeds]) {
     const sees = seesChange(ctx);
     const first = firstChange(kernel, feed, (one) => weekOf(one.at) > closed && (feed.project !== null || sees(one)));
@@ -105,7 +127,7 @@ export function weeksToOpen(
     ))
       weeks.add(text(row, "week") as SealWeek);
   return {
-    // A week whose lines are gathered and that waits for nothing the call sees is told as sealed.
+    // A week whose lines are gathered and that waits only for a focus the call does not see is told as sealed.
     weeks: [...weeks].filter((week) => waiting === null || week < waiting).sort(),
     through: waiting === null ? last : weekBefore(waiting),
   };

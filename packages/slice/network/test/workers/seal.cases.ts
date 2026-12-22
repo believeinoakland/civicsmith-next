@@ -4,9 +4,10 @@ import type { Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
 import { projectedChanges } from "@civicsmith/kernel-record";
 import { fire, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { lastWholePurge, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
-import { casesObject } from "@civicsmith/workers-test/cases";
+import { type Case, casesObject } from "@civicsmith/workers-test/cases";
 import { armWeeklySeal, sealHealth, startNetwork } from "../../contract.ts";
 import {
+  type Answering,
   bound,
   comment,
   create,
@@ -33,6 +34,32 @@ const refused = (outcome: Outcome<unknown, string, object>, detail: object): voi
   assert.deepEqual({ ...outcome }, { ok: false, code: "registration_refused", ...detail });
 
 const W50 = "2026-W50";
+
+/** Two weeks sealed by a copy whose every run stops after one thing done. */
+const spendingItsBudget =
+  (answering: Answering): Case =>
+  async (state, env) => {
+    const w = await world(state, env, null, state.storage, 1);
+    const notes = [create(w, "note"), create(w, "note", { in: DREDGING })];
+    w.now.at += WEEK;
+    const late = create(w, "note");
+    w.now.answering = answering;
+    await mondayAfter(w, 2);
+    let firings = 0;
+    while (health(w).unsealed !== null) {
+      const { held, next } = await fire(w.scheduler);
+      assert.deepEqual(held, []);
+      assert.ok(++firings < 40);
+      if (health(w).unsealed === null) break;
+      assert.ok(next !== null, "it goes on by itself");
+      // An hour on, an asking put off is due again, and fails in the same run as more is sealed.
+      w.now.at = Math.max(w.now.at + HOUR, Date.parse(next));
+    }
+    assert.ok(firings > 2, "one run was not enough");
+    assert.deepEqual(weeksOf(w, notes[0]?.id ?? LEASE), [W50]);
+    assert.deepEqual(weeksOf(w, notes[1]?.id ?? LEASE, DREDGING), [W50]);
+    assert.deepEqual(weeksOf(w, late.id), ["2026-W51"]);
+  };
 
 export const Cases = casesObject({
   // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
@@ -229,6 +256,69 @@ export const Cases = casesObject({
     assert.deepEqual(weeksOf(w, slow.id), [], "nothing is added to a sealed week");
   },
 
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a focus said only once its project was sealed comes too late, and the operator is told": async (state, env) => {
+    const w = await world(state, env);
+    const slow = create(w, "question", { focus: "unknown" });
+    const note = create(w, "note");
+    await mondayAfter(w, 1);
+    await run(w);
+    w.now.at += 3 * DAY;
+    w.now.draws = 1;
+    assert.deepEqual((await fire(w.scheduler)).threw, ["weekly-seal"], "stopped between the project and the week");
+    w.now.draws = Number.POSITIVE_INFINITY;
+    w.now.focus.set(slow.id, LEASE);
+    w.now.at += HOUR;
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id), [W50]);
+    assert.deepEqual(weeksOf(w, slow.id), []);
+    assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: W50 });
+  },
+
+  "a week left with nothing to seal, for want of the one focus never said, is told to the operator": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    create(w, "question", { focus: "unknown" });
+    await mondayAfter(w, 1);
+    await run(w);
+    w.now.at += 3 * DAY;
+    assert.equal((await run(w)).next, null);
+    assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: W50 });
+    assert.equal(w.now.asked.length, 0, "no seal, and so no timestamp");
+  },
+
+  // canon:gcrkad — A consumer whose wake does not advance and is already past is held
+  "a run that spends its budget is not held, and the next goes on": spendingItsBudget("good"),
+  // canon:gcrkad — A consumer whose wake does not advance and is already past is held
+  "a run that spends its budget while an asking fails is not held either": spendingItsBudget({ throws: true }),
+
+  // canon:gcrkad — A consumer whose wake does not advance and is already past is held
+  "a sealing that failed once every week was closed leaves no wake in the past, though the projects go unread": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const note = create(w, "note");
+    await mondayAfter(w, 1);
+    let fails = true;
+    Object.defineProperty(w.now, "projects", {
+      get: () => {
+        if (weeksOf(w, note.id).length === 0) return [LEASE];
+        if (!fails) return null;
+        fails = false;
+        throw new Error("the projects failed");
+      },
+    });
+    const first = await fire(w.scheduler);
+    assert.deepEqual([first.threw, first.held, fails], [["weekly-seal"], [], false]);
+    w.now.at = Date.parse(first.next ?? "");
+    const { held, next } = await run(w);
+    assert.deepEqual(held, []);
+    assert.equal(next, "2026-12-21T00:00:00.000Z", "the present week's end");
+  },
+
   "a record written again while its focus is awaited is left out, since the focus said then may be another": async (
     state,
     env,
@@ -364,13 +454,17 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    let reads = 0;
+    const cursors: SqlStorageCursor<Record<string, SqlStorageValue>>[] = [];
     const sql = new Proxy(state.storage.sql, {
       get: (target, key) => {
         const member = Reflect.get(target, key) as unknown;
         if (typeof member !== "function") return member;
-        if (key === "exec") reads++;
-        return member.bind(target) as unknown;
+        if (key !== "exec") return member.bind(target) as unknown;
+        return (...given: Parameters<SqlStorage["exec"]>) => {
+          const cursor = target.exec(...given);
+          cursors.push(cursor);
+          return cursor;
+        };
       },
     });
     const storage = new Proxy(state.storage, {
@@ -383,10 +477,10 @@ export const Cases = casesObject({
     const w = await world(state, env, null, storage);
     const projects = Array.from({ length: 60 }, (_, n) => id(`PROJ-2026-${String(n).padStart(16, "0")}`));
     w.now.projects = [LEASE, ...projects];
-    const wake = async (): Promise<number> => {
-      reads = 0;
+    const wake = async () => {
+      cursors.length = 0;
       await armWeeklySeal(w.network);
-      return reads;
+      return { statements: cursors.length, rows: cursors.reduce((sum, one) => sum + one.rowsRead, 0) };
     };
     const idle = await wake();
     create(w, "note");
@@ -394,10 +488,26 @@ export const Cases = casesObject({
     await run(w);
     create(w, "question");
     const early = await wake();
-    assert.ok(early < idle / 3, `${early} against ${idle}`);
-    // A long history adds nothing to what a wake reads.
-    for (let i = 0; i < 50; i++) create(w, "question");
-    assert.equal(await wake(), early);
+    assert.ok(early.statements < idle.statements / 3, `${early.statements} against ${idle.statements}`);
+    // However many changes wait to be read, a wake reads the first.
+    const busy = () => {
+      for (let i = 0; i < 50; i++) create(w, "question");
+      for (let i = 0; i < 50; i++) create(w, "note", { in: projects[59] ?? LEASE });
+    };
+    busy();
+    assert.deepEqual(await wake(), early);
+
+    // A later week has ended since the last one closed: every feed is asked, and one row of each read.
+    await run(w);
+    await mondayAfter(w, 2);
+    await run(w);
+    w.now.at += WEEK;
+    create(w, "question");
+    create(w, "note", { in: projects[59] ?? LEASE });
+    const since = await wake();
+    assert.ok(since.statements > idle.statements / 2, `${since.statements} against ${idle.statements}`);
+    busy();
+    assert.deepEqual(await wake(), since);
   },
 
   "an op or a consumer that cannot be registered is refused, with the kernel that refused it": async (state, env) => {

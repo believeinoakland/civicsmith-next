@@ -25,10 +25,11 @@ import { accept, must } from "./outcome.ts";
 import type { Stamper } from "./stamp.ts";
 import { MARKS, PRODUCED_BY, SYSTEM, WAITS, WEEKS } from "./tables.ts";
 
-/** `closed`: the last week nothing is added to any more, sealed or with nothing to seal. `gathering`: the week whose
- *  lines are being gathered. `focus_asked`: when the focus of that week's team-wide records was first asked.
- *  `left_out`: the newest week closed without a record whose focus was never said. */
-export type Mark = "closed" | "gathering" | "focus_asked" | "left_out";
+/** `closed`: the last week nothing is added to any more, sealed or with nothing to seal. `gathering`: the week being
+ *  sealed, from when its lines are first gathered. `focus_asked` and a week: when the focus of a team-wide record of
+ *  that week was first asked and not said. `left_out`: the newest week closed without a record whose focus was never
+ *  said. */
+export type Mark = "closed" | "gathering" | "left_out" | `focus_asked ${SealWeek}`;
 
 /** The three pieces of work, each of which may wait by itself. */
 export type Work = "seal" | "timestamp" | "opening";
