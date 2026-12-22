@@ -1,0 +1,300 @@
+// The scan of every file: taking up what capture took in, the team's own scanner over a batch, this package's look at
+// each file's structure, the tools that work on every file, and the lookups of web addresses.
+import { scannerLimits, type Verdict } from "@civicsmith/fleet-file-scanner";
+import { type FileArrived, filesArrived, useJudged } from "@civicsmith/intake-capture";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { addressesDue, lookUp } from "./addresses.ts";
+import { markAltered } from "./altered.ts";
+import { copiesDue, doCopies, begin as beginCopy } from "./copy.ts";
+import { submit, toolNotes } from "./deeper.ts";
+import { ARRIVALS, type FileRow, fileOf, limitedTo, sourceOf, targetOf } from "./files.ts";
+import { changing, isUnchecked, judged } from "./judge.ts";
+import { carryOwed, latestNote, type Noted, note, owedCarries } from "./notes.ts";
+import { runIn, type SafetyState, setMark } from "./state.ts";
+import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
+import { COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
+import { isOutsideCompany, toolsOn } from "./tool-rows.ts";
+import { sendTo } from "./tools.ts";
+import { ANSWER_MS, CLAIM_MS, DAY, HOUR, retryAfter, WEEK } from "./values.ts";
+import { noted, notLooked, silenceOf } from "./verdicts.ts";
+
+/** How many files are taken up at once, and the most bytes a batch of several holds. */
+const ARRIVED_MOST = 200;
+const BATCH_BYTES = 64 * 1_048_576;
+
+// ---- taking up what arrived ----
+
+type Position = Parameters<typeof filesArrived>[1];
+
+const arrivals = (state: SafetyState, limit: number) =>
+  filesArrived(state.given.capturing, state.mark(ARRIVALS) as Position, limit);
+
+// canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+function takeUp(state: SafetyState, ctx: CallContext): boolean {
+  let did = false;
+  for (;;) {
+    const { files, next } = arrivals(state, ARRIVED_MOST);
+    if (files.length === 0 || next === null) return did;
+    did = true;
+    state.write(null, (tx) => {
+      for (const one of files) takeOne(state, tx, ctx, one);
+      setMark(tx, ARRIVALS, next);
+    });
+  }
+}
+
+function takeOne(state: SafetyState, tx: Transaction, ctx: CallContext, one: FileArrived): void {
+  const { document, capture: file, bytes, name, mediaType, at, is, sound } = one;
+  const [held] = runIn(tx, sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
+  const row: FileRow =
+    held === undefined
+      ? {
+          no: null,
+          document,
+          file,
+          own: is === "document",
+          bytes,
+          name,
+          mediaType,
+          fetched: one.fetched,
+          arrived: at,
+          alteredAt: null,
+        }
+      : fileOf(held);
+  const now = state.now();
+  changing(
+    state,
+    tx,
+    ctx,
+    row,
+    () => {
+      if (held === undefined)
+        runIn(
+          tx,
+          sql`INSERT INTO ${FILE} (document, file, is_a, bytes, name, media_type, fetched, arrived, altered_at, due, look_due) VALUES (${document}, ${file}, ${is}, ${bytes}, ${name}, ${mediaType}, ${one.fetched ? 1 : 0}, ${at}, ${sound ? null : at}, ${sound ? now : null}, ${is === "document" ? now : null})`,
+        );
+      // One given again was put again: what is held of it now is judged by what capture read back.
+      else if (sound)
+        runIn(
+          tx,
+          sql`UPDATE ${FILE} SET altered_at = NULL, due = ${now}, claim = NULL, tries = 0 WHERE document = ${document} AND file = ${file} AND altered_at IS NOT NULL`,
+        );
+      else
+        runIn(
+          tx,
+          sql`UPDATE ${FILE} SET altered_at = ${at}, due = NULL, claim = NULL WHERE document = ${document} AND file = ${file} AND altered_at IS NULL`,
+        );
+    },
+    held === undefined,
+  );
+}
+
+/** Tells capture of the documents judged anew, so that what waited on them is made or withheld. */
+function tellCapture(state: SafetyState): boolean {
+  const told = state.rows(sql`SELECT document FROM ${TELL}`).map(({ document }) => String(document) as Id<string>);
+  if (told.length === 0) return false;
+  useJudged(state.given.capturing, told);
+  state.write(null, (tx) => {
+    for (const document of told) runIn(tx, sql`DELETE FROM ${TELL} WHERE document = ${document}`);
+  });
+  return true;
+}
+
+// ---- when the scan is due ----
+
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function scanDue(state: SafetyState): number | null {
+  const isOwed =
+    arrivals(state, 1).files.length > 0 ||
+    state.row(sql`SELECT 1 AS told FROM ${TELL} LIMIT 1`) !== null ||
+    owedCarries(state).length > 0;
+  if (isOwed) return state.now();
+  const dues = [
+    state.row(sql`SELECT min(due) AS due FROM ${FILE} WHERE due IS NOT NULL`)?.due,
+    addressesDue(state),
+    copiesDue(state, "made"),
+  ].flatMap((due) => (due === null || due === undefined ? [] : [Number(due)]));
+  return dues.length === 0 ? null : Math.min(...dues);
+}
+
+export async function scan(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
+  let did = takeUp(state, ctx);
+  did = carryOwed(state, ctx) || did;
+  while (state.now() < until) {
+    const batch = claimBatch(state);
+    if (batch === null) break;
+    did = true;
+    await state.within(`scan ${batch.mark}`, ANSWER_MS, () => scanBatch(state, ctx, batch));
+  }
+  did = (await lookUpDue(state, ctx, until)) || did;
+  did = (await doCopies(state, ctx, until, "made")) || did;
+  did = carryOwed(state, ctx) || did;
+  return tellCapture(state) || did;
+}
+
+// ---- one batch ----
+
+type Batch = { readonly mark: string; readonly files: readonly FileRow[] };
+
+/** Claims the files next to be scanned: those never scanned first, then those that have waited longest. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+function claimBatch(state: SafetyState): Batch | null {
+  const now = state.now();
+  const due = state.rows(
+    sql`SELECT * FROM ${FILE} WHERE due <= ${now} ORDER BY scanned, due, file_no LIMIT ${scannerLimits.scanBatch}`,
+  );
+  const files: FileRow[] = [];
+  let bytes = 0;
+  for (const row of due.map(fileOf)) {
+    if (files.length > 0 && bytes + row.bytes > BATCH_BYTES) break;
+    files.push(row);
+    bytes += row.bytes;
+  }
+  if (files.length === 0) return null;
+  const mark = state.drawn("claim");
+  claimFiles(state, files, mark);
+  return { mark, files };
+}
+
+function claimFiles(state: SafetyState, files: readonly FileRow[], mark: string): void {
+  state.write(null, (tx) => {
+    for (const { no } of files)
+      runIn(tx, sql`UPDATE ${FILE} SET due = ${state.now() + CLAIM_MS}, claim = ${mark} WHERE file_no = ${no}`);
+  });
+}
+
+async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: Batch): Promise<void> {
+  // A file is looked at here before a scanner clears it, so that one that needs a password is never in use between.
+  for (const file of files) await lookAtStructure(state, ctx, file);
+  const asked = state.now();
+  const answer = await state.scanner.scan(files.map((file) => targetOf(state, file)));
+  for (const [at, file] of files.entries())
+    settle(state, ctx, file, mark, asked, answer.ok ? (answer.verdicts[at] ?? null) : silenceOf(answer));
+  for (const file of files) await everyFileTools(state, ctx, file);
+}
+
+/** Looks at a file's structure once: its bytes do not change. */
+// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<void> {
+  if (latestNote(state, file, STRUCTURE, STRUCTURE) !== null) return;
+  const asked = state.now();
+  const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
+  if (seen !== "unavailable") state.write(null, (tx) => note(state, tx, ctx, file, structureNoted(seen, asked)));
+}
+
+type Silence = ReturnType<typeof silenceOf>;
+
+/** Notes what the built-in scanner said of a file, and sets when it is next scanned. */
+// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+export function settle(
+  state: SafetyState,
+  ctx: CallContext,
+  file: FileRow,
+  mark: string | null,
+  asked: number,
+  answer: Verdict | Silence | null,
+): void {
+  const said =
+    answer === null
+      ? null
+      : typeof answer === "string"
+        ? notLooked("clamav", "scan", asked, answer)
+        : noted(answer, "scan", asked);
+  const isAltered = said?.why === "file_altered";
+  const hasRead = said !== null && said.result !== "not_scanned";
+  if (isAltered || hasRead) markAltered(state, ctx, file, isAltered);
+  state.write(null, (tx) => {
+    if (said !== null) note(state, tx, ctx, file, said);
+    const [row] = runIn(
+      tx,
+      sql`SELECT tries, claim FROM ${FILE} WHERE document = ${file.document} AND file = ${file.file}`,
+    );
+    if (row === undefined || (mark !== null && row.claim !== mark)) return;
+    const { due, tries } = nextScan(state, said, asked, row);
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET scanned = max(scanned, ${hasRead || said?.why === "too_large" ? 1 : 0}), due = ${due}, tries = ${tries}, claim = NULL WHERE document = ${file.document} AND file = ${file.file}`,
+    );
+  });
+}
+
+function nextScan(
+  state: SafetyState,
+  said: Noted | null,
+  asked: number,
+  row: Row,
+): { readonly due: number; readonly tries: number } {
+  // The run had no room for it: it goes with the next.
+  if (said === null) return { due: state.now(), tries: 0 };
+  if (said.why === "file_altered") return { due: asked + DAY, tries: 0 };
+  // A team that has no scanner gets one with a new release, whose first firing asks again.
+  if (said.why === "scanner_absent") return { due: state.now() + HOUR, tries: 0 };
+  if (said.result === "unknown" || (said.result === "not_scanned" && said.why !== "too_large")) {
+    const tries = Number(row.tries) + 1;
+    return { due: state.now() + retryAfter(tries - 1), tries };
+  }
+  return { due: asked + WEEK, tries: 0 };
+}
+
+// ---- the tools that work on every file ----
+
+/** Has each tool set to work on every file work on one, but for an outside company's where the document is limited to
+ *  projects: nobody asked, and only its receiver may. */
+// canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRow): Promise<void> {
+  const works = (kind: Parameters<typeof toolsOn>[1]) =>
+    toolsOn(state, kind).filter(
+      ({ everyFile, handling }) =>
+        everyFile && !(isOutsideCompany(handling) && limitedTo(state, file.document) !== null),
+    );
+  for (const tool of works("scan")) {
+    const asked = state.now();
+    const answer = await sendTo(state, ctx, tool.tool, file.document, false, (call) =>
+      state.scanner.scanWith({ target: targetOf(state, file), tool: call }),
+    );
+    if (!answer.sent) continue;
+    const notes = toolNotes(state, tool.offered, answer.answer, asked);
+    state.write(null, (tx) => {
+      for (const one of notes) note(state, tx, ctx, file, one);
+    });
+  }
+  for (const tool of works("sandbox")) {
+    const isWithIt = state.row(
+      sql`SELECT 1 AS sent FROM ${SUBMITTED} WHERE tool = ${tool.tool} AND document = ${file.document} AND file = ${file.file} LIMIT 1`,
+    );
+    if (isWithIt !== null) continue;
+    const said = await submit(state, ctx, tool.tool, file, false, null);
+    if (said?.sent) state.write(null, (tx) => note(state, tx, ctx, file, said.note));
+  }
+  const rebuilds = works("rebuild").map(({ tool }) => tool as string);
+  if (rebuilds.length === 0 || isUnchecked(judged(state, file).why)) return;
+  const hasCopy = state.row(
+    sql`SELECT 1 AS held FROM ${COPY} WHERE document = ${file.document} AND file = ${file.file}`,
+  );
+  if (hasCopy === null) state.write(null, (tx) => beginCopy(state, tx, file, rebuilds));
+}
+
+// ---- web addresses ----
+
+async function lookUpDue(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
+  let did = false;
+  while (state.now() < until) {
+    const due = addressesDue(state);
+    if (due === null || due > state.now()) break;
+    const row = state.row(
+      sql`SELECT * FROM ${FILE} WHERE look_due <= ${state.now()} ORDER BY look_due, file_no LIMIT 1`,
+    );
+    if (row === null) break;
+    did = true;
+    const file = fileOf(row);
+    state.write(null, (tx) =>
+      runIn(tx, sql`UPDATE ${FILE} SET look_due = ${state.now() + CLAIM_MS} WHERE file_no = ${file.no}`),
+    );
+    await state.within(`addresses ${file.no}`, ANSWER_MS, () => lookUp(state, ctx, file));
+  }
+  return did;
+}

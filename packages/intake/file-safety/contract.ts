@@ -81,12 +81,63 @@ import type {
   DerivedFiles,
   FileStore,
   FilesUnavailable,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
   Randomness,
   RangeMalformed,
   Transaction,
 } from "@civicsmith/kernel-store";
+
+import {
+  FILE_SAFETY_PACKAGE as FILE_SAFETY_PACKAGEImpl,
+  addSecurityTool as addSecurityToolImpl,
+  askDeeperCheck as askDeeperCheckImpl,
+  askSafeCopy as askSafeCopyImpl,
+  askSafeView as askSafeViewImpl,
+  askWaitingView as askWaitingViewImpl,
+  fetchSignatures as fetchSignaturesImpl,
+  fileSafetyOf as fileSafetyOfImpl,
+  releaseHold as releaseHoldImpl,
+  removeSecurityTool as removeSecurityToolImpl,
+  safeCopyOf as safeCopyOfImpl,
+  safeView as safeViewImpl,
+  scannerState as scannerStateImpl,
+  securityTools as securityToolsImpl,
+  standingHolds as standingHoldsImpl,
+  takeBackRelease as takeBackReleaseImpl,
+  testSecurityTool as testSecurityToolImpl,
+  toolCatalog as toolCatalogImpl,
+  verdictNotes as verdictNotesImpl,
+  waitingView as waitingViewImpl,
+} from "./src/declare.ts";
+import { explainFinding as explainFindingImpl } from "./src/findings.ts";
+import { forgetDocument as forgetDocumentImpl, forgetWaiting as forgetWaitingImpl } from "./src/forget.ts";
+import { FILE_SAFETY_ITEMS as FILE_SAFETY_ITEMSImpl } from "./src/items.ts";
+import { HELD_WHYS as HELD_WHYSImpl, useReader as useReaderImpl } from "./src/judge.ts";
+import { TOOL_KEY as TOOL_KEYImpl } from "./src/keys.ts";
+import {
+  captureReader as captureReaderImpl,
+  objectForUse as objectForUseImpl,
+  readForUse as readForUseImpl,
+  useChangesAfter as useChangesAfterImpl,
+  useOf as useOfImpl,
+} from "./src/reading.ts";
+import { FILE_SAFETY_READINGS as FILE_SAFETY_READINGSImpl } from "./src/readings.ts";
+import {
+  openOriginal as openOriginalImpl,
+  registerWaitingFiles as registerWaitingFilesImpl,
+  safeCopyBytes as safeCopyBytesImpl,
+  safeViewBytes as safeViewBytesImpl,
+  startFileSafety as startFileSafetyImpl,
+  waitingViewBytes as waitingViewBytesImpl,
+} from "./src/start.ts";
+import {
+  MONTHLY_BUDGET as MONTHLY_BUDGETImpl,
+  SAFETY_PAGE_MAX as SAFETY_PAGE_MAXImpl,
+  VIEW_LIMITS as VIEW_LIMITSImpl,
+  WORDS_MAX as WORDS_MAXImpl,
+} from "./src/values.ts";
 
 // ---- binding ----
 
@@ -99,12 +150,17 @@ import type {
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:m3nb22 — A count is a disclosure
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
-export declare const FILE_SAFETY_PACKAGE: PackageDeclaration<CorpusScope>;
+export const FILE_SAFETY_PACKAGE: PackageDeclaration<CorpusScope> = FILE_SAFETY_PACKAGEImpl;
+
+/** What file safety's exported rows name, for an export: nothing a check follows, since its notes and holds are of files
+ *  that capture's own rows name. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const FILE_SAFETY_READINGS: OwnerReadings = FILE_SAFETY_READINGSImpl;
 
 /** What the keys of outside tools are sealed for: they open in an administrator's own call, for a tool's test; in a
  *  member's, for what they ask of a tool; and in the scheduler's, for work that goes on by itself. */
 // canon:mnm1vy — AI providers and file safety tools have two catalogs, sharing only the sealed keeping of a secret
-export declare const TOOL_KEY: SecretPurpose;
+export const TOOL_KEY: SecretPurpose = TOOL_KEYImpl;
 
 /** File safety's handle, given by the composition root to the packages that read files or whether they are in use. */
 export type FileSafety = Branded<object, "FileSafety">;
@@ -197,13 +253,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-export declare const startFileSafety: (
+export const startFileSafety: (
   start: FileSafetyStart,
 ) => Outcome<
   FileSafety,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
->;
+  { readonly package?: string; readonly packageCode?: string }
+> = startFileSafetyImpl;
 
 /** A value of another package's as an op answers it: the same fields, as plain data. */
 export type AsData<T> = T extends readonly (infer Item)[]
@@ -225,14 +281,14 @@ export type DocumentUnknown = "document_unknown";
 export type FileUnknown = "file_unknown";
 
 /** The longest reason a member writes here, in characters. */
-export declare const WORDS_MAX: 2000;
+export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 /** A reason is blank or longer than `WORDS_MAX`. */
 export type WordsMalformed = "words_malformed";
 
 /** The position given is not one this read made. */
 export type PositionMalformed = "position_malformed";
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
-export declare const SAFETY_PAGE_MAX: 200;
+export const SAFETY_PAGE_MAX: 200 = SAFETY_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. It says nothing of what it passed over. */
 // canon:m3nb22 — A count is a disclosure
@@ -281,7 +337,7 @@ export type HeldWhy =
 
 /** Every `HeldWhy`, in the order in which one is given where several hold: altered bytes, a hold, encryption, then the
  *  cause of the latest scan. */
-export declare const HELD_WHYS: readonly HeldWhy[];
+export const HELD_WHYS: readonly HeldWhy[] = HELD_WHYSImpl;
 
 /** The causes for which a held file has no verdict. The other is of a file that was looked at and flagged. */
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
@@ -339,12 +395,12 @@ export type FileUse =
 // canon:57ccjg — No member's act releases a file that no scanner can clear
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
-export declare const useOf: (
+export const useOf: (
   safety: FileSafety,
   ctx: CallContext,
   document: Id<string>,
   file: Sha256Hex | null,
-) => Outcome<FileUse, DocumentUnknown | FileUnknown>;
+) => Outcome<FileUse, DocumentUnknown | FileUnknown> = useOfImpl;
 
 /** Takes the handle, and returns the reader `kernel/record` asks whether a document's files are released
  *  (`registerUseReader`): released when every file asked about is, as `useOf` says; and else held, with the first
@@ -353,7 +409,7 @@ export declare const useOf: (
  *  and for a copy that waits. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const useReader: (safety: FileSafety) => UseReader;
+export const useReader: (safety: FileSafety) => UseReader = useReaderImpl;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type SafetyFeedPosition = Branded<number, "SafetyFeedPosition">;
@@ -378,11 +434,11 @@ export type UseChange = {
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:rmtktn — The consequences of a change are written before the record of the change
-export declare const useChangesAfter: (
+export const useChangesAfter: (
   safety: FileSafety,
   after: SafetyFeedPosition | null,
   limit: number,
-) => { readonly changes: readonly UseChange[]; readonly next: SafetyFeedPosition | null };
+) => { readonly changes: readonly UseChange[]; readonly next: SafetyFeedPosition | null } = useChangesAfterImpl;
 
 // ---- reading a file ----
 
@@ -396,7 +452,7 @@ export type FileNotInUse = "file_not_in_use";
  *  `objectForUse` and by `captureReader`; and for a member to look at, by `openOriginal` and `safeView`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
-export declare const readForUse: (
+export const readForUse: (
   safety: FileSafety,
   ctx: CallContext,
   document: Id<string>,
@@ -408,13 +464,13 @@ export declare const readForUse: (
     DocumentUnknown | FileUnknown | FileNotInUse | RangeMalformed | FileAbsent | FilesUnavailable,
     { readonly why?: HeldWhy }
   >
->;
+> = readForUseImpl;
 
 /** Takes the handle, the call's context, a document and one of its files, and returns the file as a worker of the fleet
  *  is told of one: its key, size and digest; or refuses. It is for one call to a worker, made at once. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
-export declare const objectForUse: (
+export const objectForUse: (
   safety: FileSafety,
   ctx: CallContext,
   document: Id<string>,
@@ -425,7 +481,7 @@ export declare const objectForUse: (
     DocumentUnknown | FileUnknown | FileNotInUse | FileAbsent | FilesUnavailable,
     { readonly why?: HeldWhy }
   >
->;
+> = objectForUseImpl;
 
 /** No document the call may see holds that capture. */
 export type CaptureUnknown = "capture_unknown";
@@ -438,7 +494,7 @@ export type CaptureOver = "capture_over";
  *  Asked for no bytes (0), it says only whether the capture may be read, answering none and never `CaptureOver`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const captureReader: (
+export const captureReader: (
   safety: FileSafety,
 ) => (
   ctx: CallContext,
@@ -450,7 +506,7 @@ export declare const captureReader: (
     CaptureUnknown | DocumentNotInUse | CaptureOver | ForeignCode,
     OffendingItems & { readonly size?: number }
   >
->;
+> = captureReaderImpl;
 
 // ---- verdict notes ----
 
@@ -537,12 +593,12 @@ export type VerdictNote = {
 // canon:m3nb22 — A count is a disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const verdictNotes: Op<
+export const verdictNotes: Op<
   FileAsked & { readonly after: string | null; readonly limit: number },
   SafetyPage<VerdictNote>,
   ArgumentsMalformed | DocumentUnknown | FileUnknown | PositionMalformed,
   "look"
->;
+> = verdictNotesImpl;
 
 /** What kind of threat an engine's name for a finding speaks of. */
 export type FindingKind =
@@ -564,11 +620,11 @@ export type FindingKind =
 /** Takes an engine's name for a finding, and returns the parts its naming gives: the kind of threat, the platform or
  *  kind of file, and the engine's own label, each `null` where the name does not give it. It rests on the name alone,
  *  says only what the engine calls it, and never throws. */
-export declare const explainFinding: (name: string) => {
+export const explainFinding: (name: string) => {
   readonly kind: FindingKind | null;
   readonly platform: string | null;
   readonly label: string | null;
-};
+} = explainFindingImpl;
 
 // ---- the threat grade ----
 
@@ -684,12 +740,12 @@ export type ScanHold = {
 /** Takes a position (or `null`) and a limit, and answers the holds that stand on files the caller may see, the longest
  *  placed first. Admitted to a member's session. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
-export declare const standingHolds: Op<
+export const standingHolds: Op<
   { readonly after: string | null; readonly limit: number },
   SafetyPage<ScanHold>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = standingHoldsImpl;
 
 /** No hold of that id is on a file the caller may see. */
 export type HoldUnknown = "hold_unknown";
@@ -717,12 +773,12 @@ export type SameMember = "same_member";
 // canon:psrxfs — A release covers only the findings its hold named; a new finding places a new hold
 // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
-export declare const releaseHold: Op<
+export const releaseHold: Op<
   { readonly hold: string; readonly reason: string },
   ScanHold,
   ArgumentsMalformed | NotASession | CapabilityMissing | HoldUnknown | HoldReleased | SameMember | WordsMalformed,
   "authored"
->;
+> = releaseHoldImpl;
 
 /** The caller gave no word for the hold's release. */
 export type NotYourWord = "not_your_word";
@@ -734,12 +790,12 @@ export type NotYourWord = "not_your_word";
  *  engine's release ends only with a new finding. Admitted to a member's session, at the reasoned rung. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const takeBackRelease: Op<
+export const takeBackRelease: Op<
   { readonly hold: string; readonly reason: string },
   ScanHold,
   ArgumentsMalformed | NotASession | HoldUnknown | NotYourWord | WordsMalformed,
   "authored"
->;
+> = takeBackReleaseImpl;
 
 // ---- a file's safety, whole ----
 
@@ -804,12 +860,8 @@ export type FileSafetyShown = {
 // canon:ecs5mn — The threat grade is computed at the time of asking, never stored as a fact of the capture
 // canon:6ee1tw — Opening a file
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const fileSafetyOf: Op<
-  FileAsked,
-  FileSafetyShown,
-  ArgumentsMalformed | DocumentUnknown | FileUnknown,
-  "look"
->;
+export const fileSafetyOf: Op<FileAsked, FileSafetyShown, ArgumentsMalformed | DocumentUnknown | FileUnknown, "look"> =
+  fileSafetyOfImpl;
 
 // ---- opening the original ----
 
@@ -843,7 +895,7 @@ export type OriginalOpened = {
 // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
-export declare const openOriginal: (
+export const openOriginal: (
   safety: FileSafety,
   ctx: CallContext,
   asked: FileAsked,
@@ -862,7 +914,7 @@ export declare const openOriginal: (
     | FilesUnavailable,
     { readonly why?: HeldWhy }
   >
->;
+> = openOriginalImpl;
 
 // ---- the safe view ----
 
@@ -876,7 +928,7 @@ export type ViewLimits = {
   readonly cells: number;
 };
 /** The limits, frozen, for the screen that states them. */
-export declare const VIEW_LIMITS: ViewLimits;
+export const VIEW_LIMITS: ViewLimits = VIEW_LIMITSImpl;
 
 /** Why a file has no safe view. */
 export type NoView =
@@ -965,12 +1017,12 @@ export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & ViewS
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const safeView: Op<
+export const safeView: Op<
   FileAsked & { readonly from: { readonly sheet: string; readonly row: number } | null },
   SafeView,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
   "look"
->;
+> = safeViewImpl;
 
 /** Takes a file, and has its view of pages or its picture made, answering how the view stands: one that needs no
  *  making, is made or is being made is answered as it is, and one that was `not_drawn` is tried again. Who asked is not
@@ -980,12 +1032,12 @@ export declare const safeView: Op<
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const askSafeView: Op<
+export const askSafeView: Op<
   FileAsked,
   SafeView,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
   "authored"
->;
+> = askSafeViewImpl;
 
 /** There is no such view or copy to read: it is not made, or is not one that is read as bytes. */
 export type NotMade = "not_made";
@@ -1001,13 +1053,13 @@ export type DerivedOpened = {
  *  refuses. Nothing records it. */
 // canon:mmht2j — Safe view
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const safeViewBytes: (
+export const safeViewBytes: (
   safety: FileSafety,
   ctx: CallContext,
   asked: FileAsked,
 ) => Promise<
   Outcome<DerivedOpened, ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotMade | FilesUnavailable>
->;
+> = safeViewBytesImpl;
 
 // ---- the safe view of a file that waits in the inbox ----
 
@@ -1036,10 +1088,10 @@ export type WaitingFilesRegistered = "waiting_files_registered";
 /** Takes the handle and the reader `intake/sources` offers (its `waitingFile`), and registers it; there is one. Until
  *  it is, every item is unknown here. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export declare const registerWaitingFiles: (
+export const registerWaitingFiles: (
   safety: FileSafety,
   reader: WaitingFileReader,
-) => Outcome<true, WaitingFilesRegistered>;
+) => Outcome<true, WaitingFilesRegistered> = registerWaitingFilesImpl;
 
 /** The safe view of a file that waits in the inbox: the item, the file, and what the view shows. Nobody has judged the
  *  file, and it is marked as not yet checked. */
@@ -1055,12 +1107,12 @@ export type WaitingView = { readonly item: Id<string>; readonly of: Sha256Hex } 
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const waitingView: Op<
+export const waitingView: Op<
   { readonly item: string; readonly from: { readonly sheet: string; readonly row: number } | null },
   WaitingView,
   ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
   "look"
->;
+> = waitingViewImpl;
 
 /** Takes an inbox item, and has the view of the file that waits with it made, as `askSafeView` does for a document's.
  *  It is drawn by the team's own scanner alone, or here, and the file is sent to no outside tool, whichever are on: its
@@ -1071,28 +1123,29 @@ export declare const waitingView: Op<
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:m3nb22 — A count is a disclosure
-export declare const askWaitingView: Op<
+export const askWaitingView: Op<
   { readonly item: string },
   WaitingView,
   ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
   "authored"
->;
+> = askWaitingViewImpl;
 
 /** Takes the handle, the context of a member's call and an inbox item, and hands over the view of pages or the picture
  *  made of the file that waits with it, or refuses. Nothing records it. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const waitingViewBytes: (
+export const waitingViewBytes: (
   safety: FileSafety,
   ctx: CallContext,
   item: Id<string>,
-) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>>;
+) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>> =
+  waitingViewBytesImpl;
 
 /** Takes the handle, the open transaction of the package that keeps the inbox, which it joins, and an item whose file
  *  waits no longer, being pulled, cleared or removed, and removes the view made of it, whose bytes are gone at the next
  *  run. Given to `intake/sources` by the composition root. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const forgetWaiting: (safety: FileSafety, tx: Transaction, item: Id<string>) => void;
+export const forgetWaiting: (safety: FileSafety, tx: Transaction, item: Id<string>) => void = forgetWaitingImpl;
 
 // ---- asking an outside tool ----
 
@@ -1194,12 +1247,12 @@ export type DeeperCheck = {
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const askDeeperCheck: Op<
+export const askDeeperCheck: Op<
   FileAsked & { readonly tools: readonly string[] },
   DeeperCheck,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotTheReceiver | NoTool | ToolsChanged,
   "authored"
->;
+> = askDeeperCheckImpl;
 
 // ---- the safe copy ----
 
@@ -1246,21 +1299,21 @@ export type NoVerdict = "no_verdict";
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const askSafeCopy: Op<
+export const askSafeCopy: Op<
   FileAsked & { readonly tools: readonly string[] },
   SafeCopy,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NoVerdict | NotTheReceiver | NoTool | ToolsChanged,
   "authored"
->;
+> = askSafeCopyImpl;
 
 /** Takes a file, and answers how its safe copy stands, `null` where none was asked for. Admitted to a member's
  *  session. */
-export declare const safeCopyOf: Op<
+export const safeCopyOf: Op<
   FileAsked,
   SafeCopy | null,
   ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown,
   "look"
->;
+> = safeCopyOfImpl;
 
 /** Takes the handle, the context of a member's call and a file, and hands over its safe copy, or refuses. It opens for
  *  a high-risk file with no deeper check and under a scan hold too, where the built-in scanner has found the copy
@@ -1270,7 +1323,7 @@ export declare const safeCopyOf: Op<
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export declare const safeCopyBytes: (
+export const safeCopyBytes: (
   safety: FileSafety,
   ctx: CallContext,
   asked: FileAsked,
@@ -1287,7 +1340,7 @@ export declare const safeCopyBytes: (
     | ScanNotFresh
     | FilesUnavailable
   >
->;
+> = safeCopyBytesImpl;
 
 // ---- the team's tools ----
 
@@ -1339,12 +1392,12 @@ export type ToolCatalogShown = {
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 // canon:51abrn — A team chooses its file safety tools from a catalog; the built-in scanner is the default
 // canon:pe24m0 — Security
-export declare const toolCatalog: Op<
+export const toolCatalog: Op<
   Record<never, never>,
   ToolCatalogShown,
   ArgumentsMalformed | NotASession | NotAnAdministrator | ScannerAbsent | ScannerUnreachable,
   "look"
->;
+> = toolCatalogImpl;
 
 /** A tool the team added, never with a secret: its id; which tool; its region and server; how it handles what it is
  *  sent, as its maker or, for a generic one, the administrator states; whether it works on every file by itself, those
@@ -1387,16 +1440,16 @@ export type SecurityTool = {
 /** Takes nothing, and answers the team's tools, in the order they were added. Admitted to an administrator's
  *  session. */
 // canon:pe24m0 — Security
-export declare const securityTools: Op<
+export const securityTools: Op<
   Record<never, never>,
   readonly SecurityTool[],
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "look"
->;
+> = securityToolsImpl;
 
 /** A tool's budget where none is chosen, and the least and most that may be: calls a calendar month. One that works on
  *  every file makes a call for each file each week, so its budget is to be chosen by how many the team holds. */
-export declare const MONTHLY_BUDGET: { readonly usual: 900; readonly least: 1; readonly most: 100_000 };
+export const MONTHLY_BUDGET: { readonly usual: 900; readonly least: 1; readonly most: 100_000 } = MONTHLY_BUDGETImpl;
 
 /** Why a tool was not added. A code that ends in a name says which setting, credential or part of the statement it is
  *  about. */
@@ -1446,7 +1499,7 @@ export type SecretsUnready = "secrets_unready";
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 // canon:mnm1vy — AI providers and file safety tools have two catalogs, sharing only the sealed keeping of a secret
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export declare const addSecurityTool: Op<
+export const addSecurityTool: Op<
   {
     readonly offered: string;
     readonly region: string | null;
@@ -1467,7 +1520,7 @@ export declare const addSecurityTool: Op<
   | ToolNotAdded
   | SecretsUnready,
   "authored"
->;
+> = addSecurityToolImpl;
 
 /** The team has no tool of that id. */
 export type ToolUnknown = "tool_unknown";
@@ -1477,12 +1530,12 @@ export type ToolUnknown = "tool_unknown";
  *  `handling_changed` or `not_offered` stays so, untested. Admitted to an administrator's session. */
 // canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
-export declare const testSecurityTool: Op<
+export const testSecurityTool: Op<
   { readonly tool: string },
   SecurityTool,
   ArgumentsMalformed | NotASession | NotAnAdministrator | ToolUnknown,
   "authored"
->;
+> = testSecurityToolImpl;
 
 /** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, and what it cleared
  *  stays cleared. A hold for what it found or warned of stands and ends as any other does (`releaseHold`): one that
@@ -1492,12 +1545,12 @@ export declare const testSecurityTool: Op<
 // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:pe24m0 — Security
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
-export declare const removeSecurityTool: Op<
+export const removeSecurityTool: Op<
   { readonly tool: string },
   { readonly removed: ToolId },
   ArgumentsMalformed | NotASession | NotAnAdministrator | ToolUnknown,
   "authored"
->;
+> = removeSecurityToolImpl;
 
 // ---- the scanner, for administrators ----
 
@@ -1528,12 +1581,12 @@ export type ScannerShown = {
 /** Takes nothing, and answers how the scanner stands. Admitted to an administrator's session. */
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 // canon:pe24m0 — Security
-export declare const scannerState: Op<
+export const scannerState: Op<
   Record<never, never>,
   ScannerShown,
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "look"
->;
+> = scannerStateImpl;
 
 /** The scanner looked for new signatures less than fifteen minutes ago. */
 export type SignaturesRecent = "signatures_recent";
@@ -1545,7 +1598,7 @@ export type SignaturesUnderWay = "signatures_under_way";
  *  session. */
 // canon:pe24m0 — Security
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
-export declare const fetchSignatures: Op<
+export const fetchSignatures: Op<
   Record<never, never>,
   { readonly begun: true },
   | ArgumentsMalformed
@@ -1557,7 +1610,7 @@ export declare const fetchSignatures: Op<
   | SignaturesUnderWay
   | FilesUnavailable,
   "authored"
->;
+> = fetchSignaturesImpl;
 
 // ---- when a document goes ----
 
@@ -1565,7 +1618,7 @@ export declare const fetchSignatures: Op<
  *  and removes everything held here of its files: notes, holds, what waits, views and copies, whose bytes are gone at
  *  the next run unless another document's are the same. What is held of another document of the same bytes stays. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const forgetDocument: (safety: FileSafety, tx: Transaction, document: Id<string>) => void;
+export const forgetDocument: (safety: FileSafety, tx: Transaction, document: Id<string>) => void = forgetDocumentImpl;
 
 // ---- what members are told ----
 
@@ -1612,10 +1665,10 @@ export type CopyLeftCode = "copy_left";
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const FILE_SAFETY_ITEMS: readonly [
+export const FILE_SAFETY_ITEMS: readonly [
   ItemKind<HoldPlacedCode>,
   ItemKind<AddressListedCode>,
   ItemKind<SecondWordCode>,
   ItemKind<ToolTroubleCode>,
   ItemKind<CopyLeftCode>,
-];
+] = FILE_SAFETY_ITEMSImpl;

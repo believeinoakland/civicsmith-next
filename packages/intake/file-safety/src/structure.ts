@@ -1,0 +1,297 @@
+// This package's own look at a file: what kind it is by its structure, what in it could act when it is opened, and
+// whether it needs a password. Nothing of the file is run, and nothing of its content is given out.
+import {
+  type DocumentFormat,
+  type DocumentRefusal,
+  detectFormat,
+  type ActivePart as OfficePart,
+  openDocument,
+  type UnreadFormat,
+} from "@civicsmith/found-formats";
+import { listArchive, listPacked, type PackedFormat, type RangeSource } from "@civicsmith/found-formats-container";
+import { openPdf, type ActiveItem as PdfPart, readActive } from "@civicsmith/found-formats-pdf";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { ActivePart } from "../contract.ts";
+import type { Noted, StructureState } from "./notes.ts";
+import { latin1 } from "./platform.ts";
+
+/** What the look came to: its state; what could act; whether the check flags it; and the kind not looked into, or what
+ *  could not be read. */
+export type Structure = {
+  readonly state: StructureState;
+  readonly active: readonly ActivePart[];
+  readonly flags: boolean;
+  readonly limit: string | null;
+};
+
+const found = (
+  state: StructureState,
+  limit: string | null = null,
+  active: Iterable<ActivePart> = [],
+  flags = state === "unread" || state === "encrypted",
+): Structure => ({ state, active: [...new Set(active)], flags, limit });
+
+/** The storage did not give the file's bytes: nothing is said of it, and it is looked at again. */
+export type Unavailable = "unavailable";
+
+/** What could act outside the document it is in. A form's scripts and actions alone are not among them. */
+// canon:7e07pa — A deeper check
+const OUTSIDE: ReadonlySet<ActivePart> = new Set([
+  "launch",
+  "control",
+  "embedded_object",
+  "embedded_file",
+  "outside_reference",
+]);
+const actsOutside = (active: Iterable<ActivePart>): boolean => [...active].some((part) => OUTSIDE.has(part));
+
+const PACKED: Partial<Record<UnreadFormat, PackedFormat>> = {
+  tar: "tar",
+  "seven-zip": "seven-zip",
+  gzip: "gzip",
+  bzip2: "bzip2",
+  xz: "xz",
+  zstd: "zstd",
+};
+
+/** A source that remembers whether it failed, since a reader may take a failed read for a damaged file. */
+function watched(source: RangeSource): { readonly source: RangeSource; failed(): boolean } {
+  let failed = false;
+  return {
+    failed: () => failed,
+    source: {
+      size: source.size,
+      read: async (offset, length) => {
+        try {
+          return await source.read(offset, length);
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      },
+    },
+  };
+}
+
+/** Looks at a file's structure. The kind is told from the bytes, whatever the file is called. */
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+export async function structureOf(given: RangeSource, mediaType: string | null): Promise<Structure | Unavailable> {
+  const { source, failed } = watched(given);
+  const seen = await lookAt(source, mediaType);
+  return failed() ? "unavailable" : seen;
+}
+
+async function lookAt(source: RangeSource, mediaType: string | null): Promise<Structure> {
+  const kind = await detectFormat(source, mediaType);
+  if (!kind.ok) return found("unchecked", kind.code === "format-undetermined" ? kind.detail : kind.code);
+  if (kind.format === null) {
+    const packed = PACKED[kind.unread];
+    if (packed !== undefined) return packedArchive(source, packed);
+    if (kind.unread === "legacy-office" && (await holdsEncryptedPackage(source))) return found("encrypted", "office");
+    return found("unchecked", kind.unread);
+  }
+  switch (kind.format) {
+    case "pdf":
+      return pdf(source);
+    case "zip":
+      return zipArchive(source);
+    case "html":
+    case "xml":
+      return markup(source);
+    case "jpeg":
+    case "png":
+    case "text":
+    case "json":
+    case "delimited":
+      return found("checked");
+    default:
+      return document(source, kind.format, mediaType);
+  }
+}
+
+// ---- PDF ----
+
+const PDF_PARTS: Partial<Record<PdfPart["kind"], ActivePart>> = {
+  "open-action": "open_action",
+  "additional-actions": "form_action",
+  javascript: "script",
+  xfa: "form_action",
+  "rich-media": "rich_media",
+  launch: "launch",
+  "embedded-file": "embedded_file",
+};
+
+async function pdf(source: RangeSource): Promise<Structure> {
+  if (source.size > boundOf("file_safety", "grade_read")) return found("unread", "limit.file_safety.grade_read");
+  const bytes = await source.read(0, source.size);
+  const opened = await openPdf(bytes);
+  if (opened === null) return found("unread", "not-a-pdf");
+  const parts = readActive(opened);
+  const active = parts.flatMap((part) => {
+    // Opening at a page is where the document begins, and no act.
+    if (part.kind === "open-action" && (part.detail === "destination" || part.detail === "GoTo")) return [];
+    const is = PDF_PARTS[part.kind];
+    return is === undefined ? [] : [is];
+  });
+  // One that asks for no password as it opens may still be encrypted: whether it asks is the scanner's to say. Its
+  // scripts could not be read here, so what is known of it is not all there is.
+  const unread = parts.find((part) => part.kind === "encryption" || part.kind === "unread");
+  if (unread !== undefined) return found("unread", unread.kind === "unread" ? unread.detail : "encrypted", active);
+  // A ZIP joined to a PDF's end is a second file that another program may open.
+  if (hasZipEnd(bytes as Uint8Array)) return found("unread", "zip-joined", active);
+  return found("checked", null, active, actsOutside(active));
+}
+
+function hasZipEnd(bytes: Uint8Array): boolean {
+  const from = Math.max(0, bytes.length - 65_557);
+  for (let i = bytes.length - 22; i >= from; i -= 1)
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 5 && bytes[i + 3] === 6) return true;
+  return false;
+}
+
+// ---- office and OpenDocument files ----
+
+const OFFICE_PARTS: Record<Exclude<OfficePart["kind"], "unread">, ActivePart> = {
+  macros: "macros",
+  "macro-sheet": "macros",
+  control: "control",
+  object: "embedded_object",
+  "embedded-file": "embedded_file",
+  "script-event": "script",
+  external: "outside_reference",
+};
+
+const isHyperlink = (part: OfficePart): boolean =>
+  part.kind === "external" && (part.link.type === null || /hyperlink$|^a$|^HLink$/i.test(part.link.type));
+
+/** Whether a macro project does more than fill in its own document, as far as its names tell, or was not read. */
+const isBold = (part: OfficePart): boolean =>
+  part.kind === "macro-sheet" ||
+  (part.kind === "macros" && (part.macros.suspicious.length > 0 || part.macros.unread.length > 0));
+
+async function document(source: RangeSource, format: DocumentFormat, charset: string | null): Promise<Structure> {
+  const opened = await openDocument(source, format, { charset: charset === null ? null : charsetOf(charset) });
+  if (!opened.ok) return refusedDocument(opened);
+  const parts: OfficePart[] = [];
+  let unread: string | null = null;
+  for (let cursor: Parameters<typeof opened.structurePiece>[0] = null; ; ) {
+    const piece = await opened.structurePiece(cursor);
+    if (!piece.ok) return refusedDocument(piece);
+    for (const part of piece.lists.active) {
+      if (part.kind === "unread") unread ??= part.code;
+      else if (!isHyperlink(part)) parts.push(part);
+    }
+    if (piece.end?.unestablished.includes("active")) unread ??= "active-unestablished";
+    if (piece.next === null) break;
+    cursor = piece.next;
+  }
+  const active = parts.flatMap((part) => (part.kind === "unread" ? [] : [OFFICE_PARTS[part.kind]]));
+  if (unread !== null) return found("unread", unread, active);
+  return found("checked", null, active, actsOutside(active) || parts.some(isBold));
+}
+
+const charsetOf = (mediaType: string): string | null => /charset\s*=\s*"?([^\s;"]+)/i.exec(mediaType)?.[1] ?? null;
+
+function refusedDocument(refused: DocumentRefusal): Structure {
+  if (refused.code === "part-unreadable" && refused.detail === "member-encrypted") return found("encrypted", "office");
+  return found("unread", refused.code === "over-limit" ? refused.key : refused.code);
+}
+
+/** The name of the stream an encrypted office file of today is held in, as a compound file writes names. */
+const PACKAGE = [..."EncryptedPackage"].flatMap((letter) => [letter.charCodeAt(0), 0]);
+
+// canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
+async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
+  const wanted = String.fromCharCode(...PACKAGE);
+  return (await inWindows(source, PACKAGE.length, (text) => text.includes(wanted))) === true;
+}
+
+// ---- markup ----
+
+const MARKUP: readonly (readonly [ActivePart, RegExp])[] = [
+  ["script", /<script[\s>/]|[\s"'/]on[a-z]{3,}\s*=|javascript:/i],
+  ["embedded_object", /<(?:object|embed|applet)[\s>/]/i],
+  ["open_action", /<meta[^>]{0,200}http-equiv\s*=\s*["']?\s*refresh/i],
+  [
+    "outside_reference",
+    /<(?:i?frame|img|link|audio|video|source|input|image)\b[^>]{0,2000}\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i,
+  ],
+];
+
+async function markup(source: RangeSource): Promise<Structure> {
+  const active = new Set<ActivePart>();
+  await inWindows(source, 4096, (text) => {
+    // A NUL between letters is one of UTF-16's bytes.
+    const letters = text.replaceAll("\0", "");
+    for (const [part, holds] of MARKUP) if (holds.test(letters)) active.add(part);
+    return active.size === MARKUP.length;
+  });
+  // A page that shows a picture from its site is a page: what the deeper check flags is another program's object.
+  return found("checked", null, active, active.has("embedded_object"));
+}
+
+const WINDOW = 1_048_576;
+
+/** Reads a file through windows that overlap, until the look at one says it has seen enough. */
+async function inWindows(source: RangeSource, overlap: number, look: (text: string) => boolean): Promise<boolean> {
+  for (let from = 0; from < source.size; from += WINDOW) {
+    const length = Math.min(WINDOW + overlap, source.size - from);
+    if (look(latin1((await source.read(from, length)) as Uint8Array))) return true;
+  }
+  return false;
+}
+
+// ---- archives ----
+
+async function zipArchive(source: RangeSource): Promise<Structure> {
+  const listed = await listArchive(source);
+  if (!listed.ok) return found("unread", listed.code === "over-limit" ? listed.key : listed.code);
+  if (listed.entries.some(({ encrypted }) => encrypted)) return found("encrypted", "zip");
+  const links = listed.entries.some(({ kind }) => kind === "symlink");
+  return found("archive", null, [], links || listed.verdict !== "ok");
+}
+
+async function packedArchive(source: RangeSource, format: PackedFormat): Promise<Structure> {
+  // A compressed file is unpacked whole to be listed, which capture does once: how it opened is asked of capture.
+  if (source.size > boundOf("file_safety", "grade_read"))
+    return found("archive", "limit.file_safety.grade_read", [], true);
+  const listed = await listPacked(source, format);
+  if (!listed.ok) {
+    if (listed.code === "archive-encrypted") return found("encrypted", format);
+    return found("archive", listed.code === "over-limit" ? listed.key : listed.code, [], true);
+  }
+  if (listed.entries.some(({ verdict }) => verdict === "member-encrypted")) return found("encrypted", format);
+  return found(
+    "archive",
+    null,
+    [],
+    listed.entries.some(({ kind }) => kind === "symlink" || kind === "hard-link"),
+  );
+}
+
+// ---- the note ----
+
+export const STRUCTURE = "structure";
+
+/** What the look came to, as a note of the file. */
+export function structureNoted(seen: Structure, asked: number, deeper: Noted["deeper"] = null): Noted {
+  const { state, active, flags, limit } = seen;
+  return {
+    looked: STRUCTURE,
+    tool: STRUCTURE,
+    engine: STRUCTURE,
+    family: [STRUCTURE],
+    version: null,
+    signaturesAt: null,
+    asked,
+    findings: [],
+    active,
+    structure: state,
+    deeper,
+    limit,
+    result:
+      state === "encrypted" ? "encrypted" : state === "unchecked" ? "not_scanned" : flags ? "flagged" : "not_flagged",
+    why: state === "encrypted" ? "encrypted" : state === "unchecked" || state === "unread" ? "unscannable" : null,
+  };
+}
