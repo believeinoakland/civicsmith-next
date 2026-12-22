@@ -42,7 +42,7 @@ import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
-import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { isMember, jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -419,7 +419,7 @@ export async function chooseRun(
   args: ChooseArgs,
 ): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown> {
   if ((args.end !== "from" && args.end !== "to") || !isObject(args.reference)) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["mentioned_together"]);
   if (held === null || held.through === null) return refuse("connection_unknown");
   const document = (args.end === "from" ? held.from : held.to) as DocumentId;

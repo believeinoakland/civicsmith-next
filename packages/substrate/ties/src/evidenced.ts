@@ -45,7 +45,7 @@ import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } 
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
 import { documentId, heldBound, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
-import { runIn, type TiesState, text } from "./state.ts";
+import { isMember, runIn, type TiesState, text } from "./state.ts";
 import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -204,7 +204,7 @@ export async function attachRun(
 ): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | RelationUnknown | PassageUnknown> {
   const cited = passage(args.passage);
   if (cited === null) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   // Read before the relation is, so that one withdrawn while a passage is read is found withdrawn.
   const judged = state.sees(ctx, cited.document) ? await mayCite(state, ctx, [cited]) : null;
   if (judged !== null && !judged.ok) return judged;
@@ -371,7 +371,7 @@ export async function judgeFileRun(
   ctx: CallContext,
   args: JudgeFileArgs,
 ): Answer<MembershipJudgment, ArgumentsMalformed | NotAMember | ConnectionUnknown | VerdictUnknown | TextMalformed> {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["file_member"]);
   if (held === null) return refuse("connection_unknown");
   if (args.verdict !== "confirmed" && args.verdict !== "rejected") return refuse("verdict_unknown");

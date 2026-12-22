@@ -25,7 +25,7 @@ import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "
 import { derivationCut } from "./derive.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
-import { runIn, type TiesState } from "./state.ts";
+import { isMember, runIn, type TiesState } from "./state.ts";
 import { CONNECTION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -59,7 +59,7 @@ export async function assertRun(
   | HypothesesUnreadable
 > {
   if (args.nature !== "referential" && args.nature !== "temporal") return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const test = state.hypothesis;
   if (test === null) return refuse("hypotheses_unreadable");
   const memo = new Map<string, boolean>();
@@ -115,7 +115,7 @@ export async function withdrawRun(
   { readonly connection: RelationshipId },
   ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed
 > {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, kinds);
   if (held === null) return refuse("connection_unknown");
   const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;

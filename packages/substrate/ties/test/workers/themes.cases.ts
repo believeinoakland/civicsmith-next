@@ -52,7 +52,8 @@ export const Cases = casesObject({
     refusedWith(await act(w, declareTheme, { name: "Ideas", test: "   " }), "text_malformed");
     refusedWith(await act(w, declareTheme, { name: "", test: "a test" }), "text_malformed");
     refusedWith(await act(w, declareTheme, { name: "x".repeat(201), test: "a test" }), "text_malformed");
-    refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, w.ctx.operator), "not_a_member");
+    for (const ctx of [w.ctx.operator, w.ctx.sessionless])
+      refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, ctx), "not_a_member");
     refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, w.ctx.assistant), "assistant_fenced");
     refusedWith(await act(w, declareTheme, { name: "Ideas" }), "arguments_malformed");
   },
@@ -88,7 +89,8 @@ export const Cases = casesObject({
       "passage_unknown",
     );
     refusedWith(await act(w, placeInTheme, { theme: theme.id, target, note: "  " }), "text_malformed");
-    refusedWith(await act(w, placeInTheme, { theme: theme.id, target, note: null }, w.ctx.operator), "not_a_member");
+    for (const ctx of [w.ctx.operator, w.ctx.sessionless])
+      refusedWith(await act(w, placeInTheme, { theme: theme.id, target, note: null }, ctx), "not_a_member");
   },
 
   // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

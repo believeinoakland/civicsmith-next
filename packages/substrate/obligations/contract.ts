@@ -940,8 +940,9 @@ export type Occurrences = {
 };
 
 /** Takes an obligation, the instant it is read as of (required: nothing reads "now" for itself) and the window's
- *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day), and
- *  answers its occurrences, derived on the read. An event trigger's occurrence is started only by an event the call
+ *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day; for a
+ *  recurrence no more than two years before the window's end, or one where two hold over 500 instances), and answers
+ *  its occurrences, derived on the read. An event trigger's occurrence is started only by an event the call
  *  sees naming the trigger's entity, through a participant or a concern it may see. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it

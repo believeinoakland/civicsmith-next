@@ -960,7 +960,8 @@ export type SecretToKeep = {
 /** Takes a package's hold, the call's context and a secret of one of its purposes, and keeps it encrypted, answering
  *  its entry, never the secret. A member's own is kept only in that member's session; who may keep one of the team's
  *  its owner judges. Whose an entry is, its purpose and its subject are fixed: another is a destruction and a new
- *  keeping. It commits by itself, so it is not called inside a transaction. */
+ *  keeping. It commits by itself, so it is not called inside a transaction. This and the three below throw in a call
+ *  made for a member who is away, which only reads. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 export const keepSecret: (

@@ -67,6 +67,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const EVENT_PAGES_MAX = 10;
 /** How far back from its adoption a derivation reads by default, in days: a year. */
 export const BACK_DAYS = 365;
+/** The days before a window's last that 24 months from its first always reach past. */
+const EXPANDED_DAYS = 729;
 /** The most matters one `arisingIn` takes. */
 const MATTERS_MAX = 200;
 
@@ -158,6 +160,20 @@ export const eventRests = (event: Event): EventRests => ({
   putOff: event.putOff,
 });
 
+/** A recurrence expanded over the window's days. */
+const expansion = (
+  { rrule, start, zone }: Extract<ObligationFields["trigger"], { readonly kind: "recurrence" }>,
+  from: string,
+  to: string,
+) =>
+  expandRecurrence({
+    rrule,
+    dtstart: start,
+    zone,
+    from: { value: from, precision: "day", zone },
+    to: { value: to, precision: "day", zone },
+  });
+
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
  *  occurrence. Those with no date lie in no window, so they are read apart, at most `EVENTS_CONCERNING_MAX`, and
@@ -217,13 +233,7 @@ export async function triggersOf(
       after = read.value.next;
     }
   } else if (t.kind === "recurrence") {
-    const expanded = expandRecurrence({
-      rrule: t.rrule,
-      dtstart: t.start,
-      zone: t.zone,
-      from: { value: from, precision: "day", zone: t.zone },
-      to: { value: to, precision: "day", zone: t.zone },
-    });
+    const expanded = expansion(t, from, to);
     if ("refused" in expanded || "undetermined" in expanded)
       unread.push({ source: "recurrence", why: "refused", code: null });
     else {
@@ -692,9 +702,20 @@ export async function deriveAll(
   return { occurrences, unread: unreadAll, whole: unread.length === 0, rests };
 }
 
-/** The default window's first day: a year before the obligation's adoption. */
-export const windowStart = (state: ObligationsState, held: Held): string =>
-  addDays(dayOf(state, text(held.row.adopted_at)), -BACK_DAYS);
+/** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
+ *  recurrence is expanded for 24 months or 500 instances and no further, so from that day alone its latest instances
+ *  would come to be left out: its window begins no more than two years before its end, or one where two hold too many. */
+// canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
+export function windowStart(state: ObligationsState, held: Held, to: string): string {
+  const adopted = addDays(dayOf(state, text(held.row.adopted_at)), -BACK_DAYS);
+  const { trigger } = fieldsOf(held);
+  if (trigger.kind !== "recurrence") return adopted;
+  const from = later(adopted, addDays(to, -EXPANDED_DAYS));
+  const expanded = expansion(trigger, from, to);
+  return "truncated" in expanded && expanded.truncated ? later(adopted, addDays(to, -BACK_DAYS)) : from;
+}
+
+const later = (a: string, b: string): string => (a > b ? a : b);
 
 /** An instant from outside at the second, `YYYY-MM-DDTHH:MM:SSZ`, or `null`. */
 export function instantOf(value: unknown): Instant | null {
@@ -718,8 +739,8 @@ export async function occurrencesRun(
     if (day !== null && !isCalendarDate(day)) return refuse("date_malformed");
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
-  const from = args.value.from ?? windowStart(state, held);
   const to = args.value.to ?? dayOf(state, asOf);
+  const from = args.value.from ?? windowStart(state, held, to);
   if (from > to) return refuse("date_malformed");
   const period = periodOf(state, ctx, fieldsOf(held));
   const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
@@ -809,7 +830,8 @@ export async function arisingRun(
       }
       const fields = fieldsOf(held);
       const period = periodOf(state, ctx, fields);
-      const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, period);
+      const today = dayOf(state, asOf);
+      const derived = await deriveAll(state, ctx, held, windowStart(state, held, today), today, asOf, period);
       whole &&= derived.whole;
       out.push({
         obligation: text(held.row.id) as ObligationId,

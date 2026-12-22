@@ -31,7 +31,9 @@ export async function judgePassage(
     null,
   );
   if (!read.ok)
-    return read.code === "document_not_in_use" ? notInUse(state, ctx, [passage.document]) : refuse(read.code);
+    return read.code === "document_not_in_use"
+      ? heldOut([passage.document as Id<string>], read.heldFor ?? null)
+      : refuse(read.code);
   const { bounds } = read.value;
   if (!bounds.ok) return refuse("passage_unknown", { items: [passage.document as Id<string>], outside: bounds });
   return accept(
@@ -76,6 +78,8 @@ function notInUse(state: AnalysisState, ctx: CallContext, documents: readonly st
   const items = documents.slice(0, 50) as Id<string>[];
   const [only] = items;
   const held = items.length === 1 && only !== undefined ? heldAndVisible(state.record, ctx, only) : null;
-  const heldFor = held?.ok && held.value.held === "bundle" ? held.value.heldFor : null;
-  return refuse("document_not_in_use", { items, ...(heldFor === null ? {} : { heldFor }) });
+  return heldOut(items, held?.ok && held.value.held === "bundle" ? held.value.heldFor : null);
 }
+
+const heldOut = (items: readonly Id<string>[], heldFor: string | null) =>
+  refuse("document_not_in_use", { items, ...(heldFor === null ? {} : { heldFor }) });
