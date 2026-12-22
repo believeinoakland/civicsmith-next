@@ -1,0 +1,60 @@
+# What intake and the slices need changed below them
+
+The changes the seven surveys (`survey/a-` to `g-`) ask of packages already merged, joined and decided by the porting session under Bob's delegation (harvest map §6 items 208, 243; recorded in item 311). They are made, tested and merged before any slice's contract that relies on them. Survey row numbers are given so a builder can read the evidence. Nothing is installed anywhere, so no stored data needs migrating; a table may simply change.
+
+Two rules hold for all of them: **a kernel change is additive unless the row says otherwise**, and **a slot that nobody has filled refuses or withholds; it never lets through**.
+
+## Wave 1: the kernel
+
+### U1 `kernel/record`
+1. **Use** (A K1). `registerUseReader(record, reader)`, one reader, filled by `intake/file-safety`: given a held bundle's document and its files' digests it answers `released` or `held` with a code. `HeldBundle` gains `inUse`; `readPassage` refuses `document_not_in_use`, judged after sight, so an unseen document still reads `passage_unknown`. A bundle with no large file is in use. While no reader is registered, a bundle holding a large file is not in use (fail closed). Reading a fact already held is never refused for this; only a new citation is, by its owner. The answer can be withdrawn, so nobody stores it.
+2. **Which held file is the capture** (B K2). A version states which of its files is the captured original, so a passage reader need not guess.
+3. **Per-file sight** (harvest map item 298). `readFile` answers a bundle's file only where the caller may see what the file gives: the owner of a bundle type registers, for its files, the passages, documents or rows a file names, and the record withholds a file naming one the caller may not see. `substrate/norms` declares its own files' references in the same change.
+4. **A reader of the change feed across scopes** (C 3.4 #4): a projector's reader the composition root gives one consumer, over a named scope and each project's, carrying creation, release, restriction, purge and expunging.
+5. **Focus** (G C4). The owner of a team-wide bundle type may state the project the bundle names as its focus; a reader answers it (`null` when none, a refusal when the owner cannot say) for the litigation hold's check.
+6. **Causes.** No new cascade cause: `source_status` covers a use withdrawn and a source identified (A K8), `upstream_retraction` an edition superseded or withdrawn (E C5). Say so in the causes' doc comments.
+
+### U2 `kernel/store`
+1. **The blob role** (A K2, E C4; `ddhejm`): put by digest (whole and in parts), has, size, read a range, delete for expunging. Two stores, captured and published, are two handles of one type and never mixed; neither names an instance in code (`t2p8sy`). The composition root binds them. One function composes a key (B F6), so the fleet's workers and the main program agree.
+2. **Export classes** (E C1, items 264 and FOLLOW-UPS 8): each declared table states its class (exported, administrators only, never) and, where derivable, from what. One consumer named by the composition root reads a scope's declared tables, their classes, rows in key order from a position, and tombstones. A table that states no class is a defect at declaration; state one for every table already declared in the kernel and the substrate.
+3. **A lease by key** (A K9): a claim on something that is not a bundle, with an expiry.
+4. **Full text** (B K5, C 5): prove with tests in workerd that a declared full-text table can be written, matched, purged and expunged, the expunged words gone from the index's own tables; if they cannot be shown gone, provide the rebuild that makes them so.
+
+### U3 `kernel/ops`, `kernel/credentials`, `kernel/authority`: what an assistant's run may do
+1. **A run's sight** (F B1; `4d7cme`). An AI credential is for one run, and the resolved caller carries the run's context. The sight producer answers no project and no skeleton for a run over a question, and only its own project for a run over a project, still within what its member may see. A credential with no run sees no project.
+2. **What an op tells a model** (F B2). An op that admits the assistant's class states its purpose and its arguments' shape as data; `describeOp` and `offered` answer them. An op admitting that class without them is a defect at declaration; state them for the ops already declared.
+3. **The assistant's gate** (F B3). One registered gate, asked at admission for every call of the assistant's class, before the parser: is the run live, is this op among those its part may use, is a bound spent. With no gate registered the class is refused.
+4. **Keep-away** (F B4). A slot in `kernel/authority` for the projects kept from AI, taken out of an assistant's sight, and whether the whole team is, refusing the class. Unreadable refuses.
+5. **Opening a run** (F B9): for a member, in that member's own call; short-lived bearers of the one run credential, one per segment. A minted secret is never answered to a session (F Q5).
+6. **The question check** (F B10): the slot the contract speaks of and does not offer.
+7. **The member's browser** (A K5; `dn5xhj`, `m3nvka`). The door reads the request's browser identification and carries it on the context for the interface's class only. It is never an op's argument.
+
+### U4 `kernel/credentials`: secrets that must be read back
+1. **Sealed secrets** (A K4, F B11): keep a secret encrypted under a key the composition root binds; list without it; open it for one call, only to the package that owns its purpose; destroy it. Uses: a source's login, a file safety tool's key, a provider's sign-in token.
+2. **Confirming a password** (F B12): a package may ask that the caller confirm their own password for an act.
+
+### U5 `kernel/work`, with the substrate's receivers
+1. **Several proposals for one request** (F B5): each has its own opaque id, `Acceptance` names the proposal, and a second no longer replaces the first. All receivers in the substrate change with it (money, time, analysis, organisations, obligations, norms, ties).
+2. **A proposal with no request** (F B6), from a run a member started directly.
+3. **The member's hand-over at registration** (F B7), so a route that restarts can still hand over.
+4. **A machine draft's mark** (F B8; `711200`): the draft's id and whether the text was edited, one shared shape.
+
+### U6 `kernel/provenance`
+1. **On whose behalf** (A K3 (a), C 3.4 #5; `dn5xhj`, `y1p6hn`): the member a fetch presented as and what directed it (a request, sweep, follow, run or none), the latter shown only to a caller who may see that act, else "under standing intent".
+2. **The address actually fetched**, beside the document's (A K3 (b)).
+3. **Where received material came from** (A K3 (c)): the giver as stated, or an unnamed sender with the receipt, never the capturing member in the giver's place.
+4. **Signed in as** the member, the team, or not (A K3 (d)).
+
+## Wave 2: after the last survey
+
+- `kernel/dimension`: find's read shape (C 3.1), with `found/query`; every dimension declares it.
+- A kernel home for the feed's item type (C 3.3, G C5).
+- `kernel/authority`: a project's counsel mark, kinds of work, stake (G C3); a reader of a project's owners and of who administers (C 3.4 #8); a project's confidentiality for analysis' fence (item 301).
+- The grading method and the content address as pure packages (E C2, C3).
+
+## Wave 2: the substrate
+
+- Every owner that accepts a citation asks `inUse` and `readPassage` at the write (A K1, B K1).
+- `ties`: a slot for a document's text (A K6, B S1). `entities.resolve`, `time.recordDatedFacts`, `ties.recordFileMemberships` admit the scheduler (B K3).
+- `obligations`: `TriggerAsk` gains `ref` (G C1). `time`: a due date asked at a venue (G C2); a window on its event read (item 300).
+- Comments that name a wrong filler: `policies`' `member_account` is `slice/content`'s (C T1); `analysis`' `CaptureReader` is `intake/file-safety`'s (A 3.1).
