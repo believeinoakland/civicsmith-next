@@ -254,7 +254,7 @@ export const Cases = casesObject({
     refusedWith(await w.act(ann, beginSignIn, asked({ account }, "program")), "account_absent");
     for (const [code, as] of [
       ["program-not-installed", "route_not_installed"],
-      ["seal-key-missing", "route_not_installed"],
+      ["keyholder-missing", "route_not_installed"],
       ["no-sign-in-page", "provider_unavailable"],
       ["container-unavailable", "provider_unavailable"],
     ] as const) {

@@ -2,33 +2,25 @@
 // `container/cursor-agent.mts` calls it here as it calls the real one in the image.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const signals = fileURLToPath(new URL("../../../../../signals", import.meta.url));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 appendFileSync(`${signals}/pids`, `${process.pid}\n`);
 
-export class FileCredentialStore {
-  constructor(path) {
-    this.path = path;
-  }
-  async load() {
-    return existsSync(this.path) ? JSON.parse(readFileSync(this.path, "utf8")) : undefined;
-  }
-  async save(credentials) {
-    mkdirSync(dirname(this.path), { recursive: true });
-    writeFileSync(this.path, JSON.stringify(credentials));
-  }
-}
+/** Where the library keeps a key when it is told of no other place, and looks for one when it is given none. */
+const KEPT = join(homedir(), ".cursor/sdk/auth.json");
 
 export const Cursor = {
   auth: {
-    async login({ openBrowser, onLoginUrl, store }) {
+    async login({ openBrowser, onLoginUrl }) {
       if (openBrowser !== false) throw new Error("there is no browser here");
       onLoginUrl("https://provider.test/device?user_code=ABCD-1234");
       while (!existsSync(`${signals}/approved`)) await sleep(20);
-      await store.save({ apiKey: "token-0" });
+      mkdirSync(dirname(KEPT), { recursive: true });
+      writeFileSync(KEPT, JSON.stringify({ apiKey: "token-0" }));
     },
   },
 };
@@ -36,7 +28,9 @@ export const Cursor = {
 export const emptyFs = () => ({ empty: true });
 
 export const Agent = {
-  async create({ apiKey, model, tools, disallowedTools, systemPrompt = "", local }) {
+  async create({ model, tools, disallowedTools, systemPrompt = "", local }) {
+    if (!existsSync(KEPT)) throw new Error("not signed in");
+    const { apiKey } = JSON.parse(readFileSync(KEPT, "utf8"));
     const off = tools?.length === 0 && disallowedTools.includes("shell") && disallowedTools.includes("mcp");
     const alone = local.settingSources.length === 0 && local.fs.empty === true;
     return {

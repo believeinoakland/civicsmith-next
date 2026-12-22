@@ -3,8 +3,8 @@
 
 import type { AnswerFailure, AnswerUse, Ask } from "../contract.ts";
 import { parsed } from "../src/wire.ts";
+import type { Keep } from "./keeping.mts";
 import type { Command, Program } from "./process.mts";
-import { isWhole, type Keep } from "./seal.mts";
 
 /** The program's run for one request: its home folder, and a way to start it. Whatever is started through it is ended
  *  with the request. */
@@ -13,16 +13,21 @@ export interface Run {
   start(command: Omit<Command, "home">): Program;
   /** Writes a file under the home folder, which the program may read. */
   write(path: string, text: string): Promise<string>;
-  /** A file under the home folder, or null. */
+  /** A file the program wrote under `work/`, or null. No other is read: the program's sign-in is its own. */
   read(path: string): Promise<string | null>;
+  /** Whether a file of the program's sign-in is there and written to its end, as far as is told without opening it. */
+  settled(path: string): Promise<boolean>;
+  /** Whether a file of the program's sign-in holds a text, as another program finds it. */
+  holds(path: string, text: string): Promise<boolean>;
 }
 
 /** A sign-in under way in a program. */
 export interface SigningIn {
   readonly page: string;
   readonly codeToType: string | null;
-  /** How it stands: `code` is what the member brought from the provider's page, given once. */
-  finish(code: string | null): Promise<"done" | "waiting" | "refused">;
+  /** How it stands. `typeCode` has what the member brought from the provider's page typed into the program, once, without
+   *  its coming here; it is false when there is none to be had. */
+  finish(typeCode: (into: Program) => Promise<boolean>): Promise<"done" | "waiting" | "refused">;
 }
 
 /** What is heard of an answer. An answer is whole only when `done` was heard. */
@@ -54,18 +59,8 @@ export interface Adapter {
 export const PAGE_MS = 60_000;
 const CODE_MS = 60_000;
 const MOMENT_MS = 2000;
-const SETTLED_MS = 500;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Whether the program has written a file of its sign-in to its end. One that does not tell must stay as it is a while. */
-export async function written(run: Run, path: string): Promise<boolean> {
-  const text = await run.read(path);
-  if (text === null || !isWhole(path, text)) return false;
-  if (path.endsWith(".json")) return true;
-  await pause(SETTLED_MS);
-  return (await run.read(path)) === text;
-}
 
 /** Waits for a sign-in's end, or for a moment, whichever comes first. */
 export const orMoment = (ended: Promise<unknown>): Promise<unknown> =>
@@ -206,8 +201,8 @@ export async function byPasting(
   return {
     page,
     codeToType: null,
-    async finish(code) {
-      program.write(`${code ?? ""}\r`);
+    async finish(typeCode) {
+      if (!(await typeCode(program))) return "waiting";
       const over = Date.now() + CODE_MS;
       let exit: number | null | undefined;
       void program.exited.then((e) => {

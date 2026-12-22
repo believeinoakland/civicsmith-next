@@ -47,6 +47,7 @@ export function fakePrograms(clock: Clock) {
         holder: holder as Holder,
         page: "https://north.example.com/sign-in",
         codeToType: does.codeToType,
+        give: null,
         lapses: iso(clock.now() + 10 * MINUTE),
       };
     },

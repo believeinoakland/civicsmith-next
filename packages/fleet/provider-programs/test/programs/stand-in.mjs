@@ -55,7 +55,6 @@ const FILES = {
   claude: ".claude/.credentials.json",
   qwen: ".qwen/subscription_credentials.json",
   codebuddy: ".local/share/CodeBuddyExtension/Data/Public/auth/Tencent-Cloud.coding-copilot.info",
-  traecli: ".trae/auth.json",
   ollama: ".ollama/id_ed25519",
   amp: ".local/share/amp/secrets.json",
   devin: ".local/share/devin/credentials.toml",
@@ -64,13 +63,14 @@ const FILES = {
   gemini: ".gemini/oauth_creds.json",
   agy: ".gemini/oauth_creds.json",
   muse: ".config/muse/auth.json",
+  codex: ".codex/auth.json",
+  zcode: ".zcode/v2/credentials.json",
 };
 const FILE = FILES[name === "vibe-acp" ? "vibe" : name];
 
 /** Where a program was seen, or is thought, to write what it is asked, beside its sign-in. */
 const CHATS = {
   tabnine: ".tabnine/agent/tmp/x/chats/session.json",
-  traecli: ".trae/sessions/session.json",
   agy: ".gemini/antigravity-cli/conversations/session.json",
   gemini: ".gemini/tmp/x/chats/session.json",
 };
@@ -238,6 +238,7 @@ const VERSIONS = {
   amp: "0.0.1797955246-g1cf822 (released 2026-12-22)",
   kilo: "7.10.0",
   gemini: "0.74.1",
+  codex: "codex-cli 0.179.0",
 };
 
 const DEVICE = "https://provider.test/device?user_code=ABCD-1234";
@@ -432,19 +433,6 @@ const RUNS = {
     const use = { input_tokens: 9, cache_read_input_tokens: 2, output_tokens: 5 };
     print(...claudeLike(tools, true, use, { stop: "end_turn" }));
   },
-  async traecli() {
-    await acp({
-      methods: [{ id: "trae-login" }],
-      usage: ACP_USE,
-      async authenticate(send, id, { methodId }) {
-        if (methodId !== "trae-login") return send({ id, error: { code: -32602, message: "no such method" } });
-        process.stderr.write(`Open ${DEVICE}\n`);
-        await approved();
-        keep(FILE);
-        send({ id, result: {} });
-      },
-    });
-  },
   async ollama() {
     if (args[0] !== "serve") return;
     if (kept(FILE) === null) keep(FILE);
@@ -542,6 +530,60 @@ const RUNS = {
       ...(text.includes("TOOL") ? { stats: { tools: { totalCalls: 1 } } } : {}),
       status: "SUCCESS",
       usage: { input_tokens: 11, cache_read_tokens: 2, output_tokens: 5 },
+    });
+  },
+  async codex() {
+    if (args[0] === "logout") return took();
+    if (args[0] === "login") {
+      if (!args.includes("--device-auth")) fail("it opens a browser");
+      return device(
+        "\n1. Open this link in your browser and sign in to your account\n   \x1b[94mhttps://auth.openai.com/codex/device\x1b[0m\n\n2. Enter this one-time code \x1b[90m(expires in 15 minutes)\x1b[0m\n   \x1b[94mABCD-12345\x1b[0m\n",
+      );
+    }
+    const file = args.find((a) => a.startsWith("--config=model_instructions_file="));
+    const text = `${file ? readFileSync(JSON.parse(file.split("=")[2]), "utf8") : ""}\n${await stdin()}`;
+    print({ type: "thread.started", thread_id: "t" });
+    const said = /SIGNED-OUT/.test(text)
+      ? "unexpected status 401 Unauthorized: Provided authentication token is expired."
+      : /LIMIT/.test(text)
+        ? "You’ve hit your usage limit. Upgrade to Pro or try again later."
+        : null;
+    if (said !== null) {
+      print({ type: "error", message: said }, { type: "turn.failed", error: { message: said } });
+      process.exit(1);
+    }
+    await asked(text);
+    const config = kept(".codex/config.toml") ?? "";
+    const off = config.includes("shell_tool = false") && config.includes('web_search = "disabled"');
+    print({ type: "item.completed", item: { id: "i0", type: "error", message: "a warning", severity: "warning" } });
+    print({ type: "turn.started" });
+    if (!off || text.includes("TOOL")) print({ type: "item.completed", item: { id: "i1", type: "tool_call" } });
+    print({ type: "item.completed", item: { id: "i2", type: "agent_message", text: "Hello there" } });
+    if (text.includes("LONG")) {
+      const message = "Incomplete response returned, reason: max_output_tokens";
+      print({ type: "error", message }, { type: "turn.failed", error: { message } });
+      process.exit(1);
+    }
+    print({ type: "turn.completed", usage: { input_tokens: 11, cached_input_tokens: 2, output_tokens: 5 } });
+  },
+  async zcode() {
+    if (args[0] === "logout") return took();
+    if (process.env.ZCODE_CREDENTIAL_SECRET.length < 32) fail("System credential storage is unavailable.");
+    if (args[0] === "login") {
+      if (!args.includes("--no-browser")) fail("Browser open failed");
+      return device(`Open this URL to sign in:\n${DEVICE}`);
+    }
+    const text = args.find((a) => a.startsWith("--prompt=")).slice(9);
+    if (text.startsWith("/")) fail("Unknown command");
+    await asked(text);
+    const say = (type, payload) => print({ eventId: "e", type, payload });
+    if (text.includes("TOOL") || !line.includes("--disallowed-tools=Agent ")) say("tool_call_started", {});
+    for (const delta of ["Hello", " there"]) say("model_streaming", { kind: "text_delta", delta });
+    say("model_complete", { finishReason: text.includes("LONG") ? "length" : "stop" });
+    print({
+      type: "result",
+      response: "Hello there",
+      usage: { inputTokens: 11, cacheReadTokens: 2, outputTokens: 5 },
     });
   },
   async muse() {

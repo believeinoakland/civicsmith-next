@@ -10,6 +10,7 @@ import { adapters } from "../container/adapters.mts";
 import { createHost } from "../container/host.mts";
 import type { Runs } from "../container/process.mts";
 import { programCatalog } from "../contract.ts";
+import { type StandInDoor, standInDoor } from "./door.ts";
 
 const COMMANDS = [
   "copilot",
@@ -21,7 +22,6 @@ const COMMANDS = [
   "claude",
   "qwen",
   "codebuddy",
-  "traecli",
   "ollama",
   "amp",
   "devin",
@@ -30,6 +30,8 @@ const COMMANDS = [
   "gemini",
   "agy",
   "muse",
+  "codex",
+  "zcode",
 ];
 
 export interface Called {
@@ -43,6 +45,8 @@ export interface Called {
 
 export interface Rig {
   readonly url: string;
+  /** The keyholder's door, as the host finds it. */
+  readonly door: StandInDoor;
   /** What the member does on the provider's page. */
   approve(): Promise<void>;
   refuse(): Promise<void>;
@@ -99,14 +103,17 @@ export async function rig(program: string, change: Partial<Adapter> = {}, user: 
   await chmod(join(bin, "cursor-agent"), 0o755);
   const adapter = adapters[program];
   if (adapter === undefined) throw new Error(`no adapter for ${program}`);
+  const door = await standInDoor();
   const server = createHost({
     program,
     adapter: { ...adapter, ...change },
     runs: { bin, user, ca: null },
     homes,
+    door: door.door,
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
+    door,
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     approve: () => writeFile(join(signals, "approved"), ""),
     refuse: () => writeFile(join(signals, "refused"), ""),
@@ -132,6 +139,7 @@ export async function rig(program: string, change: Partial<Adapter> = {}, user: 
     async close() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
+      await door.close();
       await rm(root, { recursive: true, force: true, maxRetries: 5 });
     },
   };

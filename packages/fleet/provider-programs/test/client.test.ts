@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { programReach } from "@civicsmith/fleet-keyholder";
 import {
   type AnswerEvent,
   type ProgramId,
   type ProgramsBinding,
   programCatalog,
   programLimits,
+  programsConfiguration,
   providerPrograms,
   readSignInRef,
 } from "../contract.ts";
-import { mayReach } from "../src/programs.ts";
 
 const KEPT = { signIn: "s".repeat(22), member: "m", holder: "h".repeat(43) };
 const REF = readSignInRef(KEPT) ?? assert.fail("a ref in its form");
@@ -68,7 +69,7 @@ test("every method says why it has no answer of the worker's", async () => {
 });
 
 test("a refusal the contract lists is given as it is, on the methods that list it", async () => {
-  const ref = ["sign-in-unknown", "request-malformed", "seal-key-missing"];
+  const ref = ["sign-in-unknown", "request-malformed", "keyholder-missing"];
   const run = ["program-unknown", "program-not-installed", "version-differs", "container-unavailable", "busy"];
   const listed: Readonly<Record<string, readonly string[]>> = {
     openSignIn: [...ref.slice(1), ...run.slice(0, 4), "no-sign-in-page"],
@@ -77,11 +78,12 @@ test("a refusal the contract lists is given as it is, on the methods that list i
       ...run,
       "sign-in-waiting",
       "code-needed",
+      "code-by-form",
       "sign-in-refused",
       "sign-in-lapsed",
       "sign-in-finished",
     ],
-    ask: [...ref, ...run, "sign-in-open", "prompt-too-long", "model-needed"],
+    ask: [...ref, ...run, "sign-in-open", "prompt-too-long", "model-needed", "model-not-taken"],
     standing: ref,
     update: [...ref, ...run, "sign-in-open"],
     signOut: ref,
@@ -170,47 +172,53 @@ test("a reader who leaves an answer early ends the call", async () => {
 });
 
 test("a page to sign in on that is not a secure address is not given", async () => {
-  const opened = { ok: true, signIn: "s", holder: "h", codeToType: null, lapses: "2026-12-22T12:00:00.000Z" };
+  const opened = {
+    ok: true,
+    signIn: "s",
+    holder: "h",
+    codeToType: null,
+    give: null,
+    lapses: "2026-12-22T12:00:00.000Z",
+  };
   const open = (page: string) => METHODS(answering({ ...opened, page })).openSignIn();
   assert.equal((await open("https://provider.test/")).ok, true);
   assert.deepEqual(await open("javascript:alert(1)"), { ok: false, code: "answer-unreadable" });
+  const give = { action: "https://k.test/", ticket: "t", ticketField: "a", givenField: "b" };
+  const page = "https://provider.test/";
+  assert.deepEqual(await METHODS(answering({ ...opened, page, give })).openSignIn(), { ...opened, page, give });
+  assert.deepEqual(await METHODS(answering({ ...opened, page, give: {} })).openSignIn(), {
+    ok: false,
+    code: "answer-unreadable",
+  });
 });
 
-test("a program reaches its provider's hosts by HTTPS, at the paths it needs, and no other", () => {
-  const may = (program: string, url: string) => mayReach(program, new URL(url));
-  assert.ok(may("copilot", "https://github.com/login/device/code"));
-  // What the program was seen to ask for, for its models and an answer.
-  for (const path of ["meta", "models", "models/session", "chat/completions", "responses"]) {
-    assert.ok(may("copilot", `https://api.individual.githubcopilot.com/${path}?a=b`), path);
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+test("every program has somewhere to go and a door of its own, and none is offered whose provider rules this use out", () => {
+  const programs = programCatalog.map((p) => p.program);
+  assert.deepEqual(Object.keys(programReach).sort(), [...programs].sort());
+  const { doors } = programsConfiguration;
+  assert.deepEqual(
+    doors.map((door) => door.program),
+    programs,
+  );
+  assert.equal(new Set(doors.map((door) => door.binding)).size, doors.length);
+  for (const { provider } of programCatalog) assert.doesNotMatch(provider, /Amazon|Augment|ByteDance/);
+});
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+test("a plan whose provider's words leave a doubt is offered with those words, each with its page", () => {
+  const withWords = programCatalog.filter(({ words }) => words.length > 0);
+  assert.deepEqual(withWords.map(({ provider }) => provider).sort(), ["OpenAI", "Z.ai"]);
+  for (const { words } of withWords) {
+    assert.equal(words.length, 2);
+    for (const { text, page, read } of words) {
+      assert.ok(text !== "" && page.startsWith("https://") && /^\d{4}-\d\d-\d\d$/.test(read));
+    }
   }
-  assert.ok(may("copilot", "https://api.github.com/copilot_internal/user"));
-  assert.ok(may("muse", "https://dev.meta.ai/v1"));
-  for (const url of [
-    // Where the member's repositories, keys and gists are, and the tools and agents that act on them.
-    "https://api.github.com/repos/a/b",
-    "https://api.github.com/user",
-    "https://api.github.com/user/repos",
-    "https://api.github.com/user/keys",
-    "https://api.github.com/users/a/repos",
-    "https://api.githubcopilot.com/mcp",
-    "https://api.githubcopilot.com/mcp/",
-    "https://api.individual.githubcopilot.com/agents/tasks",
-    "https://api.githubcopilot.com/models/..%2fmcp/",
-    "https://api.githubcopilot.com/models/%2e%2e/mcp/",
-    "https://github.com/a/b.git/git-upload-pack",
-    "http://github.com/login/",
-    "https://github.com:8443/login/",
-    "https://github.com.evil.test/login/",
-    "https://telemetry.githubcopilot.com/",
-  ]) {
-    assert.ok(!may("copilot", url), url);
-  }
-  assert.ok(!may("muse", "https://meta.ai.evil.test/") && !may("muse", "https://notmeta.ai/"));
-  assert.ok(!may("no-program", "https://github.com/login/"));
 });
 
 test("the catalog and the limits state what a caller needs", () => {
   assert.equal(new Set(programCatalog.map((p) => p.program)).size, programCatalog.length);
-  assert.ok(programCatalog.every((p) => !("reach" in p) && p.promptBytes > 0));
+  assert.ok(programCatalog.every((p) => !("memoryMib" in p) && p.promptBytes > 0));
   assert.ok(Object.values(programLimits).every((n) => n > 0));
 });

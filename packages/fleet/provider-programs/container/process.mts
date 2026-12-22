@@ -81,8 +81,12 @@ export class Program {
     const [name = "", ...rest] = argv;
     const file = join(runs.bin, name);
     const [spawned, args] = terminal
-      ? // `script` gives the program a terminal, wide enough that no address in what it prints is broken by a line's end.
-        ["script", ["-qefc", `stty cols 4000 rows 50; exec ${[file, ...rest].map(quoted).join(" ")}`, "/dev/null"]]
+      ? // `script` gives the program a terminal, wide enough that no address in what it prints is broken by a line's end,
+        // and one that does not repeat what is typed.
+        [
+          "script",
+          ["-qefc", `stty cols 4000 rows 50 -echo; exec ${[file, ...rest].map(quoted).join(" ")}`, "/dev/null"],
+        ]
       : [file, rest];
     this.child = spawn(spawned, args, {
       cwd: join(home, "work"),
@@ -134,6 +138,11 @@ export class Program {
   listen(): this {
     this.child.stdout?.on("data", this.hear);
     return this;
+  }
+
+  /** What the program prints from now on is dropped as it comes. */
+  deafen(): void {
+    for (const stream of [this.child.stdout, this.child.stderr]) stream?.off("data", this.hear).resume();
   }
 
   /** Waits until `find` finds something in `text`, or the program ends, or the time is over; null for the latter two. */

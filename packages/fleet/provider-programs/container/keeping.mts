@@ -1,0 +1,199 @@
+// A program's sign-in between two requests: the files it is in go to the keyholder and come from it. They are carried by
+// `curl`, run as the program's own user, and never opened here: this looks at where a file lies, how large it is and
+// when it was written, and at nothing in it.
+
+import { spawn } from "node:child_process";
+import { chmod, chown, lstat, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative, sep } from "node:path";
+import type { Writable } from "node:stream";
+import type { programDoor } from "@civicsmith/fleet-keyholder";
+import { type HostRef, isFields, parsed } from "../src/wire.ts";
+import type { Runs } from "./process.mts";
+
+/** The keyholder's door as this container finds it. */
+export type Door = typeof programDoor;
+
+/** A place a sign-in is kept in, under the home folder: a file, or a folder with all in it, ending in `/`; or the files
+ *  of a folder, and of those in it, whose names match. */
+export type Keep = string | { readonly folder: string; readonly names: RegExp };
+
+/** The kept files there are, each by its place, with what changes whenever it is written. */
+export type Places = ReadonlyMap<string, string>;
+
+/** How long a file must stay as it is to be taken as written to its end. */
+export const SETTLED_MS = 100;
+
+const PATH = "/usr/local/bin:/usr/bin:/bin";
+const WAIT_S = 30;
+
+type Owner = Runs["user"];
+
+/** Finds the files `keeps` names, in order of their places; a link, in a path or at its end, is passed over, since it may
+ *  lead out of the home folder. */
+export async function placesIn(home: string, keeps: readonly Keep[]): Promise<Places> {
+  const root = await realpath(home);
+  const found = new Map<string, string>();
+  const take = async (path: string, names: RegExp | null): Promise<void> => {
+    const stat = await lstat(path, { bigint: true }).catch(() => null);
+    if (stat?.isDirectory()) {
+      for (const name of (await readdir(path)).sort()) await take(join(path, name), names);
+    } else if (stat?.isFile() && (names === null || names.test(basename(path)))) {
+      found.set(relative(root, path), `${stat.ino} ${stat.size} ${stat.mtimeNs}`);
+    }
+  };
+  for (const keep of keeps) {
+    const [path, names] = typeof keep === "string" ? [keep, null] : [keep.folder, keep.names];
+    const place = join(root, path);
+    if ((await realpath(place).catch(() => null)) === place.replace(/\/$/, "")) await take(place, names);
+  }
+  return new Map([...found].sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+export const asOne = (places: Places): string => JSON.stringify([...places]);
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether a program has written a file of its sign-in to its end: it is there, is not empty, and stays as it is. */
+export async function isSettled(home: string, path: string, ms: number): Promise<boolean> {
+  const seen = async () => (await placesIn(home, [path])).get(path);
+  const first = await seen();
+  if (first === undefined || first.split(" ")[1] === "0") return false;
+  await pause(ms);
+  return (await seen()) === first;
+}
+
+/** Whether a file holds a text, as `grep` finds it, as the program's own user. */
+export const holds = async (home: string, path: string, text: string, user: Owner): Promise<boolean> =>
+  (await run("grep", ["-qF", "--", text, join(home, path)], "", user)).exit === 0;
+
+/** Makes the folders above a place under a home folder, for the program alone, and returns the place's own path. */
+async function above(home: string, path: string, owner: Owner): Promise<string> {
+  const file = join(home, path);
+  if (!file.startsWith(home + sep)) throw new Error("a kept file lies outside the home folder");
+  const made: string[] = [];
+  for (let folder = dirname(file); folder.length > home.length; folder = dirname(folder)) made.unshift(folder);
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  if (owner !== null) for (const each of made) await chown(each, owner.uid, owner.gid);
+  return file;
+}
+
+/** Writes one file of this build's under a home folder, for the program alone to read. */
+export async function put(home: string, path: string, text: string, owner: Owner): Promise<string> {
+  const file = await above(home, path, owner);
+  await writeFile(file, text, { mode: 0o600 });
+  if (owner !== null) await chown(file, owner.uid, owner.gid);
+  return file;
+}
+
+/** What a program wrote into the folder it works in, for an adapter; null when it is not there. Nothing of a sign-in is
+ *  in that folder, and no other is read. */
+export async function readWork(home: string, path: string): Promise<string | null> {
+  if (!join(home, path).startsWith(join(home, "work") + sep)) throw new Error("only the working folder is read");
+  return readFile(join(home, path), "utf8").catch(() => null);
+}
+
+/** Runs a command that is none of ours, as the program's user, with what it is told on its input. Its output is returned,
+ *  or goes to `to` and never comes here. */
+function run(
+  command: string,
+  args: readonly string[],
+  input: string,
+  user: Owner,
+  to: Writable | null = null,
+): Promise<{ readonly exit: number | null; readonly said: string }> {
+  return new Promise((resolve) => {
+    let said = "";
+    const child = spawn(command, args, {
+      env: { PATH },
+      stdio: ["pipe", to ?? "pipe", "ignore"],
+      ...(user === null ? {} : user),
+    });
+    child.once("error", () => resolve({ exit: null, said }));
+    child.once("close", (exit) => resolve({ exit, said }));
+    child.stdout?.on("data", (chunk: Buffer) => {
+      said += chunk.toString("utf8");
+    });
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(input);
+  });
+}
+
+const quoted = (text: string): string => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+
+/** Whether a place can be named to `curl` as it is. A sign-in's files are named by their program, and none was seen that
+ *  cannot. */
+const isPlain = (place: string): boolean => /^[\x20-\x7e]+$/.test(place) && !/["\\]/.test(place);
+
+/** The keyholder, as a container asks it for one sign-in's files. */
+export class Keeper {
+  private readonly door: Door;
+  private readonly ref: HostRef;
+  private readonly user: Owner;
+
+  constructor(door: Door, ref: HostRef, user: Owner) {
+    this.door = door;
+    this.ref = ref;
+    this.user = user;
+  }
+
+  /** One request, told to `curl` on its input: what opens the files is then in no list of processes. Returns the status,
+   *  null when none came, and the answer, or an empty one where it went elsewhere. */
+  private async ask(
+    path: string,
+    options: readonly string[],
+    to: Writable | null = null,
+  ): Promise<{ readonly status: number | null; readonly said: string }> {
+    const { door, ref } = this;
+    const config = [
+      `url = ${quoted(`http://${door.host}${path}`)}`,
+      ...(["signIn", "member", "holder"] as const).map((of) => `header = ${quoted(`${door.headers[of]}: ${ref[of]}`)}`),
+      `max-time = ${WAIT_S}`,
+      'noproxy = "*"',
+      "silent",
+      ...options,
+      ...(to === null ? ['write-out = "\\n%{http_code}"'] : ["fail"]),
+    ];
+    // `-q` comes first and has it read no settings of its own, which the program could have written.
+    const { exit, said } = await run("curl", ["-q", "-K", "-"], `${config.join("\n")}\n`, this.user, to);
+    // By `fail`, 22 is an answer of 400 or more.
+    if (to !== null) return { status: exit === 0 ? 200 : exit === 22 ? 404 : null, said };
+    const end = said.lastIndexOf("\n");
+    return { status: exit === 0 ? Number(said.slice(end + 1)) : null, said: said.slice(0, Math.max(end, 0)) };
+  }
+
+  /** Has the files kept brought back under a home folder. */
+  async restore(home: string): Promise<"restored" | "unknown" | "unreachable"> {
+    const list = await this.ask(this.door.files, []);
+    if (list.status !== 200) return list.status === 404 ? "unknown" : "unreachable";
+    const places = list.said.split("\n").filter((place) => place !== "");
+    if (places.length === 0 || !places.every(isPlain)) return "unknown";
+    for (const place of places) {
+      const file = await above(home, place, this.user);
+      const { status } = await this.ask(`${this.door.file}?path=${encodeURIComponent(place)}`, [
+        `output = ${quoted(file)}`,
+      ]);
+      if (status !== 200) return status === 404 ? "unknown" : "unreachable";
+      await chmod(file, 0o600);
+    }
+    return "restored";
+  }
+
+  /** Has the files at these places kept in place of those before. */
+  async keep(home: string, places: Places): Promise<"kept" | "not-whole" | "unknown" | "unreachable"> {
+    const names = [...places.keys()];
+    if (names.length === 0 || !names.every(isPlain)) return "not-whole";
+    const { status, said } = await this.ask(
+      this.door.files,
+      names.map((place) => `form = ${quoted(`f=@"${join(home, place)}";filename="${place}"`)}`),
+    );
+    if (status !== 200) return status === 404 ? "unknown" : "unreachable";
+    const answer = parsed(said);
+    return isFields(answer) && answer.ok === true ? "kept" : "not-whole";
+  }
+
+  /** Has the code the member gave typed into a program, by the pipe that is the program's own input; false when there is
+   *  none. */
+  async typeCode(into: Writable): Promise<boolean> {
+    return (await this.ask(this.door.code, ['request = "POST"'], into)).status === 200;
+  }
+}

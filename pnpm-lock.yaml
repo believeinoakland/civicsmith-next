@@ -225,6 +225,10 @@ importers:
         version: 7.1.2
 
   packages/fleet/provider-programs:
+    dependencies:
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../keyholder
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*

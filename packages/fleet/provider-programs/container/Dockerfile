@@ -10,7 +10,13 @@
 # scripts are not run.
 FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node
 
+# Debian's `curl` with the libraries it needs. It carries a sign-in's files to the keyholder and back, so that nothing
+# here opens them.
+FROM buildpack-deps:bookworm-curl@sha256:b1d39bf198981718c83dfda02769a2c6797a98179373bf66f1483602551ae201 AS curl
+RUN mkdir /carried && cp --parents -L /usr/bin/curl $(ldd /usr/bin/curl | grep -o '/lib/[^ ]*/lib[^ ]*' | sed 's#^/lib/#/usr/lib/#') /carried
+
 FROM node AS host
+COPY --from=curl /carried/usr /usr
 # The user programs run as, who owns nothing else here; and a command that takes a page to open and opens none, since
 # some programs fail without one.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin program \

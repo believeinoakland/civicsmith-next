@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 // The command the `cursor` adapter runs, inside the program's own process: it calls Cursor's library, unmodified, and
-// prints what comes of it, one JSON value to a line. The key the library keeps is never printed.
+// prints what comes of it, one JSON value to a line. The library keeps the member's key, and finds it by itself where it
+// is given none: it is neither asked for nor given here.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** What is used here of the library, whose license keeps it out of this repository: read in its published types. */
 interface Sdk {
   readonly Agent: {
     create(options: {
-      readonly apiKey: string;
       readonly model: { readonly id: string };
       readonly tools: readonly string[];
       readonly disallowedTools: readonly string[];
@@ -21,18 +20,10 @@ interface Sdk {
   };
   readonly Cursor: {
     readonly auth: {
-      login(options: {
-        readonly openBrowser: boolean;
-        readonly onLoginUrl: (page: string) => void;
-        readonly store: Store;
-      }): Promise<unknown>;
+      login(options: { readonly openBrowser: boolean; readonly onLoginUrl: (page: string) => void }): Promise<unknown>;
     };
   };
-  readonly FileCredentialStore: new (path: string) => Store;
   emptyFs(): object;
-}
-interface Store {
-  load(): Promise<{ readonly apiKey: string } | undefined>;
 }
 interface SdkRun {
   stream(): AsyncIterable<{
@@ -58,21 +49,17 @@ if (act === "version") {
   const folder = entry.slice(0, entry.lastIndexOf("/dist/"));
   print((JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { readonly version: string }).version);
 } else {
-  const { Agent, Cursor, emptyFs, FileCredentialStore } = (await import(LIBRARY)) as Sdk;
-  const store = new FileCredentialStore(join(homedir(), ".cursor/sdk/auth.json"));
+  const { Agent, Cursor, emptyFs } = (await import(LIBRARY)) as Sdk;
   try {
     if (act === "sign-in") {
-      await Cursor.auth.login({ openBrowser: false, onLoginUrl: (page) => print({ page }), store });
+      await Cursor.auth.login({ openBrowser: false, onLoginUrl: (page) => print({ page }) });
     } else {
       const { instructions, prompt, model } = JSON.parse(readFileSync(0, "utf8")) as {
         readonly instructions: string;
         readonly prompt: string;
         readonly model: string;
       };
-      const kept = await store.load();
-      if (kept === undefined) throw new Error("not signed in");
       const agent = await Agent.create({
-        apiKey: kept.apiKey,
         model: { id: model },
         tools: [],
         disallowedTools: TOOLS,
