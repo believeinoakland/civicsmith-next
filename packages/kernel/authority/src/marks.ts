@@ -1,15 +1,25 @@
 // What a project declares of itself: whether it is a counsel matter, its kinds of work, and the team's stake in its
 // matter. Each change is one entry, never rewritten, and the latest of its kind governs.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { KindOfWork, ProjectId, ProjectMarks, Remark, Stake } from "../contract.ts";
+import type {
+  AuthorityRoot,
+  KindOfWork,
+  ProjectId,
+  ProjectMarks,
+  Remark,
+  Stake,
+  StakeReader,
+  StakeWatcher,
+  StakeWatcherRegistered,
+} from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, add } from "./authority.ts";
+import { Authority, add } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { inFull, seenBy, standingOf } from "./seen.ts";
+import { inFull, projectRow, seenBy, standingOf } from "./seen.ts";
 import { MARKS } from "./tables.ts";
 import { kindsOf } from "./values.ts";
 
@@ -18,7 +28,7 @@ type Kind = "counsel_matter" | "kinds_of_work" | "stake";
 /** The latest value of a mark, as it is kept, or `null` when none was ever set. */
 const latest = (auth: Authority, project: string, kind: Kind): Row | null =>
   auth.one(
-    sql`SELECT value FROM ${MARKS} WHERE project = ${project} AND kind = ${kind} ORDER BY write_order DESC LIMIT 1`,
+    sql`SELECT value, at FROM ${MARKS} WHERE project = ${project} AND kind = ${kind} ORDER BY write_order DESC LIMIT 1`,
   );
 
 /** Whether a project is marked a counsel matter. Any value kept but the one that lifts the mark reads as marked. */
@@ -36,6 +46,35 @@ const kindsNow = (auth: Authority, project: string): readonly KindOfWork[] =>
 
 const stakeNow = (auth: Authority, project: string): Stake | null =>
   (latest(auth, project, "stake")?.value ?? null) as Stake | null;
+
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export function stakeReader(root: AuthorityRoot): StakeReader {
+  const auth = Authority.of(root);
+  return (project) => {
+    if (projectRow(auth, project) === null) return null;
+    const row = latest(auth, project, "stake");
+    return { stake: (row?.value ?? null) as Stake | null, since: (row?.at ?? null) as Instant | null };
+  };
+}
+
+export function registerStakeWatcher(
+  root: AuthorityRoot,
+  watcher: StakeWatcher,
+): Outcome<true, StakeWatcherRegistered> {
+  const auth = Authority.of(root);
+  if (auth.stakes !== null) return refuse("stake_watcher_registered");
+  auth.stakes = watcher;
+  return accept(true);
+}
+
+/** Tells the watcher, if one is registered, that a project's stake changed. What it fails at is its own to make good. */
+async function tellStake(auth: Authority, project: ProjectId): Promise<void> {
+  try {
+    await auth.stakes?.(project);
+  } catch {
+    // The stake is declared either way, and the watcher compares it again in its own time.
+  }
+}
 
 function record(
   auth: Authority,
@@ -143,15 +182,17 @@ export function provideMarks(auth: Authority, pkg: PackageOps): Unprovided | nul
       pkg,
       H.declareStake,
       args.stakeArgs,
-      (ctx, { project, stake }) => {
+      async (ctx, { project, stake }) => {
         const standing = working.judge(ctx, project);
         if (!standing.ok) return standing;
         if (stakeNow(auth, project) === stake) return refuse("mark_unchanged");
         const by = standing.value.session.member.member;
-        return auth.write(by, (tx) => {
+        const declared = auth.write(by, (tx) => {
           record(auth, tx, project, "stake", stake, by);
           return accept({ project, stake });
         });
+        if (declared.ok) await tellStake(auth, project);
+        return declared;
       },
       working.check,
     ) ??

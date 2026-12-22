@@ -303,6 +303,7 @@ export const BAR_REASON_MAX: 2_000 = BAR_REASON_MAXImpl;
  *  given is checked after the caller is found to administer, so a caller refused as not administering learns nothing of
  *  it. */
 // canon:pzvntd — Declare the evidence bar for a project; set the team's default
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const setTeamDefaultBar: Op<
   {
     readonly bar: { readonly capture: string | null; readonly connection: string | null } | null;

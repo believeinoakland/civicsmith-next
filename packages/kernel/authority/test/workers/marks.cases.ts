@@ -18,9 +18,11 @@ import {
   projectMarks,
   projectStanding,
   type Remark,
+  registerStakeWatcher,
   type Stake,
   setCounselMatter,
   setProjectSight,
+  stakeReader,
 } from "../../contract.ts";
 import { AUTHORITY_PACKAGE, MARKS } from "../../src/tables.ts";
 import { actor, refusedWith, value, world } from "./support.ts";
@@ -213,6 +215,44 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:dan", declareStake, { project: hidden, stake: stake("x") }), "capability_missing");
     await w.done("session:ann", declareStake, { project: hidden, stake: stake("y".repeat(1000)) });
   },
+
+  // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+  "a project's stake is read with no caller, and each change of it told once it is committed, whatever comes of the telling":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const read = stakeReader(w.root);
+      assert.equal(read(NOWHERE), null);
+      assert.deepEqual(read(hidden), { stake: null, since: null });
+      const told: unknown[] = [];
+      value(
+        registerStakeWatcher(w.root, async (project) => {
+          told.push([project, read(project)?.stake]);
+          if (told.length > 1) throw new Error("not shown");
+        }),
+      );
+      refusedWith(
+        registerStakeWatcher(w.root, async () => {}),
+        "stake_watcher_registered",
+      );
+      await w.done("session:ann", declareStake, { project: hidden, stake: stake("We rent next door.") });
+      assert.deepEqual(read(hidden), { stake: "We rent next door.", since: AT });
+      refusedWith(
+        await w.act("session:ann", declareStake, { project: hidden, stake: stake("We rent next door.") }),
+        "mark_unchanged",
+      );
+      w.clock.advance(1000);
+      await w.done("session:ann", declareStake, { project: hidden, stake: null });
+      assert.deepEqual(
+        read(hidden),
+        { stake: null, since: "2026-12-21T09:30:01.000Z" },
+        "declared, though telling failed",
+      );
+      assert.deepEqual(told, [
+        [hidden, "We rent next door."],
+        [hidden, null],
+      ]);
+      assert.deepEqual(read(open), { stake: null, since: null });
+    },
 
   // canon:4f53bk — Sight is asked before position
   // canon:9vkpjy — Every act on a project checks the actor's own position
