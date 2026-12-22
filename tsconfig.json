@@ -32,6 +32,9 @@
       "path": "packages/found/readers-civic/test"
     },
     {
+      "path": "packages/found/text-chain/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {

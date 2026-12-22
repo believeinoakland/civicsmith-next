@@ -147,6 +147,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/text-chain:
+    dependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../passages
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/kernel/authority:
     dependencies:
       '@civicsmith/kernel-grammar':
