@@ -31,7 +31,7 @@ type Fields = Readonly<Record<string, unknown>>;
  *  here until the client knows it. */
 type Table<Code extends string> = Readonly<Record<Code, true>>;
 
-const REF: Table<RefCode> = { "sign-in-unknown": true, "request-malformed": true, "seal-key-missing": true };
+const REF: Table<RefCode> = { "sign-in-unknown": true, "request-malformed": true, "keyholder-missing": true };
 const RUN: Table<RunCode> = {
   "program-unknown": true,
   "program-not-installed": true,
@@ -47,6 +47,7 @@ const FINISH: Table<FinishCode> = {
   ...RUN,
   "sign-in-waiting": true,
   "code-needed": true,
+  "code-by-form": true,
   "sign-in-refused": true,
   "sign-in-lapsed": true,
   "sign-in-finished": true,
@@ -57,6 +58,7 @@ const ASK: Table<AskCode> = {
   "sign-in-open": true,
   "prompt-too-long": true,
   "model-needed": true,
+  "model-not-taken": true,
 };
 const UPDATE: Table<RefCode | RunCode | "sign-in-open"> = { ...REF, ...RUN, "sign-in-open": true };
 
@@ -100,6 +102,9 @@ function refusalOf<Code extends string>(v: Fields, codes: Table<Code>): Refused<
 }
 
 type Answer = Awaited<ReturnType<ProgramsBinding["fetch"]>>;
+
+const isGive = (v: unknown): boolean =>
+  isFields(v) && isText(v.action) && isText(v.ticket) && isText(v.ticketField) && isText(v.givenField);
 
 const STREAM = "ndjson";
 
@@ -157,7 +162,7 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
         (v) =>
           v.worker === "provider-programs" &&
           textOrNull(v.build) &&
-          typeof v.sealKey === "boolean" &&
+          typeof v.keyholder === "boolean" &&
           Array.isArray(v.installed) &&
           v.installed.every((i: unknown) => isFields(i) && isText(i.program) && isText(i.version)),
       ),
@@ -174,11 +179,14 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
           isText(v.page) &&
           v.page.startsWith("https://") &&
           textOrNull(v.codeToType) &&
+          (v.give === null || isGive(v.give)) &&
           isText(v.lapses) &&
           Number.isFinite(Date.parse(v.lapses)),
       ),
 
-    finishSignIn: (request) => ask(binding, PATHS.finish, request, FINISH, () => true),
+    // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+    finishSignIn: async ({ code = null, ...ref }) =>
+      code === null ? ask(binding, PATHS.finish, ref, FINISH, () => true) : { ok: false, code: "code-by-form" },
 
     async ask(request) {
       const answer = await send(binding, PATHS.ask, request);

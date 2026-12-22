@@ -35,7 +35,8 @@
 - The built-in AI stops at its free daily amount until an administrator agrees to pay and sets a limit *(your ruling)*.
 - The team alone decides which privacy checks an AI must meet, and may write its own. Civicsmith only suggests *(your ruling)*.
 - The plans of Kiro, Augment and ByteDance aren't offered. Z.ai's plan, and ChatGPT plans through Codex, are, with the provider's own words shown first *(your ruling)*.
-- **No subscription can be connected through a provider's own program yet.** Civicsmith's program for that still touches the sign-in, which you ruled out. It is being reworked, and you'll get a report on whether Cloudflare's platform allows it.
+- **No subscription can be connected through a provider's own program yet.** It has been rebuilt so that only the keyholder keeps the sign-in. One question about it is yours, in the canon viewer: whether the program of ours that starts the provider's may be technically able to reach a sign-in, if it is written never to.
+- A few plans may be used only while the member is there, by the provider's own words: Mistral's, Kimi Code and Tabnine's regular accounts among them. Civicsmith doesn't use those for work that runs with nobody present, and says why.
 
 **Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
 

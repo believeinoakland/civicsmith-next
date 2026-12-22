@@ -4,7 +4,10 @@ import {
   type GatewayProvider,
   type KeyholderBinding,
   keyholder,
+  type ProgramSignInName,
   type ProviderId,
+  programDoor,
+  programSignIns,
   type Receipt,
   type StorePlace,
   type TestName,
@@ -17,7 +20,7 @@ import { ADDRESS, NAME, RETURN_TO } from "./world.ts";
 type Env = program.Env;
 const KEY_STORE = JSON.stringify({ account: "a", gateway: "g", store: "s" });
 
-/** The program as deployed over a case's object, with its two doors. The binding names the entrypoint and the class by
+/** The program as deployed over a case's object, with its doors. The binding names the entrypoint and the class by
  *  the configuration, as an installation does. */
 function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env, unknown>> = {}) {
   const env = {
@@ -29,6 +32,7 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
     CONNECTIONS: { idFromName: (name: string) => name, get: () => object },
     TEST_KEYS: { idFromName: (name: string) => name, get: () => testKey },
     PLACES: { idFromName: (name: string) => name, get: () => place },
+    PROGRAM_SIGN_INS: { idFromName: (name: string) => name, get: () => programSignIn },
     ...settings,
   } as unknown as Env;
   const exported = program as unknown as Record<string, { prototype: { fetch(request: Request): Promise<Response> } }>;
@@ -38,6 +42,8 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
   const object = "SEALING_KEY" in settings ? null : new Connection(state, env);
   const testKey = "SEALING_KEY" in settings ? null : new TestKey(state, env);
   const place = "SEALING_KEY" in settings ? null : new Place(state, env);
+  const ProgramSignIn = program[workerConfiguration.programSignInClass as "ProgramSignIn"];
+  const programSignIn = "SEALING_KEY" in settings ? null : new ProgramSignIn(state, env);
   const door = exported[workerConfiguration.entrypoint]?.prototype;
   assert.ok(door);
   const binding: KeyholderBinding = {
@@ -49,7 +55,13 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
   const tester = testCalls({ fetch: testerDoor });
   const browser = async (request: Request) =>
     program.default.fetch(request as Parameters<typeof program.default.fetch>[0], env);
-  return { main: keyholder(binding), binding, browser, tester, testerDoor };
+  const hosts = exported[workerConfiguration.programSignInsEntrypoint]?.prototype;
+  const programs = exported[workerConfiguration.programDoorEntrypoint]?.prototype;
+  assert.ok(hosts && programs);
+  const host = programSignIns({ fetch: (url, init) => hosts.fetch.call({ env }, new Request(url, init)) });
+  const out = (name: string, request: Request) =>
+    programs.fetch.call({ env, ctx: { props: { program: name } } }, request);
+  return { main: keyholder(binding), binding, browser, tester, testerDoor, host, out };
 }
 
 export const Cases = casesObject({
@@ -151,6 +163,27 @@ export const Cases = casesObject({
     assert.equal((await state.storage.list()).size, 0);
   },
 
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  "a sign-in in a provider's own program is begun by the program host's door, and its files come by the program's":
+    async (state) => {
+      const { host, out, browser } = deployed(state);
+      const signIn = "program-1" as ProgramSignInName;
+      const ref = { signIn, member: "m", holder: "h" };
+      const begun = await host.begin({ ...ref, program: "copilot", code: false });
+      assert.deepEqual(begun, { ok: true, give: null });
+      const { headers, host: name, files } = programDoor;
+      const given = { [headers.signIn]: signIn, [headers.member]: "m", [headers.holder]: "h" };
+      const form = new FormData();
+      form.set("f", new File(["a sign-in"], ".copilot/config"));
+      const put = new Request(`http://${name}${files}`, { method: "POST", body: form, headers: given });
+      assert.deepEqual(await (await out("copilot", put)).json(), { ok: true });
+      assert.deepEqual(await host.state(signIn), { ok: true, code: false, files: true });
+      const list = new Request(`${ADDRESS}${files}`, { headers: given });
+      assert.equal((await browser(list)).status, 404);
+      assert.deepEqual(await host.end(signIn), { ok: true });
+      assert.equal((await state.storage.list()).size, 0);
+    },
+
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
   "the public address answers nothing the main program may ask, and serves no page": async (state) => {
     const { browser } = deployed(state);
@@ -162,7 +195,7 @@ export const Cases = casesObject({
     }
     const asTester = { "x-keyholder-asks": "end", "x-keyholder-test": "AITEST-1" };
     assert.equal((await browser(new Request(`${ADDRESS}/end`, { method: "POST", headers: asTester }))).status, 404);
-    for (const path of ["/", "/give", "/give-key", "/give-test", "/return/", "/return/nobody"]) {
+    for (const path of ["/", "/give", "/give-key", "/give-test", "/give-code", "/return/", "/return/nobody"]) {
       assert.equal((await browser(new Request(`${ADDRESS}${path}`))).status, 404);
     }
     const other = { method: "POST", body: "{}", headers: { "content-type": "application/json" } };
@@ -174,6 +207,7 @@ export const Cases = casesObject({
       ["CONNECTIONS", undefined],
       ["TEST_KEYS", undefined],
       ["PLACES", undefined],
+      ["PROGRAM_SIGN_INS", undefined],
       ["KEY_STORE", "{"],
       ["KEY_STORE", JSON.stringify({ account: "a/b", gateway: "g", store: "s" })],
       ["SEALING_KEY", undefined],
@@ -189,7 +223,8 @@ export const Cases = casesObject({
     ];
     for (const [setting, value] of wrong) {
       const settings = { SEALING_KEY: "s".repeat(32), [setting]: value };
-      const { main, browser, tester } = deployed(state, settings);
+      const { main, browser, tester, host } = deployed(state, settings);
+      assert.deepEqual(await host.end("p" as ProgramSignInName), { ok: false, code: "not-installed", setting });
       assert.deepEqual(await main.version(), { ok: false, code: "not-installed", setting });
       assert.deepEqual(await tester.goesOn("AITEST-1" as TestName), { ok: false, code: "not-installed", setting });
       assert.equal((await browser(new Request(`${ADDRESS}/return/openrouter?code=c`))).status, 503);

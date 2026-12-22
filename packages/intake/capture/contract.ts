@@ -1616,9 +1616,9 @@ export const documentFacts: (
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
- *  second sighting, a setting aside or a restoring. A document stands once, at its last change. Every other change is
- *  in the record's own feed, the limiting and the opening of a document among them. A reader keeps its own position.
- *  Internal: it applies no sight. */
+ *  second sighting, a setting aside or a restoring; and those limited to projects or opened to the team since they were
+ *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
+ *  A reader keeps its own position. Internal: it applies no sight. */
 // canon:g38qjw — The change feed is emitted from the first version
 export const factsChanged: (
   capturing: Capturing,

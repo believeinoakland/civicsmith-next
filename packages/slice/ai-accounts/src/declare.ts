@@ -1,6 +1,6 @@
 // What the package declares: its name, ids and tables, the purpose its secrets are sealed under, and its ops with the
 // parsers their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
-import type { ConnectionName, KeyholderLimit, Receipt } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, KeyholderLimit, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { declareSecretPurpose, type SecretPurpose } from "@civicsmith/kernel-credentials";
@@ -95,7 +95,9 @@ const signInWay = oneOf<C.SignInWay>(["program", "keyholder", "keyholder_token"]
 const brought = either<C.SignInBrought>(
   record<Extract<C.SignInBrought, { readonly signIn: C.SignInId }>>({
     signIn: account as unknown as Read<C.SignInId>,
-    code: orNull(text),
+  }),
+  record<Extract<C.SignInBrought, { readonly inProgram: ProgramReturned["signIn"] }>>({
+    inProgram: account as unknown as Read<ProgramReturned["signIn"]>,
   }),
   record<Extract<C.SignInBrought, { readonly receipt: Receipt }>>({
     connection: account as unknown as Read<ConnectionName>,

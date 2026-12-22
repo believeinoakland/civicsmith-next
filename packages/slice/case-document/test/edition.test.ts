@@ -8,6 +8,7 @@ import {
   type CalculationInput,
   type CaseDocument,
   chainFacts,
+  type DisclosedContradiction,
   EDITION_SECTIONS,
   fixedWords,
   gradingMethodText,
@@ -159,6 +160,7 @@ test("nothing the document states is left out of the edition, however long", () 
     "risk",
     "sign",
     "stands",
+    "standing",
     "why",
     "weekend",
     "letter",
@@ -270,6 +272,58 @@ test("both stakes are stated in both forms, and that none was declared is said",
       assert.ok(page.includes(said), said);
   const none = section(editionOf(caseOf()), "stakes");
   assert.ok(none.includes(words["stake.team_none"]) && none.includes(words["stake.matter_none"]));
+});
+
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+test("each contradiction says how it stands and who acknowledged it and when, and one with a record not shown alone is marked", () => {
+  const { contradictions } = everyForm();
+  const sides = [
+    { at: { to: "finding", finding: "lease" }, says: "Yes" },
+    { at: { to: "finding", finding: "lease" }, says: "No" },
+  ] as const;
+  const [explained, irreconcilable, notShown] = contradictions as [
+    DisclosedContradiction,
+    DisclosedContradiction,
+    DisclosedContradiction,
+  ];
+  const open: DisclosedContradiction = { ...explained, standing: "in_tension", sides };
+  const cover = words["credit.cover"].replace("{name}", "Harbor Hand");
+  const all = Object.entries(words).filter(
+    ([key]) => key.startsWith("contradiction.") && key !== "contradiction.one_level",
+  );
+  for (const [one, credit, said] of [
+    [open, cover, ["contradiction.in_tension"]],
+    [explained, cover, ["contradiction.explained", "contradiction.not_carried"]],
+    [irreconcilable, words["credit.project"], ["contradiction.held_irreconcilable"]],
+    [notShown, "Ana Ruiz", ["contradiction.not_shown"]],
+  ] as const) {
+    const doc = { ...everyForm(), contradictions: [one] };
+    const html = editionOf(doc);
+    const acknowledged = words["label.acknowledged"].replace("{credit}", credit).replace("{at}", instant());
+    for (const page of [section(html, "contradictions"), writeCaseDocument(doc)]) {
+      assert.deepEqual(
+        all
+          .filter(([, text]) => page.includes(text))
+          .map(([key]) => key)
+          .sort(),
+        said,
+        one.standing,
+      );
+      assert.ok(page.includes(acknowledged), one.standing);
+    }
+    assert.equal(html.includes('<li class="highlighted">'), one.standing === "not_shown", one.standing);
+  }
+});
+
+// canon:g2hjvc — The disclosure reaches one level, and says so
+test("the section says that it reaches one level, whether or not any contradiction is disclosed", () => {
+  const reach = words["contradiction.one_level"];
+  for (const doc of [everyForm(), caseOf()])
+    for (const page of [section(editionOf(doc), "contradictions"), writeCaseDocument(doc)])
+      assert.ok(page.includes(reach));
+  assert.ok(section(editionOf(caseOf()), "contradictions").includes(words["section.empty"]));
 });
 
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata

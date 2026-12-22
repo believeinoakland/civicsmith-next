@@ -72,7 +72,7 @@ None found. Told to him in a line: 5a (a correction may drop what a departed mem
 
 | Package | Change | Why |
 |---|---|---|
-| `slice/case-document` | `DisclosedContradiction`: how it stands, who acknowledged it and when, and a side in conflict with a record not shown, as told apart from a document not carried | `kz6rn4`, `w6sevv`; asked by `contradiction.md` too |
+| `slice/case-document` | `DisclosedContradiction`: how it stands, who acknowledged it and when, and a side in conflict with a record not shown, as told apart from a document not carried | `kz6rn4`, `w6sevv`; asked by `contradiction.md` too. Done: `../port/disclosed-contradiction-port.md` |
 | `slice/case-document` | `AcceptedWork`: whether the edition is shown to be that team's, and the caveats | `import.md`; nowhere to disclose them |
 | `slice/case-document` | `Material`: "self-attested only", with the owner's reason, by whom and when | `mxjzg3`; the reason has no place, and no check holds a case to it |
 | `slice/case-document` | `ChainFinding`: a finding concluded under another declared bias, or where that is undetermined | `mha29n`, `vdjs5z` ("shown to the reader"); nowhere to say it |
