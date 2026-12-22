@@ -592,9 +592,9 @@ export type CommitmentRefused = "commitment_refused";
  *  the document, and what the passage is outside, with the figure (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
-/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it, and why it is
- *  held (`heldFor`). What was cited before its release was withdrawn stays held and read, and a revision may keep
- *  it. */
+/** A document newly cited, for a passage or as the matter, is not released for use, or no passage of it can be cited
+ *  now; the detail names it, and why (`heldFor`). What was cited before its release was withdrawn stays held and read,
+ *  and a revision may keep it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */

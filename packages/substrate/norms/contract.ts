@@ -101,7 +101,12 @@ import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import { inForce as inForceImpl, inForceResolver as inForceResolverImpl } from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { NORMS_READINGS as NORMS_READINGSImpl } from "./src/readings.ts";
-import { normOf as normOfImpl, normsOfKinds as normsOfKindsImpl, portionOf as portionOfImpl } from "./src/reads.ts";
+import {
+  forcesOf as forcesOfImpl,
+  normOf as normOfImpl,
+  normsOfKinds as normsOfKindsImpl,
+  portionOf as portionOfImpl,
+} from "./src/reads.ts";
 import {
   judgeCited as judgeCitedImpl,
   openNorms as openNormsImpl,
@@ -232,11 +237,11 @@ export type NormKind = StandardSourceKind;
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 export type Unbound = "undetermined" | "benchmark";
 
-/** One kind a layer registers: the kind, how it reads unbound, whether a held norm of it may impose a norm on a body
- *  (a law's), whether a norm of it may keep the sight of the confidential material its text was captured from (a
- *  policy's), and, for a kind whose text may be kept inside the team, the layer's test of a norm's detail that says
- *  so (a standard's reading-room or paywalled access; `null` for none): such a text is answered to no caller that is
- *  not a member. */
+/** One kind a layer registers: the kind, how it reads unbound, whether a held norm of it may impose a norm on a body (a
+ *  law's), whether a norm of it may keep the sight of the confidential material its text was captured from (a
+ *  policy's), and, for a kind whose text may be kept inside the team, the layer's test of a norm's detail that says so
+ *  (a standard's reading-room or paywalled access; `null` for none): such a text is answered to no caller that is not a
+ *  member, signed in or away. */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -526,12 +531,12 @@ export type PassageUnknown = "passage_unknown";
  *  (`items`), and what the passage is outside, with the figure (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutsideDocument = "passage_outside_document";
-/** Why a passage newly cited is refused though the call sees its document: the document is not released for use, the
- *  detail naming it and why it is held (`items`, `heldFor`); the passage lies outside it; or no passage can be judged,
- *  no passage reader being registered. Every act and proposal here that takes a passage asks the record of each one it
- *  names, its detail's included, once the rest of it is judged but for whether a portion or a force is already held;
- *  the refusal of an unseen document comes first, in that act's own code. A fact already held is never refused or
- *  withheld for this. */
+/** Why a passage newly cited is refused though the call sees its document: the document is not released for use, or no
+ *  passage of it can be cited now, the detail naming it and why (`items`, `heldFor`); the passage lies outside it; or
+ *  no passage can be judged, no passage reader being registered. Every act and proposal here that takes a passage asks
+ *  the record of each one it names, its detail's included, once the rest of it is judged but for whether a portion or a
+ *  force is already held; the refusal of an unseen document comes first, in that act's own code. A fact already held is
+ *  never refused or withheld for this. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
@@ -1719,6 +1724,15 @@ export const portionOf: (
   norm: NormId,
   path: PortionPath,
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = portionOfImpl;
+
+/** Takes the handle, the call's context and a norm, and answers its provisions' forces the context may see, as
+ *  `readNorm` answers them (withdrawn ones included, each marked), whatever the call's class. */
+// canon:rf0twj — Every read of a norm carries who declared it and when
+export const forcesOf: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly ProvisionForce[], NormUnknown> = forcesOfImpl;
 
 /** Takes the handle, the call's context and a layer's kinds, and answers the norms of those kinds the context may
  *  see, in the order they were declared, after a position, at most 500, for a layer's own listings. A position is the

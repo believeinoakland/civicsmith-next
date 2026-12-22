@@ -17,7 +17,7 @@ import { type CallContext, call, type ForeignCode, type OffendingItems } from "@
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ContractMoney, DebtServiceRow, MoneySide } from "@civicsmith/substrate-contracts";
 import { type AsJson, type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
+import { type Event, type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
 import type {
   AmountCheck,
   AmountCheckName,
@@ -161,6 +161,11 @@ export function contractMoney(
   });
 }
 
+/** The when an event dates an amount by, or none: it holds none, or it was put off and its new day is not known. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const dateOf = (event: Event): readonly DateTime[] =>
+  event.when === null || event.putOff ? [] : [event.when as DateTime];
+
 /** A debt instrument's schedule: its standing debt facts the call may see, grouped by the governing when of the event
  *  each concerns (an amount's date is its event's, never its period), principal and interest apart, in date order.
  *  Where a fact concerns more than one dated event, the first it names governs, as in the money lane. A fact
@@ -184,7 +189,7 @@ export function debtService(
     const events = state
       .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${text(row.id)} ORDER BY write_order`)
       .map((one) => eventOf(state.time, ctx, text(one.target)))
-      .flatMap((event) => (event.ok && event.value.when !== null ? [event.value.when as DateTime] : []));
+      .flatMap((event) => (event.ok ? dateOf(event.value) : []));
     const due = events[0];
     if (due === undefined) continue;
     const key = JSON.stringify(due);

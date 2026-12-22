@@ -125,9 +125,9 @@ export type Entities = Branded<object, "Entities">;
 
 // ---- a passage about to be cited ----
 
-/** The document is held and the call may see it, and it is not released for use, so nothing new cites it; the detail
- *  names it, and where it names that one alone, says why it is held (`heldFor`). A fact already held on it is read as
- *  before. */
+/** The document is held and the call may see it, and it is not released for use, or no passage of it can be cited now,
+ *  so nothing new cites it; the detail names it, and where it names that one alone, says why (`heldFor`). A fact
+ *  already held on it is read as before. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
@@ -167,8 +167,8 @@ export type Unchecked = { readonly unchecked?: UncheckedBound };
 export type Stale = { readonly stale?: Instant };
 
 /** Answers, under the call's sight, whether a passage lies inside its document, as `found/passages`' `ExtentBounds`
- *  says it, or why it cannot be cited: the document is unknown or unseen, is not released for use (`heldFor` saying
- *  why), or no passage can be read. Asked at each new citation, its answer never kept. */
+ *  says it, or why it cannot be cited: the document is unknown or unseen, is not released for use or cannot be cited
+ *  now (`heldFor` saying why), or no passage can be read. Asked at each new citation, its answer never kept. */
 export type PassageJudge = (
   ctx: CallContext,
   passage: CitedPassage,

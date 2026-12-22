@@ -27,6 +27,13 @@ function portionsOf(state: NormsState, ctx: CallContext, norm: Row): C.HeldPorti
     .map((one) => portionFrom(state, ctx, one));
 }
 
+/** The norm's provisions' forces the call may see, by `forceSeen`, withdrawn ones marked. */
+const forcesFrom = (state: NormsState, ctx: CallContext, norm: Row): C.ProvisionForce[] =>
+  state
+    .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${text(norm.id)} ORDER BY write_order`)
+    .filter((one) => forceSeen(state, ctx, norm, one))
+    .map((one) => forceFrom(state, ctx, one));
+
 /** A norm with its portions, its provisions' forces (withdrawn ones marked) and whom it binds. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
@@ -40,19 +47,29 @@ export async function readNormRun(
   if (!args.ok) return args;
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
-  const id = text(row.id);
   const norm = await withNewer(state, ctx, row, normFrom(state, ctx, row));
-  const forces = state
-    .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${id} ORDER BY write_order`)
-    .filter((one) => forceSeen(state, ctx, row, one))
-    .map((one) => forceFrom(state, ctx, one));
-  return accept({ norm, portions: portionsOf(state, ctx, row), forces, whom: whomOf(state, ctx, row) });
+  return accept({
+    norm,
+    portions: portionsOf(state, ctx, row),
+    forces: forcesFrom(state, ctx, row),
+    whom: whomOf(state, ctx, row),
+  });
 }
 
 export function normOf(norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> {
   const state = NormsState.of(norms).serve();
   const row = state.normRow(ctx, norm);
   return row === null ? refuse("norm_unknown") : accept(normFrom(state, ctx, row));
+}
+
+export function forcesOf(
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.ProvisionForce[], C.NormUnknown> {
+  const state = NormsState.of(norms).serve();
+  const row = state.normRow(ctx, norm);
+  return row === null ? refuse("norm_unknown") : accept(forcesFrom(state, ctx, row));
 }
 
 export function portionOf(

@@ -264,10 +264,10 @@ export type KindUnknown = "kind_unknown";
  *  document, so none names a hypothesis, which no world fact may reference (`chgaaz`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
- *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
- *  read. */
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
+ *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+ *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
+ *  A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";

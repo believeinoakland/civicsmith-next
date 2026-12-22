@@ -39,6 +39,7 @@ import {
   LINE,
   PERSON_FACTS,
 } from "./tables.ts";
+import { whenOf } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -469,8 +470,8 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
         owner: "event" as const,
         rests: [],
         counterparty: event.id,
-        start: event.when as DateTime | null,
-        end: event.when as DateTime | null,
+        start: whenOf(event),
+        end: whenOf(event),
       }));
   }
   const read = factsOfParty(state.money, ctx, entity as EntityId, end.side, null, 500);

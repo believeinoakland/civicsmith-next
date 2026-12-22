@@ -233,6 +233,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   admin: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   invited: { caller: actor("ivy"), class: "interface", actsFor: actor("ivy"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
@@ -246,7 +247,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "admin" | "invited" | "sessionless" | "assistant" | "scheduler", CallContext>
+  Record<"ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "assistant" | "scheduler", CallContext>
 >;
 
 /** Everything a case starts from. */
@@ -504,6 +505,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     admin: value(await admitCaller(ops, "admin")),
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
+    away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };

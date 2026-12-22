@@ -1,6 +1,6 @@
 // A contract's money as `substrate/contracts` reads it, a debt instrument's schedule, and the amount checks.
 import assert from "node:assert/strict";
-import { declareProgression, placeInStage } from "@civicsmith/substrate-time";
+import { chooseGoverning, declareProgression, placeInStage, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actInSet,
@@ -8,6 +8,7 @@ import {
   contractMoneyReader,
   createSet,
   flowChecks,
+  moneyLane,
   stateCheckParameter,
 } from "../../contract.ts";
 import {
@@ -148,6 +149,37 @@ export const Cases = casesObject({
           facts: [i2, e2].sort(),
         },
       ]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "a payment put off dates no amount: no row of the schedule, and nowhere in the money lane, until its new day is known":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const bond = await entity(w, "contract", "2026 bonds");
+      const july = await event(w, "payment", "2026-07-01");
+      const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+      const id = await fact(w, doc, { ...owed, concerns: [bond, july.id] });
+      const due = () =>
+        value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never)).map((row) => row.due.value);
+      const placed = () =>
+        value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
+          one.id,
+          one.when?.value ?? null,
+        ]);
+      assert.deepEqual([due(), placed()], [["2026-07-01"], [[id, "2026-07-01"]]]);
+      const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
+      await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said(null) });
+      assert.deepEqual([due(), placed()], [[], [[id, null]]]);
+      const moved = await wrote(w, setStatus, {
+        event: july.id,
+        status: "rescheduled",
+        attestation: said("2026-08-03"),
+      });
+      const governs = moved.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
+      assert.deepEqual([due(), placed()], [["2026-08-03"], [[id, "2026-08-03"]]]);
     },
 
   // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default

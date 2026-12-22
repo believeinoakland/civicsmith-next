@@ -304,14 +304,15 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 
 // ---- what money offers the slots of lower packages ----
 
-/** Takes the handle, and answers the reader `substrate/contracts`' `registerMoneyReader` is filled with: committed
- *  (the encumbered actual facts concerning the contract's award events and the change-order events that amend them)
- *  and paid (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under
- *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
- *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
- *  date whose principal or interest the summation rule refuses is answered as that refusal on its row, with its facts,
- *  never as a figure, and the rest of the schedule is answered. A side with no fact the call may see, or whose events
- *  a hub or a bound cut from the walk, is answered as a refusal naming why, never as zero. */
+/** Takes the handle, and answers the reader `substrate/contracts`' `registerMoneyReader` is filled with: committed (the
+ *  encumbered actual facts concerning the contract's award events and the change-order events that amend them) and paid
+ *  (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under the
+ *  summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the governing
+ *  date of the event each concerns, principal and interest apart; an event put off with no new day known
+ *  (`substrate/time`'s `Event.putOff`) dates nothing. Each reads with the call's sight. A date whose principal or
+ *  interest the summation rule refuses is answered as that refusal on its row, with its facts, never as a figure, and
+ *  the rest of the schedule is answered. A side with no fact the call may see, or whose events a hub or a bound cut
+ *  from the walk, is answered as a refusal naming why, never as zero. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
@@ -319,9 +320,10 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const contractMoneyReader: (money: Money) => ContractMoneyReader = contractMoneyReaderImpl;
 
-/** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the
- *  name `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the
- *  event it concerns (an amount's date is its event's, never its period), with its parties, in "what they did". */
+/** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the name
+ *  `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the event
+ *  it concerns (an amount's date is its event's, never its period), or nowhere while that event is put off and its new
+ *  day not known, with its parties, in "what they did". */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export const moneyLane: (money: Money) => TimelineSource = moneyLaneImpl;
 
@@ -567,10 +569,10 @@ export type BalanceClassRefused = "balance_class_refused";
 export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
- *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
- *  read. */
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
+ *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+ *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
+ *  A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
