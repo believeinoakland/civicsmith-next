@@ -1,6 +1,7 @@
 // The contract of `kernel/credentials`: sessions and passwords, signing keys, AI credentials and their runs, and the
 // resolver that tells ops who a presented credential is. Its tables live in the head. It holds every secret it checks
-// only as a digest, and answers a secret once, when it is issued.
+// only as a digest, and answers a secret once, when it is issued. It also keeps outside secrets for the packages that
+// must present them again: those it holds only encrypted, and opens only to the package that keeps them.
 
 import type {
   MemberAbsent,
@@ -11,8 +12,25 @@ import type {
   ProjectId,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { ClassResolver, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Actor, Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import type {
+  CallContext,
+  CallerClass,
+  ClassResolver,
+  DryRunMismatch,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+} from "@civicsmith/kernel-ops";
+import type {
+  Actor,
+  Clock,
+  HeadScope,
+  PackageDeclaration,
+  PackageName,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
 import {
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
@@ -37,7 +55,20 @@ import {
   signOut as signOutImpl,
   withdrawResetLink as withdrawResetLinkImpl,
 } from "./src/handles.ts";
-import { startCredentials as startCredentialsImpl } from "./src/start.ts";
+import {
+  bindSecretsPackage as bindSecretsPackageImpl,
+  declareSecretPurpose as declareSecretPurposeImpl,
+  destroySecret as destroySecretImpl,
+  keepSecret as keepSecretImpl,
+  openSecret as openSecretImpl,
+  parseSealedSecretId as parseSealedSecretIdImpl,
+  sealedSecrets as sealedSecretsImpl,
+} from "./src/sealed.ts";
+import {
+  registerQuestionCheck as registerQuestionCheckImpl,
+  runBearers as runBearersImpl,
+  startCredentials as startCredentialsImpl,
+} from "./src/start.ts";
 import { CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl } from "./src/tables.ts";
 import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } from "./src/tokens.ts";
 
@@ -51,8 +82,9 @@ export type SessionSecret = Branded<string, "SessionSecret">;
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type SessionId = Branded<string, "SessionId">;
 
-/** An AI credential's secret, as the assistant presents it. Answered once, when minted. */
-export type AiSecret = Branded<string, "AiSecret">;
+/** A bearer of an AI credential, as the assistant presents it for one segment of its run. Answered once, by
+ *  `RunBearers`, and never to a session. */
+export type RunBearer = Branded<string, "RunBearer">;
 
 /** An AI credential's id: what the record names it by, and what its principal revokes it by. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
@@ -99,49 +131,64 @@ export type CredentialMalformed = "credential_malformed";
 export type CredentialUnknown = "credential_unknown";
 /** The credential's term is over. */
 export type CredentialExpired = "credential_expired";
-/** The credential was revoked, or its session ended, or it was issued before its member's latest deactivation. */
+/** The credential was revoked, or its session ended, or its run closed, or it was issued before its member's latest
+ *  deactivation. */
 export type CredentialRevoked = "credential_revoked";
 
 /** The codes the class resolver refuses with. */
 export type ResolveCode = CredentialMalformed | CredentialUnknown | CredentialExpired | CredentialRevoked;
 
-/** What starting credentials gives the composition root: the class resolver to register with ops, the member secrets
- *  to register with `kernel/authority`, and the scheduler's credential. The resolver names, from a presented
- *  credential: nothing presented, a caller with no credential, in the stranger's class; a session, its member, in the
- *  interface class; an AI credential, that credential as the caller, in the assistant's class, carrying the sight of
- *  the member it was minted for, or, minted for the team, carrying no member's sight (`actsFor` is `null`); the
- *  scheduler's credential, the scheduler, in its class; the operator's bearer token, the operator, in the operator's
- *  class, carrying no member's sight (`actsFor` is `null`). A credential resolves only to its own class, and no other
- *  credential is resolved: a probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a member's name, so a member's credential is only a session,
- *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). A session, or an AI credential
- *  minted for a member, issued before that member's latest deactivation is refused `credential_revoked` once they
- *  are active again, whether or not it was presented meanwhile. */
+/** Credentials' hold for the composition root: where the question check is registered, and what the issuer of bearers
+ *  is taken from. Held by the composition root alone. */
+export type CredentialsRoot = Branded<object, "CredentialsRoot">;
+
+/** What starting credentials gives the composition root: its hold, the class resolver to register with ops, the member
+ *  secrets to register with `kernel/authority`, the scheduler's credential, the sealed secrets it binds each keeping
+ *  package to, and the password confirmer it gives the packages whose acts ask for one. The resolver names, from a
+ *  presented credential: nothing presented, a caller with no credential, in the stranger's class; a session, its
+ *  member, in the interface class; a bearer of an AI credential, that credential as the caller, in the assistant's
+ *  class, with the run it is for and what that run is over, acting for the member it was minted for, or, minted for
+ *  the team, for no member (`actsFor` is `null`), and refused once its run is closed; the scheduler's credential, the
+ *  scheduler, in its class; the operator's bearer token, the operator, in the operator's class, carrying no member's
+ *  sight (`actsFor` is `null`). A credential resolves only to its own class, and no other credential is resolved: a
+ *  probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a
+ *  member's name, so a member's credential is only a session, and a bearer token in a member's name resolves to
+ *  nothing (`credential_unknown`). A session, or an AI credential minted for a member, issued before that member's
+ *  latest deactivation is refused `credential_revoked` once they are active again, whether or not it was presented
+ *  meanwhile. */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:pnz6j9 — An act delivered by a machine credential is recorded as the credential's class
 // canon:f2erec — Session and machine credential
-// canon:86wenk — An AI credential sees no more than the one it acts for
+// canon:4d7cme — A run names its context, a question or a project
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
-// canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
 export type CredentialsStarted = {
+  readonly root: CredentialsRoot;
   readonly resolver: ClassResolver<ResolveCode>;
   readonly secrets: MemberSecrets;
   readonly scheduler: SchedulerCredential;
+  readonly sealed: SealedSecrets;
+  readonly confirmPassword: PasswordConfirmer;
 };
 
 /** Takes credentials' store handle, its ops hold, the clock and randomness, and the operator's bearer token as read
  *  from the environment, provides every op below, and returns what the composition root registers, or refuses as
  *  `provideOp` does. A token that is not live (`liveToken`) is treated as not set, and then no bearer token resolves.
+ *  The key outside secrets are sealed under, as read from the environment, is treated as not set when it is left out,
+ *  is not live, or is shorter than 32 characters, and then no secret is sealed or opened (`seal_key_missing`). A key
+ *  once used is never replaced: what was sealed under it opens under no other.
  *  Whether a member exists and is active it reads through `kernel/authority`'s `MEMBERS_EXPOSURE`, in the head with it.
  *  Called once, at startup. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:49xw68 — An update never restates a held key that seals members' account references
 export const startCredentials: (
   store: PackageStore,
   ops: PackageOps,
   clock: Clock,
   randomness: Randomness,
   operatorToken: unknown,
+  sealKey?: unknown,
 ) => Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startCredentialsImpl;
 
 // ---- refusal codes shared by the ops ----
@@ -289,6 +336,21 @@ export const recover: Op<
   "authored"
 > = recoverImpl;
 
+/** Confirms, for another package's act, that whoever holds the caller's session knows the member's password: takes the
+ *  call's context and the password as presented. It answers for the caller alone, for this once, and keeps nothing, so
+ *  an act that asks for it asks at every call. A session ended since the call was admitted, by signing out or by its
+ *  member's deactivation, confirms nothing (`not_a_session`), and neither does a password replaced meanwhile. A wrong
+ *  password here is not counted among the refused attempts, and a pause of signing in does not stop a confirmation: the
+ *  cap covers signing in, recovery and reset links alone, so whoever holds an open session may try without limit. Given
+ *  by the composition root to the packages that need it; a package not given it refuses the act. */
+// canon:7gsw18 — Connect an AI
+// canon:5fms5n — Choose when it becomes public, enter your password again, and sign
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+export type PasswordConfirmer = (
+  ctx: CallContext,
+  password: unknown,
+) => Promise<Outcome<true, NotASession | PasswordWrong>>;
+
 // ---- signing keys ----
 
 /** A key's standing: waiting for an administrator's approval, approved, or revoked. */
@@ -391,7 +453,8 @@ export type ForSelf = "self";
 /** Minted for the team, acting for anybody within it; an administrator's act. */
 export type ForTeam = "team";
 
-/** An AI credential as its principal and administrators see it, never its secret. */
+/** An AI credential as its principal and administrators see it. It is for one run, and it holds no secret of its own:
+ *  what the assistant presents is a bearer of it. */
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 export type AiCredential = {
@@ -407,18 +470,20 @@ export type AiCredential = {
 export type TermMalformed = "term_malformed";
 
 /** Takes the principal (the caller, or the team), the task scope it is declared for, and its term in days; mints an AI
- *  credential naming its principal; and answers it, with its secret this once. Minting for the team takes an
+ *  credential naming its principal; and answers it. Nothing the assistant could present is answered here or to any
+ *  session; the credential reaches nothing until its run is opened and a bearer issued. Minting for the team takes an
  *  administrator. Admitted to a member's session, never to the assistant. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:2rav70 — Mint an AI credential
+// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
 export const mintAiCredential: Op<
   { readonly principal: ForSelf | ForTeam; readonly scope: string; readonly days: number },
-  { readonly credential: AiCredential; readonly secret: AiSecret },
+  AiCredential,
   ArgumentsMalformed | NotASession | NotAnAdministrator | TermMalformed,
   "authored"
 > = mintAiCredentialImpl;
 
-/** No such AI credential is the caller's to revoke. */
+/** No such AI credential is the caller's to revoke; or, to open a run under, none the caller minted that is live. */
 export type AiCredentialAbsent = "ai_credential_absent";
 
 /** Takes an AI credential the caller minted, or, for an administrator, one minted for the team, and revokes it; its
@@ -436,9 +501,8 @@ export const aiCredentials: Op<Record<never, never>, readonly AiCredential[], No
 
 // ---- runs ----
 
-/** A run over a question: it consults no project. Until the package that owns questions registers a check of its
- *  ids, `openRun` accepts as a question's any well-formed id that is not a project's, so it judges neither that the id
- *  names a question nor that the principal can see it. */
+/** A run over a question: it consults no project. Whether the id names a question the caller can see is judged by the
+ *  check registered with `registerQuestionCheck`. */
 // canon:4d7cme — A run names its context, a question or a project
 export type QuestionContext = { readonly kind: "question"; readonly item: Id<string> };
 /** A run over a project: its principal must be a joined participant. */
@@ -471,17 +535,73 @@ export type NotJoinedParticipant = "not_joined_participant";
 export type RunAbsent = "run_absent";
 /** The run is closed. */
 export type RunClosed = "run_closed";
+/** The AI credential already holds the one run it is for. */
+export type AiCredentialUsed = "ai_credential_used";
+/** The run's credential was revoked, its term is over, or it was minted before its member's latest deactivation. */
+export type RunCredentialEnded = "run_credential_ended";
+/** No check of a question's id is registered, so no run over a question is opened. */
+export type QuestionsUnready = "questions_unready";
 
-/** Takes a context, and opens a run under the caller's AI credential for its principal. Admitted to the assistant's
- *  class; the op proposes, holding the run apart from the record's state. */
+/** Takes an AI credential the caller minted, live and holding no run, and a context, and opens the credential's one run
+ *  for its principal. A project must be one the caller has joined; a credential minted for the team opens none over a
+ *  project, which answers as absent. Admitted to a member's session, never to the assistant: a run starts at a
+ *  member's act. */
+// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
 export const openRun: Op<
-  { readonly context: RunContext },
+  { readonly credential: AiCredentialId; readonly context: RunContext },
   Run,
-  ArgumentsMalformed | ContextAbsent | NotJoinedParticipant,
-  "propose"
+  | ArgumentsMalformed
+  | NotASession
+  | AiCredentialAbsent
+  | AiCredentialUsed
+  | QuestionsUnready
+  | ContextAbsent
+  | NotJoinedParticipant,
+  "authored"
 > = openRunImpl;
+
+/** Takes the context of the member's call opening a run and an id that is not a project's, and answers whether it names
+ *  a question that member can see. */
+// canon:388sqf — A run's context kind must match the item it names
+export type QuestionCheck = (ctx: CallContext, item: Id<string>) => Promise<boolean>;
+
+/** A question check is already registered. */
+export type QuestionCheckRegistered = "question_check_registered";
+
+/** Takes credentials' hold and the check of a question's id, and registers it; there is one, filled by the package that
+ *  owns questions. Until it is registered every run over a question is refused `questions_unready`. */
+// canon:388sqf — A run's context kind must match the item it names
+export const registerQuestionCheck: (
+  root: CredentialsRoot,
+  check: QuestionCheck,
+) => Outcome<true, QuestionCheckRegistered> = registerQuestionCheckImpl;
+
+/** A bearer issued: what the assistant presents, answered this once, and when it ends. */
+export type BearerIssued = { readonly bearer: RunBearer; readonly ends: Instant };
+
+/** What gives a run its bearers and ends them, in the hands of the package that runs the assistant. It judges the run
+ *  and its credential, not who asks: whether the run may go on is its holder's to judge before each `issue`, and a run
+ *  over a project does not go on once its principal is no longer a joined participant, or the project is kept from
+ *  AI. */
+// canon:4d7cme — A run names its context, a question or a project
+export type RunBearers = {
+  /** Takes a run, and issues a bearer of the credential that opened it, for one segment of the run; the bearer issued
+   *  before it, if any, stops at once, so one segment is live at a time. A bearer ends an hour after it is issued, or
+   *  with its credential if sooner, and is never renewed: a run goes on under another bearer of the same credential. */
+  // canon:fxhvg0 — A run is resumed only under the credential that opened it
+  readonly issue: (run: RunId) => Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded>;
+  /** Takes a run, and ends its live bearer at once, as when its segment finishes or pauses; with none live it changes
+   *  nothing. The run stays open, and goes on under the next bearer issued. */
+  readonly end: (run: RunId) => Outcome<true, RunAbsent>;
+};
+
+/** Takes credentials' hold, and returns what issues and ends bearers. The composition root gives it to the package that
+ *  runs the assistant and to no other; no op answers a bearer, so none reaches a session. */
+// canon:8nygg5 — The assistant never travels on a member's token
+// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+export const runBearers: (root: CredentialsRoot) => RunBearers = runBearersImpl;
 
 /** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A
  *  run whose principal is the team has no member's session for a principal, so only its credential reads it.
@@ -495,3 +615,162 @@ export const runOf: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbs
 // canon:r5nsz0 — A run is driven and closed only by its principal
 export const closeRun: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent | RunClosed, "propose"> =
   closeRunImpl;
+
+// ---- sealed secrets ----
+
+/** The outside secrets kept sealed: those Civicsmith must present again to someone else, such as a source's login, a
+ *  file safety tool's key or a provider's sign-in token. Held by the composition root alone, which binds each package
+ *  that keeps some. */
+export type SealedSecrets = Branded<object, "SealedSecrets">;
+
+/** What a package keeps secrets for: the package that owns the purpose, its name, and the classes of caller in whose
+ *  calls a secret of the purpose may be opened. Made only by `declareSecretPurpose`. */
+export type SecretPurpose = Branded<
+  { readonly owner: PackageName; readonly name: string; readonly opensFor: readonly CallerClass[] },
+  "SecretPurpose"
+>;
+
+/** The purpose's name is not lower-case words of `[a-z0-9]` joined by underscores, no class is named, or one
+ *  named is no class of caller. */
+export type SecretPurposeMalformed = "secret_purpose_malformed";
+
+/** Takes the owning package's name, the purpose's name and the classes of caller whose calls may open its secrets, and
+ *  returns the purpose, or refuses it. Pure: it registers nothing. */
+export const declareSecretPurpose: (
+  owner: PackageName,
+  name: string,
+  opensFor: readonly CallerClass[],
+) => Outcome<SecretPurpose, SecretPurposeMalformed> = declareSecretPurposeImpl;
+
+/** A package's hold on the sealed secrets: through it the package keeps, lists, opens and destroys the secrets of its
+ *  own purposes, and reaches no other package's. Held by that package alone. */
+export type SecretsHold = Branded<object, "SecretsHold">;
+
+/** A package of that name is already bound to the sealed secrets. */
+export type SecretsPackageBound = "secrets_package_bound";
+/** The purpose is another package's, or is not one the hold was bound with. */
+export type SecretPurposeNotOwned = "secret_purpose_not_owned";
+/** Two of the package's purposes share a name. */
+export type SecretPurposeDuplicated = "secret_purpose_duplicated";
+
+/** Takes the sealed secrets, the keeping package's name and its purposes, and returns its hold, or refuses. Called
+ *  once per package by the composition root, at startup. A purpose not made by `declareSecretPurpose` is a defect: it
+ *  throws. Secrets of a purpose the package kept under before and no longer names stay listed and may be destroyed, and
+ *  open to no one. */
+export const bindSecretsPackage: (
+  sealed: SealedSecrets,
+  owner: PackageName,
+  purposes: readonly SecretPurpose[],
+) => Outcome<SecretsHold, SecretsPackageBound | SecretPurposeNotOwned | SecretPurposeDuplicated> =
+  bindSecretsPackageImpl;
+
+/** A sealed secret's id, by which its owner refers to it. It opens nothing by itself. */
+export type SealedSecretId = Branded<string, "SealedSecretId">;
+
+/** A value given as a sealed secret's id is not one in the form `keepSecret` makes. */
+export type SealedSecretIdMalformed = "sealed_secret_id_malformed";
+
+/** Takes a value from outside and returns it as a sealed secret's id, or refuses it. */
+export const parseSealedSecretId: (value: unknown) => Outcome<SealedSecretId, SealedSecretIdMalformed> =
+  parseSealedSecretIdImpl;
+
+/** A sealed secret as it is listed, never the secret, any part of it, its length or its digest: its id; its purpose's
+ *  name; the member whose own it is, or `null` for the team's; what it is for, as its owner states it (a source's
+ *  host, a tool's name); who kept it and when; and when it was destroyed and by whom, both `null` while it is held, and
+ *  the second `null` too where no one's act but its member's deactivation destroyed it. */
+// canon:xx89t3 — Every authored act is attributed
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export type SealedSecret = {
+  readonly id: SealedSecretId;
+  readonly purpose: string;
+  readonly member: Actor | null;
+  readonly subject: string;
+  readonly keptBy: Actor;
+  readonly kept: Instant;
+  readonly destroyed: Instant | null;
+  readonly destroyedBy: Actor | null;
+};
+
+/** No live key to seal under is set, so nothing is sealed or opened. */
+export type SealKeyMissing = "seal_key_missing";
+/** The secret given is not text of 1 to 16,384 characters (Unicode code points), or holds half of a surrogate pair. */
+export type SecretMalformed = "secret_malformed";
+/** The secret is, or would be, a member's own, and the call is not that member's: another member's session, an AI
+ *  credential of another principal, a caller who can act for no member, or a session, AI credential or run that has
+ *  ended since the call was admitted. */
+export type SecretNotCallers = "secret_not_callers";
+
+/** What a package gives to be sealed: its purpose, the member whose own it is or `null` for the team's, what it is for
+ *  (1 to 500 characters, counted and judged as the secret's are, and listed in the clear, so never itself secret), and
+ *  the secret as presented. */
+export type SecretToKeep = {
+  readonly purpose: SecretPurpose;
+  readonly member: Actor | null;
+  readonly subject: string;
+  readonly secret: unknown;
+};
+
+/** Takes a package's hold, the call's context and a secret of one of its purposes, and keeps it encrypted, answering
+ *  its entry, never the secret. A member's own is kept only in that member's session; who may keep one of the team's
+ *  its owner judges. What an entry states is fixed: a change is a destruction and a new keeping. It commits by itself,
+ *  so it is not called inside a transaction. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+export const keepSecret: (
+  hold: SecretsHold,
+  ctx: CallContext,
+  given: SecretToKeep,
+) => Promise<
+  Outcome<
+    SealedSecret,
+    ArgumentsMalformed | SecretPurposeNotOwned | SecretNotCallers | SecretMalformed | SealKeyMissing
+  >
+> = keepSecretImpl;
+
+/** Takes a package's hold, and answers every secret it keeps, held and destroyed, in the order kept, those of a
+ *  purpose it no longer names included. Who may see which its owner judges. Not called inside a transaction. */
+export const sealedSecrets: (hold: SecretsHold) => readonly SealedSecret[] = sealedSecretsImpl;
+
+/** A secret opened, for the one call it was opened in: `reveal` answers it. The value shows nothing when it is logged
+ *  or turned into JSON, and its holder keeps neither it nor what it reveals past the call. */
+export interface OpenedSecret {
+  reveal(): string;
+}
+
+/** The package keeps no secret of the id; another package's is answered alike. */
+export type SecretAbsent = "secret_absent";
+/** The purpose does not open its secrets in a call of this class of caller, or the package no longer names it. */
+export type SecretClassRefused = "secret_class_refused";
+/** The secret was destroyed: by its owner, or because its member was deactivated. */
+export type SecretDestroyed = "secret_destroyed";
+/** What is held does not open: it was sealed under another key, or altered, or moved from another secret's place. */
+export type SecretUnreadable = "secret_unreadable";
+
+/** Takes a package's hold, the call's context and a secret's id, and opens the secret for that call. It opens only to
+ *  the package that owns its purpose, only in a call of a class the purpose names, and a member's own only in that
+ *  member's session or under an AI credential minted for them; the scheduler's class, where the purpose names it, acts
+ *  for no one, so there its owner answers for whose work the secret serves. A deactivated member's own is destroyed,
+ *  and stays so when they return. Not called inside a transaction. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:szpcqh — A member is never deleted
+export const openSecret: (
+  hold: SecretsHold,
+  ctx: CallContext,
+  secret: SealedSecretId,
+) => Promise<
+  Outcome<
+    OpenedSecret,
+    SecretAbsent | SecretClassRefused | SecretNotCallers | SecretDestroyed | SealKeyMissing | SecretUnreadable
+  >
+> = openSecretImpl;
+
+/** Takes a package's hold, the call's context and a secret's id, and destroys what is held of the secret, keeping its
+ *  entry; one destroyed already is answered as it stands. It needs no key. Who may destroy it its owner judges. It
+ *  commits by itself, so it is not called inside a transaction. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export const destroySecret: (
+  hold: SecretsHold,
+  ctx: CallContext,
+  secret: SealedSecretId,
+) => Outcome<SealedSecret, SecretAbsent> = destroySecretImpl;

@@ -39,7 +39,15 @@ import type {
   PackageName,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  OwnWordsRequired,
+  Proposed,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+  WorkRequestId,
+} from "@civicsmith/kernel-work";
 import type { ContractInstrument } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -67,7 +75,6 @@ import {
   NORMS_WORK_KIND as NORMS_WORK_KINDImpl,
   normsIn as normsInImpl,
   PASSAGES_MAX as PASSAGES_MAXImpl,
-  PROPOSAL_ID as PROPOSAL_IDImpl,
   proposals as proposalsImpl,
   proposeToNorms as proposeToNormsImpl,
   RELATION_ROLES as RELATION_ROLESImpl,
@@ -110,12 +117,9 @@ export const NORM_ID: IdKind<"STD"> = NORM_IDImpl;
 /** A norm's id: the record's id of its bundle. Each norm is one version of its instrument. */
 export type NormId = Id<"STD">;
 
-/** A proposal's id kind: prefix `STDP`, sequential, the old record's form. A proposal is a row, never a bundle. */
+/** A proposal's id, in `kernel/work`'s form. A proposal is a row, never a bundle. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
-export const PROPOSAL_ID: IdKind<"STDP"> = PROPOSAL_IDImpl;
-
-/** A proposal's id. */
-export type ProposalId = Id<"STDP">;
+export type ProposalId = WorkProposalId;
 
 /** The id kind of a fact the core holds about norms as a row (a portion, a force, a relation, an adoption, an
  *  imposition, a benchmark declaration, a known-through record, an override): prefix `NRF`, opaque. */
@@ -170,14 +174,19 @@ export type NormsStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what the core is given; registers the norm bundle's checks with the record (a norm bundle is written only by
- *  the core's own acts, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row kind
- *  with the record (a fact is held to a call only while the call may see its norms and the document its passage lies
- *  in, a restriction included), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`;
- *  provides every op below; and returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers
- *  start. The dimension is registered later, by `openNorms`, once every layer has registered. */
+ *  the core's own acts, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row
+ *  kind with the record (a fact is held to a call only while the call may see its norms and the document its passage
+ *  lies in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on,
+ *  the norm it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees
+ *  them all, and the core keeps it from one that may not read the norm's text or see its proposal), and its in-force
+ *  read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op below; and returns the handle,
+ *  open for the layers' kinds, or refuses. Called once, at startup, before the layers start. The dimension is
+ *  registered later, by `openNorms`, once every layer has registered. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const startNorms: (
   start: NormsStart,
 ) => Outcome<
@@ -1419,11 +1428,12 @@ export type NormsProposal =
       };
     };
 
-/** A proposal as held: its id, what it proposes, who proposed it, whether it is machine work, when, and what it was
- *  adopted as (`null` while open). */
+/** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
+ *  it, whether it is machine work, when, and what it was adopted as (`null` while open). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
+  readonly request: WorkRequestId | null;
   readonly proposal: NormsProposal;
   readonly by: Actor;
   readonly machine: boolean;
@@ -1431,17 +1441,10 @@ export type HeldProposal = {
   readonly adoptedAs: Id<string> | null;
 };
 
-/** The request already holds a proposal that another caller made, or one the caller may not see; it is left
- *  unchanged. */
-// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
-// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-export type RequestTaken = "request_taken";
-
-/** Takes a proposal arriving through `kernel/work`, and stores it apart under its request. A relation's detail is
- *  judged by the claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a
- *  passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
- *  the proposal's own. Proposing again under the same request replaces the open proposal only when the caller made it
- *  and may still see it; one taken up is never replaced. */
+/** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
+ *  whether of the same request or of none; the same sent twice is held twice. A relation's detail is judged by the
+ *  claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a passage it names
+ *  the caller may not see refused `passage_unknown`, and the passages and events it names held as the proposal's own. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
@@ -1454,8 +1457,7 @@ export const proposeToNorms: Op<
   | KindUnregistered
   | RelationKindUnregistered
   | DetailRefused
-  | DetailNotTaken
-  | RequestTaken,
+  | DetailNotTaken,
   "propose"
 > = proposeToNormsImpl;
 

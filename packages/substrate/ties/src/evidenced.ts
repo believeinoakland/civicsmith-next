@@ -11,7 +11,7 @@ import {
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { readBundle, readFile } from "@civicsmith/kernel-record";
+import { heldAndVisible, readBundle, readFile } from "@civicsmith/kernel-record";
 import { append, sql, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type DocumentId, relationsOf } from "@civicsmith/substrate-entities";
 import type {
@@ -63,10 +63,13 @@ function sharedEnd(value: unknown): SharedEnd | null {
 
 /** Whether the text of the document's captured content, the inline files of its live version as the call's sight
  *  reads them, holds the value exactly as written. A large file's bytes are not the record's to read here, so a
- *  document whose text is held only in one is not found to hold it. */
+ *  document whose text is held only in one is not found to hold it, nor is one not released for use. */
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function captureHolds(state: TiesState, ctx: CallContext, end: SharedEnd): boolean {
+  const held = heldAndVisible(state.record, ctx, end.document);
+  if (!held.ok || held.value.held !== "bundle" || !held.value.inUse) return false;
   const bundle = readBundle(state.record, ctx, end.document);
   if (!bundle.ok) return false;
   return bundle.value.files.some((file) => {

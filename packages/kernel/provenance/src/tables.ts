@@ -6,6 +6,7 @@ import {
   type Actor,
   type CorpusScope,
   declareTable,
+  type ExportClass,
   type Migration,
   type PackageDeclaration,
   parseActor,
@@ -24,9 +25,14 @@ const restricted = (first: readonly Migration[]): readonly Migration[] => [
   { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN restricted_to TEXT`] },
 ];
 
-const table = (name: string, key: readonly string[], migrations: readonly Migration[]): TableDeclaration =>
+const table = (
+  name: string,
+  exportClass: ExportClass,
+  key: readonly string[],
+  migrations: readonly Migration[],
+): TableDeclaration =>
   must(
-    declareTable({ name, mode: "append-only", key, purge: "clear", bundleColumn: "document", migrations }),
+    declareTable({ name, mode: "append-only", key, purge: "clear", exportClass, bundleColumn: "document", migrations }),
     `the table ${name}`,
   );
 
@@ -46,6 +52,7 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name")
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 export const REGISTER = table(
   "register",
+  "exported",
   ["capture"],
   restricted(
     created((t) => [
@@ -60,6 +67,7 @@ export const REGISTER = table(
  *  is no home: two wholes may name a byte-equal part. */
 export const PARTS = table(
   "parts",
+  "exported",
   ["capture", "listing"],
   created((t) => [
     sql`CREATE TABLE ${t} (capture TEXT NOT NULL, listing INTEGER NOT NULL, parts TEXT NOT NULL, document TEXT NOT NULL)`,
@@ -67,16 +75,20 @@ export const PARTS = table(
 );
 
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
- *  built (as JSON), the instant, the actor and its class, the kind of evidence, the content authority assigned at
- *  capture (as JSON, its status apart for reading), the source address it was read at (or `null`), and how many
- *  containers it lies inside. */
+ *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
+ *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
+ *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. It is
+ *  never exported while one row holds a giver's name, which is a source's detail, and the act that directed a fetch,
+ *  which only those who may see that act are told of. */
 // canon:pspvfz — Provenance
+// canon:xvmk0h — A source's records are exempt from purge and never leak
 export const RECEIPTS = table(
   "receipts",
+  "never",
   ["seq"],
   restricted(
     created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
+      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, fetch TEXT, source TEXT, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
       sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
       sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
       sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
@@ -89,6 +101,7 @@ export const RECEIPTS = table(
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 export const DETERMINATIONS = table(
   "determinations",
+  "exported",
   ["seq"],
   restricted(
     created((t) => [
@@ -103,6 +116,7 @@ export const DETERMINATIONS = table(
 // canon:y0cd3w — An undetermined authority raises a task
 export const RAISED = table(
   "raised",
+  "exported",
   ["position"],
   created((t) => [
     sql`CREATE TABLE ${t} (position INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,

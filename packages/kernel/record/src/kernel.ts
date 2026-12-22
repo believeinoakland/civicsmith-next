@@ -17,6 +17,8 @@ import type {
   EdgeKind,
   EdgeKindMalformed,
   EdgeKindTaken,
+  FileReferencesReader,
+  FocusReader,
   KindNotDeclared,
   MechanicalOperation,
   OperationMalformed,
@@ -32,6 +34,7 @@ import type {
   TeamReaderRegistered,
   TypeDuplicated,
   TypeTaken,
+  UseReader,
 } from "../contract.ts";
 import type { CatalogEntry } from "./catalog.ts";
 import { OperationValue } from "./operations.ts";
@@ -61,6 +64,13 @@ export class Kernel {
   teamReader: TeamReader | null = null;
   projectReader: ProjectReader | null = null;
   passageReader: PassageReader | null = null;
+  useReader: UseReader | null = null;
+  /** The reader of what each bundle type's files name, by the type's name. */
+  readonly fileReferences = new Map<string, FileReferencesReader>();
+  /** The reader of the project each team-wide bundle type's bundles name as their focus, by the type's name. */
+  readonly focusReaders = new Map<string, FocusReader>();
+  /** Whether the one projector was opened. */
+  projecting = false;
   /** Every row kind, by its prefix, which the store keeps unique among packages. */
   readonly rowKinds = new Map<string, RowKind>();
   /** Every bound package, by name. */

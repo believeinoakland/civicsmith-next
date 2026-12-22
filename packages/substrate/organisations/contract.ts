@@ -26,13 +26,22 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
+  ExportClass,
   ExpungeGround,
   GroundIncomplete,
   MeaningScope,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
+  Proposed,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -70,6 +79,7 @@ import {
   linkSourceToPerson as linkSourceToPersonImpl,
   ORGANISATIONS_PACKAGE as ORGANISATIONS_PACKAGEImpl,
   ORGANISATIONS_WORK_KINDS as ORGANISATIONS_WORK_KINDSImpl,
+  openOrganisationsProposals as openOrganisationsProposalsImpl,
   PERSON_FACT_ID as PERSON_FACT_IDImpl,
   partiesOf as partiesOfImpl,
   personAt as personAtImpl,
@@ -1350,15 +1360,12 @@ export const expunge: Op<
   "authored"
 > = expungeImpl;
 
-/** How a kind of record this dimension holds may leave the team: exported, exported to administrators alone, or never.
- *  With sight and removal, export classes keep the record from becoming a dossier. */
-// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export type ExportClass = "exported" | "administrators_only" | "never";
-
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
  *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
  *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
- *  results to administrators alone. Read by the slice that exports or shares a pack. */
+ *  results to administrators alone. Read by the slice that exports or shares a pack. A table is exported under the
+ *  strictest class of what it holds, so while lines are kept in one table with members' declared ties, and person
+ *  facts with addresses and contacts, those tables travel with no rows and the export names them. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1516,18 +1523,33 @@ export type OrganisationsProposal =
     }
   | { readonly match: { readonly a: EntityId; readonly candidate: Candidate } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides. Members' ties, source links and a hidden project's rows are never in what the assistant reads. */
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+ *  sent twice is held twice. Members' ties, source links and a hidden project's rows are never in what the assistant
+ *  reads. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const proposeToOrganisations: Op<
   Proposed<OrganisationsProposal>,
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   ArgumentsMalformed | EntityRefused | PassageUnknown,
   "propose"
 > = proposeToOrganisationsImpl;
 
-/** No proposal is held for the request, or it is already decided. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
+ *  that names anything the call may not see is neither listed nor counted. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openOrganisationsProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<OrganisationsProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openOrganisationsProposalsImpl;
+
+/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after

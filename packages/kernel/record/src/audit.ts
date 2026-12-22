@@ -129,7 +129,16 @@ async function auditOne(
     null,
   );
   const reader = readerFor(kernel, reach, sight);
-  const own = ownContext(kernel, reach, row.id, version.kind === "replayed" ? null : version.at, true, false, ctx);
+  const own = ownContext(
+    kernel,
+    reach,
+    row.id,
+    version.kind === "replayed" ? null : version.at,
+    true,
+    false,
+    false,
+    ctx,
+  );
   const found = [...runGate(kernel, reach.scope, subject, reader, own)];
   for (const entry of kernel.catalog) {
     if (entry.judge.form !== "audit" || !applies(entry, subject.stamp, reach.scope)) continue;

@@ -14,11 +14,12 @@ import {
   joinProject,
   type ProjectId,
   type ProjectName,
+  registerKeepAway,
   registerMemberSecrets,
   type SightCode,
   startAuthority,
 } from "@civicsmith/kernel-authority";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Answer,
   admitCaller,
@@ -29,6 +30,7 @@ import {
   type DoorRequest,
   type Nature,
   type Op,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -43,12 +45,26 @@ import {
   parsePackageName,
   parseStoreName,
   read,
+  run,
   type Statement,
   sql,
   type TableDeclaration,
+  transact,
 } from "@civicsmith/kernel-store";
-import { CREDENTIALS_PACKAGE, type ResolveCode, type SigningKey, signIn, startCredentials } from "../../contract.ts";
-import { ATTEMPT_KEY, ATTEMPTS } from "../../src/tables.ts";
+import {
+  CREDENTIALS_PACKAGE,
+  mintAiCredential,
+  openRun,
+  type ResolveCode,
+  type RunContext,
+  type RunId,
+  registerQuestionCheck,
+  runBearers,
+  type SigningKey,
+  signIn,
+  startCredentials,
+} from "../../contract.ts";
+import { ATTEMPT_KEY, ATTEMPTS, PRODUCED_BY } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -64,6 +80,20 @@ export function refusedWith<T, C extends string, D extends object>(
 }
 
 export const actor = (name: string): Actor => value(parseActor(name));
+
+/** A question's id, and whether the stand-in for the check of questions knows it: it knows this one, for everyone. */
+export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
+
+/** Changes credentials' own rows at once, as no call through the contract does: as someone past the contract could, or
+ *  as another call's write lands while one is awaited. */
+export function tamper(own: PackageStore, statement: Statement): void {
+  value(
+    transact(own, { producedBy: PRODUCED_BY, actor: actor("intruder") }, (tx) => {
+      value(run(tx, statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
+}
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -85,6 +115,9 @@ export const OTHER_PASSWORD = "another long enough password";
 /** The operator's bearer token, as the environment gives it in these cases: made up, never published. */
 export const OPERATOR_TOKEN = "operator token of these cases only";
 
+/** The key outside secrets are sealed under in these cases: made up, never published. */
+export const SEAL_KEY = "a seal key of these cases only, long enough";
+
 /** An ssh-ed25519 public key's bare base64, its 32 key bytes all `seed`: the wire form, whatever point it names. */
 export function keyFor(seed: number): SigningKey {
   const type = [..."ssh-ed25519"].map((c) => c.charCodeAt(0));
@@ -93,8 +126,12 @@ export function keyFor(seed: number): SigningKey {
 }
 
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
- *  composition root registers them, and a dependent package bound. */
-export function world(state: DurableObjectState, options: { readonly operatorToken?: unknown } = {}) {
+ *  composition root registers them, nothing kept from AI and a gate that passes every call, and a dependent package
+ *  bound; `questions` false leaves the check of questions unregistered. */
+export function world(
+  state: DurableObjectState,
+  options: { readonly operatorToken?: unknown; readonly sealKey?: unknown; readonly questions?: boolean } = {},
+) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
@@ -114,11 +151,16 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
   );
   const authority = value(startAuthority(authorityStore, authorityHold, clock, randomness));
   const operatorToken = "operatorToken" in options ? options.operatorToken : OPERATOR_TOKEN;
-  const started = value(startCredentials(own, hold, clock, randomness, operatorToken));
+  const sealKey = "sealKey" in options ? options.sealKey : SEAL_KEY;
+  const started = value(startCredentials(own, hold, clock, randomness, operatorToken, sealKey));
   value(registerClassResolver(ops, started.resolver));
   value(registerSightProducer(ops, authority.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerMemberSecrets(authority.root, started.secrets));
+  value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
+  const bearers = runBearers(started.root);
 
   const admit = async (credential?: unknown): Promise<CallContext> => value(await admitCaller(ops, credential));
   /** Admits a credential and answers the outcome, refusal included. */
@@ -228,7 +270,26 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
     if (join) await done(session, joinProject, { project });
   }
 
+  /** Mints a credential by the session given, opens its run (over the question unless said otherwise) and issues a
+   *  bearer of it. */
+  async function assistant(
+    session: string,
+    context: RunContext = { kind: "question", item: QUESTION },
+    principal: "self" | "team" = "self",
+    days = 30,
+  ) {
+    const credential = await done(session, mintAiCredential, { principal, scope: "assemble what is known", days });
+    const run = await done(session, openRun, { credential: credential.id, context });
+    return { credential, run, bearer: bearer(run.id) };
+  }
+
+  /** Issues a run's next bearer, failing the case on a refusal. */
+  const bearer = (run: RunId): string => value(bearers.issue(run)).bearer;
+
   return {
+    bearers,
+    bearer,
+    assistant,
     clock,
     store,
     ops,

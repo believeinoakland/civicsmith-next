@@ -13,6 +13,7 @@ import {
   type Observation,
   receiptsAt,
   receiptsOf,
+  recordReceipt,
   registerBytes,
   weightOf,
 } from "../../contract.ts";
@@ -29,12 +30,12 @@ import {
   inTx,
   large,
   refusedWith,
+  uploaded,
   value,
   type World,
   world,
 } from "./support.ts";
 
-const uploaded: Observation = { route: "upload", locator: { locator: "in_hand", custody: "handed over" } };
 const ADDRESS = "https://clerk.example.gov/closed-session.pdf";
 
 const edge = (record: string): CorroboratingEdge => ({
@@ -77,7 +78,7 @@ export const Cases = casesObject({
   "the receipts, waits and weight of a restricted document are absent to a caller who may not see it": async (s) => {
     const w = await world(s);
     const bytes = digest("closed session minutes");
-    const held = secret(w, "closed session minutes", uploaded);
+    const held = secret(w, "closed session minutes", uploaded());
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, bytes), [held.receipt]);
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), []);
     assert.deepEqual(awaitingDetermination(w.provenance, w.ctx.ann, 0, 10).receipts, [held.receipt]);
@@ -143,6 +144,40 @@ export const Cases = casesObject({
       "nothing landed for the audit to find",
     );
   },
+
+  // canon:wtjztg — The evidence stays shared, with named exceptions
+  "a file cut from a restricted container is homed only where no one else sees it, until the container is released":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, (project) => (project === ANNS ? { owners: [actor("ann")] } : null)));
+      const zip = digest("packet in confidence");
+      const held = secret(w, "packet in confidence", uploaded("a source in confidence"));
+      const cut = (text: string, restrictedTo?: readonly [typeof ANNS], ctx = w.ctx.ann) =>
+        inTx(w.intakeStore, (tx) => {
+          const made = createDocument(w, tx, [], ctx, restrictedTo);
+          value(registerBytes(w.provenance, tx, ctx, digest(text), made.bundle, []));
+          return recordReceipt(w.provenance, tx, ctx, digest(text), made.bundle, "document", {
+            route: "unpacked",
+            container: zip,
+            innerPath: "letter.pdf",
+          });
+        });
+      for (const ctx of [w.ctx.ann, w.ctx.scheduler]) {
+        refusedWith(cut("a letter", undefined, ctx), "container_restricted");
+      }
+      refusedWith(cut("a letter", undefined, w.ctx.bo), "container_unregistered", "to Bo there is no container");
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("a letter")), []);
+      const kept = value(cut("a letter", [ANNS]));
+      assert.deepEqual(kept.source, { source: "stated", giver: "a source in confidence" });
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("a letter")), [kept]);
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, digest("a letter")), []);
+      value(
+        inTx(w.intakeStore, (tx) =>
+          releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: held.document, reason: "The source agreed." }),
+        ),
+      );
+      assert.equal(cut("a second letter").ok, true, "a container the team may see limits nothing");
+    },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "once the restriction is released, the team sees the home, the receipts and the weight": async (s) => {

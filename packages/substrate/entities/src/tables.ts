@@ -2,25 +2,27 @@
 // scheme identifiers) is team data a whole-store purge clears; every reference, resolution and report names the
 // document it was read in as its bundle column, so purging that document takes them. A withdrawal is written beside
 // what it withdraws, never in its place.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   bundleColumn: string | null,
   migrations: readonly Migration[],
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every entity: its id, kind and label, the label folded, who registered it and when. An entity is never changed or
  *  removed. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 export const ENTITY = table(
   "entity",
+  "exported",
   "append-only",
   ["id"],
   null,
@@ -34,6 +36,7 @@ export const ENTITY = table(
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
 export const ALIAS = table(
   "alias",
+  "exported",
   "mutable",
   [],
   null,
@@ -49,6 +52,7 @@ export const ALIAS = table(
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 export const RELATION = table(
   "relation",
+  "exported",
   "mutable",
   [],
   null,
@@ -63,6 +67,7 @@ export const RELATION = table(
  *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`), and its withdrawal. */
 export const IDENTIFIER = table(
   "identifier",
+  "exported",
   "mutable",
   [],
   null,
@@ -78,6 +83,7 @@ export const IDENTIFIER = table(
 // canon:9h9mg8 — From readings to entities
 export const REFERENCE = table(
   "reference",
+  "exported",
   "append-only",
   ["document", "ref_key"],
   "document",
@@ -94,6 +100,7 @@ export const REFERENCE = table(
 // canon:r5ex3z — Grade is improvable
 export const RESOLUTION = table(
   "resolution",
+  "exported",
   "mutable",
   [],
   "document",
@@ -107,6 +114,7 @@ export const RESOLUTION = table(
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export const DISPUTE = table(
   "dispute",
+  "exported",
   "append-only",
   ["document", "ref_key", "entity", "n"],
   "document",
@@ -118,6 +126,7 @@ export const DISPUTE = table(
 /** The feed of entities whose resolutions changed, numbered in the order changed. */
 export const CHANGE = table(
   "change",
+  "exported",
   "append-only",
   ["position"],
   null,

@@ -137,7 +137,7 @@ export const Cases = casesObject({
     };
     const held = value(await act(w, proposeToNorms, { request: requestId(1), proposal }, w.ctx.assistant));
     const taken = await act(w, acceptNormsProposal, {
-      request: requestId(1),
+      proposal: held.proposal,
       taken: { uptake: "as_proposed" },
       declaration: null,
       reason: "We hold them to it.",

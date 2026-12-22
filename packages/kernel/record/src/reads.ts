@@ -13,9 +13,6 @@ import type {
   DeletionEntry,
   DerivedEdge,
   FeedPosition,
-  FileLarge,
-  FileUnknown,
-  InlineFile,
   RecordHold,
   ReleaseEntry,
   Revision,
@@ -46,7 +43,9 @@ import { liveOf, readReach, readReaches, writerReader } from "./write.ts";
 /** The most rows one page of a read answers. */
 export const PAGE_LIMIT = 200;
 
-const pageOf = (limit: number): number => (Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, PAGE_LIMIT) : 0);
+/** How many rows a page asked with that limit holds; none for a limit that is no positive whole number. */
+export const pageOf = (limit: number): number =>
+  Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, PAGE_LIMIT) : 0;
 const positionOf = (after: number): number => (Number.isSafeInteger(after) && after > 0 ? after : 0);
 
 /** The live view of a bundle the caller may see, where the hold is or in a team-wide scope, with the reach it was found
@@ -70,23 +69,6 @@ export function readBundle(
 ): Outcome<BundleView, BundleUnknown> {
   const found = seen(Hold.of(given), ctx, bundle);
   return found === null ? refuse("bundle_unknown") : accept(found.view);
-}
-
-// canon:3sxgpd — The document's own bytes are the record's word on what it is
-export function readFile(
-  given: RecordHold,
-  ctx: CallContext,
-  bundle: Id<string>,
-  path: string,
-): Outcome<{ readonly file: InlineFile; readonly text: string }, BundleUnknown | FileUnknown | FileLarge> {
-  const found = seen(Hold.of(given), ctx, bundle);
-  if (found === null) return refuse("bundle_unknown");
-  const file = found.view.files.find((one) => one.path === path);
-  if (file === undefined) return refuse("file_unknown");
-  if (file.held === "large") return refuse("file_large");
-  const text = textOf(found.reach, bundle, file.sha256);
-  if (text === null) throw new Error("record: a held inline file's text is held");
-  return accept({ file, text });
 }
 
 const isMap = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -166,6 +148,7 @@ export function bundleHistory(
       class: version.class,
       at: version.at,
       files: version.files,
+      capture: version.capture,
     }),
   );
   const branches: Branch[] = newest
@@ -316,16 +299,26 @@ export function changesAfter(
   const from = after === null ? 0 : (readPosition(key, after) ?? 0);
   const rows = query(
     reach,
-    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.write_order > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.write_order LIMIT ${size}`,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.position LIMIT ${size}`,
   );
   const changes = rows.map((row) =>
-    changeOf(row, hidePosition(key, Number(row.write_order)), shownTo(ctx.sight, restrictionIn(row.restricted))),
+    changeOf(row, hidePosition(key, Number(row.position)), shownTo(ctx.sight, restrictionIn(row.restricted))),
   );
   const last = changes.at(-1);
   return { changes, next: last === undefined ? after : last.position };
 }
 
-// The record's one read that returns what a caller may not see: for a consumer that applies sight itself.
+/** Every change where the reach is after the position given, up to the size given, in the order they committed, each
+ *  with its bundle's whole restriction: what a caller may not see included, for a consumer that applies sight itself. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function changesHeld(reach: Reach, from: number, size: number): readonly Change[] {
+  if (size <= 0) return [];
+  return query(
+    reach,
+    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
+  ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted)));
+}
+
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function changesForProjection(
@@ -338,11 +331,7 @@ export function changesForProjection(
   const from = after === null ? 0 : positionOf(after);
   const size = pageOf(limit);
   if (reach === null || size === 0) return { changes: [], next: after };
-  const rows = query(
-    reach,
-    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.write_order > ${from} AND f.project IS ${reach.project} ORDER BY f.write_order LIMIT ${size}`,
-  );
-  const changes = rows.map((row) => changeOf(row, Number(row.write_order), restrictionIn(row.restricted)));
+  const changes = changesHeld(reach, from, size);
   const last = changes.at(-1);
   return { changes, next: last === undefined ? after : last.position };
 }

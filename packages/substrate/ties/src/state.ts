@@ -16,6 +16,7 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type { WorkHold } from "@civicsmith/kernel-work";
 import { type DocumentId, type Entities, entityOf, type JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
 import type { ConnectionKind, HypothesisTest, OriginReader, TiesStart } from "../contract.ts";
@@ -26,6 +27,7 @@ export class TiesState {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly work: WorkHold;
   readonly entities: Entities;
   readonly traverse: Traverse;
   readonly origin: OriginReader;
@@ -42,6 +44,7 @@ export class TiesState {
     this.store = start.store;
     this.ops = start.ops;
     this.record = start.record;
+    this.work = start.work;
     this.entities = start.entities;
     this.traverse = start.traverse;
     this.origin = start.origin;

@@ -1,0 +1,66 @@
+// The project a bundle belongs to for a litigation hold: the one it is recorded under, or, for a team-wide bundle, the
+// one its owner says it names as its focus.
+import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
+import type {
+  BundleUnknown,
+  FocusMisplaced,
+  FocusReader,
+  FocusReaderRegistered,
+  FocusUnknown,
+  RecordHold,
+  TypeNotOwned,
+} from "../contract.ts";
+import { Hold } from "./kernel.ts";
+import { accept, refuse } from "./outcome.ts";
+import { query } from "./rows.ts";
+import { BUNDLES, DELETIONS, VERSIONS } from "./tables.ts";
+import { readReach, readReaches } from "./write.ts";
+
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export function registerFocusReader(
+  given: RecordHold,
+  type: ObjectTypeName,
+  reader: FocusReader,
+): Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> {
+  const hold = Hold.of(given);
+  hold.kernel.starting();
+  if (typeof reader !== "function") throw new TypeError("record: a focus reader is a function");
+  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
+  if (hold.pkg.scope === "project") return refuse("focus_misplaced");
+  if (hold.kernel.focusReaders.has(type)) return refuse("focus_reader_registered");
+  hold.kernel.focusReaders.set(type, reader);
+  return accept(true);
+}
+
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+export function focusOf(
+  given: RecordHold,
+  bundle: Id<string>,
+): Outcome<Id<string> | null, BundleUnknown | FocusUnknown> {
+  const hold = Hold.of(given);
+  if (readReach(hold) === null || typeof bundle !== "string") return refuse("bundle_unknown");
+  for (const reach of readReaches(hold)) {
+    // A deleted bundle's focus is asked too, since a purge reaches its history; and one whose rows an expunging removed
+    // in part is still held, of a type nobody can say.
+    const [row] = query(
+      reach,
+      sql`SELECT coalesce((SELECT type FROM ${BUNDLES} WHERE id = ${bundle} AND project IS ${reach.project}), (SELECT type FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project})) AS type, EXISTS (SELECT 1 FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}) AS versions`,
+    );
+    const type = row?.type ?? null;
+    if (type === null && Number(row?.versions) !== 1) continue;
+    if (reach.project !== null) return accept(reach.project as Id<string>);
+    let answer: unknown;
+    try {
+      answer = hold.kernel.focusReaders.get(String(type))?.(bundle);
+    } catch {
+      return refuse("focus_unknown");
+    }
+    if (typeof answer !== "object" || answer === null) return refuse("focus_unknown");
+    const { ok, value } = answer as { readonly ok?: unknown; readonly value?: unknown };
+    const said = ok === true && (value === null || (typeof value === "string" && value.trim() !== ""));
+    return said ? accept(value as Id<string> | null) : refuse("focus_unknown");
+  }
+  return refuse("bundle_unknown");
+}

@@ -458,11 +458,15 @@ export const Cases = casesObject({
         held: "bundle",
         type: NOTE_TYPE,
         project: null,
+        inUse: true,
+        heldFor: null,
       });
       assert.deepEqual(value(heldAndVisible(w.notes, w.ctx.ann, secret.bundle)), {
         held: "bundle",
         type: TERM_TYPE,
         project: null,
+        inUse: true,
+        heldFor: null,
       });
       refusedWith(heldAndVisible(w.notes, w.ctx.bo, secret.bundle), "id_unknown", "restricted, out of bo's sight");
       assert.deepEqual(value(heldAndVisible(w.notes, w.ctx.ann, HELD)), {
@@ -487,6 +491,8 @@ export const Cases = casesObject({
         held: "bundle",
         type: CASE_TYPE,
         project: PROJECT_A,
+        inUse: true,
+        heldFor: null,
       });
       refusedWith(heldAndVisible(w.cases, w.ctx.bo, kase.bundle), "id_unknown", "a project bo does not see");
       refusedWith(heldAndVisible(w.notes, w.ctx.ann, kase.bundle), "id_unknown", "not through a hold on the project");

@@ -7,6 +7,7 @@ import type {
   AttestedNeedsSession,
   CallerClass,
   ClassesEmpty,
+  ModelUse,
   Nature,
   Op,
   OpDescription,
@@ -18,6 +19,7 @@ import type {
   Weight,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import { modelUseOf } from "./shapes.ts";
 
 /** Lower-case words of `[a-z0-9]` joined by underscores: an op's name and a target kind are both written so. */
 export const WORDS = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
@@ -35,6 +37,7 @@ type AnySpec = {
   readonly target: string | null;
   readonly dryRun: boolean;
   readonly parse: Parser;
+  readonly model?: ModelUse | undefined;
 };
 
 /** An op's handle at run time: its description, published as is, and its parser, which only the door reads. */
@@ -86,6 +89,9 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
   if (read.nature === "authored" && classes.includes("assistant")) return refuse("assistant_cannot_author");
   // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
   if (weight?.rung === "attested" && classes.some((c) => c !== "interface")) return refuse("attested_needs_session");
+  const model = modelUseOf(read.name, read.model);
+  if (model === null && classes.includes("assistant"))
+    throw new TypeError(`ops: the op ${read.name} admits the assistant and tells it neither purpose nor arguments`);
   const description: OpDescription = Object.freeze({
     name: read.name as OpName,
     owner: read.owner,
@@ -95,6 +101,7 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
     applies: read.applies,
     target: read.target as TargetKind | null,
     dryRun: read.dryRun,
+    model,
   });
   return accept(new DeclaredOp(description, read.parse) as unknown as Op<A, T, C, N>);
 }

@@ -48,6 +48,7 @@ export function workersSuite(casesModule: URL): void {
         compatibilityFlags: ["nodejs_compat"],
         cf: false,
         durableObjects: { CASES: { className: "Cases", useSQLite: true } },
+        r2Buckets: ["FILES"],
       }),
     );
     try {

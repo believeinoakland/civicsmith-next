@@ -55,7 +55,7 @@ import {
   readInstanceRun,
   readProgressionRun,
 } from "./progressions.ts";
-import { acceptTimeProposalRun, proposeToTimeRun } from "./proposals.ts";
+import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
 import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
 import { overdueScan } from "./scan.ts";
@@ -156,6 +156,7 @@ export function startTime(
     provide(D.withdrawRecurrence, withdrawRecurrenceRun),
     provide(D.expectedMeetings, expectedMeetingsRun),
     provide(D.proposeToTime, proposeToTimeRun),
+    provide(D.openTimeProposals, openTimeProposalsRun),
     provide(D.acceptTimeProposal, acceptTimeProposalRun),
   ];
   for (const provided of provisions) {

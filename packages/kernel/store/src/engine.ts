@@ -5,8 +5,11 @@ import type { Row, SqlValue } from "../contract.ts";
 /** A value the engine binds. */
 export type EngineValue = null | number | string | Uint8Array;
 
-/** The rows a statement returns, and how many rows it wrote. */
-export type Cursor = { toArray(): Record<string, unknown>[]; readonly rowsWritten: number };
+/** The rows a statement returns, all at once or one by one as they are read, and how many rows it wrote. */
+export type Cursor = Iterable<Record<string, unknown>> & {
+  toArray(): Record<string, unknown>[];
+  readonly rowsWritten: number;
+};
 
 /** The storage of one storage object. */
 export type Engine = {
@@ -76,7 +79,8 @@ function utf8Bytes(text: string): number {
   return bytes;
 }
 
-const bytesOf = (value: SqlValue): number => {
+/** The bytes a string holds in UTF-8 or a blob holds; none for a number, a bigint and null. */
+export const bytesOf = (value: SqlValue): number => {
   if (typeof value === "string") return utf8Bytes(value);
   return value instanceof Uint8Array ? value.byteLength : 0;
 };
@@ -94,16 +98,25 @@ export function withinValueLimit(values: readonly SqlValue[]): boolean {
   return total <= VALUE_LIMIT;
 }
 
-/** Takes the rows the engine returned and returns them as rows, blobs as bytes. */
-export function rowsOf(cursorRows: readonly Record<string, unknown>[]): readonly Row[] {
-  return cursorRows.map((raw) => {
-    const row: Record<string, SqlValue> = {};
-    for (const [column, value] of Object.entries(raw)) {
-      row[column] = value instanceof ArrayBuffer ? new Uint8Array(value) : (value as SqlValue);
-    }
-    return row;
-  });
+/** Bytes written as lower-case hexadecimal. */
+export const hexOf = (bytes: Uint8Array): string =>
+  [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** The bytes `hexOf` wrote as the text given. */
+export const bytesOfHex = (hex: string): Uint8Array =>
+  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+
+/** Takes a row the engine returned and returns it as a row, blobs as bytes. */
+export function rowOf(raw: Record<string, unknown>): Row {
+  const row: Record<string, SqlValue> = {};
+  for (const [column, value] of Object.entries(raw)) {
+    row[column] = value instanceof ArrayBuffer ? new Uint8Array(value) : (value as SqlValue);
+  }
+  return row;
 }
+
+/** Takes the rows the engine returned and returns them as rows, blobs as bytes. */
+export const rowsOf = (cursorRows: readonly Record<string, unknown>[]): readonly Row[] => cursorRows.map(rowOf);
 
 /** Returns the engine's code for an error it threw, its extended code where it gives one, or `undefined`. The engine
  *  ends its message with `: SQLITE_<CODE>`, then ` (extended: SQLITE_<CODE>_<DETAIL>)` where there is one. */

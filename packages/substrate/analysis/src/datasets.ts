@@ -8,7 +8,7 @@ import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { append, type Row, sql } from "@civicsmith/kernel-store";
+import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
 import type {
@@ -412,19 +412,31 @@ export async function declareTableRun(
   });
 }
 
-/** Declares a table from what is given, already parsed: the act `declareTable` and an adopted proposal perform. */
-export async function declareFrom(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: {
-    readonly capture: string;
-    readonly extent: SourceExtent;
-    readonly columns: readonly unknown[];
-    readonly header: readonly string[];
-    readonly vintage: unknown;
-    readonly focus: string | null;
-  },
-) {
+/** Declares a table from what is given, already parsed. */
+async function declareFrom(state: AnalysisState, ctx: CallContext, given: TableGiven) {
+  const judged = await judgeTable(state, ctx, given);
+  if (!judged.ok) return judged;
+  const { key, held, write } = judged.value;
+  if (held !== null) return accept(tableOf(ctx, held));
+  state.write(ctx, write);
+  const made = declarationsOf(state, key).at(-1);
+  if (made === undefined) throw new TypeError("analysis: a declared table was not held");
+  return accept(tableOf(ctx, made));
+}
+
+/** What a table is declared from, already parsed. */
+type TableGiven = {
+  readonly capture: string;
+  readonly extent: SourceExtent;
+  readonly columns: readonly unknown[];
+  readonly header: readonly string[];
+  readonly vintage: unknown;
+  readonly focus: string | null;
+};
+
+/** Judges and reads a table from what is given, and returns its key, the same declaration where it is already held, and
+ *  what writes it in a transaction (nothing where it is held): the act `declareTable` and an adopted proposal perform. */
+export async function judgeTable(state: AnalysisState, ctx: CallContext, given: TableGiven) {
   const names = header(given.header);
   if (names === null) return refuse("schema_refused", { detail: "header" });
   const cols = columns(state, ctx, given.columns, names);
@@ -467,11 +479,11 @@ export async function declareFrom(
       row.vintage === vintageJson &&
       row.focus === given.focus,
   );
-  if (held !== null) return accept(tableOf(ctx, held));
+  if (held !== null) return accept({ key, held, write: (_: Transaction): void => undefined });
   const rowsHeld = declarationsOf(state, key).length > 0;
   const resolved = rowsHeld ? {} : await resolveRosters(state, ctx, cols, built, vintage);
   const now = state.now();
-  state.write(ctx, (tx) => {
+  const write = (tx: Transaction): void => {
     if (vintage !== null) {
       const same = state
         .rows(sql`SELECT key, vintage FROM ${DATA_TABLE} WHERE vintage_key = ${vintage.key} AND superseded_by IS NULL`)
@@ -500,10 +512,8 @@ export async function declareFrom(
         }),
         "a table's row",
       );
-  });
-  const made = declarationsOf(state, key).at(-1);
-  if (made === undefined) throw new TypeError("analysis: a declared table was not held");
-  return accept(tableOf(ctx, made));
+  };
+  return accept({ key, held: null, write });
 }
 
 /** The entities a roster's organisation and person columns name, each value resolved once through the identifier

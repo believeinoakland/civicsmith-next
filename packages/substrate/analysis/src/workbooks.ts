@@ -14,7 +14,7 @@ import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type {
   BindingComparison,
@@ -799,44 +799,64 @@ export async function readWorkbookRun(
 
 /** Records a note of what kind against a workbook, kept with who and when. */
 function note(state: AnalysisState, ctx: CallContext, calculation: string, what: string, content: object): Instant {
+  return state.write(ctx, (tx) => noteIn(state, tx, ctx, calculation, what, content));
+}
+
+/** Keeps a note on a workbook, in the transaction, numbered in the order made; returns when. */
+function noteIn(
+  state: AnalysisState,
+  tx: Transaction,
+  ctx: CallContext,
+  calculation: string,
+  what: string,
+  content: object,
+): Instant {
   const at = state.now();
-  state.write(ctx, (tx) => {
-    const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation}`);
-    must(
-      append(tx, WORKBOOK_NOTE, {
-        calculation,
-        seq: Number(count?.n ?? 0),
-        what,
-        content: JSON.stringify(content),
-        author: ctx.caller,
-        made_at: at,
-      }),
-      "a workbook's note",
-    );
-  });
+  const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation}`);
+  must(
+    append(tx, WORKBOOK_NOTE, {
+      calculation,
+      seq: Number(count?.n ?? 0),
+      what,
+      content: JSON.stringify(content),
+      author: ctx.caller,
+      made_at: at,
+    }),
+    "a workbook's note",
+  );
   return at;
 }
 
-/** Records the member's note against a lint finding; lint itself changes nothing. */
-// canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
-export async function noteLintRun(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<
-  LintFinding,
+type LintNoteCode =
   | "arguments_malformed"
   | "text_malformed"
   | "not_a_member"
   | "workbook_unknown"
   | "vocabulary_unknown"
-  | "finding_unknown"
+  | "finding_unknown";
+
+/** Judges a member's note against a lint finding, and returns the finding and what writes the note in a transaction:
+ *  the act `noteLint` and an adopted explanation perform. */
+export function judgeLintNote(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Outcome<
+  {
+    readonly calculation: string;
+    readonly kind: string;
+    readonly sheet: string;
+    readonly cell: string;
+    readonly write: (tx: Transaction) => void;
+  },
+  LintNoteCode,
+  OffendingItems
 > {
   const args = parseNoteLint(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const text_ = memberText(args.value.note);
-  if (text_ === null) return refuse("text_malformed", { detail: "note" });
+  const words = memberText(args.value.note);
+  if (words === null) return refuse("text_malformed", { detail: "note" });
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
   if (!oneOf(LINT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "lint_kinds" });
@@ -845,8 +865,25 @@ export async function noteLintRun(
     (one) => one.kind === kind && one.sheet === sheet && one.cell === cell,
   );
   if (!found) return refuse("finding_unknown");
-  note(state, ctx, text(held.calc.id), "lint", { kind, sheet, cell, note: text_ });
-  const read = await readWorkbookRun(state, ctx, { calculation: text(held.calc.id) });
+  const calculation = text(held.calc.id);
+  const write = (tx: Transaction): void => {
+    noteIn(state, tx, ctx, calculation, "lint", { kind, sheet, cell, note: words });
+  };
+  return accept({ calculation, kind, sheet, cell, write });
+}
+
+/** Records the member's note against a lint finding; lint itself changes nothing. */
+// canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+export async function noteLintRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<LintFinding, LintNoteCode> {
+  const judged = judgeLintNote(state, ctx, given);
+  if (!judged.ok) return judged;
+  const { calculation, kind, sheet, cell, write } = judged.value;
+  state.write(ctx, write);
+  const read = await readWorkbookRun(state, ctx, { calculation });
   const finding = read.ok
     ? read.value.lint.find((one) => one.kind === kind && one.sheet === sheet && one.cell === cell)
     : undefined;

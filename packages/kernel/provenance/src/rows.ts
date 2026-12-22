@@ -7,20 +7,24 @@ import type {
   AuthorityRaised,
   ContentAuthority,
   EvidenceClass,
+  Fetch,
   Hop,
   Observation,
   Part,
   RaisedPosition,
   Receipt,
+  ReceivedSource,
 } from "../contract.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
- *  containers it lies inside. */
+ *  containers it lies inside. How it was fetched is kept apart from the receipt, naming the act that directed it, so no
+ *  held receipt is answered to a caller before `receiptSeen` has judged that act. */
 export type HeldReceipt = {
   readonly seq: number;
   readonly project: Id<string> | null;
   readonly depth: number;
-  readonly receipt: Receipt;
+  readonly fetch: Fetch | null;
+  readonly receipt: Omit<Receipt, "fetch">;
 };
 
 /** A text column of a row, or a defect. */
@@ -43,6 +47,11 @@ const whole = (row: Row, column: string): number => {
 export const projectOf = (row: Row): Id<string> | null =>
   row.project === null || row.project === undefined ? null : (text(row, "project") as Id<string>);
 
+const jsonOrNull = (row: Row, column: string): unknown => {
+  const value = row[column];
+  return value === null || value === undefined ? null : JSON.parse(text(row, column));
+};
+
 const frozen = <T>(value: T): T => {
   if (typeof value === "object" && value !== null) {
     for (const inner of Object.values(value)) frozen(inner);
@@ -57,11 +66,13 @@ export function receiptOf(row: Row): HeldReceipt {
     seq: whole(row, "seq"),
     project: projectOf(row),
     depth: whole(row, "depth"),
+    fetch: frozen(jsonOrNull(row, "fetch") as Fetch | null),
     receipt: frozen({
       capture: text(row, "capture") as Sha256Hex,
       document: text(row, "document") as Id<string>,
       route: text(row, "route") as Observation["route"],
       fetched: whole(row, "fetched") === 1,
+      source: jsonOrNull(row, "source") as ReceivedSource | null,
       hops: JSON.parse(text(row, "hops")) as Hop[],
       at: text(row, "at") as Instant,
       by: text(row, "by_actor") as Actor,

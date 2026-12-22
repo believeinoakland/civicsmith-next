@@ -77,6 +77,7 @@ export const Cases = casesObject({
         mode: "mutable",
         key: [],
         purge: "clear",
+        exportClass: "exported",
         bundleColumn: null,
         migrations: [
           { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (b BLOB, n REAL, i INTEGER, t TEXT, z TEXT)`] },
@@ -192,6 +193,7 @@ export const Cases = casesObject({
         mode: "mutable",
         key: [],
         purge: "clear",
+        exportClass: "exported",
         bundleColumn: null,
         migrations: [
           {

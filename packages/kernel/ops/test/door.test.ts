@@ -6,6 +6,7 @@ import {
   createOps,
   type DoorRequest,
   provideOp,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -271,6 +272,7 @@ test("a refusal at the door carries its code alone, whatever detail the resolver
     ),
   );
   value(registerSourceKey(ops, SOURCE_KEY));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   const notes = bind(ops, "notes");
   const op = opOf("look", { parse: () => ({ ok: false, code: "text_missing", ...detail }) as never });
   value(provideOp(notes, op, async () => ({ ok: true, value: 1 }), null, null));

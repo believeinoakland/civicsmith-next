@@ -59,7 +59,7 @@ export function basisSeen(state: NormsState, ctx: CallContext, basis: C.VersionB
 
 /** The proposal a norm was adopted from, where the call may fully see the project it was made for. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-function proposalSeen(state: NormsState, ctx: CallContext, id: string | null): C.ProposalId | null {
+export function proposalSeen(state: NormsState, ctx: CallContext, id: string | null): C.ProposalId | null {
   if (id === null) return null;
   const [row] = state.rows(sql`SELECT project FROM ${PROPOSAL} WHERE id = ${id}`);
   if (row === undefined) return null;
@@ -185,7 +185,9 @@ export async function withNewer(state: NormsState, ctx: CallContext, row: Row, n
       { document: one.passage.document as Id<string>, extent: one.passage.extent as never },
       cited,
     );
-    passages.push({ ...one, newerCaptureHolds: read.ok && read.value.newer !== null ? read.value.newer.holds : null });
+    // A version withdrawn from use since it was cited is refused, and the refusal still names the newest later capture.
+    const newer = read.ok ? read.value.newer : (read.newer ?? null);
+    passages.push({ ...one, newerCaptureHolds: newer?.holds ?? null });
   }
   return { ...norm, passages };
 }

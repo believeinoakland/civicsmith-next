@@ -105,6 +105,7 @@ export type VersionRow = {
   readonly at: Instant;
   readonly stamp: number;
   readonly files: readonly HeldFile[];
+  readonly capture: string | null;
   readonly resolves: readonly VersionKey[];
   readonly order: number;
 };
@@ -131,6 +132,7 @@ function versionOf(row: Row, writerOf: WriterReader): VersionRow {
     at: String(row.at) as Instant,
     stamp: Number(row.stamp),
     files: JSON.parse(String(row.files)) as HeldFile[],
+    capture: text(row.capture),
     resolves: JSON.parse(String(row.resolves)) as VersionKey[],
     order: Number(row.write_order),
   };
@@ -332,6 +334,7 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow, sig
     body: parsed.body,
     edges: edgesIn(fields).edges,
     files: version.files,
+    capture: version.capture,
     openAnnotations: bundle.openAnnotations,
     restrictedTo: shownTo(sight, restrictionOf(reach, bundle.id)),
   });

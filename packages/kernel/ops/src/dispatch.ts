@@ -7,6 +7,8 @@ import type {
   AdmissionCode,
   Answer,
   Applies,
+  AssistantGateRefused,
+  AssistantGateUnready,
   CallContext,
   DryRun,
   DryRunAbsent,
@@ -63,10 +65,15 @@ export function provideOp<A, T extends JsonValue, C extends string, N extends Na
   return accept(true);
 }
 
-/** Admits a context's class to an op as described: the assistant's fence, the attested act's fence, then the op's
- *  class list. `null` when admitted. The class is asked of how the caller arrived, never of a list of classes to
- *  refuse, so a class added later meets the fences too. */
-export function admitClass(ctx: CallContext, op: OpDescription): Refused<AdmissionCode, RefusedClass> | null {
+/** Admits a context to an op as described: the assistant's fence, the attested act's fence, the op's class list, then
+ *  the assistant's gate unless the call was `judged` by it already. `null` when admitted. The class is asked of how the
+ *  caller arrived, never of a list of classes to refuse, so a class added later meets the fences too. */
+export function admitClass(
+  kernel: Kernel,
+  ctx: CallContext,
+  op: OpDescription,
+  judged = false,
+): Refused<AdmissionCode, RefusedClass> | null {
   const refusedClass = ctx.class;
   // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
   if (refusedClass === "assistant" && op.nature === "authored") return refuse("assistant_fenced", { refusedClass });
@@ -77,7 +84,20 @@ export function admitClass(ctx: CallContext, op: OpDescription): Refused<Admissi
   // canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
   // canon:ecaq42 — No operator bearer token delivers an authored act
   if (!op.classes.includes(refusedClass)) return refuse("class_refused", { refusedClass });
-  return null;
+  return refusedClass === "assistant" && !judged ? askGate(kernel, ctx, op) : null;
+}
+
+// Asks the assistant's gate of one op; with none registered the class is refused.
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+function askGate(
+  kernel: Kernel,
+  ctx: CallContext,
+  op: OpDescription,
+): Refused<AssistantGateUnready | AssistantGateRefused, RefusedClass> | null {
+  const refusedClass = ctx.class;
+  if (kernel.gate === null) return refuse("assistant_gate_unready", { refusedClass });
+  const judged = kernel.gate(ctx, op);
+  return judged.ok ? null : refuse("assistant_gate_refused", { refusedClass, gateCode: judged.code as ForeignCode });
 }
 
 /** The op's registration, when this very handle was provided; `null` when it was not. */
@@ -122,7 +142,7 @@ export async function dispatch(
   ctx: CallContext,
   args: unknown,
 ): Promise<Outcome<JsonValue, string, OffendingItems>> {
-  const answer = await provided.handler(ctx, args);
+  const answer = await provided.handler(kernel.within(ctx), args);
   if (!answer.ok) return refuse(answer.code, itemsOf(answer));
   const { nature, applies } = provided.op.description;
   const written = ITEM_MODES.has(applies) ? itemsAnswer(answer.value) : answer.value;
@@ -133,12 +153,13 @@ export async function dispatch(
 /** Runs an admitted op's dry run, or refuses an op that has none. */
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 export async function preview(
+  kernel: Kernel,
   provided: Provided,
   ctx: CallContext,
   args: unknown,
 ): Promise<Outcome<readonly WouldRefuse<string>[], DryRunAbsent>> {
   if (provided.dryRun === null) return refuse("dry_run_absent");
-  return accept(foreseen(await provided.dryRun(ctx, args)));
+  return accept(foreseen(await provided.dryRun(kernel.within(ctx), args)));
 }
 
 // Admits a package's call: the op must be one of a package it depends on, then provided, then the class admitted.
@@ -154,7 +175,8 @@ function admitPackageCall(
   if (!hold.dependsOn.has(declared.description.owner)) return { refused: refuse("not_a_dependency") };
   const provided = providedFor(hold.kernel, declared);
   if (provided === null) return { refused: refuse("op_unprovided") };
-  const refused = admitClass(ctx, declared.description);
+  // A call made to answer one the assistant's gate already passed meets the fences and the class list, not the gate.
+  const refused = admitClass(hold.kernel, ctx, declared.description, hold.kernel.judged(ctx));
   return refused === null ? { provided } : { refused };
 }
 
@@ -178,7 +200,10 @@ export async function dryRun<A, T extends JsonValue, C extends string, N extends
 ): Promise<Outcome<readonly WouldRefuse<C>[], NotADependency | AdmissionCode | DryRunAbsent, RefusedClass>> {
   const admitted = admitPackageCall(pkg, ctx, op);
   if ("refused" in admitted) return admitted.refused;
-  return (await preview(admitted.provided, ctx, args)) as Outcome<readonly WouldRefuse<C>[], DryRunAbsent>;
+  return (await preview(Hold.of(pkg).kernel, admitted.provided, ctx, args)) as Outcome<
+    readonly WouldRefuse<C>[],
+    DryRunAbsent
+  >;
 }
 
 // canon:74nses — An act the caller's class would be refused is not offered to that class
@@ -191,7 +216,7 @@ export function offered<R extends string, P extends string>(
   kernel.vouch(ctx);
   const admitted = [...kernel.provided.values()]
     .map((provided) => provided.op.description)
-    .filter((description) => admitClass(ctx, description) === null);
+    .filter((description) => admitClass(kernel, ctx, description) === null);
   return Object.freeze(admitted.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)));
 }
 
@@ -208,12 +233,12 @@ export async function needsOver(
 ): Promise<readonly ActNeeds[]> {
   const acts = [...kernel.provided.values()]
     .filter(({ op: { description } }) => description.target === target.kind && reaches(description.owner))
-    .filter(({ op: { description } }) => admitClass(ctx, description) === null)
+    .filter(({ op: { description } }) => admitClass(kernel, ctx, description) === null)
     .sort((a, b) => (a.op.description.name < b.op.description.name ? -1 : 1));
   const needs: ActNeeds[] = [];
   for (const { op, standing } of acts) {
     // Run one at a time: a standing check reads the record as it stands, and the order of the answer is the ops'.
-    const refusals = standing === null ? [] : foreseen(await standing(ctx, target.id));
+    const refusals = standing === null ? [] : foreseen(await standing(kernel.within(ctx), target.id));
     needs.push(Object.freeze({ op: op.description, refusals: refusals as readonly WouldRefuse<ForeignCode>[] }));
   }
   return Object.freeze(needs);

@@ -69,6 +69,7 @@ const notesTable = (): TableDeclaration =>
       mode: "mutable",
       key: ["id"],
       purge: "clear",
+      exportClass: "exported",
       bundleColumn: null,
       migrations: [
         { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, body TEXT, locked INTEGER)`] },

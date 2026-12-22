@@ -52,7 +52,7 @@ function resolveDestination(doc: PdfDoc, destIn: Obj | undefined, depth = 0): De
   if (dest === null || dest === undefined) return { ok: false, why: "dest-absent" };
   if (typeof dest === "object" && (dest.t === "name" || dest.t === "str")) {
     const found = lookupNamedDest(doc, dest.v);
-    if (found === null || depth > DEST_HOPS_MAX) return { ok: false, why: "named-dest-unresolved", dest: dest.v };
+    if (found === null || depth >= DEST_HOPS_MAX) return { ok: false, why: "named-dest-unresolved", dest: dest.v };
     return resolveDestination(doc, found, depth + 1);
   }
   if (isArr(dest)) {

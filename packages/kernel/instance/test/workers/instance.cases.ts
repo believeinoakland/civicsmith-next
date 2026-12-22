@@ -12,6 +12,7 @@ import {
   type DoorRequest,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -120,6 +121,7 @@ function world(state: DurableObjectState, report: readonly PartReport[] = PROBED
       return known ? { ok: true, value: known.resolved } : { ok: false, code: "credential_unknown" };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (resolved) => {
       const administers = Object.values(CALLERS).some((c) => c.resolved.caller === resolved.caller && c.administers);
@@ -627,6 +629,7 @@ export const Cases = casesObject({
             mode: "append-only",
             key: [key],
             purge: "exempt",
+            exportClass: "exported",
             bundleColumn: null,
             migrations: [{ step: 1, statements: (t) => [create(t)] }],
           }),

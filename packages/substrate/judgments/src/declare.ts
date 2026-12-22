@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { ArgumentsMalformed, NormKind } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 
@@ -39,6 +40,7 @@ export const FACET = must(
     mode: "append-only",
     key: ["proceeding", "version"],
     purge: "clear",
+    exportClass: "exported",
     bundleColumn: null,
     migrations: created((t) => [
       sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, forum TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, description TEXT NOT NULL, caption TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
@@ -190,6 +192,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: modelUses[name],
     }),
     `the op ${name}`,
   );
