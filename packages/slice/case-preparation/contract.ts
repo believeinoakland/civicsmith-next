@@ -591,18 +591,12 @@ export type CaseFault = { readonly told: MissingToldTo } & (
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
 
-/** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told that
- *  it is wanted. A word for a document, which tells that it came off the record, a conflict, a part out of the owner's
- *  sight, a document nothing confirms and a member's own matter are told to the owners alone; an observation with no
- *  level chosen, to the members who have joined at most. */
-// canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-export type CaseWant = {
-  readonly told: MissingToldTo;
-} & /** An observation, or a member's word for a document, has no level of credit in force; or the publisher has not said
- *  how they would be named. Whose it is is not said. */
-// canon:9xr2xx — Choose how I am named for my observation in a case
-(
+/** What a case can need and not have yet. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Wanted =
+  /** An observation, or a member's word for a document, has no level of credit in force; or the publisher has not said
+   *  how they would be named. Whose it is is not said. */
+  // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit"; readonly for: Exclude<CreditedFor, "everything_else"> }
   /** A photo, one that only supports a finding included, that no member has checked. */
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
@@ -665,8 +659,17 @@ export type CaseWant = {
   | { readonly want: "factual_only" }
   /** The team has no public address yet, which every case gives as its point of contact. */
   // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-  | { readonly want: "team_address" }
-);
+  | { readonly want: "team_address" };
+
+/** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told that
+ *  it is wanted. A word for a document, which tells that it came off the record, a conflict, a part out of the owner's
+ *  sight, a document nothing confirms and a member's own matter are told to the owners alone; an observation with no
+ *  level chosen, to the members who have joined at most. */
+// canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+export type CaseWant = {
+  readonly told: MissingToldTo;
+} & Wanted;
 
 /** The check each thing wanted would fail were the case published without it, by which a review copy lists it. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
