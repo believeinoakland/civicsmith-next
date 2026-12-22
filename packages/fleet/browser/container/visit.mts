@@ -368,7 +368,9 @@ async function documentOf(
   page: Page,
   mostBytes: number,
 ): Promise<{ readonly html: string | null; readonly size: number; readonly address: string }> {
-  const got = await page.evaluate(
+  // In a world of our own, since the page may have put its own in place of what this asks of its document.
+  const got = await page.evaluateIn(
+    { session: page.session, frame: page.frame },
     `(() => { const html = document.documentElement ? (document.doctype ? "<!DOCTYPE " + document.doctype.name + ">\\n" : "") + document.documentElement.outerHTML : ""; const size = new TextEncoder().encode(html).length; return [size > ${mostBytes} ? null : html, size, location.href]; })()`,
   );
   const [html, size, address] = got as [string | null, number, string];

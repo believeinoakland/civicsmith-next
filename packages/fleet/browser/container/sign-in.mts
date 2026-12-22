@@ -133,6 +133,8 @@ export class SignIn {
   }
 
   #show(shown: SignInShown): void {
+    // A page is shown again after anything else, though nothing on it changed.
+    if (shown.shows !== "page") this.#digest = "";
     this.#last = shown;
     void this.#view?.host.show(shown);
   }

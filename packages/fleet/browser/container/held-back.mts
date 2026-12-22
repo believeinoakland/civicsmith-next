@@ -6,8 +6,8 @@
  *  address that cannot be reached does. */
 const NOWHERE = "wss://held.invalid/?";
 
-/** What a page asks this program's own code to be told of, by a name it calls with a word. A page may call it too, and
- *  gets no more by it than a line on the member's screen. */
+/** The name by which the code below tells this program what a page asked for. It is taken out of the page's reach before
+ *  the page runs. */
 export const TOLD = "__asked";
 
 const WAYS = `["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport", "WebSocketStream", "SharedWorker", "fetchLater"]`;
@@ -26,6 +26,7 @@ export const HOLD_BACK = `(() => {
   for (const name of [...${WAYS}, "PublicKeyCredential"]) delete globalThis[name];
   delete Navigator.prototype.serviceWorker;
   const tell = globalThis.${TOLD};
+  delete globalThis.${TOLD};
   for (const name of ["get", "create"]) {
     const of = globalThis.CredentialsContainer?.prototype;
     const own = of?.[name];
@@ -36,6 +37,13 @@ export const HOLD_BACK = `(() => {
       return Promise.reject(new DOMException("The operation either timed out or was not allowed.", "NotAllowedError"));
     };
   }
+  // Left to go on, a call to another program has the engine ask in a window of its own whether to make it, and hold
+  // the page until somebody answers.
+  globalThis.navigation?.addEventListener("navigate", (event) => {
+    if (/^(?:https?|about|blob|data|javascript|chrome-error):/i.test(event.destination.url)) return;
+    event.preventDefault();
+    tell?.("other-app");
+  });
   function WebSocket(address) {
     const { href } = new URL(String(address), document.baseURI);
     return construct(Socket, ["${NOWHERE}" + encodeURIComponent(href)], new.target);

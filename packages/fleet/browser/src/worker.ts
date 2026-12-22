@@ -92,6 +92,7 @@ const AWAKE = ".awake";
 
 /** One member's browser, or the count of them. */
 export class Member extends DurableObject<Env> {
+  readonly #name: string;
   readonly #member: MemberBrowser;
   readonly #awake: Awake;
 
@@ -102,8 +103,10 @@ export class Member extends DurableObject<Env> {
       const said = await at?.fetch(`https://awake/${path}`, { method: "POST", body: owner });
       return (await said?.json()) as never;
     };
+    // Every object here is reached by its name, which the runtime then gives it, in an alarm too.
+    this.#name = ctx.id.name ?? "";
     this.#awake = new Awake(ctx.storage, now);
-    this.#member = new MemberBrowser(ctx.id.name ?? "", {
+    this.#member = new MemberBrowser(this.#name, {
       storage: ctx.storage,
       machine: new Machine({
         platform: ctx.container,
@@ -124,7 +127,7 @@ export class Member extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (this.ctx.id.name === AWAKE) {
+    if (this.#name === AWAKE) {
       const owner = await request.text();
       if (pathname === "/take") return json(await this.#awake.take(owner));
       await this.#awake.leave(owner);

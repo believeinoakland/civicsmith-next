@@ -452,12 +452,9 @@ export class Page {
         void this.send("Page.handleJavaScriptDialog", { accept: false }, session).catch(() => {});
         this.rules.told?.({ what: "dialog", text: textIn(params, "message") ?? "" });
         return;
-      case "Page.frameRequestedNavigation":
-        if (!/^(?:https?|data|blob|about|javascript|file|chrome[\w-]*):/i.test(textIn(params, "url") ?? "https:"))
-          this.rules.told?.({ what: "other-app" });
-        return;
       case "Runtime.bindingCalled":
-        if (textIn(params, "name") === TOLD) this.rules.told?.({ what: "passkey" });
+        if (textIn(params, "name") === TOLD)
+          this.rules.told?.({ what: params.payload === "other-app" ? "other-app" : "passkey" });
         return;
       case "Debugger.scriptParsed": {
         const address = textIn(params, "url");

@@ -9,7 +9,7 @@ import type { Frame } from "./line.ts";
 
 /** How long to wait before the next connection is tried: the first at once, since the page is likeliest back by then. */
 const WAITS = [250, 1000, 2000, 5000];
-/** The other side says something at least this often. A connection silent for two such spells is taken for lost: a phone
+/** The other side says something at least this often. A connection silent for three such spells is taken for lost: a phone
  *  that changes networks is not told that it was. */
 export const STILL_MS = 10_000;
 
@@ -92,7 +92,7 @@ async function connection(
     void (async () => {
       while (!ended) {
         await page.wait(STILL_MS);
-        if (++silent > (seen ? 1 : 0)) end();
+        if (++silent > (seen ? 2 : 0)) end();
       }
     })();
     socket.addEventListener("message", ({ data }) => {

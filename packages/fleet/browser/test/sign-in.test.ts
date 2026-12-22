@@ -285,7 +285,7 @@ test("what this browser can't give, and what it doesn't open, is said, and the s
   press("Inside");
   assert.deepEqual(await member.see(({ shows }) => shows === "not-opened"), { shows: "not-opened", why: "private-address" });
   member.act({ act: "back" });
-  await member.page(({ title }) => title === "Ways");
+  await member.page(({ address }) => address === `${AT}/login`);
   member.act({ act: "leave" });
   await member.over();
 });
@@ -384,6 +384,7 @@ test("a saved name and password are filled in when the member asks, on the host 
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 test("a site that asks for the sign-in again is told as that, by its answer or by the page it leads to, and nothing is tried", async () => {
   assert.ok((await signedIn(browser)).ok);
+  net.got.length = 0;
   net.sites.set(SITE, (_, response, { path }) => {
     if (path === "/refuses") response.writeHead(401).end("no");
     else if (path === "/leads") response.writeHead(302, { location: "/in?key=1" }).end();

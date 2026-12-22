@@ -258,7 +258,8 @@ export type Observed = {
 };
 
 /** A document or a part, whatever its status, a refusal of the source's among them. A body that breaks off, or passes
- *  `mostBytes` on the way, ends in an error, never short. */
+ *  `mostBytes` on the way, ends in an error, never short; but where a source states no length and says that it closes
+ *  its connection to end an answer, or ends one in no other way, a break and an end are the same to every browser. */
 export type Fetched = {
   readonly ok: true;
   readonly what: "document" | "part";

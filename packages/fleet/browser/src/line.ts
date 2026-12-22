@@ -113,6 +113,7 @@ export function streamLine(streams: {
   reader.closed.catch(() => {});
   let held: Uint8Array[] = [];
   let size = 0;
+  let closed = false;
   const take = (length: number): Uint8Array => {
     const all = joined(held);
     held = [all.subarray(length)];
@@ -130,6 +131,7 @@ export function streamLine(streams: {
   };
   return {
     async send(head, bytes) {
+      if (closed) return;
       const frame = encoded(head, bytes ?? null);
       const length = new Uint8Array(4);
       new DataView(length.buffer).setUint32(0, frame.length);
@@ -146,6 +148,8 @@ export function streamLine(streams: {
       }
     },
     close() {
+      if (closed) return;
+      closed = true;
       // What was sent goes out first: letting go of the reading side may end the connection at once.
       void writer
         .close()
