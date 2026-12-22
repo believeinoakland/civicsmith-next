@@ -672,7 +672,12 @@ async function load<B extends Body>(
     lost,
     unread: {
       whole: [...walked.unread, ...symbolsUnread(body.part, body.symbols)],
-      here: [...body.missed.map((m) => unread(m.code, { part: body.part, at: m.at() })), ...unopened],
+      here: [
+        ...body.missed
+          .filter(({ asked }) => asked?.() !== false)
+          .map((m) => unread(m.code, { part: body.part, at: m.at() })),
+        ...unopened,
+      ],
       masters: besides,
     },
     said: [

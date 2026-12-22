@@ -579,4 +579,9 @@ export class Acts {
 export type Made = { readonly href: string; readonly from: () => DocumentLink["from"] };
 
 /** What a walk could not read, given its place once it has one. */
-export type Missed = { readonly code: Unread["code"]; readonly at: () => Unread["at"] };
+export type Missed = {
+  readonly code: Unread["code"];
+  readonly at: () => Unread["at"];
+  /** Whether it is asked for, where only the end of the walk tells. */
+  readonly asked?: () => boolean;
+};

@@ -68,6 +68,11 @@ export class Changes {
     this.piece = piece;
   }
 
+  /** The change whose declaration is open, or was last. */
+  get declaredLast(): Change | null {
+    return this.declared;
+  }
+
   /** The words inserted between a change's two marks, `null` where either is missing. */
   insertedText(id: string | null): string | null {
     const words = id === null ? undefined : this.inserted.get(id);

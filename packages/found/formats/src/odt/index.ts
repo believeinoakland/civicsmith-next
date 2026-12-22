@@ -2,6 +2,7 @@
 // boxes, each a unit of its own kind.
 
 import type { DocParaExtent } from "@civicsmith/found-passages";
+import type { Change } from "../odf/changes.ts";
 import { Envelope, type Kind, opensOdf } from "../odf/document.ts";
 import { Hiding } from "../odf/hidden.ts";
 import type { Cover, Piece } from "../odf/walk.ts";
@@ -35,11 +36,18 @@ const text: Kind<TextBody> = {
     // What another stretch holds is not given here: a piece whose own first paragraph is past the end of this one, or one
     // in the declaration of a change marked elsewhere, and what is said of a picture in either.
     const asked = new Set<Piece>(changes.map((c) => c.deleted));
+    const ofChange = new Set<Change>(changes);
     const others = new Set<Piece>();
     for (const piece of body.pieces) {
       const { para } = piece;
       const within = piece.cover?.piece ?? null;
-      const its = within?.kind === "tracked-deletion" ? asked.has(within) : !others.has(within ?? piece);
+      const change = body.inChange.get(piece);
+      const its =
+        change !== undefined
+          ? ofChange.has(change)
+          : within?.kind === "tracked-deletion"
+            ? asked.has(within)
+            : !others.has(within ?? piece);
       if (!its || (para !== null && !body.asks(para))) others.add(piece);
     }
     const own = body.pieces.filter((p) => !others.has(p));

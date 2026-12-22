@@ -75,6 +75,8 @@ export class TextBody extends Walk {
   /** What is said of pictures, named apart from every other piece, and of tables, each with its table's number. */
   readonly pictureTexts = new Map<Piece, number | null>();
   readonly changes: Changes;
+  /** The change in whose deleted words each comment on them stands. */
+  readonly inChange = new Map<Piece, Change>();
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
   /** The place each embedded object is drawn at, by its member's name as the part writes it. */
@@ -256,7 +258,10 @@ export class TextBody extends Walk {
     if (name === "office:annotation") {
       // One within a change's declaration is that change's.
       const within = this.changes.declaring ? this.holder : null;
-      this.opens(name, new Piece("comment", this.part, within === null ? this.here : null, unsigned()), within);
+      const piece = new Piece("comment", this.part, within === null ? this.here : null, unsigned());
+      this.opens(name, piece, within);
+      const { declaredLast } = this.changes;
+      if (within !== null && !piece.passing && declaredLast !== null) this.inChange.set(piece, declaredLast);
       this.apart++;
       this.changes.remarks++;
       return;
@@ -438,10 +443,13 @@ export class TextBody extends Walk {
 
   /** A piece that shows a picture is stated, at the paragraph it hangs at. */
   private pictured(piece: Holder): void {
-    // One of a tracked change has its paragraph at the end, and is asked for with the change.
+    // One of a tracked change has its paragraph at the end, where that change is told to be asked for or not.
     if (!(piece instanceof Piece) || piece.passing || !piece.picture) return;
     this.gathered.object();
-    this.missed.push({ code: "picture-unread", at: () => (piece.para === null ? null : paraPlace(piece.para)) });
+    const at: Missed["at"] = () => (piece.para === null ? null : paraPlace(piece.para));
+    const change = this.changes.declaring ? this.changes.declaredLast : null;
+    const asked = change === null ? {} : { asked: () => this.asksChange(change) };
+    this.missed.push({ code: "picture-unread", at, ...asked });
   }
 
   private misses(place: Element["place"] | null): void {
