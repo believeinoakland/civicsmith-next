@@ -14,6 +14,7 @@ import type {
   GuideReview,
   GuideShown,
   GuideStanding,
+  GuideWithdrawal,
   LibraryGuide,
   MachineBeginning,
   Page,
@@ -23,7 +24,7 @@ import { withheld } from "./judge.ts";
 import { PAGE_TEXT, REVIEWS_SHOWN } from "./limits.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { GuidesState } from "./state.ts";
-import { GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
+import { ACT, ACT_REASON, GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
 
 /** A guide the team holds: its row, joined to its text (`body`, `NULL` once expunged) and to where it stands. */
 export type Held = { readonly held: Row };
@@ -178,13 +179,25 @@ function reviewsOf(state: GuidesState, id: string): NonNullable<GuideShown["revi
   return { count, latest: rows.map(reviewOf) };
 }
 
-/** A guide as it is shown to the call, with its reviews beside it for a member alone. */
+/** The last act that took a guide out of the team's, or `null` for none. */
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
+function withdrawalOf(state: GuidesState, id: string): GuideWithdrawal | null {
+  const [row] = state.rows(
+    sql`SELECT a.by, a.at, r.reason FROM ${ACT} AS a LEFT JOIN ${ACT_REASON} AS r ON r.guide = a.guide AND r.n = a.n WHERE a.guide = ${id} AND a.did = 'withdrawn' ORDER BY a.n DESC LIMIT 1`,
+  );
+  return row === undefined
+    ? null
+    : { by: String(row.by) as Actor, at: String(row.at) as Instant, reason: textOrNull(row.reason) };
+}
+
+/** A guide as it is shown to the call, with what members said of it beside it for a member alone. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 export function shownOf(state: GuidesState, viewer: Viewer, found: Found): GuideShown {
   const guide = guideOf(state, viewer, found);
   return {
     guide,
     withheldFromAssistant: guide.body === null ? null : withheld(guide.body, state.rules),
+    withdrawn: viewer.assistant ? null : withdrawalOf(state, guide.id),
     reviews: viewer.assistant ? null : reviewsOf(state, guide.id),
   };
 }
