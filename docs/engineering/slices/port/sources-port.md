@@ -96,3 +96,37 @@ None. `qbvmsv`, `m99y27` and `eamk94` are provisional and followed as the contra
 **Tests.** Eight cases new and three extended here; one new in capture (`uploads`).
 
 **Found beside them, not done.** Limiting a document afterward (`72kdx3`, `s-capture2`) and opening one change who may see what an entry was learned from, and so whether a detail already public may be shown (`attributionOf`); `attributionsChanged` doesn't say so. The record's feed reports both; sources should follow it once `s-capture2` has merged.
+
+## The landing
+
+22 December 2026. `main` at pull requests 231 (`s-capture2`) and 232 is merged in. The tree type-checks (90 of 90) and Biome is clean. Only the tests of `intake/sources` (113) and `intake/capture` (172) were run, since both sides changed what they rest on; `ci` runs the rest.
+
+**Done here, in `intake/capture`:**
+- **`factsChanged` is `s-capture2`'s alone.** It now also tells of a document limited to projects or opened to the team, since the record's feed is read only within a call, and a consumer must know that it has work before it has one. No reader of it exists yet but this package; `slice/find` will hear of such a change from both feeds.
+- **`waiting_file` is exempt from purge,** as the inbox is: the fault under "Found elsewhere" is fixed, and `history.cases.ts` pulls a knock a day after a purge of the whole store.
+
+**Done here, in `intake/sources`:** the point under "Found beside them, not done". `sources-tell` tells of all that a source gave when a document that a public detail of theirs was learned from is limited or opened. One case is new.
+
+**Notices.** The five of finding V12 were closed already. `n3fw4qhy1` (`72kdx3`, the one sentence said where a limit is refused) asks nothing here: `intake/capture` says it.
+
+**Left open:** what "Found elsewhere" asks of the composition root and the edge, which have no code yet; and the contracts to be told, `slice/case-drafts` and `slice/docket`, whose code will use `receiveItem`'s `counted`, `boundOfKind` and `fileItem`.
+
+## Technical questions decided
+
+Text for a harvest map §6 item: **What the code of sources and the inbox decided** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/sources-port.md`).
+
+- (a) *A pseudonym is five plain words,* 40 bits of the secret's digest. *Tradeoff:* a list of 256 words that can never change.
+- (b) *Files are dropped by the consumer, never in the call,* each named first. *Tradeoff:* the bytes stay until its next run.
+- (c) *Clearing that a litigation hold stopped is tried again hourly.* *Tradeoff:* up to an hour's delay once it is released.
+- (d) *An item whose document was expunged is emptied without asking the hold again:* the document's own act asked it and left the tombstones. *Tradeoff:* the item's row alone says it.
+- (e) *Only a change in how far a source is known, or a known giver stated or replaced, flags the findings on their material* (`vgf406`). *Tradeoff:* a second name at the same step flags nothing.
+- (f) *A document made from one that is gone keeps the givers known here, and with none is `undetermined`.* *Tradeoff:* a file cut from a public archive since expunged is treated as withheld.
+- (g) *A link between two sources, once expunged, is seen by its recorder and readers alone.* *Tradeoff:* others who could see it no longer do.
+- (h) *A hostile claim that two sources are one person doesn't make them one* when independence is judged (`54kb1a`). *Tradeoff:* whoever judges the finding isn't warned of it.
+- (i) *A knock refused because the files can't be reached isn't counted as turned away.* *Tradeoff:* an outage shows nowhere in the totals.
+- (j) *A document any person gave is no public place for a detail,* though the record fetched it too, whichever came first (`yt47r5`). *Tradeoff:* a name shown for that alone is withheld until who gave it is stated as no one, or an address is cited.
+- (k) *A second removal on the same ground raises nothing new.* *Tradeoff:* a To-do already resolved is not raised again by it.
+- (l) *A confirmation that says another value than the hostile claim is taken,* since refusing it would tell a member who is no reader what the claim holds. *Tradeoff:* only the kind of detail is held to the source's consent.
+- (m) *An owner of another kind of item says what a flood of it is counted by,* so that one case or link flooded closes no other. *Tradeoff:* each owner must choose it.
+- (n) *Capture's feed of changed documents tells of limiting and opening too,* beside the record's own. *Tradeoff:* a package that reads both hears of it twice.
+- (o) *What waits in the inbox outlives a purge, its files too* (`xvmk0h`). *Tradeoff:* a purge of the whole store leaves those bytes until they are pulled, discarded or expunged.
