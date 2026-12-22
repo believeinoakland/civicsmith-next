@@ -1,9 +1,44 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date on the evening of 22 December 2026. The newest "Now" section comes first and governs; the older ones below it are history: the substrate, its contracts, then the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date on the night of 22 December 2026. The newest "Now" section comes first and governs; the older ones below it are history: the substrate, its contracts, then the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
 
-## Now (22 December 2026, evening): the slices' level 0 and the published record built; intake's code next
+## Now (22 December 2026, night): capture and our own browser built; the contracts reach level 9
+
+**This section governs.** The one below it was kept by Port #5 through the day: its tables of owed items hold the detail that the list here names, and its rows on work since merged are history. Paths start from `../engineering/slices/` unless they say otherwise.
+
+**On `main` since the morning,** pull requests 171 to 218: the changes below intake (171), the contracts of content, operations, find, following and inquiry (173), how AI accounts connect (187), testing AIs (181), a pasted key by the keyholder (204), the gate's results in the list and the accounts (212), putting a copy back, large archives and very large documents (188), procedure guides and opaque ids for norms (182), what levels 4 and 5 wait on (185), leaks closed in the substrate (208), leads in an export (207), the form of a published case (216), `intake/capture` (211), `fleet/browser` (218), and the contracts of `slice/registers`, `steps`, `contradiction`, `case-drafts`, `import`, `understanding`, `docket`, and intake's next three brought up to date (201). The open notices were taken in Bob's order (§6 item 354): only `intake/fetch` is left of step 2.
+
+**Running in Port #5** (session_018Bhcef5ZvxVbUjENzuxKV5), "the runner". Each unit lands by its own pull request (`docs/engineering/substrate/workflows/units.js`). Leave its branches to it; it messages you as each merges, with what its report leaves. If it is silent for two hours, take over.
+
+| Chain, in order | Branches | Arguments |
+|---|---|---|
+| `intake/capture`'s second round (items 351 and 357 (c), and what operations, find and following ask), then the code of `file-safety`, then of `acquisition` | `claude/s-capture2`, `s-file-safety`, `s-acquisition` | `intake-code.json` |
+| The code of `intake/sources`, then the contract of our own browser tool (item 359) | `claude/s-sources`, `contract-browser-tool` | the same |
+| `intake/fetch` by our own browser, with its 25 notices | `claude/s-fetch-browser` | `fetch-browser.json` |
+| `fleet/provider-programs` with no token in our hands (item 361); it stops to report if the platform can't | `claude/s-provider-tokens` | `providers.json` |
+| `dist/ai-scorer` | `claude/s-ai-scorer` | `ai-join.json` |
+| Word before 6, Excel before 5, and structure in pieces | `claude/s-old-formats` | `case-format.json` |
+| The contracts of `slice/projects`, then `case-preparation` | `claude/contract-projects`, `contract-case-preparation` | `l7.json` |
+| Harvest map §6 item 360 | `claude/item-360` | |
+
+**Next, yours to start,** in this order (Bob may change it):
+1. **At once,** since none meets the branches above: (a) the contracts of `slice/determinations`, `action`, `filings`, `escalation` and `plans` (`survey/g-action.md`; litigation holds belong with action or plans), and of `slice/case-signing` once `case-preparation`'s has merged; (b) the contracts of `slice/assistant` and `fleet/agent` (`survey/f-assistant.md`, `survey/i-openai.md`: OpenAI comes first, item 335; item 353 (b): a member's unattended work on their own subscription opens its secret by a context that is not `away`, with a test); (c) `DisclosedContradiction` in a published case, with its words, checks and checker (`contracts/contradiction-port.md`), before `case-preparation`'s code.
+2. **After `s-capture2`:** one unit for the second round against leaks and the decisions of item 360; one for putting a copy back (each package's `OwnerRebuild`; who gets in first is Bob's `qkzk4t8w7`). Then `intake/capture`'s nine points for our own browser, once `s-fetch-browser` has merged (`contracts/browser.md`).
+3. **After `s-acquisition` and `s-fetch-browser`:** the code of `slice/content`, then `inquiry`, `find` and `operations`, then `following`. What each waits on: `below/integration-below8.md`. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `projects`, `registers`, whose notes in `contracts/` each say what others must change first.
+4. What nobody holds: the composition root, `edge` and `dist/bundler`; adapters for the AI providers newly allowed (`PROVIDERS.md`); marks on the AI list told to Bob inside Civicsmith, never by e-mail (item 361, `dist/ai-list`); a place for a member's sign-in that must end without its holder. The rest of the "Owed" table below.
+
+**Decision texts waiting for a §6 number,** at the end of each report: `integration-browser.md` (362 asked for), and those of 204, 207, 212, 216, `contracts/understanding-port.md` and `docket-port.md`. Ask Arch #5 (session_018BhcedDca5G2A3TQnLqcf5), the discussion session, for each number, and for a reading against Bob's rulings; record several on one number. 359 and 361 are its own.
+
+**Bob's questions** are in the canon viewer (`canon questions`), raised by Arch #5 alone: send it each `FOR-BOB-*.md`, and check that it is there before saying so. **Only Bob can do, later:** read the seven procedure guides before the first release (consent decree first), and have a lawyer check the points in `port/b7-guides-port.md`; make the key that signs the list of AIs; set the pass marks after the first measuring run; open trial accounts with AI providers, OpenAI first; allow `registry.cloudflare.com` in the environment when our container images are to be built and pushed (none ever was). The token in the environment may now use containers; only a test he approved has.
+
+**Lessons of the day.**
+- Every pull request a worker opens costs this session a long notice, even unsubscribed at once: make units fewer and larger, and answer such notices in a few words. This session went from nothing to 60% in under four hours, much of it on notices and small updates.
+- Scratch folders are shared: give each agent its own, and keep your scripts in one no agent uses. A worker's script once stood in the place of this session's, and was run.
+- A chain does not wait for the slowest unit; a joined stage does.
+- Four processors carry about eight workers at once.
+
+## Now (22 December 2026, evening, kept by Port #5): the slices' level 0 and the published record built; intake's code next
 
 **Merged today, pull requests 131 to 169:**
 
