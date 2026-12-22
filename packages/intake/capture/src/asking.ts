@@ -83,6 +83,8 @@ export async function captureNow(
     look: null,
   };
   const request = state.write(ctx.caller, (tx) => makeRequest(state, tx, asked, mark));
+  // A call the platform ends leaves its work to the alarm, once its claim has expired.
+  await state.arm();
   const until = state.now() + (signIn === null ? ANSWER_MS : SIGNED_MS);
   const refused = await advance(state, ctx, request, mark, { until, signIn, thereAndThen: true, inCall: true });
   // A page filed before its parts were refused stays, and its request with it.
@@ -90,7 +92,6 @@ export async function captureNow(
     unmake(state, request);
     return refuse(refused);
   }
-  await state.arm();
   return accept(outcomeOf(state, ctx, request));
 }
 
@@ -119,7 +120,6 @@ export async function askLater(
   };
   const made = makeJudged(state, ctx, asked);
   if (!made.ok) return made;
-  await state.arm();
   return accept(told(state, ctx, made.value));
 }
 
@@ -183,7 +183,6 @@ export async function askForRun(
       return refuse(refused);
     }
   }
-  await state.arm();
   return accept(told(state, ctx, request));
 }
 
@@ -197,6 +196,7 @@ async function goOnSigned(
   const before = requestRow(state, request) as Row;
   const mark = state.drawn();
   state.write(ctx.caller, (tx) => reopen(state, request, tx, { signed: true, mark }));
+  await state.arm();
   const going = { until: state.now() + SIGNED_MS, signIn, thereAndThen: false, inCall: true };
   const refused = await advance(state, ctx, request, mark, going);
   if (refused !== null)
@@ -251,7 +251,6 @@ export async function retry(
     });
     if (!again.ok) return again;
   }
-  await state.arm();
   return accept(told(state, ctx, request));
 }
 
@@ -296,7 +295,6 @@ export async function takeOver(
     return may.ok ? accept(true) : may;
   });
   if (!taken.ok) return taken;
-  await state.arm();
   return accept(told(state, ctx, request));
 }
 
@@ -330,6 +328,8 @@ export async function captureUnder(
     act: directedBy,
   };
   const request = state.write(ctx.caller, (tx) => makeRequest(state, tx, asked, mark));
+  // A call the platform ends leaves its work to the alarm, once its claim has expired.
+  await state.arm();
   const until = state.now() + ANSWER_MS;
   await advance(state, ctx, request, mark, { until, signIn: null, thereAndThen: false, inCall: false });
   await state.arm();

@@ -130,6 +130,12 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
   const session = (ctx: CallContext): boolean => ownSession(state, ctx);
   const contributes = (ctx: CallContext): boolean => state.given.contribute(ctx);
 
+  /** Leaves the alarm set for whatever an act owes now, a refused one that dropped something included. */
+  const armed = async <R>(acts: boolean, answer: R): Promise<R> => {
+    if (acts) await state.arm();
+    return answer;
+  };
+
   /** The first guard that refuses the call. */
   const guarded = <C extends string>(guards: Guards<C>, ctx: CallContext, on: string): C | null =>
     guards.find(([, holds]) => !holds(ctx, on))?.[0] ?? null;
@@ -165,7 +171,7 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
         const thing = on === null ? "" : on(args);
         const refused = guarded(guards, ctx, thing);
         if (refused !== null) return refuse(refused, itemsOf(thing)) as Outcome<T, C, Items>;
-        return run(ctx, args);
+        return armed(given.description.nature !== "look", await run(ctx, args));
       },
       null,
       standing,
@@ -433,7 +439,7 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
       given,
       async (ctx, args) => {
         const refused = guarded(caller as Guards<C>, ctx, "");
-        return refused === null ? run(ctx, args) : (refuse(refused) as Outcome<T, C, Items>);
+        return refused === null ? armed(true, await run(ctx, args)) : (refuse(refused) as Outcome<T, C, Items>);
       },
       null,
       (async (ctx: CallContext, id: Id<string>) =>

@@ -1,6 +1,6 @@
 // Runs the cases in workerd, where capture reads and writes its own storage object and its bucket.
 import { workersSuite } from "@civicsmith/workers-test";
 
-for (const cases of ["addresses"]) {
+for (const cases of ["addresses", "requests", "pages", "uploads"]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
 }

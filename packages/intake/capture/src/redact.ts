@@ -226,7 +226,6 @@ export async function redact(
     return true;
   });
   if (!kept) return refuse("nothing_captured");
-  await state.arm();
   return accept(redactionTold(state, ctx, redactionRow(state, redaction) as Row));
 }
 
@@ -432,7 +431,6 @@ export async function approve(
 
   async function finished(redaction: Redaction): Promise<Outcome<Redaction, never>> {
     await armAttestations(state.given.fetching);
-    await state.arm();
     return accept(redaction);
   }
 }

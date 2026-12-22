@@ -189,7 +189,6 @@ export async function expungeOne(
     );
   });
   if (!done.ok) return done;
-  await state.arm();
   const seen = (ids: readonly string[]): readonly InformationId[] => ids.flatMap((id) => seenId(state, ctx, id) ?? []);
   return accept({
     expunged: idOf<"INFO">(document),

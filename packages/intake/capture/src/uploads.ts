@@ -409,7 +409,6 @@ export async function finishUpload(
     return filed as Outcome<never, FinishCode, { readonly items?: readonly Id<string>[] }>;
   }
   await armAttestations(state.given.fetching);
-  await state.arm();
   return accept(filedOutcome(state, ctx, filed.value.document, filed.value.held));
 }
 
