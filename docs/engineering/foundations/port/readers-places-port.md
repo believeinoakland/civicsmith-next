@@ -18,7 +18,7 @@ Units P (`found/passages`) and F (`found/formats-pdf`) of `readers-contracts.md`
 | Item | Change | Users |
 |---|---|---|
 | `PdfRangeReading.producer: Producer` | added (question 2) | `found/reading` (`PagesAnswer.range`); no code builds one elsewhere |
-| `checkExtentBounds`, `ExtentWrongContainer`, `DocumentFacts`, `PdfPageExtent`, `ExtentKind` | doc comments only: a standalone image's page 0 is a place (question 4); no type changed | `DocumentFacts`: `found/formats`. `checkExtentBounds` and `ExtentWrongContainer`: none yet. The extent's types: `found/reading`, `found/text-chain` and the substrate packages that hold passages; nothing to change there |
+| `checkExtentBounds`, `ExtentWrongContainer`, `DocumentFacts`, `PdfPageExtent`, `ExtentKind` | doc comments only: a standalone image's page 0 is a place (question 4); no type changed | `DocumentFacts`: `found/formats`, `found/reading`. `checkExtentBounds` and `ExtentWrongContainer`: none yet. The extent's types: `found/formats`, `found/text-chain` and the substrate packages that hold passages; nothing to change there |
 
 ## For other units
 
