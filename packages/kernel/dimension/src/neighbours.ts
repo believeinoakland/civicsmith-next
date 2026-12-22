@@ -1,7 +1,7 @@
 // One owner's read for traversal: the ask checked, passed to the owner unchanged, and the answer judged against the
 // read's promise before it is returned. An answer that breaks the promise is refused whole, never trimmed.
 import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
-import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
+import { gradeRank, type Id, type Instant, type Outcome, parseInstant, weakerGrade } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type PackageName, parseActor } from "@civicsmith/kernel-store";
 import type {
@@ -18,7 +18,6 @@ import type {
   Relationship,
 } from "../contract.ts";
 import { derivedRelationshipId } from "./derived.ts";
-import { gradeRank, weakerGrade } from "./grades.ts";
 import { refuse } from "./outcome.ts";
 import { Reader, type Registered } from "./registry.ts";
 
