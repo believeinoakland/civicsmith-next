@@ -1,0 +1,58 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/publication"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}
