@@ -64,6 +64,7 @@ import {
 import {
   type EvidenceClass,
   type Fetch,
+  homesOf,
   type Observation,
   type Part,
   PROVENANCE_PACKAGE,
@@ -359,6 +360,21 @@ export const direct = (
   otherOrigins: [],
 });
 
+/** A file cut from the container, from the first document that is its home; from an id no document holds where it has
+ *  none. */
+export function unpackedFrom(w: World, container: Sha256Hex, innerPath: string): Observation {
+  const homes = homesOf(w.provenance, w.ctx.scheduler, container);
+  const containerDocument = homes.home === "held" ? homes.documents[0] : id("DOC-2026-0404");
+  return { route: "unpacked", container, containerDocument, innerPath };
+}
+
+/** The answer of a register whose homes for the bytes are the documents given, each resolved. */
+export const homed = (...documents: readonly [Id<string>, ...Id<string>[]]) => ({
+  home: "held",
+  documents,
+  unresolved: 0,
+});
+
 /** What a captured document is: its id, the version it landed at, and its receipt. */
 export type Captured = {
   readonly document: Id<string>;
@@ -377,13 +393,15 @@ export function capture(
     readonly evidence?: EvidenceClass;
     readonly parts?: readonly Part[];
     readonly restrictedTo?: readonly Id<string>[];
+    readonly broughtBy?: string;
   } = {},
 ): Captured {
   const ctx = options.ctx ?? w.ctx.ann;
+  const by = options.broughtBy === undefined ? [] : [actor(options.broughtBy)];
   return value(
     inTx(w.intakeStore, (tx) => {
       const made = createDocument(w, tx, [large("capture.bin", digest)], ctx, options.restrictedTo);
-      const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? []);
+      const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? [], ...by);
       if (!registered.ok) return registered;
       const received = recordReceipt(
         w.provenance,

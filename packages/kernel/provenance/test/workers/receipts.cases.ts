@@ -25,6 +25,7 @@ import {
   inTx,
   receive,
   refusedWith,
+  unpackedFrom,
   uploaded,
   value,
   type World,
@@ -47,18 +48,23 @@ const knocked: Observation = {
   locator: { locator: "in_hand", custody: "left at the doorbell" },
   source: { source: "unnamed_sender", receipt: "KNK-7f3a" },
 };
-const unpacked = (container: Sha256Hex, innerPath = "minutes/item-4.pdf"): Observation => ({
-  route: "unpacked",
-  container,
-  innerPath,
-});
+
+const INNER = "minutes/item-4.pdf";
 
 // A capture cut from the container, in a transaction of its own; the refusal, if any, as it came.
 function cut(w: World, container: Sha256Hex, inner: Sha256Hex) {
   return inTx(w.intakeStore, (tx) => {
     const made = createDocument(w, tx, []);
     value(registerBytes(w.provenance, tx, w.ctx.ann, inner, made.bundle, []));
-    return recordReceipt(w.provenance, tx, w.ctx.ann, inner, made.bundle, "document", unpacked(container));
+    return recordReceipt(
+      w.provenance,
+      tx,
+      w.ctx.ann,
+      inner,
+      made.bundle,
+      "document",
+      unpackedFrom(w, container, INNER),
+    );
   });
 }
 
@@ -221,7 +227,7 @@ export const Cases = casesObject({
       { route: "upload", locator: address(""), source: { source: "stated", giver: "the clerk" } },
       { route: "upload", locator: inHand, source: { source: "stated", giver: " " } },
       { route: "doorbell", locator: inHand, source: { source: "unnamed_sender", receipt: "" } },
-      unpacked(digest("container"), " "),
+      unpackedFrom(w, digest("container"), " "),
     ];
     for (const observed of blanks) {
       refusedWith(
@@ -371,7 +377,7 @@ export const Cases = casesObject({
       assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, address, 0, 10).receipts, [receipt], "read back whole");
       const [chain] = value(weightOf(w.provenance, w.ctx.ann, bytes, [])).chainIntegrity;
       assert.deepEqual([chain?.fetched, chain?.signedInAs, chain?.stated], [false, "member", 2]);
-      const cut = capture(w, digest("cut"), { route: "unpacked", container: bytes, innerPath: "a.pdf" }).receipt;
+      const cut = capture(w, digest("cut"), unpackedFrom(w, bytes, "a.pdf")).receipt;
       assert.deepEqual([cut.fetched, cut.source, cut.hops.length], [false, source, 3]);
       for (const ctx of [w.ctx.scheduler, w.ctx.operator]) {
         refusedWith(receive(w, bytes, held.document, observed, ctx), "observation_malformed", ctx.class);

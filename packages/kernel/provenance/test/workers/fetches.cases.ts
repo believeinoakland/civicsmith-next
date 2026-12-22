@@ -27,6 +27,7 @@ import {
   inTx,
   receive,
   refusedWith,
+  unpackedFrom,
   uploaded,
   value,
   world,
@@ -114,11 +115,8 @@ export const Cases = casesObject({
       inTx(w.intakeStore, (tx) => {
         const made = createDocument(w, tx, [], w.ctx.bo);
         value(registerBytes(w.provenance, tx, w.ctx.bo, file, made.bundle, []));
-        return recordReceipt(w.provenance, tx, w.ctx.bo, file, made.bundle, "document", {
-          route: "unpacked",
-          container: zip,
-          innerPath: "a.pdf",
-        });
+        const cutFile = unpackedFrom(w, zip, "a.pdf");
+        return recordReceipt(w.provenance, tx, w.ctx.bo, file, made.bundle, "document", cutFile);
       }),
     );
     assert.deepEqual(cut.fetch?.directedBy, WITHHELD, "answered to Bo, who cut it, as Bo may see it");
@@ -350,7 +348,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const held = capture(w, digest("minutes"));
     const byRun = direct(PAGE, HOST, { directedBy: actOf("run") });
-    const cutFile: Observation = { route: "unpacked", container: digest("minutes"), innerPath: "a.pdf" };
+    const cutFile = unpackedFrom(w, digest("minutes"), "a.pdf");
     for (const observed of [byRun, direct(), uploaded("ann"), uploaded(), cutFile]) {
       refusedWith(
         receive(w, digest("minutes"), held.document, observed, w.ctx.assistant),

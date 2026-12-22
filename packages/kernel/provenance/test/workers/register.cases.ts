@@ -4,7 +4,7 @@ import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { deleteBundle, promote } from "@civicsmith/kernel-record";
 import { parseStoreName, purge, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { homeOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
+import { homesOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
 import {
   attribution,
   capture,
@@ -12,6 +12,7 @@ import {
   damaged,
   digest,
   documentOf,
+  homed,
   id,
   inline,
   inTx,
@@ -51,10 +52,10 @@ export const Cases = casesObject({
       const w = await world(s);
       const bytes = digest("minutes");
       const held = capture(w, bytes);
-      assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "held", document: held.document });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), homed(held.document));
       const again = inTx(w.intakeStore, (tx) => registerBytes(w.provenance, tx, w.ctx.ann, bytes, held.document, []));
       assert.deepEqual(value(again), { registered: "revision" });
-      assert.deepEqual(homeOf(w.provenance, w.ctx.bo, bytes), { home: "held", document: held.document });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), homed(held.document));
     },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name
@@ -65,7 +66,7 @@ export const Cases = casesObject({
       const held = capture(w, bytes);
       const refused = registerUnder(w, bytes);
       assert.deepEqual(refused, { ok: false, code: "home_held", holder: held.document });
-      assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "held", document: held.document });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), homed(held.document));
     },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name
@@ -76,7 +77,7 @@ export const Cases = casesObject({
       const bytes = digest("minutes");
       const held = capture(w, bytes);
       deleted(w, held.document, held.version);
-      assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "home_unresolved" });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "home_unresolved" });
       assert.deepEqual(registerUnder(w, bytes), { ok: false, code: "home_held" });
     },
 
@@ -86,7 +87,7 @@ export const Cases = casesObject({
     const bytes = digest("minutes");
     const held = capture(w, bytes);
     value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: held.document }));
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "unregistered" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "unregistered" });
     assert.deepEqual(value(registerUnder(w, bytes)), { registered: "home" });
   },
 
@@ -102,13 +103,13 @@ export const Cases = casesObject({
       registerBytes(w.provenance, tx, w.ctx.ann, fetched, held.document, []),
     );
     assert.deepEqual(value(upgraded), { registered: "home" });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, archived), { home: "held", document: held.document });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, fetched), { home: "held", document: held.document });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, archived), homed(held.document));
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, fetched), homed(held.document));
   },
 
   "the register answers unregistered for bytes it holds no row for": async (s) => {
     const w = await world(s);
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, digest("never seen")), { home: "unregistered" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, digest("never seen")), { home: "unregistered" });
   },
 
   "a document the caller may not see, or that is not held, is refused": async (s) => {
@@ -117,7 +118,7 @@ export const Cases = casesObject({
       registerBytes(w.provenance, tx, w.ctx.ann, digest("minutes"), id("DOC-2026-9999"), []),
     );
     refusedWith(refused, "document_unknown");
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, digest("minutes")), { home: "unregistered" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, digest("minutes")), { home: "unregistered" });
   },
 
   "parts not numbered from 0 without a gap, repeated, empty of bytes or misnamed are refused": async (s) => {
@@ -143,8 +144,8 @@ export const Cases = casesObject({
     const shared = part("shared filler", 1);
     capture(w, digest("pdf a"), undefined, { parts: [part("a head", 0), shared] });
     capture(w, digest("pdf b"), undefined, { parts: [part("b head", 0), shared] });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, shared.sha256), { home: "unregistered" });
-    assert.equal(homeOf(w.provenance, w.ctx.ann, digest("pdf b")).home, "held");
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, shared.sha256), { home: "unregistered" });
+    assert.equal(homesOf(w.provenance, w.ctx.ann, digest("pdf b")).home, "held");
     const again = registerUnder(w, digest("pdf a"), w.ctx.ann, [part("a head", 0), shared]);
     assert.equal(again.ok ? "registered" : again.code, "home_held", "one home extends to a whole held in parts");
   },
@@ -158,7 +159,7 @@ export const Cases = casesObject({
         registerBytes(w.provenance, tx, w.ctx.ann, digest("other"), held.document, []),
       ),
     );
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, digest("other")), { home: "unregistered" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, digest("other")), { home: "unregistered" });
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -166,7 +167,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const bytes = digest("damaged");
     damaged(w, "register", { capture: bytes, document: "", project: null, at: "x" });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
   },
 
   // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired

@@ -180,7 +180,8 @@ export type ProjectScope = "project";
 export type PublishedScope = "published";
 
 /** The scope a package lives in. A package declares exactly one, save the one package bound in every scope
- *  (`bindEveryScope`); a handle reaches only its own scope, and cannot tell whether two scopes share a storage object. */
+ *  (`bindEveryScope`); a handle reaches only its own scope, and cannot tell whether two scopes share a storage
+ *  object. */
 // canon:hsyvbz — Scope, of the record
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 export type Scope = HeadScope | CorpusScope | MeaningScope | ProjectScope | PublishedScope;
@@ -259,8 +260,8 @@ export type Migration = {
  *  another package by its own; empty for a table that cannot be rebuilt. A derivable table's rows never travel in an
  *  export, only this rule.
  *
- *  A mutable table may be a full-text index, created by its migration with `CREATE VIRTUAL TABLE ${t} USING fts5(…)` and
- *  searched with `MATCH`. It holds its own text, or indexes the rows of one other table of its package
+ *  A mutable table may be a full-text index, created by its migration with `CREATE VIRTUAL TABLE ${t} USING fts5(…)`
+ *  and searched with `MATCH`. It holds its own text, or indexes the rows of one other table of its package
  *  (`content='${other}'`): it then indexes every row of that table, states that it is derived from it, and holds no
  *  rows of its own, so a purge counts none cleared and an expunging names the other table's rows. Whenever purge or an
  *  expunging removes rows, every full-text table of that package in that scope is made again in the same commit from
@@ -727,12 +728,12 @@ export type GroundIncomplete = "ground_incomplete";
 /** No row of the table holds the key. */
 export type NothingToExpunge = "nothing_to_expunge";
 
-/** Takes a package's handle, what an act would expunge (the bundle its rows belong to, or the whole store for rows of
- *  no bundle) and the act's work, asks the registered hold check of it, and runs the work with the answer; and returns
- *  what the work returned. Nothing written in the storage object lies between the asking and the work: where something
- *  was, the check is asked again, and answers `null` when that goes on. The work opens its transaction itself and does
- *  not wait: once it returns, the answer is spent, and using it is a defect and throws. A check that is not registered,
- *  that fails, or that cannot tell answers `null`. */
+/** Takes a package's handle, what an act would expunge, or clear on a schedule (the bundle its rows belong to, or the
+ *  whole store for rows of no bundle), and the act's work, asks the registered hold check of it, and runs the work with
+ *  the answer; and returns what the work returned. Nothing written in the storage object lies between the asking and
+ *  the work: where something was, the check is asked again, and answers `null` when that goes on. The work opens its
+ *  transaction itself and does not wait: once it returns, the answer is spent, and using it is a defect and throws. A
+ *  check that is not registered, that fails, or that cannot tell answers `null`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askHold: <T>(
   store: PackageStore,
@@ -745,13 +746,13 @@ export const askHold: <T>(
  *  place; or refuses. While a hold stands, or it cannot be told whether one does, the confidential ground is refused;
  *  the other three proceed, and the tombstone keeps what was answered. An answer asked of one bundle covers only rows
  *  whose bundle column names it; giving it for any other row is a defect and throws, and rows of no bundle need the
- *  answer asked of the whole store. It tells no one: when the ground is that the material is unlawful to hold and a hold
- *  stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that keeps
- *  the holds, since only it knows who placed one; it finds such acts among the tombstones. The key names some of the
- *  table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table that
- *  declares neither cannot be expunged. The published scope's past editions are beyond expunging: there every table is
- *  unreachable. The tombstone is append-only and outlives every purge and every later expunging. The act is admitted as
- *  a member's before it reaches here. */
+ *  answer asked of the whole store. It tells no one: when the ground is that the material is unlawful to hold and a
+ *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
+ *  keeps the holds, since only it knows who placed one; it finds such acts among the tombstones. The key names some of
+ *  the table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table
+ *  that declares neither cannot be expunged. The published scope's past editions are beyond expunging: there every
+ *  table is unreachable. The tombstone is append-only and outlives every purge and every later expunging. The act is
+ *  admitted as a member's before it reaches here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -857,7 +858,8 @@ export const lastWholePurge: (store: PackageStore) => Instant | null = lastWhole
 
 // ---- the export ----
 
-/** The one reader of every declared table, held by the package the composition root names. It reads and never writes. */
+/** The one reader of every declared table, held by the package the composition root names. It reads and never
+ *  writes. */
 export type Exporter = Branded<object, "Exporter">;
 
 /** An exporter is already named; the detail names the package. */
@@ -928,8 +930,8 @@ export const exportRows: (
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 export type ExportedTombstone = Omit<Tombstone, "hold"> & { readonly exportClass: Exported | AdministratorsOnly };
 
-/** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the position
- *  to read the next page after, or `null` when none remain. */
+/** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the
+ *  position to read the next page after, or `null` when none remain. */
 export type ExportedTombstones = {
   readonly tombstones: readonly ExportedTombstone[];
   readonly withheld: number;
@@ -977,10 +979,16 @@ export const exportPurges: (
 // ---- what an exported row names, as its owner reads it ----
 
 /** A file a row names by the digest of its bytes: one in a file store, with the size its writer stated (`null` when it
- *  states none), or a text the record holds in a row of its own. */
+ *  states none), or a text the record holds in a row of its own. No exported row names a derived file, which is made
+ *  again where the row goes. */
 // canon:nh7zae — A stored digest is of the stored bytes
 export type NamedBytes =
-  | { readonly held: "file"; readonly files: FileKind; readonly sha256: Sha256Hex; readonly size: number | null }
+  | {
+      readonly held: "file";
+      readonly files: CapturedFiles | PublishedFiles;
+      readonly sha256: Sha256Hex;
+      readonly size: number | null;
+    }
   | { readonly held: "text"; readonly sha256: Sha256Hex; readonly size: number | null };
 
 /** One entry of an item's history: the item, the entry's own key, its place counted from 1 without a gap, and the key
@@ -1024,11 +1032,11 @@ export type TableReading = {
 export const SAYS_NOTHING: TableReading = SAYS_NOTHINGImpl;
 
 /** Takes a word for what the table's rows are versions of, the column naming the one a row is a version of, the column
- *  holding the version's number, and the lowest number a row of it can hold (1 unless given), and returns the reading of
- *  a table with one row for each version, each written over the one before: a row is one entry of its item's history, in
- *  the version's place, and names no file or text. The item is the word and the name joined by a colon, which is all
- *  that tells two tables' histories apart: nothing checks the word, so its caller chooses one no other table's reading
- *  uses, in any package. */
+ *  holding the version's number, and the lowest number a row of it can hold (1 unless given), and returns the reading
+ *  of a table with one row for each version, each written over the one before: a row is one entry of its item's
+ *  history, in the version's place, and names no file or text. The item is the word and the name joined by a colon,
+ *  which is all that tells two tables' histories apart: nothing checks the word, so its caller chooses one no other
+ *  table's reading uses, in any package. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const versionsReading: (of: string, item: string, version: string, first?: number) => TableReading =
   versionsReadingImpl;
@@ -1055,13 +1063,17 @@ export type OwnerReadings = {
 export type CapturedFiles = "captured";
 /** The files the team published, which no act removes. */
 export type PublishedFiles = "published";
-/** Which of a team's two file stores: they are never mixed, even where one bucket holds both. */
+/** The files the system made from captured ones, such as a safe view or the picture of a page as it looked: none is
+ *  ever taken for a capture. */
+// canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
+export type DerivedFiles = "derived";
+/** Which of a team's three file stores: they are never mixed, even where one bucket holds them all. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
-export type FileKind = CapturedFiles | PublishedFiles;
+export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles;
 
-/** A team's captured files or its published files, held outside the record by the digest of their bytes: what is read
- *  under a digest was put under it as the bytes it is the digest of. Opened by the composition root alone, which gives
- *  each to the package that owns those files. */
+/** A team's captured files, its published files or those derived from captured ones, held outside the record by the
+ *  digest of their bytes: what is read under a digest was put under it as the bytes it is the digest of. Opened by the
+ *  composition root alone, which gives each to the package that owns those files, or to those that each keep some. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type FileStore = Branded<object, "FileStore">;
 
@@ -1103,8 +1115,8 @@ export const putFile: (
 
 /** A file being put in parts, as it stands after its last part: the digest it is put under, its parts so far with their
  *  sizes, the bytes so far, and what taking it up again needs. A plain JSON value: its owner keeps it between parts, in
- *  whichever run the next arrives, and gives it back through `parseFileUpload`, unchanged: the digest of the whole is taken up from it, so an upload altered
- *  between parts could put other bytes under the digest. Made only here. */
+ *  whichever run the next arrives, and gives it back through `parseFileUpload`, unchanged: the digest of the whole is
+ *  taken up from it, so an upload altered between parts could put other bytes under the digest. Made only here. */
 export type FileUpload = Branded<
   {
     readonly digest: Sha256Hex;
@@ -1138,9 +1150,9 @@ export type PartMalformed = "part_malformed";
 /** The bucket no longer holds the upload, or holds a part other than as recorded: the file is begun again. */
 export type UploadLost = "upload_lost";
 
-/** Takes a file store, an upload as it stood after its last part, and the next part's bytes, and puts the part, returning
- *  the upload as it now stands. Nothing is held under the digest yet. A part whose answer was lost is put again from
- *  the same upload. */
+/** Takes a file store, an upload as it stood after its last part, and the next part's bytes, and puts the part,
+ *  returning the upload as it now stands. Nothing is held under the digest yet. A part whose answer was lost is put
+ *  again from the same upload. */
 export const putFilePart: (
   files: FileStore,
   upload: FileUpload,
@@ -1188,11 +1200,11 @@ export const readFile: (
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
 
-/** Takes the captured files and a digest, and removes the file for an expunging, returning whether one was held. It
- *  removes the bytes alone: the caller has expunged the rows that name them, which leaves the tombstone, and has seen
- *  that no other document is of the same bytes; it calls again until this accepts. The store keeps no list of uploads,
- *  and one still open keeps its parts and could hold the file again, so the caller first abandons every open upload of
- *  the digest (`abandonFile`). */
+/** Takes the captured or the derived files and a digest, and removes the file, returning whether one was held. It
+ *  removes the bytes alone. Of a captured file the caller has expunged the rows that name it, which leaves the
+ *  tombstone, and has seen that no other document is of the same bytes; of a derived one it has seen that no row names
+ *  it. It calls again until this accepts. The store keeps no list of uploads, and one still open keeps its parts and
+ *  could hold the file again, so the caller first abandons every open upload of the digest (`abandonFile`). */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const deleteFile: (

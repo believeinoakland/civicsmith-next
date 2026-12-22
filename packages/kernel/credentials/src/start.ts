@@ -21,6 +21,7 @@ import { memberSecrets, passwordConfirmer, provideSessions } from "./passwords.t
 import { classResolver } from "./resolver.ts";
 import { SEAL_KEY_LEAST, sealedSecretsUnder } from "./sealed.ts";
 import { digestOf } from "./secrets.ts";
+import { provideSecurity } from "./security.ts";
 import { liveToken } from "./tokens.ts";
 
 // Every op is provided here, at startup, before the composition root admits a caller.
@@ -68,7 +69,7 @@ export function startJudgingTokens(
   sealKey?: unknown,
 ): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> {
   const cr = new Credentials(store, ops, clock, randomness);
-  const refused = provideSessions(cr, ops) ?? provideKeys(cr, ops) ?? provideAi(cr, ops);
+  const refused = provideSessions(cr, ops) ?? provideKeys(cr, ops) ?? provideAi(cr, ops) ?? provideSecurity(cr, ops);
   if (refused !== null) {
     // No op declares a target, so a standing check's mismatch is a defect here.
     if (refused.code === "standing_check_mismatch") throw new TypeError("credentials: a standing check does not match");

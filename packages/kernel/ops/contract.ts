@@ -13,7 +13,7 @@ import {
   offered as offeredImpl,
   provideOp as provideOpImpl,
 } from "./src/dispatch.ts";
-import { serve as serveImpl } from "./src/door.ts";
+import { parseCountry as parseCountryImpl, serve as serveImpl } from "./src/door.ts";
 import {
   admitCaller as admitCallerImpl,
   admitPackageCaller as admitPackageCallerImpl,
@@ -89,7 +89,8 @@ export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
  *  An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts
  *  for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none
  *  and for every other class. `browser` is the member's own browser's identification, `null` for every class but the
- *  interface's. A handler acts on the context it was given and no other: under the assistant's class that context says
+ *  interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's. A
+ *  handler acts on the context it was given and no other: under the assistant's class that context says
  *  the gate was passed, so what the handler calls to answer is part of the call already judged. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:86wenk — An AI credential sees no more than the one it acts for
@@ -104,6 +105,7 @@ export type CallContext = Branded<
     readonly source: CallerSource | null;
     readonly run: CallerRun | null;
     readonly browser: BrowserIdentification | null;
+    readonly country: CallerCountry | null;
   },
   "CallContext"
 >;
@@ -123,6 +125,17 @@ export type CallerSource = Branded<string, "CallerSource">;
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export type BrowserIdentification = Branded<string, "BrowserIdentification">;
+
+/** The country the platform says a request came from: two capital letters or digits, as it labels it. The door reads it
+ *  for a call of the stranger's class only, so that nothing a member does while signed in is ever placed; it is kept
+ *  apart from the caller's source, and is proof of nobody. Carried so that an owner can count refused attempts by
+ *  country. `null` for a call that came through no door, and where the platform gave no such label or gave its label
+ *  for a country it does not know. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export type CallerCountry = Branded<string, "CallerCountry">;
+
+/** Takes the platform's label for a request's country, and returns it as `CallerCountry` states, or `null`. */
+export const parseCountry: (label: unknown) => CallerCountry | null = parseCountryImpl;
 
 /** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
  *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential). Carried so that the
@@ -667,10 +680,12 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
 /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential
  *  presented, whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given,
  *  the op, its arguments and the dry-run flag are `undefined`), the address the request came from, as the platform
- *  reports it to the composition root (absent when it reports none), and the browser identification the request itself
- *  carried (absent when it carried none). The address is read only to derive the call's `CallerSource`, and a value
+ *  reports it to the composition root (absent when it reports none), the browser identification the request itself
+ *  carried (absent when it carried none), and the platform's label for the country it came from (absent when it gives
+ *  none). The address is read only to derive the call's `CallerSource`, and a value
  *  that is not non-empty text gives none; the identification is read only for a call of the interface's class, as
- *  `BrowserIdentification` states. Neither refuses a request. */
+ *  `BrowserIdentification` states, and the country only for one of the stranger's, as `CallerCountry` does. None of the
+ *  three refuses a request. */
 export type DoorRequest = {
   readonly op: unknown;
   readonly args: unknown;
@@ -679,6 +694,7 @@ export type DoorRequest = {
   readonly target: unknown;
   readonly source?: unknown;
   readonly browser?: unknown;
+  readonly country?: unknown;
 };
 
 /** The request's op name, dry-run flag or object is not of its type, or it asks both a call and an object's needs. */

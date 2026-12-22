@@ -3,7 +3,7 @@
 
 import { normalizeKey } from "@civicsmith/found-signatures";
 import { PROJECT_ID, parseHandle } from "@civicsmith/kernel-authority";
-import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseId, parseInstant } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -52,6 +52,14 @@ export function unknownArgs<K extends string>(...names: readonly K[]) {
     if (field === null) return malformed();
     return accept(Object.fromEntries(names.map((name) => [name, field(name)])) as { readonly [P in K]: unknown });
   };
+}
+
+/** A period, by the two instants it lies between, in the order given, for the op to judge. */
+export function periodArgs(input: unknown): Outcome<ArgsOf<typeof C.securityPeriod>, Malformed> {
+  const field = fieldsOf(input);
+  const from = parseInstant(field?.("from"));
+  const to = parseInstant(field?.("to"));
+  return from.ok && to.ok ? accept({ from: from.value, to: to.value }) : malformed();
 }
 
 export function memberArg(input: unknown): Outcome<{ readonly member: Actor }, Malformed> {

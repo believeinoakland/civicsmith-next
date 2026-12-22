@@ -4,6 +4,8 @@ Written 22 December 2026 (harvest map §6 items 7, 309-311, 313; survey A §1.3,
 
 **In short.** Every file the record takes in is scanned. Only a scanner that looked at all of it and named nothing, or nothing that has not been released, puts it into use; a later finding takes it out again. A finding is released by two members or a second engine. The answer is worked out each time, never stored, and captured bytes reach other packages only through here.
 
+*Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): `dangersFound` and `toolTroubles` are gone: `FILE_SAFETY_ITEMS` tells members and administrators what they were for. `FileSafetyStart` gains `items`. `kernel/store` offers the derived files, and `kernel/credentials` `attemptFigures`, the security level and the ranking by country.*
+
 ## Refusals and limits a member would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.

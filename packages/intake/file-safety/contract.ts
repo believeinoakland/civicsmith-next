@@ -47,6 +47,7 @@ import type {
 import type { SecretPurpose, SecretsHold } from "@civicsmith/kernel-credentials";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
@@ -63,8 +64,10 @@ import type { RecordHold, UseReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
+  CapturedFiles,
   Clock,
   CorpusScope,
+  DerivedFiles,
   FileStore,
   FilesUnavailable,
   PackageDeclaration,
@@ -106,14 +109,15 @@ export type OtherFiguresReader = (
 ) => Promise<{ readonly [Figure in OtherFigure]?: number } | null>;
 
 /** Answers the key a file is held under in the team's bucket, by its digest, for a worker that is given a file to read:
- *  a captured one, or one this package derived. */
-export type FileKeyReader = (files: "captured" | "derived", digest: Sha256Hex) => string;
+ *  a captured one, or one this package derived. The shape of `kernel/store`'s `fileKey` with the team's store given. */
+export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
 /** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
- *  no other package is given; the files the system derives, where views and copies are kept; the key of a file; the
- *  scanner's client, which answers `scanner-absent` where the team has none; its holds on ops, the record, the
- *  scheduler and the sealed secrets; provenance's handle; the readers of the contribute capability, of active members
- *  and of the figures other packages count (`null` for none); the clock and the randomness. */
+ *  no other package is given; the files the system derives (`kernel/store`'s `derived`), where views and copies are
+ *  kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none; its holds on
+ *  ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound with
+ *  `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of the
+ *  figures other packages count (`null` for none); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
@@ -127,6 +131,7 @@ export type FileSafetyStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly secrets: SecretsHold;
+  readonly items: ItemHold;
   readonly provenance: Provenance;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
@@ -139,9 +144,9 @@ export type FileSafetyStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
- *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers; provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then gives
- *  `useReader` to `kernel/record` and `captureReader` to `substrate/analysis`.
+ *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
+ *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
+ *  root, at startup, which then gives `useReader` to `kernel/record` and `captureReader` to `substrate/analysis`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, looks
  *  its addresses up with each tool of web reputation, and does both again each week, a safe copy's scan too.
@@ -691,31 +696,6 @@ export declare const takeBackRelease: Op<
   ArgumentsMalformed | NotASession | HoldUnknown | NotYourWord | WordsMalformed,
   "authored"
 >;
-
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what members are to be
- *  told of files, each once and in order, for the package that tells them, each only of a file they can see: that a
- *  hold was placed, and whether it stands still, which goes to everyone who can see the file; and that every address
- *  the file was fetched from came to be listed, whichever tools list them, which goes to the member it was captured
- *  for. A hold that stands again after a release was taken back is no new one. Internal: it applies no sight and names
- *  no member. */
-// canon:ms6qtr — When a finding holds a file, the members who can see it are told once, naming no one
-// canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens only in the safe view
-export declare const dangersFound: (
-  safety: FileSafety,
-  after: SafetyFeedPosition | null,
-  limit: number,
-) => {
-  readonly found: readonly ({
-    readonly position: SafetyFeedPosition;
-    readonly document: Id<string>;
-    readonly file: Sha256Hex;
-    readonly at: Instant;
-  } & (
-    | { readonly danger: "hold_placed"; readonly hold: HoldId; readonly stands: boolean }
-    | { readonly danger: "address_listed" }
-  ))[];
-  readonly next: SafetyFeedPosition | null;
-};
 
 // ---- a file's safety, whole ----
 //
@@ -1351,33 +1331,6 @@ export declare const removeSecurityTool: Op<
   "authored"
 >;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what administrators are
- *  to be told of the team's tools, in order: that one was switched off for answering in another mode than the private
- *  one it requires; that its handling statement changed, or the catalog offers it no longer, so that it is used for
- *  nothing; that one that works on every file has spent its budget, so that it scans none until the next month, once a
- *  month; or that the scanner left in the organization's own storage a copy, by its random name, that it could not
- *  delete. No file, document or member is named. */
-// canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
-// canon:qqk2mf — Every outside tool states its data handling before it is enabled
-// canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
-// canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
-// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
-export declare const toolTroubles: (
-  safety: FileSafety,
-  after: SafetyFeedPosition | null,
-  limit: number,
-) => {
-  readonly troubles: readonly ({
-    readonly position: SafetyFeedPosition;
-    readonly tool: ToolId;
-    readonly at: Instant;
-  } & (
-    | { readonly trouble: "switched_off" | "handling_changed" | "not_offered" | "budget_spent" }
-    | { readonly trouble: "copy_left"; readonly name: string }
-  ))[];
-  readonly next: SafetyFeedPosition | null;
-};
-
 // ---- the scanner, for administrators ----
 
 /** The scanner as it stands: its build, the engine's version, its signatures with the run under way and the last error,
@@ -1445,3 +1398,55 @@ export declare const fetchSignatures: Op<
  *  the next run unless another document's are the same. What is held of another document of the same bytes stays. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export declare const forgetDocument: (safety: FileSafety, tx: Transaction, document: Id<string>) => void;
+
+// ---- what members are told ----
+
+/** What an item about a scan hold placed says: that a threat was found in the file, by which engine and under what
+ *  name; and whether the hold stands still or was released since. */
+export type HoldPlacedCode = "threat_found" | "hold_stands" | "hold_released";
+/** What an item about a listed address says: that every address the file was fetched from is listed as bad. */
+export type AddressListedCode = "addresses_listed";
+/** What an item about a hold waiting for its second word says: that one member gave theirs, with their reason. */
+export type SecondWordCode = "one_word_given";
+/** What an item about a tool says: that it was switched off for answering in another mode than the private one it
+ *  requires; that its handling statement changed, or the catalog offers it no longer, so that it is used for nothing;
+ *  or that one that works on every file has spent its budget, so that it scans none until the next month. */
+export type ToolTroubleCode = "switched_off" | "handling_changed" | "not_offered" | "budget_spent";
+/** What an item about a copy left behind says: that the scanner could not delete it, and its random name. */
+export type CopyLeftCode = "copy_left";
+
+/** The kinds of item file safety puts before members, for the composition root to bind to the catalog.
+ *
+ *  A Noticed item, once for each hold placed, to everyone who can see the file, naming no member. A hold that stands
+ *  again after a release was taken back is no new one. It offers `fileSafetyOf` and `releaseHold`.
+ *
+ *  A Noticed item, once for each file whose every address came to be listed, whichever tools list them, to the member
+ *  it was captured for, alone.
+ *
+ *  A To-do for each hold that one member's word is given on, addressed to nobody yet and seen by whoever can see the
+ *  file, but not by the member whose word it is. It leaves by `releaseHold`, or by itself once the hold stands no
+ *  longer or the word is taken back or has lapsed.
+ *
+ *  A Status item to the administrators for each tool in trouble, once for each time it came to be, and once a month
+ *  for a budget. It is open while the trouble lasts, and offers `testSecurityTool` where that can end it, and
+ *  `removeSecurityTool`.
+ *
+ *  A To-do to the administrators for each copy the scanner left in the organization's own storage and could not
+ *  delete, since only a person with access to that storage can: it leaves by the general "resolve".
+ *
+ *  None of the last two names a file, a document or a member. */
+// canon:ms6qtr — When a finding holds a file, the members who can see it are told once, naming no one
+// canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens only in the safe view
+// canon:a7gg5j — A hold is released by two different members, each with a reason
+// canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
+// canon:qqk2mf — Every outside tool states its data handling before it is enabled
+// canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+export declare const FILE_SAFETY_ITEMS: readonly [
+  ItemKind<HoldPlacedCode>,
+  ItemKind<AddressListedCode>,
+  ItemKind<SecondWordCode>,
+  ItemKind<ToolTroubleCode>,
+  ItemKind<CopyLeftCode>,
+];

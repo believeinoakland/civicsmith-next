@@ -61,7 +61,7 @@ export function expungeDocument(
   const named = [...new Set([...captures, ...parts])];
   const still = stillNamed(own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();
-  const cutFrom = documentsCut(kernel, own, ctx, captures);
+  const cutFrom = documentsCut(kernel, own, ctx, document);
   return accept(Object.freeze({ expunged: "document", bytes: Object.freeze(bytes), cutFrom: Object.freeze(cutFrom) }));
 }
 
@@ -109,18 +109,13 @@ function stillNamed(own: Transaction, digests: readonly Sha256Hex[]): ReadonlySe
   );
 }
 
-// The documents the caller may see that were cut from the captures, at any depth: a receipt of a file cut from a
-// container repeats the container's hops, each of which asserts the container's own bytes.
+// The documents the caller may see that were cut from the document, at any depth: a receipt of a file cut from a
+// container names the document of each container it lies inside.
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-function documentsCut(
-  kernel: Kernel,
-  own: Transaction,
-  ctx: CallContext,
-  captures: readonly Sha256Hex[],
-): readonly Id<string>[] {
+function documentsCut(kernel: Kernel, own: Transaction, ctx: CallContext, document: Id<string>): readonly Id<string>[] {
   const cut = runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.route = 'unpacked' AND EXISTS (SELECT 1 FROM json_each(r.hops) AS j WHERE json_extract(j.value, '$.asserts.sha256') IN (SELECT value FROM json_each(${JSON.stringify(captures)})))`,
+    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.cut_from IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${document})`,
   ).filter(inSightOf(kernel, ctx));
   return [...new Set(cut.map((row) => text(row, "document") as Id<string>))].sort();
 }

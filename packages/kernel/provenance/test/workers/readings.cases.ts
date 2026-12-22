@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Exporter, exportRows, exportTables, nameExporter, type Row } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type Observation, PROVENANCE_READINGS, receiptsOf, registerActReader } from "../../contract.ts";
-import { capture, digest, direct, id, pkg, uploaded, value, world } from "./support.ts";
+import { capture, digest, direct, id, pkg, unpackedFrom, uploaded, value, world } from "./support.ts";
 
 const rowsOf = (exporter: Exporter, table: string): readonly Row[] =>
   value(exportRows(exporter, "corpus", PROVENANCE_READINGS.owner, table, null, 1000)).rows;
@@ -60,7 +60,7 @@ export const Cases = casesObject({
       };
       const held = [
         capture(w, digest("packet"), uploaded("Dana Ortiz, city clerk")),
-        capture(w, digest("letter"), { route: "unpacked", container: digest("packet"), innerPath: "letter.pdf" }),
+        capture(w, digest("letter"), unpackedFrom(w, digest("packet"), "letter.pdf")),
         capture(w, digest("knock"), knock),
         capture(w, digest("box"), {
           route: "in_person",
@@ -69,7 +69,7 @@ export const Cases = casesObject({
           deviceOrSetting: "at the home of Ruth Bell",
           attestation: "Dana Ortiz gave me this.",
         }),
-        capture(w, digest("memo"), { route: "unpacked", container: digest("box"), innerPath: "memo.pdf" }),
+        capture(w, digest("memo"), unpackedFrom(w, digest("box"), "memo.pdf")),
         capture(
           w,
           digest("swept"),

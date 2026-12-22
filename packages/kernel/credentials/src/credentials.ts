@@ -33,6 +33,8 @@ export class Credentials {
   readonly clock: Clock;
   readonly randomness: Randomness;
   questions: QuestionCheck | null = null;
+  /** Whether what counts attempts refused outside this package was given its counter, at startup. */
+  countedElsewhere = false;
 
   constructor(store: PackageStore, ops: PackageOps, clock: Clock, randomness: Randomness) {
     this.store = store;

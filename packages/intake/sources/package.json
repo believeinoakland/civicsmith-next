@@ -13,6 +13,7 @@
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",

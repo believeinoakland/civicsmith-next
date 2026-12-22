@@ -37,6 +37,9 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
     },
     {

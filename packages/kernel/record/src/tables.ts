@@ -211,7 +211,7 @@ export const RELEASES = table({
     {
       step: 1,
       statements: (t) => [
-        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner_of TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner_of TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
       ],
     },
   ],

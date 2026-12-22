@@ -24,6 +24,8 @@ Outside secrets kept sealed under the key the composition root gives `startCrede
 
 Readers for the composition root to give, neither asking a caller: `sessionReader` (whether a session is live, for the package that runs the assistant) and `ownerKeyReader` (the accepted keys of the owners of the projects given, without names, its holder giving only projects that have published, and whether a key is revoked, for the package that serves the public; it is made with `kernel/authority`'s `projectReader`).
 
+How hard the team is being tried: each attempt refused, paused or let through after a pause is counted by kind, hour and country, and nothing else of it; `attemptCounter` counts for the composition root what is refused elsewhere. A refused attempt's country waits an hour beside its account's keyed digest and is never given where somebody got into the account. `securityPeriod` answers administrators a period's level, hours and countries; `attemptFigures` answers the hourly figures for log tools; `SECURITY_ITEMS`, raised through `registerSecurityItems`, tells administrators once of each stretch of a high level.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`, and `found/signatures` to read a signing key. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`, `kernel/notice` for the item it raises, and `found/signatures` to read a signing key. No third-party dependency.

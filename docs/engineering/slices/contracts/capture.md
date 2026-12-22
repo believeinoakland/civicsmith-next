@@ -4,6 +4,8 @@ Written 22 December 2026 (harvest map §6 items 248, 285-291, 309-311, 313; surv
 
 *Integrated the same day: `integration-contracts-intake.md` says what was made for it (`judgeOrder`, `takeHandOver`'s comment, the log's reader for `request`; no new row in `found/runtime-limits`) and what item 315 changes here. Choice 20 is done: every capture takes fetch's `ArchiveSaveChoice`. Limit 9's second half still waits (the assistant's use of a login a member directs). For `intake/file-safety` and `intake/sources` the contract gained `registerFileUse`, `registerFilesForgetter`, `arrivalsOf`, `documentsGone`, `holdersOf`, the instant of `FileArrived` and the `releases` of `OpeningTells`.*
 
+*Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): the kernel's rows under "What other packages must offer or change" are made. `registerHoldCheck`, `requestsPaused` and `expungedStillHeld` are gone: the store's `askHold` asks the hold, and `CAPTURE_ITEMS` tells members what the two feeds were for. `CaptureStart` gains `items`.*
+
 ## What is here, and what is not
 
 | Asked for | Where the canon puts it |

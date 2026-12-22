@@ -82,6 +82,15 @@ export const recover: typeof C.recover = authoredOp({
   parse: args.unknownArgs("handle", "code", "password"),
 });
 
+// ---- how hard the team is being tried ----
+
+// canon:pe24m0 — Security
+export const securityPeriod: typeof C.securityPeriod = lookOp({
+  name: "security_period",
+  classes: SESSION,
+  parse: args.periodArgs,
+});
+
 // ---- signing keys ----
 
 export const registerOwnKey: typeof C.registerOwnKey = authoredOp({

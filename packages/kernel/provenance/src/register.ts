@@ -1,10 +1,11 @@
-// The register: which document is the one home of each captured byte sequence, written in the caller's transaction;
-// the home as a caller may see it; and whether a capture held in parts has every part.
+// The register: which documents are the homes of each captured byte sequence, one of each sight, written in the
+// caller's transaction; the homes as a caller may see them; and whether a capture held in parts has every part.
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { canonicalJson, type Id, type Outcome, parseSha256, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   append,
   joinTransaction,
   type Row,
@@ -29,7 +30,7 @@ import type {
   SameHome,
   Unregistered,
 } from "../contract.ts";
-import { documentProject, Kernel, must, rows, runIn, seenBy, visible } from "./kernel.ts";
+import { documentProject, Kernel, limitedTo, must, openNow, rows, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf } from "./rows.ts";
 import { PARTS, REGISTER } from "./tables.ts";
@@ -48,19 +49,18 @@ function partsWellFormed(parts: readonly Part[]): boolean {
   return positions.size === parts.length;
 }
 
-// The row a capture's home is held in, read in the transaction.
-const homeRow = (own: Transaction, capture: Sha256Hex): Row | undefined =>
-  runIn(own, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture}`)[0];
+// The rows of a capture's homes, the first registered first, read in the transaction.
+const homeRows = (own: Transaction, capture: Sha256Hex): readonly Row[] =>
+  runIn(own, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
 
-/** The statement reading the last list of parts a capture's home stated. */
-export const lastListing = (capture: Sha256Hex): Statement =>
-  sql`SELECT * FROM ${PARTS} WHERE capture = ${capture} ORDER BY listing DESC LIMIT 1`;
+/** The statement reading the last list of parts a home of the capture stated. */
+export const lastListing = (capture: Sha256Hex, document: string): Statement =>
+  sql`SELECT * FROM ${PARTS} WHERE capture = ${capture} AND document = ${document} ORDER BY listing DESC LIMIT 1`;
 
-/** The last list of parts, from what `lastListing` read, and its number (0 when none was stated): no parts for bytes
- *  held whole. */
-export function lastParts(found: readonly Row[]): { readonly listing: number; readonly parts: readonly Part[] } {
+/** The last list of parts, from what `lastListing` read: none for bytes held whole. */
+export function lastParts(found: readonly Row[]): readonly Part[] {
   const [last] = found;
-  return last === undefined ? { listing: 0, parts: [] } : listingOf(last);
+  return last === undefined ? [] : listingOf(last).parts;
 }
 
 // A list of parts in order, as its row holds it.
@@ -71,8 +71,35 @@ const listed = (parts: readonly Part[]): string =>
       .map((part) => ({ sha256: part.sha256, bytes: part.bytes, index: part.index })),
   );
 
-// A row naming any other document refuses, whether or not that document still resolves. The home's own registration
-// appends its parts as a new listing when they differ from the last, so the parts read are always the last stated.
+// The member a limited document is registered for: the one named, else the caller of a member's own call.
+function broughtInBy(ctx: CallContext, named: Actor | undefined): Actor {
+  if (named !== undefined) return named;
+  if (ctx.class === "interface") return ctx.caller;
+  throw new TypeError("provenance: a document limited to projects is registered for the member who brought it in");
+}
+
+// Whether a home's row is of the sight given: open to the team now, as the document registering is; or limited still,
+// to the same projects and for the same member.
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function ofSight(
+  kernel: Kernel,
+  ctx: CallContext,
+  row: Row,
+  limited: readonly string[] | null,
+  broughtBy: Actor | null,
+): boolean {
+  if (limited === null) return openNow(kernel, ctx, row);
+  if (row.brought_by !== broughtBy) return false;
+  const held = limitedTo({
+    project: row.project as Id<string> | null,
+    restrictedTo: row.restricted_to as string | null,
+  });
+  return held !== null && canonicalJson(held) === canonicalJson(limited) && !openNow(kernel, ctx, row);
+}
+
+// A row of the same sight naming any other document refuses, whether or not that document still resolves. A home's own
+// registration appends its parts as a new listing when they differ from its last, so the parts read are always the last
+// it stated.
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
@@ -85,29 +112,44 @@ export function registerBytes(
   capture: Sha256Hex,
   document: Id<string>,
   parts: readonly Part[],
+  broughtBy?: Actor,
 ): Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
   if (!partsWellFormed(parts)) return refuse("parts_malformed");
   const seen = documentProject(kernel, ctx, document);
   if (seen === null) return refuse("document_unknown");
-  const held = homeRow(own, capture);
-  if (held !== undefined && held.document !== document) return homeHeld(kernel, ctx, held);
+  const homes = homeRows(own, capture);
+  const known = homes.some((row) => row.document === document);
   const at = kernel.now();
-  if (held === undefined) {
+  if (!known) {
+    const limited = limitedTo(seen);
+    const member = limited === null ? null : broughtInBy(ctx, broughtBy);
+    const held = homes.find((row) => ofSight(kernel, ctx, row, limited, member));
+    if (held !== undefined) return homeHeld(kernel, ctx, held);
     must(
-      append(own, REGISTER, { capture, document, project: seen.project, restricted_to: seen.restrictedTo, at }),
+      append(own, REGISTER, {
+        capture,
+        document,
+        project: seen.project,
+        restricted_to: seen.restrictedTo,
+        brought_by: member,
+        at,
+      }),
       "a register row",
     );
   }
-  const previous = lastParts(runIn(own, lastListing(capture)));
-  if (listed(previous.parts) !== listed(parts)) {
+  if (listed(lastParts(runIn(own, lastListing(capture, document)))) !== listed(parts)) {
+    const [last] = runIn(
+      own,
+      sql`SELECT coalesce(max(listing), 0) AS listing FROM ${PARTS} WHERE capture = ${capture}`,
+    );
     must(
-      append(own, PARTS, { capture, listing: previous.listing + 1, parts: listed(parts), document }),
+      append(own, PARTS, { capture, listing: Number(last?.listing) + 1, parts: listed(parts), document }),
       "a list of parts",
     );
   }
-  return accept(held === undefined ? { registered: "home" } : { registered: "revision" });
+  return accept(known ? { registered: "revision" } : { registered: "home" });
 }
 
 // The refusal of a second home, naming the holder only to a caller who may see it.
@@ -122,28 +164,35 @@ function homeHeld(
   return holder !== null && seen !== null ? refuse("home_held", { holder }) : refuse("home_held");
 }
 
+const textOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
-// canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function homeOf(
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function homesOf(
   provenance: Provenance,
   ctx: CallContext,
   capture: Sha256Hex,
 ): Homed | Unregistered | HomeUndetermined {
   const kernel = Kernel.of(provenance);
-  const found = read(kernel.store, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture}`);
+  const found = read(kernel.store, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
   if (!found.ok) return { home: "undetermined", reason: "row_unreadable" };
-  const [row] = found.value;
-  if (row === undefined) return { home: "unregistered" };
-  const { document, project } = row;
-  if (typeof document !== "string" || document === "" || (project !== null && typeof project !== "string")) {
-    return { home: "undetermined", reason: "row_unreadable" };
+  const seen = seenBy(kernel, ctx);
+  const documents: Id<string>[] = [];
+  const unresolved: HomeUndetermined["reason"][] = [];
+  for (const row of found.value) {
+    const { document, project, restricted_to: restricted } = row;
+    if (typeof document !== "string" || document === "" || !textOrNull(project) || !textOrNull(restricted)) {
+      unresolved.push("row_unreadable");
+    } else if (visible(ctx.sight, project) && seen(row)) {
+      if (documentProject(kernel, ctx, document as Id<string>) === null) unresolved.push("home_unresolved");
+      else documents.push(document as Id<string>);
+    }
   }
-  if (!visible(ctx.sight, project) || !seenBy(kernel, ctx)(row)) return { home: "held", document: null };
-  return documentProject(kernel, ctx, document as Id<string>) === null
-    ? { home: "undetermined", reason: "home_unresolved" }
-    : { home: "held", document: document as Id<string> };
+  const [first, ...rest] = documents;
+  if (first !== undefined) return { home: "held", documents: [first, ...rest], unresolved: unresolved.length };
+  const [reason] = unresolved;
+  return reason === undefined ? { home: "unregistered" } : { home: "undetermined", reason };
 }
 
 // What one part's read through the reader shows: present when the bytes read are its own, missing when none are held
@@ -156,16 +205,11 @@ async function partHeld(reader: PartReader, part: Part): Promise<"present" | "mi
   return found.bytes.byteLength === part.bytes && sha256(found.bytes) === part.sha256 ? "present" : "missing";
 }
 
-// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-export async function partsHeld(
-  provenance: Provenance,
+// Whether every part of one list is held, each read through the reader.
+async function listHeld(
   reader: PartReader,
-  capture: Sha256Hex,
-): Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered> {
-  const kernel = Kernel.of(provenance);
-  const { parts } = lastParts(rows(kernel, lastListing(capture)));
-  if (parts.length === 0) return { home: "unregistered" };
+  parts: readonly Part[],
+): Promise<PartsSound | PartsMissing | PartsUndetermined> {
   const missing: Part[] = [];
   let undetermined = 0;
   for (const part of parts) {
@@ -175,4 +219,34 @@ export async function partsHeld(
   }
   if (missing.length > 0) return { parts: "missing", missing, undetermined };
   return undetermined > 0 ? { parts: "undetermined", undetermined } : { parts: "sound" };
+}
+
+// The lists of parts the capture's homes last stated, each once, the last stated first; none from a home that holds the
+// bytes whole.
+function partsStated(kernel: Kernel, capture: Sha256Hex): readonly (readonly Part[])[] {
+  const lists = new Map<string, readonly Part[]>();
+  for (const row of rows(
+    kernel,
+    sql`SELECT * FROM ${PARTS} AS p WHERE capture = ${capture} AND listing = (SELECT max(listing) FROM ${PARTS} AS q WHERE q.capture = p.capture AND q.document = p.document) ORDER BY listing DESC`,
+  )) {
+    const { parts } = listingOf(row);
+    if (parts.length > 0) lists.set(listed(parts), parts);
+  }
+  return [...lists.values()];
+}
+
+// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export async function partsHeld(
+  provenance: Provenance,
+  reader: PartReader,
+  capture: Sha256Hex,
+): Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered> {
+  let answer: PartsMissing | PartsUndetermined | null = null;
+  for (const parts of partsStated(Kernel.of(provenance), capture)) {
+    const held = await listHeld(reader, parts);
+    if (held.parts === "sound") return held;
+    if (answer === null || (answer.parts === "missing" && held.parts === "undetermined")) answer = held;
+  }
+  return answer ?? { home: "unregistered" };
 }

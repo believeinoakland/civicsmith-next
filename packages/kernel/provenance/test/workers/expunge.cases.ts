@@ -9,7 +9,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   awaitingDetermination,
   expungeDocument,
-  homeOf,
+  homesOf,
   receiptsAt,
   receiptsOf,
   undeterminedRaised,
@@ -26,6 +26,7 @@ import {
   inTx,
   receive,
   refusedWith,
+  unpackedFrom,
   uploaded,
   value,
   type World,
@@ -95,7 +96,7 @@ export const Cases = casesObject({
       );
       assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort(), cutFrom: [] });
       assert.ok(!rowsHeld(w).includes("Dana Ortiz") && !rowsHeld(w).includes(secret));
-      assert.deepEqual(homeOf(w.provenance, w.ctx.ann, secret), { home: "unregistered" });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.ann, secret), { home: "unregistered" });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, secret), []);
       assert.deepEqual(
         undeterminedRaised(w.provenance, null, 10).raised.map((one) => one.document),
@@ -175,7 +176,7 @@ export const Cases = casesObject({
         capture(
           w,
           digest(text),
-          { route: "unpacked", container: digest(container), innerPath: `${text}.zip` },
+          unpackedFrom(w, digest(container), `${text}.zip`),
           restrictedTo === undefined ? {} : { restrictedTo },
         );
       const inner = cut("inner", "packet");

@@ -7,6 +7,7 @@ import type {
   AssistantGate,
   BrowserIdentification,
   CallContext,
+  CallerCountry,
   CallerRun,
   CallerSource,
   ClassResolver,
@@ -29,10 +30,15 @@ import type {
 import type { DeclaredOp } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 
-/** What the door read from the request itself, beside the credential: where it came from, and the browser it names. */
-export type Arrival = { readonly source: CallerSource | null; readonly browser: BrowserIdentification | null };
+/** What the door read from the request itself, beside the credential: where it came from, the browser it names, and the
+ *  country the platform says it came from. */
+export type Arrival = {
+  readonly source: CallerSource | null;
+  readonly browser: BrowserIdentification | null;
+  readonly country: CallerCountry | null;
+};
 
-const NO_ARRIVAL: Arrival = Object.freeze({ source: null, browser: null });
+const NO_ARRIVAL: Arrival = Object.freeze({ source: null, browser: null, country: null });
 
 /** What an owner provided for one op: the op's handle, its handler, its dry run and its standing check. */
 export type Provided = {
@@ -117,6 +123,8 @@ export class Kernel {
       run: runOf(resolved.value),
       // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
       browser: callerClass === "interface" ? arrival.browser : null,
+      // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+      country: callerClass === "stranger" ? arrival.country : null,
     });
     this.#contexts.add(ctx);
     return accept(ctx as unknown as CallContext);

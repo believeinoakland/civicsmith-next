@@ -1,6 +1,6 @@
-// Sessions and passwords: the seam of member secrets authority registers, confirming a caller's own password, signing in
-// and out, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once and
-// kept only as its digest.
+// Sessions and passwords: the seam of member secrets authority registers, confirming a caller's own password, signing
+// in and out, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once
+// and kept only as its digest.
 import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -27,7 +27,8 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
 import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
-import { claim, release, releaseNow } from "./window.ts";
+import { settle } from "./tally.ts";
+import { admit, claim, releaseNow } from "./window.ts";
 
 /** The fewest characters a password kept may have. */
 // canon:xg0af9 — A password has at least 12 characters
@@ -86,7 +87,12 @@ async function confirmOwn(
   if (claimed.paused) return paused(presented);
   const kept = cr.password(member);
   const right = await matches(kept, presented);
-  if (right) releaseNow(cr, claimed);
+  if (right) {
+    cr.write(member, (tx) => {
+      admit(cr, tx, claimed, false);
+      return accept(true);
+    });
+  }
   if (!cr.sessionLive(id, (handle) => cr.stillActive(handle))) return refuse("not_a_session");
   if (!right || kept === null || cr.password(member)?.hash !== kept.hash) return refuse("password_wrong");
   return accept({ ...session.value, hash: kept.hash });
@@ -156,6 +162,7 @@ export function renewSession(cr: Credentials, session: string, member: Actor, is
       sql`UPDATE ${SESSIONS} SET used_at = ${cr.now()}, ends_at = ${cr.ahead(ends - now)} WHERE session = ${session}
         AND ended_at IS NULL`,
     );
+    settle(cr, tx);
     return accept(true);
   });
 }
@@ -220,7 +227,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       const right = await matches(member === null ? null : cr.password(member), input.password);
       if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
       return cr.write(member, (tx) => {
-        release(tx, claimed);
+        admit(cr, tx, claimed, true);
         return accept(issueSession(cr, tx, member));
       });
     }) ??
@@ -337,7 +344,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         // meanwhile stays counted, as it would be had it come after.
         const live = liveLink(cr, String(input.link), (member) => !cr.active(member));
         if (!live.ok) return live;
-        release(tx, claimed);
+        admit(cr, tx, claimed, true);
         cr.keepPassword(tx, member, kept);
         exec(
           tx,
@@ -403,7 +410,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       if (member === null || !unspent() || !cr.active(member)) return refuse("recovery_refused");
       return cr.write(member, (tx) => {
         if (!unspent()) return refuse("recovery_refused");
-        release(tx, claimed);
+        admit(cr, tx, claimed, true);
         cr.keepPassword(tx, member, kept);
         exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${cr.now()} WHERE digest = ${codeDigest(code)}`);
         cr.endSessions(tx, member);
