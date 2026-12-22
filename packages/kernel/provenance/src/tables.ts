@@ -1,7 +1,8 @@
 // Provenance's tables in the corpus, the declaration the composition root binds, and the name its writes are produced
-// under. Every table is append-only, names the document each row concerns as its bundle column, so a purge of that
-// document takes its rows, and names the project the document is recorded under, so each read applies sight; the
-// register, the receipts and the determinations also name the projects a team-wide document is restricted to.
+// under. Every table but the receipts' counter is append-only, names the document each row concerns as its bundle
+// column, so a purge of that document takes its rows, and names the project the document is recorded under, so each read
+// applies sight; the register, the receipts and the determinations also name the projects a team-wide document is
+// restricted to.
 import {
   type Actor,
   type CorpusScope,
@@ -96,6 +97,23 @@ export const RECEIPTS = table(
   ),
 );
 
+/** The number the last receipt was given, which no purge clears and, declaring no key, no expunging reaches: a number is
+ *  given to one receipt only, whatever rows were removed since, so a reader that kept its place misses none. */
+export const RECEIPT_COUNT = must(
+  declareTable({
+    name: "receipt_count",
+    mode: "mutable",
+    key: [],
+    purge: "exempt",
+    exportClass: "never",
+    bundleColumn: null,
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), last INTEGER NOT NULL)`,
+    ]),
+  }),
+  "the table receipt_count",
+);
+
 /** Each member's determination of a captured document's content authority, numbered in the order made, with the
  *  number of the last receipt recorded before it, which orders it against the receipts. */
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
@@ -129,7 +147,7 @@ export const RAISED = table(
 export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, DETERMINATIONS, RAISED]),
+  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, RECEIPT_COUNT, DETERMINATIONS, RAISED]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 }) as PackageDeclaration<CorpusScope>;

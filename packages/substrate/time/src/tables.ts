@@ -177,21 +177,6 @@ export const CHANGE = table(
   ]),
 );
 
-/** Every cascade time set off, in the order set off: the cause, the event it is about, the participant corrected (or
- *  `null`) and when. Read by the package
- *  that opens holds on projects, so a moved date reaches the dependents held in each project's scope. */
-// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-export const CASCADE = table(
-  "cascade",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, cause TEXT NOT NULL, event TEXT NOT NULL, participant TEXT, made_at TEXT NOT NULL)`,
-  ]),
-);
-
 /** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
  *  basis (as JSON), who wrote it and when. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
@@ -326,7 +311,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RELATION,
   ALIAS,
   CHANGE,
-  CASCADE,
   DEFINITION,
   PLACEMENT,
   DISCHARGE,

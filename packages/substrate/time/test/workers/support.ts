@@ -44,6 +44,7 @@ import {
   agedFlags,
   type BundleType,
   bindRecordPackage,
+  cascadesSetOff,
   createRecord,
   declareBundleType,
   heldAndVisible,
@@ -656,6 +657,13 @@ export async function event(
 }
 
 export const eventId = (e: Event): EventId => e.id;
+
+/** The cascades set off in time's scope, as the record's feed keeps them: the cause and the source of each. */
+export const cascadesFed = (w: World) =>
+  value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades.map(({ event }) => [
+    event.cause,
+    event.source,
+  ]);
 
 /** Fires the scheduler once, as its alarm would. */
 export const fireOnce = (w: World) => fire(w.scheduler);

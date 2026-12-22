@@ -2,15 +2,8 @@
 import assert from "node:assert/strict";
 import { type ObjectTypeName, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  auditPage,
-  changesForProjection,
-  onProject,
-  type Promoted,
-  promote,
-  registerAuditCheck,
-} from "../../contract.ts";
-import { caseStore, documentOf, inline, inTx, PROJECT_A, value, type World, world } from "./support.ts";
+import { auditPage, onProject, type Promoted, promote, registerAuditCheck } from "../../contract.ts";
+import { caseStore, changesIn, documentOf, inline, inTx, PROJECT_A, value, type World, world } from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
 
@@ -100,7 +93,7 @@ export const Cases = casesObject({
       2,
       "no project given, none read",
     );
-    assert.equal(changesForProjection(w.notes, null, 10).changes.length, 2, "the audit wrote nothing");
+    assert.equal(changesIn(w).length, 2, "the audit wrote nothing");
   },
 
   // canon:9dh0gq — Checks are versioned with schema stamps

@@ -76,7 +76,7 @@ const listed = (parts: readonly Part[]): string =>
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
-// canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
+// canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export function registerBytes(
   provenance: Provenance,

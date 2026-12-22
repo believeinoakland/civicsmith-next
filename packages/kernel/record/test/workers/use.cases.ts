@@ -1,7 +1,7 @@
 // Whether a document is released for use: the one use reader, what stands while there is none, and how a held bundle
 // and a passage read answer it.
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -12,6 +12,8 @@ import {
   readBundle,
   readFile,
   readPassage,
+  registerFileReferences,
+  registerNewerDocumentsReader,
   registerPassageReader,
   registerUseReader,
   type UseReader,
@@ -23,6 +25,23 @@ const RELEASED = { use: "released" } as const;
 const whole = (document: string): PassageRef => ({ document: id(document), extent: { kind: "document" } });
 const seen = (w: World, bundle: string, ctx = w.ctx.ann) =>
   value(heldAndVisible(w.notes, ctx, id(bundle))) as HeldBundle;
+
+/** What a passage's read names a newer document as. */
+const newer = (landed: Promoted, holds: boolean | null) => ({
+  document: landed.bundle,
+  version: landed.version,
+  holds,
+});
+
+/** A document, and one captured after it at its address, as the reader of newer documents answers. */
+function recaptured(w: World): { readonly first: Promoted; readonly second: Promoted } {
+  const later = new Map<string, readonly Promoted["bundle"][]>();
+  value(registerNewerDocumentsReader(w.record, (document) => later.get(document) ?? []));
+  const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
+  const second = value(writeNote(w, { files: [large("scan.pdf", "second")] })) as Promoted;
+  later.set(first.bundle, [second.bundle]);
+  return { first, second };
+}
 
 export const Cases = casesObject({
   "there is one use reader, registered at startup": async (s) => {
@@ -42,6 +61,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
+    value(registerFileReferences(w.notes, "note" as ObjectTypeName, () => []));
     let asked = 0;
     value(
       registerPassageReader(w.record, () => {
@@ -65,7 +85,7 @@ export const Cases = casesObject({
     assert.equal(asked, 0, "the passage reader is not shown a document held out of use");
     assert.equal(value(await readPassage(w.notes, w.ctx.ann, whole(plain.bundle), null)).holds, true);
     assert.equal(value(readBundle(w.notes, w.ctx.ann, captured.bundle)).id, captured.bundle, "what is held is read");
-    assert.equal(value(readFile(w.notes, w.ctx.ann, captured.bundle, "aside.txt")).text, "said");
+    assert.equal(value(readFile(w.notes, w.ctx.ann, captured.bundle, "aside.txt")).text, "said", "and so is a file");
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -124,17 +144,14 @@ export const Cases = casesObject({
         return RELEASED;
       }),
     );
-    const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
-    const second = value(
-      writeNote(w, { target: { bundle: first.bundle, base: first.version }, files: [large("scan.pdf", "second")] }),
-    ) as Promoted;
-    const bundle = seen(w, first.bundle);
+    const { first, second } = recaptured(w);
+    const bundle = seen(w, second.bundle);
     assert.deepEqual([bundle.inUse, bundle.heldFor], [false, "uses_unreadable"]);
-    const refused = await readPassage(w.notes, w.ctx.ann, whole(first.bundle), null);
+    const refused = await readPassage(w.notes, w.ctx.ann, whole(second.bundle), null);
     refusedWith(refused, "document_not_in_use");
     assert.equal(!refused.ok && refused.heldFor, "uses_unreadable");
     const cited = value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version));
-    assert.deepEqual([cited.holds, cited.newer], [true, { version: second.version, holds: null }]);
+    assert.deepEqual([cited.holds, cited.newer], [true, newer(second, null)]);
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -157,7 +174,7 @@ export const Cases = casesObject({
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-  "a passage cited from a released version is read; a newer capture still held is named and not read": async (s) => {
+  "a passage of a released document is read; a newer document still held is named and not read": async (s) => {
     const w = await world(s);
     const shown: string[] = [];
     value(
@@ -172,32 +189,32 @@ export const Cases = casesObject({
         files.every((one) => clear.includes(one)) ? RELEASED : held("awaiting_scan"),
       ),
     );
-    const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
-    const second = value(
-      writeNote(w, {
-        target: { bundle: first.bundle, base: first.version },
-        files: [large("scan.pdf", "second")],
-      }),
-    ) as Promoted;
+    const { first, second } = recaptured(w);
     assert.deepEqual(value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version)), {
       document: first.bundle,
       version: first.version,
       holds: true,
-      newer: { version: second.version, holds: null },
+      newer: newer(second, null),
+      historyRead: true,
     });
     assert.deepEqual(shown, [first.version]);
-    refusedWith(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), null), "document_not_in_use");
-    assert.equal(seen(w, first.bundle).inUse, false, "a held bundle answers for its live version");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, whole(second.bundle), null), "document_not_in_use");
     clear = [...clear, sha256("second")];
-    assert.deepEqual(value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version)).newer, {
-      version: second.version,
-      holds: true,
-    });
+    const read = value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version));
+    assert.deepEqual(read.newer, newer(second, true));
+    const revised = value(
+      writeNote(w, { target: { bundle: first.bundle, base: first.version }, files: [large("scan.pdf", "third")] }),
+    ) as Promoted;
+    assert.equal(value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version)).holds, true);
+    refusedWith(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), revised.version), "document_not_in_use");
+    assert.equal(seen(w, first.bundle).inUse, false, "a held bundle answers for its live version");
   },
 
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  "a passage whose cited version was withdrawn is not read, and the refusal still names a newer capture": async (s) => {
+  "a passage whose cited version was withdrawn is not read, and the refusal still names a newer document": async (
+    s,
+  ) => {
     const w = await world(s);
     const shown: string[] = [];
     value(
@@ -212,23 +229,23 @@ export const Cases = casesObject({
         files.some((one) => withdrawn.includes(one)) ? held("threat_found") : RELEASED,
       ),
     );
+    let later: readonly Promoted["bundle"][] | null = null;
+    value(registerNewerDocumentsReader(w.record, () => later));
     const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
     const read = async () => {
       const refused = await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version);
       refusedWith(refused, "document_not_in_use");
-      return refused.ok ? null : { heldFor: refused.heldFor, newer: refused.newer };
+      return refused.ok ? null : { heldFor: refused.heldFor, newer: refused.newer, historyRead: refused.historyRead };
     };
     withdrawn = [sha256("first")];
-    assert.deepEqual(await read(), { heldFor: "threat_found", newer: null }, "none is newer");
-    const second = value(
-      writeNote(w, { target: { bundle: first.bundle, base: first.version }, files: [large("scan.pdf", "second")] }),
-    ) as Promoted;
-    assert.deepEqual(await read(), {
-      heldFor: "threat_found",
-      newer: { version: second.version, holds: true },
-    });
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: null, historyRead: false }, "none is known of");
+    later = [];
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: null, historyRead: true }, "none is newer");
+    const second = value(writeNote(w, { files: [large("scan.pdf", "second")] })) as Promoted;
+    later = [second.bundle];
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: newer(second, true), historyRead: true });
     assert.deepEqual(shown, [second.version], "the withdrawn version is not shown to the passage reader");
     withdrawn = [sha256("first"), sha256("second")];
-    assert.deepEqual(await read(), { heldFor: "threat_found", newer: { version: second.version, holds: null } });
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: newer(second, null), historyRead: true });
   },
 });

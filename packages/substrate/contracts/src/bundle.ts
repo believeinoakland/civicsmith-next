@@ -6,7 +6,7 @@
 import type { InstrumentKey } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type GivenFile, type Promoted, promote, readBundle, readFile } from "@civicsmith/kernel-record";
+import { type GivenFile, type Promoted, promote, readBundle, readFile, readOwnFile } from "@civicsmith/kernel-record";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type {
@@ -24,9 +24,9 @@ import { type ContractsState, runIn, text } from "./state.ts";
 import { CONTRACT, VERSION } from "./tables.ts";
 
 /** The path of the record's own file. */
-const RECORD_PATH = "contract.json";
+export const RECORD_PATH = "contract.json";
 /** The path of a version's file. */
-const termsPath = (version: number): string => `terms/${version}.json`;
+export const termsPath = (version: number): string => `terms/${version}.json`;
 
 /** What `contract.json` holds. */
 export type HeldRecord = {
@@ -180,8 +180,10 @@ export function dateVersion(tx: Transaction, contract: EntityId, version: number
   must(append(tx, VERSION, { entity: contract, version, author: ctx.caller, made_at: made.at }), "a version's row");
 }
 
+// A file read whole, whatever it names: a revision carries it forward, and each read leaves out what the call may not
+// see of what it names before it answers.
 function fileOf(state: ContractsState, ctx: CallContext, bundle: Id<string>, path: string): unknown {
-  const file = readFile(state.record, ctx, bundle, path);
+  const file = readOwnFile(state.record, ctx, bundle, path);
   if (!file.ok) throw new TypeError(`contracts: a contract's file is not readable (${file.code})`);
   return JSON.parse(file.value.text);
 }

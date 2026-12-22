@@ -4,7 +4,6 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import type {
-  CascadeFeedPosition,
   DueAsk,
   Event,
   EventKind,
@@ -20,7 +19,6 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
-import { cascadesAfterRun } from "./cascade.ts";
 import { dueDateRun } from "./due.ts";
 import { eventDocumentsRun, eventOfRun, eventsConcerningRun, PAGE_MAX } from "./event-reads.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -138,9 +136,4 @@ export function overdueRaised(
   limit: number,
 ): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
   return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
-}
-
-export function cascadesAfter(time: Time, after: CascadeFeedPosition | null, limit: number) {
-  const read = cascadesAfterRun(TimeState.of(time).serve(), after, limit);
-  return { items: read.items, next: read.next as CascadeFeedPosition | null };
 }

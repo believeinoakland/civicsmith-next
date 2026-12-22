@@ -5,7 +5,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
-  cascadesAfter,
   eventDocuments,
   eventOf,
   eventsFor,
@@ -16,6 +15,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  cascadesFed,
   datedFact,
   document,
   entity,
@@ -84,10 +84,7 @@ export const Cases = casesObject({
     const rebuilt = value(await act(w, readEvent, { event: held.id }));
     assert.deepEqual(rebuilt.when, { value: "2026-11-03", precision: "day", zone: "America/Los_Angeles" });
     assert.deepEqual(flagged(w), [citer], "the moved date is not silent");
-    assert.deepEqual(
-      cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event]),
-      [["date_moved", held.id]],
-    );
+    assert.deepEqual(cascadesFed(w), [["date_moved", held.id]]);
     const again = await fireOnce(w);
     assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
   },
@@ -112,10 +109,7 @@ export const Cases = casesObject({
       const report = await fireOnce(w);
       assert.ok(report.ran.includes("when-rebuild" as never));
       assert.deepEqual(flagged(w), [citer], "the moved date is not silent");
-      assert.deepEqual(
-        cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event]),
-        [["date_moved", held.id]],
-      );
+      assert.deepEqual(cascadesFed(w), [["date_moved", held.id]]);
       const again = await fireOnce(w);
       assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
     },

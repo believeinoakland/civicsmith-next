@@ -22,16 +22,27 @@ import { anyError } from "./checks.ts";
 import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { keepFeedKey, nextPosition } from "./positions.ts";
 import { PAGE_LIMIT } from "./reads.ts";
 import { rowKindOf, rowSeen } from "./row-kinds.ts";
 import { bundleRow, bundleRows, inSight, query, type Reach, restrictionOf, statement, visible } from "./rows.ts";
-import { BUNDLES, FEED } from "./tables.ts";
+import { BUNDLES, CASCADES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
-import { feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
+import { add, feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
 
-/** Sets the re-evaluation flag on every live bundle with an edge of any status to the source, held where the reach
- *  is, and returns them, with the dependents seen in another scope, which this commit cannot flag. A bundle already
- *  flagged keeps the flag it has, which says what set it first; the later event is kept in its feed row. */
+// Keeps the cascade in its scope's feed, in the commit that sets it off. Nothing outside a project cites into it, so a
+// project's cascades have nowhere to be replayed and are kept in none.
+// canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+function keepCascade(kernel: Kernel, reach: Reach, event: CascadeEvent, at: Instant): void {
+  if (reach.project !== null) return;
+  keepFeedKey(reach, kernel.randomness);
+  add(reach, CASCADES, { position: nextPosition(reach), cause: event.cause, source: event.source, at });
+}
+
+/** Keeps the cascade in its scope's feed, sets the re-evaluation flag on every live bundle with an edge of any status to
+ *  the source, held where the reach is, and returns them, with the dependents seen in another scope, which this commit
+ *  cannot flag. A bundle already flagged keeps the flag it has, which says what set it first; the later event is kept in
+ *  its feed row. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
@@ -43,6 +54,7 @@ export function flagDependents(
   event: CascadeEvent,
   at: Instant,
 ): { readonly flagged: readonly Id<string>[]; readonly unreached: readonly Id<string>[] } {
+  keepCascade(kernel, reach, event, at);
   const sources = new Set<Id<string>>();
   const unreached = new Set<Id<string>>();
   for (const held of edgesTo(kernel, reach, event.source, null)) {
@@ -54,14 +66,26 @@ export function flagDependents(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const flagged: Id<string>[] = [];
   for (const id of [...sources].sort()) {
-    flagOne(reach, ctx, id, event, at);
+    flagOne(reach, ctx, id, event, at, at);
     if (visible(ctx.sight, reach.project, restrictionOf(reach, id))) flagged.push(id);
   }
   return { flagged, unreached: [...unreached].sort() };
 }
 
-// Sets the flag on one live bundle where the reach is, unless it carries one, and adds its feed row.
-function flagOne(reach: Reach, ctx: CallContext, id: string, event: CascadeEvent, at: Instant): void {
+/** What the feed row of a bundle's flagging names the cascade by: its cause, its source and when it was set off. */
+export const flagEntry = (event: CascadeEvent, setOffAt: Instant): string =>
+  `${event.cause}:${event.source}:${setOffAt}`;
+
+/** Sets the flag on one live bundle where the reach is, unless it carries one, and adds its feed row, at the instant
+ *  given, for a cascade set off then or, replayed from another scope, before. */
+export function flagOne(
+  reach: Reach,
+  ctx: CallContext,
+  id: string,
+  event: CascadeEvent,
+  at: Instant,
+  setOffAt: Instant,
+): void {
   const row = bundleRow(reach, id);
   if (row === null) throw new Error("record: a dependent found where the reach is is held there");
   write(
@@ -71,20 +95,21 @@ function flagOne(reach: Reach, ctx: CallContext, id: string, event: CascadeEvent
   feed(
     reach,
     ctx,
-    { bundle: id, type: row.type, change: "flagged", entry: `${event.cause}:${event.source}:${at}` },
+    { bundle: id, type: row.type, change: "flagged", entry: flagEntry(event, setOffAt) },
     row.version,
     at,
   );
 }
 
-/** Flags, in a retirement's commit, each live citer of the retired bundle held where the reach is that the caller may
+/** Keeps a retirement's cascade in its scope's feed and flags, in its commit, each live citer of the retired bundle held where the reach is that the caller may
  *  not see: its retirement was not refused on their account, so those who see them re-evaluate what they rest on. The
- *  cause is the change in the retired bundle's status. A citer held in another scope is not reached by this commit. */
+ *  cause is the change in the retired bundle's status. A citer held in another scope is reached by the feed's replay there. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext, bundle: string, at: Instant): void {
   const event: CascadeEvent = { cause: "source_status", source: bundle as Id<string> };
+  keepCascade(kernel, reach, event, at);
   const unseen = new Set<string>();
   for (const held of edgesTo(kernel, reach, bundle, null)) {
     const from = held.derived.from;
@@ -92,7 +117,7 @@ export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext,
     if (visible(ctx.sight, held.project, held.restrictedTo)) continue;
     if (held.project === reach.project && bundleRow(reach, from) !== null) unseen.add(from);
   }
-  for (const id of [...unseen].sort()) flagOne(reach, ctx, id, event, at);
+  for (const id of [...unseen].sort()) flagOne(reach, ctx, id, event, at, at);
 }
 
 // canon:aef3q8 — What sets off a cascade
@@ -210,9 +235,13 @@ function laterEvents(
     reach,
     sql`SELECT entry, at FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} AND change = ${"flagged"} AND at >= ${setAt} ORDER BY write_order`,
   );
-  const setting = `${first.cause}:${first.source}:${setAt}`;
+  // The row that set the flag is the first of its event at the flag's own instant; the event may have been set off
+  // earlier, in another scope, and one of the same cause and source may have followed it in the same instant.
+  const setting = rows.findIndex(
+    (row) => String(row.at) === setAt && String(row.entry).startsWith(`${first.cause}:${first.source}:`),
+  );
   return rows
-    .filter((row) => String(row.entry) !== setting)
+    .filter((_row, i) => i !== setting)
     .map((row) => {
       const [cause, source] = String(row.entry).split(":");
       return Object.freeze({

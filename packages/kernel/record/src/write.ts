@@ -604,7 +604,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     });
   }
   if (live) writeEdges(reach, landing.id, landing.subject.edges);
-  // A scope's first change is a creation, which lands here, so its feed's key is made before any position is read.
+  // Any change but a creation follows one, which lands here, so a scope's feed has its key before it gives a position.
   keepFeedKey(reach, hold.kernel.randomness);
   feed(
     reach,
@@ -1206,8 +1206,8 @@ export function classifyDivergence(
   const kept = versionRow(reach, bundle, branch, writerOf);
   if (kept === null || kept.live || kept.base === null) return refuse("branch_unknown");
   const base = versionRow(reach, bundle, kept.base, writerOf);
-  if (base === null) throw new Error("record: a kept branch's base is held");
-  return accept(divergenceOf(reach, bundle, base, kept, live.version));
+  // A base an expunging removed says nothing of what either side kept of it, so each is taken to have changed every file.
+  return accept(divergenceOf(reach, bundle, base ?? { ...kept, files: [] }, kept, live.version));
 }
 
 /** The view the subject replaces, and what the gate is given, for a write made by the record itself on a live
