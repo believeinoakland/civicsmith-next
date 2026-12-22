@@ -89,13 +89,15 @@ export const RESTORE_READINGS: OwnerReadings = RESTORE_READINGSImpl;
 export type Restoring = Branded<object, "Restoring">;
 
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
- *  composition root names it for (`nameRestorer`); the team's captured and published files; and the clock. */
+ *  composition root names it for (`nameRestorer`); the team's captured, published and
+ *  imported files; and the clock. */
 export type RestoreStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly restorer: Restorer;
   readonly captured: FileStore;
   readonly published: FileStore;
+  readonly imported: FileStore;
   readonly clock: Clock;
 };
 
@@ -290,7 +292,7 @@ export const checkPage: Op<
  *  digest once its last range is had, and answers the offset to give next, or `null` when it is held. Ranges are given
  *  in order from 0; a file of no bytes is given as one empty range. Bytes that are not the file's are refused, and it is
  *  given again from 0. A file held stays held though the restoration be refused or begun again, and no row names it. A
- *  captured one that the copy at last put back does not hold is removed before a row of that is written, as it may hold
+ *  captured or an imported one that the copy at last put back does not hold is removed before a row of that is written, as it may hold
  *  what was expunged since; a published one stays, as every published file does. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions

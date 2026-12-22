@@ -306,7 +306,11 @@ export async function world(
     })),
   );
   const bucket = options.files ?? env.FILES;
-  const files = { captured: filesOf(bucket, name, "captured"), published: filesOf(bucket, name, "published") };
+  const files = {
+    captured: filesOf(bucket, name, "captured"),
+    published: filesOf(bucket, name, "published"),
+    imported: filesOf(bucket, name, "imported"),
+  };
   const unread = {} as never;
   const exporting = value(
     startExport({

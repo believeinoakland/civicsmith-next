@@ -163,6 +163,7 @@ export async function world(
   const files = {
     captured: value(openFiles(env.FILES, named, "captured")),
     published: value(openFiles(env.FILES, named, "published")),
+    imported: value(openFiles(env.FILES, named, "imported")),
   };
   const unread = {} as never;
   const exporter = value(nameExporter(database, EXPORT_PACKAGE.name));

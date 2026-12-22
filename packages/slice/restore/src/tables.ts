@@ -61,9 +61,14 @@ export const FILES = table("file", WORKING, (t) => [
   sql`CREATE INDEX ${t}_by_held ON ${t} (holding, held, files, sha256)`,
 ]);
 
-/** The captured files given for the copies this restoration was begun with before, which may lie in their store: those
- *  the copy at last put back does not hold are removed before a row of it is written. */
-export const LEFT = table("left", WORKING, (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY)`]);
+const left = (name: string) => table(name, WORKING, (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY)`]);
+
+/** The files given for the copies this restoration was begun with before, which may lie in their store, by each store a
+ *  file may leave: those the copy at last put back does not hold are removed before a row of it is written. */
+export const LEFT = [
+  ["captured", left("left")],
+  ["imported", left("left_imported")],
+] as const;
 
 /** Each text a row names, holds, or a marker accounts for, and the first place one is named from (JSON). */
 export const TEXTS = table("text", WORKING, (t) => [
@@ -95,7 +100,13 @@ export const FOUND = table("found", WORKING, (t) => [
 /** The tables a restoration's check is noted in. */
 export const NOTES: readonly TableDeclaration[] = Object.freeze([PAGES, FILES, TEXTS, WHOLES, HISTORY, GONE, FOUND]);
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([LOG, RUN, PARTS, LEFT, ...NOTES]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  LOG,
+  RUN,
+  PARTS,
+  ...LEFT.map(([, table]) => table),
+  ...NOTES,
+]);
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const RESTORE_READINGS: OwnerReadings = Object.freeze({

@@ -11,6 +11,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { fileKindOf } from "@civicsmith/kernel-store";
+import { EXPORTED_FILES } from "@civicsmith/slice-export";
 import type { RestoreStart, Restoring } from "../contract.ts";
 import { beginRestorationRun, givePartRun, readCopyRun } from "./begin.ts";
 import {
@@ -37,7 +38,7 @@ import { completeRestorationRun, restorationLogRun, restorationProgressRun, writ
 type Provided = Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">;
 
 export function startRestore(start: RestoreStart): Outcome<Restoring, OpNotOwned | OpNameTaken | DryRunMismatch> {
-  if (fileKindOf(start.captured) !== "captured" || fileKindOf(start.published) !== "published")
+  if (EXPORTED_FILES.some((files) => fileKindOf(start[files]) !== files))
     throw new TypeError("restore: a file store was given in another's place");
   const state = new RestoreState(start);
   // Serving any call closes registration, so that every page of a copy is read by the same readings.

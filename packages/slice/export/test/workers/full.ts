@@ -253,6 +253,7 @@ export async function fullWorld(
     exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
     captured: value(openFiles(env.FILES, name, "captured")),
     published: value(openFiles(env.FILES, name, "published")),
+    imported: value(openFiles(env.FILES, name, "imported")),
     team: () => "harbor-team" as never,
     entities,
     time,

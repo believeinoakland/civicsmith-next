@@ -6,6 +6,7 @@ import {
   allocateId,
   askHold,
   expunge,
+  hasFile,
   type PackageStore,
   parseStoreName,
   purge,
@@ -29,6 +30,7 @@ import {
   BODY,
   BULK,
   body,
+  bytesOf,
   CACHE,
   type Copy,
   DOC,
@@ -48,6 +50,7 @@ import {
   refusedWith,
   rowsOf,
   SECRET,
+  store,
   taken,
   testClock,
   textOf,
@@ -61,6 +64,7 @@ import {
   wrote,
 } from "./support.ts";
 
+const IMPORTED = "A finding, as the other team signed it.";
 const TRAVELLING = [BODY, LISTING, VERSION, HEAD, BULK, AUDIT, CACHE];
 
 const mint = (probe: PackageStore): string => value(transact(probe, WRITER, (tx) => allocateId(tx, DOC, 2026, null)));
@@ -86,6 +90,9 @@ export const Cases = casesObject({
       const old = await world(s, env, { name: "moving-old", leavesOut });
       for (let i = 0; i < 5; i++) mint(old.probe);
       await fill(old);
+      // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+      const imported = await store(old, bytesOf(IMPORTED), "imported");
+      write(old, version("DOC-2026-0004", 1, [["imported", imported, IMPORTED.length]]));
       write(old, body("Unlawful."), version("DOC-2026-0003", 1, [], "Unlawful."), version("DOC-2026-0005", 1));
       await askHold(old.probe, { form: "whole" }, (hold) =>
         value(
@@ -129,6 +136,8 @@ export const Cases = casesObject({
       assert.equal(await told(w), 0, "the export the copy came from is no news in it");
       assert.equal(await fileIn(w, "captured", digestOf(LETTER)), LETTER);
       assert.equal(await fileIn(w, "published", digestOf(EDITION)), EDITION);
+      assert.equal(await fileIn(w, "imported", imported), IMPORTED);
+      assert.equal(await hasFile(w.files.captured, imported), false, "each store's files come back to it alone");
       assert.deepEqual(
         tombstones(w.probe, 0, 10).tombstones.map(({ hold: _, ...one }) => one),
         markers.map(({ hold: _, ...one }) => one),

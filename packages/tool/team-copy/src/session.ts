@@ -2,7 +2,13 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type AuthoredNature, describeOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
-import { type CheckPlace, type ExportCopy, type ExportVerdict, readManifest } from "@civicsmith/slice-export";
+import {
+  type CheckPlace,
+  EXPORTED_FILES,
+  type ExportCopy,
+  type ExportVerdict,
+  readManifest,
+} from "@civicsmith/slice-export";
 import type {
   Civicsmith,
   CopyFolder,
@@ -179,7 +185,7 @@ const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
 
 const SCOPES: readonly unknown[] = ["head", "corpus", "meaning", "project", "published"];
 const DIGEST = /^[0-9a-f]{64}$/;
-const STORES: readonly unknown[] = ["captured", "published"];
+const STORES: readonly unknown[] = EXPORTED_FILES;
 
 // Whether what an answer names can be named in the folder: a table by its scope, package and name, a file by its store
 // and digest; nothing else an answer holds is ever part of a name.

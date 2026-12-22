@@ -1169,7 +1169,7 @@ export type OwnerRebuild = {
 export type NamedBytes =
   | {
       readonly held: "file";
-      readonly files: CapturedFiles | PublishedFiles;
+      readonly files: CapturedFiles | PublishedFiles | ImportedFiles;
       readonly sha256: Sha256Hex;
       readonly size: number | null;
     }
@@ -1407,9 +1407,9 @@ export const readFile: (
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
 
-/** Takes the captured or the derived files and a digest, and removes the file, returning whether one was held. It
- *  removes the bytes alone. Of a captured file the caller has expunged the rows that name it, which leaves the
- *  tombstone, and has seen that no other document is of the same bytes; of a derived one, which is in the caller's own
+/** Takes the captured, the imported or the derived files and a digest, and removes the file, returning whether one was
+ *  held. It removes the bytes alone. Of a captured or an imported file the caller has expunged the rows that name it,
+ *  which leaves the tombstone, and has seen that no other row names the same bytes; of a derived one, which is in the caller's own
  *  space, it has seen that no row of its own names it. It calls again until this accepts. The store keeps no list of
  *  uploads, and one still open keeps its parts and could hold the file again, so the caller first abandons every open
  *  upload of the digest (`abandonFile`). */
