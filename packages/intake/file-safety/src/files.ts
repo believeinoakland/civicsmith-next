@@ -75,17 +75,28 @@ export function rowOf(state: SafetyState, document: string, file: string | null)
         )
       : state.row(sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
   if (found !== null) return fileOf(found);
-  // One that arrived since the last run is told of as waiting, though no run has taken it up.
+  for (const one of arriving(state))
+    if (one.document === document && (file === null ? one.own : one.file === file)) return one;
+  return null;
+}
+
+/** The files that arrived since the last run, which are told of as waiting though no run has taken them up. */
+function* arriving(state: SafetyState): Generator<FileRow> {
   for (let after = state.mark(ARRIVALS); ; ) {
     const { files, next } = filesArrived(state.given.capturing, after as Parameters<typeof filesArrived>[1], 200);
-    const one = files.find(
-      ({ document: of, capture, is }) => of === document && (file === null ? is === "document" : capture === file),
-    );
-    if (one !== undefined) return arrivedAs(one);
-    if (files.length === 0 || next === null) return null;
+    yield* files.map(arrivedAs);
+    if (files.length === 0 || next === null) return;
     after = next;
   }
 }
+
+/** The documents whose own capture is of a digest, the earliest first; whoever may see them. */
+export const documentsOf = (state: SafetyState, capture: Sha256Hex): readonly FileRow[] => [
+  ...state
+    .rows(sql`SELECT * FROM ${FILE} WHERE file = ${capture} AND is_a = 'document' ORDER BY arrived, file_no`)
+    .map(fileOf),
+  ...[...arriving(state)].filter(({ own, file }) => own && file === capture),
+];
 
 /** The file asked about where the call may see its document; or why there is none. */
 export function askedFile(

@@ -1,0 +1,316 @@
+// How risky a file is to open, and when its original opens: the reasons each kind of file is given, an archive judged
+// by its files, and a scan made first where the last clean one is old.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { askDeeperCheck, type OriginalOpens, openOriginal, type ThreatGrade, verdictNotes } from "../../contract.ts";
+import { zip } from "./archives.ts";
+import { docx, pdf, png } from "./made.ts";
+import {
+  bytesOf,
+  CLEAN,
+  collected,
+  DAY,
+  everyRow,
+  foundAs,
+  HOUR,
+  MINUTE,
+  PAGE,
+  refusedWith,
+  SECOND,
+  TIPS,
+  value,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
+
+const BOTH = ["own_device", "macros_off"] as const;
+const at = (name: string) => `https://records.example.gov/files/${name}`;
+const reasonsOf = (grade: ThreatGrade): readonly string[] => (grade.threat === "low" ? [] : grade.reasons);
+
+/** A file fetched and scanned, and its grade. */
+async function graded(w: World, name: string, body: string | Uint8Array, type = "application/octet-stream") {
+  const document = await w.fetched("ann", at(name), body, type);
+  await w.settle();
+  const { threat } = await w.shown("ann", document);
+  return { document, threat, reasons: reasonsOf(threat), active: threat.threat === "low" ? [] : threat.active };
+}
+const open = async (w: World, document: Id<string>, confirmed: readonly (typeof BOTH)[number][] = []) =>
+  openOriginal(w.safety, await w.as("ann"), { document, file: null }, confirmed);
+
+export const Cases = casesObject({
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  "a file the team fetched is low where nothing in it could act, whatever its kind": async (state, env) => {
+    const w = await world(state, env);
+    for (const [name, body, type] of [
+      ["a.txt", "the minutes", "text/plain"],
+      ["b.pdf", pdf(), "application/pdf"],
+      [
+        "c.docx",
+        docx([{ type: "hyperlink", target: "https://city.example/agenda", external: true }]),
+        "application/zip",
+      ],
+      ["d.png", await png(4, 3), "image/png"],
+      ["e.csv", "a,b\n1,2\n", "text/csv"],
+      ["f.html", "<!doctype html><html><body><p>The minutes</p></body></html>", "text/html"],
+    ] as const) {
+      const { threat, document } = await graded(w, name, body, type);
+      assert.deepEqual(threat, { threat: "low" }, name);
+      const { original } = await w.shown("ann", document);
+      assert.deepEqual(original, { opens: "in_one_step", after: "low", scanFirst: false } satisfies OriginalOpens);
+    }
+  },
+
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+  "what in a file could act makes it high, each kind named, whatever the file is called": async (state, env) => {
+    const w = await world(state, env);
+    const script = { objects: ["<< /S /JavaScript /JS (app.alert\\(1\\)) >>"] };
+    const cases = [
+      ["script.pdf", pdf("/OpenAction 4 0 R", script), ["active_content"], ["open_action", "script"]],
+      ["here.pdf", pdf("/OpenAction [3 0 R /Fit]"), [], []],
+      ["launch.pdf", pdf("/OpenAction << /S /Launch /F (calc.exe) >>"), ["active_content"], ["open_action", "launch"]],
+      ["form.pdf", pdf("/AcroForm << /XFA (x) /Fields [] >>"), ["active_content"], ["form_action"]],
+      [
+        "object.txt",
+        docx(
+          [{ type: "oleObject", target: "embeddings/oleObject1.bin" }],
+          [{ name: "word/embeddings/oleObject1.bin", body: "x" }],
+        ),
+        ["active_content"],
+        ["embedded_object"],
+      ],
+      [
+        "template.docx",
+        docx([{ type: "attachedTemplate", target: "https://bad.example/t.dotm", external: true }]),
+        ["active_content"],
+        ["outside_reference"],
+      ],
+      ["page.html", "<html><body onload='x()'><script>x()</script></body></html>", ["active_content"], ["script"]],
+      ["locked.pdf", pdf("", { trailer: "/Encrypt << /Filter /Standard /R 4 /V 4 >>" }), ["structure_unread"], []],
+      ["two.pdf", new Uint8Array([...pdf(), ...zip({ name: "a.txt", body: "x" })]), ["structure_unread"], []],
+      ["letter.rtf", "{\\rtf1 hello}", ["format_unchecked"], []],
+      ["noise", new Uint8Array([1, 2, 3, 0, 255, 254, 9]), ["format_unchecked"], []],
+    ] as const;
+    for (const [name, body, reasons, active] of cases) {
+      const seen = await graded(w, name, body);
+      assert.deepEqual(seen.reasons, reasons, name);
+      assert.deepEqual([...seen.active].sort(), [...active].sort(), name);
+    }
+  },
+
+  // canon:z09fy7 — An upload, or a knock a member pulled, is never low
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  "an upload is high, and one the team fetched as well is graded by the fetch, and only for who may see it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.scanned("ann", "the minutes");
+    assert.deepEqual(reasonsOf((await w.shown("ann", document)).threat), ["not_fetched"]);
+    w.net.on(PAGE, { headers: { "content-type": "text/plain" }, body: "the minutes" });
+    const { captureAddress } = await import("@civicsmith/intake-capture");
+    const again = await w.done("bo", captureAddress, {
+      address: PAGE,
+      page: "as_served",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      archiveSave: "declined",
+      signIn: null,
+    });
+    assert.equal(again.outcome, "already_held");
+    assert.deepEqual((await w.shown("ann", document)).threat, { threat: "low" });
+  },
+
+  "a file is high until its structure has been looked at": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", PAGE, "the minutes");
+    assert.deepEqual(reasonsOf((await w.shown("ann", document)).threat), ["structure_waiting"]);
+  },
+
+  // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
+  "an archive with a locked file in it is encrypted though the scanner called it clean, and its original stays shut":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { document, reasons } = await graded(w, "a.zip", zip({ name: "a.txt", body: "x", locked: true }));
+      assert.ok(reasons.includes("encrypted"));
+      const use = await w.use("ann", document);
+      assert.deepEqual(use.use === "held" && [use.why, use.limit], ["encrypted", "zip"]);
+      refusedWith(await open(w, document, BOTH), "file_not_in_use", { why: "encrypted" });
+    },
+
+  // canon:jvswnb — An archive is low only if it opened fully, holds no symbolic link, and every file in it is low
+  // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  "an archive rests on its files: low where each is, high for a link, a file not cut or a file that is high": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const good = await graded(w, "good.zip", zip({ name: "a.txt", body: "one" }, { name: "b.pdf", body: pdf() }));
+    assert.deepEqual(good.threat, { threat: "low" });
+    const link = await graded(w, "link.zip", zip({ name: "a.txt", body: "one" }, { name: "l", link: "/etc/passwd" }));
+    assert.deepEqual(link.reasons, ["archive_link"]);
+    const short = await graded(w, "short.zip", zip({ name: "a.txt", body: "one", bad: true }));
+    assert.deepEqual(short.reasons, ["archive_not_open"]);
+    const bad = await graded(w, "bad.zip", zip({ name: "x.pdf", body: pdf("/OpenAction << /S /Launch /F (a) >>") }));
+    assert.deepEqual(bad.reasons, ["archive_file_high"]);
+    const inner = zip({ name: "deep.pdf", body: pdf("/AcroForm << /XFA (x) /Fields [] >>") });
+    const nested = await graded(w, "nested.zip", zip({ name: "inner.zip", body: inner }));
+    assert.deepEqual(nested.reasons, ["archive_file_high"]);
+  },
+
+  // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens first in the safe view
+  // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  "the address counts by what every reputation tool last said: waiting, unlisted, listed, or not to be told": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", PAGE, "the minutes");
+    await w.settle();
+    const reasons = async () => reasonsOf((await w.shown("ann", document)).threat);
+    assert.deepEqual(await reasons(), [], "no tool is on");
+    w.scanner.list(PAGE);
+    const added = await w.tool("cloudflare-intel");
+    assert.equal(added.state, "on");
+    assert.deepEqual(await reasons(), ["address_waiting"]);
+    await w.settle();
+    assert.deepEqual(await reasons(), ["address_listed"]);
+    const shown = await w.shown("ann", document);
+    assert.deepEqual(shown.original, { opens: "after_warnings", confirm: BOTH, scanFirst: false });
+    assert.equal(await w.why(document), null, "it is in use all the same");
+    w.scanner.unlist(PAGE);
+    await w.pass(WEEK);
+    assert.deepEqual(await reasons(), []);
+    const fresh = await w.fetched("ann", at("later"), "another page");
+    w.scanner.answers.checkAddress = { ok: false, code: "list-absent" };
+    await w.settle();
+    assert.deepEqual(reasonsOf((await w.shown("ann", fresh)).threat), ["address_unchecked"]);
+    const notes = await w.done("ann", verdictNotes, { document: fresh, file: null, after: null, limit: 50 });
+    const note = notes.items.find(({ looked }) => looked === "address");
+    assert.deepEqual([note?.result, note?.why], ["not_scanned", "list-absent"]);
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    assert.ok(!everyRow(w).includes("records.example.gov"), "no address is kept here");
+  },
+
+  // canon:a6888d — When the original of a file opens
+  "a low file opens in one step; a high one once both warnings are confirmed; a held one never": async (state, env) => {
+    const w = await world(state, env);
+    const low = await graded(w, "a.txt", "the minutes", "text/plain");
+    const opened = value(await open(w, low.document));
+    assert.deepEqual([opened.size, opened.name, opened.mediaType], [11, "a.txt", "text/plain"]);
+    assert.deepEqual(await collected(opened.bytes), bytesOf("the minutes"));
+    const high = await w.scanned("ann", "from a stranger");
+    for (const confirmed of [[], ["own_device"], ["macros_off"]] as const)
+      refusedWith(await open(w, high, confirmed), "warnings_unconfirmed");
+    value(await open(w, high, BOTH));
+    w.scanner.say("clamav", "bad", foundAs("Win.Test"));
+    const bad = await w.scanned("ann", "bad");
+    refusedWith(await open(w, bad, BOTH), "file_not_in_use", { why: "scan_hold" });
+    assert.deepEqual((await w.shown("ann", bad)).original, { opens: "not_now", why: "file_not_in_use" });
+    refusedWith(await open(w, await w.bring("ann", "new"), BOTH), "file_not_in_use", { why: "awaiting_scan" });
+  },
+
+  "an original is refused outside a member's own session, unseen, unknown, or asked for with what is no warning":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.scanned("ann", "in confidence", { limitedTo: [TIPS] });
+      const asked = { document, file: null };
+      for (const who of ["run", "away", "scheduler"] as const)
+        refusedWith(await openOriginal(w.safety, await w.as(who), asked, BOTH), "not_a_session");
+      refusedWith(await openOriginal(w.safety, await w.as("cy"), asked, BOTH), "document_unknown");
+      const ann = await w.as("ann");
+      refusedWith(await openOriginal(w.safety, ann, { document, file: "x" }, BOTH), "file_unknown");
+      refusedWith(await openOriginal(w.safety, ann, asked, ["yes"] as never), "arguments_malformed");
+      refusedWith(await openOriginal(w.safety, ann, { document } as never, BOTH), "arguments_malformed");
+    },
+
+  // canon:a6888d — When the original of a file opens
+  // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
+  "where no clean scan of the week stands the file is scanned first, by the built-in scanner alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.tool("metadefender-core", { host: "scan.city.example" });
+    const { document } = await graded(w, "a.txt", "the minutes", "text/plain");
+    w.clock.advance(WEEK + MINUTE);
+    assert.deepEqual((await w.shown("ann", document)).original, {
+      opens: "in_one_step",
+      after: "low",
+      scanFirst: true,
+    });
+    const before = w.scanner.called("scan").length;
+    value(await open(w, document));
+    assert.equal(w.scanner.called("scan").length, before + 1);
+    assert.deepEqual(w.scanner.sentTo("the minutes"), []);
+    // A scan that finds something then holds the file as any scan's would.
+    w.clock.advance(WEEK + MINUTE);
+    w.scanner.say("clamav", "the minutes", foundAs("Win.Test"));
+    refusedWith(await open(w, document), "file_not_in_use", { why: "scan_hold" });
+    assert.deepEqual(await w.flagged(), [`source_status ${document}`]);
+  },
+
+  // canon:a6888d — When the original of a file opens
+  "a scan that cannot be made keeps an original shut while the file stays in use, and one not ended says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document } = await graded(w, "a.txt", "the minutes", "text/plain");
+    w.clock.advance(WEEK + MINUTE);
+    w.scanner.answers.scan = { ok: false, code: "scanner-absent" };
+    refusedWith(await open(w, document), "scan_not_fresh");
+    assert.deepEqual((await w.shown("ann", document)).original, { opens: "not_now", why: "scan_not_fresh" });
+    assert.equal(await w.why(document), null);
+    let end: () => void = () => undefined;
+    const waits = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    w.scanner.answers.scan = async (targets) => {
+      await waits;
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    const from = w.scanner.called("scan").length;
+    refusedWith(await open(w, document), "scan_pending");
+    refusedWith(await open(w, document), "scan_pending");
+    assert.equal(w.scanner.called("scan").length, from + 1, "the second ask joins the first");
+    end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    value(await open(w, document));
+  },
+
+  // canon:a6888d — When the original of a file opens
+  // canon:7e07pa — A deeper check
+  "a high file whose deeper check ended clean within the day opens in one step": async (state, env) => {
+    const w = await world(state, env);
+    const tool = await w.tool("metadefender-core", { host: "scan.city.example" });
+    const document = await w.scanned("ann", "from a stranger");
+    await w.done("ann", askDeeperCheck, { document, file: null, tools: [tool.tool] });
+    await w.settle();
+    const { original, deeperCheck } = await w.shown("ann", document);
+    assert.equal(deeperCheck?.ended?.result, "clean");
+    assert.deepEqual(original, { opens: "in_one_step", after: "deeper_check", scanFirst: false });
+    value(await open(w, document));
+    w.clock.advance(DAY + SECOND);
+    refusedWith(await open(w, document), "warnings_unconfirmed");
+  },
+
+  // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+  "nothing kept says that a file was opened, looked at or asked about, or by whom": async (state, env) => {
+    const w = await world(state, env);
+    const { document } = await graded(w, "a.txt", "the minutes", "text/plain");
+    const before = everyRow(w);
+    value(await open(w, document));
+    await w.shown("bo", document);
+    await w.done("cy", verdictNotes, { document, file: null, after: null, limit: 5 });
+    assert.equal(everyRow(w), before);
+    w.clock.advance(WEEK + HOUR);
+    value(await open(w, document));
+    await w.settle();
+    const after = everyRow(w);
+    for (const member of ["ann", "bo", "cy"]) assert.ok(!after.includes(`"${member}"`), member);
+  },
+});

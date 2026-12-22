@@ -18,11 +18,11 @@ import type {
   SafetyFeedPosition,
   UseChange,
 } from "../contract.ts";
-import { askedFile, type FileRow, fileOf, sees } from "./files.ts";
+import { askedFile, documentsOf, type FileRow, sees } from "./files.ts";
 import { judged, useNow } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, SafetyState } from "./state.ts";
-import { CHANGE, FILE } from "./tables.ts";
+import { CHANGE } from "./tables.ts";
 
 export function useOf(
   safety: FileSafety,
@@ -99,10 +99,7 @@ type CaptureRead = Outcome<
 export const captureReader = (safety: FileSafety) => {
   const state = SafetyState.of(safety);
   return async (ctx: CallContext, capture: Sha256Hex, maxBytes: number): Promise<CaptureRead> => {
-    const rows = state
-      .rows(sql`SELECT * FROM ${FILE} WHERE file = ${capture} AND is_a = 'document' ORDER BY arrived, file_no`)
-      .map(fileOf)
-      .filter(({ document }) => sees(state, ctx, document));
+    const rows = documentsOf(state, capture).filter(({ document }) => sees(state, ctx, document));
     const [first] = rows;
     if (first === undefined) return refuse("capture_unknown");
     const row = rows.find((one) => judged(state, one).why === null);

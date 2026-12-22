@@ -6,6 +6,7 @@ export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
+export const WEEK = 7 * DAY;
 
 /** The instant every case begins at. */
 export const START = Date.UTC(2026, 11, 22, 9, 30, 0, 0);
@@ -20,6 +21,10 @@ export type TestClock = Clock & {
 
 /** A wait this long is a firing's own budget: it is given up when the firing ends, and never runs out. */
 const NEVER = 30 * MINUTE;
+
+/** How long, in real time, work that waits for no timer is given before the next timer ends: unpacking a file is done
+ *  off the thread, and must not lose to a wait of seconds that takes no time here. */
+const WORK = 20;
 
 /** The calls to a bucket now waiting for its answer, while which time stands still: the bucket is real. */
 let waiting = 0;
@@ -74,7 +79,7 @@ export function keepTime(from: number): TestClock {
   const begin = () => {
     if (pumping || ![...timers.values()].some(({ asked }) => asked < NEVER)) return;
     pumping = true;
-    later(pump, 0);
+    later(pump, WORK);
   };
   const place = globalThis as unknown as {
     setTimeout: (call: () => void, milliseconds?: number) => number;
