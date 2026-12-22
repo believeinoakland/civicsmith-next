@@ -22,5 +22,8 @@ description: Building or changing one Civicsmith package: writing code to its co
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
 - During the port, a dependency level's notices, and those of every level below it, are all taken before the next level starts.
 
+## Tests
+Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Run the changed package's tests once the change is finished. `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged.
+
 ## Done
 A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows.
