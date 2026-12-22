@@ -4,7 +4,8 @@
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AuditCheckSpec, CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { type Kernel, rows } from "./kernel.ts";
+import type { CaptureUnstated, Provenance } from "../contract.ts";
+import { Kernel, rows } from "./kernel.ts";
 import { lastListing, lastParts } from "./register.ts";
 import { text } from "./rows.ts";
 import { GIVERS, RECEIPTS, REGISTER } from "./tables.ts";
@@ -94,12 +95,31 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
   };
 }
 
-/** The check of a published bundle, over each file whose bytes provenance holds as a capture (registered, or with a
- *  receipt): it reads provenance's receipts and register, which are in the corpus. */
+/** What a capture's publication would leave unstated, or `null` when provenance holds nothing of those bytes: it reads
+ *  every receipt of the capture, and the register. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-export function publishedCheck(
-  kernel: Kernel,
-): CheckSpec<"route_unrecorded" | "hop_unattested" | "authority_unstated"> {
+function unstated(kernel: Kernel, capture: Sha256Hex): readonly CaptureUnstated[] | null {
+  const receipts = rows(
+    kernel,
+    sql`SELECT r.hops AS hops, r.authority AS authority, g.name AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${capture}`,
+  );
+  if (receipts.length === 0) return homeNamed(kernel, capture) === null ? null : ["route_unrecorded"];
+  const chains = receipts.map((row) => stated(row.hops, row.authority, row.giver));
+  const found: CaptureUnstated[] = [];
+  if (chains.some((one) => !one.route)) found.push("route_unrecorded");
+  if (chains.some((one) => !one.attested)) found.push("hop_unattested");
+  if (chains.some((one) => !one.authority)) found.push("authority_unstated");
+  return found;
+}
+
+export function captureUnstated(provenance: Provenance, capture: Sha256Hex): readonly CaptureUnstated[] | null {
+  return unstated(Kernel.of(provenance), capture);
+}
+
+/** The check of a published bundle, over each file whose bytes provenance holds as a capture (registered, or with a
+ *  receipt): what it reads is in the corpus. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+export function publishedCheck(kernel: Kernel): CheckSpec<CaptureUnstated> {
   return {
     name: "published_capture_stated",
     invariant: 18,
@@ -107,30 +127,12 @@ export function publishedCheck(
     scopes: ["published"],
     readsAcross: ["corpus"],
     codes: ["route_unrecorded", "hop_unattested", "authority_unstated"],
-    judge: (subject) => {
-      const found: Judged<"route_unrecorded" | "hop_unattested" | "authority_unstated">[] = [];
-      for (const file of subject.files) {
-        const receipts = rows(
-          kernel,
-          sql`SELECT r.hops AS hops, r.authority AS authority, g.name AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${file.sha256}`,
-        );
-        if (receipts.length === 0) {
-          if (homeNamed(kernel, file.sha256) !== null) {
-            found.push({ code: "route_unrecorded", severity: "error", path: file.path });
-          }
-          continue;
-        }
-        const chains = receipts.map((row) => stated(row.hops, row.authority, row.giver));
-        if (chains.some((one) => !one.route))
-          found.push({ code: "route_unrecorded", severity: "error", path: file.path });
-        if (chains.some((one) => !one.attested))
-          found.push({ code: "hop_unattested", severity: "error", path: file.path });
-        if (chains.some((one) => !one.authority)) {
-          found.push({ code: "authority_unstated", severity: "error", path: file.path });
-        }
-      }
-      return found;
-    },
+    judge: (subject) =>
+      subject.files.flatMap((file) =>
+        (unstated(kernel, file.sha256) ?? []).map(
+          (code): Judged<CaptureUnstated> => ({ code, severity: "error", path: file.path }),
+        ),
+      ),
   };
 }
 

@@ -1,6 +1,7 @@
 // Reads of any id and of any passage under the call's sight: whether an id is held and seen, as a bundle or as a row
 // another package holds; and the one reader of a passage, which applies the sight to its document and asks the passage
 // reader whether a version holds it. And the registrations they rest on: row kinds and the passage reader.
+import type { ExtentBounds } from "@civicsmith/found-passages";
 import type { Id, IdKind, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, Sight } from "@civicsmith/kernel-ops";
 import type {
@@ -39,6 +40,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { heldFor } from "./use.ts";
+import { isLowerWords } from "./words.ts";
 import { readReach, readReaches, writerReader } from "./write.ts";
 
 // canon:aj9ta0 — Every edge's target resolves
@@ -136,8 +138,37 @@ function capturedIn(version: VersionRow): LargeFile | null {
   return file !== undefined && file.held === "large" ? file : null;
 }
 
-// Asks the passage reader whether the version holds the passage; any answer but a boolean is cannot tell.
-async function judged(reach: Reach, reader: PassageReader, passage: PassageRef, version: VersionRow) {
+// What an answer that is none is read as: the record holds no fact of the document, its kind included, so the passage
+// can be neither placed in it nor refused.
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+const NOTHING_HELD: ExtentBounds = Object.freeze({
+  ok: true,
+  within: "undetermined",
+  level: "container_kind",
+  why: "not_held",
+});
+
+// The bounds a reader answered, or `NOTHING_HELD` for any answer not of their shape.
+function boundsIn(answer: unknown): ExtentBounds {
+  if (typeof answer !== "object" || answer === null) return NOTHING_HELD;
+  const { ok, code, within, level, why } = answer as Readonly<Record<string, unknown>>;
+  const refused = ok === false && isLowerWords(code);
+  const undetermined = within === "undetermined" && isLowerWords(level) && isLowerWords(why);
+  const read = refused || (ok === true && (within === "inside" || undetermined));
+  return read ? Object.freeze({ ...(answer as ExtentBounds) }) : NOTHING_HELD;
+}
+
+/** Whether bounds say that the version holds the passage; `null` when they cannot tell. */
+const holdsBy = (bounds: ExtentBounds): boolean | null =>
+  bounds.ok ? (bounds.within === "inside" ? true : null) : false;
+
+// Asks the passage reader where the passage stands in the version.
+async function judged(
+  reach: Reach,
+  reader: PassageReader,
+  passage: PassageRef,
+  version: VersionRow,
+): Promise<Pick<PassageRead, "holds" | "bounds">> {
   const files = version.files;
   const text = (path: string): string | null => {
     const file = files.find((one) => one.path === path);
@@ -147,7 +178,8 @@ async function judged(reach: Reach, reader: PassageReader, passage: PassageRef, 
     passage,
     Object.freeze({ bundle: version.bundle, version: version.version, files, capture: capturedIn(version), text }),
   );
-  return typeof answer === "boolean" ? answer : null;
+  const bounds = boundsIn(answer);
+  return { holds: holdsBy(bounds), bounds };
 }
 
 // The live version of a bundle found by `bundleSeen`.
@@ -176,11 +208,11 @@ async function newerOf(
     const version = liveVersion(found, writerOf);
     // A newer document awaiting its verdict is not read for the passage either.
     // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-    const holds =
+    const read =
       heldFor(hold.kernel, document, version.files) === null
         ? await judged(found.reach, reader, { ...passage, document }, version)
-        : null;
-    return { newer: Object.freeze({ document, version: version.version, holds }), historyRead: true };
+        : { holds: null, bounds: null };
+    return { newer: Object.freeze({ document, version: version.version, ...read }), historyRead: true };
   }
   return { newer: null, historyRead: later !== null };
 }
@@ -221,11 +253,16 @@ export async function readPassage(
   // canon:343836 — A write over a stale base is never silently applied
   if (judgedVersion === null || judgedVersion.kind === "diverged") return refuse("passage_unknown");
   const why = heldFor(hold.kernel, passage.document, judgedVersion.files);
-  const holds = why === null ? await judged(found.reach, reader, passage, judgedVersion) : null;
-  const { newer, historyRead } = await newerOf(hold, ctx.sight, reader, passage, writerOf);
+  const newer = () => newerOf(hold, ctx.sight, reader, passage, writerOf);
   // A fact already held on the version cited still learns of a newer capture when that version's use is withdrawn.
-  if (why !== null) return refuse("document_not_in_use", { heldFor: why, newer, historyRead });
+  if (why !== null) return refuse("document_not_in_use", { heldFor: why, ...(await newer()) });
+  const read = await judged(found.reach, reader, passage, judgedVersion);
   return accept(
-    Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer, historyRead }),
+    Object.freeze({
+      document: passage.document,
+      version: judgedVersion.version,
+      ...read,
+      ...(await newer()),
+    }),
   );
 }

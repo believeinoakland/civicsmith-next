@@ -43,6 +43,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -230,7 +231,7 @@ export function bound(
   if (options.passageReader !== false)
     value(
       registerPassageReader(kernel, ({ document }) =>
-        inside.has(document) ? (inside.get(document) as boolean | null) : true,
+        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
       ),
     );
   const intakeStore = value(bindPackage(store, INTAKE));
@@ -302,6 +303,14 @@ export function bound(
     }),
   };
 }
+
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  return holds
+    ? { ok: true, within: "inside" }
+    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+};
 
 /** Binds every package, starts contracts, fills its slots as the composition root would (with the work given), then
  *  admits the test callers. */

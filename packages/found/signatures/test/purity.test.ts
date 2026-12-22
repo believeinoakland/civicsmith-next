@@ -52,6 +52,7 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     out.parse = s.parseTimestampResponse(req.der, "0".repeat(64)).ok;
     const token = Uint8Array.from(Buffer.from(${JSON.stringify(TOKEN.der.toString("base64"))}, "base64"));
     out.instant = s.timestampInstant(token).ok;
+    out.imprint = s.checkTimestampImprint(token, "0".repeat(64)).code;
     out.nonce = s.checkTimestampNonce(token, req.nonce).code;
     out.loc = s.archiveLocatorFrom({ headers: new Headers({ location: "/web/1/x" }), url: "" });
     process.stdout.write(JSON.stringify({ calls, out }));
@@ -66,6 +67,7 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     notice: "wrong-namespace",
     parse: false,
     instant: true,
+    imprint: "wrong-imprint",
     nonce: "wrong-nonce",
     loc: "https://web.archive.org/web/1/x",
   });

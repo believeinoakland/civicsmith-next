@@ -43,6 +43,7 @@ import {
   declareBundleType,
   heldAndVisible,
   onProject,
+  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -275,6 +276,14 @@ export type World = {
   readonly start: TiesStart;
 };
 
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  return holds
+    ? { ok: true, within: "inside" }
+    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+};
+
 /** Binds every package as the composition root would, starts entities, traverse and ties, fills ties' hypothesis test
  *  and text reader and the record's passage reader (each unless asked not to), and starts the scheduler. */
 export async function world(
@@ -310,7 +319,7 @@ export async function world(
     value(
       registerPassageReader(record, ({ document }) => {
         const answer = passages.get(document);
-        return answer === "outside" ? false : answer === "untold" ? null : true;
+        return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
     );
   const captures = {

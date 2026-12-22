@@ -1,12 +1,13 @@
 // The door: every part of a request from outside is read here, the caller admitted, and the op found by name, parsed,
 // admitted and run, or an object's acts and what each needs answered.
-import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type {
   BrowserIdentification,
   CallerSource,
   DoorAnswer,
   DoorRequest,
   ForeignCode,
+  OffendingItems,
   Ops,
   Target,
   TargetKind,
@@ -99,7 +100,5 @@ export async function serve<R extends string, P extends string>(
     const foreseen = await preview(kernel, provided, ctx, args.value);
     return foreseen.ok ? accept(foreseen.value as JsonValue) : foreseen;
   }
-  const answer = await dispatch(kernel, provided, ctx, args.value);
-  if (answer.ok) return answer;
-  return refuse(answer.code as ForeignCode, answer.items === undefined ? {} : { items: answer.items });
+  return (await dispatch(kernel, provided, ctx, args.value)) as Outcome<JsonValue, ForeignCode, OffendingItems>;
 }

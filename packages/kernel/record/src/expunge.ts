@@ -14,7 +14,7 @@ import {
   type TableDeclaration,
   type Tombstone,
   type Transaction,
-  tombstones,
+  tombstonesFor,
 } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
@@ -32,8 +32,17 @@ import type {
 } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { bundleRow, query, type Reach, restrictionOf, type VersionRow, versionRows, visible } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RECORD_PACKAGE, TEXTS, VERSIONS } from "./tables.ts";
+import {
+  bundleRow,
+  deletedType,
+  query,
+  type Reach,
+  restrictionOf,
+  type VersionRow,
+  versionRows,
+  visible,
+} from "./rows.ts";
+import { ADDRESSINGS, ANNOTATIONS, TEXTS, VERSIONS } from "./tables.ts";
 import { writeReach, writerReader } from "./write.ts";
 
 const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set<Sha256Hex> =>
@@ -130,42 +139,21 @@ function expungeRows(
   throw new Error(`record: an expunging of rows it holds is refused (${removed.code})`);
 }
 
-// The type of a bundle a gated deletion removed where the reach is, or `null`.
-function deletedType(reach: Reach, bundle: string): string | null {
-  const [row] = query(
-    reach,
-    sql`SELECT type FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
-  );
-  return row === undefined ? null : String(row.type);
-}
-
-// Whether a version the bundle had is held no longer: its rows of the feed name every version, and no expunging removes
-// them.
-const versionsGone = (reach: Reach, bundle: string): boolean =>
-  query(
-    reach,
-    sql`SELECT 1 AS gone FROM ${FEED} AS f WHERE f.bundle = ${bundle} AND NOT EXISTS (SELECT 1 FROM ${VERSIONS} AS v WHERE v.bundle = f.bundle AND v.version = f.version) LIMIT 1`,
-  ).length > 0;
-
 const TOMBSTONES_PAGE = 1000;
 
-/** What expunging removed of the bundle's history where the reach is, oldest first. The scope's tombstones, which the
- *  store gives only by page, are read only for a bundle that a version is gone from. */
+/** What expunging removed of the bundle's history where the reach is, oldest first. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function expungedOf(reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] {
-  if (!versionsGone(reach, bundle)) return Object.freeze([]);
   const found: ExpungedEntry[] = [];
   let after = 0;
   for (;;) {
-    const page = tombstones(reach.store, after, TOMBSTONES_PAGE);
-    if (page.tombstones.length === 0) return Object.freeze(found);
-    for (const one of page.tombstones) if (isOfHistory(one, bundle)) found.push(entryOf(one));
-    after = page.next;
+    const page = tombstonesFor(reach.store, VERSIONS, { bundle }, after, TOMBSTONES_PAGE);
+    if (!page.ok) throw new Error(`record: its own tombstones are refused (${page.code})`);
+    if (page.value.tombstones.length === 0) return Object.freeze(found);
+    found.push(...page.value.tombstones.map(entryOf));
+    after = page.value.next;
   }
 }
-
-const isOfHistory = (one: Tombstone, bundle: string): boolean =>
-  one.owner === RECORD_PACKAGE.name && one.table === VERSIONS.name && one.key.bundle === bundle;
 
 const entryOf = ({ key, ground, by, at }: Tombstone): ExpungedEntry =>
   Object.freeze({ version: key.version === undefined ? null : (String(key.version) as VersionKey), ground, by, at });

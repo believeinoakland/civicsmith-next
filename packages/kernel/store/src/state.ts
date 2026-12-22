@@ -208,6 +208,9 @@ export function prepare(store: StoreState): void {
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${tombstones} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, table_name TEXT NOT NULL, key_json TEXT NOT NULL, ground_json TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold_over TEXT, hold_stands INTEGER)`,
     );
+    store.exec(
+      `CREATE INDEX IF NOT EXISTS ${tombstones}__by_table ON ${tombstones} (owner, table_name, project, position)`,
+    );
     // canon:d5kpaf — An expunging leaves a tombstone, never the content
     for (const event of ["UPDATE", "DELETE"]) {
       store.exec(

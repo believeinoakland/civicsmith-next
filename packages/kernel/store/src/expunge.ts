@@ -176,29 +176,74 @@ export function tombstones(
   return { tombstones: page.tombstones, next: page.next };
 }
 
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function tombstonesFor(
+  store: PackageStore,
+  table: TableDeclaration,
+  key: Row,
+  after: number,
+  limit: number,
+): Outcome<{ readonly tombstones: readonly Tombstone[]; readonly next: number }, TableUnreachable | RowMalformed> {
+  const handle = Handle.of(store);
+  if (!handle.owner.tables.includes(table)) return refuse("table_unreachable");
+  if (Object.keys(key).length === 0 || !rowFits(key, keyColumns(TableDecl.of(table)))) return refuse("row_malformed");
+  const whose = { project: handle.project, within: { owner: handle.owner.name, table: table.name, key } };
+  const page = readTombstones(handle.store, handle.scope, whose, after, limit);
+  return accept({ tombstones: page.tombstones, next: page.next });
+}
+
+/** Whose tombstones a page is of: a project's (`null` for a scope of none), and of those, where a table is named, the
+ *  ones in it whose key agrees with the one given. */
+type Whose = {
+  readonly project: string | null;
+  readonly within?: { readonly owner: PackageName; readonly table: TableName; readonly key: Row };
+};
+
+// The condition that a tombstone is one of those, and what it binds. A stored key's text is canonical, so a value's own
+// text is compared, which tells a number from its digits and a missing column from one that is null.
+function conditionOf({ project, within }: Whose): {
+  readonly text: string;
+  readonly bound: readonly (string | null)[];
+} {
+  if (within === undefined) return { text: " AND project IS ?", bound: [project] };
+  const held = Object.keys(within.key).map((column) => `key_json -> '$.${column}'`);
+  const common = held.map((one) => `${one} IS NOT NULL`).join(" OR ");
+  const agree = held.map((one) => `(${one} IS NULL OR ${one} = ?)`).join(" AND ");
+  return {
+    text: ` AND project IS ? AND owner = ? AND table_name = ? AND (${common}) AND ${agree}`,
+    bound: [
+      project,
+      within.owner,
+      within.table,
+      ...Object.values(within.key).map((value) => canonicalJson(keyValueJson(value))),
+    ],
+  };
+}
+
 // What a tombstone's row keeps of the hold: the bundle it was asked of, none for the whole store, and the answer.
 const holdOf = (row: Record<string, unknown>): HoldFound => ({
   over: row.hold_over === null ? { form: "whole" } : { form: "bundle", bundle: String(row.hold_over) as Id<string> },
   stands: row.hold_stands === null ? null : Number(row.hold_stands) === 1,
 });
 
-/** Reads a page of a scope's tombstones: one project's (`null` for a scope of none), or `every` one; and whether more
- *  come after it. A position that is not a whole number of zero or more reads from the start; a limit that is not a
- *  positive whole number reads nothing. */
+/** Reads a page of a scope's tombstones: those named, or `every` one; and whether more come after it. A position that
+ *  is not a whole number of zero or more reads from the start; a limit that is not a positive whole number reads
+ *  nothing. */
 export function readTombstones(
   state: StoreState,
   scope: Scope,
-  whose: { readonly project: string | null } | "every",
+  whose: Whose | "every",
   after: number,
   limit: number,
 ): { readonly tombstones: readonly Tombstone[]; readonly next: number; readonly more: boolean } {
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
   if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from, more: false };
   const most = Math.min(limit, PAGE_LIMIT);
+  const only = whose === "every" ? { text: "", bound: [] } : conditionOf(whose);
   const found = state.exec(
-    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${whose === "every" ? "" : " AND project IS ?"} ORDER BY position LIMIT ?`,
+    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${only.text} ORDER BY position LIMIT ?`,
     from,
-    ...(whose === "every" ? [] : [whose.project]),
+    ...only.bound,
     most + 1,
   );
   const rows = found.slice(0, most);

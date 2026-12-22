@@ -30,6 +30,7 @@ import type {
   PackageStore,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
@@ -170,9 +171,13 @@ export const registerActReader: (
   reader: ActReader,
 ) => Outcome<true, ActReaderRegistered> = registerActReaderImpl;
 
-/** The fetch was made signed in under the member's own account at the source, by that member's own act. */
+/** The fetch was made signed in under the member's own account at the source, by that member's own act: theirs, or an
+ *  assistant's run's at their direction, within their session. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type SignedInAsMember = "member";
-/** The fetch was made signed in under the team's account at the source, by a member's own act. */
+/** The fetch was made signed in under the team's account at the source, by a member's own act, as `SignedInAsMember`
+ *  says. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type SignedInAsTeam = "team";
 
 /** How one fetch was made. `retrievedFrom` is the address actually fetched, beside the document's own address, which is
@@ -181,9 +186,10 @@ export type SignedInAsTeam = "team";
  *  list of members, so it refuses only a name it can tell is none (a package's, or a caller's of another class than the
  *  interface's); that it names a member of the team is the capturing component's to see to. `directedBy` is the act
  *  that directed it. `signedInAs` says whose account it was signed in under, or `null` when it was not signed in; the
- *  public cannot repeat a fetch that was, and none is made unattended. Which kind of sign-in it was is all that is
- *  kept: neither the account nor its secret is stated, and the capturing component takes any out of the address it
- *  gives. */
+ *  public cannot repeat a fetch that was, and none is made unattended. One made under a run is the run's own fetch,
+ *  recorded by the system: that its member told the run to use that login, in a session of theirs then live, is the
+ *  capturing component's to see to, since provenance holds no run. Which kind of sign-in it was is all that is kept:
+ *  neither the account nor its secret is stated, and the capturing component takes any out of the address it gives. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -379,13 +385,13 @@ export type DocumentUnknown = "document_unknown";
 /** The register does not home the capture at the document: it is unregistered, or its home is another document. */
 export type CaptureUnhomed = "capture_unhomed";
 /** The observation cannot be what happened: an address or a name it gives (who served or archived the bytes, another
- *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the
- *  act that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control
- *  character, or carries a user name or a password, its own or that of an address within it; a fetch names no member
- *  it was made for, or a name that is none; a fetch no act directed was not made for the member whose own call this
- *  is; or a fetch signed in anywhere was directed by a sweep or something followed, or is not that member's own
- *  call; or a fetch in a member's own browser is recorded in a call that is no member's own. A member's own call is
- *  one of the interface's class whose caller is the member. */
+ *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the act
+ *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
+ *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
+ *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
+ *  signed in anywhere was directed by a sweep or something followed, or is neither that member's own call nor one of
+ *  the scheduler's class recording what a run directed; or a fetch in a member's own browser is recorded in a call that
+ *  is no member's own. A member's own call is one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";
 /** The caller is of the assistant's class, which performs no capture. What the assistant asked for is captured by the
  *  system in a call of its own, with the run or the request as the act that directed it. */
@@ -450,6 +456,27 @@ export const receiptsAt: (
   after: number,
   limit: number,
 ) => { readonly receipts: readonly Receipt[]; readonly next: number } = receiptsAtImpl;
+
+// ---- what a publication must state ----
+
+/** No receipt says how the bytes came, though the register homes them; or a receipt holds no hop. */
+export type RouteUnrecorded = "route_unrecorded";
+/** A hop of a receipt names no one who attests it. */
+export type HopUnattested = "hop_unattested";
+/** A receipt states no content authority with its dated basis; an undetermined one with its basis is stated. */
+export type AuthorityUnstated = "authority_unstated";
+/** What a capture's own record leaves unstated, so that it may not be published. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+export type CaptureUnstated = RouteUnrecorded | HopUnattested | AuthorityUnstated;
+
+/** Takes provenance's handle and a digest, and returns what the record of those bytes leaves unstated, over every
+ *  receipt of them; none when they may be published by this rule; or `null` when provenance holds nothing of them, as
+ *  for a file that was never captured. The gate asks the same of each file of a bundle written in the published scope;
+ *  this is for a package that prepares a publication which is no such bundle. Internal: it applies no sight, and its
+ *  answer tells that the bytes are held, so it is asked only of what the caller was already found to see. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+export const captureUnstated: (provenance: Provenance, capture: Sha256Hex) => readonly CaptureUnstated[] | null =
+  captureUnstatedImpl;
 
 // ---- the register ----
 

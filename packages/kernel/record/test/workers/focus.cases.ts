@@ -93,7 +93,7 @@ export const Cases = casesObject({
     );
     assert.equal(value(focusOf(terms.hold, term.bundle)), PROJECT_A, "its history is what a purge would clear");
     const note = value(writeNote(w));
-    refusedWith(focusOf(w.notes, note.bundle), "focus_unknown", "its owner registered no reader");
+    refusedWith(focusOf(w.notes, note.bundle), "focus_unregistered", "its owner registered no reader");
     refusedWith(focusOf(w.notes, id("NOTE-2026-0404")), "bundle_unknown");
   },
 

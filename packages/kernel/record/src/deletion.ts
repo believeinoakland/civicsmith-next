@@ -19,7 +19,7 @@ import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { BUNDLES, DELETIONS, EDGES, REMOVED } from "./tables.ts";
 import { isStated } from "./words.ts";
-import { add, feed, liveOf, write, writeReach } from "./write.ts";
+import { AUTHORED, add, feed, liveOf, write, writeReach } from "./write.ts";
 
 // canon:y4j8sg — Gated deletion
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -68,7 +68,7 @@ export function deleteBundle(
   feed(
     reach,
     ctx,
-    { bundle: deletion.bundle, type: live.row.type, change: "deleted", entry: live.row.version },
+    { bundle: deletion.bundle, type: live.row.type, change: "deleted", entry: live.row.version, writer: AUTHORED },
     live.row.version,
     at,
   );

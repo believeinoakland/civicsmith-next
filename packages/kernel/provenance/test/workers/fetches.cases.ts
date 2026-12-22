@@ -312,26 +312,35 @@ export const Cases = casesObject({
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-  "a fetch signed in is the member's own act: never the scheduler's, another member's, a sweep's or a follow's": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const held = capture(w, digest("minutes"));
-    const { ann, bo, scheduler } = w.ctx;
-    for (const signedInAs of ["member", "team"] as const) {
-      const record = (ctx: CallContext, directedBy: DirectingAct) =>
-        receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { signedInAs, directedBy }), ctx);
-      for (const kind of KINDS) {
-        for (const ctx of [scheduler, bo]) refusedWith(record(ctx, actOf(kind)), "observation_malformed", kind);
+  "a fetch signed in is the member's own act or a run's that the system records: no one else's, no sweep's or follow's":
+    async (s) => {
+      const w = await world(s);
+      const held = capture(w, digest("minutes"));
+      const { ann, bo, scheduler, operator } = w.ctx;
+      for (const signedInAs of ["member", "team"] as const) {
+        const record = (ctx: CallContext, directedBy: DirectingAct) =>
+          receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { signedInAs, directedBy }), ctx);
+        for (const kind of KINDS) {
+          for (const ctx of kind === "run" ? [operator, bo] : [scheduler, operator, bo]) {
+            refusedWith(record(ctx, actOf(kind)), "observation_malformed", `${kind}: ${ctx.caller}`);
+          }
+        }
+        for (const kind of ["sweep", "follow"] as const) {
+          refusedWith(record(ann, actOf(kind)), "observation_malformed", kind);
+        }
+        for (const kind of ["request", "run"] as const) {
+          assert.equal(value(record(ann, actOf(kind))).fetch?.signedInAs, signedInAs, "retried by the member");
+        }
+        const byRun = value(record(scheduler, actOf("run")));
+        assert.deepEqual(
+          [byRun.by, byRun.fetch],
+          ["scheduler", { ...fetchOf(PAGE), signedInAs, directedBy: WITHHELD }],
+        );
+        refusedWith(record(w.ctx.assistant, actOf("run")), "assistant_capture");
+        const unnamed = direct(PAGE, HOST, { signedInAs, directedBy: actOf("run"), onBehalfOf: "scheduler" as never });
+        refusedWith(receive(w, digest("minutes"), held.document, unnamed, scheduler), "observation_malformed");
       }
-      for (const kind of ["sweep", "follow"] as const) {
-        refusedWith(record(ann, actOf(kind)), "observation_malformed", kind);
-      }
-      for (const kind of ["request", "run"] as const) {
-        assert.equal(value(record(ann, actOf(kind))).fetch?.signedInAs, signedInAs, "retried by the member");
-      }
-    }
-  },
+    },
 
   // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld

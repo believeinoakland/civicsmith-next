@@ -51,6 +51,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -392,6 +393,14 @@ export type Options = {
   readonly usesUnread?: boolean;
 };
 
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  return holds
+    ? { ok: true, within: "inside" }
+    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+};
+
 /** Binds every package as the composition root would, starts the core, registers the test layers and opens it. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
@@ -406,7 +415,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const passages: World["passages"] = { holds: true, of: null };
   if (options.passagesUnread !== true)
     value(
-      registerPassageReader(kernel, ({ document }) => (passages.of === null ? passages.holds : passages.of(document))),
+      registerPassageReader(kernel, ({ document }) =>
+        boundsOf(passages.of === null ? passages.holds : passages.of(document)),
+      ),
     );
   const withdrawn = new Set<string>();
   const recaptures = new Map<string, readonly Id<string>[] | null>();

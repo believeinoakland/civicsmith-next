@@ -642,6 +642,9 @@ importers:
 
   packages/kernel/record:
     dependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar

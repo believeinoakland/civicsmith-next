@@ -23,7 +23,7 @@ import type {
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
 import { expungedOf } from "./expunge.ts";
-import { Hold } from "./kernel.ts";
+import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
 import {
@@ -39,6 +39,7 @@ import {
   textOf,
   versionRows,
   visible,
+  type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
 import { liveOf, readReach, readReaches, writerReader } from "./write.ts";
@@ -274,13 +275,22 @@ function annotationOf(row: Row): Annotation {
 }
 
 // One change as the feed holds it, with its position and its bundle's restriction as the read shows them.
-function changeOf(row: Row, position: number, restrictedTo: readonly Id<string>[] | null): Change {
+function changeOf(
+  row: Row,
+  position: number,
+  restrictedTo: readonly Id<string>[] | null,
+  writerOf: WriterReader,
+): Change {
   return Object.freeze({
     position: position as FeedPosition,
     bundle: String(row.bundle) as Id<string>,
     type: String(row.type) as Change["type"],
     change: String(row.change) as ChangeKind,
     version: String(row.version) as VersionKey,
+    writer:
+      row.writer === null
+        ? null
+        : writerOf({ writer: String(row.writer), operation: row.operation === null ? null : String(row.operation) }),
     by: String(row.by_actor) as Actor,
     class: String(row.class) as CallerClass,
     at: String(row.at) as Instant,
@@ -308,8 +318,9 @@ export function changesAfter(
     reach,
     statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.position LIMIT ${size}`,
   );
+  const writerOf = writerReader(hold.kernel);
   const changes = rows.map((row) =>
-    changeOf(row, hidePosition(key, Number(row.position)), shownTo(ctx.sight, restrictionIn(row.restricted))),
+    changeOf(row, hidePosition(key, Number(row.position)), shownTo(ctx.sight, restrictionIn(row.restricted)), writerOf),
   );
   const last = changes.at(-1);
   return { changes, next: last === undefined ? after : last.position };
@@ -318,10 +329,11 @@ export function changesAfter(
 /** Every change where the reach is after the position given, up to the size given, in the order they committed, each
  *  with its bundle's whole restriction: what a caller may not see included, for a consumer that applies sight itself. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function changesHeld(reach: Reach, from: number, size: number): readonly Change[] {
+export function changesHeld(kernel: Kernel, reach: Reach, from: number, size: number): readonly Change[] {
   if (size <= 0) return [];
+  const writerOf = writerReader(kernel);
   return query(
     reach,
     sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
-  ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted)));
+  ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted), writerOf));
 }

@@ -4,6 +4,7 @@
 // passage, which applies the sight to its document and asks the passage reader whether the version cited, and the
 // newest later document of its address, hold it.
 import assert from "node:assert/strict";
+import type { ExtentBounds } from "@civicsmith/found-passages";
 import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bindPackage, type PackageDeclaration, type PackageStore } from "@civicsmith/kernel-store";
@@ -41,14 +42,17 @@ import {
   cites,
   documentOf,
   type Fields,
+  INSIDE,
   id,
   inline,
   inTx,
   NOTE,
+  OUTSIDE,
   PROJECT_A,
   PROJECT_B,
   pkg,
   refusedWith,
+  UNTOLD,
   value,
   type World,
   world,
@@ -526,11 +530,13 @@ export const Cases = casesObject({
       await readPassage(w.notes, w.ctx.ann, { document: shown.bundle, extent: { kind: "document" } }, null),
       "passages_unreadable",
     );
-    const reader: PassageReader = () => true;
+    const reader: PassageReader = () => INSIDE;
     assert.throws(() => registerPassageReader(w.record, reader), TypeError, "after the record serves");
   },
 
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a passage is answered under the call's sight, with whether the version cited and the newer document hold it": async (
     s,
@@ -538,13 +544,13 @@ export const Cases = casesObject({
     const w = await world(s);
     const terms = bindTerms(w);
     // The passage reader the test registers: what each version holds, by extent, answered later for an extent that
-    // asks so; anything else it cannot tell.
-    const answers = new Map<string, boolean | null>();
+    // asks so; to any other it gives an answer of no shape it promised.
+    const answers = new Map<string, unknown>();
     const asked: string[] = [];
     const reader: PassageReader = (passage, version) => {
       const key = `${version.version}|${JSON.stringify(passage.extent)}`;
       asked.push(`${version.bundle}|${key}|${version.files.length}`);
-      const answer = answers.has(key) ? (answers.get(key) ?? null) : (7 as unknown as boolean);
+      const answer = answers.get(key) as ExtentBounds;
       const later = typeof passage.extent === "object" && passage.extent !== null && "later" in passage.extent;
       return later ? Promise.resolve(answer) : answer;
     };
@@ -554,11 +560,12 @@ export const Cases = casesObject({
     value(registerNewerDocumentsReader(w.record, (document) => later.get(document) ?? []));
     const first = value(note(w)) as Promoted;
     const at = (para: number): PassageRef => ({ document: first.bundle, extent: { kind: "doc-para", para } });
-    answers.set(`${first.version}|${JSON.stringify(at(3).extent)}`, true);
+    answers.set(`${first.version}|${JSON.stringify(at(3).extent)}`, INSIDE);
     assert.deepEqual(value(await readPassage(terms.hold, w.ctx.bo, at(3), null)), {
       document: first.bundle,
       version: first.version,
       holds: true,
+      bounds: INSIDE,
       newer: null,
       historyRead: true,
     });
@@ -575,25 +582,45 @@ export const Cases = casesObject({
     ) as Promoted;
     const second = value(note(w, { title: "A newer capture" })) as Promoted;
     later.set(first.bundle, [second.bundle]);
-    answers.set(`${second.version}|${JSON.stringify(at(3).extent)}`, false);
+    answers.set(`${second.version}|${JSON.stringify(at(3).extent)}`, OUTSIDE);
     assert.deepEqual(value(await readPassage(w.notes, w.ctx.ann, at(3), first.version)), {
       document: first.bundle,
       version: first.version,
       holds: true,
-      newer: { document: second.bundle, version: second.version, holds: false },
+      bounds: INSIDE,
+      newer: { document: second.bundle, version: second.version, holds: false, bounds: OUTSIDE },
       historyRead: true,
     });
-    assert.deepEqual(
-      value(await readPassage(w.notes, w.ctx.ann, at(9), first.version)),
-      {
-        document: first.bundle,
-        version: first.version,
-        holds: null,
-        newer: { document: second.bundle, version: second.version, holds: null },
-        historyRead: true,
-      },
-      "a reader that cannot tell, or answers no boolean, is never read as not held",
-    );
+    // The record then holds no fact of the document, its kind included.
+    const nothing: ExtentBounds = { ok: true, within: "undetermined", level: "container_kind", why: "not_held" };
+    const asked9 = `${first.version}|${JSON.stringify(at(9).extent)}`;
+    for (const [answer, bounds] of [
+      [UNTOLD, UNTOLD],
+      [undefined, nothing],
+      [null, nothing],
+      [false, nothing],
+      [true, nothing],
+      [{ ok: true }, nothing],
+      [{ ok: true, within: "undetermined" }, nothing],
+      [{ ok: false }, nothing],
+    ] as const) {
+      answers.set(asked9, answer);
+      assert.deepEqual(
+        value(await readPassage(w.notes, w.ctx.ann, at(9), first.version)),
+        {
+          document: first.bundle,
+          version: first.version,
+          holds: null,
+          bounds,
+          newer: { document: second.bundle, version: second.version, holds: null, bounds: nothing },
+          historyRead: true,
+        },
+        `a reader that cannot tell is never read as not held: ${JSON.stringify(answer)}`,
+      );
+    }
+    answers.set(asked9, OUTSIDE);
+    const outside = value(await readPassage(w.notes, w.ctx.ann, at(9), first.version));
+    assert.deepEqual([outside.holds, outside.bounds], [false, OUTSIDE], "refused by name, with the figure");
     const branch = value(
       inTx(w.notesStore, (tx) =>
         promote(w.notes, tx, w.ctx.ann, {
@@ -638,7 +665,7 @@ export const Cases = casesObject({
       const texts: (string | null)[] = [];
       const reader: PassageReader = async (_passage, version) => {
         texts.push(version.text("bundle.md"), version.text("absent.md"));
-        return version.text("bundle.md")?.includes("It is green.") ?? null;
+        return version.text("bundle.md")?.includes("It is green.") ? INSIDE : OUTSIDE;
       };
       value(registerPassageReader(w.record, reader));
       const first = value(note(w)) as Promoted;
@@ -655,7 +682,14 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         value(await readPassage(w.notes, w.ctx.ann, passage, first.version)),
-        { document: first.bundle, version: first.version, holds: false, newer: null, historyRead: false },
+        {
+          document: first.bundle,
+          version: first.version,
+          holds: false,
+          bounds: OUTSIDE,
+          newer: null,
+          historyRead: false,
+        },
         "a state change captures nothing",
       );
       const document = value(readFile(w.notes, w.ctx.ann, first.bundle, "bundle.md")).text;
@@ -674,6 +708,7 @@ export const Cases = casesObject({
         document: first.bundle,
         version: first.version,
         holds: false,
+        bounds: OUTSIDE,
         newer: null,
         historyRead: false,
       });
@@ -695,7 +730,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     const kase = value(
       inTx(caseStore(w), (tx) =>
         promote(w.cases, tx, w.ctx.ann, {
@@ -711,6 +746,7 @@ export const Cases = casesObject({
       document: kase.bundle,
       version: kase.version,
       holds: true,
+      bounds: INSIDE,
       newer: null,
       historyRead: false,
     });

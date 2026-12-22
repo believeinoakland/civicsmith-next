@@ -162,6 +162,53 @@ test("a handler's refusal is answered with its own code and the items it names, 
   });
 });
 
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+test("a refusal says why its document is held, and the bound its passage is outside, in every answer that refuses", async () => {
+  const { notes, desk, ctx } = await world();
+  const outside = { code: "extent_outside", field: "page", value: 12, figure: 9 };
+  const sheet = { code: "extent_outside", field: "sheet", value: "Totals", figure: null };
+  const refusals = [
+    { code: "document_not_in_use", items: [id("N-1")], heldFor: "threat_found" },
+    { code: "passage_outside", items: [id("N-1")], outside },
+    { code: "passage_outside", outside: sheet },
+    { code: "passage_outside", outside: { code: "extent_not_a_container" } },
+  ];
+  // What found/passages' own refusals hold besides, and what the record answers beside `heldFor`, goes no further.
+  const given = refusals.map((one) => ({
+    ...one,
+    newer: { document: "N-9" },
+    ...("outside" in one ? { outside: { ok: false, ...one.outside, container: "pdf" } } : {}),
+  }));
+  let next = 0;
+  const op = opOf("look", { dryRun: true, target: "note" });
+  value(
+    provideOp(
+      notes,
+      op,
+      async () => ({ ok: false, ...given[next] }) as never,
+      async () => given as never,
+      async () => given as never,
+    ),
+  );
+  const ann = await ctx("session-ann");
+  for (next = 0; next < refusals.length; next++) {
+    assert.deepEqual(await call(desk, ann, op, { text: "a" }), { ok: false, ...refusals[next] });
+  }
+  assert.deepEqual(await dryRun(desk, ann, op, { text: "a" }), { ok: true, value: refusals });
+  const [act] = await needs(desk, ann, { kind: "note" as TargetKind, id: id("N-1") });
+  assert.deepEqual(act?.refusals, refusals);
+
+  const itemwise = await itemWise(
+    "look",
+    given.map((one, i) => ({ item: `N-${i}`, outcome: { ok: false, ...one } })),
+  );
+  assert.deepEqual(await call(itemwise.desk, itemwise.ann, itemwise.op, { text: "a" }), {
+    ok: true,
+    value: refusals.map(({ items: _items, ...why }, i) => ({ item: `N-${i}`, outcome: { ok: false, ...why } })),
+  });
+});
+
 /** `notes` provides `notes_check`, a set act answering item by item with the answer given, of the nature given. */
 async function itemWise<N extends "look" | "authored">(nature: N, answer: unknown) {
   const { ops, notes, desk, ctx } = await world();
@@ -183,7 +230,7 @@ async function itemWise<N extends "look" | "authored">(nature: N, answer: unknow
 
 // canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
-test("a set act's item-wise answer gives each item with its value or its code alone, a receipt's included", async () => {
+test("a set act's item-wise answer gives each item with its value or its code and nothing else, a receipt's included", async () => {
   const answer = [
     { item: "N-1", outcome: { ok: true, value: 1 }, stray: 1 },
     { item: "N-2", outcome: { ok: false, code: "note_locked", count: 3, project: "PRJ-2026-0009" } },

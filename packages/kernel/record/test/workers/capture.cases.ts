@@ -17,7 +17,18 @@ import {
   registerUseReader,
   type StateName,
 } from "../../contract.ts";
-import { documentOf, inline, inTx, large, refusedWith, value, type World, world, writeNote } from "./support.ts";
+import {
+  documentOf,
+  INSIDE,
+  inline,
+  inTx,
+  large,
+  refusedWith,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
 
 /** A world whose documents are all in use, with every version its passage reader is shown. */
 async function watched(s: DurableObjectState): Promise<{ readonly w: World; readonly shown: DocumentVersion[] }> {
@@ -27,7 +38,7 @@ async function watched(s: DurableObjectState): Promise<{ readonly w: World; read
   value(
     registerPassageReader(w.record, (_passage, version) => {
       shown.push(version);
-      return true;
+      return INSIDE;
     }),
   );
   return { w, shown };
