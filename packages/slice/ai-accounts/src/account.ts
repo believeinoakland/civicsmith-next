@@ -6,11 +6,12 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { AiView, Catalog } from "./catalog.ts";
 import { AI_ACCOUNT_ID } from "./declare.ts";
+import { loanTo } from "./loans.ts";
 import { openingGiven } from "./openings.ts";
 import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts";
 import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
-import { ACCOUNT, LISTED, ORDER_RULE } from "./tables.ts";
+import { ACCOUNT, LISTED, LOAN, ORDER_RULE } from "./tables.ts";
 import { PAID_USES } from "./words.ts";
 
 /** What a provider was last said to be doing, and the instant from which it is tried again. */
@@ -189,9 +190,12 @@ export function openFor(state: AiState, held: Account, to: "projects" | "members
   return hiding.lastHidden !== null && Date.parse(opened) <= Date.parse(hiding.lastHidden) ? null : opened;
 }
 
-/** Since when a live account has stood open to another owner, or `null`. */
+/** Since when a live account has stood open to another owner, or `null`: a member's own to a project it is lent to. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 function openSince(state: AiState, held: Account, to: C.AccountOwner): Instant | null {
   if (to.kind === "team" || held.removed !== null || sameOwner(held.owner, to)) return null;
+  if (held.owner.kind === "member")
+    return to.kind === "project" ? (loanTo(state, held, to.project)?.since ?? null) : null;
   return openFor(state, held, to.kind === "project" ? "projects" : "members");
 }
 
@@ -199,7 +203,7 @@ function openSince(state: AiState, held: Account, to: C.AccountOwner): Instant |
 export const openedTo = (state: AiState, to: C.AccountOwner): readonly Account[] =>
   state
     .rows(
-      sql`SELECT * FROM ${ACCOUNT} WHERE removed_at IS NULL AND (open_projects IS NOT NULL OR open_members IS NOT NULL) ORDER BY account`,
+      sql`SELECT * FROM ${ACCOUNT} WHERE removed_at IS NULL AND (open_projects IS NOT NULL OR open_members IS NOT NULL OR account IN (SELECT account FROM ${LOAN})) ORDER BY account`,
     )
     .map((row) => accountOf(state, row))
     .filter((held) => openSince(state, held, to) !== null);
@@ -345,8 +349,7 @@ export const wholeOf = (
   state: AiState,
   catalog: Catalog,
   held: Account,
-  limits: readonly C.LimitStanding[],
-  free: C.FreeAmount | null,
+  { limits, free, lentTo }: Pick<C.AiAccount, "limits" | "free" | "lentTo">,
 ): C.AiAccount => ({
   ...lineOf(catalog, held),
   way: held.way,
@@ -364,6 +367,7 @@ export const wholeOf = (
     projects: openFor(state, held, "projects") !== null,
     members: openFor(state, held, "members") !== null,
   },
+  lentTo,
   limits,
   free,
   warningAccepted: held.warning,

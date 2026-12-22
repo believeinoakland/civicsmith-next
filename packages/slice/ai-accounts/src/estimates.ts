@@ -1,5 +1,6 @@
 // What a piece of AI work would take: from this copy's own steps where there are enough of the same kind, else from
 // what the list measured.
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { AiView, Catalog } from "./catalog.ts";
@@ -17,7 +18,7 @@ type Known = Extract<C.Estimate, { readonly known: true }>;
 const spanOf = (counts: readonly number[]): C.Span => ({ low: Math.min(...counts), high: Math.max(...counts) });
 
 /** An estimate from this copy's latest steps of a part by an AI on a plan, or `null` with too few. */
-function fromSteps(state: AiState, ai: C.AiId, plan: C.AiPlanId, part: C.AiPart): Known | null {
+function fromSteps(state: AiState, ai: C.AiId, plan: C.AiPlanId, part: AiPart): Known | null {
   const steps = state.rows(
     sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
@@ -68,7 +69,7 @@ export function estimateFor(
   catalog: Catalog,
   view: AiView,
   plan: C.AiPlanId,
-  part: C.AiPart,
+  part: AiPart,
 ): C.Estimate {
   const own = fromSteps(state, view.ai, plan, part);
   if (own !== null) return own;
@@ -92,7 +93,7 @@ export function typicalCost(
   catalog: Catalog,
   view: AiView,
   plan: C.AiPlanId,
-  part: C.AiPart,
+  part: AiPart,
   currency: string | null,
 ): C.Money | null {
   if (catalog.plan(plan)?.money === "none") return null;

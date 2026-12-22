@@ -2,86 +2,56 @@
 import { normalizeKey } from "@civicsmith/found-signatures";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import {
-  type AiId,
-  type AiList,
-  type AiPart,
-  type ListedAi,
-  type PartResult,
-  readAiList,
-} from "@civicsmith/slice-ai-accounts";
+import { type AiId, type AiList, type ListedAi, readAiList, type SharedResult } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
-import { jobsAcross, pooled, withInterval } from "./figures.ts";
+import { jobsAcross } from "./figures.ts";
 import { must } from "./outcome.ts";
 import { countingTests, isSame, ownTests, type Test } from "./results.ts";
 import { byPart, bytesOf, ENTRIES_MAX } from "./shapes.ts";
 import { entries, heldFacts } from "./standings.ts";
 import type { ServiceState } from "./state.ts";
 import { ISSUE, SEALED, UNTOLD } from "./tables.ts";
+import { combinedVerdicts, ownVerdicts } from "./verdicts.ts";
 
 /** Where the signed list is served from. */
 export const LIST_FILE = "list.json";
-/** The longest list, in bytes: a copy takes one of up to 1,900,000, and marks and a later judge's words add a little. */
+/** The longest list, in bytes: a copy takes one of up to 1,900,000, and marks add a little. */
 const TEXT_MAX = 1_800_000;
 
-/** What a part's figures come to, and which test they are of. */
-const judged = (state: ServiceState, part: AiPart, figures: C.PartFigures, { version, day }: Test): PartResult => ({
-  ...state.given.judge(part, figures),
-  tested: { version, day },
-});
-const NOT_TESTED: PartResult = { verdict: "not_tested", limits: [], tested: null };
-
-/** A listed AI with its parts as Civicsmith's own newest test of each found them. */
+/** A listed AI with its parts as Civicsmith's own tests found them. */
 // canon:1rzmzs — The first test gate decides which AIs Civicsmith offers, and does not gate a member's work
-function listedAi(state: ServiceState, ai: C.AiFacts & Pick<ListedAi, "standing">): C.PublishedAi {
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+function listedAi(state: ServiceState, ai: C.AiFacts & Pick<ListedAi, "standing">): ListedAi {
   const tests = ownTests(state, ai);
-  const newest = <T>(of: (test: Test) => T | null): readonly [T, Test] | null => {
-    for (const test of tests) {
-      const found = of(test);
-      if (found !== null) return [found, test];
-    }
-    return null;
-  };
-  const found = byPart((part) => newest((test) => test.parts[part]));
   return {
     ...ai,
-    parts: byPart((part) => (found[part] === null ? NOT_TESTED : judged(state, part, ...found[part]))),
-    typical: byPart((part) => newest((test) => test.typical[part])?.[0] ?? null),
-    // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-    figures: byPart((part) => found[part]?.[0].groups.map(withInterval) ?? []),
+    parts: ownVerdicts(tests, state.given.marks),
+    typical: byPart((part) => tests.find((test) => test.typical[part] !== null)?.typical[part] ?? null),
   };
 }
 
 /** What the counting tests of one AI together found; the first is the newest. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
-function combined(state: ServiceState, tests: readonly [Test, ...Test[]], isListed: boolean): C.PublishedResult {
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+function combined(state: ServiceState, tests: readonly [Test, ...Test[]], isListed: boolean): SharedResult {
   const [first] = tests;
-  const found = byPart((part) => {
-    const newest = tests.find((test) => test.parts[part] !== null);
-    if (newest === undefined) return { result: NOT_TESTED, figures: [] };
-    const those = tests.filter((test) => test.version === newest.version);
-    const figures = pooled(those.flatMap((test) => test.parts[part] ?? []));
-    return { result: judged(state, part, figures, newest), figures: figures.groups.map(withInterval) };
-  });
   return {
     ai: isListed ? first.ai : null,
     name: first.name,
-    parts: byPart((part) => found[part].result),
+    parts: combinedVerdicts(tests, state.given.marks),
     jobs: jobsAcross(tests.map((test) => test.jobs)),
     tests: tests
       .slice(0, ENTRIES_MAX)
       .map(({ kind, team, day }) =>
         kind === "team" ? { by: team, day, grade: "reported" } : { by: "Civicsmith", day, grade: "confirmed" },
       ),
-    // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-    figures: byPart((part) => found[part].figures),
   };
 }
 
 /** What the list says beside results, which it says whatever else is left out. */
-type Core = Pick<AiList, "providers" | "plans"> & { readonly ais: readonly C.PublishedAi[] };
-type Says = Core & { readonly results: readonly C.PublishedResult[] };
+type Core = Pick<AiList, "providers" | "plans"> & { readonly ais: readonly ListedAi[] };
+type Says = Core & { readonly results: readonly SharedResult[] };
 
 /** The counting tests by the AI they are of, at one exact version, the most recently tested first. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -97,8 +67,7 @@ function testsByAi(state: ServiceState): readonly [Test, ...Test[]][] {
 }
 
 /** Whether a copy can read a combined result: tests that each could be read may together name too much. */
-const isReadable = ({ parts, jobs }: C.PublishedResult): boolean =>
-  jobs.length <= ENTRIES_MAX && Object.values(parts).every((part) => part.limits.length <= ENTRIES_MAX);
+const isReadable = ({ jobs }: SharedResult): boolean => jobs.length <= ENTRIES_MAX;
 
 /** Whether what is held makes a list a copy takes: with every candidate admitted, and with the combined result of the AI
  *  named. Asked as each act is written, so that no list made later fails for what was let in. */
@@ -121,7 +90,7 @@ function saidNow(state: ServiceState): { readonly says: Says; readonly leftOut: 
   const core: Core = { providers: heldFacts(state).providers, plans, ais: ais.map((ai) => listedAi(state, ai)) };
   const tested = testsByAi(state);
   let room = TEXT_MAX - bytesOf(JSON.stringify(core));
-  const results: C.PublishedResult[] = [];
+  const results: SharedResult[] = [];
   for (const tests of tested) {
     const [first] = tests;
     const result = combined(

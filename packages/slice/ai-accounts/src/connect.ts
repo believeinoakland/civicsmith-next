@@ -13,6 +13,7 @@ import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
 import { ACCOUNT_NAME_MAX, type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
+import { dropLoansOf } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   type Ended,
@@ -628,6 +629,7 @@ export function putRemoved(state: AiState, put: Put, held: Account, by: Actor, o
   put(
     sql`DELETE FROM ${LISTED} WHERE account = ${held.account} AND owner = (SELECT owner FROM ${ACCOUNT} WHERE account = ${held.account})`,
   );
+  dropLoansOf(put, held.account);
   putChange(state, put, held.owner, by, "removed", held.account, { name: held.name, plan: held.plan });
 }
 

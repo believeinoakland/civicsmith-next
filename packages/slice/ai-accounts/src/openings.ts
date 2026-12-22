@@ -2,6 +2,7 @@
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Account } from "./account.ts";
+import { loansOf } from "./loans.ts";
 import { keyOf } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import { type AiState, MACHINE, type Put, textOrNull } from "./state.ts";
@@ -25,13 +26,18 @@ const CLOSE =
 export const openingStatement = (whom: C.OpeningFor): string => [INTRODUCTION, WHOM[whom], CLOSE].join("\n\n");
 
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
-const whomFor = (owner: C.AccountOwner): C.OpeningFor => (owner.kind === "member" ? "one_member" : "group_of_members");
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+const whomFor = (state: AiState, held: Account): C.OpeningFor =>
+  held.owner.kind === "member" && loansOf(state, held).length === 0 ? "one_member" : "group_of_members";
 
-/** The call that tells most of what came of the statement made for one connecting, or `null` where none carried it: one
- *  whose AI objected, else the first whose AI replied, so that a reply is always the one its call had. */
+/** The statement that says all the other does and more. */
+const WIDER: C.OpeningFor = "group_of_members";
+
+/** The call that tells most of what came of the statement made for one connecting, or `null` where none carried it: of
+ *  the statement for a group, where that was made too; and one whose AI objected, else the first whose AI replied, so that a reply is always the one its call had. */
 function openingOf(state: AiState, account: C.AiAccountId, generation: number): C.OpeningGiven | null {
   const row = state.row(
-    sql`SELECT * FROM ${OPENING} WHERE account = ${account} AND generation = ${generation} ORDER BY objected DESC, reply IS NULL, sent_at, rowid LIMIT 1`,
+    sql`SELECT * FROM ${OPENING} WHERE account = ${account} AND generation = ${generation} ORDER BY whom = ${WIDER} DESC, objected DESC, reply IS NULL, sent_at, rowid LIMIT 1`,
   );
   return row === null
     ? null
@@ -45,11 +51,14 @@ function openingOf(state: AiState, account: C.AiAccountId, generation: number): 
 }
 
 /** What an account's AI is still to be told, or `null`: it was told since the account was last connected, or nothing
- *  was given to connect it, so there is no credential whose use would need saying. */
+ *  was given to connect it, so there is no credential whose use would need saying. One told that an account serves one
+ *  member is told again once it is lent. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export function openingDue(state: AiState, held: Account): C.Opening | null {
-  if (held.connection === "not_needed" || openingOf(state, held.account, held.generation) !== null) return null;
-  const whom = whomFor(held.owner);
+  if (held.connection === "not_needed") return null;
+  const told = openingOf(state, held.account, held.generation)?.for;
+  const whom = whomFor(state, held);
+  if (told === whom || told === WIDER) return null;
   return { for: whom, statement: openingStatement(whom) };
 }
 
@@ -79,11 +88,13 @@ export function putOpening(
   put: Put,
   held: Account,
   { hold, call, connecting, at }: Pick<C.CallMade, "hold" | "call" | "connecting" | "at">,
-  { reply, objected }: C.OpeningSent,
+  { for: whom, reply, objected }: C.OpeningSent,
 ): void {
-  const isFirst = openingOf(state, held.account, connecting) === null;
+  const isFirst =
+    state.row(
+      sql`SELECT 1 AS held FROM ${OPENING} WHERE account = ${held.account} AND generation = ${connecting} AND whom = ${whom} LIMIT 1`,
+    ) === null;
   const said = reply === null || reply.trim() === "" ? null : [...reply].slice(0, REPLY_MAX).join("");
-  const whom = whomFor(held.owner);
   put(
     sql`INSERT INTO ${OPENING} (account, generation, hold, call, whom, statement, sent_at, reply, objected) VALUES (${held.account}, ${connecting}, ${hold}, ${call}, ${whom}, ${openingStatement(whom)}, ${at}, ${said}, ${objected ? 1 : 0})
       ON CONFLICT (account, generation, hold, call) DO UPDATE SET reply = COALESCE(reply, excluded.reply), objected = MAX(objected, excluded.objected)`,

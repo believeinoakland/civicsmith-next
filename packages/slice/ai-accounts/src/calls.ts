@@ -9,6 +9,7 @@ import type * as C from "../contract.ts";
 import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { Catalog } from "./catalog.ts";
 import { instantOf } from "./days.ts";
+import { loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -92,6 +93,9 @@ function stillServes(
   const account = heldAccount(state, held.account);
   if (account === null || account.removed !== null) return refuse("account_absent");
   if (account.stop !== null) return refuse("account_stopped");
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  if (account.owner.kind === "member" && held.member !== null && held.member !== account.owner.member)
+    if (held.project === null || loanTo(state, account, held.project) === null) return refuse("account_absent");
   // A connection's test sends none of the material that is kept away.
   if (held.use !== "connection_test") {
     const kept = keptNow(state);
@@ -174,7 +178,11 @@ const instant: Read<C.CallMade["at"]> = (value) => {
   const read = parseInstant(value);
   return read.ok ? read.value : undefined;
 };
-const opening: Read<C.OpeningSent> = record<C.OpeningSent>({ reply: orNull(text), objected: flag });
+const opening: Read<C.OpeningSent> = record<C.OpeningSent>({
+  for: oneOf(["one_member", "group_of_members"]),
+  reply: orNull(text),
+  objected: flag,
+});
 const callMade: Read<C.CallMade> = record<C.CallMade>({
   hold: id as Read<C.UseHoldId>,
   call: id,

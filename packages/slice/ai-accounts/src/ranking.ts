@@ -28,7 +28,7 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
   const taken = new Set<string>();
   const groups = levels.map((owner) =>
     ownersList(state, owner).accounts.filter(
-      (held) => held.wasEverOn && !taken.has(held.account) && taken.add(held.account),
+      (held) => held.wasEverOn && isTheirs(held, owner, member) && !taken.has(held.account) && taken.add(held.account),
     ),
   );
   const ranking = own === null ? null : (setting(state, own, "ranking")?.value ?? null);
@@ -56,6 +56,12 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
   const others = all.filter(({ level }) => level !== mine)[Symbol.iterator]();
   return turns.map((turn) => (turn.level === mine ? turn : (others.next().value ?? turn)).held);
 }
+
+/** Whether an account on an owner's list counts there for a member's work. One lent to a project is still the lender's
+ *  own for the lender; and nobody there can turn on one its lender switched off, so it counts only while it is on. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+const isTheirs = (held: Account, on: C.AccountOwner, member: Actor | null): boolean =>
+  held.owner.kind !== "member" || on.kind !== "project" || (held.owner.member !== member && held.isOn);
 
 /** Whose an account counts as in a member's ranking, or `null` where it is not available to them. */
 function standsAs(state: AiState, member: Actor, account: C.AiAccountId): "own" | "project" | "team" | null {

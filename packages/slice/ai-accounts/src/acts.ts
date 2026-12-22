@@ -11,12 +11,11 @@ import { catalogNow, giveBuiltIn } from "./catalog.ts";
 import { isWarningAccepted } from "./choose.ts";
 import { putTold } from "./connect.ts";
 import { daysFor } from "./days.ts";
-import { isMeasurable, isWhole, limitKey, mostOf, standingsOf, unitOf } from "./limits.ts";
-import { isAbove, ZERO } from "./money.ts";
+import { isMeasurable, isWellFormed, isWhole, limitKey, standingsOf, unitOf } from "./limits.ts";
 import { allowedAt } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isHidden, isSession, keyOf, maySet, placeIn, sameOwner, TEAM } from "./owners.ts";
-import { checksFor, keptAway, putChange, putSetting, setting } from "./settings.ts";
+import { isHidden, isSession, keyOf, maySet, notAdministrator, placeIn, sameOwner, TEAM } from "./owners.ts";
+import { keptAway, putChange, putSetting, setting } from "./settings.ts";
 import { said } from "./shapes.ts";
 import { type AiState, json } from "./state.ts";
 import { ACCOUNT, EXPLORE_ASK, LISTED, ORDER_RULE } from "./tables.ts";
@@ -27,11 +26,6 @@ type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 /** The team or a project, as an act on what either sets names it. */
 type TeamOrProject = Exclude<C.OwnerGiven, { readonly kind: "own" }>;
 type Admin = NotASession | NotAnAdministrator;
-
-/** The code that refuses a caller who is not an administrator in their own session, or `null`. */
-// canon:y830vm — An administrator's powers beyond membership, and nothing else
-export const notAdministrator = (ctx: CallContext): Admin | null =>
-  !isSession(ctx) ? "not_a_session" : ctx.sight.administers ? null : "not_an_administrator";
 
 // ---- the founder's choice ----
 
@@ -260,9 +254,7 @@ export async function setLimits(
   const days = await daysFor(state, ctx);
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
-  for (const { amount } of limits)
-    if ((amount.in !== "money" && !Number.isSafeInteger(amount.most)) || !isAbove(mostOf(amount), ZERO))
-      return refuse("limit_malformed");
+  if (!limits.every(({ amount }) => isWellFormed(amount))) return refuse("limit_malformed");
   if (new Set(limits.map(limitKey)).size !== limits.length) return refuse("limits_alike");
   const units = limits.map((limit) => unitOf(limit.amount)).filter((unit) => typeof unit !== "string");
   // A step is held to one sum of money, and two currencies are never added, so one account's limits are in one.
@@ -404,28 +396,6 @@ export async function preferAi(
   );
   return accept({ ai });
 }
-
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
-export async function requireCheck(
-  state: AiState,
-  ctx: CallContext,
-  args: { readonly for: C.OwnerGiven; readonly check: C.PrivacyCheck; readonly required: boolean },
-): Answer<readonly C.CheckStanding[], C.OwnerCode | C.CheckLocked> {
-  const may = await maySet(state, ctx, args.for);
-  if (!may.ok) return may;
-  const { check, required } = args;
-  if (may.value.kind !== "team" && !required && setting(state, TEAM, check)?.value !== false)
-    return refuse("check_locked");
-  state.write(ctx.caller, (put) => {
-    putSetting(state, put, may.value, check, required, ctx.caller);
-    putChange(state, put, may.value, ctx.caller, "check_required", null, { check, required });
-  });
-  return accept(checksOf(state, may.value));
-}
-
-/** The checks as they stand for one owner's own look. */
-export const checksOf = (state: AiState, owner: C.AccountOwner): readonly C.CheckStanding[] =>
-  checksFor(state, owner.kind === "project" ? owner.project : null, owner.kind === "member" ? owner.member : null);
 
 // ---- keeping material away ----
 

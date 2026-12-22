@@ -108,6 +108,11 @@ export async function maySet(
     : refuse<NotAnOwner>("not_an_owner");
 }
 
+/** The code that refuses a caller who is not an administrator in their own session, or `null`. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const notAdministrator = (ctx: CallContext): NotASession | NotAnAdministrator | null =>
+  !isSession(ctx) ? "not_a_session" : ctx.sight.administers ? null : "not_an_administrator";
+
 /** Who the owners are now; none where it cannot be read. */
 export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[] {
   if (owner.kind === "member") return [owner.member];

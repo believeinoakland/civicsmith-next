@@ -1,5 +1,6 @@
 // Whose account pays for a step, by which AI, and with how much room. Everything is judged from the tables with nothing
 // awaited in between, so the room answered is held before another step can ask.
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { ForTeam } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -11,7 +12,8 @@ import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
-import { against, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
+import { type Against, against, againstLoan, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
+import { isLentFor, loanTo } from "./loans.ts";
 import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -35,7 +37,7 @@ export type Work = {
   /** The member told, whose own checks bind it; `null` where the paying account's owners stand for it. */
   readonly answers: Actor | null;
   readonly act: string;
-  readonly part: C.AiPart;
+  readonly part: AiPart;
   readonly use: C.AiUse;
   readonly project: ProjectId | null;
   readonly room: Omit<C.Room, "money">;
@@ -152,14 +154,35 @@ function roomFor(
     if (!isAbove(free, ZERO)) taken = { until };
     holdTo(free, currency);
   }
-  for (const limit of held.limits) {
-    if (limit.does !== "stop" || !covers(limit, work.use)) continue;
+  type Binds = {
+    readonly limit: NonNullable<C.ChooseDetail["limit"]>;
+    readonly amount: C.Amount;
+    readonly stands: () => Against;
+  };
+  const binding = held.limits
+    .filter((limit) => limit.does === "stop" && covers(limit, work.use))
     // A limit on each member's use says nothing of work that is no member's.
-    if (limit.counts === "each_member" && work.member === null) continue;
-    const detail: C.ChooseDetail = { limit: { covers: limit.covers, counts: limit.counts, per: limit.per } };
-    const unit = unitOf(limit.amount);
+    .filter((limit) => limit.counts === "everyone" || work.member !== null)
+    .map(
+      ({ covers: what, counts, per, ...limit }): Binds => ({
+        limit: { covers: what, counts, per },
+        amount: limit.amount,
+        stands: () => against(state, held, { covers: what, counts, per, ...limit }, days, work.member),
+      }),
+    );
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  const loan = isLentFor(held, work) && work.project !== null ? loanTo(state, held, work.project) : null;
+  if (loan !== null)
+    binding.push({
+      limit: { covers: "all", counts: "everyone", per: loan.limit.per },
+      amount: loan.limit.amount,
+      stands: () => againstLoan(state, held, loan, days),
+    });
+  for (const { limit, amount, stands } of binding) {
+    const detail: C.ChooseDetail = { limit };
+    const unit = unitOf(amount);
     if (!isMeasurable(catalog, held, unit)) return { code: "money_not_measurable", detail };
-    const { isReached, free } = against(state, held, limit, days, work.member);
+    const { isReached, free } = stands();
     if (isReached) return { code: "limit_reached", detail };
     if (unit === "tokens") tokens = Math.min(tokens, Math.floor(Number(plain(free))));
     else if (unit === "calls") calls = Math.min(calls, Number(plain(free)));

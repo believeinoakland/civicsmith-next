@@ -2,7 +2,12 @@
 import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
-const table = (name: string, statements: Migration["statements"], key: readonly string[] = []): TableDeclaration =>
+const table = (
+  name: string,
+  statements: Migration["statements"],
+  key: readonly string[] = [],
+  ...later: readonly Migration["statements"][]
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -11,7 +16,7 @@ const table = (name: string, statements: Migration["statements"], key: readonly 
       purge: "exempt",
       exportClass: "never",
       bundleColumn: null,
-      migrations: [{ step: 1, statements }],
+      migrations: [statements, ...later].map((one, before) => ({ step: before + 1, statements: one })),
     }),
     `the table ${name}`,
   );
@@ -44,10 +49,16 @@ export const UNTOLD = table("untold", (t) => [sql`CREATE TABLE ${t} (move INTEGE
 
 /** Each result recorded, by its source: a receipt, or a run of Civicsmith's own. `team` is a name, where it has one. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
-export const RESULT = table("result", (t) => [
-  sql`CREATE TABLE ${t} (source TEXT NOT NULL, kind TEXT NOT NULL, ai TEXT NOT NULL, name TEXT NOT NULL, provider TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, day TEXT NOT NULL, version TEXT NOT NULL, team TEXT, found TEXT NOT NULL, recorded INTEGER NOT NULL, PRIMARY KEY (kind, source))`,
-  sql`CREATE INDEX ${t}_by_ai ON ${t} (ai, day)`,
-]);
+export const RESULT = table(
+  "result",
+  (t) => [
+    sql`CREATE TABLE ${t} (source TEXT NOT NULL, kind TEXT NOT NULL, ai TEXT NOT NULL, name TEXT NOT NULL, provider TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, day TEXT NOT NULL, version TEXT NOT NULL, team TEXT, found TEXT NOT NULL, recorded INTEGER NOT NULL, PRIMARY KEY (kind, source))`,
+    sql`CREATE INDEX ${t}_by_ai ON ${t} (ai, day)`,
+  ],
+  [],
+  // What was found was once groups of items passed, which no figure of the gate's can be made of: it is scored again.
+  (t) => [sql`DELETE FROM ${t}`],
+);
 
 /** Each challenge a result was recorded for, and the receipt it was recorded with. */
 export const USED = table("used_challenge", (t) => [
@@ -58,11 +69,17 @@ export const USED = table("used_challenge", (t) => [
  *  and `gone` once removed. One that never arrived whole is `dropped` until its file is known to be removed; no place is
  *  used again, so the same results sent meanwhile lose nothing. A receipt has at most one row not dropped. `nameless`
  *  is 1 once the team took its name off. */
-export const SEALED = table("sealed", (t) => [
-  sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, receipt TEXT NOT NULL, received_ms INTEGER NOT NULL, length INTEGER NOT NULL, state TEXT NOT NULL, nameless INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_receipt ON ${t} (receipt)`,
-  sql`CREATE INDEX ${t}_by_state ON ${t} (state, received_ms)`,
-]);
+export const SEALED = table(
+  "sealed",
+  (t) => [
+    sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, receipt TEXT NOT NULL, received_ms INTEGER NOT NULL, length INTEGER NOT NULL, state TEXT NOT NULL, nameless INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_receipt ON ${t} (receipt)`,
+    sql`CREATE INDEX ${t}_by_state ON ${t} (state, received_ms)`,
+  ],
+  [],
+  // Those whose result went with `RESULT`'s earlier form wait to be opened again.
+  (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
+);
 
 /** The counts teams sent, added by AI and day. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
