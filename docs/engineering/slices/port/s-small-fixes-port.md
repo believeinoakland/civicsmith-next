@@ -19,7 +19,7 @@
 | Item | Change | Users |
 |---|---|---|
 | `intake/fetch` `keepDocumentPlace`, `SignedInThrough` | new: only the package that files a document knows a further place it came through, and only fetch keeps places | `intake/capture`, changed here |
-| `intake/fetch` `PublicAddress`, `fetchAddress`, `fetchPart`, `renderPage` | comments: the rule of point 1 | in contracts, `PublicAddress`: capture, `slice/following`, `slice/registers`, `slice/operations`, `slice/import`; the functions: capture alone |
+| `intake/fetch` `PublicAddress`, `fetchAddress`, `fetchPart`, `renderPage` | comments: the rule of point 1 | the functions: capture alone; the address type and its reader: capture and `slice/public-read` in their code, whose services stay `https` alone; of other contracts only `tool/browser-capture` names the reader, which did not change |
 | `intake/fetch` `forgetDocument` | comment: each place, not one | capture |
 | `intake/fetch` `Mandate`; `intake/capture` `requestCapture`, and what it tells a model | comments and words: an address may stand in a held document the run read that is not confidential (`rf0e22`) | whoever keeps runs: `slice/assistant` |
 | `intake/capture` `expungeDocument` | comment: the places are forgotten | none by this promise |
