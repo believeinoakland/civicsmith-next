@@ -696,8 +696,7 @@ export type UnreadCode =
   | "picture-unread"
   /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
-  /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
-   * `limit.office.retained_objects` allows, and then none of the part named is given. */
+  /** Links may be missing: a relationships part or a manifest could not be read. */
   | "links-unread"
   /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
    * a code page this package does not read. */
@@ -845,11 +844,12 @@ export interface OpenedDocument {
  * and a delimited file in windows of `limit.reading.window_bytes`, never held whole; a container by its directory and
  * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
  * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
- * own markup holds, and to `limit.office.piece_chars` in one row. Its strings and what stands beside its rows are held
- * together, so `limit.office.decoded_chars` counts the bytes they take in memory. The body of a word-processing document
- * and the slides of an `odp` are of any length: their text is read again for each part of it that is held at once. What
- * stands beside them (notes, comments, boxes, changes, links, tables), one slide and one paragraph are each held to
- * `limit.office.retained_objects` and `limit.office.decoded_chars`, and the parts' markup to
+ * own markup and its shared strings hold, and to `limit.office.piece_chars` in one row. The body of a word-processing
+ * document, the slides of an `odp` and a workbook's strings are of any length, and so is the number of what stands beside
+ * them (notes, comments, boxes, changes, links, tables): what is more than is held at once is read again for each part of
+ * it. What `limit.office.retained_objects` and `limit.office.decoded_chars` refuse is what one thing alone would hold: one
+ * paragraph with all that stands in it, one note, one slide, one part of a deck beside its slides, what stands beside the
+ * rows of one sheet of an `xls`, or a text's headers and footers together. The parts' markup is held to
  * `limit.office.streamed_text_bytes`.
  *
  * Per format:
@@ -882,6 +882,7 @@ export interface OpenedDocument {
  */
 // canon:ggpyge — Every format entry answers the same questions
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta

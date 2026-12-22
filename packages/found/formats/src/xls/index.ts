@@ -15,6 +15,7 @@ import type {
   Unread,
 } from "../../contract.ts";
 import { cellName } from "../address.ts";
+import { type CursorState, isCount } from "../cursor.ts";
 import { outsideLink } from "../office/links.ts";
 import { titleOf } from "../office/properties.ts";
 import { embeddedLink } from "../ole/embedded.ts";
@@ -26,7 +27,8 @@ import { Hand, lostPart, refusesPart, rowSections, symbolsOf, Taken } from "../r
 import { placeOfReference, SheetNames } from "../rows/names.ts";
 import { noteOfEnvelope } from "../rows/structure.ts";
 import { insideLink } from "../rows/xlsx.ts";
-import { type Element, PartPlaces, rowsPlace, stating, unread } from "../units.ts";
+import type { StructureStretch } from "../structure.ts";
+import { addTo, type Element, PartPlaces, refused, rowsPlace, stating, unread } from "../units.ts";
 import { type Beside, besideOf } from "./beside.ts";
 import { definedNames, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
 import { type Survey, survey, walkCells } from "./cells.ts";
@@ -175,13 +177,70 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
 
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
-  const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
+  type Named = DocumentStructure["named"][number];
+  /** What one sheet holds: its facts, what it lists, and the links it makes, which wait for the names of them all. */
+  type SheetHolds = {
+    readonly facts: SheetFacts;
+    readonly named: readonly Named[];
+    readonly active: readonly ActivePart[];
+    readonly links: readonly SheetLink[];
+    readonly envelope: readonly EnvelopeRead[];
+    readonly unread: readonly Unread[];
+  };
+  const names = new SheetNames(sheets.map((s) => s.name));
+  const sheetIn = async (
+    sheet: XlsSheet,
+    taken: Taken,
+    picture: Parameters<typeof besideOf>[3],
+  ): Promise<SheetHolds | DocumentRefusal> => {
+    const { name, part } = sheet;
+    const surveyed = await surveyOf(sheet);
+    if (!("parts" in surveyed) && !refusesPart(surveyed)) return surveyed;
+    const read = "parts" in surveyed ? surveyed : null;
+    const facts = {
+      formatRows: gridRows(book.texts),
+      formatColumns: GRID_COLUMNS,
+      usedRange: read === null ? null : usedRange(read.used),
+    };
+    const none = { facts, named: [], active: [], links: [], envelope: [] };
+    if (!("parts" in surveyed)) return { ...none, unread: [lostPart(surveyed, part)] };
+    const beside = await besideOf(book, sheet, taken, picture, breathe);
+    if (!("notes" in beside)) return beside;
+    const { unnamed, tables, outside, links, notes } = beside;
+    return {
+      facts,
+      named: tables.map((table) => ({ name: table.name, place: rowsPlace(name, table.range) })),
+      active: reached(outside.targets, part),
+      links,
+      envelope: notes.map((note, n) => noteOfEnvelope(note, name, part, n)),
+      unread: [
+        ...unreadBeside(beside, name, part),
+        ...(unnamed > 0 ? [unread("part-not-opened", { part, count: unnamed })] : []),
+      ],
+    };
+  };
+  const linkOf = (sheet: string, link: SheetLink, defined: ReadonlySet<string>): DocumentLink => {
+    const { r1, c1, r2, c2 } = link.on;
+    const from =
+      r1 === r2 && c1 === c2 ? cellPlace(sheet, r1, c1) : rowsPlace(sheet, `${cellName(r1, c1)}:${cellName(r2, c2)}`);
+    const outside = outsideOf(link);
+    if (outside !== null) return outsideLink(outside, from);
+    if (link.place === null) return { partition: "undetermined", why: "target-absent", target: null, from };
+    return insideLink(link.place, from, sheet, names, defined);
+  };
+  // Every name a link may go to, once every sheet was read for its tables.
+  let known: ReadonlySet<string> | null = null;
+
+  /** All of it at once where it can be held; else what each sheet holds, one after another, and then what is told of the
+   * whole. `stretch` is null, or the number of the sheet a stretch is. */
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  const structure = async (stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
+    if (!(stretch === null || (isCount(stretch) && stretch <= sheets.length))) return refused("cursor-differs");
     const missing: Unread[] = [];
     if (properties.unread !== null) missing.push(properties.unread);
-    const names = new SheetNames(sheets.map((s) => s.name));
     const facts = new Map<string, SheetFacts>();
     const envelope: EnvelopeRead[] = [];
-    const named: DocumentStructure["named"][number][] = [];
+    const named: Named[] = [];
     const defined = new Set<string>();
     const taken = new Taken();
     for (const n of definedNames(book, taken)) {
@@ -190,45 +249,58 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       if (place !== null && place !== "absent") named.push({ name: n.name, place });
     }
     if (taken.refusal !== null) return taken.refusal;
-    const pictures = new Pictures();
-    const lostPictures = await pictures.read(book, breathe);
-    if (lostPictures !== null) return lostPictures;
+
+    let many = stretch !== null;
+    let pictures = new Pictures();
     const links5: ActivePart[] = [];
     const made: { readonly sheet: string; readonly link: SheetLink }[] = [];
-    for (const sheet of sheets) {
-      const { name, part } = sheet;
-      const surveyed = await surveyOf(sheet);
-      if (!("parts" in surveyed) && !refusesPart(surveyed)) return surveyed;
-      const read = "parts" in surveyed ? surveyed : null;
-      if (!("parts" in surveyed)) missing.push(lostPart(surveyed, part));
-      facts.set(name, {
-        formatRows: gridRows(book.texts),
-        formatColumns: GRID_COLUMNS,
-        usedRange: read === null ? null : usedRange(read.used),
-      });
-      if (read === null) continue;
-      const beside = await besideOf(book, sheet, taken, pictures.old, breathe);
-      if (!("notes" in beside)) return beside;
-      missing.push(...unreadBeside(beside, name, part));
-      if (beside.unnamed > 0) missing.push(unread("part-not-opened", { part, count: beside.unnamed }));
-      for (const table of beside.tables) {
-        defined.add(table.name.toLowerCase());
-        named.push({ name: table.name, place: rowsPlace(name, table.range) });
+    /** Reads every sheet, and keeps what is listed of it, or of a workbook of many things its facts and names alone;
+     * false where that is more than is held. */
+    const readAll = async (lists: boolean): Promise<DocumentRefusal | boolean> => {
+      pictures = new Pictures();
+      const lost = await pictures.read(book, breathe);
+      if (lost !== null) return lost;
+      for (const sheet of sheets) {
+        const own = lists ? taken : new Taken();
+        const read = await sheetIn(sheet, own, pictures.old);
+        if ("ok" in read) return lists && own.refusal !== null ? false : read;
+        facts.set(sheet.name, read.facts);
+        for (const table of read.named) defined.add(table.name.toLowerCase());
+        addTo(named, read.named);
+        if (!lists) continue;
+        addTo(missing, read.unread);
+        addTo(links5, read.active);
+        for (const link of read.links) made.push({ sheet: sheet.name, link });
+        addTo(envelope, read.envelope);
       }
-      links5.push(...reached(beside.outside.targets, part));
-      for (const link of beside.links) made.push({ sheet: name, link });
-      for (const [n, note] of beside.notes.entries()) envelope.push(noteOfEnvelope(note, name, part, n));
+      return true;
+    };
+    if (!many) {
+      const read = await readAll(true);
+      if (typeof read !== "boolean") return read;
+      many = !read;
+    }
+    const at = stretch ?? 0;
+    const sheet = sheets[at];
+    if (many && sheet !== undefined) {
+      if (known === null) {
+        const read = await readAll(false);
+        if (typeof read !== "boolean") return read;
+        known = new Set(defined);
+      }
+      const names = known;
+      const read = await sheetIn(sheet, new Taken(), undefined);
+      if ("ok" in read) return read;
+      const { links, envelope, active, unread } = read;
+      const lists = { links: links.map((link) => linkOf(sheet.name, link, names)), envelope, active, unread };
+      return { ok: true, lists, next: at + 1 };
+    }
+    if (many) {
+      const read = await readAll(false);
+      if (typeof read !== "boolean") return read;
     }
     // A name or a table may stand on a later sheet than the link to it.
-    const links: DocumentLink[] = made.map(({ sheet, link }) => {
-      const { r1, c1, r2, c2 } = link.on;
-      const from =
-        r1 === r2 && c1 === c2 ? cellPlace(sheet, r1, c1) : rowsPlace(sheet, `${cellName(r1, c1)}:${cellName(r2, c2)}`);
-      const outside = outsideOf(link);
-      if (outside !== null) return outsideLink(outside, from);
-      if (link.place === null) return { partition: "undetermined", why: "target-absent", target: null, from };
-      return insideLink(link.place, from, sheet, names, defined);
-    });
+    const links = made.map(({ sheet, link }) => linkOf(sheet, link, defined));
 
     const code = await codeOf(ole, book);
     if (!("length" in code)) return code;
