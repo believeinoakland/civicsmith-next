@@ -21,6 +21,8 @@ The shape all four norms share, and its storage. A norm is a bundle of its own t
 
 The core's bundle type is `NORM_BUNDLE` and its kind of work `NORMS_WORK_KIND`, each given by the composition root to the kernel package that binds it. Layers register with `registerLayer` (kinds, claimed relation roles, own relationship kinds, detail validators) and get a `LayerHold`; `openNorms` then registers the one dimension (`law_<role>` and the layers' own kinds) and closes registration. `startNorms` registers `inForceResolver` in time's slot `registerInForceResolver`. One slot: `registerCommitmentsReader`, filled with `substrate/obligations`' read of commitments made under contracts. A policy captured from confidential material is a restricted bundle (`kernel/record`), released through `releaseNorm`.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/work`, `kernel/provenance`, `found/calc`, `found/civil-time`, `found/jurisdictions`, `found/passages`, `substrate/contracts` (its `ContractInstrument` type only), `substrate/entities`, `substrate/time`. No third-party dependency. Tests also use `kernel/scheduler`, `substrate/traverse` and `tools/workers-test`.

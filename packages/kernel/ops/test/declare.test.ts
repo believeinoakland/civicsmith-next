@@ -131,7 +131,7 @@ test("an op that admits the assistant without a purpose and its arguments' shape
 });
 
 test("what an op tells a model is a copy nobody can change, each argument's shape a subset of JSON Schema", () => {
-  const { text, word, whole, number, flag, list, record, either, orNull } = shapes;
+  const { text, word, whole, number, flag, list, record, json, either, orNull } = shapes;
   const fields = {
     note: text("A note."),
     kind: word("Its kind.", ["plain", "pinned"]),
@@ -139,6 +139,7 @@ test("what an op tells a model is a copy nobody can change, each argument's shap
     share: orNull(number("A share.")),
     held: flag("Whether held."),
     tags: list("Tags.", text("A tag."), { most: 5 }),
+    at: json("A passage."),
     of: either("Of what.", [text("An id."), record("A pair.", { a: text("One.") })]),
   };
   const { model } = describeOp(
@@ -155,6 +156,7 @@ test("what an op tells a model is a copy nobody can change, each argument's shap
       share: { description: "A share.", anyOf: [{ type: "number", description: "A share." }, { type: "null" }] },
       held: { type: "boolean", description: "Whether held." },
       tags: { type: "array", description: "Tags.", items: { type: "string", description: "A tag." }, maxItems: 5 },
+      at: { type: "object", description: "A passage." },
       of: {
         description: "Of what.",
         anyOf: [
@@ -169,7 +171,7 @@ test("what an op tells a model is a copy nobody can change, each argument's shap
         ],
       },
     },
-    required: ["note", "kind", "limit", "share", "held", "tags", "of"],
+    required: ["note", "kind", "limit", "share", "held", "tags", "at", "of"],
     additionalProperties: false,
   });
   assert.ok(Object.isFrozen(model) && Object.isFrozen(model?.args.properties.of));

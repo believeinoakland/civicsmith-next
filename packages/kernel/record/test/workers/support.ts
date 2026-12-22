@@ -19,6 +19,7 @@ import {
   type CallerClass,
   createOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -191,6 +192,7 @@ export async function contexts(clock: Clock): Promise<Contexts> {
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,

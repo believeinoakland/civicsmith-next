@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallerClass, declareOp, describeOp } from "@civicsmith/kernel-ops";
 import { declareWorkKind, type Proposed, parseWorkRequestId } from "../contract.ts";
-import { type Candidate, kindOf, pkg, receiver, refusedWith, value } from "./support.ts";
+import { type Candidate, kindOf, pkg, RECEIVES, receiver, refusedWith, value } from "./support.ts";
 
 test("a kind carries its name, its receiving op as described and whether accepting it vouches", () => {
   const op = receiver(pkg("finds"), "find_receive");
@@ -53,6 +53,7 @@ test("a receiver that does not admit both the member's class and the assistant's
         target: null,
         dryRun: false,
         parse: (input) => ({ ok: true, value: input as Proposed<Candidate> }),
+        model: RECEIVES,
       }),
     );
   for (const classes of [["interface"], ["assistant"], ["interface", "scheduler"]] satisfies CallerClass[][])

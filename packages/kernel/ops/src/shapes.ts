@@ -42,6 +42,7 @@ export const shapes = Object.freeze({
     required: Object.keys(fields),
     additionalProperties: false,
   }),
+  json: (description: string): ArgumentShape => ({ type: "object", description }),
   either: (description: string, options: readonly ArgumentShape[]): ArgumentShape => ({ description, anyOf: options }),
   orNull: (shape: ArgumentShape): ArgumentShape => ({
     description: "description" in shape ? shape.description : "Nothing.",
@@ -60,7 +61,12 @@ function frozenCopy<T>(value: T): T {
  *  whose arguments are not an object's shape, is the declaring package's defect and throws. */
 export function modelUseOf(name: string, use: ModelUse | undefined): ModelUse | null {
   if (use === undefined) return null;
-  if (typeof use.purpose !== "string" || use.purpose.trim() === "" || use.args?.type !== "object")
+  if (
+    typeof use.purpose !== "string" ||
+    use.purpose.trim() === "" ||
+    use.args?.type !== "object" ||
+    use.args.properties === undefined
+  )
     throw new TypeError(`ops: the op ${name} tells a model its purpose and the shape of its arguments`);
   return frozenCopy({ purpose: use.purpose, args: use.args });
 }

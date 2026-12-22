@@ -31,6 +31,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type Sight,
@@ -221,6 +222,7 @@ export function bound(
       return { ok: true, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true,

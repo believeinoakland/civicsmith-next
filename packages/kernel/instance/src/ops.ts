@@ -1,6 +1,6 @@
 // Instance's ops as declared: who each admits, what it weighs, and the parser its arguments enter by from the door.
 import type { Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
-import { type CallerClass, declareOp, type Op } from "@civicsmith/kernel-ops";
+import { type CallerClass, declareOp, type ModelUse, type Op, shapes } from "@civicsmith/kernel-ops";
 import type {
   ArgumentsMalformed,
   FiscalYearMalformed,
@@ -26,6 +26,9 @@ const ALL_BUT_STRANGER: readonly CallerClass[] = ["interface", "assistant", "sch
 // the handler.
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 const SESSION: readonly CallerClass[] = ["interface"];
+
+// What a look that takes no arguments tells a model.
+const tells = (purpose: string): ModelUse => ({ purpose, args: shapes.record("Nothing.", {}) });
 
 // A look takes no arguments, so whatever is sent is ignored.
 const takesNothing = (): Outcome<Nothing, never> => ({ ok: true, value: {} });
@@ -77,6 +80,7 @@ export const producingTeam: Op<Nothing, ProducingTeam, never, "look"> = settled(
     target: null,
     dryRun: false,
     parse: takesNothing,
+    model: tells("Read which team this instance belongs to."),
   }),
   "producing_team",
 );
@@ -122,6 +126,7 @@ export const profiles: Op<Nothing, { readonly profiles: ProfileChoice }, never, 
     target: null,
     dryRun: false,
     parse: takesNothing,
+    model: tells("Read the jurisdiction profiles the team works under."),
   }),
   "team_profiles",
 );
@@ -164,6 +169,7 @@ export const teamZone: Op<Nothing, TeamZone, never, "look"> = settled(
     target: null,
     dryRun: false,
     parse: takesNothing,
+    model: tells("Read the team's time zone."),
   }),
   "team_zone",
 );
@@ -206,6 +212,7 @@ export const teamFiscalYear: Op<Nothing, TeamFiscalYear, never, "look"> = settle
     target: null,
     dryRun: false,
     parse: takesNothing,
+    model: tells("Read when the team's fiscal year starts and how it is named."),
   }),
   "team_fiscal_year",
 );
@@ -248,6 +255,7 @@ export const instanceReport: Op<Nothing, readonly PartReport[], never, "look"> =
     target: null,
     dryRun: false,
     parse: takesNothing,
+    model: tells("Read the versions and readiness of the instance's parts."),
   }),
   "instance_report",
 );

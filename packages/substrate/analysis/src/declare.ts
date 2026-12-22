@@ -24,6 +24,7 @@ import {
   type WorkKind,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -246,6 +247,12 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
+const MODEL_USES = modelUses({
+  calculationKinds: CALCULATION_KINDS,
+  columnRoles: COLUMN_ROLES,
+  lintKinds: LINT_KINDS,
+});
+
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -261,6 +268,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: MODEL_USES[name],
     }),
     `the op ${name}`,
   );
@@ -499,6 +507,7 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     dryRun: false,
     nature: "propose",
     parse: parseProposed,
+    model: MODEL_USES.propose_to_analysis,
   }),
   "the op propose_to_analysis",
 );

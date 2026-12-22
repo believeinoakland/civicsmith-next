@@ -348,6 +348,7 @@ export type ArgumentShape =
       readonly maxItems?: number;
     }
   | RecordShape
+  | { readonly type: "object"; readonly description: string }
   | { readonly anyOf: readonly ArgumentShape[]; readonly description: string };
 
 /** The shape of an object: its fields, those that must be given, and that it takes no other. */
@@ -364,7 +365,8 @@ export type Bounds = { readonly least?: number; readonly most?: number };
 
 /** Makers of argument shapes, each taking what the value is in plain English: `text`; `word`, one of a closed list;
  *  `whole` and `number`, within bounds; `flag`, true or false; `list`, of one shape, within bounds; `record`, an object
- *  whose fields must all be given; `either`, one of several shapes; and `orNull`, a shape or `null`. */
+ *  whose fields must all be given; `json`, an object whose form only its description states, such as one an earlier
+ *  read answered and that is given back unchanged; `either`, one of several shapes; and `orNull`, a shape or `null`. */
 export const shapes: {
   readonly text: (description: string) => ArgumentShape;
   readonly word: (description: string, words: readonly string[]) => ArgumentShape;
@@ -373,6 +375,7 @@ export const shapes: {
   readonly flag: (description: string) => ArgumentShape;
   readonly list: (description: string, items: ArgumentShape, bounds?: Bounds) => ArgumentShape;
   readonly record: (description: string, fields: Readonly<Record<string, ArgumentShape>>) => RecordShape;
+  readonly json: (description: string) => ArgumentShape;
   readonly either: (description: string, options: readonly ArgumentShape[]) => ArgumentShape;
   readonly orNull: (shape: ArgumentShape) => ArgumentShape;
 } = shapesImpl;
