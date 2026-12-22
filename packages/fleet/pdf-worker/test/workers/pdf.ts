@@ -21,8 +21,9 @@ const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toSt
 /** The digest a file is stored under. */
 export const digestOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
-/** An object's body: its text, or a stream's bytes, compressed when `deflated`. */
-export type Body = string | Uint8Array | { readonly deflated: Uint8Array };
+/** An object's body: its text, or a stream's bytes, compressed when `deflated`, or with the entries of `dict`. */
+export type Body =
+  string | Uint8Array | { readonly deflated: Uint8Array } | { readonly dict: string; readonly data: Uint8Array };
 
 /** A document's encryption: its method, and the password a reader must give, empty for none. */
 export interface Encryption {
@@ -144,10 +145,11 @@ export function pdfOf(bodies: readonly Body[], encryption?: Encryption): Uint8Ar
   bodies.forEach((body, i) => {
     offsets.push(length);
     if (typeof body === "string") return add(latin1(`${i + 1} 0 obj\n${body}\nendobj\n`));
-    const plain = body instanceof Uint8Array ? body : new Uint8Array(deflateSync(body.deflated));
+    const plain =
+      body instanceof Uint8Array ? body : "data" in body ? body.data : new Uint8Array(deflateSync(body.deflated));
     const data = security?.encrypt(i + 1, plain) ?? plain;
-    const filter = body instanceof Uint8Array ? "" : " /Filter /FlateDecode";
-    add(latin1(`${i + 1} 0 obj\n<< /Length ${data.length}${filter} >>\nstream\n`));
+    const more = body instanceof Uint8Array ? "" : "data" in body ? ` ${body.dict}` : " /Filter /FlateDecode";
+    add(latin1(`${i + 1} 0 obj\n<< /Length ${data.length}${more} >>\nstream\n`));
     add(data);
     add(latin1("\nendstream\nendobj\n"));
   });
@@ -172,10 +174,15 @@ export type Font = "WinAnsiEncoding" | "MacRomanEncoding";
 const accented: Readonly<Record<Font, string>> = { WinAnsiEncoding: "\xe9", MacRomanEncoding: "\x8e" };
 
 /** A document of text pages, each given as its lines, in the fonts given in turn. `count` is the page count its tree
- *  declares, the true one when absent. */
+ *  declares, the true one when absent, and `others` are objects no page names. */
 export function textPdf(
   pages: readonly (readonly string[])[],
-  options: { readonly fonts?: readonly Font[]; readonly encryption?: Encryption; readonly count?: number } = {},
+  options: {
+    readonly fonts?: readonly Font[];
+    readonly encryption?: Encryption;
+    readonly count?: number;
+    readonly others?: readonly Body[];
+  } = {},
 ): Uint8Array {
   const fonts = options.fonts ?? ["WinAnsiEncoding"];
   const fontOf = (page: number): number => page % fonts.length;
@@ -193,12 +200,53 @@ export function textPdf(
       latin1(lines.length === 0 ? "0 0 1 rg 10 10 50 50 re f" : `BT /F1 10 Tf 72 700 Td\n${shown}\nET`),
     );
   });
-  return pdfOf(objects, options.encryption);
+  return pdfOf([...objects, ...(options.others ?? [])], options.encryption);
+}
+
+/** `file`, one of `pdfOf`, with a revision after it: `shown` in place of what page object `page` shows. The page's own
+ *  dictionary moves into an object stream, so that a reader going by the objects it comes upon, and not by the index,
+ *  takes the first version for the last. The revision's index names every object, and an earlier index at `previous`,
+ *  or, when null, none. */
+export function revisedPdf(file: Uint8Array, page: number, shown: string, previous: number | null): Uint8Array {
+  const text = Buffer.from(file).toString("latin1");
+  const places = new Map<number, readonly [kind: number, place: number, index: number]>();
+  for (const { 1: number, index } of text.matchAll(/^(\d+) 0 obj$/gm)) places.set(Number(number), [1, index, 0]);
+  const added = places.size + 1;
+  const [content, stream, index] = [added, added + 1, added + 2];
+  const parts = [file];
+  let length = file.length;
+  const add = (number: number, entries: string, data: Uint8Array): void => {
+    places.set(number, [1, length, 0]);
+    const object = concat([
+      latin1(`${number} 0 obj\n<< /Length ${data.length} ${entries} >>\nstream\n`),
+      data,
+      latin1("\nendstream\nendobj\n"),
+    ]);
+    parts.push(object);
+    length += object.length;
+  };
+  add(content, "", latin1(`BT /F1 10 Tf 72 700 Td ${shown} ET`));
+  const dictionary = new RegExp(`^${page} 0 obj\\n(.*)\\nendobj$`, "m").exec(text)?.[1] ?? "";
+  const head = `${page} 0 `;
+  const packed = head + dictionary.replace(/\/Contents \d+/, `/Contents ${content}`);
+  add(stream, `/Type /ObjStm /N 1 /First ${head.length}`, latin1(packed));
+  places.set(page, [2, stream, 0]);
+  const at = length;
+  const rows = new DataView(new ArrayBuffer((index + 1) * 6));
+  for (const [number, [kind, place, i]] of [...places, [index, [1, at, 0]] as const]) {
+    rows.setUint8(number * 6, kind);
+    rows.setUint32(number * 6 + 1, place);
+    rows.setUint8(number * 6 + 5, i);
+  }
+  const earlier = previous === null ? "" : ` /Prev ${previous}`;
+  add(index, `/Type /XRef /Size ${index + 1} /W [1 4 1] /Root 1 0 R${earlier}`, new Uint8Array(rows.buffer));
+  parts.push(latin1(`startxref\n${at}\n%%EOF\n`));
+  return concat(parts);
 }
 
 /** The part of a file before its closing index: every object whole, and neither index nor trailer. */
 export const beforeIndex = (bytes: Uint8Array): Uint8Array =>
-  bytes.slice(0, new TextDecoder("latin1").decode(bytes).lastIndexOf("xref\n0 "));
+  bytes.slice(0, Buffer.from(bytes.buffer).lastIndexOf("xref\n0 "));
 
 /** A document of one page 612 by 792 points, showing `content` with Helvetica as `/F1`, and the `fonts` named with their
  *  entries. Its catalog is object 1, its page object 3; `others` are numbered from 6. */

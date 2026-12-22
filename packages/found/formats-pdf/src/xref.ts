@@ -134,20 +134,28 @@ export class XrefReader {
   private readonly packSize = new Map<number, number>();
   /** The chain from `startxref` ended at a section with no `/Prev`, every link read. */
   complete = false;
+  /** How many of `sections()`, from the first, the chain led to; one after them was only found lying in the file. */
+  chained = 0;
 
   private readonly b: Uint8Array;
-  constructor(b: Uint8Array) {
+  private readonly place: (offset: number) => number;
+  private readonly tailBytes: number;
+  /** Reads `b`; `place` says where in it an offset the file states now lies, for a copy that lost some of the file, and
+   *  `startxref` is looked for in the last `tailBytes`. */
+  constructor(b: Uint8Array, place: (offset: number) => number = (offset) => offset, tailBytes = 2048) {
     this.b = b;
+    this.place = place;
+    this.tailBytes = tailBytes;
   }
 
   /** The offset `startxref` states, or null. */
   startxref(): number | null {
     const b = this.b;
-    const s = binaryString(b.subarray(Math.max(0, b.length - 2048)));
-    const i = s.lastIndexOf("startxref");
-    const m = i < 0 ? null : /^startxref\s+(\d+)/.exec(s.slice(i, i + 40));
+    const tail = b.subarray(Math.max(0, b.length - this.tailBytes));
+    const i = lastAscii(tail, "startxref");
+    const m = i < 0 ? null : /^startxref\s+(\d+)/.exec(binaryString(tail.subarray(i, i + 40)));
     const off = m ? Number(m[1]) : null;
-    return off !== null && off < b.length ? off : null;
+    return off !== null && this.place(off) < b.length ? off : null;
   }
 
   /** Every section, newest first. */
@@ -171,13 +179,14 @@ export class XrefReader {
       off = sec.prev !== null && Number.isInteger(sec.prev) ? sec.prev : null;
       if (off === null) this.complete = true;
     }
+    this.chained = secs.length;
     if (!secs.some((s) => s.trailer.Root)) this.lenient(secs);
     return secs;
   }
 
   private tryRead(off: number): Section | null {
     try {
-      return this.readSection(off);
+      return this.readSection(this.place(off));
     } catch {
       return null;
     }
@@ -392,7 +401,7 @@ export class XrefReader {
     let v: Obj = null;
     try {
       const e = this.lookup(n);
-      if (e?.type === 1) v = this.parseAt(e.off, n)?.value ?? this.scanTop(n);
+      if (e?.type === 1) v = this.parseAt(this.place(e.off), n)?.value ?? this.scanTop(n);
       else if (e?.type === 2) v = this.packed(e.stm, e.idx, n);
       else if (!e) v = this.scanTop(n);
     } catch {

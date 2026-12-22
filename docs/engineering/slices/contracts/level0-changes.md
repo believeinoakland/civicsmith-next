@@ -13,7 +13,7 @@
 | `intake/fetch` | `FetchStart.memberContributes`: a login of the team's serves the assistant only while its member holds contribute | Limit 10 holds for the assistant as for the member |
 | `slice/looks` | A look that names anything purged since is withheld from every member and every assistant. `Look.purged` is answered only to the scheduler's and the operator's calls, and lists whatever was purged, not documents and captures alone | `arfayn` (K102). Notice `ngaapm315` |
 | `slice/looks` | A look at a subject whose last look names something purged writes a row of its own | Else a live look would be counted on a row no member sees |
-| `slice/ai-accounts` | `chooseAssistant`, the founder's choice at setup, made once; `OwnersAi.assistantChosen`. The built-in AI's account is given only where the founder chose an assistant, and not before the choice | `er5np5`, `6j100t` |
+| `slice/ai-accounts` | `chooseAssistant`, the founder's choice at setup, made once; `OwnersAi.assistantChosen`. The built-in AI's account is given only where the founder chose that the team's account serves members, and not before the choice | `er5np5`, `6j100t` |
 | `slice/bias`, `slice/guides`, `slice/export` | No contract change: each already said what was settled. Their notes say which questions are closed | item 315 (c), (e), (f) |
 | `fetch`, `looks`, `export` | Citations carry the retitled entries' titles: `x05tda`, `qpt20g`, `yx50q3`, `arfayn`, `6wqsfr`, `qfja78`, `dwbk5b`, `7bexns` | the citation standard |
 
@@ -23,9 +23,9 @@ For the coordinator (`RULES.md` 4). Each follows from what was settled.
 
 - The assistant stops using a login the moment its member signs out, even in the middle of its work.
 - Turning archive saves off drops those waiting, and turning them on again does not bring them back. A member may ask for each.
-- The words kept with a look that names something purged can be expunged by nobody afterward, since nobody may be told the look is there.
+- The words kept with a look that names something purged can still be expunged, by naming the purged thing; the member is never told whether there were any (`looks-expunge.md`).
 - A team has no built-in AI until its founder answers whether it is to have an assistant. The answer is given once; after it, accounts are connected or removed as usual.
-- A founder who chose members' own accounts alone is still given the built-in AI's account for the team: only "no assistant" keeps it back. An administrator may switch it off.
+- A founder who chose members' own accounts alone is given no built-in AI for the team, as with "no assistant" (`looks-expunge.md`). An administrator may connect it.
 
 ## What other packages must do
 
@@ -45,5 +45,5 @@ For the coordinator (`RULES.md` 4). Each follows from what was settled.
 ## Left as it is
 
 - **For Bob's nine:** `http` addresses are refused; the saved file is the way in from a member's browser; a failed capture outside a project is seen by the team; leads are not exported; a member's own account serves that member alone, and none takes over at a project's limit; the built-in AI has no limit until one is set; a Claude subscription's sign-in is kept sealed; any contributing member may take a guide out of the team's.
-- **`dn5xhj` (canon)** still ends by saying that what is behind a login is read "only by the member's own act in their own browser". `129dhy`, `q9qeww` and `drdgpk` allow a stored login, by the member or at their direction. The contract follows those three; the entry's last words want bringing into line.
+- **`dn5xhj` (canon)** is brought into line with `129dhy`, `q9qeww` and `drdgpk` (`looks-expunge.md`).
 - **`x05tda` (canon)** names account-gated sources beside those with a fee. Without a charge, the contract reads "a member's own act" as `129dhy` defines it, the assistant at the member's direction included.

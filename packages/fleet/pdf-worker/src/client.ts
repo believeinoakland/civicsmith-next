@@ -2,6 +2,7 @@
 
 import type {
   NotReadCode,
+  OverWorkerBound,
   PagesRead,
   PageText,
   PageUnread,
@@ -18,7 +19,11 @@ import { routes } from "./routes.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
-const pageUnread: Readonly<Record<PageUnread, true>> = { "no-text-recovered": true, "page-unreadable": true };
+const pageUnread: Readonly<Record<PageUnread, true>> = {
+  "no-text-recovered": true,
+  "page-unreadable": true,
+  "page-over-bound": true,
+};
 
 const notRead: Readonly<Record<NotReadCode, true>> = {
   "file-not-found": true,
@@ -32,9 +37,15 @@ const notRead: Readonly<Record<NotReadCode, true>> = {
 const requestFields: Readonly<Record<RequestMalformed["field"], true>> = {
   body: true,
   key: true,
+  parts: true,
   digest: true,
   from: true,
   count: true,
+};
+
+const overBound: Readonly<Record<OverWorkerBound["key"], true>> = {
+  "limit.pdf.bytes": true,
+  "limit.pdf.worker_bytes": true,
 };
 
 const isOneOf = <K extends string>(keys: Readonly<Record<K, true>>, value: unknown): value is K =>
@@ -54,7 +65,7 @@ function pageOf(value: unknown): PageText | null {
   if (undetermined !== null && !isCount(undetermined)) return null;
   // A page holds text or says why it holds none, never both and never neither.
   if (unread === null ? text.trim() === "" : text !== "") return null;
-  if (unread === "page-unreadable" && undetermined !== null) return null;
+  if ((unread === "page-unreadable" || unread === "page-over-bound") && undetermined !== null) return null;
   return { page, text, unread, undetermined };
 }
 
@@ -82,11 +93,14 @@ function routeUnknownOf({ ok, build, code }: Fields): RouteUnknown | null {
 function readAnswerOf(answer: unknown, request: ReadRequest): ReadAnswer | null {
   if (!isFields(answer)) return null;
   if (answer.ok === true) return pagesReadOf(answer, request);
-  const { ok, build, code, field, size, bound, key } = answer;
+  const { ok, build, code, field, part, size, bound, key } = answer;
   if (ok !== false || !isBuild(build)) return null;
   if (isOneOf(notRead, code)) return { ok, build, code };
   if (code === "request-malformed" && isOneOf(requestFields, field)) return { ok, build, code, field };
-  if (code === "over-worker-bound" && isCount(size) && isCount(bound) && key === "limit.pdf.worker_bytes") {
+  if (code === "part-not-found" && isCount(part) && request.parts?.[part] !== undefined) {
+    return { ok, build, code, part };
+  }
+  if (code === "over-worker-bound" && isCount(size) && isCount(bound) && isOneOf(overBound, key)) {
     return { ok, build, code, size, bound, key };
   }
   return routeUnknownOf(answer);

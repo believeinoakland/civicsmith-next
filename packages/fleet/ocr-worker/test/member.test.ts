@@ -97,10 +97,20 @@ test("bytes seen not to have the digest given are not read as the capture", asyn
     const client = clientOver(engineOf([]), bucketOf(bytes, kept === undefined ? {} : { kept }));
     assert.deepEqual(await client.read({ key: KEY, digest: other, page: 0 }), refused("digest-mismatch"), shows);
   }
-  // The one case the contract says is not checked.
+  // The one case the contract says is not checked, as the answer says too, whether or not it holds text.
   const unchecked = clientOver(engineOf([clear]), bucketOf(large));
-  assert.ok((await unchecked.read({ key: KEY, digest: other, page: 0 })).ok);
-  assert.ok((await readWith(engineOf([clear]), large, 0, bucketOf(large, { kept: sha256(large) }))).ok);
+  const cut = await unchecked.read({ key: KEY, digest: other, page: 0 });
+  assert.deepEqual([cut.ok, "digestChecked" in cut && cut.digestChecked], [true, false]);
+  const empty = reads([], { lines: [] });
+  assert.deepEqual(
+    await readWith(engineOf([empty, empty, empty, empty]), large),
+    refused("nothing-read", { kind: "page", digestChecked: false, dropped: none, notes: [] }),
+  );
+  for (const [bytes, bucket] of [
+    [SCAN, bucketOf(SCAN)],
+    [large, bucketOf(large, { kept: sha256(large) })],
+  ] as const)
+    assert.equal((await readingOf(engineOf([clear]), bytes, 0, bucket)).digestChecked, true);
 });
 
 test("bytes that are neither a PDF nor a picture, and a page a document does not have, are refused by name", async () => {
@@ -303,7 +313,7 @@ test("a page on which nothing readable was boxed is found to hold nothing, at ev
   const engine = engineOf([empty, empty, empty, empty]);
   assert.deepEqual(
     await readWith(engine, SCAN),
-    refused("nothing-read", { kind: "page", dropped: { blank: 1, unanchored: 0 }, notes: [] }),
+    refused("nothing-read", { kind: "page", digestChecked: true, dropped: { blank: 1, unanchored: 0 }, notes: [] }),
   );
 });
 
@@ -314,7 +324,7 @@ test("a picture in which no line of text is found is not given to the engine", a
       engine,
       png(300, 200, () => 200),
     ),
-    refused("nothing-read", { kind: "picture", dropped: none, notes: [] }),
+    refused("nothing-read", { kind: "picture", digestChecked: true, dropped: none, notes: [] }),
   );
   assert.equal(engine.frames.length, 0);
 });
@@ -338,7 +348,7 @@ test("a page under four-fifths legible is marked, and one under a fifth yields n
   assert.deepEqual(await outcome([]), [], "an engine that rated no words says nothing of legibility");
   assert.deepEqual(
     await readWith(engineOf([0, 1, 0, 1].map((n) => reads(tenWords(n)))), SCAN),
-    refused("not-legible", { kind: "page", legibility: { words: 10, read: 1 }, notes: [] }),
+    refused("not-legible", { kind: "page", digestChecked: true, legibility: { words: 10, read: 1 }, notes: [] }),
   );
 });
 
@@ -396,7 +406,7 @@ test("a turn that reads fewer words does not replace a reading of more, however 
   }
   assert.deepEqual(
     await readWith(engineOf([reads(words(10, 1)), unrated, unrated, unrated]), SCAN),
-    refused("not-legible", { kind: "page", legibility: { words: 10, read: 1 }, notes: [] }),
+    refused("not-legible", { kind: "page", digestChecked: true, legibility: { words: 10, read: 1 }, notes: [] }),
   );
 });
 

@@ -4,24 +4,39 @@
 // refusals, and a typed client over the binding the main program holds. It imports no engine; the worker's own entry
 // is `src/worker.ts`, which nothing imports.
 //
-// The worker reads a captured file from the team's file store under the key it is given, checks its bytes against the
-// digest given beside it, and writes nothing. Every refusal is a returned code; none is words for a person. Asking again
-// for the same file and pages gives the same answer from the same build, except where a code says the store or the
-// worker could not be reached.
+// The worker reads a captured file from the team's file store under the key it is given, or the keys of the parts it
+// is held in, checks its bytes against the digest given beside them, and writes nothing. A file too large to hold is read
+// without its pictures, and one still too large without them is read a page at a time. Every refusal is a returned code;
+// none is words for a person. Asking again for the same file and pages gives the same answer from the same build, except
+// where a code says the store or the worker could not be reached.
 
 import { pdfWorker as pdfWorkerImpl } from "./src/client.ts";
 
 // ---- what is asked ----
 
-/** Which file to read, and which of its pages. `key` is the file's key in the file store, as the caller composes it: the
- *  worker knows no layout of the store. `digest` is the file's SHA-256 as 64 lower-case hexadecimal characters. The pages are `count` from `from`, counted from zero; `from` is 0 when absent, and `count` the pages
- *  left when absent or when more than are left. Only the pages asked for are decoded. */
-export interface ReadRequest {
+/** One part of a capture the file store holds in parts: the key of the file that holds it, as the caller composes it,
+ *  and its size in bytes, at least 1. */
+export interface FilePart {
   readonly key: string;
-  readonly digest: string;
+  readonly size: number;
+}
+
+/** Which of the file's pages to read: `count` from `from`, counted from zero; `from` is 0 when absent, and `count` the
+ *  pages left when absent or when more than are left. Only the pages asked for are decoded. */
+export interface PagesAsked {
   readonly from?: number;
   readonly count?: number;
 }
+
+/** Which file to read, and which of its pages. The file is named by `key`, its key in the file store, or, where the
+ *  store holds it in parts, by `parts`, all of them in the file's order; the caller composes every key, and the worker
+ *  knows no layout of the store. `digest` is the SHA-256 of the whole file as 64 lower-case hexadecimal characters:
+ *  whichever way the file is held, no text of it is given unless its bytes, whole and in order, have that digest. */
+// canon:57kkxv — An upload is one capture under the digest of the whole file
+export type ReadRequest = PagesAsked & { readonly digest: string } & (
+    | { readonly key: string; readonly parts?: undefined }
+    | { readonly parts: readonly FilePart[]; readonly key?: undefined }
+  );
 
 // ---- what is answered ----
 
@@ -38,7 +53,10 @@ export type PageUnread =
   // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
   | "no-text-recovered"
   /** The page could not be reached: it is damaged, or it lies past the place where the file is damaged or cut. */
-  | "page-unreadable";
+  | "page-unreadable"
+  /** The page alone, without its pictures, is more than the worker holds of a file at once
+   *  (`limit.pdf.worker_bytes`). */
+  | "page-over-bound";
 
 /** One page: its index from zero, its text as the engine decoded it, a line feed between one line and the next, and why
  *  it holds none, null when it holds some. The text is empty exactly when `unread` says why. Text placed outside the
@@ -46,7 +64,7 @@ export type PageUnread =
  *
  *  `undetermined` counts the characters the page's content shows whose code nothing in the file, nor the engine, gives a
  *  character for, wherever they are placed. They are left out of the text and never given as the glyph's number. It is
- *  null when it cannot be told: the page is unreadable, or some of its text is in a font the engine could not open.
+ *  null when it cannot be told: the page was not reached, or some of its text is in a font the engine could not open.
  *  What a page lost where its content is damaged is not counted. */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -58,7 +76,8 @@ export interface PageText {
 }
 
 /** The text of the pages asked for. `pageCount` is the document's pages, those its page tree declares and that cannot be
- *  found included, unless it declares more than a document may have (`limit.document.pages`); `from` is where the
+ *  found included, unless it declares more than a document may have (`limit.document.pages`); a file that has to be
+ *  read a page at a time is counted by its page tree's word alone; `from` is where the
  *  reading began; `pages` holds each page of the range once, in order, and is empty when the range holds none.
  *  `cutShort` says the file ends before its closing index: it was read as far as it goes, or, when cut inside a later
  *  revision, as the last revision whole in it stands. */
@@ -71,16 +90,21 @@ export interface PagesRead {
   readonly cutShort: boolean;
 }
 
-/** The request is not one this contract describes: `field` names the first part found wrong, in the order listed. */
+/** The request is not one this contract describes: `field` names the first part found wrong, in the order listed;
+ *  a request that names both a key and parts is wrong at its key. */
 export interface RequestMalformed {
   readonly ok: false;
   readonly build: Build;
   readonly code: "request-malformed";
-  readonly field: "body" | "key" | "digest" | "from" | "count";
+  readonly field: "body" | "key" | "parts" | "digest" | "from" | "count";
 }
 
-/** The file is larger than this worker opens: its size, the most the worker opens, both in bytes, and that ceiling's
- *  code. Nothing of it was read. It says this worker did not read the file, not that the file is refused. */
+/** The file is larger than this worker reads: its size, the bound it is over, both in bytes, and that bound's code. Over
+ *  `limit.pdf.bytes`, the largest PDF read, nothing of it was read. Over `limit.pdf.worker_bytes`, the most the worker
+ *  holds of a file at once, it was still over that bound without its pictures and attached files, and its pages could
+ *  not be read one by one either, since the file is encrypted, its index does not lead to its number of pages, or it
+ *  declares more pages than a document may have. Neither says that the file is refused, only that this worker did not read it. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 export interface OverWorkerBound {
@@ -89,13 +113,23 @@ export interface OverWorkerBound {
   readonly code: "over-worker-bound";
   readonly size: number;
   readonly bound: number;
-  readonly key: "limit.pdf.worker_bytes";
+  readonly key: "limit.pdf.bytes" | "limit.pdf.worker_bytes";
+}
+
+/** The file store holds no file under the key of a part: `part` is the first such part's place in the request, from
+ *  zero. It does not say that the others are held. */
+// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+export interface PartNotFound {
+  readonly ok: false;
+  readonly build: Build;
+  readonly code: "part-not-found";
+  readonly part: number;
 }
 
 /** Why a well-formed request for a file within bounds was not read. */
 export type NotReadCode =
-  /** The file store holds no file under this key. It does not say the capture is not held: a capture held in parts has no
-   *  file under the key of its whole. */
+  /** The file store holds no file under this key. It does not say the capture is not held: one held in parts has
+   *  no file under the key of its whole, and is asked for by its parts. */
   // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
   | "file-not-found"
   /** The document opens only with a password, which is not held. One encrypted with an empty password is read. */
@@ -103,8 +137,8 @@ export type NotReadCode =
   /** The engine could not open the file: it is not a PDF, or is damaged past repair, as an encrypted one is that has lost
    *  what its key is made from. */
   | "document-unreadable"
-  /** The file under this key has another digest than the one given: its bytes are not the capture's, and no text of it
-   *  was read. */
+  /** The file under this key, or the parts together, have another digest than the one given, or a part another size than
+   *  its own: the bytes are not the capture's, and no text of them is given. */
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   | "digest-mismatch"
   /** The worker was deployed without its binding to the file store. */
@@ -128,7 +162,7 @@ export interface RouteUnknown {
 }
 
 /** What the worker answers to a request to read. */
-export type ReadAnswer = PagesRead | RequestMalformed | RouteUnknown | OverWorkerBound | NotRead;
+export type ReadAnswer = PagesRead | RequestMalformed | RouteUnknown | OverWorkerBound | PartNotFound | NotRead;
 
 /** Which build of the worker is answering. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered

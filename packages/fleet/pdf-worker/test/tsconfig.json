@@ -12,6 +12,9 @@
     },
     {
       "path": "../src"
+    },
+    {
+      "path": "workers"
     }
   ],
   "exclude": ["workers"]

@@ -350,6 +350,36 @@ test("an encrypted PDF is read by the PDF worker alone, and no picture of it is 
   assert.deepEqual(finished.counters, { written: 100, skipped: 2, owed: 0, failed: 0 });
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a page too large for the PDF worker is unread with why, and the reading is not whole", async () => {
+  const over = { text: "", unread: "page-over-bound", undetermined: null } as const;
+  const pages: MadePage[] = [{ text: "good" }, { text: "", marks: missing(1, 9) }, { text: "" }, { text: "ab" }];
+  for (const readers of [pdf(pages), locked(4)]) {
+    const { pieces, finished } = await drive(told(), {
+      ...readers,
+      "pdf-worker": (step) => workerRead(step, { 1: over, 2: over }),
+    });
+    assert.deepEqual(
+      heldRecords(pieces).map((page) => [page.unread, page.refusal]),
+      [
+        [null, null],
+        ["page-over-bound", "page-over-bound"],
+        ["page-over-bound", "page-over-bound"],
+        [null, null],
+      ],
+    );
+    assert.deepEqual(finished.counters, { written: 2, skipped: 2, owed: 0, failed: 0 });
+    assert.equal(finished.completeness, "partial");
+  }
+  // The text another reader gave of such a page stands, and says why it was not bettered.
+  const { pieces } = await drive(told(), {
+    ...pdf([{ text: "ab", marks: missing(0, 9) }]),
+    "pdf-worker": (step) => workerRead(step, { 0: over }),
+  });
+  assert.deepEqual(textOf(heldUnits(pieces)), [[0, "ab"]]);
+  assert.deepEqual([heldRecords(pieces)[0]?.unread, heldRecords(pieces)[0]?.refusal], [null, "page-over-bound"]);
+});
+
 test("an encrypted PDF nobody can open is stated so, and one whose worker ends says that", async () => {
   const noWorker = await drive(told({ workers: { pdf: false, ocr: true } }), locked(3));
   assert.deepEqual(noWorker.finished.stated, { why: "encrypted" });

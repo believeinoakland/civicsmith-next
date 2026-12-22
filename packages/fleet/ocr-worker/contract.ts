@@ -18,8 +18,9 @@ import { ocrClient as ocrClientImpl } from "./src/client.ts";
  *
  *  The digest is what the bytes are held to: the file store's own record of the file's SHA-256, where it keeps one, and
  *  the bytes themselves whenever the file is read whole. One case is not checked: a page cut by ranges out of a file the
- *  store keeps no digest of, as it keeps none of a file put in parts. Whoever put that file under its key answers for
- *  it. */
+ *  store keeps no digest of, as it keeps none of a file put in parts. Checking it would cost a full read of the file for
+ *  each page; the answer says so (`digestChecked` false), and the PDF worker holds the whole of a PDF it reads to its
+ *  digest, once a request. */
 // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
 export interface PageRequest {
   readonly key: string;
@@ -132,6 +133,10 @@ export interface PageReading extends Answerer {
   readonly ok: true;
   readonly page: number;
   readonly kind: PageKind;
+  /** Whether the file was held to the digest given. False says the page was cut by ranges out of a file the store keeps
+   *  no digest of: no mismatch was seen, and none was looked for. */
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  readonly digestChecked: boolean;
   readonly lines: readonly OcrLine[];
   readonly dropped: DroppedBoxes;
   readonly image: PageImage;
@@ -255,6 +260,8 @@ export interface NothingRead extends Answerer {
   readonly ok: false;
   readonly code: "nothing-read";
   readonly kind: PageKind;
+  /** As a page read says it. */
+  readonly digestChecked: boolean;
   readonly dropped: DroppedBoxes;
   readonly notes: readonly ReadingNote[];
 }
@@ -265,6 +272,8 @@ export interface NotLegible extends Answerer {
   readonly ok: false;
   readonly code: "not-legible";
   readonly kind: PageKind;
+  /** As a page read says it. */
+  readonly digestChecked: boolean;
   readonly legibility: Legibility;
   readonly notes: readonly ReadingNote[];
 }

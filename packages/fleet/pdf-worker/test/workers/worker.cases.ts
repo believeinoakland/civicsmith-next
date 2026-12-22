@@ -1,9 +1,16 @@
 // The worker's entry, driven through the contract's client over a binding that calls it, as the main program does.
 
 import assert from "node:assert/strict";
-import { boundOf } from "@civicsmith/found-runtime-limits";
+import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type PagesRead, type PdfWorker, type PdfWorkerBinding, pdfWorker, type ReadRequest } from "../../contract.ts";
+import {
+  type FilePart,
+  type PagesRead,
+  type PdfWorker,
+  type PdfWorkerBinding,
+  pdfWorker,
+  type ReadRequest,
+} from "../../contract.ts";
 import worker, { type Env } from "../../src/worker.ts";
 import { type Body, beforeIndex, compositeFont, digestOf, linesOf, pageOf, pdfOf, textPdf } from "./pdf.ts";
 
@@ -13,28 +20,38 @@ const bindingTo = (env: Env): PdfWorkerBinding => ({
 });
 
 /** What a file store gives for a file, as far as the worker reads it. */
-type Stored = Pick<R2ObjectBody, "size" | "body" | "arrayBuffer">;
+type Stored = Pick<R2ObjectBody, "size" | "etag" | "body" | "arrayBuffer">;
 
-const stored = (bytes: Uint8Array, size = bytes.length): Stored => {
-  const response = new Response(bytes.slice());
-  return { size, body: response.body as ReadableStream, arrayBuffer: () => response.arrayBuffer() };
+/** The part of a file the worker asks a file store for. */
+type Asked = { readonly offset: number; readonly length: number } | undefined;
+
+const stored = (bytes: Uint8Array, size = bytes.length, asked?: Asked): Stored => {
+  const response = new Response(
+    asked === undefined ? bytes.slice() : bytes.slice(asked.offset, asked.offset + asked.length),
+  );
+  return {
+    size,
+    etag: `${bytes.length}`,
+    body: response.body as ReadableStream,
+    arrayBuffer: () => response.arrayBuffer(),
+  };
 };
 
 /** A file store of captured files, keeping what was asked of it: the name of every member used and every key got. */
 class Files {
   readonly used = new Set<string>();
   readonly got: string[] = [];
-  readonly #get: (key: string) => Stored | null;
+  readonly #get: (key: string, asked: Asked) => Stored | null;
 
-  constructor(get: (key: string) => Stored | null) {
+  constructor(get: (key: string, asked: Asked) => Stored | null) {
     this.#get = get;
   }
 
   get store(): Pick<R2Bucket, "get"> {
     const target = {
-      get: async (key: string) => {
+      get: async (key: string, options?: { readonly range?: Asked }) => {
         this.got.push(key);
-        return this.#get(key);
+        return this.#get(key, options?.range);
       },
     };
     return new Proxy(target, {
@@ -46,17 +63,55 @@ class Files {
   }
 }
 
+interface Held<Request extends ReadRequest> {
+  readonly worker: PdfWorker;
+  readonly request: Request;
+  readonly files: Files;
+}
+
 /** The worker over a store holding `bytes` as one captured file, and the request for it. */
-function holding(bytes: Uint8Array): { worker: PdfWorker; request: ReadRequest; files: Files } {
+function holding(bytes: Uint8Array): Held<{ readonly key: string; readonly digest: string }> {
   const digest = digestOf(bytes);
   const key = `oakland/captured/${digest}`;
-  const files = new Files((asked) => (asked === key ? stored(bytes) : null));
+  const files = new Files((name, asked) => (name === key ? stored(bytes, bytes.length, asked) : null));
   return {
     worker: pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })),
     request: { key, digest },
     files,
   };
 }
+
+/** The worker over a store holding `bytes` in parts of `size` bytes and nothing under the whole's own key. */
+function holdingInParts(
+  bytes: Uint8Array,
+  size: number,
+): Held<{ readonly parts: readonly FilePart[]; readonly digest: string }> {
+  const held = new Map<string, Uint8Array>();
+  for (let at = 0; at < bytes.length; at += size) held.set(`part ${held.size}`, bytes.subarray(at, at + size));
+  const files = new Files((name, asked) => {
+    const part = held.get(name);
+    return part === undefined ? null : stored(part, part.length, asked);
+  });
+  return {
+    worker: pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })),
+    request: { parts: Array.from(held, ([key, part]) => ({ key, size: part.length })), digest: digestOf(bytes) },
+    files,
+  };
+}
+
+const mebibyte = 1024 * 1024;
+
+/** A file of `pages` followed by streams that no page shows, of `kind` and 8 MiB each: over the most the worker holds
+ *  at once, and under the largest PDF it reads. */
+const largePdf = (pages: readonly (readonly string[])[], kind: string, options: Parameters<typeof textPdf>[1] = {}) =>
+  textPdf(pages, {
+    ...options,
+    others: Array.from({ length: 9 }, () => ({ dict: kind, data: new Uint8Array(8 * mebibyte) })),
+  });
+
+const pictures = "/Type /XObject /Subtype /Image /Width 4096 /Height 2048 /ColorSpace /DeviceGray /BitsPerComponent 8";
+
+const textsOf = (read: PagesRead): readonly (readonly string[])[] => read.pages.map((page) => linesIn(page.text));
 
 async function readOf(bytes: Uint8Array, range: Pick<ReadRequest, "from" | "count"> = {}): Promise<PagesRead> {
   const { worker, request } = holding(bytes);
@@ -372,6 +427,17 @@ export const Cases = casesObject({
         ["key", { digest }],
         ["key", { ...request, key: "" }],
         ["key", { key: 12, digest: "no digest", from: -1 }],
+        ["key", { ...request, parts: [{ key, size: 1 }] }],
+        ...[
+          null,
+          {},
+          [],
+          [{ key }],
+          [{ size: 1 }],
+          [{ key: "", size: 1 }],
+          [{ key, size: 0 }],
+          [{ key, size: 1 }, 7],
+        ].map((parts) => ["parts", { parts, digest: "no digest" }] as const),
         ["digest", { key }],
         ["digest", { ...request, digest: digest.slice(1) }],
         ["digest", { ...request, digest: `${digest}a` }],
@@ -400,43 +466,244 @@ export const Cases = casesObject({
       assert.deepEqual(files.got, [request.key, "another/captured/file"]);
     },
 
-  // canon:pwc60v — A Worker has a 128 MB memory ceiling
-  "a file over the worker's bound is not opened, and its size and the bound are given": async () => {
-    const bound = boundOf("pdf", "worker_bytes");
-    const request = { key: "file", digest: digestOf(tenPages) } as const;
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  "a file over the largest PDF read is not opened, and its size and that limit are given": async () => {
+    const bound = readBounds.pdf.bytes.standard;
+    const digest = digestOf(tenPages);
     let opened = 0;
-    const ofSize = (size: number): PdfWorker => {
-      const files = new Files(() => {
-        const file = stored(tenPages, size);
-        return {
-          ...file,
-          arrayBuffer: () => {
-            opened++;
-            return file.arrayBuffer();
-          },
-        };
-      });
-      return pdfWorker(bindingTo({ CAPTURES: files.store }));
-    };
-    assert.deepEqual(await ofSize(bound + 1).readText(request), {
+    const files = new Files(() => {
+      const file = stored(tenPages, bound + 1);
+      return {
+        ...file,
+        arrayBuffer: () => {
+          opened++;
+          return file.arrayBuffer();
+        },
+      };
+    });
+    const client = pdfWorker(bindingTo({ CAPTURES: files.store }));
+    const refused = {
       ok: false,
       build: null,
       code: "over-worker-bound",
       size: bound + 1,
       bound,
-      key: "limit.pdf.worker_bytes",
-    });
-    assert.equal(opened, 0);
-    assert.equal((await ofSize(bound).readText(request)).ok, true);
-    assert.equal(opened, 1);
+      key: "limit.pdf.bytes",
+    };
+    assert.deepEqual(await client.readText({ key: "file", digest }), refused);
+    assert.deepEqual([files.got, opened], [["file"], 0]);
+    const parts = [
+      { key: "a", size: bound },
+      { key: "b", size: 1 },
+    ];
+    assert.deepEqual(await client.readText({ parts, digest }), refused);
+    assert.deepEqual(files.got, ["file"]);
   },
+
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  "a file larger than the worker holds at once is read as a small one is, never asked for whole in one piece":
+    async () => {
+      const pages = pagesOfLines(6);
+      const bytes = largePdf(pages, pictures);
+      assert.ok(bytes.length > boundOf("pdf", "worker_bytes"));
+      const longest = { asked: 0, whole: 0 };
+      const files = new Files((_, asked) => {
+        if (asked === undefined) longest.whole++;
+        longest.asked = Math.max(longest.asked, asked?.length ?? 0);
+        const file = stored(bytes, bytes.length, asked);
+        if (asked !== undefined) return file;
+        return { ...file, arrayBuffer: () => Promise.reject(new Error("the whole file was asked for at once")) };
+      });
+      const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
+      const request = { key: "file", digest: digestOf(bytes) };
+      const read = await client.readText(request);
+      assert.ok(read.ok, JSON.stringify(read));
+      assert.deepEqual([read.pageCount, read.cutShort], [6, false]);
+      assert.deepEqual(textsOf(read), pages);
+      // Digested once, as it streams, and then read by ranges.
+      assert.deepEqual(longest, { asked: mebibyte, whole: 1 });
+      const some = await client.readText({ ...request, from: 4, count: 1 });
+      assert.ok(some.ok);
+      assert.deepEqual([some.from, some.pages], [4, read.pages.slice(4, 5)]);
+    },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a large file that is encrypted, cut short, or miscounted is read as a small one is": async () => {
+    const pages = pagesOfLines(4);
+    const encrypted = await readOf(largePdf(pages, pictures, { encryption: { method: "aes", user: "" } }));
+    assert.deepEqual(textsOf(encrypted), pages);
+    const cut = await readOf(beforeIndex(largePdf(pages, pictures)));
+    assert.deepEqual([cut.pageCount, cut.cutShort, textsOf(cut)], [4, true, pages]);
+    const miscounted = await readOf(largePdf(pages, pictures, { count: 2 }));
+    assert.deepEqual([miscounted.pageCount, miscounted.cutShort, textsOf(miscounted)], [4, false, pages]);
+    const { worker, request } = holding(largePdf(pages, pictures, { encryption: { method: "rc4", user: "secret" } }));
+    assert.deepEqual(await worker.readText(request), { ok: false, build: "1.2.3", code: "password-required" });
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a file too large even without its pictures is read a page at a time, a page too large alone said to be":
+    async () => {
+      const page = (contents: number, more = ""): string =>
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> ${more} >> /Contents ${contents} 0 R >>`;
+      const shows = (text: string): Body => latin1(`BT /F1 10 Tf 72 700 Td (${text}) Tj ET`);
+      const bytes = pdfOf([
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R 7 0 R] /Count 4 >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        page(8),
+        page(9, "/Properties << /Large 12 0 R >>"),
+        "(not a page)",
+        page(10, "/XObject << /Im 11 0 R >>"),
+        shows("first"),
+        shows("second"),
+        shows("last"),
+        { dict: pictures, data: new Uint8Array(8 * mebibyte) },
+        new Uint8Array(65 * mebibyte),
+      ]);
+      const pages = [
+        { page: 0, text: "first", unread: null, undetermined: 0 },
+        { page: 1, text: "", unread: "page-over-bound", undetermined: null },
+        { page: 2, text: "", unread: "page-unreadable", undetermined: null },
+        { page: 3, text: "last", unread: null, undetermined: 0 },
+      ];
+      const read = await readOf(bytes);
+      assert.deepEqual([read.pageCount, read.from, read.pages, read.cutShort], [4, 0, pages, false]);
+      // The page asked for cannot be cut, and the document's first says how many there are.
+      assert.deepEqual((await readOf(bytes, { from: 1, count: 1 })).pages, pages.slice(1, 2));
+      assert.deepEqual((await readOf(bytes, { from: 9 })).pages, []);
+      // With its index lost no page can be found alone.
+      const lost = beforeIndex(bytes);
+      const { worker, request } = holding(lost);
+      assert.deepEqual(await worker.readText(request), {
+        ok: false,
+        build: "1.2.3",
+        code: "over-worker-bound",
+        size: lost.length,
+        bound: boundOf("pdf", "worker_bytes"),
+        key: "limit.pdf.worker_bytes",
+      });
+    },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a page at a time, every page is answered whichever comes first: too large, blank, with no box, or in a node of its own":
+    async () => {
+      const page = (contents: number, more = "", box = "/MediaBox [0 0 612 792]", parent = 2): string =>
+        `<< /Type /Page /Parent ${parent} 0 R ${box} /Resources << /Font << /F1 3 0 R >> ${more} >> /Contents ${contents} 0 R >>`;
+      const shows = (text: string): Body => latin1(`BT /F1 10 Tf 72 700 Td (${text}) Tj ET`);
+      const objects = (large: number): readonly Body[] => [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R 7 0 R] /Count 4 >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        page(9, "/Properties << /Large 12 0 R >>"),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        page(10, "", ""),
+        "<< /Type /Pages /Parent 2 0 R /Kids [8 0 R] /Count 1 >>",
+        page(11, "", undefined, 7),
+        shows("first"),
+        shows("no box"),
+        shows("in a node"),
+        new Uint8Array(large),
+      ];
+      const small = await readOf(pdfOf(objects(1)));
+      const first = { page: 0, text: "", unread: "page-over-bound", undetermined: null };
+      const expected = [first, ...small.pages.slice(1)];
+      assert.deepEqual(
+        small.pages.map((page) => page.text || page.unread),
+        ["first", "no-text-recovered", "no box", "in a node"],
+      );
+      const large = pdfOf(objects(65 * mebibyte));
+      const read = await readOf(large);
+      assert.deepEqual([read.pageCount, read.pages, read.cutShort], [4, expected, false]);
+      assert.deepEqual((await readOf(large, { from: 1, count: 2 })).pages, expected.slice(1, 3));
+      // Cut inside a later revision, of which nothing whole is left.
+      const cut = await readOf(joined(large, latin1("5 0 obj\n<< /Type /Page")));
+      assert.deepEqual([cut.pageCount, cut.pages, cut.cutShort], [4, expected, true]);
+    },
+
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  // canon:57kkxv — An upload is one capture under the digest of the whole file
+  "a capture held in parts is read as the same capture held whole is, small or large, cut or not": async () => {
+    const pages = pagesOfLines(10);
+    for (const [bytes, size] of [
+      [tenPages, 1000],
+      [tenPages, tenPages.length],
+      [cutAt(tenPages, 0.7), 1000],
+      // Parts whose edges fall inside the blocks the file is read by.
+      [largePdf(pages, pictures), 5 * mebibyte + 7],
+    ] as const) {
+      const { worker, request, files } = holdingInParts(bytes, size);
+      const read = await worker.readText(request);
+      assert.deepEqual(read, await readOf(bytes));
+      assert.deepEqual([...files.used], ["get"]);
+    }
+  },
+
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  "a part the store does not hold is named, and the capture not called absent": async () => {
+    for (const [bytes, size] of [
+      [tenPages, 1000],
+      [largePdf([["held"]], pictures), 10 * mebibyte],
+    ] as const) {
+      const { worker, request } = holdingInParts(bytes, size);
+      const parts = request.parts.map((part, i) => (i === 2 || i === 4 ? { ...part, key: "lost" } : part));
+      assert.deepEqual(await worker.readText({ ...request, parts }), {
+        ok: false,
+        build: "1.2.3",
+        code: "part-not-found",
+        part: 2,
+      });
+    }
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "parts out of their order, left out or of another size, and a large file of another digest, are not read":
+    async () => {
+      const mismatch = { ok: false, build: "1.2.3", code: "digest-mismatch" };
+      const small = holdingInParts(tenPages, 1000);
+      const [first, second, ...rest] = small.request.parts;
+      assert.ok(first && second);
+      for (const parts of [
+        [second, first, ...rest],
+        [first, ...rest],
+        [{ ...first, size: first.size - 1 }, second, ...rest],
+      ]) {
+        assert.deepEqual(await small.worker.readText({ ...small.request, parts }), mismatch);
+      }
+      const large = holding(largePdf([["held"]], pictures));
+      assert.deepEqual(await large.worker.readText({ ...large.request, digest: "b".repeat(64) }), mismatch);
+    },
+
+  "a large file the store fails to give, or gives changed, after it was digested is a failure of the store":
+    async () => {
+      const bytes = largePdf([["held"]], pictures);
+      const request = { key: "file", digest: digestOf(bytes) };
+      const later: readonly ((asked: Asked) => Stored | null)[] = [
+        () => null,
+        () => {
+          throw new Error("the store is down");
+        },
+        (asked) => ({ ...stored(bytes, bytes.length, asked), etag: "another" }),
+        (asked) => stored(bytes.subarray(0, 5), bytes.length, asked),
+      ];
+      for (const give of later) {
+        const files = new Files((_, asked) => (asked === undefined ? stored(bytes) : give(asked)));
+        const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
+        assert.deepEqual(await client.readText(request), { ok: false, build: "1.2.3", code: "file-unreadable" });
+      }
+      const breaking = new Files(() => ({ ...stored(bytes.subarray(0, mebibyte)), size: bytes.length }));
+      const client = pdfWorker(bindingTo({ CAPTURES: breaking.store, VERSION: "1.2.3" }));
+      assert.deepEqual(await client.readText(request), { ok: false, build: "1.2.3", code: "file-unreadable" });
+    },
 
   // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
   "a file over the bound is refused the same when the store fails as it is let go": async () => {
-    const size = boundOf("pdf", "worker_bytes") + 1;
+    const size = readBounds.pdf.bytes.standard + 1;
     const files = new Files(() => {
       const body = new ReadableStream({ cancel: () => Promise.reject(new Error("the connection was lost")) });
-      return { size, body, arrayBuffer: () => Promise.reject(new Error("the file was asked for")) };
+      return { size, etag: "", body, arrayBuffer: () => Promise.reject(new Error("the file was asked for")) };
     });
     const answer = await pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })).readText({
       key: "file",
@@ -453,6 +720,45 @@ export const Cases = casesObject({
       ok: false,
       build: "1.2.3",
       code: "digest-mismatch",
+    });
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "over a real bucket a large file is read by ranges, whole or in parts, and not once another takes its place": async (
+    _,
+    env,
+  ) => {
+    const pages = pagesOfLines(3);
+    const bytes = largePdf(pages, pictures);
+    const digest = digestOf(bytes);
+    const reader = (store: Pick<R2Bucket, "get">) => pdfWorker(bindingTo({ CAPTURES: store, VERSION: "1.2.3" }));
+    const size = 20 * mebibyte + 7;
+    const parts: FilePart[] = [];
+    for (let at = 0; at < bytes.length; at += size) {
+      const part = bytes.subarray(at, at + size);
+      parts.push({ key: `large/part ${parts.length}`, size: part.length });
+      await env.FILES.put(`large/part ${parts.length - 1}`, part);
+    }
+    await env.FILES.put("large/whole", bytes);
+    for (const file of [{ key: "large/whole" }, { parts }]) {
+      const read = await reader(env.FILES).readText({ ...file, digest });
+      assert.ok(read.ok, JSON.stringify(read));
+      assert.deepEqual(textsOf(read), pages);
+    }
+    // Another file of the same size is put under the key once the capture has been digested.
+    const other = bytes.slice();
+    other[bytes.length - 1] = 0x20;
+    let asked = 0;
+    const replacing = {
+      get: async (key: string, options?: R2GetOptions) => {
+        if (asked++ === 1) await env.FILES.put(key, other);
+        return env.FILES.get(key, options);
+      },
+    } as Pick<R2Bucket, "get">;
+    assert.deepEqual(await reader(replacing).readText({ key: "large/whole", digest }), {
+      ok: false,
+      build: "1.2.3",
+      code: "file-unreadable",
     });
   },
 
