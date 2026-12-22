@@ -2,7 +2,17 @@
 import assert from "node:assert/strict";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import { registry } from "@civicsmith/kernel-scheduler";
-import { bindPackage, declareTable, openStore, parseStoreName } from "@civicsmith/kernel-store";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  type TableDeclaration,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { addParticipant, attest, type Event, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -26,8 +36,10 @@ import {
   registerSourceReader,
   startOrganisations,
 } from "../../contract.ts";
+import { CHECK_COUNT, TIE_NOTICED } from "../../src/tables.ts";
 import {
   act,
+  actor,
   dated,
   document,
   entity,
@@ -362,5 +374,42 @@ export const Cases = casesObject({
     await world(s);
     for (const end of added) assert.equal(named("index", end).length, 1, end);
     for (const table of held) assert.equal(db.exec(`SELECT count(*) AS n FROM "${table}"`).one().n, 1, table);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what the machine noticed and counted, as held before this release, reads on after it, its numbers let go": async (
+    s,
+  ) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () =>
+      value(
+        openStore(s.storage, value(parseStoreName("harbor-team")), { now: () => Date.UTC(2026, 11, 1) }, randomness),
+      );
+    // Both tables as their first step made them.
+    const first = (one: TableDeclaration) =>
+      value(declareTable({ ...one, migrations: one.migrations.slice(0, 1) } as never));
+    const [noticed, count] = [first(TIE_NOTICED), first(CHECK_COUNT)];
+    const tables = ORGANISATIONS_PACKAGE.tables.map((one) =>
+      one === TIE_NOTICED ? noticed : one === CHECK_COUNT ? count : one,
+    );
+    const before = value(bindPackage(opened(), { ...ORGANISATIONS_PACKAGE, tables }));
+    const writing = { producedBy: { component: ORGANISATIONS_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(before, writing, (tx) => {
+        value(
+          run(
+            tx,
+            sql`INSERT INTO ${noticed} (match_key, tie, project, member, entity, through, denominator, made_at, pass) VALUES (${"k"}, ${"LIN-2026-1"}, ${"PRJ-2026-0001"}, ${"ann"}, ${"ENT-2026-0001"}, ${"{}"}, ${"ties=1"}, ${"2026-12-01T00:00:00Z"}, ${1})`,
+          ),
+        );
+        value(run(tx, sql`INSERT INTO ${count} (check_id, version, counted) VALUES (${"CHK-2026-0001"}, ${1}, ${3})`));
+        return { ok: true as const, value: null };
+      }),
+    );
+    const after = value(bindPackage(opened(), ORGANISATIONS_PACKAGE));
+    assert.deepEqual(value(read(after, sql`SELECT seq, match_key, pass FROM ${TIE_NOTICED}`)), [
+      { seq: 1, match_key: "k", pass: 1 },
+    ]);
+    assert.deepEqual(value(read(after, sql`SELECT person FROM ${CHECK_COUNT}`)), []);
   },
 });

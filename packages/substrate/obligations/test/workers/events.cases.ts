@@ -54,6 +54,15 @@ const read = async (w: World, id: string, ctx = w.ctx.ann): Promise<Occurrences>
 const derived = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly Occurrence[]> =>
   (await read(w, id, ctx)).occurrences;
 
+/** Does an act so many times over. Each is its own request in production; yielding to a timer lets the object commit what
+ *  it has written, which would otherwise wait for the last and outlast the platform's bound on one storage operation. */
+async function times(count: number, act: (n: number) => Promise<unknown>): Promise<void> {
+  for (let n = 0; n < count; n++) {
+    if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(n);
+  }
+}
+
 export const Cases = casesObject({
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
   // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
@@ -182,8 +191,8 @@ export const Cases = casesObject({
       const spread = await onRequests(w);
       const full = await onRequests(w);
       for (const day of ["2026-01-10", "2026-01-11"])
-        for (let n = 0; n < 260; n++) await event(w, "communication", day, [spread.clerk]);
-      for (let n = 0; n < 502; n++) await event(w, "communication", "2026-01-10", [full.clerk]);
+        await times(260, () => event(w, "communication", day, [spread.clerk]));
+      await times(502, () => event(w, "communication", "2026-01-10", [full.clerk]));
       const later = await event(w, "communication", "2026-02-20", [full.clerk]);
       await fireOnce(w);
       /** What a member's read derives: its cut, and the events whose occurrence has no recorded change. */
@@ -220,7 +229,7 @@ export const Cases = casesObject({
     const { clerk, id } = await onRequests(w);
     const until = { value: "../2026-01-05", precision: "edtf", zone: "America/Halifax" };
     const open = await event(w, "communication", until as never, [clerk]);
-    for (let n = 0; n < 501; n++) await event(w, "communication", n < 250 ? "2026-01-10" : "2026-01-11", [clerk]);
+    await times(501, (n) => event(w, "communication", n < 250 ? "2026-01-10" : "2026-01-11", [clerk]));
     await fireOnce(w);
     const { occurrences, unread } = await read(w, id);
     assert.deepEqual([occurrences.length, unread], [502, []]);

@@ -9,11 +9,12 @@ import type * as C from "../contract.ts";
 import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { Catalog } from "./catalog.ts";
 import { instantOf } from "./days.ts";
+import { loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openSignIn, secretId } from "./outside.ts";
-import { actsFor, ownerOf } from "./owners.ts";
+import { actsFor, namedTo, ownerOf } from "./owners.ts";
 import { keptNow, putChange } from "./settings.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
@@ -92,6 +93,9 @@ function stillServes(
   const account = heldAccount(state, held.account);
   if (account === null || account.removed !== null) return refuse("account_absent");
   if (account.stop !== null) return refuse("account_stopped");
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  if (account.owner.kind === "member" && held.member !== null && held.member !== account.owner.member)
+    if (held.project === null || loanTo(state, account, held.project) === null) return refuse("account_absent");
   // A connection's test sends none of the material that is kept away.
   if (held.use !== "connection_test") {
     const kept = keptNow(state);
@@ -174,7 +178,11 @@ const instant: Read<C.CallMade["at"]> = (value) => {
   const read = parseInstant(value);
   return read.ok ? read.value : undefined;
 };
-const opening: Read<C.OpeningSent> = record<C.OpeningSent>({ reply: orNull(text), objected: flag });
+const opening: Read<C.OpeningSent> = record<C.OpeningSent>({
+  for: oneOf(["one_member", "group_of_members"]),
+  reply: orNull(text),
+  objected: flag,
+});
 const callMade: Read<C.CallMade> = record<C.CallMade>({
   hold: id as Read<C.UseHoldId>,
   call: id,
@@ -331,14 +339,15 @@ export function end(state: AiState, hold: C.UseHoldId): void {
 
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+// canon:m8v6tg — A refusal never names a project the caller cannot see
 export function costOf(state: AiState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
   const rows = state.rows(
-    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
-      FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, c.cost, c.currency ORDER BY first, c.account, c.ai`,
+    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, h.member AS member, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
+      FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, h.member, c.cost, c.currency ORDER BY first, c.account, c.ai`,
   );
   return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => ({
     account: row.account as C.AiAccountId,
-    payer: ownerOf(String(row.owner)),
+    payer: namedTo(state, textOrNull<Actor>(row.member), ownerOf(String(row.owner))),
     ai: row.ai as C.AiId,
     totals,
   }));

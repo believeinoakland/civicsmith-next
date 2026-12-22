@@ -178,6 +178,6 @@ export function overdueRaised(
   ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
-): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
+): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
 }

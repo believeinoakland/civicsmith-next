@@ -1,57 +1,6 @@
-// What results come to: figures added together with their interval, and how they compare. Pure.
+// What the standard jobs of several tests come to together, and how long a result counts. Pure.
 import { compareDecimals, parseDecimal } from "@civicsmith/found-calc";
-import type { AiPart, Day, MoneySpan, PartResult, SharedResult, Span, TypicalUse } from "@civicsmith/slice-ai-accounts";
-import type { GroupCombined, GroupTried, PartFigures } from "../contract.ts";
-
-/** Says what a part's figures come to by the pass marks, and the limits it passed with. */
-// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-export type Judge = (part: AiPart, figures: PartFigures) => Pick<PartResult, "verdict" | "limits">;
-
-/** The judge while no pass mark is set: no figures pass, and none fail. */
-export const noMarksSet: Judge = (_part, { limits }) => ({ verdict: "not_tested", limits });
-
-export const isPass = ({ verdict }: Pick<PartResult, "verdict">): boolean =>
-  verdict === "passes" || verdict === "passes_with_limits";
-
-/** The figures of several tests of one part, added group by group, with every limit any of them found. */
-// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
-export function pooled(tests: readonly PartFigures[]): PartFigures {
-  const groups = new Map<string, GroupTried>();
-  for (const { group, passed, tried } of tests.flatMap((test) => test.groups)) {
-    const held = groups.get(group);
-    groups.set(group, { group, passed: passed + (held?.passed ?? 0), tried: tried + (held?.tried ?? 0) });
-  }
-  return { groups: [...groups.values()], limits: [...new Set(tests.flatMap((test) => test.limits))] };
-}
-
-/** The normal deviate of a 95% interval. */
-const Z = 1.959964;
-
-/** A share with its Wilson score interval; nothing tried could be any share. */
-export function withInterval({ group, passed, tried }: GroupTried): GroupCombined {
-  if (tried === 0) return { group, passed, tried, low: 0, high: 1 };
-  const share = passed / tried;
-  const spread = Z * Math.sqrt((share * (1 - share)) / tried + (Z * Z) / (4 * tried * tried));
-  const scale = 1 + (Z * Z) / tried;
-  const middle = share + (Z * Z) / (2 * tried);
-  // At either end the bound is exact, and arithmetic would leave it a hair off.
-  return {
-    group,
-    passed,
-    tried,
-    low: passed === 0 ? 0 : (middle - spread) / scale,
-    high: passed === tried ? 1 : (middle + spread) / scale,
-  };
-}
-
-/** Whether two tests of a part share a group on which their intervals do not touch. */
-export const areApart = (one: PartFigures, other: PartFigures): boolean =>
-  one.groups.map(withInterval).some((mine) => {
-    const held = other.groups.find((group) => group.group === mine.group);
-    if (held === undefined) return false;
-    const theirs = withInterval(held);
-    return mine.high < theirs.low || theirs.high < mine.low;
-  });
+import type { Day, MoneySpan, SharedResult, Span, TypicalUse } from "@civicsmith/slice-ai-accounts";
 
 const across = (spans: readonly Span[]): Span => ({
   low: Math.min(...spans.map((span) => span.low)),

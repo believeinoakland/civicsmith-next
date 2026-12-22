@@ -1,32 +1,21 @@
 // The closed lists of the contract, and the readers of the values built of them that arguments and lists share.
 import { type KeyholderLimit, keyholderLimits } from "@civicsmith/fleet-keyholder";
+import { ABILITIES, AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
-import { day, either, oneOf, orNull, type Read, record, said, whole } from "./shapes.ts";
+import { day, either, list, oneOf, orNull, type Read, record, said, whole } from "./shapes.ts";
 
-// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export const PARTS: readonly C.AiPart[] = Object.freeze([
-  "ask",
-  "draft",
-  "transcribe",
-  "check",
-  "interview",
-  "case_account",
-  "explain_rule",
-  "investigate",
-  "extract",
-  "explore",
-]);
+export { ABILITIES, AI_PARTS as PARTS };
 /** The parts a member asks for: every one but exploring. */
-export const ASKED_PARTS = Object.freeze(PARTS.filter((part) => part !== "explore")) as readonly Exclude<
-  C.AiPart,
+export const ASKED_PARTS = Object.freeze(AI_PARTS.filter((part) => part !== "explore")) as readonly Exclude<
+  AiPart,
   "explore"
 >[];
-export const USES: readonly C.AiUse[] = Object.freeze([...PARTS, "standing", "suggestion", "connection_test"]);
+export const USES: readonly C.AiUse[] = Object.freeze([...AI_PARTS, "standing", "suggestion", "connection_test"]);
 export const PAID_USES = Object.freeze([...ASKED_PARTS, "standing", "suggestion"]) as readonly (keyof C.AccountUses)[];
 
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 export const CHECKS: readonly C.PrivacyCheck[] = Object.freeze([
   "no_training",
   "no_human_reading",
@@ -81,6 +70,20 @@ export const priceLine: Read<C.PriceLine> = record<C.PriceLine>({
   price: money,
   aboveInput: orNull(whole(0)),
 });
+
+/** The most characters of a check's words, of an exception and of a basis, and the most exceptions of one answer. */
+export const WORDS_MAX = 2000;
+const EXCEPTIONS_MAX = 100;
+
+/** An answer to a check, whose exceptions are there exactly where it says that it has some. */
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
+export const checkAnswer: Read<C.CheckAnswer> = (value) => {
+  const read = record<C.CheckAnswer>({
+    met: oneOf(["yes", "with_exceptions", "no"]),
+    exceptions: list(said(WORDS_MAX), EXCEPTIONS_MAX),
+  })(value);
+  return read === undefined || (read.met === "with_exceptions") !== read.exceptions.length > 0 ? undefined : read;
+};
 
 /** A fact as an administrator states one of the team's own AI: whoever is named, the statement is the team's. */
 // canon:jg6v82 — Test an AI that isn't listed

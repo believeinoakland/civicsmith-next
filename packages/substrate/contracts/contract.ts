@@ -84,7 +84,8 @@ export const CONTRACTS_READINGS: OwnerReadings = CONTRACTS_READINGSImpl;
 
 /** The contract bundle's type, which the composition root declares with contracts' declaration when it binds contracts
  *  to the record: one schema version, its one state `held`, its id kind the declaration's. Its bundles' ids are never
- *  offered: every item takes the contract's entity. */
+ *  offered: every item takes the contract's entity. They are sequential: every contract's record is answered to every
+ *  caller, only what a passage they may not see states withheld, so a counter tells nothing hidden. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 export const CONTRACT_BUNDLE: BundleType = CONTRACT_BUNDLEImpl;
 

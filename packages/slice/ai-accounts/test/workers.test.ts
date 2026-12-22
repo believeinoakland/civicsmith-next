@@ -6,6 +6,8 @@ for (const cases of [
   "signing-in",
   "choosing",
   "ranking",
+  "lending",
+  "checks",
   "limits",
   "free",
   "catalog",

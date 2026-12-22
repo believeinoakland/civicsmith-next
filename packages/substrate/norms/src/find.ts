@@ -22,7 +22,6 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { standingFactsSeen } from "./binding.ts";
 import { COPY_KINDS, NORM_TYPE } from "./declare.ts";
@@ -129,9 +128,7 @@ function whenOf(
   ctx: CallContext,
   bound: Extract<C.PeriodBound, { stated: true }>,
 ): AsJson<DateTime> | null {
-  if ("date" in bound) return bound.date;
-  const event = eventOf(state.given.time, ctx, bound.event);
-  return event.ok ? event.value.when : null;
+  return "date" in bound ? bound.date : state.whenOf(ctx, bound.event);
 }
 
 /** The issuer as the norm shows it: the entity's label now, or the name as written. */
