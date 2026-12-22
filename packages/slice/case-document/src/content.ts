@@ -49,7 +49,7 @@ import type {
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
 import { rowQuoted, rowsOf } from "./extracts.ts";
-import { chainFacts } from "./facts.ts";
+import { chainFacts, isCoAttested, listsOf, materialsOf } from "./facts.ts";
 import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
@@ -761,6 +761,8 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   if (leg.state === "undetermined")
     return say("label.not_counted", { axis: name, why: say(`undetermined.${leg.why}`) });
   const beside = [
+    // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+    ...(leg.sourceWithheld ? [say("source.marked")] : []),
     ...leg.loweredBy.map((by) => say(by === "source_withheld" ? "source.lowered" : "label.lowered_by_statement")),
     ...(leg.beneath.length === 0
       ? []
@@ -842,6 +844,8 @@ function finding(
             }),
           ]),
       ...found.appliedToClaim.map((statement) => say("label.applied_to_claim", { statement })),
+      // canon:vdjs5z — Bias debt marks the work and never blocks it
+      ...(found.concludedUnder === "in_force" ? [] : [say(`concluded.${found.concludedUnder}`)]),
     ]),
     ...officeForm(teller, found),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
@@ -913,8 +917,11 @@ function acceptedWork({ doc, say }: Teller): readonly Block[] {
             [
               list([
                 say("label.leg_of", { leg: place + 1, finding: key }),
+                // canon:bdshj6 — A package from another team proves integrity, not authorship
+                say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
                 say(`accepted.${accepted.recreated}`),
                 ...accepted.missing.map((missing) => say("accepted.missing", { missing })),
+                ...accepted.unconfirmed.map((what) => say("accepted.unconfirmed", { what })),
                 say("label.accepted_by", {
                   credit: creditWords(say, accepted.accepted.by),
                   at: momentWords(say, accepted.accepted.at),
@@ -967,6 +974,90 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
   }
 }
 
+/** By each document and account of an unnamed source, the legs that support it: those stated to be independent evidence
+ *  beside a leg taken from it, in the same finding, that support the claim and count on some axis. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+function supportOf(doc: CaseDocument): ReadonlyMap<Sha256Hex, readonly { finding: string; leg: number }[]> {
+  const support = new Map<Sha256Hex, { finding: string; leg: number }[]>();
+  if (!doc.materials.some(isUnnamed)) return support;
+  const lists = listsOf(doc);
+  const strengths = gradeChain(doc.method.grading, chainFacts(doc));
+  for (const { key: finding, legs: all } of doc.chain) {
+    const read = strengths.ok ? strengths.value.get(finding) : undefined;
+    const counts = (place: number): boolean =>
+      all[place]?.role === "supports" && GRADED_AXES.some((axis) => read?.axes[axis].legs[place]?.state === "counted");
+    for (const [place, one] of all.entries()) {
+      const beside = one.facts.independentOf.filter((other) => other !== place && counts(other));
+      for (const material of materialsOf(lists, one)) {
+        if (!isUnnamed(material)) continue;
+        const held = support.get(material.sha256) ?? [];
+        for (const leg of beside)
+          if (!held.some((known) => known.finding === finding && known.leg === leg)) held.push({ finding, leg });
+        support.set(material.sha256, held);
+      }
+    }
+  }
+  return support;
+}
+
+/** What a reader who cannot know an unnamed source is told in place of the name: how they know, who vouches for them,
+ *  and what supports them. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+function unnamedLines(
+  say: Say,
+  material: Material,
+  support: readonly { readonly finding: string; readonly leg: number }[],
+): readonly string[] {
+  if (!isUnnamed(material)) return [];
+  const { knows } = material.source;
+  const vouching = material.attestations.flatMap((one) => (one.by === "member" && one.knowsSource ? [one.credit] : []));
+  return [
+    "words" in knows ? say("source.knows", { words: knows.words }) : say("source.knows_not_safe_to_say"),
+    ...(vouching.length === 0
+      ? [say("source.vouched_by_nobody")]
+      : vouching.map((credit) => say("source.vouched", { credit: creditWords(say, credit) }))),
+    support.length === 0
+      ? say("source.supported_by_nothing")
+      : say("source.supported", {
+          legs: support.map(({ finding, leg }) => say("label.leg_of", { leg: leg + 1, finding })).join("; "),
+        }),
+  ];
+}
+
+/** Whether anything outside the team confirms how it obtained a document, and who relied on it where nothing does. */
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+function captureLines(say: Say, material: Material): readonly string[] {
+  if (material.is === "observation") return [];
+  const { selfAttested } = material;
+  return [
+    say(isCoAttested(material) ? "capture.co_attested" : "capture.self_attested_only"),
+    ...(selfAttested === null
+      ? []
+      : [
+          say("capture.self_attested_relied_on", {
+            credit: creditWords(say, selfAttested.by),
+            at: momentWords(say, "day" in selfAttested ? selfAttested.day : selfAttested.at),
+            reason: selfAttested.reason,
+          }),
+        ]),
+  ];
+}
+
+/** Each hold a document's file was released from. */
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+const releaseLines = (say: Say, material: Material): readonly Item[] =>
+  material.is === "observation"
+    ? []
+    : material.releases.map((one) =>
+        item(
+          one.how === "members"
+            ? say("release.members", { first: one.reasons[0], second: one.reasons[1] })
+            : say("release.second_engine", { engine: one.engine }),
+          listed(one.found.map(({ engine, is, name }) => say(`release.${is}`, { engine, name }))),
+        ),
+      );
+
 /** What is said of the timestamps of an unnamed source's material that the case doesn't carry. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 function timestampLines(say: Say, material: Material): readonly string[] {
@@ -998,6 +1089,10 @@ function sourceLines(say: Say, material: Material): readonly string[] {
     return [
       written,
       say("label.source", { source: say("source.unnamed", { reason: source.reason }) }),
+      // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+      source.genuine === null
+        ? say("source.genuine_not_shown")
+        : say(`source.genuine_${source.genuine.by}`, { who: source.genuine.who, how: source.genuine.how }),
       ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day: dayWords(say, day), fingerprint })),
     ];
   const basis =
@@ -1077,6 +1172,7 @@ function extractLines(say: Say, row: RegisterExtract): Item {
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 function materials({ doc, say }: Teller): readonly Block[] {
+  const support = supportOf(doc);
   return doc.materials.flatMap((material, place) => [
     heading(say("label.document", { number: place + 1 })),
     list([
@@ -1086,6 +1182,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       say("label.fingerprint", { sha256: material.sha256 }),
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
+      ...unnamedLines(say, material, support.get(material.sha256) ?? []),
       ...travelLines(say, material),
       ...rowsOf(material).map((row) => extractLines(say, row)),
       item(
@@ -1111,6 +1208,8 @@ function materials({ doc, say }: Teller): readonly Block[] {
       ),
       ...material.attestations.map((one) => attestation(say, one)),
       ...timestampLines(say, material),
+      ...captureLines(say, material),
+      ...releaseLines(say, material),
     ]),
   ]);
 }
@@ -1526,7 +1625,17 @@ function thinking({ doc, say }: Teller): readonly Block[] {
   if (doc.thinking.length === 0) return [];
   return [
     paragraph(say("thinking.never_relied_on")),
-    list(doc.thinking.map(({ is, text }) => say(`label.${is}`, { text }))),
+    list(
+      doc.thinking.map((one) => {
+        if (one.is === "withheld") return say(`label.thinking_withheld_${one.for}`);
+        if (one.is === "question") return say("label.thinking_question", { text: one.text });
+        const { is, text, why, by, at } = one;
+        return item(
+          say(`label.thinking_${is}`, { credit: creditWords(say, by), at: momentWords(say, at), text }),
+          listed([say("label.thinking_why", { why: why ?? say("label.not_stated") })]),
+        );
+      }),
+    ),
   ];
 }
 

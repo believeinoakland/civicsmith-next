@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Recipe, TableInput } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import {
+  type AcceptedWork,
   type AttestationByDay,
   type CaseDocument,
   type CaseLeg,
@@ -49,6 +50,7 @@ import {
   member,
   passage,
   processorTime,
+  RELIED_ON,
   RENTS,
   resultsOf,
   SUPPLIED_SHEET,
@@ -97,10 +99,14 @@ const attested = (credit: MemberAttestation["credit"]): MemberAttestation =>
   ({ by: "member", at: instant(), credit, signed: null }) as MemberAttestation;
 /** A member's attestation of a withheld source's document, which states its day alone. */
 const attestedByDay = (credit: MemberAttestation["credit"]) =>
-  ({ by: "member", day: "2024-04-10", credit, signed: null }) as Extract<AttestationByDay, { by: "member" }>;
+  ({ by: "member", day: "2024-04-10", knowsSource: true, credit, signed: null }) as Extract<
+    AttestationByDay,
+    { by: "member" }
+  >;
 const withheld = { withheld: true, reason: "They fear for their job" } as const;
+const unnamedSource = { ...withheld, knows: { words: "They wrote it" }, genuine: null, receipts: [] } as const;
 const fromWithheld = {
-  source: { ...withheld, receipts: [] },
+  source: unnamedSource,
   author: withheld,
   origin: null,
   archivedCopy: null,
@@ -147,10 +153,12 @@ const LISTED = `
   no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
-  office_finding_unsupported calculation_incomplete custody_incomplete hour_told calculation_undisclosed searched_inconsistent
+  office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
+  acceptance_incomplete hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
-  counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
+  counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
+  self_attested_misstated withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
   edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
@@ -293,7 +301,8 @@ test("a hunch anywhere in the chain is uncleared, whatever finding holds it", ()
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
 // canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
-test("an anonymous attestation, or a withheld source at the lowest letter, needs independent evidence beside it at any depth", () => {
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+test("an anonymous attestation, or a withheld source nobody named vouches for, needs independent evidence beside it at any depth", () => {
   const alone = (attestations: Material["attestations"], over: object, legFacts = facts()) => ({
     materials: withMemo({ attestations, ...over } as never),
     ...legs(minutesLeg, memoLeg({ facts: legFacts })),
@@ -308,9 +317,19 @@ test("an anonymous attestation, or a withheld source at the lowest letter, needs
   // Of two who vouch for it, the one who is named is enough.
   clean(check, alone([attestedByDay({ level: "team" }), attestedByDay(ANA)], fromWithheld));
 
+  // Whatever its letter, and though it is shown to be genuine.
   const lowest = { own: { capture: [], connection: [{ kind: "edge", letter: "D" }] } } as const;
-  has(check, alone([], fromWithheld, facts(lowest)), { finding: "lease", leg: 1 });
-  clean(check, alone([], fromWithheld, facts({ ...lowest, independentOf: [0] })));
+  const genuine = { by: "public_copy", who: "https://example.org/memo", how: "It is the same file" } as const;
+  const shown = { ...fromWithheld, source: { ...unnamedSource, genuine } };
+  const [knows, opened] = [attestedByDay(ANA), { ...attestedByDay(ANA), knowsSource: false }];
+  for (const from of [fromWithheld, shown])
+    for (const legFacts of [facts(lowest), facts()]) {
+      for (const nobody of [[], [opened]] as never[][]) {
+        has(check, alone(nobody, from, legFacts), { finding: "lease", leg: 1 });
+        clean(check, alone(nobody, from, { ...legFacts, independentOf: [0] }));
+      }
+      clean(check, alone([knows], from, legFacts));
+    }
   clean(check, alone([], {}, facts(lowest)));
   // With no letter at all it is still what the finding rests on.
   has(check, alone([attested({ level: "team" })], {}, facts({ own: { capture: [], connection: [] } })), {
@@ -982,8 +1001,8 @@ test("every document states a custody whose every hop says who, a name withheld 
 test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
-    { ...fromWithheld, attestations: [], source: { withheld: true, reason: say, receipts: [] } } as never,
-    { ...fromWithheld, attestations: [], author: { withheld: true, reason: say } } as never,
+    { ...fromWithheld, attestations: [], source: { ...unnamedSource, reason: say } },
+    { ...fromWithheld, attestations: [], author: { withheld: true, reason: say } },
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },
     { source: { named: say, basis: "consent" } },
@@ -995,6 +1014,70 @@ test("a document says where it came from in words: nothing it must give a name o
   // A mark that is not seen states no more than a space does.
   for (const nothing of ["", " \n", "\u200b", "\u3164"])
     for (const over of on(nothing)) has(check, { materials: withMemo(over) }, { material: MEMO });
+});
+
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+test("what is said of how an unnamed source knows, and of what shows their document genuine, is not blank", () => {
+  const check = "withheld_source_unexplained";
+  const on = (say: string) => [
+    { ...unnamedSource, knows: { words: say } },
+    { ...unnamedSource, genuine: { by: "other", who: say, how: "It holds a copy" } },
+    { ...unnamedSource, genuine: { by: "other", who: "The library", how: say } },
+  ];
+  const from = (source: object) => ({ materials: withMemo({ ...fromWithheld, attestations: [], source }) });
+  for (const source of on("so stated")) clean(check, from(source));
+  clean(check, from({ ...unnamedSource, knows: { notSafeToSay: true } }));
+  for (const source of on("\u200b")) has(check, from(source), { material: MEMO });
+});
+
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+test("a relied-on document nothing outside the team confirms says that an owner relies on it, and why, and no other does", () => {
+  const check = "self_attested_undisclosed";
+  const at = { material: MEMO };
+  const on = (over: Parameters<typeof document>[2]) => ({ ...legs(minutesLeg, memoLeg()), materials: withMemo(over) });
+  clean(check, on({}));
+  has(check, on({ selfAttested: null }), at);
+  has(check, on({ selfAttested: { ...RELIED_ON, reason: " " } }), at);
+  has(check, on({ selfAttested: { ...RELIED_ON, by: { level: "cover", name: "" } } }), at);
+  const [stamp, saved] = [
+    { by: "timestamp", authority: "An authority", at: instant(), token: digest("a token") },
+    { by: "archive", locator: "https://archive.example/1", at: instant() },
+  ] as const;
+  for (const one of [stamp, saved]) {
+    clean(check, on({ attestations: [one] }));
+    has(check, on({ attestations: [one], selfAttested: RELIED_ON }), at);
+  }
+  // Under a supporting finding alone it need not be said, and an account is nobody's copy of anything.
+  const beneath = { chain: [finding(), dredging({ legs: [memoLeg()] })], materials: withMemo({ selfAttested: null }) };
+  const findings = [member(caseOf(beneath), "lease"), member(caseOf(beneath), "dredging", "supporting")];
+  clean(check, { ...beneath, findings });
+  has(check, { ...beneath, findings: findings.map((one) => ({ ...one, role: "relied_on" as const })) }, at);
+  const own = everyForm().materials.find(({ is }) => is === "observation");
+  assert.ok(own !== undefined);
+  clean(check, {
+    ...legs(minutesLeg, contentLeg(own.sha256, own.document, "The gate was locked.")),
+    materials: [...base, own],
+  });
+});
+
+// canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+// canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
+test("another team's finding says what was missing where it recreated in part, and nothing said of its acceptance is blank", () => {
+  const leg = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
+  assert.ok(leg !== undefined && "accepted" in leg);
+  const on = (over: Partial<AcceptedWork>) => legs(minutesLeg, { ...leg, accepted: { ...leg.accepted, ...over } });
+  const check = "acceptance_incomplete";
+  clean(check, on({}));
+  clean(check, on({ recreated: "recreated", missing: [], unconfirmed: [], openIssues: [] }));
+  for (const over of [
+    { missing: [] },
+    { missing: ["one letter", ""] },
+    { unconfirmed: [" "] },
+    { openIssues: [""] },
+    { accepted: { ...leg.accepted.accepted, reason: "" } },
+  ])
+    has(check, on(over), { finding: "lease", leg: 1 });
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these
@@ -1233,10 +1316,16 @@ test("what the method reads of a leg on a document is what the document's own en
   const plain = on({});
   assert.deepEqual(
     [plain.kind, plain.testimony, plain.credit, plain.sourceWithheld, plain.inherits],
-    ["content", false, null, false, null],
+    ["content", false, null, null, null],
   );
   assert.deepEqual(plain.own, facts().own);
-  assert.equal(on(fromWithheld).sourceWithheld, true);
+  assert.deepEqual([on(fromWithheld).sourceWithheld, on(fromWithheld).credit], ["document", "team"]);
+  // Of those who vouch for a withheld source's document, only one who knows the source vouches for them.
+  const opened = { ...attestedByDay(ANA), knowsSource: false };
+  assert.equal(on({ ...fromWithheld, attestations: [opened] }).credit, "team");
+  assert.equal(on({ ...fromWithheld, attestations: [opened, attestedByDay({ level: "project" })] }).credit, "project");
+  const genuine = { by: "issuer", who: "The Port", how: "It confirmed it" } as const;
+  assert.equal(on({ ...fromWithheld, source: { ...unnamedSource, genuine } }).sourceWithheld, "shown_genuine");
   assert.equal(on({ attestations: [attested({ level: "team" })] }).credit, "team");
   assert.equal(
     on({
@@ -1279,7 +1368,7 @@ test("what the method reads of a leg on a document is what the document's own en
   assert.equal(
     factsOf({ ...legs(minutesLeg, memoLeg({ version: "undetermined" })), materials: withMemo(fromWithheld) })
       .sourceWithheld,
-    true,
+    "document",
   );
 });
 
@@ -1308,17 +1397,17 @@ test("a standard, a connection or a calculation taken from a withheld source's d
     attestations: [attestedByDay({ level: "team" })],
   });
   const read = factsOf({ ...legs(minutesLeg, heldIn(MEMO)), materials });
-  assert.deepEqual([read.sourceWithheld, read.credit], [true, "team"]);
-  assert.equal(factsOf({ ...legs(minutesLeg, heldIn(MINUTES)), materials }).sourceWithheld, false);
+  assert.deepEqual([read.sourceWithheld, read.credit], ["document", "team"]);
+  assert.equal(factsOf({ ...legs(minutesLeg, heldIn(MINUTES)), materials }).sourceWithheld, null);
   const computed = (readFrom: (typeof MEMO)[], carried: Parameters<typeof input>[0] = {}) =>
     factsOf({
       ...legs(minutesLeg, onCalculation),
       materials,
       calculations: [calculation({ inputs: [input({ readFrom, ...carried })] })],
     });
-  assert.equal(computed([MEMO]).sourceWithheld, true);
-  assert.equal(computed([LEASE, MEMO], { carried: { notCarried: MEMO } }).sourceWithheld, true);
-  assert.equal(computed([LEASE]).sourceWithheld, false);
+  assert.equal(computed([MEMO]).sourceWithheld, "document");
+  assert.equal(computed([LEASE, MEMO], { carried: { notCarried: MEMO } }).sourceWithheld, "document");
+  assert.equal(computed([LEASE]).sourceWithheld, null);
   // One read from no document keeps its letters, and one read from a document not listed has none.
   assert.equal(computed([]).own.capture.length, 1);
   assert.equal(computed([digest("gone")]).own.capture.length, 0);

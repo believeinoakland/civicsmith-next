@@ -8,6 +8,7 @@ import {
   type CalculationInput,
   type CaseDocument,
   chainFacts,
+  checkCaseDocument,
   type DisclosedContradiction,
   EDITION_SECTIONS,
   fixedWords,
@@ -35,6 +36,7 @@ import {
   member,
   passage,
   said,
+  unnamed,
   workbook,
 } from "./support.ts";
 
@@ -149,6 +151,9 @@ test("nothing the document states is left out of the edition, however long", () 
     "came",
     "of",
     "nothingToClean",
+    "concludedUnder",
+    "how",
+    "for",
     "language",
     "format",
     "slug",
@@ -297,7 +302,7 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     [open, cover, ["contradiction.in_tension"]],
     [explained, cover, ["contradiction.explained", "contradiction.not_carried"]],
     [irreconcilable, words["credit.project"], ["contradiction.held_irreconcilable"]],
-    [notShown, "Ana Ruiz", ["contradiction.not_shown"]],
+    [notShown, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.not_shown"]],
   ] as const) {
     const doc = { ...everyForm(), contradictions: [one] };
     const html = editionOf(doc);
@@ -506,7 +511,15 @@ test("each leg says how it was read on each axis, and why where it counts for no
   const findings = section(editionOf(everyForm()), "findings");
   for (const why of ["hunch", "set_aside", "beneath_unrated", "no_grade"] as const)
     assert.ok(findings.includes(words[`inert.${why}`]), why);
-  assert.ok(findings.includes(words["source.lowered"]));
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  assert.ok(findings.includes(words["source.marked"]));
+  assert.ok(!findings.includes(words["source.lowered"]), "what is shown to be genuine loses nothing");
+  const letter = unnamed(digest("a letter"));
+  const leg = contentLeg(letter.sha256, letter.document, "Skip the vote.");
+  const lowered = section(editionOf(caseOf({ chain: [finding({ legs: [leg] })], materials: [letter] })), "findings");
+  assert.ok(lowered.includes(`${words["source.marked"]}; ${words["source.lowered"]}`));
+  const named = section(editionOf(caseOf()), "findings");
+  assert.ok(!named.includes(words["source.marked"]));
 });
 
 // canon:4vszy2 — The published page shows "The lens this case was produced under"
@@ -540,7 +553,7 @@ test("nobody but the writer is said to have read what was left out only where no
     section(
       editionOf(
         caseOf({
-          statementWriter: { by: { level: "name", name: "Wen Tran" }, from: "draft" },
+          statementWriter: { by: { level: "name", name: "wen-tran" }, from: "draft" },
           acknowledgments: { read: [], leftOut: { writer: 1, publisher, undetermined }, draft: null },
         }),
       ),
@@ -556,10 +569,10 @@ test("nobody but the writer is said to have read what was left out only where no
 
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 test("everyone listed for their ties is shown, one who neither signs nor discloses any among them", () => {
-  const listed = { by: { level: "name", name: "Wen Tran" }, at: instant(), signs: false } as const;
+  const listed = { by: { level: "name", name: "wen-tran" }, at: instant(), signs: false } as const;
   const on = (ties: string[]) => section(editionOf(caseOf({ ties: [...caseOf().ties, { ...listed, ties }] })), "ties");
   const none = words["ties.none_listed"].slice("{credit}".length).split("{")[0] as string;
-  assert.ok(on([]).includes(`Wen Tran${none}`));
+  assert.ok(on([]).includes(`${words["credit.name"].replace("{name}", "wen-tran")}${none}`));
   assert.ok(!on(["A berth"]).includes(none) && on(["A berth"]).includes("A berth"));
 });
 
@@ -572,14 +585,19 @@ test("a withheld source is shown as withheld with its reason and no address, and
     materials: [
       document(digest("m"), "INFO-2026-0003-memo", {
         earlierTimestamp: "none",
-        source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: day("2024-04-09") }] },
+        source: {
+          ...withheld,
+          knows: { notSafeToSay: true },
+          genuine: null,
+          receipts: [{ fingerprint: digest("a receipt"), day: day("2024-04-09") }],
+        },
         author: withheld,
         origin: null,
         archivedCopy: null,
         custody: [{ who: withheld, did: "handed it over", day: day("2024-04-09") }],
         attestations: [
           { by: "project", day: day("2024-04-10") },
-          { by: "member", day: day("2024-04-11"), credit: { level: "team" }, signed: null },
+          { by: "member", day: day("2024-04-11"), knowsSource: false, credit: { level: "team" }, signed: null },
           { by: "timestamp", authority: "An authority", day: day("2024-04-12"), token: digest("token") },
         ],
         title: null,
@@ -667,7 +685,7 @@ const legOf = (over: Partial<LegFacts> = {}): LegFacts => ({
   testimony: false,
   inherits: null,
   credit: null,
-  sourceWithheld: false,
+  sourceWithheld: null,
   independentOf: [],
   applied: [],
   ...over,
@@ -725,9 +743,17 @@ test("each rule the method's words give is the one its version grades by", () =>
       "undetermined",
     ],
     [2, "a hunch counts for nothing", answer([legOf({ hunch: true })]), "unrated"],
-    [3, "A as B", answer([connected("A", { sourceWithheld: true })]), "B"],
-    [3, "B as C", answer([connected("B", { sourceWithheld: true })]), "C"],
-    [3, "C as D", answer([connected("C", { sourceWithheld: true })]), "D"],
+    [3, "A as B", answer([connected("A", { sourceWithheld: "document" })]), "B"],
+    [3, "B as C", answer([connected("B", { sourceWithheld: "document" })]), "C"],
+    [3, "C as D", answer([connected("C", { sourceWithheld: "document" })]), "D"],
+    [3, "D as D", answer([connected("D", { sourceWithheld: "document" })]), "D"],
+    [3, "keeps its grade", answer([connected("B", { sourceWithheld: "shown_genuine" })]), "B"],
+    [
+      3,
+      "a person's spoken account, which has testimony at D whether or not the person is named",
+      answer([legOf({ testimony: true, sourceWithheld: "account" })], "testimony"),
+      "D",
+    ],
     [4, "the grade of the finding it rests on", answer([on("f1")], "connection", line(1)), "B"],
     [4, "unrated on an axis, the leg counts for nothing", answer([on("f1")], "capture", line(1)), "unrated"],
     [4, "the weaker of the two counts", answer([on("f1", { own: connected("C").own })], "connection", line(1)), "C"],
@@ -744,7 +770,7 @@ test("each rule the method's words give is the one its version grades by", () =>
     [5, "never raises it", answer([connected("D", { applied: [lowered] })]), "D"],
     [5, "sets the leg aside", answer([connected("A", { applied: [aside] })]), "unrated"],
     [6, "credited only to the team or the project", answer([connected("B", team)]), "unrated"],
-    [6, "already D before rule 3", answer([connected("D", { sourceWithheld: true })]), "unrated"],
+    [6, "or only one so credited does", answer([connected("D", { ...team, sourceWithheld: "document" })]), "unrated"],
     [
       6,
       "another leg of the same finding bears the leg out",
@@ -831,7 +857,7 @@ test("each rule the method's words give is the one its version grades by", () =>
   );
 });
 
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 test("the plain meaning of a capture grade allows for each the page may show", () => {
   const withheld = { withheld: true, reason: "They fear for their job" } as const;
   const leg = contentLeg(MINUTES, MINUTES_ID, "x", {
@@ -844,11 +870,20 @@ test("the plain meaning of a capture grade allows for each the page may show", (
     chain: [finding({ legs: [leg] })],
     materials: [
       document(MINUTES, MINUTES_ID, {
-        source: { ...withheld, receipts: [] },
+        source: { ...withheld, knows: { notSafeToSay: true }, genuine: null, receipts: [] },
         origin: null,
         archivedCopy: null,
         custody: [{ who: withheld, did: "handed it over", day: null }],
-      } as never),
+        attestations: [
+          {
+            by: "member",
+            day: "2024-03-10",
+            knowsSource: true,
+            credit: { level: "cover", name: "Heron" },
+            signed: null,
+          },
+        ],
+      }),
     ],
   });
   assert.equal(doc.findings[0]?.strength.capture.letter, "D");
@@ -881,4 +916,87 @@ test("the words the canon fixes stand in the format as they are fixed", () => {
     words["check.what_it_shows"],
     "Recreating is not endorsing: it shows the case intact and consistent, not true.",
   );
+});
+
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+test("a reader who cannot know a source is told how they know, who vouches, what supports them and what shows their document genuine", () => {
+  const letter = unnamed(digest("a letter"));
+  const { source, attestations } = letter;
+  const on = (over: Parameters<typeof unnamed>[1], independentOf: readonly number[] = []) => {
+    const own = finding().legs[0]?.facts ?? assert.fail();
+    const leg = contentLeg(letter.sha256, letter.document, "Skip the vote.", { facts: { ...own, independentOf } });
+    const doc = caseOf({
+      chain: [finding({ legs: [...finding().legs, leg] })],
+      materials: [...caseOf().materials, { ...letter, ...over }],
+    });
+    const pages = [section(editionOf(doc), "materials"), writeCaseDocument(doc)];
+    return (text: string): boolean => {
+      const [first, ...rest] = pages.map((page) => page.includes(text));
+      assert.ok(first !== undefined && rest.every((one) => one === first), "both forms say the same");
+      return first;
+    };
+  };
+  const vouched = words["source.vouched"].replace("{credit}", words["credit.cover"].replace("{name}", "Heron"));
+  const plain = on({});
+  for (const one of [
+    words["source.knows"].replace("{words}", "They kept the file"),
+    vouched,
+    words["source.supported_by_nothing"],
+    words["source.genuine_not_shown"],
+  ])
+    assert.ok(plain(one), one);
+
+  const genuine = { by: "public_copy", who: "https://example.org/letter", how: "It is the same file" } as const;
+  const borne = on(
+    {
+      source: { ...source, knows: { notSafeToSay: true }, genuine },
+      attestations: attestations.filter(({ by }) => by !== "member"),
+    },
+    [0],
+  );
+  const beside = words["label.leg_of"].replace("{leg}", "1").replace("{finding}", "lease");
+  for (const one of [
+    words["source.knows_not_safe_to_say"],
+    words["source.vouched_by_nobody"],
+    words["source.supported"].replace("{legs}", beside),
+    words["source.genuine_public_copy"].replace("{who}", genuine.who).replace("{how}", genuine.how),
+  ])
+    assert.ok(borne(one), one);
+  for (const one of [vouched, words["source.supported_by_nothing"], words["source.genuine_not_shown"]])
+    assert.ok(!borne(one), one);
+});
+
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+test("each document says whether anything outside the team confirms it, who relied on it where nothing does, and what it was released from", () => {
+  const stamped = document(digest("m"), "INFO-2026-0003-memo", {
+    attestations: [{ by: "timestamp", authority: "An authority", at: instant(), token: digest("token") }],
+  });
+  const [only, by] = [words["capture.self_attested_only"], opening("capture.self_attested_relied_on")];
+  const own = section(editionOf(caseOf()), "materials");
+  assert.ok(own.includes(only) && own.includes(by) && !own.includes(words["capture.co_attested"]));
+  const confirmed = section(editionOf(caseOf({ materials: [stamped] })), "materials");
+  assert.ok(confirmed.includes(words["capture.co_attested"]) && !confirmed.includes(only) && !confirmed.includes(by));
+  const released = section(editionOf(everyForm()), "materials");
+  const [found, clean] = [
+    words["release.found"].replace("{engine}", "scan-one").replace("{name}", "Doc.Macro-7"),
+    words["release.second_engine"].replace("{engine}", "scan-two"),
+  ];
+  assert.ok(released.includes(found) && released.includes(clean) && released.includes(opening("release.members")));
+  assert.ok(!own.includes(opening("release.members")));
+});
+
+// canon:vdjs5z — Bias debt marks the work and never blocks it
+test("a finding concluded under another declared bias, or where that cannot be told, says so, and blocks nothing", () => {
+  const on = (concludedUnder: "in_force" | "another" | "undetermined") => {
+    const doc = caseOf({ chain: [finding({ concludedUnder })] });
+    assert.deepEqual(checkCaseDocument(doc), []);
+    const page = section(editionOf(doc), "findings");
+    return (["concluded.another", "concluded.undetermined"] as const).filter((key) => page.includes(words[key]));
+  };
+  assert.deepEqual(on("in_force"), []);
+  assert.deepEqual(on("another"), ["concluded.another"]);
+  assert.deepEqual(on("undetermined"), ["concluded.undetermined"]);
 });

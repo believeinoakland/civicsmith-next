@@ -463,13 +463,16 @@ test("a document shown to be genuine and a spoken account keep their letters, an
     assert.ok(asNamed !== undefined && unnamed !== undefined);
     assert.deepEqual(axesOf(unnamed), axesOf(asNamed));
     assert.equal(axesOf(unnamed).testimony, sourceWithheld === "account" ? "D" : "unrated");
+    // An axis on which the leg counts for nothing carries the mark too.
     for (const [strength, marked] of [
       [asNamed, false],
       [unnamed, true],
     ] as const)
-      // An axis on which the leg counts for nothing carries the mark too.
       for (const { legs } of Object.values(strength.axes)) assert.equal(legs[0]?.sourceWithheld, marked);
-    assert.deepEqual(axesOf(strengthOf({ top: [on("below")], below: [{ ...named, sourceWithheld }] })), axesOf(asNamed));
+    assert.deepEqual(
+      axesOf(strengthOf({ top: [on("below")], below: [{ ...named, sourceWithheld }] })),
+      axesOf(asNamed),
+    );
   }
 });
 

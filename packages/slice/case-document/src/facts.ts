@@ -1,12 +1,15 @@
 // The facts of a case's chain as the grading method reads them, each taken from the one place the document states it.
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { ChainFacts, CreditLevel, LegFacts } from "@civicsmith/slice-basis";
+import type { ChainFacts, CreditLevel, LegFacts, WithheldAs } from "@civicsmith/slice-basis";
 import type { CaseCalculation, CaseDocument, CaseLeg, ChainFinding, Material } from "../contract.ts";
 
 // How much each level says of who the member is, the least first.
 // canon:31kwke — Attribution level
 const LEVELS: readonly CreditLevel[] = ["team", "project", "cover", "name"];
+
+// Of what a leg is taken from, that which costs it a letter counts first.
+const LOST_FIRST: readonly WithheldAs[] = ["document", "shown_genuine", "account"];
 
 const byKey = <K, T>(all: readonly T[], keyOf: (one: T) => K): ReadonlyMap<K, T> => {
   const map = new Map<K, T>();
@@ -73,14 +76,33 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
   return withheld;
 }
 
-/** The level of the member who vouches for a document or observation: of several, the one that says most. */
-const creditOf = (material: Material): CreditLevel | null =>
-  material.attestations
-    .flatMap((one) => (one.by === "member" ? [one.credit.level] : []))
-    .reduce<CreditLevel | null>(
-      (most, level) => (most === null || LEVELS.indexOf(level) > LEVELS.indexOf(most) ? level : most),
-      null,
-    );
+/** Whether something outside the team confirms how it obtained a document. */
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+export const isCoAttested = ({ attestations }: Material): boolean =>
+  attestations.some(({ by }) => by === "timestamp" || by === "archive");
+
+/** What a document or account is where its source is withheld, or `null` where it is not. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+function withheldAs({ is, source }: Material): WithheldAs | null {
+  if (source === null || !("withheld" in source)) return null;
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  return is === "observation"
+    ? "account"
+    : "genuine" in source && source.genuine !== null
+      ? "shown_genuine"
+      : "document";
+}
+
+/** The level of the member who vouches for a document or observation: of several, the one that says most. For one from
+ *  an unnamed source only a member who knows them does, and with none the team's word is all there is. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+function creditOf(material: Material): CreditLevel | null {
+  const levels = material.attestations.flatMap((one) =>
+    one.by === "member" && !("knowsSource" in one && !one.knowsSource) ? [one.credit.level] : [],
+  );
+  const most = LEVELS.findLast((level) => levels.includes(level)) ?? null;
+  return most ?? (withheldAs(material) === null ? null : "team");
+}
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export function chainFacts(document: CaseDocument): ChainFacts {
@@ -118,7 +140,7 @@ export function chainFacts(document: CaseDocument): ChainFacts {
       inherits: inherits(leg),
       credit,
       // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-      sourceWithheld: materials.some((one) => one.source !== null && "withheld" in one.source),
+      sourceWithheld: LOST_FIRST.find((as) => materials.some((one) => withheldAs(one) === as)) ?? null,
       independentOf: leg.facts.independentOf,
       applied: leg.facts.applied,
     };

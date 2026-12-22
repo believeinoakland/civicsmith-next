@@ -41,7 +41,7 @@ import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
 import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
+import { capturesOf, chainFacts, isCoAttested, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
 import { checkSentences } from "./sentences.ts";
@@ -795,6 +795,43 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   custody_incomplete: ({ doc }) =>
     doc.materials.filter((one) => !saysWhence(one)).map(({ sha256: material }) => ({ material })),
 
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  withheld_source_unexplained: ({ doc }) =>
+    doc.materials
+      .filter(({ source }) => {
+        if (source === null || !("knows" in source)) return false;
+        const genuine = "genuine" in source && source.genuine !== null ? [source.genuine.who, source.genuine.how] : [];
+        return [...("words" in source.knows ? [source.knows.words] : []), ...genuine].some(blank);
+      })
+      .map(({ sha256: material }) => ({ material })),
+
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  self_attested_undisclosed: ({ doc, lists, reliedOn }) => {
+    const relied = new Set(reliedOn.flatMap(({ leg }) => materialsOf(lists, leg)));
+    return doc.materials
+      .filter((one) => {
+        if (one.is === "observation") return false;
+        const { selfAttested: said } = one;
+        if (said === null) return relied.has(one) && !isCoAttested(one);
+        return isCoAttested(one) || blank(said.reason) || ("name" in said.by && blank(said.by.name));
+      })
+      .map(({ sha256: material }) => ({ material }));
+  },
+
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  acceptance_incomplete: ({ legs }) =>
+    legs
+      .filter(({ leg }) => {
+        if (!("accepted" in leg)) return false;
+        const { recreated, missing, unconfirmed, openIssues, accepted } = leg.accepted;
+        return (
+          (recreated === "recreated_in_part" && missing.length === 0) ||
+          [accepted.reason, ...missing, ...unconfirmed, ...openIssues].some(blank)
+        );
+      })
+      .map((one) => at(one)),
+
   hour_told: ({ doc }) => hourTold(doc),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
@@ -913,6 +950,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   contradiction_undisclosed: true,
   material_not_in_use: true,
   source_not_consented: true,
+  withheld_source_misstated: true,
+  self_attested_misstated: true,
   withdrawal_waiting: true,
   person_without_basis: true,
   acceptance_lapsed: true,
@@ -953,6 +992,7 @@ export function checkCaseDocument(document: CaseDocument): readonly CheckFault[]
       axis: null,
       part: null,
       sentence: null,
+      hour: null,
       ...place,
     })),
   );

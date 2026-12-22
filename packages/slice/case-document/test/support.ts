@@ -42,6 +42,7 @@ import {
   type Material,
   type RecipeCalculation,
   type RegisterExtract,
+  type SelfAttested,
   type Sentence,
   type UnnamedSource,
   type WorkbookCalculation,
@@ -108,12 +109,22 @@ export const contentLeg = (
     target: target({ kind: "content", document, address: (passages[0] ?? passage(capture, quoted)).address }),
   };
 };
+/** That an owner relies on a document nothing outside the team confirms. */
+export const RELIED_ON: SelfAttested = {
+  by: { level: "name", name: "ana-ruiz" },
+  at: instant(),
+  reason: "The clerk's page takes no archive",
+};
+type Documentary = Extract<Material, { readonly releases: unknown }>;
+/** A document that is self-attested only, unless something is given that confirms it. */
 export const document = (
   sha: Sha256Hex,
   id: string,
-  over: Partial<Extract<Material, { origin: string | null }>> = {},
-): Material =>
-  ({
+  over: { readonly [K in Documentary extends infer D ? (D extends unknown ? keyof D : never) : never]?: unknown } = {},
+): Documentary => {
+  const vouched = (over.attestations ?? []) as readonly { readonly by: string }[];
+  const confirmed = vouched.some(({ by }) => by === "timestamp" || by === "archive");
+  return {
     is: "document",
     sha256: sha,
     document: id as Id<string>,
@@ -126,8 +137,11 @@ export const document = (
     origin: `https://example.org/${id}`,
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
+    selfAttested: confirmed ? null : RELIED_ON,
+    releases: [],
     ...over,
-  }) as Material;
+  } as Documentary;
+};
 
 export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   text,
@@ -160,6 +174,8 @@ export const unnamed = (
   source: {
     withheld: true,
     reason: "They fear for their job",
+    knows: { words: "They kept the file" },
+    genuine: null,
     receipts: [{ fingerprint: digest("a receipt"), day: day("2024-03-09") }],
   },
   origin: null,
@@ -167,7 +183,16 @@ export const unnamed = (
   attestations: [
     { by: "project", day: day("2024-03-09") },
     { by: "timestamp", authority: "An authority", day: day("2024-03-10"), token: digest("a token") },
+    {
+      by: "member",
+      day: day("2024-03-09"),
+      knowsSource: true,
+      credit: { level: "cover", name: "Heron" },
+      signed: null,
+    },
   ],
+  selfAttested: null,
+  releases: [],
   earlierTimestamp: "left_out",
   ...over,
 });
@@ -176,7 +201,7 @@ export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const QUESTION = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
 export const DREDGING = "INQ-2026-0002-dredging-cost" as Id<"INQ">;
 export const CLAIM = "The lease was approved without a vote";
-export const ANA = { level: "name", name: "Ana Ruiz" } as const;
+export const ANA = { level: "name", name: "ana-ruiz" } as const;
 
 export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   key: "lease",
@@ -193,6 +218,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   grounds: [],
   independence: { state: "not_asked", shared: [] },
   appliedToClaim: [],
+  concludedUnder: "in_force",
   dividedFrom: null,
   ...over,
 });
@@ -500,6 +526,8 @@ export function everyForm(): CaseDocument {
     source: {
       withheld: true,
       reason: "They fear for their job",
+      knows: { words: "They were in the room" },
+      genuine: { by: "issuer", who: "The Port", how: "It gave the same memo to a records request" },
       receipts: [{ fingerprint: digest("a receipt"), day: day("2024-04-09") }],
     },
     author: { withheld: true, reason: "They fear for their job" },
@@ -511,7 +539,13 @@ export function everyForm(): CaseDocument {
       { who: "unrecorded", did: "kept it", day: null },
     ],
     attestations: [
-      { by: "member", day: day("2024-04-10"), credit: { level: "cover", name: "Heron" }, signed: null },
+      {
+        by: "member",
+        day: day("2024-04-10"),
+        knowsSource: true,
+        credit: { level: "cover", name: "Heron" },
+        signed: null,
+      },
       { by: "timestamp", authority: "A timestamp authority", day: day("2024-04-11"), token: digest("token") },
       { by: "project", day: day("2024-04-13") },
       { by: "team" },
@@ -529,6 +563,14 @@ export function everyForm(): CaseDocument {
     travels: { as: "cleaned_copy", copy: digest("cleaned copy"), nothingToClean: false },
     source: { named: "Bo Chen", basis: "consent" },
     archivedCopy: "https://archive.example/2",
+    releases: [
+      {
+        how: "members",
+        found: [{ engine: "scan-one", is: "found", name: "Doc.Macro-7" }],
+        reasons: ["It is a form's own macro", "We opened it apart and it did nothing"],
+      },
+      { how: "second_engine", found: [{ engine: "scan-one", is: "warned", name: "Odd.Header" }], engine: "scan-two" },
+    ],
   });
   const account: Material = {
     is: "observation",
@@ -598,6 +640,8 @@ export function everyForm(): CaseDocument {
           team: "Pier Watch",
           case: "CASE-9",
           edition: 1,
+          shownTheirs: false,
+          unconfirmed: ["That the key that signed it is theirs"],
           recreated: "recreated_in_part",
           missing: ["one letter"],
           accepted: { by: { level: "project" }, at: instant(), reason: "It recreated but for one letter" },
@@ -677,6 +721,7 @@ export function everyForm(): CaseDocument {
     inquiry: DREDGING,
     question: "What did the dredging cost?",
     claim: "The dredging cost nine million dollars",
+    concludedUnder: "another",
     againstOffice: {
       office: "The office of dredging",
       criteria: { says: "It is to be bid for", legs: [] },
@@ -925,9 +970,12 @@ export function everyForm(): CaseDocument {
     ],
     comments: [{ by: { recipient: "Dee Park" }, at: instant(), text: "Check the date" }],
     thinking: [
-      { is: "ruled_out", text: "A clerical slip" },
-      { is: "hunch_cleared", text: "A second lease" },
-      { is: "note", text: "Ask the clerk" },
+      { is: "question", text: "Was it a clerical slip?" },
+      { is: "ruled_out", text: "A clerical slip", why: "The clerk logged it twice", by: ANA, at: instant() },
+      { is: "concluded", text: "There was a second lease", why: null, by: { level: "team" }, at: instant() },
+      { is: "taken_back", text: "The berth was empty", why: "A photo shows a boat", by: ANA, at: instant() },
+      { is: "withheld", for: "source" },
+      { is: "withheld", for: "limited_material" },
     ],
     relatedWork: [{ team: "Pier Watch", title: "The pier", address: "https://example.org/pier" }],
     findings: [],
