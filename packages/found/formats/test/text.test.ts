@@ -281,6 +281,13 @@ test("a text is read in the encoding its mark, its source or its prolog states, 
 test("a text that is ASCII past its first window is judged where it first is not, and its end says how it was read", async () => {
   const ascii = "plain words on a line\n".repeat(60_000);
   const last = "Café, the résumé";
+  // One stray byte does not settle what follows it, there as in a first window.
+  const tail = `${"words\n".repeat(12_000)}${"Café résumé São\n".repeat(5000)}`;
+  for (const before of ["", ascii]) {
+    const { units, totals } = await read(cat(before, [0xe9], "\n", tail), "text");
+    assert.equal(units.at(-1)?.text, "Café résumé São");
+    assert.deepEqual(totals.encoding, { encoding: "utf-8", assumed: true, replaced: 1 });
+  }
   for (const [encoding, bytes] of [
     ["windows-1252", cat(ascii, latin(last))],
     ["utf-8", enc(ascii + last)],
@@ -303,6 +310,24 @@ test("characters no byte could be read for are counted, and a text with many say
   assert.deepEqual(last.unread, [{ code: "part-partly-decoded", part: null, at: null, detail: null, count: 2 }]);
   const few = await read(cat("é words ".repeat(200), [0xff]), "text");
   assert.deepEqual([few.totals.encoding?.replaced, few.last.unread], [1, []]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a byte left over at the end of UTF-16 is a character replaced, in a file of any size", async () => {
+  for (const big of [false, true])
+    for (const text of ["A\n", `${"words of a line\n".repeat(50_000)}`]) {
+      const { units, totals, last } = await read(served(cat(utf16(text, big), [0x42])), "text");
+      assert.equal(units.at(-1)?.text, "\uFFFD");
+      assert.equal(totals.encoding?.replaced, 1);
+      assert.equal(last.through, last.total);
+    }
+  const cut = await open(cat(utf16("A\n", false), [0x42]), "text");
+  const structure = await cut.structure();
+  assert.ok(structure.ok);
+  assert.deepEqual(structure.unread, [{ code: "part-partly-decoded", part: null, at: null, detail: null, count: 1 }]);
+  // Half a character before it is another.
+  const both = await read(cat(utf16("A\n", false), [0x3d, 0xd8, 0x42]), "text");
+  assert.equal(both.units.at(-1)?.text, "\uFFFD\uFFFD");
 });
 
 test("a long line with bytes that cannot be read keeps its places", async () => {

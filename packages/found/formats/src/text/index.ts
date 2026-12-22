@@ -8,6 +8,7 @@ import type {
   DocumentTotals,
   PieceBudget,
   TextEncodingRead,
+  Unread,
 } from "../../contract.ts";
 import { type CursorState, isCount } from "../cursor.ts";
 import type { TextOpened, TextPiece, TextReader } from "../reader.ts";
@@ -134,7 +135,7 @@ async function longFrom(
 // full before a whole window is, and the rest of it would be read again by the next.
 const FIRST_WINDOW = 65_536;
 
-const structure = (paragraphs: number): DocumentStructure => {
+const structure = (paragraphs: number, unread: readonly Unread[]): DocumentStructure => {
   const facts: DocumentFacts = {
     container: "plain-text",
     pages: null,
@@ -158,7 +159,7 @@ const structure = (paragraphs: number): DocumentStructure => {
     properties: null,
     envelope: [],
     active: [],
-    unread: [],
+    unread,
   };
 };
 
@@ -206,7 +207,7 @@ class TextDocument implements TextOpened {
     for (;;) {
       const piece: TextPiece | DocumentRefusal = await this.units(state, undefined);
       if (!piece.ok) return piece;
-      if (piece.totals !== null) return structure(piece.totals.paragraphs ?? 0);
+      if (piece.totals !== null) return structure(piece.totals.paragraphs ?? 0, piece.unread);
       state = piece.next;
     }
   }

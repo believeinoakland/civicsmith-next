@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
-import { open, paragraphOf, read, textsOf } from "./support/texts.ts";
+import { open, paragraphOf, read, spent, textsOf } from "./support/texts.ts";
 import { enc } from "./support/zip.ts";
 
 const WINDOW = readBounds.reading.window_bytes.standard;
@@ -33,6 +33,7 @@ async function setsAside(furniture: readonly string[], kept: readonly (readonly 
 // ---- paragraphs ----
 
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
 test("a page's visible text is its paragraphs, headings told by their element and rows by their table", async () => {
   const page = `<html><head><title>No text</title></head><body><h1>Budget &amp; rules</h1>
     <p>First paragraph\n wraps, with <b>bold</b><i>er</i> words.<br>A line.</p><!-- <p>no</p> -->
@@ -103,6 +104,7 @@ test("references are read as their characters, and what is no character is left 
     ["&lt;b&gt; &quot;&#233;&#xE9;&eacute;&quot; &sect;&nbsp;5 &euro;1 &rarr;", '<b> "ééé" § 5 €1 →'],
     ["a&#10;b&#160;&#9;c", "a b c"],
     ["it&#146;s", "it’s"],
+    ["&hearts; &alpha; &Omega; &sigmaf;&sigma;&Sigma; &frac13; &sub; &empty; &loz;", "♥ α Ω ςσΣ ⅓ ⊂ ∅ ◊"],
     [
       "&bogus; &amp &#0; &#xD800; &#1114112; a < b, 1<2 and <3",
       "&bogus; &amp &#0; &#xD800; &#1114112; a < b, 1<2 and <3",
@@ -156,6 +158,46 @@ test("markup that never ends is stated: what a comment or a script swallows is n
       page,
     );
   }
+});
+
+/** What the last piece of a page says was not read, which its structure says too. */
+async function unreadOf(page: string): Promise<readonly (readonly [code: string, count: number | null])[]> {
+  const { last } = await read(page, "html");
+  const structure = await (await open(page, "html")).structure();
+  assert.ok(structure.ok);
+  assert.deepEqual(structure.unread, last.unread);
+  return last.unread.map((u) => [u.code, u.count]);
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a page's structure says what its last piece says was not read", async () => {
+  assert.deepEqual(await unreadOf("<p>a</p>"), []);
+  assert.deepEqual(await unreadOf("<p>a</p><!-- open"), [["markup-unterminated", null]]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a tag too long to be read whole is told by its first characters, and is counted", async () => {
+  const long = `data-x="${"x".repeat(70_000)}"`;
+  const banner = (attributes: string): string => `<p>a</p><div ${attributes}><p>Banner</p></div>`;
+  assert.deepEqual(await words(banner(`class="usa-banner" ${long}`)), ["a"]);
+  assert.deepEqual(await words(banner(`${long} class="usa-banner"`)), ["a", "Banner"]);
+  assert.deepEqual(await unreadOf(banner(`${long} class="usa-banner"`)), [["tag-over-limit", 1]]);
+  const longer = `<div data-x="${"x".repeat(WINDOW)}" class="usa-banner">b</div>`;
+  assert.deepEqual(await unreadOf(`${longer}<p>c</p>`), [["tag-over-limit", 1]]);
+  // A picture written in its tag holds nothing that could be told wrong.
+  assert.deepEqual(await unreadOf(`<p>a</p><img ${long}>`), []);
+});
+
+test("text a page hides is read as the rest, and not marked", async () => {
+  const { units } = await read("<p hidden>a</p><p style='display:none'>b</p><p aria-hidden=true>c</p>", "html");
+  assert.deepEqual(
+    units.map((u) => [u.text, u.kind, u.hidden]),
+    [
+      ["a", "body", false],
+      ["b", "body", false],
+      ["c", "body", false],
+    ],
+  );
 });
 
 // ---- the title ----
@@ -404,6 +446,43 @@ test("what stands across a window's end is read as it is anywhere else", async (
 });
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a text with no white space at a window's end is cut in no reference and no template token", async () => {
+  const cases: [string, string][] = [
+    ["&quot;k&quot;:&quot;v&quot;,", '"k":"v",'],
+    ["a&nbsp;b", "a b"],
+    ["a{name}b", "a b"],
+    ["a##LOC[two words]##b", "a b"],
+    ["a##LOC[x]####LOC[y]##b", "a b"],
+  ];
+  for (const [markup, want] of cases)
+    for (let into = 1; into <= markup.length; into += 3) {
+      const before = "x".repeat(WINDOW - "<pre>".length - into);
+      for (const page of [`<pre>${before}${markup}yz</pre>`, `<a b='</a>${before.slice(5)}${markup}yz`]) {
+        const { units } = await read(page, "html");
+        const text = units.map((u) => u.text).join("");
+        assert.ok(text.endsWith(`x${want}yz`), `${markup} ${into}: ${text.slice(-40)}`);
+      }
+    }
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("an end tag is found wherever a window ends in it, whatever white space it holds", async () => {
+  const cases: [string, string][] = [
+    ["</script", ">"],
+    [`</script${" ".repeat(3000)}`, ">"],
+    [`</script${" ".repeat(2 * WINDOW)}`, ">"],
+    [`</scriptx${" ".repeat(3000)}</script`, "\n>"],
+    [`</script${" ".repeat(3000)}`, "x </script>"],
+  ];
+  for (const [end, rest] of cases)
+    for (const seen of [1, 5, 8, 9, 2000]) {
+      const script = `<script>${"x".repeat(WINDOW - "<script>".length - seen)}${end}${rest}`;
+      const { units, last } = await read(`<p>a</p>${script}<p>b</p>`, "html");
+      assert.deepEqual([units.map((u) => u.text), last.unread], [["a", "b"], []], `${end.trim()} ${seen}`);
+    }
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("a page of any shape is read whole: long text, long tags, long comments and scripts", async () => {
   const long = Array.from({ length: 260_000 }, (_, i) => `mot é${i}`).join(" ");
   const data = `<img src="data:image/png;base64,${"iVBOR".repeat(300_000)}">`;
@@ -446,11 +525,12 @@ test("a large page is read in windows and not over and over, and one of too many
   const pulled = source.asked.reduce((n, [, length]) => n + length, 0);
   assert.ok(pulled <= 2.5 * bytes.length, `${pulled} of ${bytes.length}`);
   const tags = readBounds.pdf.objects.standard / 2;
-  const { units: all } = await read(`<nav>Menu</nav><p>${"<i>".repeat(tags)}x${"</i>".repeat(tags)}</p>`, "html");
+  const { units: all, last } = await read(`<nav>Menu</nav><p>${"<i>".repeat(tags)}x${"</i>".repeat(tags)}</p>`, "html");
   assert.deepEqual(
     all.map((u) => u.text),
     ["Menu", "x"],
   );
+  assert.deepEqual(last.unread, [{ code: "furniture-kept", part: null, at: null, detail: null, count: null }]);
 });
 
 test("a hostile page costs its size: elements nested deep, never closed, or closed out of order", async () => {
@@ -467,6 +547,34 @@ test("a hostile page costs its size: elements nested deep, never closed, or clos
     [`words${"&#".repeat(many)}`, [`words${"&#".repeat(many)}`]],
   ];
   for (const [markup, want] of cases) assert.equal((await words(markup)).join(""), want.join(""), markup.slice(0, 40));
+});
+
+test("a paragraph of many parts, and template tokens never ended, cost no more than their size", async () => {
+  // Each beside a page of as many bytes that asks for no such care. To go over the text so far at each part took
+  // fifty times as long and more.
+  const cases: [string, string][] = [
+    ["x<br>".repeat(160_000), "x<hr>".repeat(160_000)],
+    ["<span>word</span> ".repeat(100_000), "<span>word</span>,".repeat(100_000)],
+    ["##LOC[".repeat(40_000), "##LOX[".repeat(40_000)],
+    [`${"##LOC[".repeat(40_000)}]`, `${"##LOX[".repeat(40_000)}]`],
+  ];
+  for (const [markup, plain] of cases) {
+    const least = await spent(() => words(`<p>${plain}</p>`));
+    const took = await spent(() => words(`<p>${markup}</p>`));
+    assert.ok(took < 10 * least + 500_000, `${markup.slice(0, 20)}: ${took} beside ${least}`);
+  }
+});
+
+test("the host has its turn while a page is judged, and not only between its windows", async () => {
+  const tags = 262_144;
+  const page = `<p>${"<b>".repeat(tags / 2)}x${"</b>".repeat(tags / 2)}</p>`;
+  assert.ok(page.length <= WINDOW);
+  let turns = 0;
+  const doc = await open(page, "html", { yieldNow: () => turns++ });
+  const windows = turns + 4;
+  assert.ok((await doc.units(null)).ok);
+  // Each of three pairings goes over every tag, with a turn each 65,536.
+  assert.ok(turns >= windows + (3 * tags) / 65_536, `${turns}`);
 });
 
 test("a page whose bytes are lost is unreadable, and is read when they are given again", async () => {

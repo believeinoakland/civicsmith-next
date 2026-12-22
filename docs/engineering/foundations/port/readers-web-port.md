@@ -56,3 +56,29 @@ So 61 of 85 are kept, in fewer tests, their files made smaller (30 MiB to 2-13 M
 2. `qna2sa` asks for "the parts whose own reading disagrees". A text read by windows states one encoding and its replaced characters; mixed files are not told by place. Recommend that this suffices for plain texts and web pages, and that the entry say so.
 
 None for Bob.
+
+## Fixes (22 December 2026, from `readers-web-verify.md`)
+
+Each finding was checked against the code and the canon: 14 fixed, 1 rejected here because the rows it asks for are another package's. Ten tests are new or longer; every one of them fails on the code before the fixes. The package's 177 tests pass, and the packages that depend on it type-check.
+
+| Id | Outcome | Why, and what was done |
+|---|---|---|
+| V1 | fixed | Whether the paragraph ends with a tab is kept as a mark, so the growing text is never looked at. The test holds processor time to a page of the same size. |
+| V2 | fixed | An unended `##LOC[` is passed over once, with the same tokens matched as before. |
+| V3 | fixed | A text's part ends in no reference or template token (`textEnd` in `scan.ts`), in the text after a tag that never ends too. A token of 1,024 characters or more across a window's end can still be cut. |
+| V4 | fixed | An end tag that lacks only its `>` is remembered from one window to the next, whatever its white space. |
+| V5 | fixed | A text that leaves ASCII after its first window is judged by a whole window from there, as a first window is. A stray byte followed by more than a window of ASCII is still judged alone: see question 2 above. |
+| V6 | fixed | The byte left over in UTF-16 is a unit, read as U+FFFD and counted. |
+| V7 | fixed | New code `furniture-kept`, on the last piece and the structure. |
+| V8 | fixed | A tag longer than `limit.xml.tag` is still read as markup, by its first characters, and is now counted as `tag-over-limit`. An element that holds nothing (a picture written in its tag) is not counted: nothing could be told wrong of it. |
+| V9 | fixed | The host has its turn each 65,536 tokens of every pass of the judgement. |
+| V10 | fixed | Stated in the contract and proved by a test. No mark: whether text shows is the page's styles' and program's to say, and paragraph numbers must not move. |
+| V11 | fixed | HTML 4's whole list, and the fractions; the contract says that any other name is left as written. |
+| V12 | fixed | A structure says what the last piece says was not read, of a page and of a text. |
+| V13 | rejected here, owed | Real, but the rows are `found/runtime-limits`', which this unit may not edit. The figure 65,536 for judging an encoding is gone (V5: it is `reading.window_bytes`). See below. |
+| V14 | fixed | `ctbwte` is cited at the plan of a page, its opening, the contract and a test. |
+| V15 | fixed | The argument is named and described as bytes. |
+
+**Contract changes.** `UnreadCode` gains `furniture-kept` (V7: a caller could not tell that a page was not judged). Comments: `tag-over-limit` (V8), and `openDocument`'s `html` (V7, V10, V11) with its citation. Contracts that use the changed type: `found/reading`, which passes `Unread` through whole and lists no code of it.
+
+**Owed by `found/runtime-limits` (V13).** Recommended rows, each a figure in the code today: `reading.page_tokens` 2,000,000 (`MOST_TOKENS` in `furniture.ts`, borrowed from `limit.pdf.objects`), `reading.page_names` 4,096 (`MOST_NAMES`), and `reading.page_tag` 65,536 (`TAG` in `scan.ts`, borrowed from `limit.xml.tag`; the contract's comment then names it). The most characters of a name (256) and of a title gathered (4,000) refuse and lose nothing a member could want, so they may stay in the code.

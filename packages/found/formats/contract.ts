@@ -608,10 +608,14 @@ export type UnreadCode =
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
   | "part-not-opened"
-  /** A tag longer than `limit.xml.tag`, read as no markup; `count` is how many. */
+  /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, by its first characters to that limit, so
+   * that a role, class or id after them did not tell whether it is furniture. `count` is how many. */
   | "tag-over-limit"
   /** Markup that never closes; what stands before it was read. */
   | "markup-unterminated"
+  /** A web page of more tags and texts than are judged: it was read whole, its menus, banners and other furniture among
+   * its units. */
+  | "furniture-kept"
   /** A place whose only content is a picture; its text, if it has any, is unread. */
   | "picture-unread"
   /** The deck's order could not be read, so its slides carry no numbers and their text no places. */
@@ -759,7 +763,10 @@ export interface OpenedDocument {
  *   formula as its cached value; notes on cells. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
- *   A page of more than two million tags and texts is read whole, its furniture with it.
+ *   A page of more than two million tags and texts is read whole, its furniture with it, and says so. Text that the
+ *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
+ *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
+ *   fraction's is left as written.
  * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
  */
 // canon:ggpyge — Every format entry answers the same questions
@@ -768,6 +775,7 @@ export interface OpenedDocument {
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
 // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
 export const openDocument: (
   source: Source,

@@ -12,9 +12,6 @@ import { decodeWindow, encodingOf, wholeCharacters } from "../windows.ts";
 /** The most of a file read at once. */
 export const WINDOW: number = readBounds.reading.window_bytes.standard;
 
-// The bytes the encoding of a text is judged by, from the first byte that ASCII does not hold.
-const JUDGED = 65_536;
-
 // The share of characters put for bytes the encoding cannot read, above which the text is said to be read in part.
 const PARTLY = 0.005;
 
@@ -46,7 +43,8 @@ export class TextView {
   readonly headReplaced: number;
   /** The file's bytes. */
   readonly bytes: number;
-  /** The file's units, and the first after its byte-order mark. */
+  /** The file's units, and the first after its byte-order mark. A byte left over at the end of UTF-16 is a unit too,
+   * which stands for no character. */
   readonly size: number;
   readonly start: number;
   /** The bytes of a unit. */
@@ -64,7 +62,7 @@ export class TextView {
     this.headReplaced = read.replaced;
     this.width = read.encoding.startsWith("utf-16") ? 2 : 1;
     this.bytes = file.size;
-    this.size = Math.floor(file.size / this.width);
+    this.size = Math.ceil(file.size / this.width);
     const cut = file.size > first.length ? wholeCharacters(first, read.encoding) : first.length;
     this.head = decodeWindow(first.subarray(0, cut), read.encoding, true).text;
     const mark =
@@ -90,14 +88,20 @@ export class TextView {
     this.open = false;
   }
 
-  /** The window of at most `units` from `at`, which begins a character, cut before `to` and between characters; null
-   * when the source did not give it. Windows are asked for in the file's order from its start, or from where a reading
-   * that knew the encoding stood, so that the first character beyond ASCII is the file's first. */
-  async window(at: number, units: number = WINDOW, to: number = this.size): Promise<Window | null> {
+  /** Gives the host its turn. */
+  breathe(): Promise<void> {
+    return this.file.breathe();
+  }
+
+  /** The window from the unit `at`, of at most `most` bytes. It begins a character, and is cut before the unit `to` and
+   * between characters; null when the source did not give it. Windows are asked for in the file's order from its start,
+   * or from where a reading that knew the encoding stood, so that the first character beyond ASCII is the file's
+   * first. */
+  async window(at: number, most: number = WINDOW, to: number = this.size): Promise<Window | null> {
     await this.file.breathe();
     const { width, file } = this;
     const from = at * width;
-    const length = Math.min(Math.floor(units / width), to - at) * width;
+    const length = Math.min(Math.min(Math.floor(most / width), to - at) * width, this.bytes - from);
     let bytes =
       from + length <= file.first.length
         ? file.first.subarray(from, from + length)
@@ -108,7 +112,7 @@ export class TextView {
       const high = HIGH.exec(marks);
       if (high !== null && !(await this.judge(from + high.index))) return null;
     }
-    if (from + length < to * width) {
+    if (from + length < Math.min(to * width, this.bytes)) {
       const whole = wholeCharacters(bytes, this.encoding);
       // A window shorter than a character is no window asked for here, so what is not whole is no character.
       if (whole > 0 && whole < bytes.length) {
@@ -159,14 +163,19 @@ export class TextView {
   }
 
   // The bytes as one character each: windows-1252 has a character for every byte, and ASCII at its own place.
+  // The byte left over at the end of UTF-16 is one replaced by itself, whatever stands before it.
   private marksOf(bytes: Uint8Array): string {
-    return decoder(this.width === 2 ? this.encoding : "windows-1252")?.decode(bytes) ?? "";
+    if (this.width === 1) return decoder("windows-1252")?.decode(bytes) ?? "";
+    const whole = bytes.length & ~1;
+    const marks = decoder(this.encoding)?.decode(bytes.subarray(0, whole)) ?? "";
+    return whole < bytes.length ? `${marks}\uFFFD` : marks;
   }
 
   // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
-  // A text that is ASCII throughout its first window is judged where it first is not, wherever a piece begins.
+  // A text that is ASCII throughout its first window is judged where it first is not, wherever a piece begins, and by as
+  // many bytes as a first window: one stray byte does not settle what the rest is.
   private async judge(at: number): Promise<boolean> {
-    const bytes = await this.file.read(at, JUDGED);
+    const bytes = await this.file.read(at, WINDOW);
     if (bytes === null) return false;
     const read = encodingOf(bytes, null, "text", at + bytes.length < this.file.size);
     this.settle("ok" in read || read.encoding !== "utf-8" ? "windows-1252" : "utf-8");

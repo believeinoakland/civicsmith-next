@@ -1,7 +1,7 @@
 // Web pages. A page is gone over once for what of it is content, and then read from where a piece begins.
 
 import type { DocumentFacts } from "@civicsmith/found-passages";
-import type { DocumentRefusal, DocumentStructure, PieceBudget } from "../../contract.ts";
+import type { DocumentRefusal, DocumentStructure, PieceBudget, Unread } from "../../contract.ts";
 import type { CursorState } from "../cursor.ts";
 import type { TextOpened, TextPiece, TextReader } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
@@ -11,7 +11,16 @@ import { type Plan, planOf } from "./furniture.ts";
 import { Paragraphs, type Place, placeOf, stateOf } from "./paragraphs.ts";
 import { pageTitle } from "./title.ts";
 
-const structure = (paragraphs: number): DocumentStructure => {
+/** What of a page its reading does not hold, or holds unjudged. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const unreadIn = ({ decoded, unended, overlong, judged }: Plan): readonly Unread[] => [
+  ...partlyDecoded(decoded),
+  ...(unended ? [unread("markup-unterminated")] : []),
+  ...(overlong > 0 ? [unread("tag-over-limit", { count: overlong })] : []),
+  ...(judged ? [] : [unread("furniture-kept")]),
+];
+
+const structure = (paragraphs: number, plan: Plan): DocumentStructure => {
   const facts: DocumentFacts = {
     container: "web-page",
     pages: null,
@@ -35,7 +44,7 @@ const structure = (paragraphs: number): DocumentStructure => {
     properties: null,
     envelope: [],
     active: null,
-    unread: [],
+    unread: unreadIn(plan),
   };
 };
 
@@ -68,15 +77,14 @@ class WebPage implements TextOpened {
       if (next === undefined) return sourceUnreadable;
       const total = view.bytes;
       if (next === null) {
-        const { decoded, unended } = plan;
-        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced: decoded.replaced };
+        const encoding = { encoding: view.encoding, assumed: view.assumed, replaced: plan.decoded.replaced };
         return {
           ok: true,
           units: room.units,
           next: null,
           through: total,
           total,
-          unread: [...partlyDecoded(decoded), ...(unended ? [unread("markup-unterminated")] : [])],
+          unread: unreadIn(plan),
           totals: { ...page.totals, rows: null, encoding },
         };
       }
@@ -96,13 +104,14 @@ class WebPage implements TextOpened {
     for (;;) {
       const next = await page.peek();
       if (next === undefined) return sourceUnreadable;
-      if (next === null) return structure(page.totals.paragraphs);
+      if (next === null) return structure(page.totals.paragraphs, plan);
       page.take();
     }
   }
 }
 
 /** Opens a web page. */
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
 export const openHtml: TextReader = async (file) => {
   const view = TextView.of(file, "html");
   return view instanceof TextView ? new WebPage(view, await pageTitle(view)) : view;

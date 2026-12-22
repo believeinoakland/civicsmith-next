@@ -9,7 +9,7 @@ import { countWords, isVisible } from "../units.ts";
 import { readable } from "./entities.ts";
 import type { Plan } from "./furniture.ts";
 import { headingOf, isBlock, isCell, isRowPart } from "./names.ts";
-import { Scan, type Tokens } from "./scan.ts";
+import { Scan, type Tokens, textEnd } from "./scan.ts";
 
 /** Where a paragraph begins, and what must be known there: the cells of the row begun, how many are open, the heading
  * it stands in, and what the page before it held. */
@@ -61,6 +61,8 @@ export class Paragraphs implements Tokens {
 
   // The paragraph in hand: the text not yet cut into runs, and what follows its last word before the next.
   private held = "";
+  // Whether that text ends with a tab. The text is not asked: it grows by parts, and to look at it is to copy it.
+  private tabbed = false;
   private space = false;
   private lineEnded = false;
   private any = false;
@@ -134,9 +136,9 @@ export class Paragraphs implements Tokens {
     if (this.at < literal) this.at += this.scan.over(window);
     else {
       const n = window.marks.length;
-      const words = window.last ? n : Math.max(window.marks.lastIndexOf(" "), window.marks.lastIndexOf("\n")) + 1;
-      this.text(window, 0, words || n);
-      this.at += words || n;
+      const to = window.last ? n : textEnd(window.marks, n);
+      this.text(window, 0, to);
+      this.at += to;
     }
     return true;
   }
@@ -219,8 +221,9 @@ export class Paragraphs implements Tokens {
         this.kind = this.open > 0 ? "table-row" : level > 0 ? "heading" : "body";
         this.kindLevel = level > 0 ? level : null;
       }
-      const apart = (this.space || text.startsWith(" ")) && this.held !== "" && !this.held.endsWith("\t");
+      const apart = (this.space || text.startsWith(" ")) && this.held !== "" && !this.tabbed;
       this.held += apart ? ` ${words}` : words;
+      this.tabbed = false;
       this.any = true;
       this.space = false;
       this.lineEnded = false;
@@ -231,6 +234,7 @@ export class Paragraphs implements Tokens {
   }
   private tab(): void {
     this.held += "\t";
+    this.tabbed = true;
     this.space = false;
   }
   private line(to: number): void {
@@ -267,7 +271,7 @@ export class Paragraphs implements Tokens {
       this.skip = 0;
     }
     this.held = "";
-    this.space = this.lineEnded = this.any = this.shown = false;
+    this.tabbed = this.space = this.lineEnded = this.any = this.shown = false;
     this.seam = NO_SEAM;
     this.made = 0;
     const { cells, open, level, para, seq, words, aside } = this;

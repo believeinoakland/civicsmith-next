@@ -4,10 +4,12 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { TextView, Window } from "../text/view.ts";
+import { begunIn } from "./entities.ts";
 import { HEAD_CONTENT, HEAD_RAW, isVoid, RAW } from "./names.ts";
 
 /** What a scan tells. Places are units of the file, `to` the first after the token. A text longer than a window comes
- * in parts, each ended after white space where it holds any. */
+ * in parts, each ended after white space where it holds any, and in no reference or template token of fewer than `AHEAD`
+ * characters. */
 export interface Tokens {
   text(window: Window, from: number, to: number): void;
   /** `closes` is false for an element that has no end tag by its kind or its own `/`. */
@@ -21,15 +23,27 @@ const NAME_CHARS = 256;
 const AHEAD = 1024;
 const NAME = new RegExp(`[A-Za-z][A-Za-z0-9:-]{0,${NAME_CHARS - 1}}`, "y");
 const QUOTE_OR_END = /[>"']/g;
-// A tag's attributes past this are not read, so that a picture written in one is not held.
-const ATTRIBUTES: number = readBounds.xml.tag.standard;
+// What of a tag is read, so that a picture written in one is not held.
+const TAG: number = readBounds.xml.tag.standard;
 
 const rawEnd = (name: string): RegExp => new RegExp(`</${name}[ \\t\\n\\f\\r\\v]*>`, "gi");
+
+/** Where a part of a text ends that goes on after `limit`, all before it being text. */
+export function textEnd(marks: string, limit: number): number {
+  const word = marks.slice(0, limit).search(/[ \t\n\f\r\v][^ \t\n\f\r\v]*$/);
+  const to = word < 0 ? limit : word + 1;
+  const tail = marks.slice(Math.max(0, to - AHEAD), to);
+  // A part takes something, whatever it holds.
+  return to - tail.length + begunIn(tail) || to;
+}
 
 /** A token longer than the window it begins in, gone over without being held. */
 type Going =
   | { readonly in: "tag"; readonly from: number; readonly tag: string; quote: string }
-  | { readonly in: "gap"; readonly from: number; readonly end: RegExp };
+  /** `name` is the element's, empty for a comment. `closing` is set where all but the `>` of its end tag was seen. */
+  | { readonly in: "gap"; readonly from: number; readonly name: string; readonly end: RegExp; closing: boolean };
+
+type Gap = Extract<Going, { readonly in: "gap" }>;
 
 export class Scan {
   /** The page's first head, passed over as one gap: from its start tag to its end, or to the first thing that cannot
@@ -39,6 +53,9 @@ export class Scan {
   literal: number | null = null;
   /** Whether a comment, or an element whose content is no text, never ends. */
   unended = false;
+  /** The tags longer than what is read of one, those that hold nothing left out: what an element is, its last attributes
+   * may have said. */
+  overlong = 0;
   private readonly tokens: Tokens;
   private readonly seeksHead: boolean;
   private readonly raw: ReadonlySet<string>;
@@ -84,13 +101,14 @@ export class Scan {
         if (last) return this.never(window, at, token);
         if (at > 0) return at;
         if (token.is === "gap") {
-          this.going = { in: "gap", from: window.at, end: token.end };
-          return this.kept(marks, token.from, token.end);
+          const going: Gap = { in: "gap", from: window.at, name: token.name, end: token.end, closing: false };
+          this.going = going;
+          return this.kept(marks, token.from, going);
         }
-        this.going = { in: "tag", from: window.at, tag: marks.slice(0, ATTRIBUTES), quote: token.quote };
+        this.going = { in: "tag", from: window.at, tag: marks.slice(0, TAG), quote: token.quote };
         return n;
       }
-      this.tell(token, marks, window.at + at, window.at + token.to);
+      this.tell(token, window, at, token.to);
       from = i = token.to;
     }
     if (last) {
@@ -99,8 +117,7 @@ export class Scan {
       return n;
     }
     if (from > 0) return from;
-    const words = marks.slice(0, limit).search(/[ \t\n\f\r\v][^ \t\n\f\r\v]*$/);
-    const to = words < 0 ? limit : words + 1;
+    const to = textEnd(marks, limit);
     this.tellText(window, 0, to);
     return to;
   }
@@ -155,13 +172,15 @@ export class Scan {
     return this.seeksHead && this.head === null && name === "head";
   }
 
-  /** Tells a token that ended, or passes it over in the page's head. */
-  private tell(token: Token, marks: string, from: number, to: number): void {
+  /** Tells a token of the window that ended, or passes it over in the page's head. */
+  private tell(token: Token, window: Window, at: number, to: number): void {
     const { is, name } = token;
-    if (this.staysInHead(is, name, from, to)) return;
+    const { marks } = window;
+    if (this.staysInHead(is, name, window.at + at, window.at + to)) return;
     const end = token.to - 1;
-    const attributes = is === "start" ? marks.slice(token.from, Math.min(end, token.from + ATTRIBUTES)) : "";
-    this.tellTag(is, name, attributes, marks.charCodeAt(end - 1) === 0x2f && end > token.from, from, to);
+    const attributes = is === "start" ? marks.slice(token.from, Math.min(end, at + TAG)) : "";
+    const closed = marks.charCodeAt(end - 1) === 0x2f && end > token.from;
+    this.tellTag(is, name, attributes, closed, window.at + at, window.at + to);
   }
   /** Whether a token is a part of the page's head, its end tag too. One that cannot be in a head ends it. */
   private staysInHead(is: Token["is"], name: string, from: number, to: number): boolean {
@@ -175,8 +194,11 @@ export class Scan {
     if (is === "start" && this.opensHead(name)) {
       this.head = { from, to };
       this.inHead = true;
-    } else if (is === "start") this.tokens.start(name, attributes, !closed && !isVoid(name), from, to);
-    else if (is === "end") this.tokens.end(name, from, to);
+    } else if (is === "start") {
+      const closes = !closed && !isVoid(name);
+      if (closes && to - from > TAG) this.overlong++;
+      this.tokens.start(name, attributes, closes, from, to);
+    } else if (is === "end") this.tokens.end(name, from, to);
     else this.tokens.gap(from, to);
   }
   private tellText(window: Window, from: number, to: number): void {
@@ -198,7 +220,7 @@ export class Scan {
   private never(window: Window, at: number, token: Token): number {
     if (token.is === "gap") {
       this.unended = true;
-      this.tell(token, window.marks, window.at + at, window.at + window.marks.length);
+      this.tell(token, window, at, window.marks.length);
       if (this.inHead) this.endHead(window.at + window.marks.length);
     } else this.isText(window.at + at);
     return window.marks.length;
@@ -209,11 +231,14 @@ export class Scan {
   }
 
   // What of a window must be seen again with the next, for an end that both hold a part of.
-  private kept(marks: string, from: number, end: RegExp): number {
+  private kept(marks: string, from: number, going: Gap): number {
     const n = marks.length;
-    if (!end.source.startsWith("<")) return Math.max(from, n - 2);
+    if (going.name === "") return Math.max(from, n - 2);
     const tag = marks.lastIndexOf("<");
-    return tag >= from && tag > 0 && n - tag < AHEAD ? tag : n;
+    if (tag < from) return n;
+    // Any length of white space may stand in an end tag, so one that lacks its `>` alone is kept as that.
+    going.closing = new RegExp(`^</${going.name}[ \\t\\n\\f\\r\\v]*$`, "i").test(marks.slice(tag));
+    return !going.closing && tag > 0 && n - tag < AHEAD ? tag : n;
   }
 
   /** Goes on, from `i`, with a token begun in an earlier window, and says how much of this one was taken. */
@@ -221,14 +246,24 @@ export class Scan {
     const { marks, last } = window;
     const n = marks.length;
     if (going.in === "gap") {
-      going.end.lastIndex = i;
-      const found = going.end.exec(marks);
-      if (found === null && !last) return this.kept(marks, i, going.end);
-      if (found === null) this.unended = true;
-      const to = found === null ? n : found.index + found[0].length;
+      let end = -1;
+      if (going.closing) {
+        const past = marks.slice(i).search(/[^ \t\n\f\r\v]/);
+        if (past < 0 && !last) return n;
+        going.closing = false;
+        if (marks[i + past] === ">") end = i + past + 1;
+      }
+      if (end < 0) {
+        going.end.lastIndex = i;
+        const found = going.end.exec(marks);
+        if (found === null && !last) return this.kept(marks, i, going);
+        if (found !== null) end = found.index + found[0].length;
+      }
+      if (end < 0) this.unended = true;
+      const to = end < 0 ? n : end;
       this.going = null;
       if (!this.inHead) this.tokens.gap(going.from, window.at + to);
-      else if (found === null) this.endHead(window.at + n);
+      else if (end < 0) this.endHead(window.at + n);
       return to;
     }
     for (let p = i; p < n; ) {
@@ -269,7 +304,7 @@ export class Scan {
       if (raw) this.tokens.gap(from, to);
       else this.tellTag(is, name, attributes, closed, from, to);
     }
-    if (raw) this.going = { in: "gap", from: to, end: rawEnd(name) };
+    if (raw) this.going = { in: "gap", from: to, name, end: rawEnd(name), closing: false };
   }
 }
 

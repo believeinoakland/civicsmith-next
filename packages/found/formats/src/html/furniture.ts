@@ -7,7 +7,7 @@ import { type Decoded, type TextView, WINDOW, type Window } from "../text/view.t
 import { isVisible } from "../units.ts";
 import { readable } from "./entities.ts";
 import { isNotice, mayBeNotice, type NameTraits, standingOf, traitsOf } from "./names.ts";
-import { Scan, scanned, type Tokens } from "./scan.ts";
+import { Scan, scanned, type Tokens, textEnd } from "./scan.ts";
 
 /** Places of the page set aside, in order. `parts` says that what stands on either side is apart, as two paragraphs
  * are; else it is told apart as two words are. */
@@ -19,8 +19,10 @@ export type Plan = {
   /** The page's head, and where a tag that never ends begins, from where all is text. */
   readonly head: { readonly from: number; readonly to: number } | null;
   readonly literal: number | null;
-  /** Whether some of the markup never ends. */
+  /** Whether some of the markup never ends, the tags read in part, and whether the page was judged at all. */
   readonly unended: boolean;
+  readonly overlong: number;
+  readonly judged: boolean;
   readonly decoded: Decoded;
 };
 
@@ -31,6 +33,20 @@ const MOST_TOKENS: number = readBounds.pdf.objects.standard;
 const MOST_NAMES = 4096;
 // A notice is short: a block of more characters is none.
 const NOTICE_CHARS = 400;
+
+// The tokens gone over between two turns given to the host.
+const SLICE = 65_536;
+
+/** Counts a step of long work: the host's turn to wait for, each time one is due. */
+type Step = () => Promise<void> | undefined;
+function stepsOf(view: TextView): Step {
+  let left = SLICE;
+  return () => {
+    if (--left > 0) return undefined;
+    left = SLICE;
+    return view.breathe();
+  };
+}
 
 // A token's kind, in the low two bits of what is kept of it.
 const TEXT = 0;
@@ -205,15 +221,17 @@ class Judged {
   readonly ends: Int32Array;
   /** Of a token set aside, the first after its element; else 0. */
   readonly past: Int32Array;
-  constructor(page: Page) {
+  readonly step: Step;
+  constructor(page: Page, step: Step) {
     this.page = page;
+    this.step = step;
     this.ends = new Int32Array(page.count);
     this.past = new Int32Array(page.count);
     this.stretches = [{ from: 0, to: page.count }];
   }
 
   /** Every token of the content in order; `visit` is given each one set aside once, for its element. */
-  each(visit: (token: number, is: number, aside: boolean) => void): void {
+  async each(visit: (token: number, is: number, aside: boolean) => void): Promise<void> {
     let i = 0;
     for (const s of this.stretches) {
       i = Math.max(i, s.from);
@@ -221,16 +239,18 @@ class Judged {
         const past = this.past[i] ?? 0;
         visit(i, this.page.is[i] ?? GAP, past > 0);
         i = past > 0 ? past : i + 1;
+        const turn = this.step();
+        if (turn !== undefined) await turn;
       }
     }
   }
 
   /** Finds the end of each element of the content: an end tag closes the last of its name still open. */
-  pair(): void {
+  async pair(): Promise<void> {
     const { ends } = this;
     // While an element is open, `ends` holds the one of its name opened before it, below zero.
     const open = new Int32Array(this.page.names.length + 1).fill(-1);
-    this.each((i, is, aside) => {
+    await this.each((i, is, aside) => {
       if (aside || !((is & 3) === START || (is & 3) === END)) return;
       const name = is >>> NAME_AT;
       if ((is & 3) === START) {
@@ -250,19 +270,19 @@ class Judged {
   }
 
   /** Sets aside each element of these marks, or its tag alone where it has no end. */
-  drop(marks: number): void {
+  async drop(marks: number): Promise<void> {
     const { ends, past } = this;
-    this.each((i, is, aside) => {
+    await this.each((i, is, aside) => {
       if (!aside && (is & 3) === START && (is & marks) !== 0) past[i] = Math.max(i, ends[i] ?? -1) + 1;
     });
   }
 
   /** The insides of the outermost elements of a name, or null where the content has none that ends. */
-  within(name: string): readonly Stretch[] | null {
+  async within(name: string): Promise<readonly Stretch[] | null> {
     const number = this.page.names.indexOf(name);
     const found: Stretch[] = [];
     let until = 0;
-    this.each((i, is, aside) => {
+    await this.each((i, is, aside) => {
       const end = this.ends[i] ?? -1;
       if (aside || i < until || (is & 3) !== START || is >>> NAME_AT !== number || end <= i) return;
       found.push({ from: i + 1, to: end });
@@ -271,9 +291,9 @@ class Judged {
     return found.length > 0 ? found : null;
   }
 
-  has(mark: number): boolean {
+  async has(mark: number): Promise<boolean> {
     let found = false;
-    this.each((_, is, aside) => {
+    await this.each((_, is, aside) => {
       found ||= !aside && (is & 3) === START && (is & mark) !== 0;
     });
     return found;
@@ -382,7 +402,7 @@ async function judgeBlocks(judged: Judged, view: TextView, marked: boolean): Pro
     }
   };
 
-  judged.each((i, is, aside) => {
+  await judged.each((i, is, aside) => {
     const kind = aside ? GAP : is & 3;
     if (kind === TEXT) {
       const shows = (is & SHOWS) !== 0;
@@ -436,14 +456,18 @@ async function judgeBlocks(judged: Judged, view: TextView, marked: boolean): Pro
 /** Reads short blocks of a page, each from its first text that shows to its last. Blocks that overlap in many ways would
  * be read many times, so what is read for them all is held to a few times the page; a block past that reads as none. */
 function textsOf(judged: Judged, view: TextView): (first: number, last: number) => Promise<string | null> {
-  const { page, past } = judged;
+  const { page, past, step } = judged;
   let left = 4 * (page.count + view.size) + WINDOW;
   let window: Window | null = null;
   let same = { first: -1, last: -1, text: "" };
   return async (first, last) => {
+    const turn = step();
+    if (turn !== undefined) await turn;
     if (same.first === first && same.last === last) return same.text;
     let text = "";
     for (let i = first; i <= last && left > 0; i = Math.max(i + 1, past[i] ?? 0), left--) {
+      const due = step();
+      if (due !== undefined) await due;
       const kind = (past[i] ?? 0) > 0 ? GAP : (page.is[i] ?? GAP) & 3;
       if (kind === GAP) text += " ";
       if (kind !== TEXT) continue;
@@ -464,7 +488,7 @@ function textsOf(judged: Judged, view: TextView): (first: number, last: number) 
 // ---- the plan ----
 
 /** The page's places that are no content of it. */
-function asideOf(judged: Judged, size: number): readonly Aside[] {
+async function asideOf(judged: Judged, size: number): Promise<readonly Aside[]> {
   const { page } = judged;
   const startOf = (token: number): number => (token < page.count ? (page.at[token] ?? size) : size);
   const out: Aside[] = [];
@@ -476,6 +500,8 @@ function asideOf(judged: Judged, size: number): readonly Aside[] {
       const past = judged.past[i] ?? 0;
       if (past > 0) out.push({ from: startOf(i), to: startOf(past), parts: false });
       i = past > 0 ? past : i + 1;
+      const turn = judged.step();
+      if (turn !== undefined) await turn;
     }
   }
   if (i < page.count) out.push({ from: startOf(i), to: size, parts: true });
@@ -484,6 +510,7 @@ function asideOf(judged: Judged, size: number): readonly Aside[] {
 
 /** Goes over a page and says what of it is content, or null when the source did not give its bytes. */
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
 export async function planOf(view: TextView): Promise<Plan | null> {
   const page = new Page(view);
   const scan = new Scan(page, "sought");
@@ -493,23 +520,26 @@ export async function planOf(view: TextView): Promise<Plan | null> {
     for (let at = literal; at < view.size; ) {
       const window = await view.window(at);
       if (window === null) return null;
-      page.text(window, 0, window.marks.length);
-      at += window.marks.length;
+      const to = window.last ? window.marks.length : textEnd(window.marks, window.marks.length);
+      page.text(window, 0, to);
+      at += to;
     }
   }
-  const found = { head, literal, unended: scan.unended || literal !== null, decoded: page.decoded };
+  const { overlong } = scan;
+  const unended = scan.unended || literal !== null;
+  const found = { head, literal, unended, overlong, judged: !page.over, decoded: page.decoded };
   if (page.over) return { ...found, aside: [] };
 
-  const judged = new Judged(page);
-  judged.pair();
-  judged.drop(NAVIGATION);
-  judged.pair();
-  const content = judged.within("main") ?? judged.within("article");
-  const marked = content !== null || judged.has(ROLE_MAIN);
+  const judged = new Judged(page, stepsOf(view));
+  await judged.pair();
+  await judged.drop(NAVIGATION);
+  await judged.pair();
+  const content = (await judged.within("main")) ?? (await judged.within("article"));
+  const marked = content !== null || (await judged.has(ROLE_MAIN));
   if (content !== null) judged.stretches = content;
-  else judged.drop(LANDMARK);
-  judged.pair();
+  else await judged.drop(LANDMARK);
+  await judged.pair();
   if (!(await judgeBlocks(judged, view, marked))) return null;
-  judged.drop(OVERLAY | SET_ASIDE);
-  return { ...found, aside: asideOf(judged, view.size) };
+  await judged.drop(OVERLAY | SET_ASIDE);
+  return { ...found, aside: await asideOf(judged, view.size) };
 }

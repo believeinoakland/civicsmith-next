@@ -1,4 +1,5 @@
-// Character references in a page's text. A name that is not here is left as it is written.
+// Character references in a page's text: HTML 4's names, and of HTML 5's `apos` and the fractions. Any other name is
+// left as it is written.
 
 import { decoder } from "../platform.ts";
 
@@ -11,16 +12,39 @@ const LATIN =
   "igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute " +
   "thorn yuml";
 
+// The Greek letters' names, in the order of the small ones from U+03B1; the capitals stand as far from U+0391.
+const GREEK =
+  "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigmaf sigma tau upsilon phi " +
+  "chi psi omega";
+const greek: readonly [string, string][] = GREEK.split(" ").flatMap((name, i): [string, string][] => {
+  const small: [string, string] = [name, String.fromCharCode(0x3b1 + i)];
+  // The small sigma that ends a word has no capital.
+  return name === "sigmaf"
+    ? [small]
+    : [small, [name.charAt(0).toUpperCase() + name.slice(1), String.fromCharCode(0x391 + i)]];
+});
+
 const NAMES: ReadonlyMap<string, string> = new Map([
   ...LATIN.split(" ").map((name, i): [string, string] => [name, String.fromCharCode(0xa0 + i)]),
+  ...greek,
   ...Object.entries({
     ...{ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" },
     ...{ OElig: "Œ", oelig: "œ", Scaron: "Š", scaron: "š", Yuml: "Ÿ", fnof: "ƒ", circ: "ˆ", tilde: "˜" },
     ...{ ensp: "\u2002", emsp: "\u2003", thinsp: "\u2009", zwnj: "\u200c", zwj: "\u200d" },
+    ...{ lrm: "\u200e", rlm: "\u200f" },
     ...{ ndash: "–", mdash: "—", lsquo: "‘", rsquo: "’", sbquo: "‚", ldquo: "“", rdquo: "”", bdquo: "„" },
     ...{ dagger: "†", Dagger: "‡", bull: "•", hellip: "…", permil: "‰", prime: "′", Prime: "″" },
-    ...{ lsaquo: "‹", rsaquo: "›", frasl: "⁄", euro: "€", trade: "™" },
-    ...{ larr: "←", uarr: "↑", rarr: "→", darr: "↓", harr: "↔" },
+    ...{ lsaquo: "‹", rsaquo: "›", frasl: "⁄", oline: "‾", euro: "€", trade: "™" },
+    ...{ larr: "←", uarr: "↑", rarr: "→", darr: "↓", harr: "↔", crarr: "↵" },
+    ...{ lArr: "⇐", uArr: "⇑", rArr: "⇒", dArr: "⇓", hArr: "⇔" },
+    ...{ thetasym: "ϑ", upsih: "ϒ", piv: "ϖ", image: "ℑ", weierp: "℘", real: "ℜ", alefsym: "ℵ" },
+    ...{ forall: "∀", part: "∂", exist: "∃", empty: "∅", nabla: "∇", isin: "∈", notin: "∉", ni: "∋" },
+    ...{ prod: "∏", lowast: "∗", prop: "∝", ang: "∠", and: "∧", or: "∨", cap: "∩", cup: "∪", int: "∫" },
+    ...{ there4: "∴", sim: "∼", cong: "≅", equiv: "≡", sub: "⊂", sup: "⊃", nsub: "⊄", sube: "⊆", supe: "⊇" },
+    ...{ oplus: "⊕", otimes: "⊗", perp: "⊥", sdot: "⋅", lceil: "⌈", rceil: "⌉", lfloor: "⌊", rfloor: "⌋" },
+    ...{ lang: "⟨", rang: "⟩", loz: "◊", spades: "♠", clubs: "♣", hearts: "♥", diams: "♦" },
+    ...{ frac13: "⅓", frac23: "⅔", frac15: "⅕", frac25: "⅖", frac35: "⅗", frac45: "⅘", frac16: "⅙" },
+    ...{ frac56: "⅚", frac18: "⅛", frac38: "⅜", frac58: "⅝", frac78: "⅞" },
     ...{ minus: "−", ne: "≠", le: "≤", ge: "≥", asymp: "≈", infin: "∞", radic: "√", sum: "∑" },
   }),
 ]);
@@ -47,12 +71,27 @@ export const decodeReferences = (text: string): string =>
       })
     : text;
 
-// What a page's program would have filled in: `{0}`, `{name}`, `##LOC[...]##`.
-const TEMPLATE = /\{[0-9]+\}|\{[A-Za-z_][A-Za-z0-9_]*\}|##LOC\[[^\]]*\]##/g;
+// What a page's program would have filled in: `{0}`, `{name}`, `##LOC[...]##`. The last is matched with or without its
+// end, so that one that has none is passed over once and not looked for again from each beginning inside it.
+const TEMPLATE = /\{[0-9]+\}|\{[A-Za-z_][A-Za-z0-9_]*\}/g;
+const LOCALIZED = /##LOC\[[^\]]*(\]##)?/g;
+const localized = (text: string, put: (token: string) => string): string =>
+  text.includes("##LOC[") ? text.replace(LOCALIZED, (token: string, end?: string) => (end ? put(token) : token)) : text;
+
+// The beginning of a reference or of a template's token, with nothing after it.
+const BEGUN = /(?:&#?[A-Za-z0-9]{0,9}|\{[A-Za-z0-9_]*|##?|##LO?C?|##LOC\[[^\]]*(?:\]#?)?)$/;
+
+/** Where, in the end of a text that goes on, a reference or a template's token begins that may end after it; its length
+ * where none does. */
+export function begunIn(tail: string): number {
+  // The end of a whole token is no beginning of another.
+  const at = localized(tail, (token) => " ".repeat(token.length)).search(BEGUN);
+  return at < 0 ? tail.length : at;
+}
 
 /** The text of a page's markup as it reads: references decoded, template tokens never filled in left out, and its
  * white space single spaces. */
 export const readable = (raw: string): string => {
-  const text = decodeReferences(raw);
-  return (text.includes("{") || text.includes("##LOC[") ? text.replace(TEMPLATE, " ") : text).replace(/\s+/g, " ");
+  const text = localized(decodeReferences(raw), () => " ");
+  return (text.includes("{") ? text.replace(TEMPLATE, " ") : text).replace(/\s+/g, " ");
 };

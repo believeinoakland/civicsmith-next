@@ -43,6 +43,14 @@ export async function read(
   return { units: pieces.flatMap((p) => p.units), pieces, last, totals: last.totals };
 }
 
+/** What an answer takes of the processor, in microseconds: not of the clock, which a busy machine moves. */
+export async function spent(work: () => Promise<unknown>): Promise<number> {
+  const since = process.cpuUsage();
+  await work();
+  const { user, system } = process.cpuUsage(since);
+  return user + system;
+}
+
 /** The texts of a document's units. */
 export const textsOf = async (source: Source | string, format: C.DocumentFormat): Promise<string[]> =>
   (await read(source, format)).units.map((u) => u.text);
