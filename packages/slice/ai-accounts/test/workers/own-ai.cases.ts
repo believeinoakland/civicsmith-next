@@ -10,6 +10,7 @@ import {
   aiTests,
   allowAis,
   chooseAssistant,
+  confirmKeyEntered,
   connectAccount,
   estimateTest,
   type OwnAi,
@@ -23,7 +24,7 @@ import {
   stopTest,
 } from "../../contract.ts";
 import { BUILT_IN, dollars, from, LARGE, listOf, PARTS, PRICES, withAi } from "./lists.ts";
-import { at, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { at, LIMITS, MINUTE, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
 const fact = <T>(value: T) => ({
   known: true as const,
@@ -71,13 +72,14 @@ const start = (w: World, ai: AiId, change: object = {}) =>
   w.act(w.fay, startTest, {
     ai,
     parts: ["ask"],
-    key: PLANTED,
+    withKey: true,
     ceiling: dollars("5"),
     password: PASSWORD,
     ...change,
   });
 
-const started = async (w: World, ai: AiId): Promise<AiTest> => value(await start(w, ai)).written as AiTest;
+const started = async (w: World, ai: AiId): Promise<AiTest> =>
+  (value(await start(w, ai)).written as { readonly test: AiTest }).test;
 
 export const Cases = casesObject({
   // canon:jg6v82 — Test an AI that isn't listed
@@ -118,12 +120,19 @@ export const Cases = casesObject({
     // A connection can be tested before the AI is.
     assert.equal(value(await w.seam.chooseToTest(await w.admit(w.fay), given.account)).address, STATED.address);
 
-    const test = value(await start(w, own.ai)).written as { readonly test: string; readonly state: string };
-    assert.equal(test.state, "running");
+    const begun = value(await start(w, own.ai)).written as {
+      readonly test: AiTest;
+      readonly give: { readonly form: { readonly action: string; readonly ticket: string } } | null;
+    };
+    assert.equal(begun.test.state, "running");
+    // The key goes from the browser to the tester, by the form.
+    assert.deepEqual(
+      [begun.give?.form.action, begun.give?.form.ticket],
+      ["https://tester.example.org/key", begun.test.test],
+    );
     refusedWith(await start(w, own.ai), "test_running");
     const [asked] = w.tests.started;
-    assert.deepEqual([asked?.key, asked?.parts, asked?.ceiling], [PLANTED, ["ask"], dollars("5")]);
-    assert.ok(!w.everything().includes(PLANTED));
+    assert.deepEqual([asked?.withKey, asked?.parts, asked?.ceiling], [true, ["ask"], dollars("5")]);
     w.tests.reads = { state: "running", partsDone: ["ask"], spent };
     await w.fire(MINUTE);
     assert.deepEqual((await w.look(w.fay, aiTests, {}))[0]?.partsDone, ["ask"]);
@@ -144,7 +153,8 @@ export const Cases = casesObject({
     assert.ok(providers.some((one) => one.provider === own.recipient.provider));
 
     // A second test of another part leaves what the first found.
-    value(await start(w, own.ai, { parts: ["draft"] }));
+    const second = value(await start(w, own.ai, { parts: ["draft"], withKey: false })).written;
+    assert.equal((second as { readonly give: unknown }).give, null);
     w.tests.reads = found(["draft"]);
     await w.fire(MINUTE);
     value(await w.choose(w.fay, w.asked("fay")));
@@ -194,11 +204,14 @@ export const Cases = casesObject({
       );
       const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
       const { hold } = value(await test());
-      value(w.seam.trouble(hold, { what: "credential_refused" }));
+      value(w.trouble(hold, { what: "credential_refused" }));
       refusedWith(await test(), "not_connected");
       const told = await w.look(w.fay, aiAttention, {});
       assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
-      await w.done(w.fay, reconnectAccount, { account, password: PASSWORD, given: { way: "key", key: "k" } });
+      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const { account: due } = await w.done(w.fay, reconnectAccount, again);
+      w.keys.set(due.keyDue as string, "k");
+      await w.done(w.fay, confirmKeyEntered, { account });
       value(await test());
     },
 
@@ -210,11 +223,11 @@ export const Cases = casesObject({
       const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [own.recipient] });
       const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
       const { hold } = value(await test());
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       refusedWith(await test(), "no_ai_offered");
       await saved(w, { model: "local-8" }, own.ai);
       assert.equal(value(await test()).model, "local-8");
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       value(await test());
     },
 
@@ -223,14 +236,13 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     const { ai } = await saved(w);
     refusedWith(
-      await w.act(ann, startTest, { ai, parts: ["ask"], key: null, ceiling: dollars("5"), password: PASSWORD }),
+      await w.act(ann, startTest, { ai, parts: ["ask"], withKey: false, ceiling: dollars("5"), password: PASSWORD }),
       "not_an_administrator",
     );
     refusedWith(await start(w, from("own-none")), "ai_unknown");
     refusedWith(await start(w, ai, { parts: [] }), "arguments_malformed");
     refusedWith(await start(w, ai, { parts: ["ask", "ask"] }), "arguments_malformed");
     refusedWith(await start(w, ai, { ceiling: dollars("0") }), "arguments_malformed");
-    refusedWith(await start(w, ai, { key: "two words" }), "key_malformed");
     refusedWith(await start(w, ai, { password: "wrong" }), "password_wrong");
     w.tests.starts = false;
     refusedWith(await start(w, ai), "tester_unavailable");
@@ -315,8 +327,9 @@ export const Cases = casesObject({
         plan: own.plan,
         name: "n",
         password: PASSWORD,
-        given: { way: "key", key: "k" },
+        given: { way: "key" },
         told: [],
+        limitsTold: LIMITS,
       }),
       "plan_unknown",
     );

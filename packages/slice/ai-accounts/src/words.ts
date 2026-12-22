@@ -1,4 +1,5 @@
 // The closed lists of the contract, and the readers of the values built of them that arguments and lists share.
+import { type KeyholderLimit, keyholderLimits } from "@civicsmith/fleet-keyholder";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
@@ -38,10 +39,19 @@ export const CHECKS: readonly C.PrivacyCheck[] = Object.freeze([
 export const WAYS: readonly C.ConnectWay[] = Object.freeze([
   "key",
   "key_at_gateway",
-  "sign_in",
+  "federated",
+  "program",
+  "keyholder",
+  "keyholder_token",
   "reference",
   "built_in",
 ]);
+/** The ways by which what a person signs in with, or enters, passes a small program of Civicsmith's. */
+const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program", "keyholder", "keyholder_token"]);
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>
+  BY_OUR_PROGRAMS.includes(way) ? keyholderLimits : [];
 
 /** The longest id, name or address this package takes from outside where the contract states no limit of its own. */
 export const ID_MAX = 200;

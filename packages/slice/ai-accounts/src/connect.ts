@@ -1,41 +1,49 @@
-// Connecting an account: a key handed to the gateway's store, a key to be entered there, a provider's own sign-in, a
-// reference, or nothing; connecting it again; and removing it. What an act puts outside the tables is recorded before
-// it is put, or found again by the upkeep, so an act cut short leaves nothing that nobody knows of.
-import {
-  destroySecret,
-  keepSecret,
-  openSecret,
-  type PasswordWrong,
-  parseSealedSecretId,
-  type SealedSecretId,
-  type SignInPaused,
-} from "@civicsmith/kernel-credentials";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+// Connecting an account: by a key entered in a form or in the gateway's dashboard, a federated account, a sign-in in
+// the provider's own program or with the keyholder, a reference, or nothing; connecting it again; and removing it. No
+// key and no provider's token comes here. What an act makes outside the tables is recorded before it is made, or sealed
+// as soon as it is, so an act cut short leaves nothing that the upkeep does not find.
+import type { ConnectionName, Held, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
+import { type ProgramId, programCatalog, programLimits } from "@civicsmith/fleet-provider-programs";
+import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, acquireClaim, releaseClaim, sql } from "@civicsmith/kernel-store";
+import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
-import { type Account, type Presents, putAccount, putPresents } from "./account.ts";
-import { referred } from "./calls.ts";
+import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
 import { ACCOUNT_NAME_MAX, type Catalog, catalogNow, hasEnded } from "./catalog.ts";
-import { AI_SIGN_IN_OPEN_PURPOSE, AI_SIGN_IN_PURPOSE } from "./declare.ts";
-import { accept, must, refuse } from "./outcome.ts";
-import { maySet } from "./owners.ts";
-import { emptyPlace, keepPlace, newPlace, putKey } from "./places.ts";
+import { instantOf } from "./days.ts";
+import { accept, refuse } from "./outcome.ts";
+import {
+  type Ended,
+  forgotten,
+  keyholderOf,
+  newConnection,
+  openSignIn,
+  programsOf,
+  sealSignIn,
+  secretId,
+  WITHDRAWN,
+  worse,
+} from "./outside.ts";
+import { keyOf, maySet } from "./owners.ts";
+import { emptyPlace, keepPlace, keyForm, newPlace } from "./places.ts";
 import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
 import { type AiState, json, type Put } from "./state.ts";
 import { ACCOUNT, LISTED, SIGN_IN, TOLD } from "./tables.ts";
+import { wayLimits } from "./words.ts";
 
-/** The longest a provider's key may be, and the longest code a provider shows. */
-const KEY_MAX = 4096;
 /** How long one caller has to finish a sign-in before another may try. */
 const FINISH_TERM = 2 * 60_000;
+/** How long after a sign-in with the keyholder was to be given its receipt may still be brought, by which the keyholder
+ *  itself judges. */
+const CONFIRM_TERM = 15 * 60_000;
 
-/** A key as it was typed or pasted, short of the spaces around it, or `null` where it cannot be one. */
-export function keyFrom(given: string): string | null {
-  const key = given.trim();
-  return said(KEY_MAX)(key) !== undefined && !/[\s\p{Cc}]/u.test(key) ? key : null;
+/** A code as a provider's page gave it, short of the spaces around it, or `null` where it cannot be one. */
+function codeFrom(given: string): string | null {
+  const code = given.trim();
+  return said(programLimits.codeChars)(code) !== undefined && !/\p{Cc}/u.test(code) ? code : null;
 }
 
 export const nameFrom = (given: string): string | null => said(ACCOUNT_NAME_MAX)(given.trim()) ?? null;
@@ -61,35 +69,59 @@ function planFor(catalog: Catalog, id: string, way: C.ConnectWay, isNew: boolean
   return plan.ways.includes(way) ? accept(plan) : refuse("way_not_offered");
 }
 
-type GivenCode = C.KeyMalformed | C.KeyStoreUnavailable | C.KeyRefused | C.ReferenceUnreachable;
+/** Whether a caller was told all there is to tell of a way before connecting by it. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+const isTold = (way: C.ConnectWay, told: readonly KeyholderLimit[]): boolean =>
+  wayLimits(way).every((limit) => told.includes(limit));
 
-/** Puts what was given where it is to be, and answers what the account will present. */
+type GivenCode = C.KeyStoreUnavailable | C.FederationAbsent | C.FederationTaken | C.ReferenceUnreachable;
+type Placed = { readonly presents: Presents; readonly give: C.SecretForm | null };
+
+/** Readies what was given, and answers what the account will present and the form its key is entered in. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-async function placed(state: AiState, by: Actor, given: C.ConnectionGiven): Promise<Outcome<Presents, GivenCode>> {
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+async function placed(
+  state: AiState,
+  by: Actor,
+  owner: C.AccountOwner,
+  plan: C.ListedPlan,
+  given: C.ConnectionGiven,
+): Promise<Outcome<Placed, GivenCode>> {
   switch (given.way) {
     case "key": {
-      const key = keyFrom(given.key);
-      if (key === null) return refuse("key_malformed");
-      const put = await putKey(state, by, key);
-      return put.ok ? accept({ way: "key", place: put.value }) : put;
+      const made = await keyForm(state, by, plan);
+      return made.ok ? accept({ presents: { way: "key", due: made.value.place }, give: made.value.give }) : made;
     }
     case "key_at_gateway":
       return state.given.reach.keys === null
         ? refuse("key_store_unavailable")
-        : accept({ way: "key_at_gateway", due: await newPlace(state, by) });
+        : accept({ presents: { way: "key_at_gateway", due: await newPlace(state, by) }, give: null });
+    case "federated":
+      return federatedAs(state, owner, given.name)?.provider === plan.provider
+        ? accept({ presents: { way: "federated", federated: given.name }, give: null })
+        : refuse("federation_absent");
     case "reference": {
-      // Opened once, so that a reference that names nothing is said now and not at the first piece of work.
-      const read = await referred(state, given.reference);
-      return read.ok ? accept({ way: "reference", reference: given.reference }) : read;
+      // Asked now, so that a reference that names nothing is not first found at a piece of work.
+      const isHeld = (await state.given.reach.references?.(given.reference)) ?? null;
+      return isHeld === true
+        ? accept({ presents: { way: "reference", reference: given.reference }, give: null })
+        : refuse("reference_unreachable");
     }
     case "built_in":
-      return accept({ way: "built_in" });
+      return accept({ presents: { way: "built_in" }, give: null });
   }
 }
 
-/** Whether a place taken for a connecting is still this package's: one that took too long was emptied meanwhile. */
-const isPlaceHeld = (state: AiState, presents: Presents): boolean =>
-  !("place" in presents) || keepPlace(state, presents.place);
+/** Why what was readied can be presented no longer, or `null`: a place that took too long was emptied meanwhile, and a
+ *  federated account serves one account of this copy's. */
+function overtaken(state: AiState, presents: Presents, by: C.AiAccountId | null): GivenCode | null {
+  if ("due" in presents) return keepPlace(state, presents.due) ? null : "key_store_unavailable";
+  if (!("federated" in presents)) return null;
+  const other = state.row(
+    sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE federated = ${presents.federated} AND removed_at IS NULL AND account <> ${by ?? ""}`,
+  );
+  return other === null ? null : "federation_taken";
+}
 
 // ---- connecting ----
 
@@ -105,8 +137,9 @@ export async function connectAccount(
     readonly password: string;
     readonly given: C.ConnectionGiven;
     readonly told: readonly C.Recipient[];
+    readonly limitsTold: readonly KeyholderLimit[];
   },
-): Promise<Outcome<C.AiAccount, C.ConnectCode>> {
+): Promise<Outcome<C.Connecting, C.ConnectCode>> {
   const may = await maySet(state, ctx, args.owner);
   if (!may.ok) return may;
   const name = nameFrom(args.name);
@@ -115,23 +148,19 @@ export async function connectAccount(
   const plan = planFor(catalog, args.plan, args.given.way, true);
   if (!plan.ok) return plan;
   if (!args.told.every((recipient) => catalog.knows(recipient))) return refuse("arguments_malformed");
-  if (args.given.way === "key" && keyFrom(args.given.key) === null) return refuse("key_malformed");
+  if (!isTold(args.given.way, args.limitsTold)) return refuse("limits_not_told");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
-  const presents = await placed(state, ctx.caller, args.given);
-  if (!presents.ok) return presents;
+  const readied = await placed(state, ctx.caller, may.value, plan.value, args.given);
+  if (!readied.ok) return readied;
+  const { presents, give } = readied.value;
   const stillMay = await maySet(state, ctx, args.owner);
   if (!stillMay.ok) return stillMay;
-  if (!isPlaceHeld(state, presents.value)) return refuse("key_store_unavailable");
-  const account = connectNew(state, ctx, {
-    owner: stillMay.value,
-    name,
-    plan: args.plan,
-    presents: presents.value,
-    told: args.told,
-  });
+  const no = overtaken(state, presents, null);
+  if (no !== null) return refuse(no);
+  const account = connectNew(state, ctx, { owner: stillMay.value, name, plan: args.plan, presents, told: args.told });
   await wake(state);
-  return accept(await answered(state, ctx, account));
+  return accept({ account: await answered(state, ctx, account), give });
 }
 
 function connectNew(
@@ -167,45 +196,49 @@ async function replaced(
   presents: Presents,
   told: readonly C.Recipient[],
   also: (put: Put) => void = () => undefined,
-): Promise<C.AiAccount> {
-  change(state, ctx, held, "reconnected", { way: presents.way }, (put) => {
+  what: "reconnected" | "key_entered" = "reconnected",
+): Promise<{ readonly account: C.AiAccount; readonly before: C.AtProvider }> {
+  change(state, ctx, held, what, { way: presents.way }, (put) => {
     putPresents(state, put, held.account, presents, ctx.caller);
     putTold(state, put, ctx.caller, told);
     also(put);
   });
+  let before: C.AtProvider = "nothing";
   if ("due" in presents) await emptyPlace(state, held.keyDue);
-  else await forgotten(state, ctx, held);
+  else {
+    const still = "connectionName" in presents ? presents.connectionName : null;
+    before = (await forgotten(state, ctx, held, still)).atProvider;
+  }
   await wake(state);
-  return answered(state, ctx, held.account);
-}
-
-/** Does away with what an account presented, and answers whether no key of it is left in the gateway's store. */
-export async function forgotten(state: AiState, ctx: CallContext, held: Account): Promise<boolean> {
-  const secret = held.secret === null ? null : parseSealedSecretId(held.secret);
-  if (secret?.ok) await destroySecret(state.given.secrets, ctx, secret.value);
-  const isGone = await emptyPlace(state, held.place);
-  return (await emptyPlace(state, held.keyDue)) && isGone;
+  return { account: await answered(state, ctx, held.account), before };
 }
 
 // canon:7gsw18 — Connect an AI
 export async function reconnectAccount(
   state: AiState,
   ctx: CallContext,
-  args: { readonly account: C.AiAccountId; readonly password: string; readonly given: C.ConnectionGiven },
-): Promise<Outcome<C.AiAccount, C.AccountCode | C.ConnectCode>> {
+  args: {
+    readonly account: C.AiAccountId;
+    readonly password: string;
+    readonly given: C.ConnectionGiven;
+    readonly limitsTold: readonly KeyholderLimit[];
+  },
+): Promise<Outcome<C.Connecting, C.AccountCode | C.ConnectCode>> {
   const held = await accountToSet(state, ctx, args.account);
   if (!held.ok) return held;
   const plan = planFor(await catalogNow(state), held.value.plan, args.given.way, false);
   if (!plan.ok) return plan;
-  if (args.given.way === "key" && keyFrom(args.given.key) === null) return refuse("key_malformed");
+  if (!isTold(args.given.way, args.limitsTold)) return refuse("limits_not_told");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
-  const presents = await placed(state, ctx.caller, args.given);
-  if (!presents.ok) return presents;
+  const readied = await placed(state, ctx.caller, held.value.owner, plan.value, args.given);
+  if (!readied.ok) return readied;
+  const { presents, give } = readied.value;
   const now = await accountToSet(state, ctx, args.account);
   if (!now.ok) return now;
-  if (!isPlaceHeld(state, presents.value)) return refuse("key_store_unavailable");
-  return accept(await replaced(state, ctx, now.value, presents.value, []));
+  const no = overtaken(state, presents, args.account);
+  if (no !== null) return refuse(no);
+  return accept({ account: (await replaced(state, ctx, now.value, presents, [])).account, give });
 }
 
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
@@ -216,10 +249,10 @@ export async function confirmKeyEntered(
 ): Promise<Outcome<C.AiAccount, C.AccountCode | C.WayNotOffered | C.KeyStoreUnavailable | C.KeyNotFound>> {
   const held = await accountToSet(state, ctx, args.account);
   if (!held.ok) return held;
-  const { keyDue, plan } = held.value;
-  if (keyDue === null) {
-    const offers = (await catalogNow(state)).plan(plan)?.ways.includes("key_at_gateway") ?? false;
-    return refuse(offers ? "key_not_found" : "way_not_offered");
+  const { keyDue, dueWay, plan } = held.value;
+  if (keyDue === null || dueWay === null) {
+    const ways = (await catalogNow(state)).plan(plan)?.ways ?? [];
+    return refuse(ways.includes("key") || ways.includes("key_at_gateway") ? "key_not_found" : "way_not_offered");
   }
   const { keys } = state.given.reach;
   if (keys === null) return refuse("key_store_unavailable");
@@ -228,21 +261,133 @@ export async function confirmKeyEntered(
   if (!now.ok) return now;
   // The account may have been connected otherwise, or waits for a key at another place now.
   if (now.value.keyDue !== keyDue) return refuse("key_not_found");
-  return accept(
-    await replaced(state, ctx, { ...now.value, keyDue: null }, { way: "key_at_gateway", place: keyDue }, []),
+  const presents: Presents = { way: dueWay, place: keyDue };
+  const { account } = await replaced(
+    state,
+    ctx,
+    { ...now.value, keyDue: null },
+    presents,
+    [],
+    () => undefined,
+    "key_entered",
   );
+  return accept(account);
 }
 
-// ---- signing in with the provider ----
+// ---- beginning a sign-in ----
 
 /** What a sign-in begun is for, as its row keeps it: whose, and what the account is to be, or which it is. */
 type For = { readonly owner: C.OwnerGiven; readonly name: string } | { readonly account: C.AiAccountId };
+
+type BeginCode = C.ProviderUnavailable | C.RouteNotInstalled | "seal_key_missing" | "not_a_session";
+
+/** A sign-in begun outside: what the member is shown, and what its row keeps of it. */
+type Opened = {
+  readonly shown: Omit<C.SignInShown, "signIn">;
+  readonly secret: string | null;
+  readonly connection: ConnectionName | null;
+  /** The instant from which it cannot be finished. */
+  readonly over: number;
+};
+
+const ENDS = { "code-shown": "code_shown", "code-pasted": "code_pasted", "page-only": "page_only" } as const;
+
+const programFacts = (program: string) => programCatalog.find((one) => one.program === program) ?? null;
+
+/** Begins a sign-in in the provider's own program, run for whoever the account is for, and seals what opens it. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+async function openInProgram(
+  state: AiState,
+  ctx: CallContext,
+  owner: C.AccountOwner,
+  plan: C.AiPlanId,
+  program: ProgramId,
+): Promise<Outcome<Opened, BeginCode>> {
+  const facts = programFacts(program);
+  if (facts === null) return refuse("route_not_installed");
+  const programs = programsOf(state);
+  const member = keyOf(owner);
+  const opened = await programs.openSignIn({ program, member });
+  if (!opened.ok)
+    switch (opened.code) {
+      case "worker-unreachable":
+      case "container-unavailable":
+      case "no-sign-in-page":
+        return refuse("provider_unavailable");
+      case "request-malformed":
+        throw new TypeError("ai-accounts: the program host did not take a sign-in it was asked for");
+      default:
+        return refuse("route_not_installed");
+    }
+  const { signIn, holder, page, codeToType } = opened;
+  const ref = { signIn, member, holder };
+  const sealed = await sealSignIn(state, ctx, { owner, plan, ref });
+  if (!sealed.ok) {
+    await programs.signOut(ref);
+    return sealed;
+  }
+  const over = Date.parse(opened.lapses);
+  const shown = { ends: ENDS[facts.signInEnds], page, codeToType, give: null, lapses: instantOf(over) };
+  return accept({ shown, secret: sealed.value, connection: null, over });
+}
+
+/** The code of a keyholder that gave no answer to what was asked: one that may answer later, or one that is not there
+ *  or is not set for this. */
+const unanswered = ({ code }: { readonly code: string }): C.ProviderUnavailable | C.RouteNotInstalled =>
+  code === "keyholder-unreachable" ? "provider_unavailable" : "route_not_installed";
+
+/** Begins a sign-in with the keyholder, or the giving of a token to it: under the connection an account already has
+ *  with the provider, which serves until the new token is confirmed, or under a new one. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+async function openWithKeyholder(
+  state: AiState,
+  ctx: CallContext,
+  provider: ProviderId,
+  way: C.SignInWay,
+  held: Account | null,
+): Promise<Outcome<Opened, BeginCode>> {
+  const has = held?.route === provider ? held.connectionName : null;
+  const connection = has ?? (await newConnection(state, ctx.caller));
+  const begun = await keyholderOf(state).begin({
+    connection,
+    provider,
+    way: way === "keyholder_token" ? "entered" : "sign-in",
+  });
+  if (!begun.ok)
+    switch (begun.code) {
+      case "provider-unknown":
+      case "way-not-offered":
+      case "not-registered":
+        return refuse("route_not_installed");
+      case "connection-malformed":
+      case "other-provider":
+        throw new TypeError(`ai-accounts: the keyholder did not take a connection of this package's (${begun.code})`);
+      default:
+        return refuse(unanswered(begun));
+    }
+  const lapses = Date.parse(begun.lapsesAt);
+  const shown = {
+    ends:
+      begun.way === "entered" ? "token_entered" : begun.ends === "returned" ? "returned" : ("address_pasted" as const),
+    page: begun.way === "entered" ? null : begun.page,
+    codeToType: null,
+    give: begun.give,
+    lapses: instantOf(lapses),
+  } as const;
+  return accept({ shown, secret: null, connection, over: lapses + CONFIRM_TERM });
+}
 
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
 export async function beginSignIn(
   state: AiState,
   ctx: CallContext,
-  args: { readonly for: C.SignInFor; readonly password: string; readonly told: readonly C.Recipient[] },
+  args: {
+    readonly for: C.SignInFor;
+    readonly way: C.SignInWay;
+    readonly password: string;
+    readonly told: readonly C.Recipient[];
+    readonly limitsTold: readonly KeyholderLimit[];
+  },
 ): Promise<
   Outcome<
     C.SignInShown,
@@ -252,18 +397,22 @@ export async function beginSignIn(
     | SignInPaused
     | C.NameMalformed
     | PlanCode
-    | C.ProviderUnavailable
-    | "seal_key_missing"
+    | C.LimitsNotTold
+    | BeginCode
   >
 > {
   const wanted = args.for;
   let made: For;
   let planId: C.AiPlanId;
+  let owner: C.AccountOwner;
+  let held: Account | null = null;
   if ("account" in wanted) {
-    const held = await accountToSet(state, ctx, wanted.account);
-    if (!held.ok) return held;
-    made = { account: held.value.account };
-    planId = held.value.plan;
+    const theirs = await accountToSet(state, ctx, wanted.account);
+    if (!theirs.ok) return theirs;
+    held = theirs.value;
+    made = { account: held.account };
+    planId = held.plan;
+    owner = held.owner;
   } else {
     const may = await maySet(state, ctx, wanted.owner);
     if (!may.ok) return may;
@@ -271,101 +420,168 @@ export async function beginSignIn(
     if (name === null) return refuse("name_malformed");
     made = { owner: wanted.owner, name };
     planId = wanted.plan;
+    owner = may.value;
   }
   const catalog = await catalogNow(state);
-  const plan = planFor(catalog, planId, "sign_in", !("account" in made));
+  const plan = planFor(catalog, planId, args.way, held === null);
   if (!plan.ok) return plan;
-  const ends = plan.value.signInEnds;
-  if (ends === null) return refuse("way_not_offered");
+  const { signIn: by } = plan.value;
+  if (by === null) return refuse("way_not_offered");
   if (!args.told.every((recipient) => catalog.knows(recipient))) return refuse("arguments_malformed");
+  if (!isTold(args.way, args.limitsTold)) return refuse("limits_not_told");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
-  const { signIns } = state.given.reach;
-  if (signIns === null) return refuse("provider_unavailable");
-  const opened = await signIns.open(plan.value);
+  const opened =
+    by.by === "program"
+      ? await openInProgram(state, ctx, owner, planId, by.program)
+      : await openWithKeyholder(state, ctx, by.provider, args.way, held);
   if (!opened.ok) return opened;
-  const { page, codeToType, lapses, keep } = opened.value;
-  const kept = await keepSecret(state.given.secrets, ctx, {
-    purpose: AI_SIGN_IN_OPEN_PURPOSE,
-    member: ctx.caller,
-    subject: planId,
-    secret: keep,
-  });
-  if (!kept.ok) return refuse(sealing(kept.code, "provider_unavailable"));
+  const { shown, secret, connection, over } = opened.value;
   const signIn = state.draw("signin") as C.SignInId;
-  state.write(ctx.caller, (put) =>
+  const route = by.by === "program" ? by.program : by.provider;
+  state.write(ctx.caller, (put) => {
+    // The keyholder lets one begun earlier for a connection lapse.
+    put(sql`DELETE FROM ${SIGN_IN} WHERE connection_name = ${connection}`);
     put(
-      sql`INSERT INTO ${SIGN_IN} (sign_in, member, made_for, plan, told, lapses, secret) VALUES (${signIn}, ${ctx.caller}, ${JSON.stringify(made)}, ${planId}, ${JSON.stringify(args.told)}, ${lapses}, ${kept.value.id})`,
-    ),
-  );
+      sql`INSERT INTO ${SIGN_IN} (sign_in, member, made_for, plan, told, lapses, secret, connection_name, way, route, begun_ms)
+        VALUES (${signIn}, ${ctx.caller}, ${JSON.stringify(made)}, ${planId}, ${JSON.stringify(args.told)}, ${instantOf(over)}, ${secret}, ${connection}, ${args.way}, ${route}, ${state.nowMs()})`,
+    );
+  });
   await wake(state);
-  return accept({ signIn, page, codeToType, ends, lapses });
+  return accept({ signIn, ...shown });
 }
 
-/** The code a refusal to seal is answered with: no key to seal under, a session that ended meanwhile, or a secret that
- *  is not one, which is told as `malformed` says. */
-function sealing<M extends string>(code: string, malformed: M): "seal_key_missing" | "not_a_session" | M {
-  if (code === "seal_key_missing") return code;
-  if (code === "secret_not_callers") return "not_a_session";
-  if (code === "secret_malformed") return malformed;
-  throw new TypeError(`ai-accounts: a secret was not sealed (${code})`);
+// ---- finishing it ----
+
+type FinishCode =
+  | C.SignInAbsent
+  | C.SignInLapsed
+  | C.SignInWaiting
+  | C.SignInRefusedByProvider
+  | C.ProviderUnavailable
+  | C.RouteNotInstalled
+  | "seal_key_missing"
+  | "secret_unreadable"
+  | "not_a_session";
+
+/** What a sign-in ended in: what the account presents now; and what the keyholder says became of the token it held for
+ *  the same connection, `null` where there is none to say it of. */
+type Finished = { readonly presents: Presents; readonly before: C.AtProvider | null };
+
+/** Has the provider's program finish a sign-in, with the code its page gave. One it finished before goes on, since a
+ *  stop may have come between that and its being recorded here. */
+async function finishInProgram(
+  state: AiState,
+  ctx: CallContext,
+  row: Row,
+  code: string | null,
+): Promise<Outcome<Finished, FinishCode>> {
+  const secret = String(row.secret);
+  const opened = await openSignIn(state, ctx, secretId(secret));
+  if (!opened.ok) {
+    if (opened.code === "not_the_calls") return refuse("not_a_session");
+    return refuse(opened.code === "gone" ? "sign_in_absent" : opened.code);
+  }
+  const ended = await programsOf(state).finishSignIn({ ...opened.value, code });
+  if (ended.ok || ended.code === "sign-in-finished")
+    return accept({ presents: { way: "program", route: String(row.route), secret }, before: null });
+  const over = (refused: FinishCode): Outcome<Finished, FinishCode> => {
+    state.write(ctx.caller, (put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${row.sign_in ?? null}`));
+    return refuse(refused);
+  };
+  switch (ended.code) {
+    case "sign-in-waiting":
+      return refuse("sign_in_waiting");
+    case "sign-in-refused":
+      return over("sign_in_refused_by_provider");
+    case "sign-in-lapsed":
+      return over("sign_in_lapsed");
+    case "sign-in-unknown":
+      return over("sign_in_absent");
+    case "busy":
+    case "container-unavailable":
+    case "worker-unreachable":
+      return refuse("provider_unavailable");
+    case "code-needed":
+    case "request-malformed":
+      throw new TypeError(`ai-accounts: the program host did not take what finishes a sign-in (${ended.code})`);
+    default:
+      return refuse("route_not_installed");
+  }
+}
+
+/** Has the keyholder put in use the token a receipt stands for. One it confirmed before goes on, as in a program: it
+ *  then holds a token that came since the sign-in began. */
+async function finishWithKeyholder(
+  state: AiState,
+  row: Row,
+  connection: ConnectionName,
+  receipt: Receipt,
+): Promise<Outcome<Finished, FinishCode>> {
+  const presents = {
+    way: row.way as Extract<C.SignInWay, "keyholder" | "keyholder_token">,
+    route: String(row.route),
+    connectionName: connection,
+  } as const;
+  const after = (held: Held): Presents => ({
+    ...presents,
+    endsAt: held.endsAt === null ? null : instantOf(Date.parse(held.endsAt)),
+  });
+  const keyholder = keyholderOf(state);
+  const confirmed = await keyholder.confirm({ connection, receipt });
+  if (confirmed.ok) return accept({ presents: after(confirmed.held), before: WITHDRAWN[confirmed.replaced] });
+  if (confirmed.code === "connection-malformed")
+    throw new TypeError("ai-accounts: the keyholder did not take a connection of this package's");
+  if (confirmed.code !== "receipt-unknown") return refuse(unanswered(confirmed));
+  const now = await keyholder.state(connection);
+  return now.ok && now.state === "held" && Date.parse(now.held.connectedAt) >= Number(row.begun_ms)
+    ? accept({ presents: after(now.held), before: null })
+    : refuse("sign_in_absent");
 }
 
 // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
 export async function finishSignIn(
   state: AiState,
   ctx: CallContext,
-  args: { readonly signIn: C.SignInId; readonly code: string | null },
+  args: C.SignInBrought,
 ): Promise<
   Outcome<
-    C.AiAccount,
-    | C.AccountCode
-    | C.OwnerCode
-    | C.PlanNotOffered
-    | C.SignInAbsent
-    | C.SignInLapsed
-    | C.SignInWaiting
-    | C.SignInRefusedByProvider
-    | C.ProviderUnavailable
-    | C.KeyStoreUnavailable
-    | C.KeyRefused
-    | "seal_key_missing"
-    | "secret_malformed"
+    { readonly account: C.AiAccount; readonly before: C.AtProvider },
+    C.AccountCode | C.OwnerCode | C.PlanNotOffered | FinishCode
   >
 > {
-  const row = state.row(sql`SELECT * FROM ${SIGN_IN} WHERE sign_in = ${args.signIn} AND member = ${ctx.caller}`);
+  const row =
+    "signIn" in args
+      ? state.row(
+          sql`SELECT * FROM ${SIGN_IN} WHERE sign_in = ${args.signIn} AND secret IS NOT NULL AND member = ${ctx.caller}`,
+        )
+      : state.row(sql`SELECT * FROM ${SIGN_IN} WHERE connection_name = ${args.connection} AND member = ${ctx.caller}`);
   if (row === null) return refuse("sign_in_absent");
   if (Date.parse(String(row.lapses)) <= state.nowMs()) return refuse("sign_in_lapsed");
   const plan = (await catalogNow(state)).plan(String(row.plan));
   if (plan === null) return refuse("sign_in_absent");
-  const code = args.code === null ? null : (keyFrom(args.code) ?? undefined);
-  // A page that takes the member's code gives none; every other ends in one.
-  if (code === undefined || (code === null) !== (plan.signInEnds === "code_shown"))
-    return refuse("arguments_malformed");
+  let code: string | null = null;
+  if ("signIn" in args) {
+    code = args.code === null ? null : codeFrom(args.code);
+    const gives = programFacts(String(row.route))?.signInEnds === "code-pasted";
+    if (gives ? code === null : args.code !== null) return refuse("arguments_malformed");
+  }
   const made = json<For>(row.made_for);
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
   if (!("account" in made) && hasEnded(plan.standing.standing)) return refuse("plan_not_offered");
   const before = await target(state, ctx, made);
   if (!before.ok) return before;
-  const { signIns } = state.given.reach;
-  if (signIns === null) return refuse("provider_unavailable");
-  const secret = must(parseSealedSecretId(row.secret), "a sign-in's sealed secret's id");
-  // The provider takes a code once: two finishing at once would have one of them told it was refused.
-  const claim = acquireClaim(state.store, `finish ${args.signIn}`, ctx.caller, FINISH_TERM);
+  // Two finishing at once would have one of them told it was refused, since what it brings is taken once.
+  const claim = acquireClaim(state.store, `finish ${row.sign_in}`, ctx.caller, FINISH_TERM);
   if (!claim.ok) return refuse("sign_in_waiting");
   try {
-    const opened = await openSecret(state.given.secrets, ctx, secret);
-    if (!opened.ok) {
-      if (opened.code === "seal_key_missing") return refuse(opened.code);
-      return refuse(opened.code === "secret_not_callers" ? "not_a_session" : "sign_in_absent");
-    }
-    const given = await signIns.finish(plan, opened.value.reveal(), code);
-    if (!given.ok) return given;
-    const presents = await presented(state, ctx, before.value, plan.plan, given.value);
-    if (!presents.ok) return presents;
-    return await connected(state, ctx, made, plan.plan, presents.value, {
-      signIn: args.signIn,
-      secret,
+    const ended =
+      "signIn" in args
+        ? await finishInProgram(state, ctx, row, code)
+        : await finishWithKeyholder(state, row, args.connection, args.receipt);
+    if (!ended.ok) return ended;
+    return await connected(state, ctx, made, plan.plan, ended.value, {
+      signIn: row.sign_in as C.SignInId,
       told: json<readonly C.Recipient[]>(row.told),
     });
   } finally {
@@ -382,33 +598,6 @@ async function target(
   return "account" in made ? accountToSet(state, ctx, made.account) : maySet(state, ctx, made.owner);
 }
 const isAccount = (one: C.AccountOwner | Account): one is Account => "account" in one;
-const ownerIn = (one: C.AccountOwner | Account): C.AccountOwner => (isAccount(one) ? one.owner : one);
-
-/** Seals a token, or hands a key to the gateway's store. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-async function presented(
-  state: AiState,
-  ctx: CallContext,
-  to: C.AccountOwner | Account,
-  plan: C.AiPlanId,
-  given: C.SignInGiven,
-): Promise<
-  Outcome<Presents, C.KeyStoreUnavailable | C.KeyRefused | "seal_key_missing" | "not_a_session" | "secret_malformed">
-> {
-  if (given.gives === "key") {
-    const put = await putKey(state, ctx.caller, given.key);
-    return put.ok ? accept({ way: "sign_in", place: put.value }) : put;
-  }
-  const owner = ownerIn(to);
-  const kept = await keepSecret(state.given.secrets, ctx, {
-    purpose: AI_SIGN_IN_PURPOSE,
-    member: owner.kind === "member" ? owner.member : null,
-    subject: plan,
-    secret: given.token,
-  });
-  if (!kept.ok) return refuse(sealing(kept.code, "secret_malformed" as const));
-  return accept({ way: "sign_in", secret: kept.value.id, ends: given.ends as Instant | null });
-}
 
 /** Connects the account a sign-in was for, the sign-in ending with it. */
 async function connected(
@@ -416,23 +605,22 @@ async function connected(
   ctx: CallContext,
   made: For,
   plan: C.AiPlanId,
-  presents: Presents,
-  from: { readonly signIn: C.SignInId; readonly secret: SealedSecretId; readonly told: readonly C.Recipient[] },
-): Promise<Outcome<C.AiAccount, C.AccountCode | C.OwnerCode | C.KeyStoreUnavailable>> {
+  { presents, before }: Finished,
+  from: { readonly signIn: C.SignInId; readonly told: readonly C.Recipient[] },
+): Promise<Outcome<{ readonly account: C.AiAccount; readonly before: C.AtProvider }, C.AccountCode | C.OwnerCode>> {
   const now = await target(state, ctx, made);
   if (!now.ok) return now;
-  if (!isPlaceHeld(state, presents)) return refuse("key_store_unavailable");
   const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);
-  let answer: C.AiAccount;
-  if (isAccount(now.value)) answer = await replaced(state, ctx, now.value, presents, from.told, over);
-  else {
-    const name = "name" in made ? made.name : "";
-    const account = connectNew(state, ctx, { owner: now.value, name, plan, presents, told: from.told }, over);
-    await wake(state);
-    answer = await answered(state, ctx, account);
+  if (isAccount(now.value)) {
+    const done = await replaced(state, ctx, now.value, presents, from.told, over);
+    // The keyholder has said what became of a token of the same connection; of anything else, whoever kept it.
+    const isSame = "connectionName" in presents && presents.connectionName === now.value.connectionName;
+    return accept({ account: done.account, before: isSame ? worse(before ?? "may_stay", done.before) : done.before });
   }
-  await destroySecret(state.given.secrets, ctx, from.secret);
-  return accept(answer);
+  const name = "name" in made ? made.name : "";
+  const account = connectNew(state, ctx, { owner: now.value, name, plan, presents, told: from.told }, over);
+  await wake(state);
+  return accept({ account: await answered(state, ctx, account), before: "nothing" });
 }
 
 // ---- removing ----
@@ -440,7 +628,7 @@ async function connected(
 /** Takes accounts off every list of their owner's and ends them; what they paid for stays recorded. */
 export function putRemoved(state: AiState, put: Put, held: Account, by: Actor, ownAi: string | null): void {
   put(
-    sql`UPDATE ${ACCOUNT} SET removed_at = ${state.now()}, removed_with = ${ownAi}, is_on = 0, place = NULL, key_due = NULL, secret = NULL WHERE account = ${held.account}`,
+    sql`UPDATE ${ACCOUNT} SET removed_at = ${state.now()}, removed_with = ${ownAi}, is_on = 0, place = NULL, key_due = NULL, secret = NULL, connection_name = NULL WHERE account = ${held.account}`,
   );
   put(
     sql`DELETE FROM ${LISTED} WHERE account = ${held.account} AND owner = (SELECT owner FROM ${ACCOUNT} WHERE account = ${held.account})`,
@@ -454,11 +642,11 @@ export async function removeAccount(
   state: AiState,
   ctx: CallContext,
   args: { readonly account: C.AiAccountId },
-): Promise<Outcome<{ readonly account: C.AiAccountId; readonly keyGone: boolean }, C.AccountCode>> {
+): Promise<Outcome<{ readonly account: C.AiAccountId } & Ended, C.AccountCode>> {
   const held = await accountToSet(state, ctx, args.account);
   if (!held.ok) return held;
   state.write(ctx.caller, (put) => putRemoved(state, put, held.value, ctx.caller, null));
-  const keyGone = await forgotten(state, ctx, held.value);
+  const ended = await forgotten(state, ctx, held.value);
   await wake(state);
-  return accept({ account: held.value.account, keyGone });
+  return accept({ account: held.value.account, ...ended });
 }

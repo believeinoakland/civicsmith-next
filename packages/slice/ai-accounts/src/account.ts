@@ -1,23 +1,27 @@
 // An account as its row stands, and an owner's list of accounts. What another owner's account needs to stand on a list
 // (that it is opened, and its project not hidden) is judged at every look, from the instants kept.
+import type { ConnectionName } from "@civicsmith/fleet-keyholder";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { AiView, Catalog } from "./catalog.ts";
 import { AI_ACCOUNT_ID } from "./declare.ts";
+import { openingGiven } from "./openings.ts";
 import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts";
 import { byName } from "./shapes.ts";
-import { type AiState, json, jsonOrNull, type Put, textOrNull } from "./state.ts";
+import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { ACCOUNT, LISTED, ORDER_RULE } from "./tables.ts";
 import { PAID_USES } from "./words.ts";
 
 /** What a provider was last said to be doing, and the instant from which it is tried again. */
 export type HealthHeld = {
-  readonly state: "at_provider_limit" | "down";
+  readonly state: "at_provider_limit" | "no_credit" | "down";
   readonly since: Instant;
   readonly until: Instant | null;
   readonly over: number;
 };
+
+type KeyWay = "key" | "key_at_gateway";
 
 export type Account = {
   readonly account: C.AiAccountId;
@@ -28,8 +32,15 @@ export type Account = {
   readonly reference: C.SecretReference | null;
   readonly place: C.KeyPlace | null;
   readonly keyDue: C.KeyPlace | null;
+  readonly dueWay: KeyWay | null;
+  /** The provider's program, or the keyholder's provider, that its sign-in is with. */
+  readonly route: string | null;
+  /** The sealed secret that opens its sign-in in a provider's program. */
   readonly secret: string | null;
-  readonly secretEnds: Instant | null;
+  readonly connectionName: ConnectionName | null;
+  readonly federated: string | null;
+  /** When what the keyholder holds for it ends by itself, where it said. */
+  readonly endsAt: Instant | null;
   readonly connection: C.Connection;
   readonly refusedAt: Instant | null;
   readonly generation: number;
@@ -58,6 +69,18 @@ function accountOf(state: AiState, row: Row): Account {
   // canon:szpcqh — A member is never deleted
   const left = owner.kind === "member" ? memberOf(state, owner.member).left : null;
   const hasLeft = left !== null && Date.parse(left) >= Date.parse(connected) && row.connection !== "not_needed";
+  // A federated account is there for as long as the deployment names it for this owner.
+  const isUnnamed =
+    row.federated !== null && row.connection === "held" && federatedAs(state, owner, String(row.federated)) === null;
+  const endsAt = textOrNull<Instant>(row.ends_at);
+  const hasEnded = endsAt !== null && row.connection === "held" && Date.parse(endsAt) <= state.nowMs();
+  const brokenAt = hasLeft
+    ? (left as Instant)
+    : isUnnamed
+      ? (textOrNull<Instant>(row.unnamed_at) ?? connected)
+      : hasEnded
+        ? endsAt
+        : null;
   return {
     account: row.account as C.AiAccountId,
     owner,
@@ -68,9 +91,13 @@ function accountOf(state: AiState, row: Row): Account {
     place: textOrNull(row.place),
     keyDue: textOrNull(row.key_due),
     secret: textOrNull(row.secret),
-    secretEnds: textOrNull(row.secret_ends),
-    connection: hasLeft ? "refused" : (row.connection as C.Connection),
-    refusedAt: hasLeft ? (left as Instant) : textOrNull(row.refused_at),
+    dueWay: textOrNull(row.due_way),
+    route: textOrNull(row.route),
+    connectionName: textOrNull(row.connection_name),
+    federated: textOrNull(row.federated),
+    endsAt,
+    connection: brokenAt !== null ? "refused" : (row.connection as C.Connection),
+    refusedAt: brokenAt ?? textOrNull(row.refused_at),
     generation: Number(row.generation),
     connectedBy: textOrNull(row.connected_by),
     connected,
@@ -89,6 +116,26 @@ function accountOf(state: AiState, row: Row): Account {
     removed: textOrNull(row.removed_at),
     removedWith: textOrNull(row.removed_with),
   };
+}
+
+/** The federated account the deployment names so for an owner, or `null`. */
+export const federatedAs = (state: AiState, owner: C.AccountOwner, name: string): C.FederatedAccount | null =>
+  state.given.reach.federated.find((one) => one.name === name && sameOwner(one.owner, owner)) ?? null;
+
+/** Keeps, at a start, since when each federated account is named no more, and forgets it of one named again: what the
+ *  deployment names changes with nothing but a start. */
+export function noteUnnamed(state: AiState): void {
+  for (const row of state.rows(
+    sql`SELECT account, owner, federated, unnamed_at FROM ${ACCOUNT} WHERE federated IS NOT NULL AND removed_at IS NULL`,
+  )) {
+    const isNamed = federatedAs(state, ownerOf(String(row.owner)), String(row.federated)) !== null;
+    if (isNamed !== (row.unnamed_at === null))
+      state.write(MACHINE, (put) =>
+        put(
+          sql`UPDATE ${ACCOUNT} SET unnamed_at = ${isNamed ? null : state.now()} WHERE account = ${row.account ?? null}`,
+        ),
+      );
+  }
 }
 
 /** The account of the id, a removed one among them; `null` where there is none. */
@@ -159,12 +206,11 @@ export const openedTo = (state: AiState, to: C.AccountOwner): readonly Account[]
 
 type OwnersList = {
   readonly accounts: readonly Account[];
-  readonly carriesOn: boolean;
   /** Rows of others' accounts that no longer stand on it, as what tells one leaving from another. */
   readonly left: readonly string[];
 };
 
-// canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function ownersList(state: AiState, owner: C.AccountOwner): OwnersList {
   const key = keyOf(owner);
   const accounts: Account[] = [];
@@ -177,14 +223,13 @@ export function ownersList(state: AiState, owner: C.AccountOwner): OwnersList {
       accounts.push(held);
     else left.push(sha256(`${key} ${row.account} ${row.added_at}`));
   }
-  const rule = state.row(sql`SELECT carries_on FROM ${ORDER_RULE} WHERE owner = ${key}`);
-  return { accounts, carriesOn: rule !== null && Number(rule.carries_on) === 1, left };
+  return { accounts, left };
 }
 
-export const orderOf = (state: AiState, owner: C.AccountOwner): C.AccountOrder => {
-  const { accounts, carriesOn } = ownersList(state, owner);
-  return { owner, accounts: accounts.map((held) => held.account), carriesOn };
-};
+export const orderOf = (state: AiState, owner: C.AccountOwner): C.AccountOrder => ({
+  owner,
+  accounts: ownersList(state, owner).accounts.map((held) => held.account),
+});
 
 /** Puts an account last on an owner's list, or, on the team's while no administrator has ordered it, before the
  *  built-in AI's account the team was given. */
@@ -204,11 +249,18 @@ export function putLast(state: AiState, put: Put, owner: C.AccountOwner, account
 
 // ---- making and connecting ----
 
-/** What an account presents to its provider, once connected. */
+/** What an account presents to its provider, once connected, or the place its key is due in. */
 export type Presents =
-  | { readonly way: "key" | "key_at_gateway" | "sign_in"; readonly place: C.KeyPlace }
-  | { readonly way: "key_at_gateway"; readonly due: C.KeyPlace }
-  | { readonly way: "sign_in"; readonly secret: string; readonly ends: Instant | null }
+  | { readonly way: KeyWay; readonly place: C.KeyPlace }
+  | { readonly way: KeyWay; readonly due: C.KeyPlace }
+  | { readonly way: "program"; readonly route: string; readonly secret: string }
+  | {
+      readonly way: "keyholder" | "keyholder_token";
+      readonly route: string;
+      readonly connectionName: ConnectionName;
+      readonly endsAt: Instant | null;
+    }
+  | { readonly way: "federated"; readonly federated: string }
   | { readonly way: "reference"; readonly reference: C.SecretReference }
   | { readonly way: "built_in" };
 
@@ -243,15 +295,21 @@ export function putAccount(
  *  the account presented before goes on. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export function putPresents(state: AiState, put: Put, account: C.AiAccountId, presents: Presents, by: Actor | null) {
-  if ("due" in presents) return put(sql`UPDATE ${ACCOUNT} SET key_due = ${presents.due} WHERE account = ${account}`);
+  if ("due" in presents)
+    return put(
+      sql`UPDATE ${ACCOUNT} SET key_due = ${presents.due}, due_way = ${presents.way} WHERE account = ${account}`,
+    );
   const place = "place" in presents ? presents.place : null;
+  const route = "route" in presents ? presents.route : null;
   const secret = "secret" in presents ? presents.secret : null;
-  const ends = "ends" in presents ? presents.ends : null;
+  const connection = "connectionName" in presents ? presents.connectionName : null;
+  const endsAt = "endsAt" in presents ? presents.endsAt : null;
+  const federated = "federated" in presents ? presents.federated : null;
   const reference = "reference" in presents ? JSON.stringify(presents.reference) : null;
   put(
-    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, secret = ${secret}, secret_ends = ${ends}, reference = ${reference},
+    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, connection_name = ${connection}, ends_at = ${endsAt}, federated = ${federated}, unnamed_at = NULL, reference = ${reference},
         connection = ${presents.way === "built_in" ? "not_needed" : "held"}, refused_at = NULL, generation = generation + 1,
-        connected_by = ${by}, connected_at = ${state.now()}, health = NULL
+        connected_by = ${by}, connected_at = ${state.now()}, health = NULL, tested = NULL
       WHERE account = ${account}`,
   );
 }
@@ -278,7 +336,7 @@ export const lineOf = (catalog: Catalog, held: Account): C.AccountLine => ({
 export function healthOf(held: Account, now: number): C.AccountHealth {
   if (held.health === null || held.health.over <= now) return { state: "answering" };
   const { state, since, until } = held.health;
-  return state === "down" ? { state, since } : { state, since, until };
+  return state === "at_provider_limit" ? { state, since, until } : { state, since };
 }
 
 export const wholeOf = (
@@ -290,6 +348,8 @@ export const wholeOf = (
   ...lineOf(catalog, held),
   way: held.way,
   reference: held.reference,
+  federated: held.federated,
+  endsAt: held.endsAt,
   place: held.place,
   keyDue: held.keyDue,
   connection: held.connection,
@@ -306,4 +366,5 @@ export const wholeOf = (
   stopped: held.stop,
   health: healthOf(held, state.nowMs()),
   tested: held.tested,
+  opening: openingGiven(state, held),
 });
