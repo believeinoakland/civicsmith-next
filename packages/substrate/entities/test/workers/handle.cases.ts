@@ -366,6 +366,8 @@ export const Cases = casesObject({
       assert.deepEqual([shown(read(2)).length, read(2).more, read(3).more], [2, true, false]);
       value(await act(w, markReferencesStale, { document: D1, references: [keyed] }));
       assert.deepEqual(shown(read(1)), [["p", "B", true]]);
+      const now = (limit: number) => value(mentionsOf(w.entities, w.ctx.ann, id(D1), a, limit, "now"));
+      assert.deepEqual([shown(now(1)), now(1).more, now(2).more], [[["x", "C", false]], true, false]);
       const at = (reference: typeof named, of = a, ctx = w.ctx.ann) =>
         mentionAt(w.entities, ctx, id(D1), of, reference);
       assert.deepEqual([at(named)?.grade.letter, at(named)?.stale], ["C", undefined]);

@@ -14,6 +14,7 @@ import {
   withdrawObligation,
 } from "../../contract.ts";
 import {
+  act,
   at,
   captured,
   contractClause,
@@ -59,6 +60,16 @@ async function stated(w: World, kind: string, date: string, concerns: readonly s
   const [fact] = await wrote(w, recordDatedFacts, { ...asking, facts: [one] });
   const attestation = { datedFact: fact?.id, passage: null };
   return wrote(w, holdEvent, { kind, status: "scheduled", attestation, where: null, concerns, within: null });
+}
+
+/** Makes the day held for an event other than its attestations give, as a purge of the document stating it does until
+ *  the rebuild has run. */
+function staleWhen(state: DurableObjectState, event: string): void {
+  const db = state.storage.sql;
+  const named = "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%time%\\_event\\_when' ESCAPE '\\'";
+  const [table] = db.exec(named).toArray();
+  if (table === undefined) assert.fail("no table of whens is held");
+  db.exec(`UPDATE "${table.name}" SET value = 'null' WHERE event = ?`, event);
 }
 
 const bare = ({ document, extent }: ReturnType<typeof page>) => ({ document, extent });
@@ -224,5 +235,80 @@ export const Cases = casesObject({
       ]);
       w.fakes.requests = [];
       refusedWith(await read(w, id, key), "occurrence_unknown");
+    },
+
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  "every occurrence a window lists is read and matched by its key, however many events one day holds": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+    const id = await declared(w, fields(clerk, await norm(w), { trigger }));
+    for (let n = 0; n < 502; n++) await event(w, "communication", "2026-02-02", [clerk]);
+    const undated = await event(w, "communication", null, [clerk]);
+    const all = await listed(w, id);
+    assert.equal(all.occurrences.length, 502);
+    assert.equal(all.undated[0]?.trigger.ref, undated.id);
+    // The read by days answers five hundred of them, in the order of their ids, so the last two were past it.
+    const last = all.occurrences.toSorted((a, b) => (a.trigger.ref < b.trigger.ref ? -1 : 1)).slice(-2);
+    for (const one of [...last, ...all.undated])
+      for (const ctx of [w.ctx.ann, w.ctx.scheduler])
+        assert.deepEqual(value(await read(w, id, one.key, ctx)).occurrence, one);
+    const match = { obligation: id, event: undated.id, exception: null, payment: null, reason: "They answered." };
+    for (const one of last) await wrote(w, matchOccurrence, { ...match, occurrence: one.key });
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a match is refused as the read by the key is: unread where what starts them was not read, unknown past a withdrawal":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const filed = await event(w, "communication", "2026-02-10", [clerk]);
+      const matched = (obligation: string, occurrence: string) => {
+        const by = { event: filed.id, exception: null, payment: null, reason: "They filed it." };
+        return act(w, matchOccurrence, { obligation, occurrence, ...by });
+      };
+      const asked = await declared(w, fields(clerk, n, { trigger: { kind: "source", source: "requests" } }));
+      w.fakes.requests = [{ ref: "ASK-1" as never, when: day("2026-02-02") as never, label: "The first request" }];
+      const { key } = (await only(w, asked)).occurrence;
+      w.fakes.requests = "requests_closed";
+      refusedWith(await read(w, asked, key), "occurrence_unread");
+      refusedWith(await matched(asked, key), "occurrence_unread");
+      w.fakes.requests = [];
+      refusedWith(await matched(asked, key), "occurrence_unknown");
+
+      const trigger = { kind: "recurrence", rrule: "FREQ=YEARLY", start: day("2010-02-01"), zone: "America/Halifax" };
+      const yearly = await declared(w, fields(clerk, n, { trigger, due: { basis: "window", date: null } }));
+      const [next] = (await listed(w, yearly, { from: "2027-01-01", to: "2027-12-31" })).occurrences;
+      const [past] = (await listed(w, yearly)).occurrences;
+      await wrote(w, withdrawObligation, { obligation: yearly, reason: "It was repealed." });
+      refusedWith(await read(w, yearly, next?.key ?? ""), "occurrence_unknown");
+      refusedWith(await matched(yearly, next?.key ?? ""), "occurrence_unknown");
+      value(await matched(yearly, past?.key ?? ""));
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "one of a recurrence past what is looked through is unread, and so is one of an event whose day is worked out again":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const start = day("1900-02-01");
+      const recurs = { kind: "recurrence", rrule: "FREQ=YEARLY", start, zone: "America/Halifax" };
+      const yearly = await declared(w, fields(clerk, n, { trigger: recurs, due: { basis: "window", date: null } }));
+      const [old] = (await listed(w, yearly, { from: "1901-01-01", to: "1901-12-31" })).occurrences;
+      const unread = async (obligation: string, key = "") => {
+        const refused = await read(w, obligation, key);
+        refusedWith(refused, "occurrence_unread");
+        return refused.ok === false && refused.unread;
+      };
+      assert.deepEqual(await unread(yearly, old?.key), [{ source: "recurrence", why: "truncated", code: null }]);
+
+      const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+      const id = await declared(w, fields(clerk, n, { trigger }));
+      const told = await event(w, "communication", "2026-02-02", [clerk]);
+      const { key } = (await only(w, id)).occurrence;
+      staleWhen(s, told.id);
+      assert.deepEqual(await unread(id, key), [{ source: "events", why: "refused", code: "when_stale" }]);
     },
 });

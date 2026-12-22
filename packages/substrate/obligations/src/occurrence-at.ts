@@ -15,9 +15,9 @@ import type {
 } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
 import { EVERY_DAY, triggerNamed } from "./named.ts";
-import { afterWithdrawal, dayOf, deriveOccurrence, instantOf, isKey } from "./occurrences.ts";
+import { dayOf, deriveOccurrence, instantOf, isKey } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** What the trigger's date rests on, or `null` where the obligation itself states it. */
@@ -108,7 +108,6 @@ export async function occurrenceAtRun(
     return found.unread.length > 0
       ? refuse("occurrence_unread", { unread: found.unread })
       : refuse("occurrence_unknown");
-  if (afterWithdrawal(trigger, textOrNull(held.row.withdrawn_at))) return refuse("occurrence_unknown");
   const version = Number(held.row.version);
   const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), periodOf(state, ctx, fields));
   const derived = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce, found.resting);

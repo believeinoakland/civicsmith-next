@@ -409,7 +409,8 @@ export function rederivePair(
 }
 
 /** Records a member's choice of the mention on one end of a derived connection: a reference to the entity that the
- *  readings of that end's document give now. The choice on that end supersedes any earlier one; the connection's own pair is never rewritten. */
+ *  readings of that end's document give now. The choice on that end supersedes any earlier one; the connection's own
+ *  pair is never rewritten. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 export async function chooseRun(

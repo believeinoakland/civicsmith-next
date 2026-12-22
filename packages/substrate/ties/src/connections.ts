@@ -163,8 +163,8 @@ function judgmentOf(state: TiesState, connection: string): MembershipJudgment | 
 
 /** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
  *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
- *  then the weaker of the two ends. A choice that lapsed answers nothing, and the machine's mention counts again. It is unchecked where any passage it cites or shows as a reference is,
- *  at the first such passage's bound. */
+ *  then the weaker of the two ends. A choice that lapsed answers nothing, and the machine's mention counts again. It is
+ *  unchecked where any passage it cites or shows as a reference is, at the first such passage's bound. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
@@ -261,8 +261,6 @@ export function heldWith(
 
 /** The most other mentions one end is answered with. */
 const OTHERS_MAX = 100;
-/** The most mentions read to find them, the stale among them left out. */
-const OTHERS_READ = 500;
 
 /** A mention as an end states it: its place is told only where its passage names a part of the document. */
 // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
@@ -308,26 +306,46 @@ function endMentions(
           standing.grade,
           standing.unchecked === null ? {} : { unchecked: standing.unchecked },
         );
-  const held = mentionsOf(state.entities, ctx, document, entity, OTHERS_READ);
+  // One past the most answered, and the one on point, which is not another.
+  const held = mentionsOf(state.entities, ctx, document, entity, OTHERS_MAX + 2, "now");
   const key = keyOf(onPoint.reference);
-  const others = held.ok
-    ? held.value.mentions.filter((one) => one.stale === undefined && keyOf(one.reference) !== key)
-    : [];
+  const others = held.ok ? held.value.mentions.filter((one) => keyOf(one.reference) !== key) : [];
   return {
     onPoint,
     by: standing === null ? "machine" : "member",
     machine,
     lapsed: choice !== null && standing === null ? choice.reference : null,
     others: others.slice(0, OTHERS_MAX).map((one) => mentionOf(one.reference, one.grade, one)),
-    more: others.length > OTHERS_MAX || (held.ok && held.value.more),
+    more: others.length > OTHERS_MAX,
   };
+}
+
+/** The link the source made that the id names, where the document given is one of its ends and the call sees both, or
+ *  `null`: read from the one document that makes it. */
+// canon:bkqshe — A link the source itself made is recorded as asserted by the source
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function linkNamed(state: TiesState, ctx: CallContext, id: string, end: string): Connection | null {
+  const kind = state.linksTo;
+  if (kind === null || !id.startsWith(LINK)) return null;
+  const out = linkId(end, "");
+  const into = linkId("", end).slice(LINK.length);
+  const [from, to] = id.startsWith(out)
+    ? [end, id.slice(out.length)]
+    : id.endsWith(into)
+      ? [id.slice(LINK.length, -into.length), end]
+      : ["", ""];
+  if (from === to || !state.sees(ctx, from) || !state.sees(ctx, to)) return null;
+  const source = readBundle(state.record, ctx, from as Id<string>);
+  const made =
+    source.ok && source.value.edges.some((e) => e.kind === kind && e.status !== "severed" && e.target === to);
+  return made ? link(from, to, source.value.promotedAt) : null;
 }
 
 /** One connection by its id, as the call may see it, from the end given, or `null`: one ties holds, or a link the source
  *  made. */
 export function connectionFromEnd(state: TiesState, ctx: CallContext, id: string, end: string): ConnectionFrom | null {
-  const linked = linksWith(state, ctx, end, new Map()).find((link) => link.id === id);
-  if (linked !== undefined) return { connection: linked, end: linked.from === end ? "from" : "to", mentions: null };
+  const linked = linkNamed(state, ctx, id, end);
+  if (linked !== null) return { connection: linked, end: linked.from === end ? "from" : "to", mentions: null };
   const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
   if (row === undefined) return null;
   const connection = connectionOf(state, ctx, row);
@@ -338,8 +356,11 @@ export function connectionFromEnd(state: TiesState, ctx: CallContext, id: string
   return { connection, end: side, mentions };
 }
 
+/** What the id of every link a source made begins with. */
+const LINK = "links_to:";
+
 /** The id of a source's link from one document to another: there is one connection per ordered pair. */
-export const linkId = (from: string, to: string): RelationshipId => `links_to:${from}>${to}` as RelationshipId;
+export const linkId = (from: string, to: string): RelationshipId => `${LINK}${from}>${to}` as RelationshipId;
 
 /** A link the source itself made, read from the record's `links_to` edge, as a connection at A asserted by the
  *  source. */

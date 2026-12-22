@@ -87,11 +87,12 @@ export function mentionsOf(
   document: DocumentId,
   entity: EntityId,
   limit: number,
+  given?: "now",
 ): Outcome<{ readonly mentions: readonly Resolution[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> {
   const state = EntitiesState.of(entities);
   if (!Number.isInteger(limit) || limit < 1 || limit > MENTIONS_MAX) return refuse("arguments_malformed");
   const held = heldEntity(state, entity);
-  return held === null ? refuse("entity_unknown") : accept(mentionsIn(state, ctx, document, held, null, limit));
+  return held === null ? refuse("entity_unknown") : accept(mentionsIn(state, ctx, document, held, null, limit, given));
 }
 
 export function mentionAt(

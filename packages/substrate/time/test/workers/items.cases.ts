@@ -14,8 +14,10 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   decideQuestion,
   declareProgression,
+  dischargeStage,
   holdEvent,
   placeInStage,
+  readInstance,
   registerTimeItems,
   setStatus,
   TIME_ITEMS,
@@ -23,6 +25,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  DAY,
   datedFact,
   document,
   entity,
@@ -230,6 +233,99 @@ export const Cases = casesObject({
     assert.deepEqual(await decided(), [true, "dismissed", 1]);
     value(await act(w, declareProgression, await revised(w)));
     assert.deepEqual(await decided(), [false, "dismissed", 1]);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a stage's document a member may not see takes nothing from their item, which names what they read overdue": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    const [council, board] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Parks Board")];
+    await flow(w, "always");
+    await met(w, council, "2026-12-01");
+    await met(w, board, "2026-12-01");
+    await place(w, council, "minutes", document(w, true));
+    await fireOnce(w);
+    assert.deepEqual(instances(await items()), [[board]]);
+    const [told] = await items(w.ctx.bo);
+    assert.deepEqual([told?.instances.map((one) => one.id), told?.detail.values.instances], [[council, board], 2]);
+    const read = value(await act(w, readInstance, { progression: "meetings", entity: council }, w.ctx.bo));
+    assert.equal(read.stages[1]?.state, "overdue");
+    await place(w, board, "minutes", document(w, true));
+    assert.deepEqual(await items(), []);
+    assert.deepEqual(instances(await items(w.ctx.bo)), [[council, board]]);
+  },
+
+  // canon:7t12ha — A skipped stage is a finding only without an exception document
+  // canon:6t0d38 — Exception document
+  "recording the document that excuses a stage overdue ends its item, with no later stage present": async (s) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    const council = await entity(w, "body", "Harbor Council");
+    await flow(w, "unless_exception");
+    await met(w, council, "2026-12-01");
+    await fireOnce(w);
+    assert.deepEqual(instances(await items()), [[council]]);
+    const excused = await wrote(w, dischargeStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "minutes",
+      document: document(w),
+      reason: "The session was closed by law.",
+    });
+    const { state, due, level } = excused.stages[1] ?? assert.fail("the stage is read");
+    assert.deepEqual([state, due, level], ["skipped_with_exception", null, null]);
+    assert.deepEqual(await items(), []);
+    w.clock.advance(DAY);
+    await fireOnce(w);
+    assert.deepEqual(await items(), []);
+  },
+
+  // canon:yhdy2t — One check across many instances is one item with many instances
+  "an item names a hundred of its instances and counts them all": async (s) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    await flow(w, "always");
+    const meeting = await event(w, "meeting", "2026-12-01");
+    for (let n = 0; n < 101; n++) await place(w, await entity(w, "body", `Committee ${n}`), "meeting", meeting.id);
+    await fireOnce(w);
+    const [item] = await items();
+    assert.deepEqual([item?.instances.length, item?.detail.values.instances], [100, 101]);
+  },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "a stage a scan finds settled for the whole team is read again once a later scan finds that it is not": async (s) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    const council = await entity(w, "body", "Harbor Council");
+    await flow(w, "always");
+    await met(w, council, "2026-12-01");
+    const minutes = document(w);
+    await place(w, council, "minutes", minutes);
+    await fireOnce(w);
+    await w.purgeBundle(minutes);
+    const read = value(await act(w, readInstance, { progression: "meetings", entity: council }));
+    assert.equal(read.stages[1]?.state, "overdue", "the minutes are gone");
+    assert.deepEqual(await items(), [], "passed over until the next day's scan");
+    w.clock.advance(DAY);
+    await fireOnce(w);
+    assert.deepEqual(instances(await items()), [[council]]);
+  },
+
+  "one due on the day last scanned waits for the scan of the day after": async (s) => {
+    const w = await world(s);
+    const { items } = queue(w);
+    const council = await entity(w, "body", "Harbor Council");
+    await flow(w, "always");
+    await met(w, council, "2026-12-11");
+    await fireOnce(w);
+    assert.deepEqual(await items(), [], "due that day");
+    w.clock.advance(DAY);
+    assert.deepEqual(await items(), []);
+    await fireOnce(w);
+    assert.deepEqual(instances(await items()), [[council]]);
   },
 });
 

@@ -1,7 +1,7 @@
 // Connections derived between the documents that resolve to one entity: one per pair, graded by the weaker end's
 // strongest resolution, under a deterministic id; bounded by the pair rule; derived by the scheduler's consumer from
-// entities' feed; derived again by a checker; a member's choice of the mention on one end; and one
-// connection read from one of its ends.
+// entities' feed; derived again by a checker; a member's choice of the mention on one end; and one connection read from
+// one of its ends.
 import assert from "node:assert/strict";
 import { derivedRelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -23,7 +23,7 @@ import {
   PAIRS_MAX,
   withdrawConnection,
 } from "../../contract.ts";
-import { act, capture, entity, onPage, ref, refusedWith, value, type World, world } from "./support.ts";
+import { act, capture, entity, onPage, ref, refusedWith, UNCHECKED, value, type World, world } from "./support.ts";
 
 const AT = "2026-12-21T10:00:00Z" as Instant;
 
@@ -541,6 +541,15 @@ export const Cases = casesObject({
       const link = `links_to:${linking}>${target}`;
       const read = value(from(link, target));
       assert.deepEqual([read.connection.kind, read.end, read.mentions], ["source_link", "to", null]);
+      assert.deepEqual(
+        [value(from(link, linking)).connection, value(from(link, linking)).end],
+        [read.connection, "from"],
+      );
+      const secret = capture(w, { links: [target], hidden: true });
+      value(from(`links_to:${secret}>${target}`, target));
+      refusedWith(from(`links_to:${secret}>${target}`, target, w.ctx.bo), "connection_unknown");
+      for (const other of [`${target}>${linking}`, `>${target}`, `${target}>`, `${target}>${target}`, target])
+        refusedWith(from(`links_to:${other}`, target), "connection_unknown");
       refusedWith(from(link, a), "connection_unknown");
       const args = { from: a, to: person, nature: "referential", basis: "I was told so." };
       const asserted = value(await act(w, assertConnection, args)).written;
@@ -549,4 +558,69 @@ export const Cases = casesObject({
       value(await act(w, withdrawConnection, { connection: asserted.id, reason: "I was wrong." }));
       refusedWith(from(asserted.id, person), "connection_unknown");
     },
+
+  // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+  "the other mentions are at most a hundred of those the readings give now, and there are more only where one is left out":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const a = await naming(w, ["C12345"]);
+      await naming(w, ["C12345"]);
+      const pages = Array.from({ length: 510 }, (_, n) => ref(a, "Pat Lee", n + 1));
+      const [first, rest] = [pages.slice(0, 400), pages.slice(400)];
+      for (const references of [first, rest]) value(await act(w, resolve, { document: a, references }));
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [held] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      const at = () => {
+        const { mentions } = value(connectionFrom(w.ties, w.ctx.ann, held?.id ?? "", a));
+        return [mentions?.onPoint.reference.text, mentions?.others.length, mentions?.more];
+      };
+      assert.deepEqual(at(), ["C12345", 100, true]);
+      const unread = async (references: readonly unknown[]) =>
+        value(await act(w, markReferencesStale, { document: a, references }));
+      await unread(first);
+      assert.deepEqual(at(), ["C12345", 100, true]);
+      await unread(rest.slice(0, 10));
+      assert.deepEqual(at(), ["C12345", 100, false], "those no reading gives now are not counted");
+      await unread(rest.slice(10));
+      w.clock.advance(1000);
+      value(await act(w, resolve, { document: a, references: [ref(a, "PAT LEE", 600)] }));
+      assert.deepEqual(at(), ["C12345", 1, false], "one read since is not lost behind them");
+    },
+
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a mention whose place could not be checked says so, on point and among the others": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const a = capture(w);
+    w.passages.set(a, "untold");
+    value(await act(w, resolve, { document: a, references: [ref(a, "C12345", 0), ref(a, "Pat Lee", 1)] }));
+    const b = await naming(w, ["C12345"]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    const [held] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    const at = (end: string) => value(connectionFrom(w.ties, w.ctx.ann, held?.id ?? "", end)).mentions;
+    assert.deepEqual([at(a)?.onPoint.unchecked, at(a)?.others[0]?.unchecked], [UNCHECKED, UNCHECKED]);
+    assert.equal(at(b)?.onPoint.unchecked, undefined);
+  },
+
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  "the id of an earlier derivation of a connection is unknown once it is derived again on another day": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const [a] = [await naming(w, ["Pat Lee"]), await naming(w, ["Pat Lee"])];
+    const derived = async () => {
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      return value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items[0]?.id ?? "";
+    };
+    const before = await derived();
+    value(connectionFrom(w.ties, w.ctx.ann, before, a));
+    w.clock.advance(86_400_000);
+    value(await act(w, resolve, { document: a, references: [ref(a, "C12345", 1)] }));
+    const after = await derived();
+    assert.notEqual(after, before);
+    value(connectionFrom(w.ties, w.ctx.ann, after, a));
+    refusedWith(connectionFrom(w.ties, w.ctx.ann, before, a), "connection_unknown");
+  },
 });

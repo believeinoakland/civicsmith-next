@@ -955,7 +955,7 @@ export const occurrencesOf: Op<
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";
 /** The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could
- *  not all be read; the detail says what (`unread`). */
+ *  not all be read; `occurrenceAt`'s detail says what (`unread`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type OccurrenceUnread = "occurrence_unread";
 
@@ -993,8 +993,7 @@ export type OccurrenceRead = {
  *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
  *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
  *  gives, or whose trigger the call may not see, is unknown; so is one of a recurrence over two years after that
- *  instant. Read by the package that keeps questions, for a leg resting
- *  on an occurrence. */
+ *  instant. Read by the package that keeps questions, for a leg resting on an occurrence. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export const occurrenceAt: (
@@ -1015,7 +1014,9 @@ export type NotAPayObligation = "not_a_pay_obligation";
 
 /** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
  *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
- *  match governs, the earlier kept. The occurrence is found as `occurrenceAt` finds it at the present. Only a member matches; the machine proposes no match. */
+ *  match governs, the earlier kept. The occurrence is found as `occurrenceAt` finds it at the present, and refused as
+ *  it refuses it: one not found while something went unread is `occurrence_unread`, and what went unread is
+ *  `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:y4pe10 — From a clause to a question
 export const matchOccurrence: Op<
@@ -1033,6 +1034,7 @@ export const matchOccurrence: Op<
   | NotAMember
   | ObligationUnknown
   | OccurrenceUnknown
+  | OccurrenceUnread
   | EventUnknown
   | ExceptionUnknown
   | FactUnknown

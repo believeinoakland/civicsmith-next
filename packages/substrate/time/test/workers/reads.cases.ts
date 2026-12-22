@@ -147,7 +147,6 @@ export const Cases = casesObject({
       refusedWith(await act(w, markDatedFactsStale, { document: secret, facts: [] }, w.ctx.bo), "passage_unknown");
     },
 
-  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "one dated fact is read by its id as its document's read gives it, where the call sees the document": async (s) => {
@@ -163,6 +162,7 @@ export const Cases = casesObject({
     assert.equal(datedFactOf(w.time, w.ctx.ann, "df-404" as typeof id), null);
   },
 
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a date drawn for a finding a member may not see is read, searched and cited by whoever sees its document, and tells them nothing of the finding":
     async (s) => {

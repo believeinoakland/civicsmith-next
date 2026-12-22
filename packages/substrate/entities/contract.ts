@@ -700,7 +700,8 @@ export const strongestByDocument: (
 /** Takes the handle, the call's context, a document, an entity and a limit (1 to 500), and answers the references read
  *  in that document that resolve to the entity, each once, with its strongest resolution: strongest first, then as
  *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are
- *  held. One a later reading no longer gives is among them, and says so (`Stale`). None where the call may not see the
+ *  held. One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give
+ *  now are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
  *  document. */
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 export const mentionsOf: (
@@ -709,6 +710,7 @@ export const mentionsOf: (
   document: DocumentId,
   entity: EntityId,
   limit: number,
+  given?: "now",
 ) => Outcome<{ readonly mentions: readonly Resolution[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> =
   mentionsOfImpl;
 

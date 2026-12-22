@@ -34,6 +34,7 @@ export async function matchRun(
   | "not_a_member"
   | "obligation_unknown"
   | "occurrence_unknown"
+  | "occurrence_unread"
   | "event_unknown"
   | "exception_unknown"
   | "fact_unknown"
@@ -59,7 +60,8 @@ export async function matchRun(
   const fields = fieldsOf(held);
   if (!isKey(a.occurrence)) return refuse("occurrence_unknown");
   const found = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
-  if (found.trigger === null) return refuse("occurrence_unknown");
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");
   if (a.event !== null && !eventOf(state.time, ctx, a.event).ok) return refuse("event_unknown");
   if (a.exception !== null && (a.exception < 0 || a.exception >= fields.exceptions.length))
     return refuse("exception_unknown");

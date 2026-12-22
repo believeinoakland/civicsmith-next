@@ -16,9 +16,10 @@ import type * as C from "../contract.ts";
 import { decideQuestion, dischargeStage, PACKAGE_NAME, placeInStage, readInstance } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, instanceOf } from "./progressions.ts";
+import { today } from "./scan.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
-import { RAISED } from "./tables.ts";
+import { PLACEMENT, SCANNED, SETTLED } from "./tables.ts";
 
 const CODES: Readonly<Record<C.SuccessorOverdueCode, true>> = {
   successor_overdue: true,
@@ -65,28 +66,52 @@ function pastOf(due: C.OverdueDerivation["due"]): number {
   return Date.parse(span.latest);
 }
 
-/** The instances whose stage the scan has raised and that is overdue still as the call reads each now, the latest to
- *  come overdue first, then by entity. One the call reads otherwise, a document it may not see left out, is judged by
- *  what the call sees. */
+/** What one reading of the queue asks: time's state, the call, the latest day scanned, and the instances read so far,
+ *  since one instance is read whole for all its stages. */
+type Reading = {
+  readonly state: TimeState;
+  readonly ctx: CallContext;
+  readonly scanned: string;
+  readonly zone: string;
+  readonly read: Map<string, ReturnType<typeof instanceOf>>;
+};
+
+/** The instance following the entity as the call reads it, read once in a reading of the queue. */
+function instanceIn({ state, ctx, read }: Reading, def: C.Definition, entity: EntityId): ReturnType<typeof instanceOf> {
+  const key = canonicalJson([def.key, entity]);
+  const known = read.get(key) ?? instanceOf(state, ctx, def, entity);
+  read.set(key, known);
+  return known;
+}
+
+/** The instances whose stage the call itself reads overdue, the latest to come overdue first, then by entity: every one
+ *  with something placed in what the stage follows, but for those the last scan found settled for the whole team, which
+ *  no call reads overdue. What the scan's own sight read of them is not asked, since it sees what the call may not. One
+ *  due after the latest day scanned waits for the next scan, whoever reads. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function standingOf(
-  state: TimeState,
-  ctx: CallContext,
+  reading: Reading,
   def: C.Definition,
-  stage: string,
+  stage: C.Stage,
 ): { readonly standing: readonly Standing[]; readonly decision: C.Decision | null } {
   let decision: C.Decision | null = null;
-  const standing = state
+  const standing = reading.state
     .rows(
-      sql`SELECT DISTINCT entity FROM ${RAISED} WHERE progression = ${def.key} AND stage = ${stage} ORDER BY entity`,
+      sql`SELECT DISTINCT p.entity FROM ${PLACEMENT} p WHERE p.progression = ${def.key} AND p.stage IN (SELECT value FROM json_each(${canonicalJson(stage.after)})) AND NOT EXISTS (SELECT 1 FROM ${SETTLED} s WHERE s.progression = p.progression AND s.stage = ${stage.key} AND s.entity = p.entity AND s.version = ${Number(def.version)})`,
     )
     .flatMap((row): readonly Standing[] => {
       const entity = text(row.entity) as EntityId;
-      const { instance, overdue } = instanceOf(state, ctx, def, entity);
-      decision ??= instance.decisions.find((one) => one.stage === stage) ?? null;
-      const found = overdue.find((one) => one.stage === stage);
-      return found === undefined ? [] : [{ entity, derivation: found.derivation, past: pastOf(found.derivation.due) }];
+      const { instance, overdue } = instanceIn(reading, def, entity);
+      const found = overdue.find((one) => one.stage === stage.key);
+      if (found === undefined) return [];
+      const past = pastOf(found.derivation.due);
+      const from = today(instantAt(past, "second"), reading.zone);
+      if (from === null || from > reading.scanned) return [];
+      decision ??= instance.decisions.find((one) => one.stage === stage.key) ?? null;
+      return [{ entity, derivation: found.derivation, past }];
     })
     .sort((a, b) => b.past - a.past || (a.entity < b.entity ? -1 : 1));
   return { standing, decision };
@@ -98,11 +123,9 @@ function standingOf(
 // canon:ykvds9 — After a revision the question reopens at the new version, carrying the earlier decision
 // canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
 // canon:r6qz6p — A statement of absence names the search level it was found at
-function itemOf(state: TimeState, ctx: CallContext, progression: string, key: string): Item | null {
-  const def = definition(state, progression, null);
-  const stage = def?.stages.find((one) => one.key === key);
-  if (def === null || stage === undefined || !REQUIRED.has(stage.required)) return null;
-  const { standing, decision } = standingOf(state, ctx, def, key);
+function itemOf(reading: Reading, def: C.Definition, stage: C.Stage): Item | null {
+  const { state, ctx } = reading;
+  const { standing, decision } = standingOf(reading, def, stage);
   const [latest] = standing;
   if (latest === undefined) return null;
   const { derivation } = latest;
@@ -174,6 +197,12 @@ function afterOf(position: string | null): readonly [string, string] | null | un
   }
 }
 
+/** The stages of a progression that are required and timed, by key: those that may come overdue. */
+const askedOf = (def: C.Definition): readonly C.Stage[] =>
+  def.stages
+    .filter(({ required, timing }) => REQUIRED.has(required) && timing !== null)
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
+
 /** A page of the items the call may see, by progression and stage; its place is the last item answered, so it tells of
  *  none left out. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
@@ -186,16 +215,26 @@ async function read(
   const position = afterOf(after);
   if (position === undefined) return refuse("position_malformed" as ForeignCode);
   const [progression, stage] = position ?? ["", ""];
+  const [{ day } = { day: null }] = state.rows(sql`SELECT max(day) AS day FROM ${SCANNED}`);
+  const zone = state.zone();
+  if (day === null || zone === null) return accept({ items: [], next: null });
+  const reading: Reading = { state, ctx, scanned: text(day), zone, read: new Map() };
   const items: Item[] = [];
   let last: string | null = null;
   for (const row of state.rows(
-    sql`SELECT DISTINCT progression, stage FROM ${RAISED} WHERE progression > ${progression} OR (progression = ${progression} AND stage > ${stage}) ORDER BY progression, stage`,
+    sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE progression >= ${progression} ORDER BY progression`,
   )) {
-    const item = itemOf(state, ctx, text(row.progression), text(row.stage));
-    if (item === null) continue;
-    if (items.length === limit) return accept({ items, next: last });
-    items.push(item);
-    last = canonicalJson([text(row.progression), text(row.stage)]);
+    const def = definition(state, text(row.progression), null);
+    if (def === null) continue;
+    for (const one of askedOf(def)) {
+      if (def.key === progression && one.key <= stage) continue;
+      const item = itemOf(reading, def, one);
+      if (item === null) continue;
+      if (items.length === limit) return accept({ items, next: last });
+      items.push(item);
+      last = canonicalJson([def.key, one.key]);
+    }
+    reading.read.clear();
   }
   return accept({ items, next: null });
 }

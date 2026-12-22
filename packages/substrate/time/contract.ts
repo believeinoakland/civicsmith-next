@@ -130,6 +130,7 @@ import {
   dueDate as dueDateImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
+  eventIdsConcerning as eventIdsConcerningImpl,
   eventKinds as eventKindsImpl,
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
@@ -296,9 +297,9 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
 
-/** Whether a member follows a body, or a proceeding, over a period: takes the call's context, the body and the period's inclusive local
- *  days, and answers true where some member follows that body for every day of it, or refuses with its owner's
- *  code. */
+/** Whether a member follows a body, or a proceeding, over a period: takes the call's context, the body and the period's
+ *  inclusive local days, and answers true where some member follows that body for every day of it, or refuses with its
+ *  owner's code. */
 export type FollowReader = (
   ctx: CallContext,
   body: EntityId,
@@ -913,10 +914,10 @@ export type BodyNotFollowed = "body_not_followed";
 /** No follow reader is registered, or it refused. */
 export type FollowsUnreadable = "follows_unreadable";
 
-/** Takes a followed body, or the proceeding whose register is followed, a period and the rows the source itself publishes, each with the source's own identifier
- *  (`{ system, key, kind, date, status, where, within, participants }`: the identifier, the event's kind, the date
- *  the row states or `null`, its status, the words of where, the key of the row of the larger event, and each
- *  participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
+/** Takes a followed body, or the proceeding whose register is followed, a period and the rows the source itself
+ *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within,
+ *  participants }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of
+ *  where, the key of the row of the larger event, and each participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
  *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its
  *  identifier, and where its date moved, the cascade is set off over the event's direct dependents, and what it could
  *  not reach is answered. The only way the machine writes an event by itself. */
@@ -1123,6 +1124,17 @@ export const eventsConcerning: (
 ) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed | EntityUnknown | VocabularyUnknown> =
   eventsConcerningImpl;
 
+/** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
+ *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
+ *  holding a digest of one finds it however many there are. Read by `substrate/obligations`, for an occurrence's key. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventIdsConcerning: (
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kind: EventKind,
+) => Outcome<readonly EventId[], EntityUnknown | VocabularyUnknown> = eventIdsConcerningImpl;
+
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
  *  (`event_<role>`), `event_concerns`, one per event relation (`event_<kind>`), and `placed_in_stage`, each with a hub
  *  bound of 1,000, the exploration's fan-out: a vote with more voters is named a hub, never walked in part. */
@@ -1269,11 +1281,12 @@ export type StageUndetermined =
 /** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
  *  the call may not see left out as if it were not placed; its state, which is present, not yet due, overdue (on the
  *  local day, from the event's own date, a question and never a violation), missing while a later stage is present,
- *  skipped with its exception document, owed nothing because the event it follows did not happen, or undetermined (with
- *  why, a code) where no date settles it; its due date; and, for a state that is an absence (missing, overdue, skipped
- *  without exception), the search level it was found at, which is the record's meaning: placements the team made, never a
- *  search of content or documents (`null` for any other state). `unchecked` is of the exception document's passage, on a
- *  stage skipped with one the call may see. */
+ *  skipped with its exception document (once one is recorded, whether or not a later stage is present), owed nothing
+ *  because the event it follows did not happen, or undetermined (with why, a code) where no date settles it; its due
+ *  date; and, for a state that is an absence (missing, overdue, skipped without exception), the search level it was
+ *  found at, which is the record's meaning: placements the team made, never a search of content or documents (`null`
+ *  for any other state). `unchecked` is of the exception document's passage, on a stage skipped with one the call may
+ *  see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -1896,9 +1909,11 @@ export type SuccessorOverdueCode = "successor_overdue" | "not_appeared" | "count
 
 /** The kinds of item time puts before members, for the composition root to bind to the catalog: one, a Noticed item for
  *  each stage of a progression that is required (`always`, `usually` or `unless_exception`) and overdue, told to every
- *  member who may see it. One item gathers every instance overdue, at most 100 of them named, counted as the caller sees
- *  them; it stands from the scan that raises the first (`overdue-scan`, once each local day) for as long as the caller
- *  reads one overdue, and says when the latest came to be so. It is a question about the body and never a violation. It
+ *  member who may see it. One item gathers every instance the caller itself reads overdue (`readInstance`), at most 100
+ *  of them named, all counted; one joins it once the local day after its due date has been scanned (`overdue-scan`),
+ *  whatever the scan itself could see, and leaves it when the caller reads it otherwise: what was found is placed, or
+ *  the document that excuses it recorded. An instance whose stage the scan finds settled for the whole team is not read
+ *  again until a scan finds it unsettled. The item says when the latest came to be overdue. It is a question about the body and never a violation. It
  *  shows the decision made on the question and is not ended by it; at a new version of the progression it is another
  *  item. It offers reading an instance, placing what was found, recording the document that excuses it, and deciding the
  *  question. */

@@ -61,3 +61,40 @@ Final run: entities 67, ties 95, time 172, obligations 111, all passing. Type ch
 
 - **`sm6c0p`, technical.** Does a dismissed question leave the queue? The entry says that a decision never hides a finding, so the item stays, showing the decision; a project may set it aside and a member mute it. *Recommend, and built:* so. The old queue dropped it.
 - None for Bob.
+
+## Fixes
+
+After the blind verification (`b8-sub-verify.md`), 22 December 2026. All ten found real and fixed; none rejected.
+
+| Id | | What was done |
+|---|---|---|
+| V1 | fixed | The item's instances come from the placements and are judged under the caller's sight alone; `overdue_raised` is no longer read for it |
+| V2 | fixed | A stage with its exception document recorded reads `skipped_with_exception` whether or not a later stage is present, so the instance, the scan and the item agree |
+| V3 | fixed | `matchOccurrence` refuses `occurrence_unread` where something went unread; the withdrawal is applied in `triggerNamed`, for both |
+| V4 | fixed | An event's occurrence is looked for among the ids of all the entity's events of the kind (`eventIdsConcerning`), with no page, window or class of call to bound it |
+| V5 | fixed | The scan keeps the stages settled for the whole team (`settled_stage`), and a reading of the queue passes over them |
+| V6 | fixed | Only an id beginning `links_to:` is looked for as a link, in the one document that makes it |
+| V7 | fixed | The stale are left out as the mentions are read, so `others` and `more` count only those the readings give now |
+| V8 | fixed | Tests added for each promise named. Events can no longer be cut short in the search; the one way left for them to go unread, a day being worked out again, is tested in its place |
+| V9 | fixed | The citation is back on its test |
+| V10 | fixed | The lines named are wrapped |
+
+**Contract changes.** No package outside the four uses a changed item in its contract; all dependents type-check.
+
+| Item | Change | Why |
+|---|---|---|
+| time `eventIdsConcerning` | new | V4 |
+| time `StageReading`, `TIME_ITEMS` | wording | V1, V2, V5 |
+| obligations `matchOccurrence` | the code `occurrence_unread` | V3; an op's refusal carries no `unread`, so `occurrenceAt` says what went unread |
+| entities `mentionsOf` | an optional last argument, `"now"` | V7 |
+
+This replaces decision 7's "walk of every instance ever raised". One table is new, time's `settled_stage`, made again whole at each scan.
+
+**Tradeoffs.**
+
+1. A stage settled for the whole team at a scan is not looked at again before the next, a day at most: if its document is purged or restricted meanwhile, the item comes back after that scan. The contract says so.
+2. A reading still derives each instance not settled: those overdue, those not yet due, and those whose meeting was canceled. The settled ones cost it an index probe each.
+3. An instance placed after the day's scan with a due date already past joins the item at once, where it had waited a day.
+4. A hidden exception document still makes the stage read as skipped to everyone, as a test of `citing.cases.ts` already held; only what is said of its passage is withheld.
+
+**Tests.** Entities 67, ties 98, time 178, obligations 114, all passing: 12 cases added, 2 extended. Type check of the four and all their dependents, and Biome, clean.

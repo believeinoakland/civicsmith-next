@@ -8,6 +8,7 @@ import type {
   DatedFactId,
   DueAsk,
   Event,
+  EventId,
   EventKind,
   EventsConcerning,
   EventWindow,
@@ -25,7 +26,14 @@ import type {
 } from "../contract.ts";
 import { datedFactOfRun } from "./dated-facts.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun, eventsConcerningRun, eventsListedRun, PAGE_MAX } from "./event-reads.ts";
+import {
+  eventDocumentsRun,
+  eventIdsConcerningRun,
+  eventOfRun,
+  eventsConcerningRun,
+  eventsListedRun,
+  PAGE_MAX,
+} from "./event-reads.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
@@ -146,6 +154,15 @@ export function eventsConcerning(
   window: EventWindow | null = null,
 ): Outcome<EventsConcerning, "arguments_malformed" | "date_malformed" | "entity_unknown" | "vocabulary_unknown"> {
   return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit, window);
+}
+
+export function eventIdsConcerning(
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kind: EventKind,
+): Outcome<readonly EventId[], "entity_unknown" | "vocabulary_unknown"> {
+  return eventIdsConcerningRun(TimeState.of(time).serve(), ctx, entity, kind);
 }
 
 export function eventKinds(time: Time): KindNames {

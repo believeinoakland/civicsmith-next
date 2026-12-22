@@ -1,14 +1,22 @@
 // The instance of an obligation's trigger that an occurrence's key names. A key holds the instance only as a digest, so
 // it is looked for: by the reference recorded with the occurrence, or else among those the trigger gives.
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
-import { dayOf, type EventRests, eventRests, occurrenceKey, startedBy, triggersOf } from "./occurrences.ts";
+import {
+  afterWithdrawal,
+  dayOf,
+  type EventRests,
+  eventRests,
+  occurrenceKey,
+  startedBy,
+  triggersOf,
+} from "./occurrences.ts";
 import { entityIds, namesEntity } from "./rests.ts";
-import { addDays, json, text } from "./shapes.ts";
+import { addDays, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { TRANSITION } from "./tables.ts";
 
@@ -29,31 +37,56 @@ type Found = {
   readonly unread: readonly SourceUnread[];
 };
 
-/** The instance of an event or a source's item recorded with the occurrence, read again by its reference under the
- *  call's own sight, or `null`. What was recorded says only where to look, since the consumer sees every project. */
+const NONE: Found = { trigger: null, resting: null, unread: [] };
+
+/** The instance an event starts, where the event is one the obligation's trigger gives as the call sees it. One whose
+ *  day is being worked out again cannot be read until it is, and says so. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found | null {
+// canon:8ghvb1 — Undetermined is a first-class answer
+function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, ref: string): Found {
+  const given = fieldsOf(held).trigger;
+  const event = eventOf(state.time, ctx, ref);
+  if (!event.ok)
+    return event.code === "when_stale"
+      ? { ...NONE, unread: [{ source: "events", why: "refused", code: event.code as ForeignCode }] }
+      : NONE;
+  if (given.kind !== "event" || event.value.kind !== given.eventKind) return NONE;
+  if (!namesEntity(event.value, entityIds(state, ctx, given.entity))) return NONE;
+  return { trigger: startedBy(event.value), resting: eventRests(event.value), unread: [] };
+}
+
+/** The instance of an event or a source's item recorded with the occurrence, read again by its reference under the
+ *  call's own sight, or none. What was recorded says only where to look, since the consumer sees every project. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
   const id = text(held.row.id);
   const [row] = state.rows(
     sql`SELECT trigger FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${key} ORDER BY write_order DESC LIMIT 1`,
   );
-  if (row === undefined) return null;
+  if (row === undefined) return NONE;
   const { kind, ref } = json<OccurrenceTrigger>(row.trigger);
   const given = fieldsOf(held).trigger;
-  if (kind === "event" && given.kind === "event") {
-    const event = eventOf(state.time, ctx, ref);
-    if (!event.ok || event.value.kind !== given.eventKind) return null;
-    if (!namesEntity(event.value, entityIds(state, ctx, given.entity))) return null;
-    return { trigger: startedBy(event.value), resting: eventRests(event.value), unread: [] };
-  }
+  if (kind === "event") return ofEvent(state, ctx, held, ref);
   if (kind === "source" && given.kind === "source") {
     const source = state.slots.triggers.get(given.source);
     const read = source?.(ctx, { obligation: id as ObligationId, ...EVERY_DAY, ref: ref as Id<string> });
     const item = read?.ok === true ? read.value.find((one) => one.ref === ref) : undefined;
-    if (item === undefined) return null;
+    if (item === undefined) return NONE;
     return { trigger: { kind, ref, when: item.when, label: item.label }, resting: null, unread: [] };
   }
-  return null;
+  return NONE;
+}
+
+/** The instance the key names among all the events the trigger gives: looked for by their ids alone, so that none is
+ *  past a page or a day's bound, and the one found is read. */
+function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
+  const id = text(held.row.id);
+  const given = fieldsOf(held).trigger;
+  if (given.kind !== "event") return NONE;
+  const ids = eventIdsConcerning(state.time, ctx, given.entity, given.eventKind);
+  if (!ids.ok) return { ...NONE, unread: [{ source: "events", why: "refused", code: ids.code as ForeignCode }] };
+  const ref = ids.value.find((one) => occurrenceKey(id, "event", one) === key);
+  return ref === undefined ? NONE : ofEvent(state, ctx, held, ref);
 }
 
 /** The days a recurrence is looked for an instance in, a piece at a time: those about the day asked first, then those
@@ -71,6 +104,7 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
   const id = text(held.row.id);
   const fields = fieldsOf(held);
   const { trigger: gives } = fields;
+  if (gives.kind === "event") return amongEvents(state, ctx, held, key);
   const windows =
     gives.kind === "recurrence"
       ? piecesAbout(dayOf(state, asOf), gives.start.value.slice(0, 10))
@@ -83,16 +117,17 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
       break;
     }
     pieces += 1;
-    const { items, unread, resting } = await triggersOf(state, ctx, id, fields, from, to, "concerning");
+    const { items, unread } = await triggersOf(state, ctx, id, fields, from, to);
     const trigger = items.find((one) => occurrenceKey(id, one.kind, one.ref) === key);
-    if (trigger !== undefined) return { trigger, resting: resting.get(trigger.ref) ?? null, unread: [] };
+    if (trigger !== undefined) return { trigger, resting: null, unread: [] };
     missed.push(...unread);
   }
   return { trigger: null, resting: null, unread: missed };
 }
 
 /** The instance the key names of the obligation's trigger as its current version gives it and the call sees it, of a
- *  recurrence at most two years past the instant asked; or `null`, with what could not be read. */
+ *  recurrence at most two years past the instant asked; or `null`, with what could not be read. One after the
+ *  obligation's withdrawal starts no occurrence, so it is none. */
 export async function triggerNamed(
   state: ObligationsState,
   ctx: CallContext,
@@ -101,7 +136,11 @@ export async function triggerNamed(
   asOf: string,
 ): Promise<Found> {
   const known = recorded(state, ctx, held, key);
-  if (known?.trigger != null && occurrenceKey(text(held.row.id), known.trigger.kind, known.trigger.ref) === key)
-    return known;
-  return among(state, ctx, held, key, asOf);
+  const { trigger } = known;
+  const found =
+    trigger !== null && occurrenceKey(text(held.row.id), trigger.kind, trigger.ref) === key
+      ? known
+      : await among(state, ctx, held, key, asOf);
+  const after = found.trigger !== null && afterWithdrawal(found.trigger, textOrNull(held.row.withdrawn_at));
+  return after ? NONE : found;
 }
