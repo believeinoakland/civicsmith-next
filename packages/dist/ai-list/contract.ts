@@ -236,11 +236,11 @@ export type ServiceState = Published & {
  *
  *  Beside these acts, the service applies the standing rule by itself, at least once an hour and at each result
  *  recorded, from what it holds: an announced end marks an AI `watch`, and `retired` when the day comes; a part that
- *  passed Civicsmith's own last test that rated it and is not suitable by the new one, `watch`, or `lapsed` where no part passes any more; an
- *  answer in Civicsmith's own test under a name the list does not give the AI, `watch`; and teams' figures whose
- *  interval lies wholly apart from Civicsmith's own at the same version of the gate, `watch`. A mark takes effect without
- *  anyone confirming it first. One piece of evidence marks an AI once, and what stood
- *  when Bob brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time
+ *  passed Civicsmith's own last test that rated it and is not suitable by the new one, `watch`, or `lapsed` where no
+ *  part passes any more; an answer in Civicsmith's own test under a name the list does not give the AI, `watch`; and
+ *  teams' figures whose interval lies wholly apart from Civicsmith's own at the same version of the gate, `watch`. A
+ *  mark takes effect without anyone confirming it first. One piece of evidence marks an AI once, and what stood when
+ *  Bob brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time
  *  is marked by what stands. Bob is told of every mark he did not make. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
