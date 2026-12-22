@@ -1,6 +1,6 @@
 # Perplexity
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The provider's legal pages on www.perplexity.ai answered an automated request with status 403 and a browser check; reading stopped there, as the form requires. The host docs.perplexity.ai could not be read from this session. This form rests on public repository pages of the provider; no contract, policy, plan page or product documentation was read.
 
@@ -18,7 +18,7 @@ The provider's legal pages on www.perplexity.ai answered an automated request wi
 
 - **Applies to:** client library
 
-  > Apache License Version 2.0, January 2004
+  > Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION 1.
 
   perplexity-py repository LICENSE (Apache 2.0), https://raw.githubusercontent.com/perplexityai/perplexity-py/main/LICENSE, January 2004 (date of the standard licence); read 22 December 2026. Covers: licence of the client library.
 
@@ -34,7 +34,7 @@ The provider's legal pages on www.perplexity.ai answered an automated request wi
 
 - **Applies to:** API
 
-  > so that your API Key is not stored in source control.
+  > Embeddings are base64-encoded signed int8 values by default; decode one with `numpy.frombuffer(base64.b64decode(embedding), dtype=numpy.int8)` and compare with cosine similarity. ## Chat Completions The full API of this library can be found in [api.md](api.md). ```python import os from perplexity import Perplexity client = Perplexity( api_key=os.environ.get("PERPLEXITY_API_KEY"), # This is the default and can be omitted ) stream_chunk = client.chat.completions.create( messages=[ { "role": "user", "content": "Tell me about the latest developments in AI", } ], model="sonar", ) print(stream_chunk.id) ``` While you can provide an `api_key` keyword argument, we recommend using [python-dotenv](https://pypi.org/project/python-dotenv/) to add `PERPLEXITY_API_KEY="My API Key"` to your `.env` file so that your API Key is not stored in source control.
 
   perplexity-py repository README, https://raw.githubusercontent.com/perplexityai/perplexity-py/main/README.md, no date shown; read 22 December 2026. Covers: keeping the key.
 
@@ -50,13 +50,13 @@ The provider's legal pages on www.perplexity.ai answered an automated request wi
 
 - **Applies to:** API
 
-  > The official MCP server implementation for the Perplexity API Platform, providing AI assistants with real-time web search
+  > The official MCP server implementation for the Perplexity API Platform, providing AI assistants with real-time web search, reasoning, and research capabilities through the [Agent API](https://docs.perplexity.ai/docs/agent-api/quickstart), the Search API, and the [Context API](https://docs.perplexity.ai/docs/context/quickstart).
 
   modelcontextprotocol repository README (API Platform MCP Server), https://raw.githubusercontent.com/perplexityai/modelcontextprotocol/main/README.md, no date shown; read 22 December 2026. Covers: use through other AI assistants.
 
 - **Applies to:** API
 
-  > Most clients can be configured manually using the same `mcpServers` wrapper in their client config
+  > Most clients can be configured manually using the same `mcpServers` wrapper in their client config (as shown for Cursor).
 
   modelcontextprotocol repository README (API Platform MCP Server), https://raw.githubusercontent.com/perplexityai/modelcontextprotocol/main/README.md, no date shown; read 22 December 2026. Covers: other clients.
 
@@ -74,7 +74,7 @@ The provider's legal pages on www.perplexity.ai answered an automated request wi
 
 - **Applies to:** MCP server program
 
-  > to deal in the Software without restriction
+  > MIT License Copyright (c) 2025 perplexity Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
   modelcontextprotocol repository LICENSE (MIT), https://raw.githubusercontent.com/perplexityai/modelcontextprotocol/main/LICENSE, copyright 2025; read 22 December 2026. Covers: the MCP server's own code.
 

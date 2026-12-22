@@ -1,6 +1,6 @@
 # Warp
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** Free; Build and Max (individual); Business (per seat); Enterprise; Warp Factories plans Start, Scale and Enterprise. A separate API-only account is not described in the documents read.
 
@@ -31,7 +31,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > comply with the applicable acceptable use policy from each third-party large language model or artificial intelligence provider (“LLM Provider”) it uses in connection with the Services, as made available by Warp or such LLM Provider to Licensee.
+  > Licensee will, and will cause its Authorized Users to, comply with the applicable acceptable use policy from each third-party large language model or artificial intelligence provider (“LLM Provider”) it uses in connection with the Services, as made available by Warp or such LLM Provider to Licensee.
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: model providers' policies.
 
@@ -51,7 +51,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** user's own provider key
 
-  > add your own OpenAI, Anthropic, or Google API key (stored on your device) and Warp routes requests to the provider with your key.
+  > Bring Your Own API Key (BYOK) is set up by each user: add your own OpenAI, Anthropic, or Google API key (stored on your device) and Warp routes requests to the provider with your key.
 
   Pricing and its questions, https://www.warp.dev/pricing, no date shown; read 22 December 2026. Covers: where a user's own provider key is kept.
 
@@ -61,7 +61,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (vi) use any robot, spider, scraper, data mining tool, data gathering or extraction tool, or any other automated means, to access, collect, copy or record the Services;
+  > Licensee agrees that it (and its Authorized Users) will not without express written permission of Warp: […] (vi) use any robot, spider, scraper, data mining tool, data gathering or extraction tool, or any other automated means, to access, collect, copy or record the Services;
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: automated means of access; listed among what the licensee will not do without written permission.
 
@@ -93,7 +93,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (viii) create, register, or use multiple accounts, identities, or devices to circumvent any contractual usage limit, Free Tier allowances, promotional credit, seat limit, or rate limit;
+  > Licensee agrees that it (and its Authorized Users) will not without express written permission of Warp: […] (viii) create, register, or use multiple accounts, identities, or devices to circumvent any contractual usage limit, Free Tier allowances, promotional credit, seat limit, or rate limit;
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: several accounts.
 
@@ -115,7 +115,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (ii) make the Services or Documentation available to, or use the Services or Documentation for the benefit of, anyone other than Licensee; (iii) assign, transfer, sell, resell, license, sublicense, distribute, rent or lease the Services or Documentation, or include any Services or Documentation in a service bureau or outsourcing offering;
+  > Licensee agrees that it (and its Authorized Users) will not without express written permission of Warp: […] (ii) make the Services or Documentation available to, or use the Services or Documentation for the benefit of, anyone other than Licensee; (iii) assign, transfer, sell, resell, license, sublicense, distribute, rent or lease the Services or Documentation, or include any Services or Documentation in a service bureau or outsourcing offering;
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: others, resale and service bureau; listed among what the licensee will not do without written permission.
 
@@ -129,7 +129,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (ii) take any action that imposes, or may impose at Warp’s reasonable discretion, an unreasonable or disproportionately large load on the Cloud Infrastructure;
+  > In addition, Licensee and its Authorized Users will not […] (ii) take any action that imposes, or may impose at Warp’s reasonable discretion, an unreasonable or disproportionately large load on the Cloud Infrastructure;
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: load.
 
@@ -183,7 +183,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > if you use certain AI features, such as Active AI and Agent Mode, we may collect the prompts and inputs you submit and the outputs you receive. You can control our collection of these inputs and outputs at any time in your settings.
+  > AI Inputs and Outputs: if you use certain AI features, such as Active AI and Agent Mode, we may collect the prompts and inputs you submit and the outputs you receive. You can control our collection of these inputs and outputs at any time in your settings.
 
   Privacy Notice, https://www.warp.dev/legal/privacy-policy, last modified August 18, 2026; read 22 December 2026. Covers: collection of prompts and outputs.
 
@@ -207,7 +207,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > This Agreement shall be governed by and construed in accordance with the laws of the State of New York
+  > This Agreement shall be governed by and construed in accordance with the laws of the State of New York without regard to the conflict of law provisions thereof.
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: governing law.
 
@@ -231,7 +231,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > This Agreement and any Subscription may be terminated by either party upon notice if the other party breaches any material term or condition of this Agreement and fails to remedy the breach within thirty (30) days after being given notice thereof
+  > This Agreement and any Subscription may be terminated by either party upon notice if the other party breaches any material term or condition of this Agreement and fails to remedy the breach within thirty (30) days after being given notice thereof (excluding failure to pay, which may be terminated in accordance with Section 3.2).Licensee may terminate a Subscription at any time in Licensee’s account settings, with termination effective at the end of the prepaid Subscription term.
 
   Warp product and services license agreement, https://www.warp.dev/legal/terms-of-service, last modified December 1, 2026; read 22 December 2026. Covers: termination for breach, and notice.
 

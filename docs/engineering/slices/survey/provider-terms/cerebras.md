@@ -1,6 +1,6 @@
 # Cerebras
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The hosts www.cerebras.ai, cloud.cerebras.ai and inference-docs.cerebras.ai could not be read from this session. This form rests on public repository pages of the provider; no contract, policy, plan page or product documentation was read.
 
@@ -16,7 +16,7 @@ The hosts www.cerebras.ai, cloud.cerebras.ai and inference-docs.cerebras.ai coul
 
 - **Applies to:** client library
 
-  > Apache License Version 2.0, January 2004
+  > Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION 1.
 
   cerebras-cloud-sdk-python repository LICENSE (Apache 2.0), https://raw.githubusercontent.com/Cerebras/cerebras-cloud-sdk-python/main/LICENSE, January 2004 (date of the standard licence); read 22 December 2026. Covers: licence of the client library.
 
@@ -32,7 +32,7 @@ The hosts www.cerebras.ai, cloud.cerebras.ai and inference-docs.cerebras.ai coul
 
 - **Applies to:** API
 
-  > so that your API Key is not stored in source control.
+  > TextStandard --> ```python import os from cerebras.cloud.sdk import Cerebras client = Cerebras( api_key=os.environ.get("CEREBRAS_API_KEY"), # This is the default and can be omitted ) completion = client.completions.create( prompt="It was a dark and stormy ", max_tokens=100, model="gpt-oss-120b", ) print(completion) ``` While you can provide an `api_key` keyword argument, we recommend using [python-dotenv](https://pypi.org/project/python-dotenv/) to add `CEREBRAS_API_KEY="My API Key"` to your `.env` file so that your API Key is not stored in source control.
 
   cerebras-cloud-sdk-python repository README, https://raw.githubusercontent.com/Cerebras/cerebras-cloud-sdk-python/main/README.md, no date shown; read 22 December 2026. Covers: keeping the key.
 
@@ -60,7 +60,7 @@ The hosts www.cerebras.ai, cloud.cerebras.ai and inference-docs.cerebras.ai coul
 
 - **Applies to:** API
 
-  > - Build commercially with high throughput
+  > - Build commercially with high throughput - Effortlessly scale your AI workloads with our seamless clustering technology Our CS-3 systems can be quickly and easily clustered to create the largest AI supercomputers in the world, making it simple to place and run the largest models.
 
   cerebras-cloud-sdk-python repository README, https://raw.githubusercontent.com/Cerebras/cerebras-cloud-sdk-python/main/README.md, no date shown; read 22 December 2026. Covers: commercial building, in a list of what can be done with the service.
 

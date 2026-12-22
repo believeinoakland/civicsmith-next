@@ -1,6 +1,6 @@
 # Factory (Droid)
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The hosts factory.ai (which leads to factory.com) and docs.factory.ai (docs.factory.com) could not be read from this session. This form rests on two public repository pages of the provider; no contract, policy, plan page or product documentation was read.
 
@@ -53,7 +53,7 @@ The hosts factory.ai (which leads to factory.com) and docs.factory.ai (docs.fact
 
 - **Applies to:** API key
 
-  > **CI Steward does not run on pull requests from forks.** `workflow_run` executes in the base repository with write-scoped tokens and access to secrets, so checking out a fork's commit and running commands against it would hand the pull request author the app token, the workflow token, and your Factory API
+  > **CI Steward does not run on pull requests from forks.** `workflow_run` executes in the base repository with write-scoped tokens and access to secrets, so checking out a fork's commit and running commands against it would hand the pull request author the app token, the workflow token, and your Factory API key.
 
   droid-action repository README, https://raw.githubusercontent.com/Factory-AI/droid-action/main/README.md, no date shown; read 22 December 2026. Covers: keeping the key from people outside the repository.
 
@@ -101,5 +101,5 @@ The hosts factory.ai (which leads to factory.com) and docs.factory.ai (docs.fact
 
 ## L. Documents not read, and why
 
-- https://factory.ai/terms, /privacy, /pricing and https://docs.factory.ai/llms.txt: each led to factory.com or docs.factory.com, hosts refused by this session's network settings, not by the provider. The other five addresses in A are on the same site and were not requested. The SDK repositories and the guides linked from the README: not opened.
+- https://factory.ai/terms, /privacy, /pricing and https://docs.factory.ai/llms.txt: each led to factory.com or docs.factory.com, hosts refused by this session's network settings, not by the provider. The other four addresses in A are on the same site and were not requested. The SDK repositories and the guides linked from the README: not opened.
 

@@ -1,6 +1,6 @@
 # Augment
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The hosts www.augmentcode.com and docs.augmentcode.com could not be read from this session. This form rests on the CLI licence and public repository pages of the provider; the terms of service, privacy policy, plan pages and product documentation were not read.
 
@@ -50,7 +50,7 @@ The hosts www.augmentcode.com and docs.augmentcode.com could not be read from th
 
 - **Applies to:** subscription
 
-  > you are granted a limited, non-exclusive, revocable license to use the Augment CLI (augment.mjs) solely to access Augment’s subscription-based services ("Augment Services").
+  > Subject to maintaining an active subscription with Augment Computing, Inc. ("Augment"), you are granted a limited, non-exclusive, revocable license to use the Augment CLI (augment.mjs) solely to access Augment’s subscription-based services ("Augment Services").
 
   auggie repository LICENSE.md: Custom Proprietary License for Augment CLI, https://raw.githubusercontent.com/augmentcode/auggie/main/LICENSE.md, copyright 2025; no effective date shown; read 22 December 2026. Covers: the extent of the CLI licence.
 
@@ -98,7 +98,7 @@ The hosts www.augmentcode.com and docs.augmentcode.com could not be read from th
 
 - **Applies to:** GitHub Action program
 
-  > to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software
+  > MIT License Copyright (c) 2025 Augment Code Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
   augment-agent repository LICENSE (MIT), https://raw.githubusercontent.com/augmentcode/augment-agent/main/LICENSE, copyright 2025; read 22 December 2026. Covers: the Action's own code.
 
@@ -130,7 +130,7 @@ The hosts www.augmentcode.com and docs.augmentcode.com could not be read from th
 
 - **Applies to:** subscription
 
-  > without explicit permission.
+  > - **Exclusive Use:** The CLI may not be embed or integrate the into commercially sold or distributed software or services without explicit permission.
 
   auggie repository LICENSE.md: Custom Proprietary License for Augment CLI, https://raw.githubusercontent.com/augmentcode/auggie/main/LICENSE.md, copyright 2025; no effective date shown; read 22 December 2026. Covers: permission is named for embedding the CLI in commercially sold or distributed software or services; the whole sentence is quoted in C.
 

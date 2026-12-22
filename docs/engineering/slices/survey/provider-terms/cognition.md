@@ -1,6 +1,6 @@
 # Cognition (Devin, Devin Desktop formerly Windsurf)
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** Free; Pro and Max (individual); Teams; Enterprise (order form); API access by personal access token or service user key within those accounts.
 
@@ -85,7 +85,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > You may not provide any other user access to your account or account credentials
+  > You may not provide any other user access to your account or account credentials, attempt to circumvent our security measures or otherwise interfere with the Services.
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: who may hold the credential.
 
@@ -117,7 +117,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > refrain from reverse-engineering or reproducing the Services or crawling, scraping or harvesting data from our services, unless otherwise permitted by applicable law.
+  > Users must respect the intellectual property rights of our company and refrain from reverse-engineering or reproducing the Services or crawling, scraping or harvesting data from our services, unless otherwise permitted by applicable law.
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: extraction from the service.
 
@@ -137,7 +137,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Free, Pro, Max, Teams
 
-  > for your internal business purposes only, solely for use by you and your Authorized Users during the Term.
+  > Subject to your compliance with the terms and conditions of this Agreement, Cognition hereby grants you a non-exclusive, non-sublicensable, non-transferable right to access and use the Services and Documentation for your internal business purposes only, solely for use by you and your Authorized Users during the Term.
 
   Platform Terms of Service, https://cognition.com/legal/platform-terms-of-service, last updated November 16, 2026; read 22 December 2026. Covers: purpose and users.
 
@@ -165,13 +165,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Free, Pro, Max, Teams
 
-  > (iv) make the Services or Documentation available to anyone other than Authorized Users
+  > You may not, at any time, directly or indirectly, and must ensure that your Authorized Users do not: […] (iv) make the Services or Documentation available to anyone other than Authorized Users (collectively, “Use Restrictions”).
 
   Platform Terms of Service, https://cognition.com/legal/platform-terms-of-service, last updated November 16, 2026; read 22 December 2026. Covers: third parties; listed among what the customer may not do.
 
 - **Applies to:** Enterprise
 
-  > (iv) make the Services available to anyone other than Authorized Users;
+  > Customer may not, at any time, directly or indirectly, and must ensure that Customer's Authorized Users do not: […] (iv) make the Services available to anyone other than Authorized Users;
 
   Enterprise Terms of Service (Master Services Agreement), https://cognition.com/legal/enterprise-terms-of-service, last updated June 8, 2026; read 22 December 2026. Covers: third parties; listed among what the customer may not do.
 
@@ -229,19 +229,19 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Is defamatory, fraudulent, or libelous, or promotes such content or activity
+  > We do not allow content or activity on our Services that: […] Is defamatory, fraudulent, or libelous, or promotes such content or activity
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: content not allowed.
 
 - **Applies to:** every account
 
-  > Is intentionally deceptive, false, misleading or inaccurate
+  > We do not allow content or activity on our Services that: […] Is intentionally deceptive, false, misleading or inaccurate
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: content not allowed.
 
 - **Applies to:** every account
 
-  > Threatens or undermines democratic processes or institutions
+  > We do not allow content or activity on our Services that: […] Threatens or undermines democratic processes or institutions
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: content or activity not allowed.
 
@@ -259,7 +259,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Contains restricted or sensitive personal data, such as biometric identifiers, government-issued identifiers (including SSN, TIN, or passport numbers), payment card data or credit card numbers, bank account numbers, or data constituting a special category under applicable privacy law.
+  > You will not prompt the Service with, or otherwise upload data, that falls within the following categories (“Prohibited Data”): […] Contains restricted or sensitive personal data, such as biometric identifiers, government-issued identifiers (including SSN, TIN, or passport numbers), payment card data or credit card numbers, bank account numbers, or data constituting a special category under applicable privacy law.
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: data that may not be uploaded.
 
@@ -271,7 +271,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Impersonate others or misrepresent themselves, including to represent that the output from our Services is human-generated.
+  > We do not allow users to: […] Impersonate others or misrepresent themselves, including to represent that the output from our Services is human-generated.
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: labelling of the output; listed among what users may not do.
 
@@ -283,7 +283,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Enterprise
 
-  > (v) publicly publish benchmarks or performance information about the Services;
+  > Customer may not, at any time, directly or indirectly, and must ensure that Customer's Authorized Users do not: […] (v) publicly publish benchmarks or performance information about the Services;
 
   Enterprise Terms of Service (Master Services Agreement), https://cognition.com/legal/enterprise-terms-of-service, last updated June 8, 2026; read 22 December 2026. Covers: publication about the service; listed among what the customer may not do.
 
@@ -329,7 +329,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Free, Pro, Max, Teams
 
-  > This Agreement is governed by and construed in accordance with the internal laws of the State of New York
+  > This Agreement is governed by and construed in accordance with the internal laws of the State of New York without giving effect to any choice or conflict of law provision or rule that would require or permit the application of the laws of any jurisdiction other than those of the State of New York.
 
   Platform Terms of Service, https://cognition.com/legal/platform-terms-of-service, last updated November 16, 2026; read 22 December 2026. Covers: governing law.
 
@@ -343,7 +343,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** app developers
 
-  > We have no obligation to publish your App or include it in the Devin Marketplace or other public listings
+  > We have no obligation to publish your App or include it in the Devin Marketplace or other public listings, and we do not guarantee any particular placement, visibility, ranking, or level of promotion for your App, including in the Devin Marketplace, other public listings, or in conversational suggestions by Devin.
 
   App Developer Terms, https://cognition.com/legal/app-terms, last updated November 13, 2026; read 22 December 2026. Covers: publication of an app.
 
@@ -353,7 +353,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Cognition may monitor your usage to enforce our AUP
+  > Cognition may monitor your usage to enforce our AUP so please review these policies carefully before using the Services.
 
   Acceptable Use Policy, https://cognition.com/legal/acceptable-use-policy, last updated June 30, 2026; read 22 December 2026. Covers: monitoring.
 
@@ -377,7 +377,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Free, Pro, Max, Teams
 
-  > We will provide you with at least thirty (30) days written notice (including by posting the updates on our website) before any changes that we determine, in our sole discretion, materially impact your rights or obligations
+  > We will provide you with at least thirty (30) days written notice (including by posting the updates on our website) before any changes that we determine, in our sole discretion, materially impact your rights or obligations, unless the changes are made to comply with applicable law in which case we will provide reasonable notice.
 
   Platform Terms of Service, https://cognition.com/legal/platform-terms-of-service, last updated November 16, 2026; read 22 December 2026. Covers: changes to the terms.
 

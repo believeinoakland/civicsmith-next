@@ -80,7 +80,7 @@ Covers keys that belong to an organization and not to a person.
 
 **All accounts**
 
-> "This allows you to use `curl` or the [OpenAI SDK](https://platform.openai.com/docs/frameworks) directly with OpenRouter."
+> "This allows you to use `curl` […] directly with OpenRouter."
 > — Docs, API Authentication, <https://openrouter.ai/docs/api_reference/authentication>, no date shown, read 22 December 2026.
 
 > "OpenRouter or third parties may distribute products, services, tools, or software functionality that interoperate, integrate, or connect with the Service and your account, that you may access and use in conjunction with the Service (collectively, "Non-OpenRouter Services")."
@@ -284,7 +284,7 @@ Covers location.
 > "To start the PKCE flow, generate a random `code_verifier`, derive a `code_challenge` from it, and send your user to OpenRouter's `/auth` URL with a `callback_url` parameter pointing back to your site:"
 > — Docs, OAuth PKCE, <https://openrouter.ai/docs/guides/overview/auth/oauth>, no date shown, read 22 December 2026.
 
-Covers the sign-in route for outside apps. The OAuth page's steps use a callback address and code challenge; a client id is not addressed in the passages read on that page.
+Covers the sign-in route for outside apps. The OAuth page's steps use a callback address and code challenge; a client id is not addressed on that page.
 
 > "OpenRouter will review each request and approve or deny in writing, often within five (5) business days."
 > — OpenRouter Terms of Service, §8, <https://openrouter.ai/terms>, last updated August 31, 2026, read 22 December 2026.
@@ -343,6 +343,7 @@ Covers the free plan and the startup programme with one of its conditions. Nonpr
 
 ## L. Documents not read, and why
 
+- Read in part: Privacy Policy, Limits, OAuth PKCE, API Authentication, Roles and Permissions and Zero Data Retention pages (beginnings and word search).
 - Data Processing Agreement: the address tried returned HTTP 404; the link was not followed further.
 - Subscription Agreement for Enterprise customers and Startup Terms and Conditions: not opened.
 - Stealth Program End User License Agreement: not opened.

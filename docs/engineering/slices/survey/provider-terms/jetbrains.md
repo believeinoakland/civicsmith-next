@@ -1,6 +1,6 @@
 # JetBrains (JetBrains Air Platform, formerly JetBrains AI; Junie)
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** Non-Business Customer (natural person) on a free, trial or paid subscription; Business Customer (JetBrains Air Governance seats and AI Credits). A separate API account is not described in the documents read.
 
@@ -42,7 +42,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > keeping usernames, passwords, access tokens, and any other credentials associated with Your JetBrains Account and/or JetBrains Console as applicable both confidential and secure, and ensuring that Your Users do the same;
+  > You are responsible for: […] (ii) Confidentiality and security – keeping usernames, passwords, access tokens, and any other credentials associated with Your JetBrains Account and/or JetBrains Console as applicable both confidential and secure, and ensuring that Your Users do the same;
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: care of credentials.
 
@@ -64,7 +64,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > JetBrains Services and other Products may be connected to JetBrains Air Platform
+  > JetBrains Services and other Products may be connected to JetBrains Air Platform, enabling You to use advanced AI-powered features in them, as described on the JetBrains Website and in the applicable Documentation available at https\://www.jetbrains.com/help/ai/.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: connection of other products; "Product" is defined to include third parties' products.
 
@@ -122,7 +122,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Non-Business
 
-  > “Non-Business Customer” means a Customer that is a natural person
+  > “Non-Business Customer” means a Customer that is a natural person, including a natural person acting as a sole proprietor.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: individuals.
 
@@ -134,7 +134,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > You may use the Products powered by AI models only in locations listed at
+  > You may use the Products powered by AI models only in locations listed at: https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-territory/.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: territory.
 
@@ -144,19 +144,19 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (iv) Resell or distribute – resell or otherwise provide JetBrains Services or access to JetBrains Services to any third party, except if We give You express permission;
+  > You must not, and You must make sure Your Users do not: […] (iv) Resell or distribute – resell or otherwise provide JetBrains Services or access to JetBrains Services to any third party, except if We give You express permission;
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: resale and third parties; listed among what the customer must not do.
 
 - **Applies to:** every account
 
-  > (iii) Facilitate unauthorized access – allow unauthorized access to JetBrains Services, unless expressly permitted by these Terms;
+  > You must not, and You must make sure Your Users do not: […] (iii) Facilitate unauthorized access – allow unauthorized access to JetBrains Services, unless expressly permitted by these Terms;
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: access by others.
 
 - **Applies to:** program
 
-  > (d) sell, rent, lease, sublease, license, sublicense, lend, time-share, transfer, assign, provide the use of, or otherwise provide the Product or access to the Product to any third party, whether in whole or in part;
+  > 3.5. Restrictions. Without Our express written permission (or unless this right is granted by applicable law), You may not: […] (d) sell, rent, lease, sublease, license, sublicense, lend, time-share, transfer, assign, provide the use of, or otherwise provide the Product or access to the Product to any third party, whether in whole or in part;
 
   JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025; read 22 December 2026. Covers: the program; listed among what the user may not do without written permission.
 
@@ -170,13 +170,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > supervising all Agentic Behavior, including permissions, credentials, API keys and tokens You provide to AI Agents. You acknowledge that Agentic Behavior may result in modifications to Your code, files, and/or configurations, as well as other consequences, including, without limitation, changes to infrastructure or environments, and that You are solely responsible for reviewing and authorizing such actions before and/or during execution.
+  > You are responsible for: […] (viii) Agentic Behavior – supervising all Agentic Behavior, including permissions, credentials, API keys and tokens You provide to AI Agents. You acknowledge that Agentic Behavior may result in modifications to Your code, files, and/or configurations, as well as other consequences, including, without limitation, changes to infrastructure or environments, and that You are solely responsible for reviewing and authorizing such actions before and/or during execution.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: agents and who supervises them.
 
 - **Applies to:** every account
 
-  > “Agentic Behavior” means any autonomous or semi-autonomous actions performed by AI Agent
+  > “Agentic Behavior” means any autonomous or semi-autonomous actions performed by AI Agent on Your local system, cloud environment, remote infrastructure, or any other environment accessible to AI Agent, including but not limited to executing commands, modifying files, changing system configurations, running tests, and interacting with other software or APIs, based on information submitted by You or made available by You to AI Agent.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: what agent actions are.
 
@@ -190,49 +190,49 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (f) Politics. This means using the Products for political campaigning or lobbying by generating high volumes of campaign materials, building conversational or interactive systems such as chatbots that provide information about campaigns or engage in political advocacy or lobbying, or building products for political campaigning or lobbying purposes.
+  > Due to the restrictions imposed by AI Service Providers, the Products cannot be used for certain industry-specific activities, namely: […] (f) Politics. This means using the Products for political campaigning or lobbying by generating high volumes of campaign materials, building conversational or interactive systems such as chatbots that provide information about campaigns or engage in political advocacy or lobbying, or building products for political campaigning or lobbying purposes.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: political work and lobbying; listed among activities the products cannot be used for.
 
 - **Applies to:** every account
 
-  > (c) Governmental decision-making. This means using the Products for high-risk government decision-making, including law enforcement and criminal justice, migration, and asylum.
+  > Due to the restrictions imposed by AI Service Providers, the Products cannot be used for certain industry-specific activities, namely: […] (c) Governmental decision-making. This means using the Products for high-risk government decision-making, including law enforcement and criminal justice, migration, and asylum.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: government decisions; same list.
 
 - **Applies to:** every account
 
-  > (d) Unauthorized practice of profession. This means using the Products for engaging in the unauthorized or unlicensed practice of any profession, such as offering tailored legal, medical, accounting, or financial advice, and misleading claims of expertise or capability made particularly in sensitive areas (e.g. health, finance, government services, or law).
+  > Due to the restrictions imposed by AI Service Providers, the Products cannot be used for certain industry-specific activities, namely: […] (d) Unauthorized practice of profession. This means using the Products for engaging in the unauthorized or unlicensed practice of any profession, such as offering tailored legal, medical, accounting, or financial advice, and misleading claims of expertise or capability made particularly in sensitive areas (e.g. health, finance, government services, or law).
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: legal and other professional advice; same list.
 
 - **Applies to:** every account
 
-  > (b) Activities with a high risk of economic harm. This means using the Products for activities that represent a high risk of economic harm, including multi-level marketing, gambling, payday lending, automated determinations of eligibility for credit, employment, educational institutions, or public assistance services.
+  > Due to the restrictions imposed by AI Service Providers, the Products cannot be used for certain industry-specific activities, namely: […] (b) Activities with a high risk of economic harm. This means using the Products for activities that represent a high risk of economic harm, including multi-level marketing, gambling, payday lending, automated determinations of eligibility for credit, employment, educational institutions, or public assistance services.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: eligibility decisions; same list.
 
 - **Applies to:** every account
 
-  > (a) Violating privacy. This means using the Products for the purpose of any activity that violates any individual’s privacy, such as tracking or monitoring an individual without their consent, facial recognition of private individuals, classifying individuals based on protected characteristics, using biometrics for identification or assessment, the unlawful collection or disclosure of personally identifiable information or educational, financial, or other protected records, generating personally identifying information for distribution or other harms, as well as generating content that may have unfair or adverse impacts on people, particularly impacts related to sensitive or protected characteristics. Additionally, you should refrain from submitting ‘protected health information’, as defined under the HIPAA Privacy Rule (45 C.F.R. § 160.103), to the Products.
+  > In addition to what was described in Section 1 above, the following uses of AI models and the Products powered by AI models are also unacceptable: […] (a) Violating privacy. This means using the Products for the purpose of any activity that violates any individual’s privacy, such as tracking or monitoring an individual without their consent, facial recognition of private individuals, classifying individuals based on protected characteristics, using biometrics for identification or assessment, the unlawful collection or disclosure of personally identifiable information or educational, financial, or other protected records, generating personally identifying information for distribution or other harms, as well as generating content that may have unfair or adverse impacts on people, particularly impacts related to sensitive or protected characteristics. Additionally, you should refrain from submitting ‘protected health information’, as defined under the HIPAA Privacy Rule (45 C.F.R. § 160.103), to the Products.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: monitoring, biometrics, personal information; listed as unacceptable use.
 
 - **Applies to:** every account
 
-  > (h) Automated decision-making in sensitive domains. This means making automated decisions in domains that affect material or individual rights or well-being (e.g. finance, law, healthcare, housing, insurance, and social welfare).
+  > In addition to what was described in Section 1 above, the following uses of AI models and the Products powered by AI models are also unacceptable: […] (h) Automated decision-making in sensitive domains. This means making automated decisions in domains that affect material or individual rights or well-being (e.g. finance, law, healthcare, housing, insurance, and social welfare).
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: automated decisions; listed as unacceptable use.
 
 - **Applies to:** every account
 
-  > or that makes false statements about individuals or companies with the intent of harming their reputation.
+  > This includes inauthentic accounts, inauthentic user reviews, pyramid schemes, and any other Content that promotes fraudulent schemes, scams, or phishing attempts or that makes false statements about individuals or companies with the intent of harming their reputation.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: statements about people, in the rules on hosted content.
 
 - **Applies to:** every account
 
-  > (e) Misrepresenting AI output as human work. This means representing that the output generated by or within the Product was a human-generated or original work when it was not.
+  > In addition to what was described in Section 1 above, the following uses of AI models and the Products powered by AI models are also unacceptable: […] (e) Misrepresenting AI output as human work. This means representing that the output generated by or within the Product was a human-generated or original work when it was not.
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: labelling of the output.
 
@@ -284,7 +284,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > These Terms are governed by the laws of the Czech Republic
+  > These Terms are governed by the laws of the Czech Republic, without reference to conflict of laws principles, and specifically excluding the United Nations Convention on Contracts for the International Sale of Goods.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: governing law.
 
@@ -302,7 +302,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > except if We give You express permission;
+  > You must not, and You must make sure Your Users do not: […] (iv) Resell or distribute – resell or otherwise provide JetBrains Services or access to JetBrains Services to any third party, except if We give You express permission;
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: permission is named for resale or provision to a third party.
 

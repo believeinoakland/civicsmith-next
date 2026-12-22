@@ -306,6 +306,7 @@ Covers local use without a fee, open-source software, the pay-as-you-go plan, an
 
 ## L. Documents not read, and why
 
+- Read in part: Local FAQ (word search). The other pages listed in A were read whole or nearly so.
 - Integration guides for each outside agent and editor (docs.ollama.com/integrations/…): not opened.
 - Documentation on usage rates, model lifecycle and the API reference: not opened, except the pages listed in A.
 - Licences of the individual models in the library: not opened.

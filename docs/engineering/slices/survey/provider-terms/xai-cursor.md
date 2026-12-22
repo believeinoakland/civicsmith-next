@@ -471,6 +471,7 @@ Covers a free start, event credits, and model use included in plans. Nonprofit, 
 
 ## L. Documents not read, and why
 
+- Read in part: Grok Bot Terms (§1 and §2), Cursor Data Processing Addendum, Privacy Policy, Pricing Policy, Teams and Community pages, Headless mode and Agent mode chapters, SDK README and Python SDK README (beginnings and word search).
 - x.ai legal pages (consumer terms of service, enterprise terms of service, acceptable use policy, privacy policy, legal index, sub-processor list, security): the site refused automated reading (HTTP 403, "Sorry, you have been blocked"). No further attempt was made.
 - docs.x.ai and cursor.com/docs (Grok Build, API, Cursor SDK, Cursor models and prices): both redirect to docs.grok.com, which this session's network settings do not allow.
 - cursor.com/pricing (plan pages): redirects to grok.com, which this session's network settings do not allow.
