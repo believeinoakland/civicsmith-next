@@ -199,6 +199,16 @@ export const Cases = casesObject({
     assert.notEqual(page.next, null);
     const rest = await all(w, { after: page.next });
     assert.equal(rest.length, 2);
+    // canon:m3nb22 — A count is a disclosure
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    // A position is what the change says of itself, and one naming a change Bo may not see is one never made.
+    const [first] = page.items;
+    assert.deepEqual(JSON.parse(String(page.next)), [first?.obligation, first?.occurrence, first?.state, first?.at]);
+    const whole = await all(w);
+    const at = whole.findIndex((t) => t.obligation === hidden);
+    const [one] = (await all(w, { obligation: hidden })) as [Transition];
+    const withheld = JSON.stringify([one.obligation, one.occurrence, one.state, one.at]);
+    assert.equal((await all(w, { after: withheld })).length, whole.length - at - 1);
     const key = (await all(w, { obligation: early }))[0]?.occurrence;
     assert.equal((await all(w, { occurrence: key })).length, 1);
     const ask = (over: Record<string, unknown>, ctx = w.ctx.ann) =>
@@ -210,7 +220,9 @@ export const Cases = casesObject({
       );
     refusedWith(await ask({ limit: 0 }), "arguments_malformed");
     refusedWith(await ask({ knownOn: "2026-3-5" }), "date_malformed");
-    refusedWith(await ask({ after: "first" }), "position_malformed");
+    for (const after of ["first", "1", "[]", JSON.stringify([early, "OCC-x", "pending", first?.at])])
+      refusedWith(await ask({ after }), "position_malformed");
+    refusedWith(await ask({ after: withheld }, w.ctx.bo), "position_malformed");
     refusedWith(await ask({ obligation: hidden }, w.ctx.bo), "obligation_unknown");
     value(await ask({ obligation: hidden }));
   },
@@ -242,8 +254,14 @@ export const Cases = casesObject({
     );
     refusedWith(overdueNoticed(w.obligations, w.ctx.ann, null, 0), "arguments_malformed");
     refusedWith(overdueNoticed(w.obligations, w.ctx.ann, null, 501), "arguments_malformed");
-    refusedWith(overdueNoticed(w.obligations, w.ctx.ann, 99_999 as OverduePosition, 10), "position_malformed");
-    refusedWith(overdueNoticed(w.obligations, w.ctx.ann, -1 as OverduePosition, 10), "position_malformed");
+    // canon:m3nb22 — A count is a disclosure
+    const [told] = first.items;
+    assert.deepEqual(JSON.parse(String(first.next)), [told?.obligation, told?.occurrence, "overdue", told?.at]);
+    const [begun] = await all(w, { obligation: late });
+    const pending = JSON.stringify([begun?.obligation, begun?.occurrence, begun?.state, begun?.at]);
+    assert.equal(begun?.state, "pending");
+    for (const position of ["1", "x", pending])
+      refusedWith(overdueNoticed(w.obligations, w.ctx.ann, position as OverduePosition, 10), "position_malformed");
   },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once

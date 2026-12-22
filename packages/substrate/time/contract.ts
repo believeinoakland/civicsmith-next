@@ -151,7 +151,7 @@ import { startTime as startTimeImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What time declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
+/** What time declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
  *  dependencies. */
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = TIME_PACKAGEImpl;
 
@@ -553,7 +553,9 @@ export type EventKind =
 // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
 export type EventStatus = "scheduled" | "canceled" | "postponed" | "rescheduled" | "moved_online";
 
-/** An attestation's id. Made only by time. */
+/** An attestation's id, opaque: a count would tell of those resting on documents a caller may not see. Made only by
+ *  time. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type AttestationId = Branded<string, "AttestationId">;
 
 /** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
@@ -630,7 +632,7 @@ export type Participant = {
 export type EventRelationKind =
   "authorizes" | "answers" | "amends" | "reverses" | "stated_cause" | "precedes" | "within";
 
-/** A relation between two events: its id, kind and ends, its two grades never combined (its attestation's, and its
+/** A relation between two events: its id (opaque), kind and ends, its two grades never combined (its attestation's, and its
  *  ends' governing attestations'), and the attestation it rests on. */
 // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
 // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
@@ -1665,7 +1667,8 @@ export const rulesDue: Op<
 
 // ---- a body's recurrence ----
 
-/** A recurrence's id. Made only by time. */
+/** A recurrence's id, opaque, since one may be read from a document a caller may not see. Made only by time. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type RecurrenceId = Branded<string, "RecurrenceId">;
 
 /** A body's recurrence on this copy, such as a committee's meeting days: its id; the body's entity on this copy; the
@@ -1863,8 +1866,10 @@ export const setAsideTimeProposal: Op<
 
 // ---- the overdue scan's output ----
 
-/** A position in the feed of what came overdue. Made only by `overdueRaised`. */
-export type OverduePosition = Branded<number, "OverduePosition">;
+/** A position in the feed of what came overdue: opaque, telling nothing of how many were raised before it. Made only by
+ *  `overdueRaised`. */
+// canon:m3nb22 — A count is a disclosure
+export type OverduePosition = Branded<string, "OverduePosition">;
 
 /** How an overdue stage was derived, as data the edge puts in words: the item it was timed from, that item's own
  *  when, the stage's timing, and the due date counted. */
@@ -1890,7 +1895,9 @@ export type OverdueRaised = {
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
- *  raised after it that the call may see, with the position to read after. What was raised for an event since canceled
+ *  raised after it that the call may see, with the position to read after: the one given where nothing it may see was
+ *  raised since. A position this package did not make, or made of an item the call may not see, is refused; one of an
+ *  item that no longer stands still reads on. What was raised for an event since canceled
  *  or put off is left out, as nothing is overdue for it, and so is what was counted from any other when than the one the
  *  call now reads of the event, as where its date was corrected. One that then holds another day is raised anew once it
  *  is overdue from that. Read by the slice that shows "Noticed". */
@@ -1900,7 +1907,8 @@ export const overdueRaised: (
   ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
-) => { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } = overdueRaisedImpl;
+) => Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, PositionMalformed> =
+  overdueRaisedImpl;
 
 /** What an item about a stage overdue says: that a required stage has not appeared by its due date; the latest instance
  *  to come overdue with its due day, how many are overdue, the level searched and the decision made on the question; and

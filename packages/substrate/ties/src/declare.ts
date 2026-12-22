@@ -84,12 +84,18 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
 export const THEME_ID: IdKind<"THEME"> = must(declareIdKind("THEME", "sequential", null, false), "the theme id kind");
 
+/** The id kind of a connection held under no id of its own making. A connection may be between documents some calls may
+ *  not see, so it carries no count; one in the earlier form, `tie-` and a number, is read as it is held and never
+ *  made. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const CONNECTION_ID: IdKind<"CNX"> = must(declareIdKind("CNX", "opaque", null, false), "the connection id kind");
+
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([THEME_ID]),
+  idKinds: Object.freeze([THEME_ID, CONNECTION_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),

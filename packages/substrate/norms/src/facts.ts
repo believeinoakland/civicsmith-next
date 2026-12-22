@@ -411,7 +411,7 @@ function adoptionJudged(
     judgedAct = { norm: text(actRow.id) as C.NormId, kind: kindOf(actRow) };
   } else {
     const event = eventOf(state.given.time, ctx, act.event);
-    if (!event.ok || event.value.when === null) return refuse("adopting_act_refused");
+    if (!event.ok || state.whenOf(ctx, act.event) === null) return refuse("adopting_act_refused");
     // The passage stating the adoption lies in a document one of the event's attestations cites.
     const documents = eventDocuments(state.given.time, ctx, act.event);
     if (!documents.ok || !documents.value.includes(cites.document)) return refuse("adopting_act_refused");

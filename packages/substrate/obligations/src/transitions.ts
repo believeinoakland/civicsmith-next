@@ -22,7 +22,7 @@ import { fieldsOf, heldIds, periodOf, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
-import { isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
+import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
 
@@ -178,6 +178,37 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
   };
 }
 
+/** The position of a recorded change in every page of them: what the change says of itself, so that it tells nothing of
+ *  how many were recorded before it, those the call may not see among them. */
+// canon:m3nb22 — A count is a disclosure
+const positionOf = (row: Record<string, unknown>): string =>
+  canonical([text(row.obligation), text(row.occurrence), text(row.state), text(row.recorded_at)]);
+
+/** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
+ *  change the call may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function placeAfter(
+  state: ObligationsState,
+  seen: (row: Record<string, unknown>) => boolean,
+  position: string,
+): number | null {
+  let named: unknown;
+  try {
+    named = JSON.parse(position);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(named) || named.length !== 4 || !named.every((one) => typeof one === "string")) return null;
+  const [obligation, occurrence, reached, at] = named as [string, string, string, string];
+  const made = state
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND recorded_at = ${at} ORDER BY write_order`,
+    )
+    .filter(seen)
+    .at(-1);
+  return made === undefined ? null : Number(made.write_order);
+}
+
 /** Reads recorded changes in write order after a position, a batch at a time, keeping those the filter takes, until
  *  the page holds one more than its limit or the rows end; a filter that answers `"stop"` ends the read. */
 function scan(
@@ -219,11 +250,10 @@ export async function transitionsRun(
   const limit = pageLimit(a.limit);
   if (limit === null) return refuse("arguments_malformed");
   if (a.knownOn !== null && !isCalendarDateText(a.knownOn)) return refuse("date_malformed");
-  const after = a.after === null ? 0 : Number(a.after);
-  if (a.after !== null && (!/^(0|[1-9]\d{0,15})$/.test(a.after) || !Number.isSafeInteger(after)))
-    return refuse("position_malformed");
   if (a.obligation !== null && seenHeld(state, ctx, a.obligation) === null) return refuse("obligation_unknown");
   const seen = transitionSight(state, ctx);
+  const after = a.after === null ? 0 : placeAfter(state, seen, a.after);
+  if (after === null) return refuse("position_malformed");
   const obligation = a.obligation;
   const occurrence = a.occurrence;
   const batch = (from: number) =>
@@ -242,7 +272,7 @@ export async function transitionsRun(
   const last = page.at(-1);
   return accept({
     items: page.map(transitionOf),
-    next: rows.length > limit && last !== undefined ? String(last.write_order) : null,
+    next: rows.length > limit && last !== undefined ? positionOf(last) : null,
   });
 }
 
@@ -320,16 +350,13 @@ export function overdueNoticedRead(
 > {
   if (pageLimit(limit, NOTICED_MAX) === null) return refuse("arguments_malformed");
   const seen = transitionSight(state, ctx);
-  if (after !== null) {
-    if (!Number.isSafeInteger(after) || after < 0) return refuse("position_malformed");
-    const [made] = state.rows(sql`SELECT * FROM ${TRANSITION} WHERE write_order = ${after} AND state = 'overdue'`);
-    if (made === undefined || !seen(made)) return refuse("position_malformed");
-  }
+  const from = after === null ? 0 : placeAfter(state, (row) => row.state === "overdue" && seen(row), after);
+  if (from === null) return refuse("position_malformed");
   const withdrawn = withdrawnBy(state);
   const benchmarked = benchmarkedFor(state, ctx);
   const rows = scan(
     state,
-    after ?? 0,
+    from,
     limit - 1,
     (from) =>
       state.rows(
@@ -341,7 +368,7 @@ export function overdueNoticedRead(
   const last = page.at(-1);
   return accept({
     items: page.map(transitionOf),
-    next: last === undefined ? after : (Number(last.write_order) as OverduePosition),
+    next: last === undefined ? after : (positionOf(last) as OverduePosition),
   });
 }
 

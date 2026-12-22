@@ -21,6 +21,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attestedEvent,
   captured,
   declaration,
   entity,
@@ -31,6 +32,7 @@ import {
   page,
   refusedWith,
   released,
+  stated,
   UNSTATED,
   value,
   type World,
@@ -150,6 +152,39 @@ export const Cases = casesObject({
         restsOn: [{ adoption: adoption.id }, { adoption: second.id }],
       });
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "an adoption from a meeting that was put off binds from no day until the meeting's new day is known": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const actDoc = captured(w);
+    const code = await norm(w, { kind: "standard", citation: "MHS 100", detail: {} });
+    const vote = await attestedEvent(w, actDoc, "2025-01-01", "vote");
+    const adopting = {
+      norm: code.id,
+      body: board,
+      act: { event: vote.id },
+      cites: whole(actDoc),
+      from: { event: vote.id },
+      detail: null,
+      reason: "Adopted at the meeting.",
+    };
+    const adoption = await wrote(w, recordAdoption, adopting);
+    const days = () => value(adoptionsOf(w.norms, w.ctx.ann, code.id)).map((one) => one.start);
+    assert.deepEqual(days(), [{ first: "2025-01-01", last: "2025-01-01" }]);
+    const before = bound(w, code, board, "2025-02-01");
+    await stated(w, vote.id, "postponed");
+    assert.deepEqual(days(), [null]);
+    assert.deepEqual(bound(w, code, board, "2025-02-01"), {
+      answer: "undetermined",
+      why: "date_undetermined",
+      restsOn: [{ adoption: adoption.id }],
+    });
+    refusedWith(await act(w, recordAdoption, { ...adopting, from: { date: "2025-01-01" } }), "adopting_act_refused");
+    await stated(w, vote.id, "scheduled");
+    assert.deepEqual(bound(w, code, board, "2025-02-01"), before);
+  },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
   "an imposition binds while both the imposing law and the norm are in force": async (s) => {

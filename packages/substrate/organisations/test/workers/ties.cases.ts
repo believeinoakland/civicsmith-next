@@ -388,6 +388,46 @@ export const Cases = casesObject({
       refusedWith(await act(w, tieMatches, { member: null, after: "x", limit: 10 }), "position_malformed");
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position among what was noticed, and the denominator, tell nothing of a match or a fact the member may not see":
+    async (s) => {
+      const w = await world(s);
+      const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+      const paid = await payment(w, document(w), town, firm);
+      const withheld = await payment(w, document(w, PROJECT_B), town, firm, w.ctx.admin);
+      const again = await payment(w, document(w), town, firm);
+      w.projects.set(PROJECT_A, { entities: [], moneyFacts: [paid, withheld, again], published: false });
+      await wrote(w, declareTie, tie(firm));
+      await fireOnce(w);
+      const page = (after: string | null, ctx = w.ctx.ann) =>
+        looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: "ann", after, limit: 1 }, ctx);
+      const first = await page(null);
+      const second = await page(first.next);
+      const hidden = await page((await page(null, w.ctx.admin)).next, w.ctx.admin);
+      assert.deepEqual(
+        [first, second, hidden].map((one) => [one.items[0]?.through, one.items[0]?.denominator]),
+        [
+          [{ vendor: paid }, "ties=1;entities=0;money_facts=2"],
+          [{ vendor: again }, "ties=1;entities=0;money_facts=2"],
+          [{ vendor: withheld }, "ties=1;entities=0;money_facts=3"],
+        ],
+      );
+      assert.equal(second.next, null);
+      const [told] = first.items;
+      assert.deepEqual(JSON.parse(String(first.next)), {
+        tie: told?.tie,
+        project: PROJECT_A,
+        through: JSON.stringify(told?.through),
+      });
+      for (const [after, ctx] of [
+        [hidden.next, w.ctx.ann],
+        ["1", w.ctx.ann],
+        [first.next, w.ctx.bo],
+      ] as const)
+        refusedWith(await act(w, tieMatches, { member: "ann", after, limit: 1 }, ctx), "position_malformed");
+    },
+
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "expunging a tie expunges its disclosures and what the machine noticed of it": async (s) => {
     const w = await world(s);

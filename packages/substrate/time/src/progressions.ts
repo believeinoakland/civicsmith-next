@@ -738,7 +738,9 @@ export async function readInstanceRun(
   return accept(instanceOf(state, ctx, def, entity).instance);
 }
 
-/** A page of the instances the entities given are followed in, by entity and then progression. */
+/** A page of the instances the entities given are followed in, by entity and then progression. One in which nothing the
+ *  call may see is placed is as one no item was ever placed in. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function instancesForRun(
   state: TimeState,
   ctx: CallContext,
@@ -750,16 +752,17 @@ export async function instancesForRun(
   const after = args.value.after;
   if (after !== null && !/^[^|]+\|[a-z0-9-]+$/.test(after)) return refuse("position_malformed");
   const over = canonicalJson([...new Set(args.value.over)]);
-  const pairs = state
-    .rows(
-      sql`SELECT DISTINCT entity, progression FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) ORDER BY entity, progression`,
-    )
-    .map((row) => ({
-      entity: text(row.entity) as EntityId,
-      progression: text(row.progression),
-      key: `${text(row.entity)}|${text(row.progression)}`,
-    }))
-    .filter((pair) => after === null || pair.key > after);
+  const followedIn = new Map<string, { entity: EntityId; progression: string; key: string }>();
+  for (const row of state.rows(
+    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) ORDER BY entity, progression`,
+  )) {
+    const key = `${text(row.entity)}|${text(row.progression)}`;
+    if (followedIn.has(key) || (after !== null && key <= after)) continue;
+    if (eventIdOf(row.item) === null ? !state.sees(ctx, text(row.item)) : seenStanding(state, ctx, row.item) === null)
+      continue;
+    followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });
+  }
+  const pairs = [...followedIn.values()];
   const page = pairs.slice(0, args.value.limit);
   const last = page[page.length - 1];
   return accept({

@@ -1157,7 +1157,7 @@ export type Adoption = {
   readonly withdrawn: Withdrawal | null;
 };
 
-/** The adopting act is neither a held norm nor an event the record holds with a date, or its passage is not part of
+/** The adopting act is neither a held norm nor an event the record holds with a date and not put off, or its passage is not part of
  *  the act: of a norm's held text, or of a document an event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
@@ -1325,7 +1325,9 @@ export type WhomItBinds = {
 };
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a
- *  date, an event's band of days, each bound inclusive), or `null` where its event has no date the call may read. */
+ *  date, an event's band of days, each bound inclusive), or `null` where its event has no date the call may read, or is
+ *  put off and its new day not known. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type AdoptionHeld = {
   readonly adoption: Adoption;
   readonly start: { readonly first: string; readonly last: string } | null;
@@ -1395,9 +1397,10 @@ export const recordKnownThrough: Op<
 
 /** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record
  *  it rests on; for not in force, the stated bound that excludes the date; for overridden, the overriding norm and
- *  portion; for undetermined, the bound not stated, the bounding event with no date, the two versions that both cover
- *  the date (naming both, the later never preferred), no version deciding, the text not held, or a date past a
- *  codifier's current-through date with no later version held. */
+ *  portion; for undetermined, the bound not stated, the bounding event with no date (one put off included, until its new
+ *  day is known), the two versions that both cover the date (naming both, the later never preferred), no version
+ *  deciding, the text not held, or a date past a codifier's current-through date with no later version held. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
