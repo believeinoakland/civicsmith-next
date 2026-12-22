@@ -502,6 +502,22 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/basis:
+    dependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/analysis:
     dependencies:
       '@civicsmith/found-calc':
