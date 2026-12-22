@@ -64,6 +64,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
@@ -89,6 +90,7 @@ import {
   importSourceRows as importSourceRowsImpl,
   instancesFor as instancesForImpl,
   localFact as localFactImpl,
+  markDatedFactsStale as markDatedFactsStaleImpl,
   mergeEvents as mergeEventsImpl,
   openTimeProposals as openTimeProposalsImpl,
   placeInStage as placeInStageImpl,
@@ -346,7 +348,8 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
  *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`,
  *  `to`); a recurrence's body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and
- *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`. A search's words are matched against the place, the labels, the basis and the
+ *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`; and a dated fact's `stale`, when a later reading no
+ *  longer gave it. A search's words are matched against the place, the labels, the basis and the
  *  names, and never against a code, an id or a grade.
  *
  *  An event is answered as `readEvent` answers it: resting on the attestations the call may see, with nothing that
@@ -377,7 +380,8 @@ export type TimePart =
   | "name"
   | "stage"
   | "unchecked"
-  | "unchecked_why";
+  | "unchecked_why"
+  | "stale";
 
 // ---- codes ----
 
@@ -424,7 +428,7 @@ export type DatedFactId = Branded<string, "DatedFactId">;
 
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
- *  the happening it may attest. */
+ *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. */
 // canon:ez06sk — Dated fact
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -436,7 +440,8 @@ export type DatedFact = {
   readonly value: AsJson<DateTime>;
   readonly method: string;
   readonly grade: Grade;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
@@ -457,6 +462,19 @@ export const recordDatedFacts: Op<
   ArgumentsMalformed | CitationRefused | PassageUnknown | DateMalformed | DocumentNotRequested,
   "authored"
 > = recordDatedFactsImpl;
+
+/** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of it no
+ *  longer gives, saying how many it marked: one the document does not hold, the call may not see, or marked already, is
+ *  passed over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with the mark, until
+ *  `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the slice that reads
+ *  documents. It cites nothing new, so a document no longer in use does not refuse it. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markDatedFactsStale: Op<
+  { readonly document: string; readonly facts: readonly string[] },
+  { readonly document: Id<string>; readonly marked: number },
+  ArgumentsMalformed | PassageUnknown,
+  "authored"
+> = markDatedFactsStaleImpl;
 
 /** Takes a document, and answers its dated facts that the call may see. A date is drawn only for what a member cites or
  *  requests, so one is answered here, and in every read and act of time's, only to a call that sees something it was
@@ -532,7 +550,7 @@ export type AttestedBy =
 
 /** One record's support for an event: its id, what it rests on, whether it states the happening directly or reports
  *  it, its grade, and whether it is the governing one. `unchecked` is of the passage stating the happening; the dated
- *  fact says so of its own. */
+ *  fact says so of its own. `stale` is of the dated fact it rests on. */
 // canon:5bg7fg — Attestation, of an event
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export type Attestation = {
@@ -541,7 +559,8 @@ export type Attestation = {
   readonly directness: "direct" | "reported";
   readonly grade: Grade;
   readonly governs: boolean;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** A participant's role, a closed list. There is no payer or payee: the money fact owns its parties. */
 // canon:d5zbg0 — A participant's role is one of a closed list

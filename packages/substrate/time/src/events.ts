@@ -33,6 +33,7 @@ import {
   memberText,
   NAME_MAX,
   passage,
+  staleOf,
   text,
   textOrNull,
   uncheckedOf,
@@ -48,6 +49,7 @@ import {
   EVENT,
   PARTICIPANT,
   RELATION,
+  STALE,
   STATED,
   WHEN,
 } from "./tables.ts";
@@ -101,7 +103,7 @@ function attestationsSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.*, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
@@ -551,6 +553,7 @@ function attestationOf(row: Readonly<Record<string, unknown>>, governing: Attest
     grade: json<Grade>(row.grade),
     governs: row.id === governing,
     ...uncheckedOf(row),
+    ...staleOf(row),
   };
 }
 

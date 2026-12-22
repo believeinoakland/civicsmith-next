@@ -64,8 +64,8 @@ export const RELATION = table(
 );
 
 /** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
- *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with the bound it went unchecked at, or `null`), and
- *  its withdrawal. */
+ *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with the bound it went unchecked at,
+ *  or `null`), and its withdrawal. */
 export const IDENTIFIER = table(
   "identifier",
   "exported",
@@ -92,6 +92,20 @@ export const REFERENCE = table(
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT, unchecked TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (text_fold, document)`,
     sql`CREATE INDEX ${t}_by_name ON ${t} (name_fold, document)`,
+  ]),
+);
+
+/** Each reference that a later reading of its document no longer gave, and when that was marked; removed once a reading
+ *  gives it again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const STALE = table(
+  "stale_reference",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, marked_at TEXT NOT NULL, PRIMARY KEY (document, ref_key))`,
   ]),
 );
 
@@ -140,6 +154,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RELATION,
   IDENTIFIER,
   REFERENCE,
+  STALE,
   RESOLUTION,
   DISPUTE,
   CHANGE,

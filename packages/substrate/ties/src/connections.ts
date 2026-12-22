@@ -186,6 +186,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     judgment: kind === "file_member" ? judgmentOf(state, text(row.id)) : null,
     at: text(row.made_at) as Instant,
     ...uncheckedAt(unchecked),
+    ...(row.stale === null ? {} : { stale: text(row.stale) as Instant }),
   };
 }
 

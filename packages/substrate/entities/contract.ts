@@ -34,6 +34,7 @@ import {
   entitiesByAlias as entitiesByAliasImpl,
   entityByIdentifier as entityByIdentifierImpl,
   labelsOf as labelsOfImpl,
+  markReferencesStale as markReferencesStaleImpl,
   namingDocuments as namingDocumentsImpl,
   RELATION_ID as RELATION_IDImpl,
   RELATION_KINDS as RELATION_KINDSImpl,
@@ -152,6 +153,13 @@ export type UncheckedBound = {
  *  `kernel/record`'s `readPassage` answers how the passage stands now. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type Unchecked = { readonly unchecked?: UncheckedBound };
+
+/** On what a reading of a document gave: `stale` is present exactly where a later reading of the document no longer
+ *  gives it, and is the instant that was marked. It stays where it was, still resolves, and says so here. Given again by
+ *  a reading after, the mark is gone. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+export type Stale = { readonly stale?: Instant };
 
 /** Answers, under the call's sight, whether a passage lies inside its document, as `found/passages`' `ExtentBounds`
  *  says it, or why it cannot be cited: the document is unknown or unseen, is not released for use (`heldFor` saying
@@ -435,7 +443,7 @@ export type Disputed = { readonly by: Actor; readonly at: Instant; readonly reas
  *  testimony at D naming its author), the text that matched, when it was made, the basis the member stated (a
  *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade
  *  only rises: a stronger method raises it in place, and an equal or weaker one is not kept, except that each member's
- *  testimony is held beside every other member's. A disputed resolution keeps its grade and is read with its report. */
+ *  testimony is held beside every other member's. It is `stale` where its reference is. A disputed resolution keeps its grade and is read with its report. */
 // canon:xb8dz7 — Resolution
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:r5ex3z — Grade is improvable
@@ -450,10 +458,11 @@ export type Resolution = {
   readonly at: Instant;
   readonly basis: string | null;
   readonly disputed: Disputed | null;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** A reference the recognizer could not resolve, kept so a member may testify to it and later imports may match. */
-export type Unresolved = { readonly reference: Reference; readonly unresolved: true } & Unchecked;
+export type Unresolved = { readonly reference: Reference; readonly unresolved: true } & Unchecked & Stale;
 
 /** The document is not one the call's sight may see, or the record holds no such document. */
 export type DocumentUnknown = "document_unknown";
@@ -474,6 +483,19 @@ export const resolve: Op<
   ArgumentsMalformed | CitationRefused | DocumentUnknown | ReferencesOver,
   "authored"
 > = resolveImpl;
+
+/** Takes a document and references it held (at most 500), as they were given, and marks as stale those that a new reading
+ *  of it no longer gives, saying how many it marked: one not held, or marked already, is passed over. Nothing is
+ *  removed: each resolution still resolves, with its grade, and shows the mark until `resolve` or `testify` is given the
+ *  reference again. Called, as `resolve` is, by the slice that reads documents. It cites nothing new, so a document no
+ *  longer in use does not refuse it. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markReferencesStale: Op<
+  { readonly document: string; readonly references: readonly unknown[] },
+  { readonly document: DocumentId; readonly marked: number },
+  ArgumentsMalformed | DocumentUnknown | ReferencesOver,
+  "authored"
+> = markReferencesStaleImpl;
 
 /** Takes a document, a reference in it, an entity and the member's stated basis, and holds the member's testimony
  *  that the reference names the entity, at D, with its author and date; answers it, or the stronger resolution held,

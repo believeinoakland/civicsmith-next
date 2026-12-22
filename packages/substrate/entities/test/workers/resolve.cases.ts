@@ -1,8 +1,7 @@
 // The recognizer, testimony and reports that a resolution is wrong, seen through the ops a reading slice calls.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  addAlias,
+import { addAlias,
   addIdentifier,
   declareRelation,
   type Resolution,
@@ -12,8 +11,7 @@ import {
   testify,
   type Unresolved,
   withdrawAlias,
-  withdrawIdentifier,
-} from "../../contract.ts";
+  withdrawIdentifier, markReferencesStale, concerns } from "../../contract.ts";
 import { act, entity, ref, refusedWith, value, world } from "./support.ts";
 
 const D1 = "DOC-2026-0001";
@@ -366,5 +364,42 @@ export const Cases = casesObject({
       refusedWith(await act(w, resolutionsFor, { document: "DOC-2026-0404" }), "document_unknown");
       w.hidden.add(D1);
       refusedWith(await act(w, resolutionsFor, { document: D1 }, w.ctx.bo), "document_unknown");
+    },
+
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a reference a new reading no longer gives is marked stale, still resolves in every read, and is unmarked once given again":
+    async (s) => {
+      const w = await world(s);
+      const person = await entity(w, "person", "Pat Lee", ["Pat Lee"]);
+      const [named, unknown] = [ref(D1, "Pat Lee"), ref(D1, "Nobody Known")];
+      value(await act(w, resolve, { document: D1, references: [named, unknown] }));
+      const marks = async () =>
+        value(await act(w, resolutionsFor, { document: D1 })).map((held) => ["unresolved" in held, held.stale]);
+      assert.deepEqual(await marks(), [
+        [false, undefined],
+        [true, undefined],
+      ]);
+      const gone = { document: D1, references: [named, unknown, ref(D1, "never held")] };
+      const mark = await act(w, markReferencesStale, gone, w.ctx.scheduler);
+      assert.deepEqual(value(mark).written, { document: D1, marked: 2 });
+      const [[, at] = []] = await marks();
+      assert.ok(typeof at === "string");
+      assert.deepEqual(await marks(), [
+        [false, at],
+        [true, at],
+      ]);
+      w.clock.advance(1000);
+      assert.equal(value(await act(w, markReferencesStale, gone)).written.marked, 0, "one marked keeps its instant");
+      const [concerned] = value(await act(w, concerns, { entity: person, after: null, limit: 10 })).items;
+      assert.deepEqual([concerned?.document, concerned?.strongest.stale], [D1, at]);
+      value(await act(w, resolve, { document: D1, references: [named] }));
+      assert.deepEqual(await marks(), [
+        [false, undefined],
+        [true, at],
+      ]);
+      const many = { document: D1, references: Array.from({ length: 501 }, () => named) };
+      refusedWith(await act(w, markReferencesStale, many), "references_over");
+      refusedWith(await act(w, markReferencesStale, { document: D1, references: [ref(D2, "x")] }), "arguments_malformed");
+      refusedWith(await act(w, markReferencesStale, { document: "DOC-2026-9999", references: [] }), "document_unknown");
     },
 });

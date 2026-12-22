@@ -1,8 +1,9 @@
 // The reads of dated facts and events: a document's dated facts, one event under the call's sight, an entity's events
 // and statements, who was sent, the order of two events, the timeline's two lanes, and time's relationships as the
 // one exploration walks them.
-import { countIn, recordedAtIn } from "@civicsmith/kernel-dimension";
+
 import assert from "node:assert/strict";
+import { countIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -20,8 +21,9 @@ import { addParticipant,
   relateEvents,
   sequence,
   statementsOf,
+  TIME_PACKAGE,
   timeline,
-  whoWasSent, TIME_PACKAGE } from "../../contract.ts";
+  whoWasSent, markDatedFactsStale } from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -100,6 +102,46 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, datedFactsFor, { document: doc })), facts);
   },
 
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a dated fact a new reading no longer gives is marked stale, as is what it attests, still reads, and is unmarked once drawn again":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const [gone, kept] = [await datedFact(w, doc, "2026-11-04"), await datedFact(w, doc, "2026-11-05", "signed")];
+      const elsewhere = await datedFact(w, document(w), "2026-11-04");
+      const held = await wrote(w, holdEvent, {
+        kind: "meeting",
+        status: "scheduled",
+        attestation: { datedFact: gone.id, passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      const mark = (facts: readonly unknown[], ctx = w.ctx.scheduler) =>
+        act(w, markDatedFactsStale, { document: doc, facts }, ctx);
+      const marked = value(await mark([gone.id, elsewhere.id, "no-such-fact"])).written;
+      assert.deepEqual(marked, { document: doc, marked: 1 }, "one of another document is passed over");
+      assert.equal(value(await mark([gone.id])).written.marked, 0);
+      const marks = async () =>
+        value(await act(w, datedFactsFor, { document: doc })).map((fact) => [fact.id, typeof fact.stale]);
+      assert.deepEqual(await marks(), [
+        [gone.id, "string"],
+        [kept.id, "undefined"],
+      ]);
+      const read = async () => value(await act(w, readEvent, { event: held.id }));
+      const attested = await read();
+      assert.deepEqual([attested.when?.value, typeof attested.attestations[0]?.stale], ["2026-11-04", "string"]);
+      assert.deepEqual((await datedFact(w, doc, "2026-11-04")).id, gone.id);
+      assert.deepEqual((await marks())[0], [gone.id, "undefined"]);
+      assert.equal((await read()).attestations[0]?.stale, undefined);
+      refusedWith(await mark([4]), "arguments_malformed");
+      const secret = document(w, true);
+      refusedWith(
+        await act(w, markDatedFactsStale, { document: secret, facts: [] }, w.ctx.bo),
+        "passage_unknown",
+      );
+    },
+
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:m3nb22 — A count is a disclosure
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -130,7 +172,13 @@ export const Cases = casesObject({
         const at = recordedAtIn(w.reader, ctx, TIME_PACKAGE.name, { document: doc as never, extents, limit: 10 });
         return [n + undetermined, value(at).items.length];
       };
-      assert.deepEqual([await kinds(w.ctx.ann), found(w.ctx.ann)], [["adopted", "signed"], [2, 2]]);
+      assert.deepEqual(
+        [await kinds(w.ctx.ann), found(w.ctx.ann)],
+        [
+          ["adopted", "signed"],
+          [2, 2],
+        ],
+      );
       assert.deepEqual([await kinds(), found()], [[], [0, 0]]);
       const holding = (fact: string) => ({
         kind: "adoption",
@@ -150,10 +198,13 @@ export const Cases = casesObject({
       const again = { document: doc, requestedBy: row.id, facts: [drawn("signed")] };
       const answered = value(await act(w, recordDatedFacts, again, w.ctx.bo)).written;
       assert.deepEqual(answered, [signed]);
-      assert.deepEqual([await kinds(), await kinds(w.ctx.ann)], [
-        ["adopted", "signed"],
-        ["adopted", "signed"],
-      ]);
+      assert.deepEqual(
+        [await kinds(), await kinds(w.ctx.ann)],
+        [
+          ["adopted", "signed"],
+          ["adopted", "signed"],
+        ],
+      );
     },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests

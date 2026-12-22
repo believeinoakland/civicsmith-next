@@ -21,6 +21,7 @@ import {
   entitiesByAlias,
   entityByIdentifier,
   labelsOf,
+  markReferencesStale,
   namingDocuments,
   parseByAlias,
   parseDocument,
@@ -52,7 +53,7 @@ import {
   withdrawAliasRun,
 } from "./registry.ts";
 import { declareRelationRun, reachOf, standingRelations, withdrawRelationRun } from "./relations.ts";
-import { reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
+import { markStaleRun, reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
 import { EntitiesState, type KindNames } from "./state.ts";
 
 /** The most ids one `labelsOf` call takes. */
@@ -110,6 +111,7 @@ export function startEntities(
     provideOp(ops, addIdentifier, (ctx, args) => addIdentifierRun(state, ctx, args), null, null),
     provideOp(ops, withdrawIdentifier, (ctx, args) => withdrawIdentifierRun(state, ctx, args), null, null),
     provideOp(ops, resolve, (ctx, args) => resolveRun(state, ctx, args), null, null),
+    provideOp(ops, markReferencesStale, (ctx, args) => markStaleRun(state, ctx, args), null, null),
     provideOp(ops, testify, (ctx, args) => testifyRun(state, ctx, args), null, null),
     provideOp(ops, reportWrongResolution, (ctx, args) => reportRun(state, ctx, args), null, null),
     provideOp(

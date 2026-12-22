@@ -20,9 +20,10 @@ const table = (
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
  *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and
- *  the bound one of them went unchecked at, or `null`; whether it is machine work graded as inferred; a derived one's method and as-of
- *  date; the declared relation a step source backs; the key the act that writes it again finds it by; whose call wrote
- *  it; when it was made; and its withdrawal. */
+ *  the bound one of them went unchecked at, or `null`; whether it is machine work graded as inferred; a derived one's
+ *  method and as-of date; the declared relation a step source backs; the key the act that writes it again finds it by; whose call wrote
+ *  it; when it was made; its withdrawal; and, for an inferred membership a later reading no longer gave, when that was
+ *  marked. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:9rb81p — A connection keeps the reference that determined it on each side
@@ -33,7 +34,7 @@ export const CONNECTION = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked TEXT, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked TEXT, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT, stale TEXT)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_id, kind)`,
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_id, kind)`,
     sql`CREATE INDEX ${t}_by_through ON ${t} (through, kind)`,

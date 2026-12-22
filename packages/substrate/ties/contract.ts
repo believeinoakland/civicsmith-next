@@ -57,6 +57,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
 import type { Hop, Traverse } from "@civicsmith/substrate-traverse";
@@ -72,6 +73,7 @@ import {
   editSystemRule as editSystemRuleImpl,
   judgeFileMembership as judgeFileMembershipImpl,
   judgeSharedIdentifier as judgeSharedIdentifierImpl,
+  markFileMembershipsStale as markFileMembershipsStaleImpl,
   overlaps as overlapsImpl,
   PAIRS_DEFAULT as PAIRS_DEFAULTImpl,
   PAIRS_MAX as PAIRS_MAXImpl,
@@ -244,7 +246,8 @@ export type AssertedBy =
  *  as-of date), from which with its kind and ends its id is made, so a leg can cite it as `traverse`'s `ChainHop`
  *  (`null` for any other); for an inferred membership in a file, the latest member's judgment of it (`null` until one
  *  is made, and for every other kind); and when it was made. It is `unchecked` where a passage it cites, or
- *  one a member chose on an end, is, at the bound of the first such passage. */
+ *  one a member chose on an end, is, at the bound of the first such passage; and `stale` where an inferred membership is no
+ *  longer given by a later reading of the document it was read in. */
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -269,7 +272,8 @@ export type Connection = {
   readonly derivation: Derivation | null;
   readonly judgment: MembershipJudgment | null;
   readonly at: Instant;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave each connection kind. */
 export const connectionKinds: (ties: Ties) => Readonly<Record<ConnectionKind, RelationshipKindName>> =
@@ -345,9 +349,9 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
 /** The parts ties' records show, beside the fields above: a connection's ends (`from`, `to`), the label of each entity
  *  at an end or that it runs through (`label`), its stated `basis` and whether it is machine work graded as `inferred`,
  *  with a member's latest `verdict` on an inferred membership (`confirmed` or `rejected`), where one is given;
- *  a theme's `name` and `test`; a placement's or a proposal's `note`; and `unchecked`, the level at which
- *  a bound went unchecked, with `unchecked_why`. A search's
- *  words are matched against the labels, the basis, the name, the test and the note, and never against a code, an id
+ *  a theme's `name` and `test`; a placement's or a proposal's `note`; `unchecked`, the level at which a
+ *  bound went unchecked, with `unchecked_why`; and `stale`, when a later reading no longer gave an inferred membership.
+ *  A search's words are matched against the labels, the basis, the name, the test and the note, and never against a code, an id
  *  or a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
@@ -370,7 +374,8 @@ export type TiesPart =
   | "test"
   | "note"
   | "unchecked"
-  | "unchecked_why";
+  | "unchecked_why"
+  | "stale";
 
 // ---- codes ----
 
@@ -660,6 +665,18 @@ export const recordFileMemberships: Op<
   ArgumentsMalformed | CitationRefused | EndUnknown,
   "authored"
 > = recordFileMembershipsImpl;
+
+/** Takes memberships as they were recorded (at most as many as `recordFileMemberships` takes), and marks as stale those
+ *  that a new reading of the document their basis lies in no longer gives, saying how many it marked: one not held, one
+ *  the call may not see whole, or marked already, is passed over. Each still stands and is walked, with its judgments,
+ *  and shows the mark until it is recorded again. Called, as that is, by the slice that reads documents. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markFileMembershipsStale: Op<
+  { readonly memberships: readonly unknown[] },
+  { readonly marked: number },
+  ArgumentsMalformed,
+  "authored"
+> = markFileMembershipsStaleImpl;
 
 /** A member's judgment of an inferred membership: confirmed or rejected, with who, when and why. The latest stands;
  *  the grade does not change. */

@@ -224,6 +224,7 @@ class Look {
           ...(basis === null ? [] : [part("basis", basis)]),
           part("inferred", connection.inferred),
           ...(judgment === null ? [] : [part("verdict", judgment.verdict)]),
+          ...(connection.stale === undefined ? [] : [part("stale", connection.stale)]),
         ],
         texts: basis === null ? labels : [...labels, basis],
         concerns: labelled.map((one) => one.id),

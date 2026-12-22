@@ -247,6 +247,37 @@ export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: str
     .filter((connection) => seen(state, ctx, connection, memo));
 }
 
+/** Marks as stale the inferred memberships named, by their two documents and the one their basis lies in, that a new
+ *  reading no longer gives; one not held, one the call may not see whole, and one marked already are passed over. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export async function markStaleRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: FileMembershipsArgs,
+): Answer<{ readonly marked: number }, ArgumentsMalformed> {
+  if (args.memberships.length > MEMBERSHIPS_MAX) return refuse("arguments_malformed");
+  const given = args.memberships.map(membership);
+  const named = given.filter((held) => held !== null);
+  if (named.length !== given.length) return refuse("arguments_malformed");
+  const memo = new Map<string, boolean>();
+  const rows = named.flatMap((one) =>
+    state.rows(
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKeyOf(one)} AND withdrawn_at IS NULL AND stale IS NULL`,
+    ),
+  );
+  const ids = new Set(
+    rows.filter((row) => seen(state, ctx, connectionOf(state, row), memo)).map((row) => text(row.id)),
+  );
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    for (const id of ids) runIn(tx, sql`UPDATE ${CONNECTION} SET stale = ${state.now()} WHERE id = ${id}`);
+    return accept({ marked: ids.size });
+  });
+}
+
+/** The key an inferred membership is held under: its two documents and the one its basis lies in. */
+const pairKeyOf = (held: { readonly item: string; readonly file: string; readonly basis: CitedPassage }): string =>
+  `${held.item}|${held.file}|${held.basis.document}`;
+
 /** One membership from outside, or `null`. */
 function membership(
   value: unknown,
@@ -261,7 +292,7 @@ function membership(
 
 /** Holds each membership as a connection at C from the item to the file, asserted by the system on the containment
  *  rule, labeled machine work graded as inferred and citing the passage it was inferred from. A membership recorded
- *  again (the documents read again) is derived again in place, keeping its id and its judgments. With the rule turned
+ *  again (the documents read again) is derived again in place, keeping its id and its judgments, and no longer stale where it was. With the rule turned
  *  off, it holds none. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export async function recordFilesRun(
@@ -301,7 +332,7 @@ export async function recordFilesRun(
     const out: Connection[] = [];
     for (const [index, held] of memberships.entries()) {
       const unchecked = judged.value[index] ?? null;
-      const pairKey = `${held.item}|${held.file}|${held.basis.document}`;
+      const pairKey = pairKeyOf(held);
       const [standing] = runIn(
         tx,
         sql`SELECT id FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
@@ -309,7 +340,7 @@ export async function recordFilesRun(
       if (standing !== undefined) {
         runIn(
           tx,
-          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${heldBound(unchecked)}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
+          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${heldBound(unchecked)}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at}, stale = NULL WHERE id = ${text(standing.id)}`,
         );
         out.push(readBack(state, tx, text(standing.id)));
         continue;

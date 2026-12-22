@@ -29,6 +29,7 @@ import {
   editSystemRule,
   judgeFileMembership,
   judgeSharedIdentifier,
+  markFileMembershipsStale,
   overlaps,
   parseAssert,
   parseAsserted,
@@ -61,7 +62,7 @@ import {
   withdrawStepSource,
 } from "./declare.ts";
 import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
-import { attachRun, judgeFileRun, judgeSharedRun, recordFilesRun } from "./evidenced.ts";
+import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
@@ -241,6 +242,13 @@ export function startTies(
       ops,
       recordFileMemberships,
       served(parseFileMemberships, (ctx, args) => recordFilesRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      markFileMembershipsStale,
+      served(parseFileMemberships, (ctx, args) => markStaleRun(state, ctx, args)),
       null,
       null,
     ),

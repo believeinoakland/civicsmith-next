@@ -22,6 +22,7 @@ import {
   RECURRENCE,
   RELATION,
   SCANNED,
+  STALE,
   STATED,
 } from "./tables.ts";
 
@@ -32,6 +33,7 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
   tables: Object.freeze({
     [DATED_FACT.name]: SAYS_NOTHING,
     [DRAWN_FOR.name]: SAYS_NOTHING,
+    [STALE.name]: SAYS_NOTHING,
     [EVENT.name]: SAYS_NOTHING,
     [ATTESTATION.name]: SAYS_NOTHING,
     [CHOICE.name]: SAYS_NOTHING,

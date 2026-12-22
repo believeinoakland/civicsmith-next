@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { attest,
+import {
+  attest,
   chooseGoverning,
   declareProgression,
   type Event,
@@ -15,17 +16,23 @@ import { attest,
   lateStage,
   mergeEvents,
   placeInStage,
-  relateEvents, recordDatedFacts } from "../../contract.ts";
-import { datedFact,
+  recordDatedFacts,
+  relateEvents,
+} from "../../contract.ts";
+import {
+  datedFact,
   document,
   entity,
   event,
+  finding,
+  onPage,
   refusedWith,
   testimony,
   value,
   type World,
   world,
-  wrote, onPage, finding } from "./support.ts";
+  wrote,
+} from "./support.ts";
 
 const ASOF = "2026-12-21T17:30:00Z" as Instant;
 

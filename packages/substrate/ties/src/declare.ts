@@ -354,6 +354,14 @@ export const recordFileMemberships: Op<
   "authored"
 > = authoredOp("record_file_memberships", parseFileMemberships, ["interface", "scheduler"]);
 
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markFileMembershipsStale: Op<
+  FileMembershipsArgs,
+  { readonly marked: number },
+  ArgumentsMalformed,
+  "authored"
+> = authoredOp("mark_file_memberships_stale", parseFileMemberships, ["interface", "scheduler"]);
+
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const judgeFileMembership: Op<
   JudgeFileArgs,

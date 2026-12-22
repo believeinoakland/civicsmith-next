@@ -44,6 +44,7 @@ import {
   PARTICIPANT,
   RECURRENCE,
   RELATION,
+  STALE,
   STATED,
 } from "./tables.ts";
 
@@ -343,7 +344,7 @@ class Look {
   /** The dated facts the call may see. */
   *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT *, id AS key FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
+      sql`SELECT *, id AS key, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       if (!factSeen(this.#state, this.#ctx, { id: text(row.id), document: text(row.document) })) continue;
       const when = {
@@ -360,7 +361,11 @@ class Look {
           by: { words: [text(row.author)] },
           recorded: { date: text(row.made_at) },
         },
-        shown: [...dateParts(when), ...uncheckedParts(boundIn(row))],
+        shown: [
+          ...dateParts(when),
+          ...uncheckedParts(boundIn(row)),
+          ...(row.stale === null ? [] : [part("stale", text(row.stale))]),
+        ],
         texts: [],
         concerns: [],
         cites: [cited(json<CitedPassage>(row.passage))],

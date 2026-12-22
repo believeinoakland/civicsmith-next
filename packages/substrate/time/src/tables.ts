@@ -38,6 +38,18 @@ export const DATED_FACT = table(
   ]),
 );
 
+/** Each dated fact that a later reading of its document no longer gave, and when that was marked; removed once a reading
+ *  gives it again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const STALE = table(
+  "stale_fact",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, document TEXT NOT NULL, marked_at TEXT NOT NULL)`]),
+);
+
 /** Everything a dated fact was drawn for, once each: a request or a finding of the record, or the proposal whose taking
  *  up made it; who drew it then, and when. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
@@ -335,6 +347,7 @@ export const SCANNED = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATED_FACT,
   DRAWN_FOR,
+  STALE,
   EVENT,
   ATTESTATION,
   CHOICE,

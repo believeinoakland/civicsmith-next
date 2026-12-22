@@ -276,6 +276,12 @@ export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp("record_da
   "scheduler",
 ]);
 
+export const parseMarkStale = parser<Args<typeof C.markDatedFactsStale>>({ document: "text", facts: "list" });
+export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp("mark_dated_facts_stale", parseMarkStale, [
+  "interface",
+  "scheduler",
+]);
+
 export const parseDocumentArgs = parser<Args<typeof C.datedFactsFor>>({ document: "text" });
 export const datedFactsFor: typeof C.datedFactsFor = lookOp("dated_facts_for", parseDocumentArgs);
 

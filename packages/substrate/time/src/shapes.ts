@@ -1,8 +1,8 @@
 // The shapes read from outside (a passage, a document's id, a member's text, plain JSON) and the limits on what a
 // member writes. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CitedPassage, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
+import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CitedPassage, Stale, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 
 /** The most characters a reason, a basis, a statement or how a fact was checked holds. */
 export const PROSE_MAX = 2000;
@@ -91,6 +91,10 @@ export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked =>
 /** A bound as it is written in a row: its canonical JSON, or `null`. */
 export const heldBound = (bound: UncheckedBound | null): string | null =>
   bound === null ? null : canonicalJson(bound);
+/** The mark of what a later reading no longer gave, from a row that carries when it was marked, or `null`. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const staleOf = (row: { readonly stale?: unknown }): Stale =>
+  row.stale === null || row.stale === undefined ? {} : { stale: String(row.stale) as Instant };
 /** The mark as a search shows it: the level the bound went unchecked at, and why. */
 export const uncheckedParts = (bound: UncheckedBound | null) =>
   bound === null
