@@ -73,8 +73,8 @@ export const Cases = casesObject({
   "until the record can say whether documents are released, or judge a passage, a new citation is refused": async (
     s,
   ) => {
+    const { clerk, n } = await start(await world(s));
     const w = await world(s, { useReader: false });
-    const { clerk, n } = await start(w);
     const cite = fields(clerk, n, PLACES["an exception"]?.(captured(w)));
     refusedWith(await act(w, declareObligation, { fields: cite, clause: CLAUSE }), "document_not_in_use");
     // What cites nothing captured of its own is held all the same.

@@ -43,32 +43,36 @@ Every slot declared in `packages/substrate/*`, its filler, and whether the fille
 | `registerTimelineSource` (time), name `money` | composition root | `substrate/money`'s `moneyLane(money)` | checked, exact |
 | `registerTimelineSource` (time), other names | composition root | the slices' sources of the team's own acts and the record's own acts (`slice/action` among them) | must be `TimelineSource` |
 | `registerGoverningLines` (time) | composition root | `[lineKinds(organisations).lines.part_of]` | checked |
-| `registerHypothesisTest` (time) | composition root | `slice/inquiry`'s test | must be `(id: Id<string>) => boolean`; identical in all six packages (checked) |
-| `registerFollowReader` (time) | composition root | `slice/operations`' read of members' following | must be `FollowReader` |
+| `registerHypothesisTest` (time) | composition root | `slice/understanding`'s test, by an id's form alone | must be `(id: Id<string>) => boolean`; identical in all six packages (checked) |
+| `registerFollowReader` (time) | composition root | `slice/following`'s read of members' following | must be `FollowReader` |
 | `registerLiveDeadlines` (time), name `obligations` | composition root | `substrate/obligations`' `liveDeadlines(obligations)` (new) | checked, exact |
 | `registerLiveDeadlines` (time), other names | composition root | `slice/action`'s clocks | must be `LiveDeadlineSource` |
 | `registerOverlapKinds` (ties) | composition root | `overlapKinds(organisations)`, and `Object.values(eventKinds(time).roles)` | checked |
-| `registerHypothesisTest` (ties) | composition root | `slice/inquiry`'s test | as time's |
+| `registerHypothesisTest` (ties) | composition root | `slice/understanding`'s test, by an id's form alone | as time's |
 | `registerPartyReader` (contracts) | composition root | `substrate/organisations`' `partyReader(organisations)` (new) | checked, exact |
 | `registerMoneyReader` (contracts) | composition root | `substrate/money`'s `contractMoneyReader(money)` | checked, exact |
 | `registerLineReader` (money) | composition root | `substrate/organisations`' `lineReader(organisations)` | checked, exact |
 | `registerBindingResolver` (money) | composition root | `substrate/analysis`' `bindingResolver(analysis)` | checked, exact (was C7; fixed) |
-| `registerHypothesisTest` (money) | composition root | `slice/inquiry`'s test | as time's |
+| `registerHypothesisTest` (money) | composition root | `slice/understanding`'s test, by an id's form alone | as time's |
 | `registerBindingReader` (organisations) | composition root | `substrate/obligations`' `bindingReader(obligations)` | checked, exact |
 | `registerRosterSource` (organisations), name `analysis` | composition root | `substrate/analysis`' `rosterSource(analysis)` | checked, exact (its table key fixed) |
-| `registerHypothesisTest` (organisations) | composition root | `slice/inquiry`'s test | as time's |
+| `registerHypothesisTest` (organisations) | composition root | `slice/understanding`'s test, by an id's form alone | as time's |
 | `registerSourceReader` (organisations) | composition root | `intake/capture`'s reader of sources | must be `SourceReader` |
 | `registerCommitmentsReader` (norms) | composition root | `substrate/obligations`' `commitmentsReader(obligations)` | checked, exact |
 | `registerLayer` (norms) | each layer's start: `startLaw`, `startStandards`, `startPolicies`, `startJudgments` | its `LayerRegistration` (judgments' relation validator takes the new `{ kind, detail }` ends) | inside each start; no offered item |
 | `registerTextOriginCheck` (policies), `team_sending` | composition root | `slice/action`'s check of the team's own sending | must be `TextOriginCheck` |
-| `registerTextOriginCheck` (policies), `member_account` | composition root | `slice/find`'s check of members' own accounts | must be `TextOriginCheck` |
+| `registerTextOriginCheck` (policies), `member_account` | composition root | `slice/content`'s check of members' own accounts | must be `TextOriginCheck` |
 | `registerOccurrenceEvidence` (obligations), name `analysis` | composition root | `substrate/analysis`' `occurrenceEvidence(analysis)` | checked, exact |
 | `registerTriggerSource` (obligations) | composition root | the slices' sources, `slice/action`'s requests the team sent among them | must be `TriggerSource` |
 | `registerProceedingReader` (obligations) | composition root | an adapter over `substrate/judgments`' `proceedingOf`: `(ctx, p) => proceedingOf(judgments, ctx, p).ok` | checked (the adapter) |
-| `registerHypothesisTest` (obligations) | composition root | `slice/inquiry`'s test | as time's |
-| `registerHypothesisTest` (analysis) | composition root | `slice/inquiry`'s test | as time's |
+| `registerHypothesisTest` (obligations) | composition root | `slice/understanding`'s test, by an id's form alone | as time's |
+| `registerHypothesisTest` (analysis) | composition root | `slice/understanding`'s test, by an id's form alone | as time's |
+| `registerProjectConcerns` (organisations) | composition root | `slice/projects`' read of what a project concerns | must be the slot's own type |
+| `registerPassageJudge` (entities) | composition root | an adapter over `kernel/record`'s `readPassage` with version `null`, on a hold that reaches the corpus, and `heldAndVisible`'s `inUse` | must be `PassageJudge` and `DocumentUse` |
+| `registerTextReader` (ties) | composition root | `intake/acquisition`'s reader of a document's text | must be the slot's own type |
+| `registerPositionReader` (money, organisations) | composition root | `kernel/authority`'s `positionReader` | must be `PositionReader`; one type in both |
 
-No slot is left without a named filler. Entities, traverse and judgments declare no slot. Besides the slots, the composition root gives several packages readers at start (the jurisdiction reader, `ContributeReader`, `TeamFiscalYearReader`, analysis's `CaptureReader`, `FormatsPort` and `SheetEngine`); items 5, 6 and 12 above are what would replace three of them.
+No slot is left without a named filler. Traverse and judgments declare no slot. Besides the slots, the composition root gives several packages readers at start (analysis's `positionReader` and `projectFence` from `kernel/authority`; the jurisdiction reader, `ContributeReader`, `TeamFiscalYearReader`, analysis's `CaptureReader`, `FormatsPort` and `SheetEngine`); items 5, 6 and 12 above are what would replace three of them.
 
 ## Integration
 

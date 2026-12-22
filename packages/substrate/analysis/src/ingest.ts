@@ -1,6 +1,7 @@
 // Money facts from tables: a member adopts a binding of a table's columns to money's fields and asks for rows to be
 // written; the consumer `analysis-money-ingest` writes them in the background through money's own act, in pages, and
 // keeps every row's outcome; and the resolver money's slot is filled with.
+import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -14,7 +15,16 @@ import {
   STAGE_FAMILIES,
   writeFactsFromTable,
 } from "@civicsmith/substrate-money";
-import type { BindingKey, Column, ColumnRole, IngestKey, MoneyBinding, MoneyIngest, TableKey } from "../contract.ts";
+import type {
+  BindingKey,
+  Column,
+  ColumnRole,
+  IngestKey,
+  MoneyBinding,
+  MoneyIngest,
+  SourceExtent,
+  TableKey,
+} from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
 import { declarationSeen, declarationsOf, rowsOf, tableRow, tableSeen } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
@@ -410,16 +420,37 @@ async function ingestPage(state: AnalysisState, ctx: CallContext, ingest: Row): 
 
 // ---- what money's slot is filled with ----
 
+/** The passage a declaration's table was read from: the sheet's range, or the whole document where the table is a whole
+ *  file or a sheet with no range the extent grammar can hold; `null` for a frozen table of uses, read from no document. */
+// canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
+function passageOf(declaration: Row): AdoptedBinding["passage"] | null {
+  if (declaration.document === null) return null;
+  const from = json<SourceExtent>(declaration.extent);
+  const ranged =
+    "sheet" in from && from.range !== null
+      ? readExtent({ kind: "sheet-range", sheet: from.sheet, range: from.range, ref: `${from.sheet}!${from.range}` })
+      : null;
+  const extent: Extent = ranged?.ok ? ranged.extent : { kind: "document", ref: "the whole document" };
+  return { document: text(declaration.document), extent } as unknown as AdoptedBinding["passage"];
+}
+
 /** The resolver money's `registerBindingResolver` is filled with: the binding of that key adopted for that table, when
- *  the call may see a declaration it was adopted over, or `null`. */
+ *  the call may see a declaration it was adopted over, or `null`; with the passage of the declaration a new fact would
+ *  be written from, or of the one it was adopted over where none is released for use. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export function bindingResolver(state: AnalysisState): BindingResolver {
   return (ctx, table, binding): Outcome<AdoptedBinding | null, ForeignCode> => {
     const row = bindingRow(state.serve(), ctx, binding);
     if (row === null || text(row.data_table) !== table) return accept(null);
+    const usable = declarationToCite(state.serve(), ctx, row);
+    const seq = usable.ok ? usable.value : Number(row.declaration);
+    const declaration = declarationsOf(state.serve(), text(row.data_table)).find((one) => Number(one.seq) === seq);
+    const passage = declaration === undefined ? null : passageOf(declaration);
     return accept({
       binding: text(row.key) as BindingKey,
       table: text(row.data_table) as TableKey,
+      ...(passage ? { passage } : {}),
       adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],
       at: text(row.made_at) as Instant,
     });

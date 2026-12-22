@@ -328,7 +328,9 @@ export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) 
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. One adopted over a declaration of the table the call may not see is not answered to it. Money's slot
+ *  call may see. One adopted over a declaration of the table the call may not see is not answered to it. It names the
+ *  passage the table was read from (the sheet's range, or the whole document), of a declaration the call sees, one whose
+ *  document is in use where there is one; none for a frozen table of uses, which was read from no document. Money's slot
  *  names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey` are these), which are their
  *  only identity, and a row crosses to money as the decimal form of the row number its sheet gave it. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve

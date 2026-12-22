@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { adoptBinding, bindingResolver, readMoneyIngest, writeMoneyFromTable } from "../../contract.ts";
 import {
   act,
+  capture,
   column,
   entity,
   fireOnce,
@@ -14,6 +15,7 @@ import {
   later,
   looked,
   refusedWith,
+  spreadsheet,
   table,
   value,
   world,
@@ -206,13 +208,40 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
     const resolver = bindingResolver(w.analysis);
+    const document = w.fakes.captures.get(t.capture)?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
       binding: binding.key,
       table: t.key,
+      passage: { document, extent: { kind: "document", ref: "the whole document" } },
       adoptedBy: "ann",
       at: binding.at,
     });
     assert.equal(value(resolver(w.ctx.ann, sha256("other") as never, binding.key)), null);
     assert.equal(value(resolver(w.ctx.ann, t.key, sha256("other") as never)), null);
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "the passage a binding names is the sheet's range, of a declaration whose document is in use where one is": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const cells = CSV.trim()
+      .split("\r\n")
+      .map((line) => line.split(",").map((text) => ({ text })));
+    const extent = { sheet: "Ledger", range: "A1:E4" };
+    const t = value(
+      await table(w, "", COLUMNS, { capture: capture(w, spreadsheet([{ name: "Ledger", rows: cells }])), extent }),
+    ).written;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const named = () => value(bindingResolver(w.analysis)(w.ctx.ann, t.key, binding.key))?.passage;
+    const first = w.fakes.captures.get(t.capture)?.document as string;
+    const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };
+    assert.deepEqual(named(), { document: first, extent: ranged });
+    w.fakes.notInUse.add(first);
+    assert.equal(named()?.document, first, "with no other, the one it was adopted over");
+    const other = value(await table(w, CSV, COLUMNS)).written;
+    assert.equal(other.key, t.key);
+    const second = [...w.fakes.captures.values()].map((one) => one.document).find((one) => one !== first);
+    assert.deepEqual(named(), { document: second, extent: { kind: "document", ref: "the whole document" } });
   },
 });
