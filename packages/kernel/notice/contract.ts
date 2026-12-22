@@ -171,7 +171,10 @@ export type ItemWords<C extends string> = {
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 export type ItemBasis<C extends string> = {
   readonly rests: readonly ItemRef[];
-  readonly derivation: { readonly shown: true; readonly how: ItemWords<C> } | { readonly shown: false; readonly why: C } | null;
+  readonly derivation:
+    | { readonly shown: true; readonly how: ItemWords<C> }
+    | { readonly shown: false; readonly why: C }
+    | null;
 };
 
 /** When an item was raised: the instant, or `null` with the code of why it is undetermined. */
