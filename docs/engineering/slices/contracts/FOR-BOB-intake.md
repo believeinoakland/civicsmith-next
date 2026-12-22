@@ -1,8 +1,8 @@
 # For Bob: bringing documents in. Two questions, and what was settled without you
 
-22 December 2026. Three contracts are written. *Capture* says how a document enters the team's record, is reviewed and released, and is redacted or removed. *File safety* says whether a file may be used, and how it may be looked at before then. *Sources* covers the doorbell, the inbox, and what a team knows and may tell of the people who gave it things. No code is written yet, so everything here is easy to change.
+22 December 2026. Four contracts are written. *Capture* says how a document enters the team's record, is reviewed and released, and is redacted or removed. *File safety* says whether a file may be used, and how it may be looked at before then. *Sources* covers the doorbell, the inbox, and what a team knows and may tell of the people who gave it things. *Reading* says how a document's text is read, read again and interpreted, once the file may be used. No code is written yet, so everything here is easy to change.
 
-**What you need to do.** Answer the two questions below; "as recommended" is enough. Then read the four points after them, where something you said or a screen you know changes. Nothing else here needs you. The tables are there if you want to object to something.
+**What you need to do.** Answer the two questions below; "as recommended" is enough. Then read the six points after them, where something you said or a screen you know changes. Nothing else here needs you. The tables are there if you want to object to something.
 
 ## Your questions
 
@@ -28,11 +28,13 @@ A member can ask for a deeper check of a file, or for a safe copy of it. That ma
 
 **Recommended: B.** The one who gave their word decides whether the file leaves. *Now:* A.
 
-Keys: `72kdx3`, `7e07pa`, `tn6g84`. File safety's limit 21.
+**This is not about AI.** An AI may read confidential material when a member of one of those projects asks, unless the team or the project keeps its material away from AI. That is your own rule, and the contract on reading follows it when a member asks an AI to transcribe a page (its limit 13). If you answer B or C here and want the same for AI, say so: it would then cover everything the assistant reads, not only pages.
+
+Keys: `72kdx3`, `7e07pa`, `tn6g84`; for AI, `1tn9ty`, `hjk254`. File safety's limit 21.
 
 **Already with you, and not asked again:** a file no scanner can clear stays out of use, whoever asks (`57ccjg`). Capture's limits 31 and 40 and file safety's limits 1 to 3 follow from it. They change if you change it. Your answer on the older `http` addresses (question 5 of `FOR-BOB-level0-sorted.md`) governs capture too.
 
-## Four points that differ from what you said or have seen
+## Six points that differ from what you said or have seen
 
 Each was decided by the session under your delegation. Say so if you disagree.
 
@@ -40,6 +42,8 @@ Each was decided by the session under your delegation. Say so if you disagree.
 - **An administrator turns the gatekeeper on or off.** You asked for a gatekeeper that a team can enable, and didn't say who does. It decides for the whole team which strangers are heard, like the other team-wide switches administrators hold. It adds one line to the closed list of their powers. (`xs06z7`, `y830vm`)
 - **"Help me write this" comes off the screen about a source.** Your rules already keep the link from a source to a person out of what the assistant may read. On this screen, the words a member types are that link, and they would go to the AI's provider. *Cost:* the member writes a line or two alone. (`6yvt2d`, `gg6zb4`)
 - **A published case gives the day an unnamed source's material came in, not the exact time.** The exact time can point to who was at work, or whose network was used. *Cost:* a reader can't check the hour. The source still has it on their receipt. (`bas156`)
+- **The page about a document shows which parts were interpreted, but names the investigation only to members who may see it.** You ruled that it says "for which investigation". For a hidden project, that would tell everyone that the project looked. *Cost:* others see a part marked as interpreted with no reason given. As opening a part also has it interpreted, the mark can tell that somebody opened it. It never says who, or which of the reasons it was. (`2qbz34`, `2x4bv8`, `dzsrsj`)
+- **A passage can't be cited until the whole document has been read once.** You ruled that every part can be cited, and it can, but not yet while the reading goes on. A passage's address depends on how the whole document was read, so an earlier citation would be marked out of date as soon as the reading ended. *Cost:* for a scan of thousands of pages, hours. It can be searched and read as the text arrives. (`x48v7a`, `h9qzv4`)
 
 ## The rest, settled or decided
 
@@ -205,9 +209,9 @@ Each part has its own numbering, which is that of the contract's notes. **(a)** 
 
 | About | | Answer |
 |---|---|---|
-| Who turns on the gatekeeper | b | An administrator: see the four points above |
-| Whether the assistant may help write about a source | b | No: see the four points above |
-| Whether a published case gives the exact time | b | No, the day: see the four points above. The contract still hands over the exact instant |
+| Who turns on the gatekeeper | b | An administrator: see the six points above |
+| Whether the assistant may help write about a source | b | No: see the six points above |
+| Whether a published case gives the exact time | b | No, the day: see the six points above. The contract still hands over the exact instant |
 
 ### Refusals and limits
 
@@ -229,7 +233,7 @@ Each part has its own numbering, which is that of the contract's notes. **(a)** 
 | | Refusal or limit | | Why, or source |
 |---|---|---|---|
 | 9 | Pulling, discarding, returning and recording need the contribute permission. Any member can read the inbox | a | `n87k5b`, `jgsbj4` |
-| 10 | A discarded item is cleared seven days after it was discarded | b | See the four points above |
+| 10 | A discarded item is cleared seven days after it was discarded | b | See the six points above |
 | 11 | A source's withdrawal can't be discarded, only recorded | a | `jp8djv` |
 | 12 | A knock pulled for named projects disappears from everyone else's inbox | a | You asked that handled knocks stay visible (1 October), and later that such material be seen by those projects alone (`72kdx3`, 22 December). The later governs. *Cost:* others may remember that it was there |
 | 13 | A pulled knock can't be returned to new, and nothing more can be done with one removed for good. Discarding several answers each by itself | b | What was pulled is a document by then |
@@ -284,3 +288,74 @@ Each part has its own numbering, which is that of the contract's notes. **(a)** 
 | 42 | The evidence of a consent about a pseudonym, or of a withdrawal of everything, is read by the member who recorded it alone | b | It belongs to no entry with named readers. *Cost:* once they leave, nobody can read it |
 
 **Decided not to limit:** the inbox has no cap. The most a flood could bring at your figures is about 1,440 knocks and 11 GB a day. Turning a whistleblower away would cost more.
+
+## Reading a document
+
+### Questions the contract raised for you
+
+| About | | Answer |
+|---|---|---|
+| Citing a passage while the document is still being read | b | Not until its first reading ends: see the six points above |
+| Sending the pages of confidential material to an AI | a | Allowed when a member asks, unless it is kept from AI: see the end of question 2. `1tn9ty`, `hjk254` |
+
+### Refusals and limits
+
+**While a document is read**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 1 | A passage can't be cited until the first reading ends | b | See the six points above |
+| 2 | A step that fails is tried three times within an hour. The page is then stated as unread, and is read later only if a member asks | a, b | Later reading by request is settled (`r1hpby`, `3j1kf7`); three tries in an hour is added. *Cost:* after a long outage, somebody must ask for each scan it touched |
+| 3 | Where a copy had no program for reading scans and gains one, scans already read stay unread until a member asks for each. A list shows them | a | Never a silent sweep: `3j1kf7`, provisional. *Cost:* a team with many old scans asks many times |
+| 4 | A search says how far a document still being read was searched | a | `x48v7a` |
+| 5 | The same file held as two documents is read twice | b | Sharing the work would show, by its speed, that a hidden copy exists. *Cost:* the work is done twice |
+
+**Reading again**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 6 | It needs the contribute permission, a reason, and that the member was shown the cost. If the document changed meanwhile, the cost is shown again | a, b | The cost and the member's request: `3j1kf7`. The permission and the reason are added, since it changes what everyone reads |
+| 7 | Whoever sees the document reads the reason. Asking is refused when nothing is unread, when the page is no picture, while the document is being read, and when only the missing scan reader could help | a, b | `s4czbj`, `3j1kf7`. *Cost:* a member must not put anything private in the reason |
+| 8 | Nothing is read again by itself when Civicsmith's readers improve. The document is listed as one that could be read better | a | `3j1kf7` |
+| 9 | A new reading of the whole document isn't shown until it is complete. If it fails, the old one stays. Pages read again replace the old ones one by one | b | Otherwise a failure would leave the document empty. *Cost:* the better text comes later. `syd3dk` says that it replaces the old one at once; it is to be reworded |
+| 10 | Passages already cited are marked as resting on an earlier reading, and the member is told so before asking. What a member stated of the document stays, each quotation marked where its words are no longer there | a, b | `h9qzv4`, `s4czbj`. The second half is added |
+| 11 | The text of an earlier reading isn't kept, only who read it, how, and whether it was the same. A passage cited from it still shows its text | a | `h9qzv4`, `bjba2f`. *Cost:* two readings can't be laid side by side |
+
+**A page transcribed by an AI**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 12 | It is offered only for a page that is a picture nothing else could read. It needs the contribute permission, a reason, an account that pays, and the cost shown | b | The scan reader can be measured, and an AI's reading isn't yet. *Cost:* a page read badly can't be given to an AI |
+| 13 | The page's picture goes to the AI's provider and can't be called back. Whether AI may see the document is asked when the member asks, and again as it is sent | a | `hjk254` |
+| 14 | The text is labeled as an AI's, and its grade is undetermined | a | `t9nges` |
+
+**Interpreting a part**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 15 | Asking for a part to be interpreted needs the contribute permission; opening one doesn't. Names, dates and an agenda's files wait until the first reading ends | b | Asking changes the shared record, and opening is only reading. The wait follows from limit 1 |
+| 16 | A part shows as interpreted with no reason, when it was only opened, or was asked for by a question or project the reader can't see | b | See the six points above |
+| 17 | Dates are drawn from a part only when it is cited or asked for. They are shown only to those who may see what they were drawn for | a, b | `f49wsh`. The second half is added: a date would tell that a hidden finding exists (`2x4bv8`). *Cost:* a member who can't see it asks for the part again |
+| 18 | The typed cells of a sheet are given only for a part somebody opened, cited or asked for, 20,000 to an answer | a, b | `ekk9ac`. The figure is added |
+| 19 | Parts proposed from a question's own words are found by those words alone, and aren't kept. The assistant's proposals, 50 at a time, wait for a member and are shown only to those who see the question or project | a, b | `ekk9ac`. The figure is added |
+
+**Readings a member or an AI adds**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 20 | A name added to a document must be quoted from it, letter for letter, 200 at a time. A grade offered with it is refused. A proposed table holds at most 2,000 cells, and is refused until the program proposing it was measured; a cleaned text holds 20,000 characters | a, b | `ex1kd2`, `0z3x76`, `ka4v3v`, all provisional. The figures are added |
+| 21 | What the assistant proposed and what a member stated stay in lists of their own. A search of what documents name doesn't find them, even once accepted | a, b | For proposals `hptb16`, provisional; for a member's own statements it is added. *Cost:* a member who corrects a badly read name still won't find it by that search |
+| 22 | A proposal says that a machine made it, and never for whom | b | A missing name would itself say "a hidden project". *Cost:* a member asks around to learn who began it |
+| 23 | Only the member who stated a reading withdraws it. Names already matched from it stay, and can be disputed | b | As you ruled for connections and sources. *Cost:* once they leave, a wrong one is disputed, not withdrawn |
+
+**The assistant, measurements and notices**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 24 | In one answer the assistant gets five pages or 200 paragraphs, 2,000 cells, or 50 of any other list, and never over 30,000 characters. It can't interpret, read again, transcribe or accept | a, b | "A few pages at a time": `g4r999`. The figures are added |
+| 25 | Any member with the contribute permission may record how accurate a reading program was measured to be. One dated before the present measurement is refused | a, b | The permission is provisional: `8arjxb`. *Cost:* one member's measurement changes the grade of many documents |
+| 26 | A program found worse raises one task, addressed to nobody, naming the documents the member may see | b | Nobody owns the reading programs. *Cost:* it can lie unanswered |
+| 27 | A member is told when a reading they asked for ends. The one who brought a document in is told when its first reading took over ten minutes, or stopped short | a, b | `gfggbf` asks for a notice. Quick and complete readings send none, which is added. *Cost:* a page only partly legible is stated on the document, with no notice |
+| 28 | Two versions of an address that Civicsmith can't read are compared by their bytes alone. One still being read for the first time can't be compared yet | b | Reporting a change that isn't one costs less than missing one (`5etp4n`). *Cost:* a file saved again unchanged can read as different |
+
+Every list gives 200 items a page, and a reason is 2,000 characters at most, as for capture.

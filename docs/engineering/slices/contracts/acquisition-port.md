@@ -13,7 +13,7 @@
 
 **Checked.** `tsc -b` on the package passes and `biome check` is clean. The titles of every entry cited were written from the canon as it stands. No other package was changed, so none was type-checked.
 
-**Contract changes elsewhere.** None made. Asked for in `acquisition.md`; two block the build: `intake/capture` (several forgetters in an expunging, with ground and member) and `substrate/time` (dates for a member's request, which is a row).
+**Contract changes elsewhere.** None made. Asked for in `acquisition.md`; two block the build: `intake/capture` (several forgetters in an expunging, with ground and member; since made at integration) and `substrate/time` (dates for a member's request, which is a row).
 
 **Notices.** The package has none open.
 

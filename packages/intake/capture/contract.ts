@@ -110,6 +110,7 @@ import type {
   HoldInPlace,
   HoldUnknown,
   PackageDeclaration,
+  PackageName,
   PackageStore,
   Randomness,
   Transaction,
@@ -140,7 +141,8 @@ export type KnownSystem = (system: string) => boolean;
  *  files the system derives from them; its holds on ops, the record and the scheduler; the handles of provenance,
  *  fetch and the log of looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers
  *  of the contribute capability, of active members, of a project's owners, of an address's origin system and of the
- *  systems there are; the maker of redacted copies, `null` where the runtime has none; the clock and the randomness. */
+ *  systems there are; the maker of redacted copies, `null` where the runtime has none; the packages that keep
+ *  something of a document and must forget it when it goes (`registerDocumentForgetter`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type CaptureStart = {
@@ -160,6 +162,7 @@ export type CaptureStart = {
   readonly systemOf: SystemOfAddress;
   readonly systemKnown: KnownSystem;
   readonly redactor: Redactor | null;
+  readonly forgetters: readonly PackageName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -2473,20 +2476,27 @@ export declare const holdersOf: (
   capture: Sha256Hex,
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[];
 
-/** Removes what another package holds of a document's files. It joins the transaction given and awaits nothing; a throw
- *  undoes the whole removal. */
+/** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
+ *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. An original given
+ *  up for its redacted copy carries the ground of the redaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export type FilesForgetter = (tx: Transaction, document: Id<string>) => void;
-/** A forgetter is already registered. */
-export type FilesForgetterRegistered = "files_forgetter_registered";
-/** Takes the handle and what `intake/file-safety` offers to remove its notes, views and copies of a document's files,
- *  and registers it; there is one. It is called in the transaction that expunges a document or gives an original up, so
- *  that no view outlives what it shows. While none is registered no document is removed: the act throws. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;
+/** The package's forgetter is already registered. */
+export type DocumentForgetterRegistered = "document_forgetter_registered";
+/** The package is not one of `CaptureStart.forgetters`. */
+export type DocumentForgetterUnexpected = "document_forgetter_unexpected";
+/** Takes the handle, a package's name and what that package offers to remove all it holds of a document: `intake/
+ *  file-safety` its notes, views and copies, `intake/acquisition` the text and its place in the index, and whichever
+ *  packages above them keep any of it. There is one for each package. All are called in the transaction that expunges
+ *  a document or gives an original up, in the order of `CaptureStart.forgetters`, so that nothing outlives what it was
+ *  drawn from. While any package named there has registered none, no document is removed: the act throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const registerFilesForgetter: (
+export declare const registerDocumentForgetter: (
   capturing: Capturing,
-  forget: FilesForgetter,
-) => Outcome<true, FilesForgetterRegistered>;
+  owner: PackageName,
+  forget: DocumentForgetter,
+) => Outcome<true, DocumentForgetterRegistered | DocumentForgetterUnexpected>;
 
 // ---- for the packages above ----
 
@@ -2526,8 +2536,9 @@ export type Arrived = {
 };
 
 /** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
- *  is for `intake/sources`, which keeps who gave each and which were paid for: what it says of a member and of an
- *  origin is in no answer of this package's. Internal: it applies no sight. */
+ *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which tells
+ *  the member who brought a document in how its first reading ended: what it says of a member and of an origin is in no
+ *  answer of this package's. Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];

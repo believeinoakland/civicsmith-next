@@ -139,7 +139,7 @@ export type FileSafetyStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
- *  (`registerFileUse`), and `forgetDocument` (`registerFilesForgetter`); registers its consumers; provides every op
+ *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers; provides every op
  *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then gives
  *  `useReader` to `kernel/record` and `captureReader` to `substrate/analysis`.
  *

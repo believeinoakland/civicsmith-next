@@ -71,7 +71,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - **`kernel/store`**: the third kind of file store, for derived files, which capture asks for too.
 - **`kernel/authority`**: the reader of active members, which fetch, bias and capture ask for too.
 - **`intake/capture`** (done at integration: `registerFileUse`): a slot for this package's `useReader`, of `kernel/record`'s type `UseReader`. The record answers only for a document's own capture, and `PagePart.heldFrom`, `Redaction.heldFrom`, `companionOf` and `copy_not_in_use` need it for parts and waiting copies. Until it is filled each reads held.
-- **`intake/capture`** (done at integration: `registerFilesForgetter`): a slot called in the transaction that expunges a document, for `forgetDocument`; a safe view would otherwise outlive what was expunged.
+- **`intake/capture`** (done at integration: `registerDocumentForgetter`): a slot called in the transaction that expunges a document, for `forgetDocument`; a safe view would otherwise outlive what was expunged.
 
 **Smaller**
 - **`intake/capture`** (done at integration): `FileArrived` gains the instant the file arrived, which "waiting since" is told by. `OpeningTells` gains the releases of a hold (names and reasons), which opening a limited document shows the team.

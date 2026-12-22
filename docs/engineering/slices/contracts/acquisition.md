@@ -2,6 +2,8 @@
 
 Written 22 December 2026 (harvest map §6 items 309-313; survey B §1, §2.1, §3-§5, §7). Contract only, type-checked; no test run. "Old" is the read-only repository.
 
+*Integrated the same day: `integration-contracts-intake.md` says what was made for it in `intake/capture`, and holds its technical questions. `FOR-BOB-intake.md` sorts its limits and Q1 and Q2.*
+
 **In short.** A document is read whole, by itself, once it is released for use: what it is, all its text, and what the reader of its kind finds in it. A part is *interpreted* (typed cells, names tied to the people and bodies the team knows, dates, an agenda's files) only when a member opens it, cites it or asks. It is read again only when a member asks. A reading that fails never takes away the one held.
 
 ## Refusals and limits a member would meet that the canon does not state
@@ -76,13 +78,13 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 ## What other packages must offer or change
 
 **Blocks the implementation**
-- **`intake/capture`**: `registerFilesForgetter` takes one forgetter, file safety's. Acquisition's `forgetText`, and content's and find's after it, must run in the same transaction: make it several, by package, and give each the ground and the member. Until then expunged text would stay here.
+- **`intake/capture`** (done at integration: `registerDocumentForgetter`): one forgetter for each package that keeps something of a document, all in the transaction that removes it, each given the ground and the member. The composition root names the packages, and nothing is removed until each has registered.
 - **`substrate/time`**: `recordDatedFacts` wants a bundle with an edge to the document. A member's request to interpret a part is a row (`PART_ASK_ID`), with none. It must accept such an id, as `f49wsh` says "cites or requests". Until then dates asked for read `not_done` with time's code; those of a citation work.
 - **`substrate/time`** again: `datedFactsFor` answers every dated fact of a document to whoever sees the document. It must keep each request and finding a fact was drawn for and answer the fact only to a call that sees one of them; and every other read of time's that shows a dated fact likewise. Until then a date tells an outsider that a finding or request they cannot see exists, and no date may be handed over.
 - **`slice/find`** fills `registerTextIndex`; **`slice/content`** fills `registerReadingListener`.
 
 **Smaller**
-- **`intake/capture`**: `arrivalsOf` is described as for sources alone; the item of limit 27 needs who brought a document in.
+- **`intake/capture`** (done at integration): `arrivalsOf` is for acquisition too; the item of limit 27 needs who brought a document in.
 - **`substrate/ties`**: the feed of its derivations that `looks.md` asks for, so that acquisition can hand them to the log with `carryLook`. No contract offers it yet, so nothing here promises it.
 - **`found/reading`**: `OcrWorkerAnswer` drops the OCR worker's `digestChecked`, which `PageShown` states. Acquisition can keep it from the worker's own answer; no change needed.
 - **`substrate/entities`**, **`time`**, **`ties`**: none lets the package that reads documents say that a name, a date or a membership is no longer in the text after a reading again. Each keeps what it was given, at its old passage. An op that marks those of a document that the new reading does not give would complete `syd3dk`.
