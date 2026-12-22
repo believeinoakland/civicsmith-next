@@ -1,6 +1,7 @@
 // Workbooks: held from a capture as a calculation, bound to their sources, recomputed by the worker's engine or
 // recorded not recomputed here, linted, noted and checked; none of it a gate.
 import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -57,20 +58,50 @@ const BOOK = () =>
   ]);
 
 /** A fake worker answering each formula cell from the map given, by address, or that it cannot compute it. */
-function worker(values: Readonly<Record<string, string | null>>, refuse: string | null = null): SheetEngine {
+function worker(
+  values: Readonly<Record<string, string | null>>,
+  refuse: string | null = null,
+  of: { readonly doubted?: string; readonly volatile?: string } = {},
+): SheetEngine & { readonly asked: string[] } {
+  const engine = { name: "test-engine", version: "1.0", agreement: null };
+  const asked: string[] = [];
   return {
-    identity: { name: "test-engine", version: "1.0", agreement: null },
-    recompute: async () => {
-      if (refuse !== null) return { ok: false, code: refuse as ForeignCode };
+    asked,
+    recompute: async (capture) => {
+      asked.push(capture);
+      if (refuse !== null) return { engine, cells: { ok: false, code: refuse as ForeignCode } };
       const cells: EngineCell[] = Object.entries(values).map(([cell, v]) => ({
         sheet: "Model",
         cell,
         value: v,
         cannotCompute: v === null ? ("function_unsupported" as ForeignCode) : null,
+        doubt: cell === of.doubted ? ("function_unsupported" as ForeignCode) : null,
+        volatile: cell === of.volatile,
       }));
-      return { ok: true, value: cells };
+      return { engine, cells: { ok: true, value: cells } };
     },
   };
+}
+
+/** The spreadsheet with its one cell format made a date's. The writer has no dates, so its stylesheet is changed in
+ *  place, at the same length, and the part's checksum with it. */
+function dated(bytes: Uint8Array): Uint8Array {
+  const latin1 = new TextDecoder("latin1");
+  const before = latin1.decode(bytes);
+  const start = before.indexOf("xl/styles.xml<?xml") + "xl/styles.xml".length;
+  const end = before.indexOf("</styleSheet>", start) + "</styleSheet>".length;
+  const styles = before
+    .slice(start, end)
+    .replace('"Calibri"', '"Calibr"')
+    .replace(/(<cellXfs.*?)numFmtId="0"/, '$1numFmtId="14"');
+  assert.equal(styles.length, end - start);
+  const part = new TextEncoder().encode(styles);
+  const out = bytes.slice();
+  out.set(part, start);
+  const view = new DataView(out.buffer);
+  view.setUint32(start - "xl/styles.xml".length - 16, crc32(part), true);
+  view.setUint32(before.lastIndexOf("xl/styles.xml") - 30, crc32(part), true);
+  return out;
 }
 
 /** Holds the model as a workbook, as Ann; answers the calculation. */
@@ -227,6 +258,7 @@ export const Cases = casesObject({
     const other = await added(refusing);
     const refused = await wrote(refusing, recomputeWorkbook, { calculation: other });
     assert.deepEqual(refused.why, { why: "worker_refused", code: "workbook_unsupported" });
+    assert.equal(refused.engine?.name, "test-engine");
     assert.equal((await looked(w, readWorkbook, { calculation: id })).recomputes.length, 1);
     refusedWith(await act(w, recomputeWorkbook, { calculation: id }, w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, recomputeWorkbook, { calculation: "CALC-2026-9999" }), "workbook_unknown");
@@ -243,7 +275,8 @@ export const Cases = casesObject({
   "the worker's engine recomputes each formula, compared with its cached value, a volatile cell never compared": async (
     s,
   ) => {
-    const agreeing = await world(s, { sheets: worker({ B1: "300.0000000001", B2: "105", B4: "1" }) });
+    const sheets = worker({ B1: "300.0000000001", B2: "105", B4: "1" });
+    const agreeing = await world(s, { sheets });
     const one = await wrote(agreeing, recomputeWorkbook, { calculation: await added(agreeing) });
     assert.deepEqual(
       [one.outcome, one.counts],
@@ -251,6 +284,7 @@ export const Cases = casesObject({
     );
     assert.equal(one.engine?.name, "test-engine");
     assert.deepEqual(one.volatile, [{ sheet: "Model", cell: "B4" }]);
+    assert.deepEqual(sheets.asked, [sha256(BOOK())]);
     const partial = await world(s, { sheets: worker({ B1: "300", B2: null }) });
     const two = await wrote(partial, recomputeWorkbook, { calculation: await added(partial) });
     assert.deepEqual(
@@ -262,6 +296,46 @@ export const Cases = casesObject({
       (await wrote(differing, recomputeWorkbook, { calculation: await added(differing) })).outcome,
       "differs",
     );
+  },
+
+  // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+  "a value the engine doubts is no disagreement, and a cell it finds volatile is never compared": async (s) => {
+    const recomputed = async (sheets: SheetEngine) => {
+      const w = await world(s, { sheets });
+      return wrote(w, recomputeWorkbook, { calculation: await added(w) });
+    };
+    const doubted = await recomputed(worker({ B1: "300", B2: "0" }, null, { doubted: "B2" }));
+    assert.deepEqual(
+      [doubted.outcome, doubted.cannotCompute],
+      ["partial", [{ sheet: "Model", cell: "B2", cause: "function_unsupported" }]],
+    );
+    const agreed = await recomputed(worker({ B1: "300", B2: "105" }, null, { doubted: "B2" }));
+    assert.equal(agreed.outcome, "agrees");
+    const resting = await recomputed(worker({ B1: "300", B2: "0" }, null, { volatile: "B2" }));
+    assert.deepEqual(
+      [resting.outcome, resting.volatile],
+      [
+        "agrees",
+        [
+          { sheet: "Model", cell: "B2" },
+          { sheet: "Model", cell: "B4" },
+        ],
+      ],
+    );
+  },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  "a date the file caches is compared by the number it stores": async (s) => {
+    const bytes = dated(
+      spreadsheet([{ name: "Model", rows: [[{ formula: "44830+3", cached: { number: "44833" } }]] }]),
+    );
+    for (const [value, outcome] of [
+      ["44833", "agrees"],
+      ["44834", "differs"],
+    ] as const) {
+      const w = await world(s, { sheets: worker({ A1: value }) });
+      assert.equal((await wrote(w, recomputeWorkbook, { calculation: await added(w, bytes) })).outcome, outcome);
+    }
   },
 
   // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept

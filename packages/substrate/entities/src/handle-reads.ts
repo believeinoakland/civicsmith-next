@@ -10,12 +10,14 @@ import type {
   Entity,
   EntityId,
   EntityUnknown,
+  RelationId,
   RelationKind,
   ResolutionFeedPosition,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { strongestAfter } from "./reads.ts";
-import { entitiesOf, entityIdOf } from "./registry.ts";
+import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
+import { reachOf } from "./relations.ts";
 import { EntitiesState, text } from "./state.ts";
 import { CHANGE } from "./tables.ts";
 
@@ -31,6 +33,24 @@ export function entityOf(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+// canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares
+export function reachedFrom(
+  entities: Entities,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<
+  {
+    readonly entity: EntityId;
+    readonly reaches: readonly { readonly entity: EntityId; readonly through: RelationId }[];
+  },
+  ArgumentsMalformed | EntityUnknown
+> {
+  const state = EntitiesState.of(entities);
+  if (typeof id !== "string") return refuse("arguments_malformed");
+  const entity = heldEntity(state, id);
+  return entity === null ? refuse("entity_unknown") : accept({ entity, reaches: reachOf(state, ctx, entity) });
 }
 
 /** The strongest resolution of each document the call sees, strongest first and then by document id. */

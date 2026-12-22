@@ -2,11 +2,12 @@
 // extent (which part of a document) with its one grammar, its canonical form, its test of coverage and its check
 // against what the record knows of the document; and the instrument, its versions and its portions (a path with the
 // passage it points at), the shape norms and contracts both hold, with the instrument's key composed only from the
-// jurisdiction's profiles. Pure: no storage, no clock, no words. The content address taken over an extent's canonical
-// form is `slice/content`'s.
+// jurisdiction's profiles; and the content address, taken over a capture, an extent's canonical form and a chain's.
+// Pure: no storage, no clock, no words; the one hash is the caller's.
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Conflict, View } from "@civicsmith/found-jurisdictions";
+import { contentAddress as contentAddressImpl } from "./src/address.ts";
 import { checkExtentBounds as checkExtentBoundsImpl } from "./src/bounds.ts";
 import {
   canonicalExtent as canonicalExtentImpl,
@@ -261,6 +262,28 @@ export type CanonicalExtent = string & { readonly [canonicalBrand]: true };
  *  them as the same: the form is fixed byte for byte as content addresses were already taken over it (a part's
  *  element reference written `ref`), so no imported content address moves. */
 export const canonicalExtent: (extent: Extent) => CanonicalExtent = canonicalExtentImpl;
+
+declare const contentAddressBrand: unique symbol;
+
+/** A content address: the SHA-256, as 64 lower-case hexadecimal characters, that names one passage of one capture
+ *  under one chain. Nothing allocates it, and two members who cite the same passage get the same one. */
+// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+export type ContentAddress = string & { readonly [contentAddressBrand]: true };
+
+/** Takes the capture's SHA-256, an extent, the canonical form of the chain its text was produced by (`null` where no
+ *  chain applies, as for an image cited as itself, or none is held) and the record's one hash over a string's UTF-8,
+ *  and returns the passage's content address. It is taken over the canonical JSON of `{v: 1, capture_sha, extent,
+ *  chain}`, the extent and the chain each as its canonical text and an absent chain as null: byte for byte the form
+ *  imported addresses were taken over, so none moves. The chain is given as `found/text-chain`'s `canonicalChain`
+ *  writes it: any other text gives another address. Never throws. */
+// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+// canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
+export const contentAddress: (
+  captureSha256: string,
+  extent: Extent,
+  chain: string | null,
+  sha256: (text: string) => string,
+) => ContentAddress = contentAddressImpl;
 
 /** What `citedAs` an extent is: `bytes` for an image unless stated as text, `envelope` for an envelope item, and `text`
  *  for every other kind. */

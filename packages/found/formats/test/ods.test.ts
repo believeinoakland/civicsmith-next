@@ -230,6 +230,7 @@ test("a workbook's formulas are kept as written beside their cached values; an e
       formula: "of:=SUM([.A1:.A1])",
       cached: "3",
       cachedKind: null,
+      cachedStored: null,
       volatile: false,
       array: null,
     },
@@ -239,10 +240,20 @@ test("a workbook's formulas are kept as written beside their cached values; an e
       formula: "of:=1/0",
       cached: "#DIV/0!",
       cachedKind: "error",
+      cachedStored: "#DIV/0!",
       volatile: false,
       array: null,
     },
-    { sheet: "F", cell: "D1", formula: "of:=NOW()", cached: null, cachedKind: null, volatile: true, array: null },
+    {
+      sheet: "F",
+      cell: "D1",
+      formula: "of:=NOW()",
+      cached: null,
+      cachedKind: null,
+      cachedStored: null,
+      volatile: true,
+      array: null,
+    },
   ]);
 });
 
