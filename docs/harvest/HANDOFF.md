@@ -35,6 +35,7 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Intake's capture | `claude/capture`, `claude/s-b7-homes`, `s-capture` | Rows 2 and 3 of `integration-below6.md`'s "In no unit yet", then the code of `intake/capture` | `capture.json` |
 | Guides and norms | `claude/below7`, `claude/s-guides-owed`, `s-norms-ids` | Seven procedure guides, a guide's expunging, opaque ids for norms (rows 1 and 5 there) | `below7.json` |
 | Our own browser, contract only | `claude/contracts-browser`, `claude/contract-browser` | `fleet/browser` (item 341), and in its notes what `intake/fetch` must change | `browser.json` |
+| Below levels 4 and 5 | `claude/below8`, `claude/s-b8-kernel`, `s-b8-sub`, `s-b8-found` | What `integration-contracts-l45.md` asks of the kernel, substrate and foundations; what it asks of intake waits for `claude/capture` | `below8.json` |
 
 **Next, yours to start,** in this order (Bob may change it):
 1. After `claude/below6`: the code of `intake/capture`; then `intake/file-safety` and `intake/sources`; then `intake/acquisition`. First do what its report (`../engineering/slices/below/integration-below6.md`, "In no unit yet") leaves without an owner: capture waits on two rows of `kernel/provenance` and `slice/looks` there.
@@ -53,6 +54,9 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | `fleet/browser` (new) and `intake/fetch`: a browser of our own in a container in the team's account, for signed-in fetches and `renderPage`, in place of Cloudflare's, which signs each request as a bot's; plain fetches go out through the same container, because a Worker's own carry a header naming the team's domain (item 287). Contract first, once item 341 is on `main`; its questions go to Arch #4 | items 337 and 341; limit 9 of `../engineering/slices/contracts/fetch.md`, overturned |
 | A timestamp token must not tell when an unnamed source's material came in (`bas156` with `pzvs1j`): proposed to Arch #4 on 22 December, a received file's timestamp asked for at a fixed hour after its day has ended, and any other token left out of the case and said so. It changes `intake/fetch`, `intake/capture`, `tool/case-checker` and `slice/case-preparation` | `integration-below6.md`, "For the coordinator" |
 | Reading a picture beside a page's text (`found/reading`, then `intake/acquisition`'s contract) | `integration-below6.md`, "In no unit yet", 4 |
+| An owner for bringing in a public register (`3gq50j`, screen `6w0wxd`), before levels 4 and 5 close | `../engineering/slices/contracts/following.md`, T4 |
+| Titles only: notices `ncjd4s493`, `neej8xysf`, `nbrfrqw0s`; three citations of `ddfese` in `slice/publication` | with the notices pass |
+| A test container in the Civicsmith Cloudflare account, approved by Bob on 22 December, not run: the token lacks permission for containers, and he has been asked to add it | item 341 |
 | Litigation holds: with `slice/plans` or `slice/action`, no package of their own | `../engineering/slices/survey/g-action.md` |
 | Programs of AI providers, after Arch #4's new research on terms: add adapters for those newly allowed; the 17 and 12 of the first survey are provisional | item 336; `../engineering/slices/survey/provider-terms/` |
 | Lines to Bob, not questions, not known to have reached him: the assistant loses a login when its member signs out; turning archive saves off drops those waiting; no built-in AI until the founder answers; and what members see of `claude/below6` | `integration-below6.md`, decisions 4, 5, 7, 8 |
