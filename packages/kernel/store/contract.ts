@@ -24,6 +24,7 @@ import {
 } from "./src/bind.ts";
 import { acquireClaim as acquireClaimImpl, releaseClaim as releaseClaimImpl } from "./src/claims.ts";
 import {
+  exportIdFloors as exportIdFloorsImpl,
   exportPurges as exportPurgesImpl,
   exportRows as exportRowsImpl,
   exportTables as exportTablesImpl,
@@ -67,6 +68,16 @@ import {
 } from "./src/place.ts";
 import { lastWholePurge as lastWholePurgeImpl, purge as purgeImpl } from "./src/purge.ts";
 import { SAYS_NOTHING as SAYS_NOTHINGImpl, versionsReading as versionsReadingImpl } from "./src/readings.ts";
+import {
+  closeRestoration as closeRestorationImpl,
+  isNewCopy as isNewCopyImpl,
+  nameRestorer as nameRestorerImpl,
+  openRestoration as openRestorationImpl,
+  restorableTables as restorableTablesImpl,
+  restoredSoFar as restoredSoFarImpl,
+  restoreRows as restoreRowsImpl,
+  restoreTombstones as restoreTombstonesImpl,
+} from "./src/restore.ts";
 import { sql as sqlImpl } from "./src/statements.ts";
 import { declareExposure as declareExposureImpl, declareTable as declareTableImpl } from "./src/tables.ts";
 import {
@@ -877,12 +888,14 @@ export const nameExporter: (
   consumer: PackageName,
 ) => Outcome<Exporter, ExporterNamed, { readonly heldBy?: PackageName }> = nameExporterImpl;
 
-/** A declared table as an export states it: its owner, its name, its class, the columns its rows are read in the order
- *  of, and what it is rebuilt from (empty for a table that cannot be). */
+/** A declared table as an export states it: its owner, its name, its class, the last step of its migrations, which its
+ *  rows are in the shape of, the columns its rows are read in the order of, and what it is rebuilt from (empty for a
+ *  table that cannot be). */
 export type ExportedTable = {
   readonly owner: PackageName;
   readonly table: TableName;
   readonly exportClass: ExportClass;
+  readonly step: number;
   readonly key: readonly string[];
   readonly derivedFrom: readonly (TableName | PackageName)[];
 };
@@ -927,10 +940,14 @@ export const exportRows: (
   limit: number,
 ) => Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> = exportRowsImpl;
 
-/** A tombstone as it travels, with the class of the table it stands in, and without what the litigation hold's check
- *  answered: whoever reads the export may not see what the hold was placed on. */
+/** A tombstone as it travels, with the class of the table it stands in and, in the project scope, the project it was
+ *  left in (`null` in any other), and without what the litigation hold's check answered: whoever reads the export may
+ *  not see what the hold was placed on. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export type ExportedTombstone = Omit<Tombstone, "hold"> & { readonly exportClass: Exported | AdministratorsOnly };
+export type ExportedTombstone = Omit<Tombstone, "hold"> & {
+  readonly exportClass: Exported | AdministratorsOnly;
+  readonly project: Id<string> | null;
+};
 
 /** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the
  *  position to read the next page after, or `null` when none remain. */
@@ -978,6 +995,162 @@ export const exportPurges: (
   limit: number,
 ) => Outcome<{ readonly purges: readonly ExportedPurge[]; readonly next: number }, LimitMalformed> = exportPurgesImpl;
 
+/** The number the sequential ids of one prefix and year go on from in a copy put back. */
+export type IdFloor = { readonly prefix: string; readonly year: number; readonly from: number };
+
+/** Takes the exporter, and returns, for every sequential kind of id a bound package declares and every year in which
+ *  this instance issued or recorded an id of any kind, a number past every one the ledger holds of that prefix and
+ *  year, so that a copy put back issues none of them again. It is the ledger that knows of ids whose rows were removed
+ *  or never leave, and what it holds is not told: each number stands at a whole hundred, plus one, and always past the
+ *  first, so it says no more than how many hundreds were issued, and not whether any was. An opaque id has none: one
+ *  whose row does not travel is not told of, and would be drawn again only by a chance of one in 36 to the sixteenth
+ *  power. */
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export const exportIdFloors: (exporter: Exporter) => readonly IdFloor[] = exportIdFloorsImpl;
+
+// ---- putting a copy back ----
+//
+// The rows, tombstones and id floors of an export, written into a new copy's own tables by one package. Whether the
+// export was checked, and whether the call may put one back, is judged before it reaches here.
+
+/** The one writer of every declared table, held by the package the composition root names. It writes only while a
+ *  restoration it opened is open. */
+export type Restorer = Branded<object, "Restorer">;
+
+/** A restorer is already named; the detail names the package. */
+export type RestorerNamed = "restorer_named";
+
+/** Takes the database handle and the package that puts a copy back, and returns the writer that package is given. One
+ *  package is named, once, by the composition root. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+// canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
+export const nameRestorer: (
+  store: Store,
+  consumer: PackageName,
+) => Outcome<Restorer, RestorerNamed, { readonly heldBy?: PackageName }> = nameRestorerImpl;
+
+/** Takes the restorer, and returns whether the copy is new and empty: no declared table whose class is not `never`
+ *  holds a row in any scope, the ledger holds no id, and nothing was ever expunged or purged. A table whose rows never
+ *  leave is passed over, since a package may write one as it starts, such as a key of its own. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export const isNewCopy: (restorer: Restorer) => boolean = isNewCopyImpl;
+
+/** A declared table as the restorer sees it: its scope and what an export states of it here, and whether the store makes
+ *  it again by itself, as it does a full-text index of another table's rows. */
+export type RestorableTable = ExportedTable & { readonly scope: Scope; readonly madeByStore: boolean };
+
+/** Takes the restorer, and returns every table the bound packages keep in every scope, in the order declared. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const restorableTables: (restorer: Restorer) => readonly RestorableTable[] = restorableTablesImpl;
+
+/** A table whose rows are to be put back: where it belongs, and the step of its migrations its rows are in the shape
+ *  of. */
+export type RestoredTable = {
+  readonly scope: Scope;
+  readonly owner: PackageName;
+  readonly table: string;
+  readonly step: number;
+};
+
+/** The copy is not new and empty (`isNewCopy`), or a restoration was opened in it already. */
+export type CopyNotEmpty = "copy_not_empty";
+/** The table's rows are in the shape of a step its owner does not declare yet: they were taken by a later release. The
+ *  detail names the table. */
+export type TableNewer = "table_newer";
+/** The table is made from what it is rebuilt from, and takes no rows. The detail names the table. */
+export type TableDerived = "table_derived";
+
+/** Takes the restorer, the tables whose rows are to be put back and the floors of the ids, and opens the restoration;
+ *  or refuses, and nothing is changed. A table whose rows are of an earlier step is made again, empty, as that step
+ *  left it, and `closeRestoration` runs the steps after it over the rows put back, as an update would have; meanwhile
+ *  binding its package runs none of them. The sequential ids of each floor go on from it. One restoration is ever
+ *  opened in a copy, and it stays open, over restarts, until it is closed. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+export const openRestoration: (
+  restorer: Restorer,
+  tables: readonly RestoredTable[],
+  floors: readonly IdFloor[],
+) => Outcome<true, CopyNotEmpty | TableUnknown | TableNewer | TableDerived, { readonly table?: RestoredTable }> =
+  openRestorationImpl;
+
+/** No restoration is open. */
+export type RestorationClosed = "restoration_closed";
+/** The page does not follow the last one put back of its table, or of its scope's tombstones. */
+export type PageOutOfOrder = "page_out_of_order";
+
+/** Takes the restorer, whom the writes are attributed to, a table the restoration was opened with, a page's number and
+ *  its rows as an export carries them, and adds the page's rows, all or none, in the commit that keeps its number; or
+ *  answers that a page of that number was put back already, comparing nothing. Pages are put back from 0, and a page may
+ *  be empty. Each row keeps its every column, `write_order` included, and names every column the table has; a generated
+ *  column is made again. The number the engine keeps a row by is not kept, but in a column that declares it. An id of a
+ *  kind a bound package declares, held in a column of the table's key or in its bundle column, is recorded in the
+ *  ledger, so it is never allocated here. A row that names another column or lacks one, holds a value the engine cannot,
+ *  or that the table's own constraints refuse is `row_malformed`. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export const restoreRows: (
+  restorer: Restorer,
+  attribution: Attribution,
+  table: Omit<RestoredTable, "step">,
+  page: number,
+  rows: readonly Row[],
+) => Outcome<Appended | AlreadyHeld, RestorationClosed | TableUnknown | PageOutOfOrder | RowMalformed> =
+  restoreRowsImpl;
+
+/** Takes the restorer, whom the writes are attributed to, a scope, a page's number and tombstones as an export carries
+ *  them, and adds them in their order, as `restoreRows` adds rows, recording the ids their keys hold. What the
+ *  litigation hold's check answered did not travel, so each reads as asked of the whole store and not told. */
+// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const restoreTombstones: (
+  restorer: Restorer,
+  attribution: Attribution,
+  scope: Scope,
+  page: number,
+  tombstones: readonly ExportedTombstone[],
+) => Outcome<Appended | AlreadyHeld, RestorationClosed | PageOutOfOrder> = restoreTombstonesImpl;
+
+/** How far an open restoration has come: for each of its tables, and for each scope's tombstones, how many pages were
+ *  put back and how many rows or tombstones they held. */
+export type RestoredSoFar = {
+  readonly tables: readonly (Omit<RestoredTable, "step"> & { readonly pages: number; readonly rows: number })[];
+  readonly tombstones: readonly { readonly scope: Scope; readonly pages: number; readonly held: number }[];
+};
+
+/** Takes the restorer, and returns how far the open restoration has come, or `null` when none is open. */
+export const restoredSoFar: (restorer: Restorer) => RestoredSoFar | null = restoredSoFarImpl;
+
+/** A table, or a scope's tombstones, holds another number of rows than were put back, so something else wrote in the
+ *  copy meanwhile. The restoration stays open: the copy is to be discarded, and another made. */
+export type CopyDisturbed = "copy_disturbed";
+
+/** Takes the restorer, and closes the restoration: it holds every table that travels, and every scope's tombstones, to
+ *  what was put back, runs each table's outstanding migrations over its rows, and makes every full-text index again;
+ *  all in one commit, or none of it. Tables rebuilt from others, but for such indexes, are empty until their owners
+ *  rebuild them (`OwnerRebuild`). */
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+export const closeRestoration: (
+  restorer: Restorer,
+) => Outcome<true, RestorationClosed | CopyDisturbed | MigrationFailed> = closeRestorationImpl;
+
+/** What one package does over its own tables once a team's copy is put back, which its contract offers: the tables it
+ *  rebuilds, by name, being every table of its own that states what it is derived from, but for a full-text index of
+ *  another table's rows, which the store makes again; and the work, which takes a position (`null` at first), does as
+ *  much as one call may and returns the position to go on from, or `null` when it is done. The rows it reads are the
+ *  ones put back. The same work starts again what the owner keeps in a table whose rows never leave and cannot do
+ *  without, as the last number given of a count. It may be asked again from any position it returned, or from the
+ *  start, and comes to the same. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export type OwnerRebuild = {
+  readonly owner: PackageName;
+  readonly tables: readonly string[];
+  readonly rebuild: (after: string | null) => string | null;
+};
+
 // ---- what an exported row names, as its owner reads it ----
 
 /** A file a row names by the digest of its bytes: one in a file store, with the size its writer stated (`null` when it
@@ -1024,7 +1197,9 @@ export type RowSays = keyof RowNames;
 /** One table's reading, as its owner states it: which lists of `RowNames` its rows may fill, empty for a table whose
  *  rows say nothing a check follows; and the reader, which takes a row as an export carries it and the scope it was
  *  read in, and answers what it says, or `null` for a row it cannot read. A row that fills a list `says` leaves out
- *  counts as one it cannot read. Pure, so that whoever sends an export and whoever receives it read a row alike. */
+ *  counts as one it cannot read. A row is read in the shape of every step the table has had, so one of an earlier step,
+ *  which lacks a later column, is read too: a copy taken by an earlier release is checked by a later one. Pure, so that
+ *  whoever sends an export and whoever receives it read a row alike. */
 export type TableReading = {
   readonly says: readonly RowSays[];
   readonly read: (row: Row, scope: Scope) => RowNames | null;

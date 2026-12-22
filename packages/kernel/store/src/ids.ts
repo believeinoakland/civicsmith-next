@@ -47,6 +47,21 @@ function declares(tx: Tx, kind: IdKind<string>): boolean {
 const stemHeld = (state: StoreState, stem: string): boolean =>
   state.exec(`SELECT 1 AS held FROM ${IDS} WHERE stem = ? LIMIT 1`, stem).length > 0;
 
+/** Records an id carried from elsewhere, where the ledger does not hold it. */
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+export function recordCarried(state: StoreState, id: string): void {
+  if (state.exec(`SELECT 1 AS held FROM ${IDS} WHERE id = ?`, id).length === 0) recordInLedger(state, id, "recorded");
+}
+
+/** Sets the number the ids of a prefix and year are counted on from, never back. */
+export function countFrom(state: StoreState, prefix: string, year: number, from: number): void {
+  state.exec(
+    `INSERT INTO ${COUNTERS} (stem, next) VALUES (?, ?) ON CONFLICT (stem) DO UPDATE SET next = max(next, excluded.next)`,
+    `${prefix}-${year}`,
+    from,
+  );
+}
+
 function recordInLedger(state: StoreState, id: string, source: "allocated" | "recorded"): void {
   state.exec(
     `INSERT INTO ${IDS} (id, stem, at, source) VALUES (?, ?, ?, ?)`,

@@ -9,8 +9,9 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, type FileKind, type Scope, sql } from "@civicsmith/kernel-store";
+import { append, exportIdFloors, type Scope, sql } from "@civicsmith/kernel-store";
 import type {
+  CarriedFiles,
   ExportCounts,
   ExportEnded,
   ExportId,
@@ -49,7 +50,7 @@ import { SCOPES } from "./shapes.ts";
 import { type ExportState, PRODUCED_BY, type Query, unreadyIn } from "./state.ts";
 import { COMPLETIONS, FILES, MANIFEST_PARTS, PAGES, PARTS, RENDERED, RUNS } from "./tables.ts";
 import { dropPages, settle } from "./take.ts";
-import { countsOf } from "./verify.ts";
+import { countEntries } from "./verify.ts";
 
 type Carried = TableStated & { readonly carried: "rows" };
 const carriedOf = (tables: readonly TableStated[]): readonly Carried[] =>
@@ -188,7 +189,7 @@ function* entriesOf(query: Query, id: ExportId, tables: readonly TableStated[]):
       sql`SELECT files, sha256, size FROM ${FILES} WHERE export = ${id} AND named = 1 AND (files, sha256) > (${after[0] ?? ""}, ${after[1] ?? ""}) ORDER BY files, sha256 LIMIT ${AT_ONCE}`,
     );
     for (const row of rows) {
-      const files = row.files as FileKind;
+      const files = row.files as CarriedFiles;
       const digest = row.sha256 as Sha256Hex;
       const size = row.size === null ? null : Number(row.size);
       const holding = size === null ? heldApart(query, id, files, digest) : "whole";
@@ -261,7 +262,7 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     const body = canonicalJson(batch as readonly JsonValue[]);
     query(sql`INSERT INTO ${MANIFEST_PARTS} (export, part, body) VALUES (${run.export}, ${parts.length}, ${body})`);
     parts.push({ entries: batch.length, fingerprint: sha256(body) });
-    const counted = countsOf(0, batch);
+    const counted = countEntries(batch);
     for (const name of Object.keys(partial) as (keyof typeof partial)[]) partial[name] += counted[name];
     batch = [];
   };
@@ -278,6 +279,7 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     began: run.began,
     made: state.now(),
     tables,
+    ids: exportIdFloors(state.start.exporter),
     counts: { tables: tables.length, ...partial },
     parts,
   };

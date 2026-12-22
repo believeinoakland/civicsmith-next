@@ -1,15 +1,9 @@
 // Handing files over in ranges, and listing those the rows taken name.
 import { type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import {
-  type FileKind,
-  type FileStore,
-  type FilesUnavailable,
-  fileSize,
-  readFile,
-  sql,
-} from "@civicsmith/kernel-store";
+import { type FileStore, type FilesUnavailable, fileSize, readFile, sql } from "@civicsmith/kernel-store";
 import type {
+  CarriedFiles,
   ChangedSince,
   ExportEnded,
   ExportUnknown,
@@ -29,7 +23,7 @@ import { FILES, NAMES, WHOLES } from "./tables.ts";
 import { tally } from "./take.ts";
 
 /** How a file not held whole is held: in the parts its latest listing states, or not at all. */
-export function heldApart(query: Query, id: string, files: FileKind, sha256: string): FileHolding {
+export function heldApart(query: Query, id: string, files: CarriedFiles, sha256: string): FileHolding {
   if (files !== "captured") return "absent";
   const [listed] = query(
     sql`SELECT parts FROM ${WHOLES} WHERE export = ${id} AND sha256 = ${sha256} ORDER BY listing DESC LIMIT 1`,
@@ -40,7 +34,7 @@ export function heldApart(query: Query, id: string, files: FileKind, sha256: str
 type Asked = { readonly export: string; readonly files: string; readonly sha256: string; readonly offset: number };
 type Named = {
   readonly run: Run;
-  readonly files: FileKind;
+  readonly files: CarriedFiles;
   readonly sha256: Sha256Hex;
   readonly next: number;
   readonly done: boolean;
@@ -70,7 +64,7 @@ function namedAt(
   const size = row.size === null ? null : Number(row.size);
   return accept({
     run: opened.value,
-    files: files as FileKind,
+    files: files as CarriedFiles,
     sha256: digest.value,
     next,
     done,
@@ -156,7 +150,7 @@ export async function takeFileRun(
 
 type Listed = {
   readonly files: readonly {
-    readonly files: FileKind;
+    readonly files: CarriedFiles;
     readonly sha256: Sha256Hex;
     readonly next: number | null;
     readonly removed: boolean;
@@ -192,7 +186,7 @@ export function exportFilesRun(
   const last = page.at(-1);
   return accept({
     files: page.map((row) => ({
-      files: row.files as FileKind,
+      files: row.files as CarriedFiles,
       sha256: row.sha256 as Sha256Hex,
       next: row.done === 1 || row.named === 0 ? null : Number(row.next),
       removed: row.named === 0,

@@ -51,6 +51,8 @@ export class StoreState {
   memoryHolder: PackageName | null = null;
   /** The package named to export the record, or `null` while none is. */
   exporter: PackageName | null = null;
+  /** The package named to put a copy back, or `null` while none is. */
+  restorer: PackageName | null = null;
   /** The transaction open on this object, or `null`. */
   open: RootTransaction | null = null;
 
@@ -173,7 +175,7 @@ export const physicalName = (scope: Scope, pkg: string, table: string): string =
 
 /** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
  *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones, the
- *  purges and the commits. */
+ *  purges, the commits and, while a copy is being put back, how far each of its tables has come. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
 export const IDS = "store__head__ids";
@@ -182,6 +184,7 @@ export const leasesOf = (scope: Scope): string => `store__${scope}__leases`;
 export const claimsOf = (scope: Scope): string => `store__${scope}__claims`;
 export const tombstonesOf = (scope: Scope): string => `store__${scope}__tombstones`;
 export const purgesOf = (scope: Scope): string => `store__${scope}__purges`;
+export const restoredOf = (scope: Scope): string => `store__${scope}__restored`;
 export const commitsOf = (scope: Scope): string => `store__${scope}__commits`;
 
 /** The message an append-only table's guard raises; a refusal is told by it. */
@@ -221,6 +224,9 @@ export function prepare(store: StoreState): void {
     }
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${purgesOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, form TEXT NOT NULL, at TEXT NOT NULL, cleared TEXT NOT NULL)`,
+    );
+    store.exec(
+      `CREATE TABLE IF NOT EXISTS ${restoredOf(scope)} (owner TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, pages INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (owner, table_name))`,
     );
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${commitsOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, component TEXT NOT NULL, version TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL)`,

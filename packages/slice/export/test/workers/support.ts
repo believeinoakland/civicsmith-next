@@ -23,7 +23,6 @@ import {
   declareTable,
   type ExportClass,
   expunge,
-  type FileKind,
   nameExporter,
   type OwnerReadings,
   openFiles,
@@ -48,6 +47,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   beginExport,
+  type CarriedFiles,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   type ExportCopy,
@@ -170,7 +170,7 @@ export const PROBE_READINGS: OwnerReadings = {
         ? null
         : {
             names: [
-              ...(JSON.parse(String(files ?? "[]")) as [FileKind, Sha256Hex, number | null][]).map(
+              ...(JSON.parse(String(files ?? "[]")) as [CarriedFiles, Sha256Hex, number | null][]).map(
                 ([kind, digest, size]) => ({ held: "file" as const, files: kind, sha256: digest, size }),
               ),
               ...(body === null ? [] : [{ held: "text" as const, sha256: body as Sha256Hex, size: null }]),
@@ -333,7 +333,7 @@ export const digestOf = (text: string): Sha256Hex => sha256(text);
 export const version = (
   item: string,
   n: number,
-  files: readonly (readonly [FileKind, Sha256Hex, number | null])[] = [],
+  files: readonly (readonly [CarriedFiles, Sha256Hex, number | null])[] = [],
   body: string | null = null,
 ): Statement =>
   sql`INSERT INTO ${VERSION} (item, n, base, files, body) VALUES (${item}, ${n}, ${n === 1 ? null : String(n - 1)}, ${JSON.stringify(files)}, ${body === null ? null : digestOf(body)})`;
@@ -344,7 +344,7 @@ export const stands = (item: string, n: number): Statement =>
 export const bulk = (id: number, held: string): Statement =>
   sql`INSERT INTO ${BULK} (id, held) VALUES (${id}, ${held})`;
 
-export const store = async (w: World, bytes: Uint8Array, kind: FileKind = "captured"): Promise<Sha256Hex> => {
+export const store = async (w: World, bytes: Uint8Array, kind: CarriedFiles = "captured"): Promise<Sha256Hex> => {
   const digest = sha256(bytes);
   value(await putFile(kind === "captured" ? w.start.captured : w.start.published, digest, bytes));
   return digest;
@@ -431,7 +431,7 @@ export class Holder {
 
   /** Every file listed, page by page. */
   async listed() {
-    const all: { files: FileKind; sha256: Sha256Hex; next: number | null; removed: boolean }[] = [];
+    const all: { files: CarriedFiles; sha256: Sha256Hex; next: number | null; removed: boolean }[] = [];
     let after: string | null = null;
     do {
       const page: { readonly files: readonly (typeof all)[number][]; readonly after: string | null } = await looked(
