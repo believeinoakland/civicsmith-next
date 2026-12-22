@@ -18,14 +18,14 @@
 
 ## Tests
 
-- **Old, 13 in `seals.test.mjs`:** seven kept by behaviour, none lifted, since formats and tables all changed: R14 (what counts; the first and later weeks; the wake), R15 (one timestamp; every authority failing), R16 (nothing told before an opening), R17 (only the edition's own lines, once; a week still being worked). R14's padding and R18 are `slice/seal-format`'s. The other R17 (an edition not yet whole; the attestation's wake) and R30 test calls and notices that are gone. The five of `ratification/seals.test.mjs` are dropped: they test the call from signing that the published feed replaces.
-- **Reversed since:** a closed project's weeks are sealed, a refused timestamp is asked for again, and an untimestamped week is not opened.
+- **Old, 13 in `seals.test.mjs`:** eight kept by behaviour, none lifted, since formats and tables all changed: R14 (what counts; the first and later weeks; the wake), R15 (one timestamp; every authority failing), R16 (nothing told before an opening), R17 (only the edition's own lines, once; a week still being worked). R14's padding and R18 are `slice/seal-format`'s. The other R17 (an edition not yet whole; the attestation's wake) and R30 test calls and notices that are gone. The five of `ratification/seals.test.mjs` are dropped: they test the call from signing that the published feed replaces.
+- **Reversed since:** weeks from before the first run are sealed, as are a closed project's, a refused timestamp is asked for again, and an untimestamped week is not opened.
 - **43 cases:** seal 21, timestamp 6, open 9, reads 7. Each refusal code and each reason a week waits has one. Of the list in `contracts/network-port.md`, those on the form are seal-format's.
 - Openings are read and checked by `readOpening` and `checkOpening`, over editions published through the published record's own steps.
 
 ## Contract changes
 
-All here. `slice/public-read` alone imports the package: it uses `openingsAfter`, `OpeningMade` and `Network`, none of them changed. No notice is owed.
+All here. `slice/public-read` alone imports the package: it uses the type `Network` alone, which is unchanged. No notice is owed.
 
 | Item | Change | Reason |
 |---|---|---|
