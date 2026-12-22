@@ -67,12 +67,12 @@ function halvesOf(file: string): { readonly seed: Uint8Array; readonly pub: Uint
   }
 }
 
-/** Takes the list key's file as `ssh-keygen` wrote it, without a passphrase, and returns the key. A file that is not
- *  one is a deployment made wrong, and throws without showing any of it. */
+/** Takes the list key's file as `ssh-keygen` wrote it, without a passphrase, and returns the key, or `null` for a text
+ *  that is not one. */
 // canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
-export async function listKeyOf(file: string): Promise<ListKey> {
+export async function listKeyOf(file: string): Promise<ListKey | null> {
   const halves = halvesOf(file);
-  if (halves === null) throw new TypeError("ai-list: the list key is not an open OpenSSH ed25519 private key");
+  if (halves === null) return null;
   // The fixed head of a PKCS #8 file that holds an Ed25519 seed.
   const head = Uint8Array.from([48, 46, 2, 1, 0, 48, 5, 6, 3, 43, 101, 112, 4, 34, 4, 32]);
   const key = await crypto.subtle.importKey("pkcs8", joined(head, halves.seed), { name: "Ed25519" }, false, ["sign"]);

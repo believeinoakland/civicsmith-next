@@ -55,6 +55,9 @@ export const digest: Reader<Sha256Hex> = (value, at) => {
   return read.ok ? read.value : misshapen(at);
 };
 
+/** How many bytes a text comes to as it is stored and sent. */
+export const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
+
 export const nothing: Reader<null> = (value, at) => (value === null ? null : misshapen(at));
 
 export const oneOf =
@@ -67,8 +70,11 @@ export const orNull =
   (value, at) =>
     value === null ? null : read(value, at);
 
+/** The most entries one list holds, as `slice/ai-accounts` reads them. */
+export const ENTRIES_MAX = 5000;
+
 export const list =
-  <T>(read: Reader<T>, most = 5000): Reader<readonly T[]> =>
+  <T>(read: Reader<T>, most = ENTRIES_MAX): Reader<readonly T[]> =>
   (value, at) =>
     Array.isArray(value) && value.length <= most
       ? value.map((item: unknown, index) => read(item, `${at}[${index}]`))

@@ -14,10 +14,10 @@ import {
 import type * as C from "../contract.ts";
 import { areApart, isPass } from "./figures.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ownTests, teamsFigures } from "./results.ts";
-import { byPart, isObject, misshapen, oneOf, PARTS, type Reader, record, said } from "./shapes.ts";
-import { json, type Maker, type Put, type ServiceState } from "./state.ts";
-import { FACT, MOVE, UNTOLD } from "./tables.ts";
+import { isSame, ownTests, teamsFigures } from "./results.ts";
+import { byPart, bytesOf, isObject, misshapen, oneOf, PARTS, type Reader, record, said } from "./shapes.ts";
+import { HOUR_MS, json, type Maker, type Put, type ServiceState, type Told } from "./state.ts";
+import { FACT, ISSUE, MOVE, SETTLED, UNTOLD } from "./tables.ts";
 
 type Standing = ListedStanding["standing"];
 type Of = C.Entry["of"];
@@ -82,27 +82,24 @@ const factOf = <T>(state: ServiceState, of: Of, id: string): T | null => {
   return row === null ? null : json<T>(row.fact);
 };
 
-/** An AI is the same one while its provider, its host and its exact version are. */
-// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-const isSame = (one: C.AiFacts, other: C.AiFacts | undefined): boolean =>
-  other !== undefined && one.provider === other.provider && one.host === other.host && one.model === other.model;
-
+/** Replaces the facts, unless `fits` says that what is then held makes no list a copy takes. */
 export function setFacts(
   state: ServiceState,
   maker: Maker,
   facts: C.ListFacts,
-): Outcome<null, C.AdmittedAiChanged | C.ListTooLong, { readonly at?: string }> {
-  if (JSON.stringify(facts).length > FACTS_MAX) return refuse("list_too_long");
+  fits: () => boolean,
+): Outcome<null, C.AdmittedAiChanged | C.PublishedPlanLeftOut | C.ListTooLong, { readonly at?: string }> {
+  if (bytesOf(JSON.stringify(facts)) > FACTS_MAX) return refuse("list_too_long");
   const held = heldFacts(state);
-  const changed = held.ais.find(
-    (ai) =>
-      standingOf(state, "ai", ai.ai) !== null &&
-      !isSame(
-        ai,
-        facts.ais.find((next) => next.ai === ai.ai),
-      ),
-  );
+  const changed = held.ais.find((ai) => {
+    const next = facts.ais.find((one) => one.ai === ai.ai);
+    return standingOf(state, "ai", ai.ai) !== null && (next === undefined || !isSame(ai, next));
+  });
   if (changed !== undefined) return refuse("admitted_ai_changed", { at: changed.ai });
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  const isAnyMade = state.row(sql`SELECT 1 FROM ${ISSUE} LIMIT 1`) !== null;
+  const leftOut = held.plans.find(({ plan }) => !facts.plans.some((next) => next.plan === plan));
+  if (isAnyMade && leftOut !== undefined) return refuse("published_plan_left_out", { at: leftOut.plan });
   const entries = [
     ...facts.providers.map((fact) => ["provider", fact.provider as AiProviderId, fact] as const),
     ...facts.plans.map((fact) => ["plan", fact.plan, fact] as const),
@@ -111,7 +108,7 @@ export function setFacts(
   const plans = facts.plans.filter(({ plan }) => standingOf(state, "plan", plan) === null);
   const listed = plans.map(({ plan }) => listing({ of: "plan", id: plan }));
   const first = nextMove(state);
-  state.write(maker, (put) => {
+  const replace = (put: Put) => {
     put(sql`DELETE FROM ${FACT}`);
     entries.forEach(([of, id, fact], place) => {
       put(sql`INSERT INTO ${FACT} (of, id, place, fact) VALUES (${of}, ${id}, ${place}, ${JSON.stringify(fact)})`);
@@ -119,10 +116,10 @@ export function setFacts(
     listed.forEach((moved, index) => {
       putMove(state, put, maker, first + index, moved);
     });
-  });
-  return accept(null);
+  };
+  return state.writeIf(maker, replace, fits) ? accept(null) : refuse("list_too_long");
 }
-/** The longest facts, in characters: what is left of the longest list a copy takes once every AI's own results and
+/** The longest facts, in bytes: what is left of the longest list a copy takes once every AI's own results and
  *  standing are added is for what teams found. */
 const FACTS_MAX = 800_000;
 
@@ -154,10 +151,13 @@ function putMove(state: ServiceState, put: Put, maker: Maker, move: number, move
   if (standing !== "listed" && maker !== "bob") put(sql`INSERT INTO ${UNTOLD} (move) VALUES (${move})`);
 }
 
-function move(state: ServiceState, maker: Maker, moved: Move): void {
+/** Moves an entry, and settles the evidence that marks an AI no more. */
+function move(state: ServiceState, maker: Maker, moved: Move, settled: readonly Finding[] = []): void {
   const next = nextMove(state);
   state.write(maker, (put) => {
     putMove(state, put, maker, next, moved);
+    for (const { evidence } of settled)
+      put(sql`INSERT OR IGNORE INTO ${SETTLED} (ai, evidence) VALUES (${moved.entry.id}, ${evidence})`);
   });
 }
 
@@ -170,7 +170,10 @@ export function admitAi(
   const fact = factOf<C.AiFacts>(state, "ai", ai);
   if (fact === null) return refuse("entry_unknown");
   if (fact.model !== model) return refuse("version_differs");
-  if (standingOf(state, "ai", ai)?.standing !== "listed") move(state, maker, listing({ of: "ai", id: ai }));
+  const held = standingOf(state, "ai", ai);
+  if (held?.standing === "listed") return accept(null);
+  // Bringing an AI back is decided over all that stands against it then.
+  move(state, maker, listing({ of: "ai", id: ai }), held === null ? [] : findingsOn(state, fact));
   return accept(null);
 }
 
@@ -226,27 +229,27 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
       evidence: `${isOver ? "ended" : "ends"}:${ai.endsOn.value}`,
     });
   }
-  const tests = ownTests(state, ai.ai);
-  const [newest] = tests;
-  if (newest === undefined) return found;
+  const tests = ownTests(state, ai);
   const names = [ai.model, ...ai.answersAs];
-  if (newest.answeredAs.some((name) => !names.includes(name)))
-    found.push({ standing: "watch", because: "another_model_answered", evidence: `answered:${newest.source}` });
+  for (const { answeredAs, source } of tests)
+    if (answeredAs.some((name) => !names.includes(name)))
+      found.push({ standing: "watch", because: "another_model_answered", evidence: `answered:${source}` });
 
   const { judge } = state.given;
   const passes = PARTS.map((part) => {
-    const [now, before] = tests.flatMap((test) => (test.parts[part] === null ? [] : [test.parts[part]]));
-    const passed = (figures: C.PartFigures | undefined) => figures !== undefined && isPass(judge(part, figures));
-    return { isPassed: passed(now), failsAnew: newest.parts[part] !== null && !passed(now) && passed(before) };
-  });
-  if (passes.some((part) => part.failsAnew))
-    found.push({
-      standing: passes.some((part) => part.isPassed) ? "watch" : "lapsed",
-      because: "failed_retest",
-      evidence: `retest:${newest.source}`,
+    const [now, before] = tests.flatMap(({ source, parts }) => {
+      const figures = parts[part];
+      return figures === null ? [] : [{ source, isPassed: isPass(judge(part, figures)) }];
     });
+    const isPassed = now?.isPassed === true;
+    return { part, isPassed, failedIn: !isPassed && before?.isPassed === true ? now?.source : undefined };
+  });
+  const failed = passes.some((part) => part.isPassed) ? "watch" : "lapsed";
+  for (const { part, failedIn } of passes)
+    if (failedIn !== undefined)
+      found.push({ standing: failed, because: "failed_retest", evidence: `retest:${failedIn}:${part}` });
 
-  const teams = teamsFigures(state, ai.ai);
+  const teams = teamsFigures(state, ai);
   for (const part of PARTS) {
     const own = tests.find((test) => test.parts[part] !== null);
     if (own === undefined) continue;
@@ -257,38 +260,42 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
   return found;
 }
 
-/** Marks every AI that what the service holds calls to be marked, by evidence not acted on before. */
+/** Marks every AI that what the service holds calls to be marked, by evidence not settled before. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 export function applyRule(state: ServiceState): void {
   for (const fact of heldFacts(state).ais) {
     const entry: C.Entry = { of: "ai", id: fact.ai };
-    for (const { standing, because, evidence } of findingsOn(state, fact)) {
+    for (const finding of findingsOn(state, fact)) {
+      const { standing, because, evidence } = finding;
       const held = standingOf(state, "ai", fact.ai);
       if (held === null || !isNarrower(standing, held.standing)) continue;
-      const acted = sql`SELECT 1 FROM ${MOVE} WHERE of = ${"ai"} AND id = ${fact.ai} AND evidence = ${evidence}`;
-      if (state.row(acted) === null) move(state, "rule", { entry, standing, because, evidence });
+      const settled = sql`SELECT 1 FROM ${SETTLED} WHERE ai = ${fact.ai} AND evidence = ${evidence}`;
+      if (state.row(settled) === null) move(state, "rule", { entry, standing, because, evidence }, [finding]);
     }
   }
 }
 
-/** Tells Bob of every mark he did not make and was not told of, the oldest first, until one cannot be told. */
+/** How long a message may be on its way before it is taken as cut short and sent again. */
+const SENDING_MS = HOUR_MS;
+
+/** Tells Bob of every mark he did not make and was not told of, the oldest first. Each is taken before it is sent, so
+ *  that of two runs at once only one sends it; one that cannot be sent is left for the next run and holds up no other. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 export async function tellBob(state: ServiceState): Promise<void> {
-  const rows = state.rows(
-    sql`SELECT m.move, m.of, m.id, m.standing, m.because, m.at FROM ${UNTOLD} u JOIN ${MOVE} m ON m.move = u.move ORDER BY m.move`,
-  );
-  for (const { move: told, of, id, standing, because, at } of rows) {
-    const isTold = await state.given
-      .tellBob({
-        of: of as Of,
-        id: String(id),
-        standing: String(standing),
-        because: String(because),
-        at: at as Instant,
-      })
-      .catch(() => false);
-    if (!isTold) return;
-    state.write("rule", (put) => put(sql`DELETE FROM ${UNTOLD} WHERE move = ${told ?? null}`));
+  for (let last = 0; ; ) {
+    const row = state.row(
+      sql`SELECT m.move, m.of, m.id, m.standing, m.because, m.at FROM ${UNTOLD} u JOIN ${MOVE} m ON m.move = u.move
+        WHERE u.move > ${last} AND (u.sending_ms IS NULL OR u.sending_ms <= ${state.nowMs() - SENDING_MS}) ORDER BY u.move LIMIT 1`,
+    );
+    if (row === null) return;
+    const { move: next, ...told } = row;
+    last = Number(next);
+    const isSending = (since: number | null): void =>
+      state.write("rule", (put) => put(sql`UPDATE ${UNTOLD} SET sending_ms = ${since} WHERE move = ${last}`));
+    isSending(state.nowMs());
+    if (await state.given.tellBob(told as Told).catch(() => false))
+      state.write("rule", (put) => put(sql`DELETE FROM ${UNTOLD} WHERE move = ${last}`));
+    else isSending(null);
   }
 }
 

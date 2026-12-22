@@ -9,7 +9,7 @@ import { listKeyOf } from "../src/sign.ts";
 const hasTool = spawnSync("ssh-keygen", ["-?"]).error === undefined;
 
 // canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
-test("a key ssh-keygen made signs a list that ssh-keygen verifies, and one with a passphrase is refused unseen", {
+test("a key ssh-keygen made signs a list that ssh-keygen verifies, and one with a passphrase is no key", {
   skip: hasTool ? false : "this machine has no ssh-keygen",
 }, async () => {
   const folder = mkdtempSync(join(tmpdir(), "ai-list-"));
@@ -19,6 +19,7 @@ test("a key ssh-keygen made signs a list that ssh-keygen verifies, and one with 
       execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", passphrase, "-C", "list", "-f", at(name)]);
     make("open", "");
     const key = await listKeyOf(readFileSync(at("open"), "utf8"));
+    assert.ok(key !== null);
     assert.ok(readFileSync(at("open.pub"), "utf8").startsWith(`${key.line} `));
     const { text, signature } = await key.sign('{"name":"é"}');
     writeFileSync(at("signers"), `list namespaces="civicsmith-ai-list" ${key.line}\n`);
@@ -30,8 +31,7 @@ test("a key ssh-keygen made signs a list that ssh-keygen verifies, and one with 
     );
 
     make("locked", "a passphrase");
-    const locked = readFileSync(at("locked"), "utf8");
-    await assert.rejects(listKeyOf(locked), (error: Error) => !error.message.includes(locked.slice(40, 80)));
+    assert.equal(await listKeyOf(readFileSync(at("locked"), "utf8")), null);
   } finally {
     rmSync(folder, { recursive: true });
   }

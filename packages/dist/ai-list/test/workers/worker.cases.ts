@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { listActs, listSource, type ServiceReach, sendToService } from "../../contract.ts";
+import { askChallenge, listActs, listSource, type ServiceReach, sendToService } from "../../contract.ts";
 import worker, { AiListObject, type Env } from "../../src/worker.ts";
 import { BOB, facts, from, KEEPER, keyFile, NORTH, VERSION, value } from "./support.ts";
 
@@ -68,6 +68,17 @@ export const Cases = casesObject({
       ],
     );
     assert.equal(reached.length, before);
+  },
+
+  // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+  "a list key that is not one stops the signing alone, and the state says so": async (state, { FILES }) => {
+    const { reach } = await deployed(state, FILES, { LIST_KEY: "not a key" });
+    assert.equal(await sendToService(reach)({ what: "test_results", sealed: "sealed-1" }), true);
+    assert.ok((await askChallenge(reach)) !== null);
+    value(await listActs(reach, KEEPER).setFacts(facts()));
+    value(await listActs(reach, BOB).admitAi({ ai: NORTH, model: VERSION }));
+    const held = value(await listActs(reach, KEEPER).state());
+    assert.deepEqual([held.waits, held.listKey, held.waiting], ["list_key_malformed", null, 1]);
   },
 
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires

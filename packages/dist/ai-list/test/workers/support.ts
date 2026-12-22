@@ -152,6 +152,9 @@ export const own = (run: string, given: Partial<ResultGiven> = {}): ResultGiven 
   source: { kind: "civicsmith", run },
   ai: NORTH,
   name: "North Large",
+  provider: from("north"),
+  host: from("north"),
+  model: VERSION,
   day: from("2026-12-20"),
   version: "gate-1",
   team: null,
@@ -178,8 +181,16 @@ export type Bench = {
   readonly keeper: ListActs;
   readonly line: string;
   readonly told: Told[];
-  /** What the platform's parts do: whether Bob can be told, and whether the files answer. */
-  readonly world: { hears: boolean; holds: boolean; now: number; onPut: (() => Promise<void>) | null };
+  /** What the platform's parts do: whether Bob can be told, of which marks, and what a message waits for; whether the
+   *  files answer; and what happens while the next file is written or removed. */
+  readonly world: {
+    hears: boolean | ((mark: Told) => boolean);
+    onTell: (() => Promise<void>) | null;
+    holds: boolean;
+    now: number;
+    onPut: (() => Promise<void>) | null;
+    onDelete: (() => Promise<void>) | null;
+  };
   readonly files: Map<string, string>;
   readonly signed: () => Promise<SignedList>;
   readonly list: () => Promise<AiList>;
@@ -188,9 +199,20 @@ export type Bench = {
   readonly send: (sealed: string) => Promise<ReturnType<typeof sha256>>;
 };
 
-export async function bench(state: DurableObjectState, given: { readonly hasKey?: boolean } = {}): Promise<Bench> {
+export async function bench(
+  state: DurableObjectState,
+  given: { readonly hasKey?: boolean; readonly isShipped?: boolean } = {},
+): Promise<Bench> {
   const key = await listKeyOf(await keyFile());
-  const world: Bench["world"] = { hears: true, holds: true, now: Date.UTC(2026, 11, 22, 9), onPut: null };
+  assert.ok(key !== null);
+  const world: Bench["world"] = {
+    hears: true,
+    onTell: null,
+    holds: true,
+    now: Date.UTC(2026, 11, 22, 9),
+    onPut: null,
+    onDelete: null,
+  };
   const files = new Map<string, string>();
   const told: Told[] = [];
   const reached = async <T>(answer: () => T): Promise<T> => {
@@ -211,13 +233,23 @@ export async function bench(state: DurableObjectState, given: { readonly hasKey?
         await onPut?.();
         return reached(() => files.set(at, text));
       },
-      delete: (at) => reached(() => files.delete(at)),
+      delete: async (at) => {
+        const { onDelete } = world;
+        world.onDelete = null;
+        await onDelete?.();
+        return reached(() => files.delete(at));
+      },
     },
-    key: given.hasKey === false ? null : key,
+    key: given.hasKey === false ? "list_key_absent" : key,
+    shippedKeys: given.isShipped === true ? [`${key.line} list`] : [],
     judge,
     tellBob: async (mark) => {
-      if (world.hears) told.push(mark);
-      return world.hears;
+      const { onTell, hears } = world;
+      world.onTell = null;
+      await onTell?.();
+      const isHeard = typeof hears === "function" ? hears(mark) : hears;
+      if (isHeard) told.push(mark);
+      return isHeard;
     },
     credentials: { bob: sha256(BOB), keeper: sha256(KEEPER) },
     clock: { now: () => world.now },

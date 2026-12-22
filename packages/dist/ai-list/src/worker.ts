@@ -1,6 +1,7 @@
 // The Worker's entry, on Civicsmith's own account. The list is served straight from the file store, touching nothing
 // that could be down with the rest; every other path goes to the one storage object that keeps the service's tables.
 import { DurableObject } from "cloudflare:workers";
+import { AI_LIST_KEYS } from "@civicsmith/found-signatures";
 import { noMarksSet } from "./figures.ts";
 import { LIST_FILE } from "./issue.ts";
 import { refuse } from "./outcome.ts";
@@ -40,7 +41,9 @@ export class AiListObject extends DurableObject<Env> {
     return new AiListService({
       storage: this.ctx.storage,
       files: FILES,
-      key: LIST_KEY === undefined ? null : await listKeyOf(LIST_KEY),
+      // What needs no key goes on without one, and the act `state` says what is wrong.
+      key: LIST_KEY === undefined ? "list_key_absent" : ((await listKeyOf(LIST_KEY)) ?? "list_key_malformed"),
+      shippedKeys: AI_LIST_KEYS,
       judge: noMarksSet,
       tellBob: async (told) => {
         const { MAIL, BOB_ADDRESS, FROM_ADDRESS } = this.env;

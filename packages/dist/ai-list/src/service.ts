@@ -1,8 +1,8 @@
 // The service's door: each request read, held to its credential and size, and answered; and the upkeep.
 import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { AiId, AiPlanId, Day } from "@civicsmith/slice-ai-accounts";
-import type { ListActs, Published } from "../contract.ts";
-import { isServing, publish, serviceState } from "./issue.ts";
+import type { ListActs, OpenAnswers, Published } from "../contract.ts";
+import { fits, isServing, publish, serviceState } from "./issue.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as results from "./results.ts";
 import { AI_LIST_ROUTES, SEALED_MAX } from "./routes.ts";
@@ -12,7 +12,13 @@ import type { Maker, ServiceStart } from "./state.ts";
 import { ServiceState } from "./state.ts";
 
 type Answer = Outcome<unknown, string, object>;
-type Kept = { readonly state: ServiceState; readonly maker: Maker; readonly publish: () => Promise<Published> };
+type Kept = {
+  readonly state: ServiceState;
+  readonly maker: Maker;
+  readonly publish: () => Promise<Published>;
+  /** Publishes, and mends what is served where that is not the newest list. */
+  readonly renew: () => Promise<Published>;
+};
 type Act = { readonly isBobs: boolean; readonly run: (kept: Kept, given: unknown) => Promise<Answer> };
 
 /** The longest argument of an act, and the longest counts, in bytes. */
@@ -42,7 +48,9 @@ const changes = <A>(read: Reader<A>, run: Run<A>, isBobs = false): Act =>
 const receipt = record<{ receipt: ReturnType<typeof digest> }>({ receipt: digest });
 
 const ACTS: { readonly [N in keyof ListActs]: Act } = {
-  setFacts: changes(standings.listFacts, ({ state, maker }, given) => standings.setFacts(state, maker, given)),
+  setFacts: changes(standings.listFacts, ({ state, maker }, given) =>
+    standings.setFacts(state, maker, given, () => fits(state)),
+  ),
   // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
   admitAi: changes(
     record<{ ai: AiId; model: string }>({ ai: said, model: said }),
@@ -57,13 +65,15 @@ const ACTS: { readonly [N in keyof ListActs]: Act } = {
   mark: changes(standings.marked, ({ state, maker }, given) => standings.mark(state, maker, given)),
   waitingResults: looks(nothing, ({ state }) => accept(results.waitingResults(state))),
   takeSealed: looks(receipt, ({ state }, given) => results.takeSealed(state, given)),
-  recordResult: changes(results.resultGiven, ({ state, maker }, given) => results.recordResult(state, maker, given)),
+  recordResult: changes(results.resultGiven, ({ state, maker }, given) =>
+    results.recordResult(state, maker, given, (ai) => fits(state, ai)),
+  ),
   discardSealed: changes(receipt, ({ state, maker }, given) => results.discardSealed(state, maker, given)),
   withdrawName: changes(receipt, ({ state, maker }, given) => results.withdrawName(state, maker, given)),
   sharedCounts: looks(record<{ from: Day; to: Day }>({ from: day, to: day }), ({ state }, given) =>
     accept(results.sharedCounts(state, given)),
   ),
-  state: looks(nothing, async (kept) => accept(serviceState(kept.state, await kept.publish()))),
+  state: looks(nothing, async (kept) => accept(serviceState(kept.state, await kept.renew()))),
 };
 
 /** Reads a body of at most `most` bytes, or answers `null` for a longer one, taking in no more of it. */
@@ -117,20 +127,27 @@ export class AiListService {
     switch (pathname) {
       case AI_LIST_ROUTES.challenge:
         return answered(accept(await results.newChallenge(this.#state)));
-      case AI_LIST_ROUTES.results: {
-        const sealed = await bodyOf(request, SEALED_MAX);
-        return answered(sealed === null ? refuse("body_too_long") : await results.receiveSealed(this.#state, sealed));
-      }
-      case AI_LIST_ROUTES.counts: {
-        const body = await bodyOf(request, COUNTS_MAX);
-        if (body === null) return answered(refuse("body_too_long"));
-        const counts = readAs(results.countsGiven, parsed(body));
-        if (counts.ok) results.receiveCounts(this.#state, counts.value);
-        return answered(counts.ok ? accept(null) : counts);
-      }
+      case AI_LIST_ROUTES.results:
+        return answered(await this.#results(request));
+      case AI_LIST_ROUTES.counts:
+        return answered(await this.#counts(request));
       default:
         return answered(refuse("route_unknown"));
     }
+  }
+
+  async #results(request: Request): Promise<OpenAnswers["results"]> {
+    const sealed = await bodyOf(request, SEALED_MAX);
+    return sealed === null ? refuse("body_too_long") : results.receiveSealed(this.#state, sealed);
+  }
+
+  async #counts(request: Request): Promise<OpenAnswers["counts"]> {
+    const body = await bodyOf(request, COUNTS_MAX);
+    if (body === null) return refuse("body_too_long");
+    const counts = readAs(results.countsGiven, parsed(body));
+    if (!counts.ok) return counts;
+    results.receiveCounts(this.#state, counts.value);
+    return accept(null);
   }
 
   async #act(name: string, request: Request): Promise<Answer> {
@@ -140,7 +157,8 @@ export class AiListService {
     if (act === undefined) return refuse("route_unknown");
     const body = await bodyOf(request, ARGUMENT_MAX);
     if (body === null) return refuse("body_too_long");
-    return act.run({ state: this.#state, maker, publish: () => this.#publish() }, parsed(body));
+    const kept = { state: this.#state, maker, publish: () => this.#publish(), renew: () => this.#renew() };
+    return act.run(kept, parsed(body));
   }
 
   /** Whose credential the request carries. What is compared is its digest, so the time taken tells nothing of it. */
@@ -161,10 +179,14 @@ export class AiListService {
     return published;
   }
 
+  async #renew(): Promise<Published> {
+    return this.#publish(!(await isServing(this.#state)));
+  }
+
   /** What time alone brings: an end day reached, a result that counts no more, a list or a word to Bob that did not get
    *  through, and sealed results to remove. Safe to run at any time and to cut short. */
   async upkeep(): Promise<void> {
-    await this.#publish(!(await isServing(this.#state)));
+    await this.#renew();
     await results.sweepSealed(this.#state);
   }
 }

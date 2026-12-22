@@ -34,20 +34,33 @@ export const MOVE = table(
   ["move"],
 );
 
-/** The moves Bob is still to be told of. */
-export const UNTOLD = table("untold", (t) => [sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY)`]);
+/** The evidence that marks each AI no more: what the rule acted on, and what stood when Bob brought the AI back. */
+export const SETTLED = table("settled", (t) => [
+  sql`CREATE TABLE ${t} (ai TEXT NOT NULL, evidence TEXT NOT NULL, PRIMARY KEY (ai, evidence))`,
+]);
+
+/** The moves Bob is still to be told of, and since when a message of one has been on its way. */
+export const UNTOLD = table("untold", (t) => [sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY, sending_ms INTEGER)`]);
 
 /** Each result recorded, by its source: a receipt, or a run of Civicsmith's own. `team` is a name, where it has one. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 export const RESULT = table("result", (t) => [
-  sql`CREATE TABLE ${t} (source TEXT NOT NULL, kind TEXT NOT NULL, ai TEXT NOT NULL, name TEXT NOT NULL, day TEXT NOT NULL, version TEXT NOT NULL, team TEXT, found TEXT NOT NULL, challenge TEXT UNIQUE, recorded INTEGER NOT NULL, PRIMARY KEY (kind, source))`,
+  sql`CREATE TABLE ${t} (source TEXT NOT NULL, kind TEXT NOT NULL, ai TEXT NOT NULL, name TEXT NOT NULL, provider TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, day TEXT NOT NULL, version TEXT NOT NULL, team TEXT, found TEXT NOT NULL, recorded INTEGER NOT NULL, PRIMARY KEY (kind, source))`,
   sql`CREATE INDEX ${t}_by_ai ON ${t} (ai, day)`,
 ]);
 
-/** Sealed results by their digest: `arriving` until they are kept whole, `waiting` until opened, `recorded`, and
- *  `gone` once removed. */
+/** Each challenge a result was recorded for, and the receipt it was recorded with. */
+export const USED = table("used_challenge", (t) => [
+  sql`CREATE TABLE ${t} (challenge TEXT PRIMARY KEY, receipt TEXT NOT NULL)`,
+]);
+
+/** Sealed results by the place of their file: `arriving` until they are kept whole, `waiting` until opened, `recorded`,
+ *  and `gone` once removed. One that never arrived whole is `dropped` until its file is known to be removed; no place is
+ *  used again, so the same results sent meanwhile lose nothing. A receipt has at most one row not dropped. `nameless`
+ *  is 1 once the team took its name off. */
 export const SEALED = table("sealed", (t) => [
-  sql`CREATE TABLE ${t} (receipt TEXT PRIMARY KEY, received_ms INTEGER NOT NULL, length INTEGER NOT NULL, state TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, receipt TEXT NOT NULL, received_ms INTEGER NOT NULL, length INTEGER NOT NULL, state TEXT NOT NULL, nameless INTEGER NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_receipt ON ${t} (receipt)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, received_ms)`,
 ]);
 
@@ -57,9 +70,10 @@ export const COUNT = table("shared_count", (t) => [
   sql`CREATE TABLE ${t} (ai TEXT NOT NULL, day TEXT NOT NULL, calls INTEGER NOT NULL, errors INTEGER NOT NULL, refusals INTEGER NOT NULL, other_model INTEGER NOT NULL, PRIMARY KEY (ai, day))`,
 ]);
 
-/** Each list made: its number, the digest of what it says and the key it is signed with, and whether it was served. */
+/** Each list made: its number, the digest of what it says and the key it is signed with, whether it was served, and then
+ *  the digest of the file served. */
 export const ISSUE = table("issue", (t) => [
-  sql`CREATE TABLE ${t} (number INTEGER PRIMARY KEY, issued TEXT NOT NULL, says TEXT NOT NULL, left_out INTEGER NOT NULL, served INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (number INTEGER PRIMARY KEY, issued TEXT NOT NULL, says TEXT NOT NULL, left_out INTEGER NOT NULL, served INTEGER NOT NULL, file TEXT)`,
 ]);
 
 /** The one secret challenges are marked with, drawn when first needed. */
@@ -67,4 +81,4 @@ export const MARKING = table("marking", (t) => [
   sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`,
 ]);
 
-export const TABLES = [FACT, MOVE, UNTOLD, RESULT, SEALED, COUNT, ISSUE, MARKING] as const;
+export const TABLES = [FACT, MOVE, SETTLED, UNTOLD, RESULT, USED, SEALED, COUNT, ISSUE, MARKING] as const;

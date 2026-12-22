@@ -20,9 +20,10 @@ import {
   type TableDeclaration,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Day } from "@civicsmith/slice-ai-accounts";
+import type { Day, ListedStanding } from "@civicsmith/slice-ai-accounts";
+import type { Entry, Trigger } from "../contract.ts";
 import type { Judge } from "./figures.ts";
-import { accept, must } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import type { ListKey } from "./sign.ts";
 import { TABLES } from "./tables.ts";
 
@@ -41,20 +42,22 @@ export type Maker = "bob" | "keeper" | "rule";
 
 /** A mark as Bob is told of it. */
 export type Told = {
-  readonly of: "ai" | "plan";
+  readonly of: Entry["of"];
   readonly id: string;
-  readonly standing: string;
-  readonly because: string;
+  readonly standing: Exclude<ListedStanding["standing"], "listed">;
+  readonly because: Trigger;
   readonly at: Instant;
 };
 
-/** What the service starts with: its storage; the files; the list key, `null` where none is configured; what judges
+/** What the service starts with: its storage; the files; the list key, or why there is none; the keys
+ *  this release's copies accept a list by; what judges
  *  figures by the pass marks; what tells Bob, answering whether he was told; the digests of the two credentials, `null`
  *  for one that is not configured; the clock and randomness. */
 export type ServiceStart = {
   readonly storage: unknown;
   readonly files: Files;
-  readonly key: ListKey | null;
+  readonly key: ListKey | "list_key_absent" | "list_key_malformed";
+  readonly shippedKeys: readonly string[];
   readonly judge: Judge;
   readonly tellBob: (told: Told) => Promise<boolean>;
   readonly credentials: { readonly bob: string | null; readonly keeper: string | null };
@@ -113,6 +116,12 @@ export class ServiceState {
   /** Runs the work as one transaction, whole or not at all. The work judges nothing: its caller judged, with nothing
    *  awaited between. */
   write(maker: Maker, work: (put: Put) => void): void {
+    this.writeIf(maker, work, () => true);
+  }
+
+  /** Runs the work as `write` does, and undoes all of it where what is then held does not stand. Answers whether it
+   *  stands. */
+  writeIf(maker: Maker, work: (put: Put) => void, stands: () => boolean): boolean {
     const producedBy = { component: NAME, version: "1" };
     const done = transact(this.#store, { producedBy, actor: ACTORS[maker] }, (tx) => {
       const put = (statement: Statement): void => {
@@ -122,9 +131,9 @@ export class ServiceState {
         must(append(tx, table, row), `a row of ${table.name}`);
       };
       work(Object.assign(put, { add }));
-      return accept(null);
+      return stands() ? accept(null) : refuse("undone");
     });
-    must(done, "a transaction");
+    return done.ok;
   }
 }
 

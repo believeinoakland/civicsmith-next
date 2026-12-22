@@ -2,14 +2,14 @@
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { parseSha256, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type AiId, type AiPart, type Day, readAiList } from "@civicsmith/slice-ai-accounts";
+import { type AiId, type AiPart, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
 import { endsCounting, pooled } from "./figures.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { SEALED_MAX } from "./routes.ts";
-import { byPart, day, digest, list, misshapen, orNull, type Reader, record, said, whole } from "./shapes.ts";
+import { byPart, bytesOf, day, digest, list, misshapen, orNull, type Reader, record, said, whole } from "./shapes.ts";
 import { DAY_MS, dayOf, HOUR_MS, instantOf, json, type Maker, type ServiceState } from "./state.ts";
-import { COUNT, FACT, MARKING, RESULT, SEALED } from "./tables.ts";
+import { COUNT, FACT, MARKING, RESULT, SEALED, USED } from "./tables.ts";
 
 const hexOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -56,41 +56,50 @@ async function givenAt(state: ServiceState, challenge: string): Promise<number |
 
 /** The most sealed results that may wait to be opened: a flood stops here, and the file store has a known limit. */
 const WAITING_MAX = 1000;
-const placeOf = (receipt: string): string => `sealed/${receipt}`;
 
-const sealedRow = (state: ServiceState, receipt: string): Row | null =>
-  state.row(sql`SELECT * FROM ${SEALED} WHERE receipt = ${receipt} AND state IN (${"waiting"}, ${"recorded"})`);
-
-/** Why sealed results were not taken: empty, too long or not plain text; too many wait; or they could not be kept. */
-export type NotReceived = "sealed_malformed" | "waiting_full" | C.FilesUnavailable;
+/** What is held of sealed results, whatever became of them since they arrived. */
+const arrival = (state: ServiceState, receipt: string): Row | null =>
+  state.row(sql`SELECT * FROM ${SEALED} WHERE receipt = ${receipt} AND state <> ${"dropped"}`);
+/** The sealed results themselves, where they are kept. */
+const sealedRow = (state: ServiceState, receipt: string): Row | null => {
+  const row = arrival(state, receipt);
+  return row?.state === "waiting" || row?.state === "recorded" ? row : null;
+};
 
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
-export async function receiveSealed(state: ServiceState, sealed: string): Promise<Outcome<Sha256Hex, NotReceived>> {
+export async function receiveSealed(state: ServiceState, sealed: string): Promise<C.OpenAnswers["results"]> {
   if (sealed.trim() === "" || sealed.length > SEALED_MAX || !/^[\t\n\r -~]*$/.test(sealed))
     return refuse("sealed_malformed");
   const receipt = sha256(sealed);
-  const held = state.row(sql`SELECT state FROM ${SEALED} WHERE receipt = ${receipt}`);
+  const held = arrival(state, receipt);
   if (held !== null && held.state !== "arriving") return accept(receipt);
   const waits = state.row(sql`SELECT COUNT(*) AS n FROM ${SEALED} WHERE state IN (${"arriving"}, ${"waiting"})`);
   if (held === null && Number(waits?.n) >= WAITING_MAX) return refuse("waiting_full");
+  const drawn = new Uint8Array(8);
+  state.given.randomness.fill(drawn);
+  const place = held === null ? `sealed/${receipt}/${hexOf(drawn)}` : String(held.place);
   // The row comes first, so that a file whose arrival is cut short is found and removed.
   state.write("rule", (put) =>
     put(
-      sql`INSERT INTO ${SEALED} (receipt, received_ms, length, state) VALUES (${receipt}, ${state.nowMs()}, ${sealed.length}, ${"arriving"}) ON CONFLICT (receipt) DO UPDATE SET received_ms = excluded.received_ms`,
+      sql`INSERT INTO ${SEALED} (place, receipt, received_ms, length, state, nameless) VALUES (${place}, ${receipt}, ${state.nowMs()}, ${sealed.length}, ${"arriving"}, 0) ON CONFLICT (place) DO UPDATE SET received_ms = excluded.received_ms`,
     ),
   );
   try {
-    await state.given.files.put(placeOf(receipt), sealed);
+    await state.given.files.put(place, sealed);
   } catch {
     return refuse("files_unavailable");
   }
-  setSealed(state, "rule", receipt, "waiting", "arriving");
-  return accept(receipt);
+  setSealed(state, place, "waiting", "arriving");
+  const kept = arrival(state, receipt);
+  const isDropped = kept?.place !== place;
+  // Dropped or discarded while it was written: the file is nobody's.
+  if (isDropped || kept.state === "gone") await removeFile(state, place);
+  return isDropped ? refuse("files_unavailable") : accept(receipt);
 }
 
-const setSealed = (state: ServiceState, maker: Maker, receipt: string, next: string, from: string): void =>
-  state.write(maker, (put) =>
-    put(sql`UPDATE ${SEALED} SET state = ${next} WHERE receipt = ${receipt} AND state = ${from}`),
+const setSealed = (state: ServiceState, place: string, next: string, from: string): void =>
+  state.write("rule", (put) =>
+    put(sql`UPDATE ${SEALED} SET state = ${next} WHERE place = ${place} AND state = ${from}`),
   );
 
 export const waitingResults = (state: ServiceState): readonly C.SealedWaiting[] =>
@@ -108,9 +117,10 @@ export async function takeSealed(
   state: ServiceState,
   { receipt }: { readonly receipt: Sha256Hex },
 ): Promise<Outcome<string, C.ReceiptUnknown | C.FilesUnavailable>> {
-  if (sealedRow(state, receipt) === null) return refuse("receipt_unknown");
+  const sealed = sealedRow(state, receipt);
+  if (sealed === null) return refuse("receipt_unknown");
   try {
-    const file = await state.given.files.get(placeOf(receipt));
+    const file = await state.given.files.get(String(sealed.place));
     return file === null ? refuse("files_unavailable") : accept(await file.text());
   } catch {
     return refuse("files_unavailable");
@@ -122,17 +132,20 @@ export async function discardSealed(
   maker: Maker,
   { receipt }: { readonly receipt: Sha256Hex },
 ): Promise<Outcome<null, C.ReceiptUnknown | C.FilesUnavailable>> {
+  const sealed = sealedRow(state, receipt);
+  if (sealed === null) return refuse("receipt_unknown");
+  if (!(await removeFile(state, String(sealed.place)))) return refuse("files_unavailable");
+  // Judged again after the wait: another may have discarded them, and a result recorded meanwhile goes with them.
   if (sealedRow(state, receipt) === null) return refuse("receipt_unknown");
-  if (!(await removeFile(state, receipt))) return refuse("files_unavailable");
   state.write(maker, (put) => {
-    put(sql`UPDATE ${SEALED} SET state = ${"gone"} WHERE receipt = ${receipt}`);
+    put(sql`UPDATE ${SEALED} SET state = ${"gone"} WHERE place = ${String(sealed.place)}`);
     put(sql`DELETE FROM ${RESULT} WHERE kind = ${"team"} AND source = ${receipt}`);
   });
   return accept(null);
 }
 
-const removeFile = (state: ServiceState, receipt: string): Promise<boolean> =>
-  state.given.files.delete(placeOf(receipt)).then(
+const removeFile = (state: ServiceState, place: string): Promise<boolean> =>
+  state.given.files.delete(place).then(
     () => true,
     () => false,
   );
@@ -141,29 +154,31 @@ const removeFile = (state: ServiceState, receipt: string): Promise<boolean> =>
 export async function sweepSealed(state: ServiceState): Promise<void> {
   const old = state
     .rows(
-      sql`SELECT s.receipt, r.day FROM ${SEALED} s JOIN ${RESULT} r ON r.kind = ${"team"} AND r.source = s.receipt WHERE s.state = ${"recorded"}`,
+      sql`SELECT s.place, r.day FROM ${SEALED} s JOIN ${RESULT} r ON r.kind = ${"team"} AND r.source = s.receipt WHERE s.state = ${"recorded"}`,
     )
     .filter((row) => !counts(state, row.day as Day));
-  for (const { receipt } of old)
-    if (await removeFile(state, String(receipt))) setSealed(state, "rule", String(receipt), "gone", "recorded");
-  const cut = state.rows(
-    sql`SELECT receipt FROM ${SEALED} WHERE state = ${"arriving"} AND received_ms < ${state.nowMs() - HOUR_MS}`,
+  for (const { place } of old)
+    if (await removeFile(state, String(place))) setSealed(state, String(place), "gone", "recorded");
+  state.write("rule", (put) =>
+    put(
+      sql`UPDATE ${SEALED} SET state = ${"dropped"} WHERE state = ${"arriving"} AND received_ms < ${state.nowMs() - HOUR_MS}`,
+    ),
   );
-  for (const { receipt } of cut)
-    if (await removeFile(state, String(receipt)))
-      // Sent again meanwhile, it arrives anew.
-      state.write("rule", (put) =>
-        put(
-          sql`DELETE FROM ${SEALED} WHERE receipt = ${String(receipt)} AND state = ${"arriving"} AND received_ms < ${state.nowMs() - HOUR_MS}`,
-        ),
-      );
+  for (const { place } of state.rows(sql`SELECT place FROM ${SEALED} WHERE state = ${"dropped"}`))
+    if (await removeFile(state, String(place)))
+      state.write("rule", (put) => put(sql`DELETE FROM ${SEALED} WHERE place = ${String(place)}`));
 }
 
 // ---- results ----
 
+/** The most of anything one test counts, so that what any number of tests add up to stays a whole number a reader can
+ *  hold. */
+const TRIED_MAX = 1_000_000_000;
+const few: Reader<number> = (value, at) => (whole(value, at) <= TRIED_MAX ? (value as number) : misshapen(at));
+
 const figures: Reader<C.PartFigures> = record<C.PartFigures>({
   groups: (value, at) => {
-    const read = list(record<C.GroupTried>({ group: said, passed: whole, tried: whole }))(value, at);
+    const read = list(record<C.GroupTried>({ group: said, passed: few, tried: few }))(value, at);
     const isTwice = new Set(read.map((group) => group.group)).size !== read.length;
     return isTwice || read.some((group) => group.passed > group.tried) ? misshapen(at) : read;
   },
@@ -204,7 +219,7 @@ const jobs: Reader<C.ResultGiven["jobs"]> = (value, at) => {
     }),
   );
   const held = read.ok ? read.value.results[0]?.jobs : undefined;
-  return held ?? misshapen(at);
+  return held?.every((job) => job.typical.over <= TRIED_MAX) ? held : misshapen(at);
 };
 const typical: Reader<C.ResultGiven["typical"]> = (value, at) => {
   const given = record<{ [P in AiPart]: unknown }>(byPart(() => (held: unknown) => held ?? null))(value, at);
@@ -221,6 +236,9 @@ export const resultGiven: Reader<C.ResultGiven> = (value, at) => {
     source,
     ai: said,
     name: said,
+    provider: said,
+    host: said,
+    model: said,
     day,
     version: said,
     team: orNull(said),
@@ -233,43 +251,67 @@ export const resultGiven: Reader<C.ResultGiven> = (value, at) => {
   return read.source.kind === "civicsmith" && read.team !== null ? misshapen("team") : read;
 };
 
-/** The longest result kept, in characters, within what one row may hold. */
+/** An AI is the same one while its provider, its host and its exact version are. */
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+type Exact = Pick<ListedAi, "provider" | "host" | "model">;
+export const isSame = (one: Exact, other: Exact): boolean =>
+  one.provider === other.provider && one.host === other.host && one.model === other.model;
+
+/** The longest result kept, in bytes, within what one row may hold. */
 const FOUND_MAX = 1_000_000;
 
+/** Keeps a result, unless `fits` says of the AI that what is then held makes no list a copy takes. */
 export async function recordResult(
   state: ServiceState,
   maker: Maker,
   given: C.ResultGiven,
+  fits: (ai: AiId) => boolean,
 ): Promise<
   Outcome<
     null,
-    C.ArgumentsMalformed | C.ReceiptUnknown | C.ChallengeUnknown | C.ChallengeLate | C.ChallengeUsed,
+    | C.ArgumentsMalformed
+    | C.VersionDiffers
+    | C.ListTooLong
+    | C.ReceiptUnknown
+    | C.ChallengeUnknown
+    | C.ChallengeLate
+    | C.ChallengeUsed,
     { readonly at?: string }
   >
 > {
-  const { source: from, ai, name, version, team, answeredAs, parts } = given;
+  const { source: from, ai, name, provider, host, model, version, answeredAs, parts } = given;
   if (given.day > state.today()) return refuse("arguments_malformed", { at: "day" });
   const id = from.kind === "team" ? from.receipt : from.run;
   const challenge = from.kind === "team" ? from.challenge : null;
   const at = challenge === null ? null : await givenAt(state, challenge);
+  // Nothing is awaited from here on.
+  const fact = state.row(sql`SELECT fact FROM ${FACT} WHERE of = ${"ai"} AND id = ${ai}`);
+  if (fact !== null && !isSame(json<C.AiFacts>(fact.fact), given)) return refuse("version_differs");
+  const sealed = from.kind === "team" ? sealedRow(state, id) : null;
   if (from.kind === "team") {
-    const sealed = sealedRow(state, id);
     if (sealed === null) return refuse("receipt_unknown");
     if (at === null) return refuse("challenge_unknown");
     const received = Number(sealed.received_ms);
     if (received < at || received > at + CHALLENGE_LIFE) return refuse("challenge_late");
-    const other = state.row(sql`SELECT source FROM ${RESULT} WHERE challenge = ${challenge} AND source <> ${id}`);
+    const other = state.row(sql`SELECT 1 FROM ${USED} WHERE challenge = ${challenge} AND receipt <> ${id}`);
     if (other !== null) return refuse("challenge_used");
   }
   const found = JSON.stringify({ answeredAs, parts, jobs: given.jobs, typical: given.typical } satisfies Found);
-  if (found.length > FOUND_MAX) return refuse("arguments_malformed", { at: "" });
-  state.write(maker, (put) => {
-    put(
-      sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, day, version, team, found, challenge, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${given.day}, ${version}, ${team}, ${found}, ${challenge}, ${state.nowMs()})`,
-    );
-    if (from.kind === "team") put(sql`UPDATE ${SEALED} SET state = ${"recorded"} WHERE receipt = ${id}`);
-  });
-  return accept(null);
+  if (bytesOf(found) > FOUND_MAX) return refuse("arguments_malformed", { at: "" });
+  const team = Number(sealed?.nameless ?? 0) === 1 ? null : given.team;
+  const isKept = state.writeIf(
+    maker,
+    (put) => {
+      put(
+        sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${provider}, ${host}, ${model}, ${given.day}, ${version}, ${team}, ${found}, ${state.nowMs()})`,
+      );
+      if (sealed === null) return;
+      put(sql`UPDATE ${SEALED} SET state = ${"recorded"} WHERE place = ${String(sealed.place)}`);
+      put(sql`INSERT OR IGNORE INTO ${USED} (challenge, receipt) VALUES (${challenge}, ${id})`);
+    },
+    () => fits(ai),
+  );
+  return isKept ? accept(null) : refuse("list_too_long");
 }
 
 export function withdrawName(
@@ -279,23 +321,25 @@ export function withdrawName(
 ): Outcome<null, C.ReceiptUnknown> {
   const held = state.row(sql`SELECT 1 FROM ${RESULT} WHERE kind = ${"team"} AND source = ${receipt}`);
   if (held === null) return refuse("receipt_unknown");
-  state.write(maker, (put) =>
-    put(sql`UPDATE ${RESULT} SET team = NULL WHERE kind = ${"team"} AND source = ${receipt}`),
-  );
+  state.write(maker, (put) => {
+    put(sql`UPDATE ${RESULT} SET team = NULL WHERE kind = ${"team"} AND source = ${receipt}`);
+    put(sql`UPDATE ${SEALED} SET nameless = 1 WHERE receipt = ${receipt}`);
+  });
   return accept(null);
 }
 
 type Found = Pick<C.ResultGiven, "answeredAs" | "parts" | "jobs" | "typical">;
 /** A result as recorded. */
-export type Test = Found & {
-  readonly source: string;
-  readonly kind: C.ResultSource["kind"];
-  readonly ai: AiId;
-  readonly name: string;
-  readonly day: Day;
-  readonly version: string;
-  readonly team: string | null;
-};
+export type Test = Found &
+  Exact & {
+    readonly source: string;
+    readonly kind: C.ResultSource["kind"];
+    readonly ai: AiId;
+    readonly name: string;
+    readonly day: Day;
+    readonly version: string;
+    readonly team: string | null;
+  };
 
 const testOf = (row: Row): Test =>
   ({
@@ -303,19 +347,23 @@ const testOf = (row: Row): Test =>
     kind: row.kind,
     ai: row.ai,
     name: row.name,
+    provider: row.provider,
+    host: row.host,
+    model: row.model,
     day: row.day,
     version: row.version,
     team: row.team,
     ...json<Found>(row.found),
   }) as Test;
 
-/** Civicsmith's own tests of an AI, the newest first. */
-export const ownTests = (state: ServiceState, ai: AiId): readonly Test[] =>
+/** Civicsmith's own tests of an AI at its exact version, the newest first. */
+export const ownTests = (state: ServiceState, ai: C.AiFacts): readonly Test[] =>
   state
     .rows(
-      sql`SELECT * FROM ${RESULT} WHERE ai = ${ai} AND kind = ${"civicsmith"} ORDER BY day DESC, recorded DESC, source DESC`,
+      sql`SELECT * FROM ${RESULT} WHERE ai = ${ai.ai} AND kind = ${"civicsmith"} ORDER BY day DESC, recorded DESC, source DESC`,
     )
-    .map(testOf);
+    .map(testOf)
+    .filter((test) => isSame(test, ai));
 
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 const counts = (state: ServiceState, tested: Day): boolean => state.today() < endsCounting(tested);
@@ -329,10 +377,13 @@ export const countingTests = (state: ServiceState): readonly Test[] =>
     .map(testOf)
     .filter((test) => counts(state, test.day));
 
-/** What teams' counting results at one version of the gate together found of an AI in each part, `null` for a part none
- *  tested. */
-export function teamsFigures(state: ServiceState, ai: AiId): (part: AiPart, version: string) => C.PartFigures | null {
-  const tests = countingTests(state).filter((test) => test.ai === ai && test.kind === "team");
+/** What teams' counting results at one version of the gate together found of an AI, at its exact version, in each part,
+ *  `null` for a part none tested. */
+export function teamsFigures(
+  state: ServiceState,
+  ai: C.AiFacts,
+): (part: AiPart, version: string) => C.PartFigures | null {
+  const tests = countingTests(state).filter((test) => test.ai === ai.ai && isSame(test, ai) && test.kind === "team");
   return (part, version) => {
     const found = tests.flatMap((test) => (test.version === version ? (test.parts[part] ?? []) : []));
     return found.length === 0 ? null : pooled(found);
