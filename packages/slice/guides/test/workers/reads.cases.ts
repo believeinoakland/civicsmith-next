@@ -130,7 +130,7 @@ export const Cases = casesObject({
       await teams(w, "ann", namedReading("\u0130stanbul"));
       assert.deepEqual(await inForce(w, "bo", false, named("istanbul")), [null]);
       assert.equal(
-        given(await look(w, "bo", readGuide, { guide: contracts.id })).guide.body.purpose,
+        given(await look(w, "bo", readGuide, { guide: contracts.id })).guide.body?.purpose,
         "reading",
         "the name stays as it was written",
       );

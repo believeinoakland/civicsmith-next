@@ -90,7 +90,7 @@ export async function readJudgmentRun(
 }
 
 /** A page of the judgments the call may see, of a kind, made in a proceeding and issued by an entity, each where
- *  asked, in id order. */
+ *  asked, in the order they were declared. */
 export async function judgmentsInRun(
   state: JudgmentsState,
   ctx: CallContext,

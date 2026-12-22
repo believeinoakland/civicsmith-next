@@ -1,6 +1,6 @@
-// The procedure guides for a kind of action: what the active profiles give, as they stand now, and the team's own beside
-// them. None is ranked, and none takes the place of another.
-import type { ProfileId, JsonValue as ProfileJson } from "@civicsmith/found-jurisdictions";
+// The procedure guides for a kind of action: what the active profiles give, as they stand now, and the team's own
+// beside them. None is ranked, and none takes the place of another.
+import type { Conflict, GuideState, ProfileId, JsonValue as ProfileJson, View } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -10,6 +10,7 @@ import type {
   PositionMalformed,
   ProcedureGuides,
   ProcedureItem,
+  ProcedureSaid,
   ProfileGuide,
   ProfileGuideRef,
   ProfileGuides,
@@ -60,21 +61,48 @@ function shownGuide(state: GuidesState, written: Written, bases: readonly [Basis
 
 const written = (value: ProfileJson | undefined): Written => value as unknown as Written;
 
-/** What the active profiles give for a kind of action now: one guide, each profile's own where they disagree, or none. */
+/** What the active profiles say of a kind of action, none chosen, where they differ on whether it follows a procedure;
+ *  none where they agree. */
+function saidOf(conflicts: readonly Conflict[], action: string): readonly ProcedureSaid[] {
+  const parted = conflicts.find((one) => one.at === `action_kinds[${action}].procedure`);
+  return (parted?.values ?? []).map(({ profile, value, basis }) => ({
+    profile,
+    procedure: value === "none" ? "none" : "followed",
+    basis: String(basis),
+  }));
+}
+
+/** How the view says a kind of action stands to its guide, or `null` for a kind no active profile holds. */
+function guideStateOf(view: View, action: string): GuideState | null {
+  const kinds = (view.action_kinds ?? []) as unknown as readonly {
+    readonly kind: string;
+    readonly guide: GuideState;
+  }[];
+  return kinds.find(({ kind }) => kind === action)?.guide ?? null;
+}
+
+/** What the active profiles give for a kind of action now: one guide; each profile's own, or what each says, where they
+ *  disagree; or, where they give none, whether one is missing or none is needed. */
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 function profilesFor(
   state: GuidesState,
   action: string,
 ):
   | { readonly state: "held"; readonly guide: ProfileGuide }
-  | { readonly state: "undetermined"; readonly guides: readonly ProfileGuide[] }
-  | { readonly state: "not_given" } {
+  | {
+      readonly state: "undetermined";
+      readonly guides: readonly ProfileGuide[];
+      readonly says: readonly ProcedureSaid[];
+    }
+  | { readonly state: "missing" | "none_needed" | "not_given" } {
   const { view, conflicts } = state.given.jurisdiction();
+  const says = saidOf(conflicts, action);
   const conflict = conflicts.find((one) => one.code === "procedure_guides" && one.at === `procedure_guides[${action}]`);
-  if (conflict !== undefined) {
+  if (conflict !== undefined || says.length > 0) {
     // Profiles that write the same guide are its givers together, as where every profile agrees.
     const guides = new Map<string, { readonly guide: Written; readonly bases: [Basis, ...Basis[]] }>();
-    for (const { profile, value, basis } of conflict.values) {
+    for (const { profile, value, basis } of conflict?.values ?? []) {
       const guide = written(value);
       const key = canonicalJson({ items: guide.items, status: guide.status } as JsonValue);
       const giver: Basis = { profile, basis: String(basis) };
@@ -85,11 +113,18 @@ function profilesFor(
     return {
       state: "undetermined",
       guides: [...guides.values()].map((one) => shownGuide(state, one.guide, one.bases)),
+      says,
     };
   }
   const entries = (view.procedure_guides ?? []) as readonly ProfileJson[];
   const entry = entries.find((one) => written(one).kind === action);
-  if (entry === undefined) return { state: "not_given" };
+  if (entry === undefined) {
+    const stands = guideStateOf(view, action);
+    if (stands === null) return { state: "not_given" };
+    if (stands === "none") return { state: "none_needed" };
+    if (stands === "missing") return { state: "missing" };
+    throw new TypeError(`guides: the guide for ${action} reads ${stands}, and is neither in the view nor in conflict`);
+  }
   const givers = (entry as unknown as { readonly bases: readonly Basis[] }).bases;
   const [first, ...rest] = givers.map(({ profile, basis }): Basis => ({ profile, basis }));
   if (first === undefined) throw new TypeError(`guides: the procedure guide for ${action} names no profile`);
@@ -115,9 +150,9 @@ function profilesGiven(state: GuidesState, viewer: Viewer, action: string): Prof
     case "held":
       return { state: "held", guide: give(given.guide) };
     case "undetermined":
-      return { state: "undetermined", guides: given.guides.map(give) };
-    case "not_given":
-      return given;
+      return { state: "undetermined", guides: given.guides.map(give), says: given.says };
+    default:
+      return { state: given.state };
   }
 }
 
@@ -126,20 +161,33 @@ function profilesGiven(state: GuidesState, viewer: Viewer, action: string): Prof
 /** Where a page starts: among the team's or the caller's own, after the act that placed or wrote the last guide. */
 type From = { readonly part: "team" | "own"; readonly after: number };
 
+/** An act's position as it is answered for a kind of action, and back again: the one drawn at random, each digit
+ *  crossed with the kind's digest. So it is read only for the kind it was made for, though the guide's own kind is gone
+ *  with its text, and it tells no more than chance does. A text of no such form is read as it stands, and names no
+ *  act. */
+function crossed(position: string, kind: string): string {
+  if (!/^[0-9a-f]{32}$/.test(position)) return position;
+  const digest = sha256(kind);
+  return position.replace(/[0-9a-f]/g, (digit, at: number) =>
+    (Number.parseInt(digit, 16) ^ Number.parseInt(digest.charAt(at), 16)).toString(16),
+  );
+}
+
 /** A guide's position: that of the act on it that put it in this part of the list, so that one adopted again meanwhile
  *  does not carry the reader past the guides between. */
-const positionOf = (state: GuidesState, { held }: Held, part: From["part"]): string => {
+const positionOf = (state: GuidesState, { held }: Held, kind: string, part: From["part"]): string => {
   const [row] = state.rows(
     sql`SELECT position FROM ${ACT} WHERE guide = ${held.id ?? null} AND write_order = ${(part === "team" ? held.placed : held.written) ?? null}`,
   );
-  return String(row?.position);
+  return crossed(String(row?.position), kind);
 };
 
-/** Where the position stands, or `null` for one this read did not make for the call. An adoption's stands though the
- *  guide has since left the team's: no one holds it who was not given it, so taking it tells nothing of the guide. */
+/** Where the position stands, or `null` for one this read did not make for the call and the kind. An adoption's stands
+ *  though the guide has since left the team's, or its text, and with it its kind, is expunged: no one holds it who was
+ *  not given it, so taking it tells nothing of the guide. */
 function fromPosition(state: GuidesState, viewer: Viewer, kind: string, position: string): From | null {
   const [row] = state.rows(
-    sql`SELECT a.did, a.write_order, s.author FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.position = ${position} AND s.kind = ${kind}`,
+    sql`SELECT a.did, a.write_order, s.author FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.position = ${crossed(position, kind)}`,
   );
   if (row === undefined) return null;
   if (row.did === "adopted") return { part: "team", after: Number(row.write_order) };
@@ -156,7 +204,11 @@ function* listed(
 ): Generator<Listed<Given<GuideShown>>> {
   const list = function* (part: From["part"], batch: (after: number, most: number) => readonly Row[]) {
     for (const one of inOrder(state, from.part === part ? from.after : 0, batch))
-      yield { position: positionOf(state, one, part), size: sizeOf(one), item: () => giveShown(state, viewer, one) };
+      yield {
+        position: positionOf(state, one, kind, part),
+        size: sizeOf(one),
+        item: () => giveShown(state, viewer, one),
+      };
   };
   if (from.part === "team")
     yield* list("team", (after, most) =>

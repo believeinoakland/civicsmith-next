@@ -15,6 +15,7 @@ import type { Guides, GuidesStart, LibraryGuide } from "../contract.ts";
 import * as acts from "./acts.ts";
 import * as between from "./between.ts";
 import * as D from "./declare.ts";
+import { expungeForeseen, expungeGuideWordsRun } from "./expunge.ts";
 import { CIVICSMITH_GUIDES } from "./library.ts";
 import { accept } from "./outcome.ts";
 import { procedureGuidesRun } from "./procedures.ts";
@@ -96,6 +97,20 @@ export function startOver(
       D.PARSE.setAsideGuideProposal,
       proposals.setAsideGuideProposalRun,
       proposals.setAsideRefusals,
+    ),
+    // Unlike the other acts it waits, for the litigation hold's answer.
+    provideOp(
+      start.ops,
+      D.expungeGuideWords,
+      async (ctx, given) => {
+        const args = D.PARSE.expungeGuideWords(given);
+        return args.ok ? await expungeGuideWordsRun(state, ctx, args.value) : args;
+      },
+      async (ctx, given) => {
+        const args = D.PARSE.expungeGuideWords(given);
+        return args.ok ? await expungeForeseen(state, ctx, args.value) : stands.all([args.code]);
+      },
+      null,
     ),
     read(D.guidesInForce, D.PARSE.guidesInForce, reads.guidesInForceRun),
     read(D.readGuide, D.PARSE.readGuide, reads.readGuideRun),
