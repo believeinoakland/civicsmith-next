@@ -367,12 +367,13 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiry: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
-  /** Whether the passage reader answers that a newer capture holds a passage. */
-  readonly passages: { holds: boolean | null };
+  /** What the passage reader answers: of a passage in the document given, or, until that is set, of every one. */
+  readonly passages: { holds: boolean | null; of: ((document: string) => boolean | null) | null };
   /** The digests of captured files withdrawn from use. */
   readonly withdrawn: Set<string>;
-  /** The later captures of a document's address, newest first, by the document; one not named here has none. */
-  readonly recaptures: Map<string, readonly Id<string>[]>;
+  /** The later captures of a document's address, newest first, by the document; one not named here has none, and
+   *  `null` where the address's history cannot be read. */
+  readonly recaptures: Map<string, readonly Id<string>[] | null>;
   readonly start: NormsStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
@@ -385,6 +386,10 @@ export type Options = {
   readonly unopened?: boolean;
   /** Registers no project reader with the record, so no project can be read. */
   readonly projectsUnread?: boolean;
+  /** Registers no passage reader with the record, so no passage can be judged. */
+  readonly passagesUnread?: boolean;
+  /** Registers no use reader with the record, so no captured document is in use. */
+  readonly usesUnread?: boolean;
 };
 
 /** Binds every package as the composition root would, starts the core, registers the test layers and opens it. */
@@ -398,18 +403,26 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   if (options.projectsUnread !== true)
     value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
-  const passages = { holds: true as boolean | null };
-  value(registerPassageReader(kernel, () => passages.holds));
+  const passages: World["passages"] = { holds: true, of: null };
+  if (options.passagesUnread !== true)
+    value(
+      registerPassageReader(kernel, ({ document }) => (passages.of === null ? passages.holds : passages.of(document))),
+    );
   const withdrawn = new Set<string>();
-  const recaptures = new Map<string, readonly Id<string>[]>();
-  value(registerNewerDocumentsReader(kernel, (document) => recaptures.get(document) ?? []));
+  const recaptures = new Map<string, readonly Id<string>[] | null>();
   value(
-    registerUseReader(kernel, (_document, files) =>
-      files.some((file) => withdrawn.has(file))
-        ? { use: "held", code: "threat_found" as ForeignCode }
-        : { use: "released" },
+    registerNewerDocumentsReader(kernel, (document) =>
+      recaptures.has(document) ? (recaptures.get(document) ?? null) : [],
     ),
   );
+  if (options.usesUnread !== true)
+    value(
+      registerUseReader(kernel, (_document, files) =>
+        files.some((file) => withdrawn.has(file))
+          ? { use: "held", code: "threat_found" as ForeignCode }
+          : { use: "released" },
+      ),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -570,10 +583,14 @@ const attribution = (who = "ann"): Attribution => ({
   actor: actor(who),
 });
 
-function documentText(type: string, references: readonly { readonly target: string }[] = []): string {
+function documentText(
+  type: string,
+  references: readonly { readonly target: string }[] = [],
+  id = "DOC-2026-0000",
+): string {
   return writeDocument(
     {
-      id: "DOC-2026-0000",
+      id,
       object_type: type,
       schema: `${type}@1`,
       title: "A captured document",
@@ -647,6 +664,33 @@ export function captured(
   value(tx);
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Revises a captured document as Ann: a new live version of the same document, its bytes changed. */
+export function revised(w: World, document: string): void {
+  const view = value(readBundle(w.intake.hold, w.ctx.ann, document as Id<string>));
+  value(
+    transact(w.intake.store, attribution(), (t) =>
+      promote(w.intake.hold, t, w.ctx.ann, {
+        target: { bundle: view.id, base: view.version },
+        writer: { writer: "authored" },
+        files: [
+          { held: "inline", path: "bundle.md", text: documentText("document", [], document), sha256: null },
+          { held: "large", path: "capture.bin", sha256: sha256(`revision ${Math.random()}`), bytes: 1000 },
+        ],
+        resolves: [],
+      }),
+    ),
+  );
+}
+
+/** Withdraws a captured document from use, or releases it again. */
+export function inUse(w: World, document: string, released: boolean): void {
+  for (const file of value(readBundle(w.intake.hold, w.ctx.ann, document as Id<string>)).files)
+    if (file.held === "large") {
+      if (released) w.withdrawn.delete(file.sha256);
+      else w.withdrawn.add(file.sha256);
+    }
 }
 
 /** An inquiry bundle in the meaning scope, restricted to Ann's project. */

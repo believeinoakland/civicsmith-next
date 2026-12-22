@@ -27,6 +27,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   Claimed,
   DeclarationJudged,
   EntityUnknown,
@@ -124,12 +125,11 @@ export type TextOriginCheckName = "team_sending" | "member_account";
 /** A check of that name is already registered, or policies has served its first call. */
 export type SlotClosed = "slot_closed";
 
-/** Takes the handle, a check's name and the check, and registers it; one per name. Filled at startup by the
- *  composition root with `slice/action`'s check of the team's own sending (`team_sending`) and with the check of
- *  members' own accounts kept by `slice/find`, which holds members' observations (`member_account`); policies
- *  imports neither. A commitment whose every text passage lies in a document a check answers `team_sending` or
- *  `member_account` is refused; until both checks are registered, every commitment is refused
- *  `text_origin_unreadable`. */
+/** Takes the handle, a check's name and the check, and registers it; one per name. Filled at startup by the composition
+ *  root with `slice/action`'s check of the team's own sending (`team_sending`) and with `slice/content`'s check of
+ *  members' own accounts, which are content they authored (`member_account`); policies imports neither. A commitment
+ *  whose every text passage lies in a document a check answers `team_sending` or `member_account` is refused; until
+ *  both checks are registered, every commitment is refused `text_origin_unreadable`. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 export const registerTextOriginCheck: (
@@ -253,10 +253,10 @@ export const judgeDetail: (
   judged: DeclarationJudged,
 ) => Outcome<PolicyDetail, PoliciesDetailCode | NotAPolicy> = judgeDetailImpl;
 
-/** Takes the handle, the call's context and a provision's force as the core shows it to policies' validator (the
- *  norm's kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold (`null` for a mandatory
- *  force), or the code the validator refuses with, which the core's `recordForce` carries only as `detail_refused`.
- *  Writes nothing. A kind not policies' is refused `not_a_policy`. */
+/** Takes the handle, the call's context and a provision's force as the core shows it to policies' validator (the norm's
+ *  kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold
+ *  (`null` for a mandatory force), or the code the validator refuses with, which the core's `recordForce` carries only
+ *  as `detail_refused`. Writes nothing. A kind not policies' is refused `not_a_policy`. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export const judgeForce: (
   policies: Policies,
@@ -286,7 +286,8 @@ export const recordImplements: Op<
   | PortionUnknown
   | RelationEndsRefused
   | RelationSelf
-  | RelationUncited,
+  | RelationUncited
+  | CitationRefused,
   "authored"
 > = recordImplementsImpl;
 
@@ -322,6 +323,7 @@ export const recordOverride: Op<
   | PortionUnknown
   | RelationSelf
   | RelationUncited
+  | CitationRefused
   | EventUnknown,
   "authored"
 > = recordOverrideImpl;
@@ -413,10 +415,10 @@ export const policyDetail: (
 ) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
- *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its confirmed force is mandatory or none is confirmed, or the norm is not a
- *  policy or a commitment. It reads the forces through the core's `readNorm` op, called as the context, so it is
- *  asynchronous, and a context that op does not admit is answered `norm_unknown`. An exercise of it is an event in
- *  time, read there over the policy. */
+ *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its
+ *  confirmed force is mandatory or none is confirmed, or the norm is not a policy or a commitment. It reads the forces
+ *  through the core's `readNorm` op, called as the context, so it is asynchronous, and a context that op does not admit
+ *  is answered `norm_unknown`. An exercise of it is an event in time, read there over the policy. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
 export const discretionOf: (

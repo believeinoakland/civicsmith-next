@@ -36,7 +36,7 @@ import {
 } from "./support.ts";
 
 /** A relation of the role given, from one norm to another, citing the "from" norm's first text passage. */
-function relate(
+async function relate(
   w: World,
   hold: LayerHold,
   role: string,
@@ -67,7 +67,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const a = await norm(w);
     const b = await norm(w, { citation: "P.E.B.L. § 13" });
-    const held = value(relate(w, w.layers.law, "amends", a, b));
+    const held = value(await relate(w, w.layers.law, "amends", a, b));
     assert.match(held.id, /^NRF-/);
     assert.equal(held.kind, "law_amends");
     assert.equal(held.set, "temporal");
@@ -88,29 +88,29 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
     const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
     const law = w.layers.law;
-    refusedWith(relate(w, law, "amends", a, b, {}, w.ctx.sessionless), "not_a_member");
-    refusedWith(relate(w, w.layers.policies, "amends", a, b), "relation_kind_unregistered");
-    refusedWith(relate(w, law, "court_interprets", a, b), "relation_kind_unregistered");
-    refusedWith(relate(w, law, "amends", a, b, { to: { norm: "STD-2026-9999", path: null } }), "norm_unknown");
-    refusedWith(relate(w, law, "amends", a, b, { from: { norm: a.id, path: "9" } }), "portion_unknown");
-    const ends = relate(w, w.layers.policies, "implements", a, b);
+    refusedWith(await relate(w, law, "amends", a, b, {}, w.ctx.sessionless), "not_a_member");
+    refusedWith(await relate(w, w.layers.policies, "amends", a, b), "relation_kind_unregistered");
+    refusedWith(await relate(w, law, "court_interprets", a, b), "relation_kind_unregistered");
+    refusedWith(await relate(w, law, "amends", a, b, { to: { norm: "STD-2026-9999", path: null } }), "norm_unknown");
+    refusedWith(await relate(w, law, "amends", a, b, { from: { norm: a.id, path: "9" } }), "portion_unknown");
+    const ends = await relate(w, w.layers.policies, "implements", a, b);
     refusedWith(ends, "relation_ends_refused");
     assert.equal(!ends.ok && ends.end, "from");
-    const toEnd = relate(w, w.layers.policies, "implements", policy, code);
+    const toEnd = await relate(w, w.layers.policies, "implements", policy, code);
     refusedWith(toEnd, "relation_ends_refused");
     assert.equal(!toEnd.ok && toEnd.end, "to");
-    refusedWith(relate(w, law, "refers_to", a, a), "relation_self");
-    refusedWith(relate(w, law, "refers_to", a, b, { cites: whole(other) }), "relation_uncited");
-    refusedWith(relate(w, law, "refers_to", cited, b, { cites: whole(doc) }), "relation_uncited");
-    refusedWith(relate(w, law, "amends", a, b, { effective: null }), "effective_missing");
-    refusedWith(relate(w, law, "amends", a, b, { effective: { event: "EVT-2026-9999" } }), "event_unknown");
-    refusedWith(relate(w, law, "amends", a, b, { effective: { date: "2025-02-30" } }), "date_malformed");
-    refusedWith(relate(w, law, "amends", a, b, { reason: " " }), "text_malformed");
-    const detail = relate(w, w.layers.standards, "incorporates", a, code);
+    refusedWith(await relate(w, law, "refers_to", a, a), "relation_self");
+    refusedWith(await relate(w, law, "refers_to", a, b, { cites: whole(other) }), "relation_uncited");
+    refusedWith(await relate(w, law, "refers_to", cited, b, { cites: whole(doc) }), "relation_uncited");
+    refusedWith(await relate(w, law, "amends", a, b, { effective: null }), "effective_missing");
+    refusedWith(await relate(w, law, "amends", a, b, { effective: { event: "EVT-2026-9999" } }), "event_unknown");
+    refusedWith(await relate(w, law, "amends", a, b, { effective: { date: "2025-02-30" } }), "date_malformed");
+    refusedWith(await relate(w, law, "amends", a, b, { reason: " " }), "text_malformed");
+    const detail = await relate(w, w.layers.standards, "incorporates", a, code);
     refusedWith(detail, "detail_refused");
     assert.equal(!detail.ok && detail.layerCode, "edition_missing");
-    refusedWith(relate(w, law, "refers_to", a, b, { detail: { x: 1 } }), "detail_not_taken");
-    const portionToItself = relate(w, law, "refers_to", a, a, { from: { norm: a.id, path: "1" } });
+    refusedWith(await relate(w, law, "refers_to", a, b, { detail: { x: 1 } }), "detail_not_taken");
+    const portionToItself = await relate(w, law, "refers_to", a, a, { from: { norm: a.id, path: "1" } });
     assert.equal(portionToItself.ok, true);
   },
 
@@ -121,9 +121,9 @@ export const Cases = casesObject({
     const a = await norm(w);
     const b = await norm(w, { citation: "P.E.B.L. § 13" });
     const c = await norm(w, { citation: "P.E.B.L. § 14" });
-    const amends = value(relate(w, w.layers.law, "amends", a, b));
-    const refers = value(relate(w, w.layers.law, "refers_to", a, c));
-    const back = value(relate(w, w.layers.law, "refers_to", c, a));
+    const amends = value(await relate(w, w.layers.law, "amends", a, b));
+    const refers = value(await relate(w, w.layers.law, "refers_to", a, c));
+    const back = value(await relate(w, w.layers.law, "refers_to", c, a));
     const page = (over: Record<string, unknown> = {}) =>
       act(w, relationsOf, {
         norm: a.id,
@@ -184,8 +184,8 @@ export const Cases = casesObject({
     const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
     const lawDoc = captured(w);
     const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4" }, lawDoc);
-    value(relate(w, w.layers.policies, "implements", policy, law));
-    value(relate(w, w.layers.law, "refers_to", a, law));
+    value(await relate(w, w.layers.policies, "implements", policy, law));
+    value(await relate(w, w.layers.law, "refers_to", a, law));
     const read = (ctx = w.ctx.ann) =>
       act(
         w,
@@ -207,14 +207,14 @@ export const Cases = casesObject({
       for (const n of [13, 14, 15]) targets.push(await norm(w, { citation: `P.E.B.L. § ${n}` }));
       const [first] = targets;
       assert.ok(first);
-      const law = value(relate(w, w.layers.law, "refers_to", first, a));
+      const law = value(await relate(w, w.layers.law, "refers_to", first, a));
       const ask = { node: a.id as Id<string>, kinds: null, at: null, after: null, limit: 10 };
       const page = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
       assert.deepEqual(
         page.items.map((one) => [one.id, one.kind, one.from, one.to, one.grounds.grade]),
         [[law.id, "law_refers_to", first.id, a.id, { scale: "connection", letter: "B" }]],
       );
-      for (const target of targets) value(relate(w, w.layers.judgments, "court_interprets", a, target));
+      for (const target of targets) value(await relate(w, w.layers.judgments, "court_interprets", a, target));
       const hub = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
       assert.deepEqual(hub, { items: [], next: null, hub: { setSize: 3 } });
       const onlyLaw = value(
@@ -243,26 +243,29 @@ export const Cases = casesObject({
         cites: whole(policyDoc),
         reason: "Displaced.",
       };
-      const held = value(writeOverride(w.layers.policies, w.ctx.ann, base));
+      const held = value(await writeOverride(w.layers.policies, w.ctx.ann, base));
       assert.deepEqual([held.by, held.target, held.author, held.withdrawn], [base.by, base.target, "ann", null]);
-      refusedWith(writeOverride(w.layers.law, w.ctx.ann, base), "kind_not_the_layers");
-      refusedWith(writeOverride(w.layers.policies, w.ctx.sessionless, base), "not_a_member");
-      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, reason: "" }), "text_malformed");
+      refusedWith(await writeOverride(w.layers.law, w.ctx.ann, base), "kind_not_the_layers");
+      refusedWith(await writeOverride(w.layers.policies, w.ctx.sessionless, base), "not_a_member");
+      refusedWith(await writeOverride(w.layers.policies, w.ctx.ann, { ...base, reason: "" }), "text_malformed");
       refusedWith(
-        writeOverride(w.layers.policies, w.ctx.ann, {
+        await writeOverride(w.layers.policies, w.ctx.ann, {
           ...base,
           target: { norm: "STD-2026-9999" as never, path: "2" as never },
         }),
         "norm_unknown",
       );
       refusedWith(
-        writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: { norm: target.id, path: "9" as never } }),
+        await writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: { norm: target.id, path: "9" as never } }),
         "portion_unknown",
       );
-      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: base.by }), "relation_self");
-      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, cites: whole(doc) }), "relation_uncited");
+      refusedWith(await writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: base.by }), "relation_self");
       refusedWith(
-        writeOverride(w.layers.policies, w.ctx.ann, { ...base, until: { event: "EVT-2026-9999" as never } }),
+        await writeOverride(w.layers.policies, w.ctx.ann, { ...base, cites: whole(doc) }),
+        "relation_uncited",
+      );
+      refusedWith(
+        await writeOverride(w.layers.policies, w.ctx.ann, { ...base, until: { event: "EVT-2026-9999" as never } }),
         "event_unknown",
       );
     },
