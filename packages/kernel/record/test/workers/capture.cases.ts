@@ -55,10 +55,8 @@ export const Cases = casesObject({
     assert.equal(shown[1]?.capture, null, "none is guessed at where none is stated");
   },
 
-  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-  "the captured original is carried by every later write until one states another, which is a newer capture": async (
-    s,
-  ) => {
+  // canon:3sxgpd — The document's own bytes are the record's word on what it is
+  "the captured original is carried by every later write until one states another": async (s) => {
     const { w } = await watched(s);
     const first = value(writeNote(w, { files: [large("scan.pdf", "one")], capture: "scan.pdf" })) as Promoted;
     const again = value(writeNote(w, { target: over(first), files: [large("scan.pdf", "two")] })) as Promoted;
@@ -82,10 +80,6 @@ export const Cases = casesObject({
       writeNote(w, { target: over(verified), ...(kept ? { fields: kept } : {}), capture: "better.pdf" }),
     ) as Promoted;
     assert.equal(captureOf(w, moved), "better.pdf");
-    const read = value(
-      await readPassage(w.notes, w.ctx.ann, { document: first.bundle, extent: { kind: "document" } }, verified.version),
-    );
-    assert.equal(read.newer?.version, moved.version, "the same files, another of them the original");
     assert.deepEqual(
       value(bundleHistory(w.notes, w.ctx.ann, first.bundle, 0, 10)).revisions.map((one) => one.capture),
       ["better.pdf", "scan.pdf", "scan.pdf", "scan.pdf", "scan.pdf"],
@@ -119,7 +113,6 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
   // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
   "a migration captures nothing: it neither states another captured original nor gives it other bytes": async (s) => {
     const { w } = await watched(s);
@@ -134,8 +127,6 @@ export const Cases = casesObject({
       writeNote(w, { ...migrating(landed), files: [inline("notes.txt", "rewritten")], capture: "a.pdf" }),
     ) as Promoted;
     assert.equal(captureOf(w, migrated), "a.pdf");
-    const cited = { document: landed.bundle, extent: { kind: "document" } };
-    assert.equal(value(await readPassage(w.notes, w.ctx.ann, cited, landed.version)).newer, null);
   },
 
   // canon:5mzwff — A replayed creation carries the past's bytes verbatim
@@ -160,9 +151,6 @@ export const Cases = casesObject({
     const stale = value(writeNote(w, { target: over(replayed), files: [large("c.pdf", "three")], capture: "c.pdf" }));
     assert.equal(stale.landed, "diverged");
     assert.equal(captureOf(w, live), "a.pdf");
-    const cited = { document: replayed.bundle, extent: { kind: "document" } };
-    const read = value(await readPassage(w.notes, w.ctx.ann, cited, replayed.version));
-    assert.equal(read.newer?.version, live.version, "a kept branch is no newer capture");
   },
 
   // canon:m3y9mz — Accretive adds need no base check

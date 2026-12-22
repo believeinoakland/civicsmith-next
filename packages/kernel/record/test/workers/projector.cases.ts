@@ -18,7 +18,6 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changesAfter,
-  changesForProjection,
   deleteBundle,
   type FeedPosition,
   focusOf,
@@ -59,7 +58,7 @@ async function projected(
   s: DurableObjectState,
   scopes: readonly Scope[] = ["corpus", "project"],
 ): Promise<{ readonly w: World; readonly projector: Projector }> {
-  const w = await world(s);
+  const w = await world(s, { projector: false });
   value(registerHoldCheck(w.store, async () => false));
   return { w, projector: value(openProjector(w.record, scopes)) };
 }
@@ -102,7 +101,7 @@ const told = (happened: readonly Projected[]) =>
 export const Cases = casesObject({
   // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
   "there is one projector, opened at startup on the scopes named, and it reads no other place": async (s) => {
-    const w = await world(s);
+    const w = await world(s, { projector: false });
     refusedWith(openProjector(w.record, []), "scopes_empty");
     const projector = value(openProjector(w.record, ["corpus", "meaning"]));
     refusedWith(openProjector(w.record, ["corpus"]), "projector_taken");
@@ -196,11 +195,9 @@ export const Cases = casesObject({
     for (const target of ["the last bundle", "the whole store"]) {
       const kept: Readonly<{
         projector: ProjectorPosition | null;
-        projection: FeedPosition | null;
         reader: FeedPosition | null;
       }> = {
         projector: projectedChanges(projector, CORPUS, null, 100).next,
-        projection: changesForProjection(w.notes, null, 100).next,
         reader: changesAfter(w.notes, null, 100, w.ctx.ann).next,
       };
       if (target === "the whole store") value(await purge(w.store, NAME, { form: "whole" }));
@@ -209,7 +206,6 @@ export const Cases = casesObject({
       const created = `created ${later.bundle}`;
       assert.equal(told(projectedChanges(projector, CORPUS, kept.projector, 100).happened).at(-1), created, target);
       const bundles = (changes: readonly { readonly bundle: string }[]) => changes.map((change) => change.bundle);
-      assert.deepEqual(bundles(changesForProjection(w.notes, kept.projection, 100).changes), [later.bundle], target);
       assert.deepEqual(bundles(changesAfter(w.notes, kept.reader, 100, w.ctx.ann).changes), [later.bundle], target);
     }
   },
@@ -265,7 +261,6 @@ export const Cases = casesObject({
     writeNote(w);
     const newest = value(writeNote(w)) as Promoted;
     const kept = projectedChanges(projector, CORPUS, null, 10).next;
-    const [, last] = changesForProjection(w.notes, null, 10).changes;
     const reader = changesAfter(w.notes, null, 10, w.ctx.ann).next;
     expungeOwn(w, "feed", { bundle: newest.bundle });
     const later = value(writeNote(w)) as Promoted;
@@ -273,11 +268,6 @@ export const Cases = casesObject({
       "expunged feed",
       `created ${later.bundle}`,
     ]);
-    const since = changesForProjection(w.notes, last?.position ?? null, 10).changes;
-    assert.deepEqual(
-      since.map((change) => change.bundle),
-      [later.bundle],
-    );
     assert.deepEqual(
       changesAfter(w.notes, reader, 10, w.ctx.ann).changes.map((change) => change.bundle),
       [later.bundle],

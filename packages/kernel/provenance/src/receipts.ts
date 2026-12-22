@@ -38,7 +38,7 @@ import {
 } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type HeldReceipt, raisedOf, receiptOf } from "./rows.ts";
-import { DETERMINATIONS, RAISED, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
+import { DETERMINATIONS, RAISED, RECEIPT_COUNT, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
 export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
@@ -136,8 +136,11 @@ export function recordReceipt(
   const at = kernel.now();
   const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, container);
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
-  const [last] = runIn(own, sql`SELECT coalesce(max(seq), 0) AS seq FROM ${RECEIPTS}`);
-  const seq = Number(last?.seq ?? 0) + 1;
+  const [last] = runIn(
+    own,
+    sql`INSERT INTO ${RECEIPT_COUNT} (only, last) VALUES (1, 1) ON CONFLICT (only) DO UPDATE SET last = last + 1 RETURNING last`,
+  );
+  const seq = Number(last?.last);
   const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,

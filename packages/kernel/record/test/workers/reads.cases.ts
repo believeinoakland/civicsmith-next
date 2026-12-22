@@ -6,10 +6,11 @@ import {
   annotate,
   annotationsOf,
   bundleHistory,
-  changesForProjection,
+  changesAfter,
   classifyDivergence,
   deleteBundle,
   dependentsOf,
+  type FeedPosition,
   onProject,
   type Promoted,
   promote,
@@ -21,6 +22,7 @@ import {
 import {
   bindTerms,
   caseStore,
+  changesIn,
   cites,
   documentOf,
   type Fields,
@@ -234,6 +236,7 @@ export const Cases = casesObject({
   // canon:ftnt87 — A large file's bytes are not checked for existence at the write
   "a file is read inline with its digest; a large one is named, never read": async (s) => {
     const w = await world(s);
+    value(registerFileReferences(w.notes, NOTE, () => []));
     const landed = note(w, {}, [
       { held: "large", path: "scan.pdf", sha256: sha256("not held anywhere"), bytes: 123_456 },
       inline("notes.txt", "seen"),
@@ -320,7 +323,8 @@ export const Cases = casesObject({
     const w = await world(s);
     const a = note(w);
     const b = note(w);
-    const first = changesForProjection(w.notes, null, 1);
+    const read = (after: FeedPosition | null, limit: number) => changesAfter(w.notes, after, limit, w.ctx.scheduler);
+    const first = read(null, 1);
     assert.equal(first.changes.length, 1);
     assert.deepEqual(
       { ...first.changes[0], position: undefined },
@@ -336,18 +340,17 @@ export const Cases = casesObject({
         restrictedTo: null,
       },
     );
-    const second = changesForProjection(w.notes, first.next, 10);
+    const second = read(first.next, 10);
     assert.deepEqual(
       second.changes.map((change) => change.bundle),
       [b.bundle],
     );
-    assert.ok((second.changes[0]?.position ?? 0) > (first.changes[0]?.position ?? 0));
-    assert.deepEqual(changesForProjection(w.notes, second.next, 10), { changes: [], next: second.next });
+    assert.deepEqual(read(second.next, 10), { changes: [], next: second.next });
     value(caseOf(w, {}, PROJECT_A));
     value(caseOf(w, {}, PROJECT_B));
-    assert.equal(changesForProjection(w.cases, null, 10).changes.length, 1);
-    assert.equal(changesForProjection(onProject(w.casesHold, PROJECT_B), null, 10).changes.length, 1);
-    assert.deepEqual(changesForProjection(w.notes, null, 0), { changes: [], next: null });
+    assert.equal(changesIn(w, { project: PROJECT_A }).length, 1);
+    assert.equal(changesIn(w, { project: PROJECT_B }).length, 1);
+    assert.deepEqual(read(null, 0), { changes: [], next: null });
   },
 
   // canon:td726h — An annotation's states

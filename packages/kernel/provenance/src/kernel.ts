@@ -2,7 +2,7 @@
 // every item shares, each applying the caller's sight to the project a row names.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import { bundleHistory, type RecordHold, readBundle } from "@civicsmith/kernel-record";
 import {
   type Clock,
   type PackageStore,
@@ -94,9 +94,13 @@ function restrictionOf(row: Row): readonly string[] | null {
   }
 }
 
+const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): boolean =>
+  readBundle(kernel.hold, ctx, document).ok || bundleHistory(kernel.hold, ctx, document, 0, 1).ok;
+
 /** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide
  *  document restricted to projects is seen when the caller sees every project or one of those recorded with the row,
- *  or may read the document now (its restriction released, or recorded only as far as its writer saw it). To any
+ *  or may see the document (its restriction released, or recorded only as far as its writer saw it), which the
+ *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. To any
  *  other caller the row is absent, as the record answers the document. Made per call; each document is read once. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -110,7 +114,7 @@ export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean 
     const document = typeof row.document === "string" ? row.document : "";
     let seen = readable.get(document);
     if (seen === undefined) {
-      seen = document !== "" && readBundle(kernel.hold, ctx, document as Id<string>).ok;
+      seen = document !== "" && seesDocument(kernel, ctx, document as Id<string>);
       readable.set(document, seen);
     }
     return seen;

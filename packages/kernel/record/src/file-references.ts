@@ -4,6 +4,7 @@ import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
   BundleUnknown,
+  BundleView,
   FileAsked,
   FileLarge,
   FileReferencesReader,
@@ -60,6 +61,45 @@ function seesAllNamed(given: RecordHold, ctx: CallContext, reader: FileReference
   return [...ids].every((one) => heldAndVisible(given, ctx, one).ok);
 }
 
+// An inline file of a bundle the call sees, where the bundle is found, with its text, whatever it names.
+function inlineFile(
+  hold: Hold,
+  ctx: CallContext,
+  bundle: Id<string>,
+  path: string,
+): Outcome<
+  { readonly view: BundleView; readonly file: InlineFile; readonly text: string },
+  BundleUnknown | FileUnknown | FileLarge
+> {
+  const found = seen(hold, ctx, bundle);
+  if (found === null) return refuse("bundle_unknown");
+  const file = found.view.files.find((one) => one.path === path);
+  if (file === undefined) return refuse("file_unknown");
+  if (file.held === "large") return refuse("file_large");
+  const text = textOf(found.reach, bundle, file.sha256);
+  if (text === null) throw new Error("record: a held inline file's text is held");
+  return accept({ view: found.view, file, text });
+}
+
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function readOwnFile(
+  given: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+  path: string,
+): Outcome<
+  { readonly file: InlineFile; readonly text: string },
+  BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
+> {
+  const hold = Hold.of(given);
+  const found = inlineFile(hold, ctx, bundle, path);
+  if (!found.ok) return found;
+  const { view, file, text } = found.value;
+  if (!hold.pkg.types.has(view.type)) return refuse("type_not_owned");
+  if (!hold.kernel.fileReferences.has(view.type)) return refuse("files_undeclared");
+  return accept({ file, text });
+}
+
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -73,18 +113,13 @@ export function readFile(
   BundleUnknown | FileUnknown | FileLarge | FileWithheld | FilesUndeclared
 > {
   const hold = Hold.of(given);
-  const found = seen(hold, ctx, bundle);
-  if (found === null) return refuse("bundle_unknown");
-  const file = found.view.files.find((one) => one.path === path);
-  if (file === undefined) return refuse("file_unknown");
-  if (file.held === "large") return refuse("file_large");
-  const text = textOf(found.reach, bundle, file.sha256);
-  if (text === null) throw new Error("record: a held inline file's text is held");
+  const found = inlineFile(hold, ctx, bundle, path);
+  if (!found.ok) return found;
+  const { view, file, text } = found.value;
   if (path !== DOCUMENT) {
-    const reader = hold.kernel.fileReferences.get(found.view.type);
-    if (reader === undefined) {
-      if (!hold.pkg.types.has(found.view.type)) return refuse("files_undeclared");
-    } else if (!seesAllNamed(given, ctx, reader, Object.freeze({ bundle, version: found.view.version, path, text }))) {
+    const reader = hold.kernel.fileReferences.get(view.type);
+    if (reader === undefined) return refuse("files_undeclared");
+    if (!seesAllNamed(given, ctx, reader, Object.freeze({ bundle, version: view.version, path, text }))) {
       return refuse("file_withheld");
     }
   }

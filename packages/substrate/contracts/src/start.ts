@@ -1,5 +1,6 @@
-// Starting contracts: its bundle's checks registered with the record, `subcontract_of` with `kernel/dimension`, its
-// ops provided, and its handle made; and the slots the composition root fills before the first call.
+// Starting contracts: its bundle's checks and what its files name registered with the record, `subcontract_of` with
+// `kernel/dimension`, its ops provided, and its handle made; and the slots the composition root fills before the first
+// call.
 import { type DimensionHold, type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -10,7 +11,7 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { type RecordHold, registerCheck } from "@civicsmith/kernel-record";
+import { type RecordHold, registerCheck, registerFileReferences } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type {
@@ -43,6 +44,7 @@ import {
   setPeriod,
   withdrawSubcontract,
 } from "./declare.ts";
+import { contractFileReferences } from "./file-references.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   clauseAtRun,
@@ -85,6 +87,9 @@ export function startContracts(
     const registered = registerCheck(record, check);
     if (!registered.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: registered.code });
   }
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  const files = registerFileReferences(record, CONTRACT_TYPE, contractFileReferences(state));
+  if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
   const registered = registerDimension(dimension, {
     recordTypes: [CONTRACT_TYPE],
     relationshipKinds: [{ name: "subcontract_of", graded: true, hubBound: HUB_BOUND, class: "evidenced" }],

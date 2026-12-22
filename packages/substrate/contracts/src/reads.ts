@@ -1,7 +1,7 @@
 // The reads of a contract's record: the record with whether any party is recorded, a page of records by kind, a clause
 // by its reference, and the money read over a contract through the slot `substrate/money` fills. Every passage is read
 // with the call's sight: a part of the text, a clause or a requirement in a document the call may not see is left out,
-// and a period bound citing a clause whose passage it may not see is withheld.
+// and an amending document it may not see and a period bound citing a clause whose passage it may not see are withheld.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -38,13 +38,16 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const PAGE_MAX = 500;
 
 /** The record with what the call may not see left out: a version's text passages and clauses in documents it may not
- *  see, and a clause's requirements so too; and each period bound citing a clause it may not see withheld. */
+ *  see, and a clause's requirements so too; and the document that amended a version, and each period bound citing a
+ *  clause, withheld where it may not see the document or the clause. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 function seen(state: ContractsState, ctx: CallContext, record: ContractRecord): ContractRecord {
   const sees = (document: string) => state.sees(ctx, document as Id<string>);
   const versions = (record.terms?.versions ?? []).map((version) => ({
     ...version,
     text: version.text.filter((one) => sees(one.document)),
+    amendedBy: version.amendedBy === null || sees(version.amendedBy) ? version.amendedBy : ("withheld" as const),
     clauses: version.clauses.flatMap((clause): Clause[] =>
       sees(clause.passage.document)
         ? [{ ...clause, requires: clause.requires.filter((one) => sees(one.quoted.document)) }]

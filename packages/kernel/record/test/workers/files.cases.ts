@@ -11,6 +11,7 @@ import {
   type FileReferencesReader,
   type Promoted,
   readFile,
+  readOwnFile,
   registerFileReferences,
   registerProjectReader,
   registerRowKind,
@@ -22,6 +23,7 @@ import {
   id,
   inline,
   inTx,
+  large,
   PROJECT_A,
   pkg,
   refusedWith,
@@ -50,7 +52,7 @@ export const Cases = casesObject({
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "until a type's owner says what its files name, no other package's hold is given one but its document": async (s) => {
+  "until a type's owner says what its files name, no hold is given one but its document": async (s) => {
     const w = await world(s);
     const terms = bindTerms(w);
     const landed = naming(w);
@@ -58,7 +60,8 @@ export const Cases = casesObject({
     refusedWith(readFile(terms.hold, w.ctx.operator, landed.bundle, "names.json"), "files_undeclared", "any sight");
     refusedWith(readFile(terms.hold, w.ctx.ann, landed.bundle, "absent.txt"), "file_unknown");
     assert.ok(value(readFile(terms.hold, w.ctx.ann, landed.bundle, "bundle.md")).text.includes("Why is the sky blue?"));
-    assert.equal(value(readFile(w.notes, w.ctx.ann, landed.bundle, "names.json")).text, "[]", "its owner's own hold");
+    refusedWith(readFile(w.notes, w.ctx.ann, landed.bundle, "names.json"), "files_undeclared", "its owner's own hold");
+    refusedWith(readOwnFile(w.notes, w.ctx.ann, landed.bundle, "names.json"), "files_undeclared", "nor its own read");
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -111,6 +114,26 @@ export const Cases = casesObject({
       );
       refusedWith(readFile(w.notes, w.ctx.ann, shown.bundle, "names.json"), "file_withheld", "a document held no more");
     },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an owner reads its own file whatever it names, and no other package's hold does": async (s) => {
+    const w = await world(s);
+    const terms = bindTerms(w);
+    value(registerFileReferences(w.notes, NOTE, fromText));
+    const secret = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
+    const landed = value(
+      writeNote(w, {
+        files: [inline("names.json", JSON.stringify([{ id: secret.bundle }])), large("scan.pdf", "one")],
+      }),
+    ) as Promoted;
+    refusedWith(readFile(w.notes, w.ctx.bo, landed.bundle, "names.json"), "file_withheld");
+    const own = value(readOwnFile(w.notes, w.ctx.bo, landed.bundle, "names.json"));
+    assert.deepEqual([JSON.parse(own.text), own.file.path], [[{ id: secret.bundle }], "names.json"]);
+    refusedWith(readOwnFile(terms.hold, w.ctx.ann, landed.bundle, "names.json"), "type_not_owned");
+    refusedWith(readOwnFile(w.notes, w.ctx.bo, landed.bundle, "scan.pdf"), "file_large");
+    refusedWith(readOwnFile(w.notes, w.ctx.bo, landed.bundle, "absent.txt"), "file_unknown");
+    refusedWith(readOwnFile(w.notes, w.ctx.bo, secret.bundle, "bundle.md"), "bundle_unknown", "a bundle out of sight");
+  },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a file whose owner keeps it from the call, or whose names cannot be read, is withheld": async (s) => {

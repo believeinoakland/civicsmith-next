@@ -14,6 +14,9 @@ for (const cases of [
   "capture",
   "files",
   "focus",
+  "newer",
+  "cascades",
+  "expunge",
   "projector",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
