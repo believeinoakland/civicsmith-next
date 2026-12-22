@@ -29,12 +29,14 @@ import type {
   BoundStore,
   Clock,
   EveryScopeDeclaration,
+  EveryScopeStores,
   ExpungeGround,
   GroundIncomplete,
   HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageName,
   Randomness,
@@ -93,6 +95,7 @@ import {
   readBundle as readBundleImpl,
   wholeRestriction as wholeRestrictionImpl,
 } from "./src/reads.ts";
+import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import {
   registerReleaseJudge as registerReleaseJudgeImpl,
   releaseRestriction as releaseRestrictionImpl,
@@ -151,7 +154,10 @@ export const createRecord: (clock: Clock, randomness: Randomness) => RecordKerne
  *  ids of the bundles a gated deletion removed and of those a purge cleared), kept in each scope, and no id kind. A
  *  purge clears them all but the key and the ids it cleared, which hold no content: a reader of the feed then keeps its
  *  place, and a projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, which
- *  name it alone, for the scopes still to replay them. The handles that binding returns are the ones
+ *  name it alone, for the scopes still to replay them. The key and the last position given travel with an export, for
+ *  administrators only, so that in a copy put back a place kept in a feed is read as it was and no position is given
+ *  again; the ids a purge cleared never leave, and a copy put back does not tell what was purged from what was never
+ *  held (`purgedBundle`). The handles that binding returns are the ones
  *  `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
@@ -164,6 +170,16 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
+
+/** Takes the handles that binding `RECORD_PACKAGE` returned and the reader of every project's id, those ended or hidden
+ *  included, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
+ *  each project's, the edges are read again from the document of every live bundle, and the bundles a gated deletion
+ *  removed are noted again from the deletion record. The projects are read as the work begins, from the rows put back. The
+ *  composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:qa6me6 — An edge is written on the object that depends on its target
+export const recordRebuild: (stores: EveryScopeStores, projects: () => readonly Id<string>[]) => OwnerRebuild =
+  recordRebuildImpl;
 
 /** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
  *  edge kinds, and reads bundles in the package's scope. Held by that package alone. */

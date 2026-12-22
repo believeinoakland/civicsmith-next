@@ -1,0 +1,127 @@
+// What the record does over its own tables once a team's copy is put back.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import * as kernelStore from "@civicsmith/kernel-store";
+import { parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
+import {
+  changesAfter,
+  deleteBundle,
+  onProject,
+  type Promoted,
+  promote,
+  purgedBundle,
+  RECORD_PACKAGE,
+  type RecordHold,
+  recordRebuild,
+} from "../../contract.ts";
+import {
+  bindTerms,
+  caseStore,
+  cites,
+  documentOf,
+  type Fields,
+  inline,
+  inTx,
+  PROJECT_A,
+  PROJECT_B,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
+
+const NAME = value(parseStoreName("oakland-team"));
+const BY = RECORD_PACKAGE.name;
+const PROJECTS = [PROJECT_A, PROJECT_B];
+
+const create = (w: World, store: Parameters<typeof inTx>[0], hold: RecordHold, type: string, fields: Fields) =>
+  value(
+    inTx(store, (tx) =>
+      promote(hold, tx, w.ctx.scheduler, {
+        target: { create: type as never, year: 2026, slug: null },
+        writer: { writer: "authored" },
+        files: [inline("bundle.md", documentOf(type, fields))],
+        resolves: [],
+      }),
+    ),
+  ) as Promoted;
+
+/** The world with its third owning package, in the scope no other is in. */
+async function started(s: DurableObjectState) {
+  const w = await world(s);
+  value(registerHoldCheck(w.store, async () => false));
+  return { w, terms: bindTerms(w) };
+}
+
+const rebuild = (w: World) => recordRebuild(w.stores, () => PROJECTS);
+
+export const Cases = casesObject({
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:qa6me6 — An edge is written on the object that depends on its target
+  "in a copy put back every scope's edges are those its documents hold, and a deleted bundle's purge is still seen":
+    async (s) => {
+      const { w: old, terms } = await started(s);
+      const note = value(writeNote(old)) as Promoted;
+      const other = value(writeNote(old)) as Promoted;
+      const edges = (...targets: readonly string[]) => ({ references: targets.map((target) => cites(target)) });
+      const moved = value(writeNote(old, { fields: edges(note.bundle) })) as Promoted;
+      value(
+        writeNote(old, {
+          target: { bundle: moved.bundle, base: moved.version },
+          fields: { references: [cites(other.bundle, "severed"), cites(note.bundle, "proposed")] },
+        }),
+      );
+      for (let n = 0; n < 120; n += 1) value(writeNote(old, { fields: edges(note.bundle, moved.bundle) }));
+      create(old, terms.store, terms.hold, "term", edges(note.bundle));
+      for (const project of PROJECTS)
+        create(old, caseStore(old, project), onProject(old.casesHold, project), "case", edges(moved.bundle));
+      const gone = value(writeNote(old, { fields: edges(note.bundle) })) as Promoted;
+      const removed = { bundle: gone.bundle, base: gone.version, reason: "A duplicate." };
+      value(inTx(old.notesStore, (tx) => deleteBundle(old.notes, tx, old.ctx.ann, removed)));
+
+      const copy = takeCopy(kernelStore, s, old.store, BY);
+      assert.equal(copy.held["corpus/kernel-record/edges"]?.length, 242);
+      await s.storage.deleteAll();
+      const { w } = await started(s);
+      putBack(kernelStore, w.store, BY, copy);
+      assert.deepEqual(differing(s, copy), [
+        "corpus/kernel-record/edges",
+        "corpus/kernel-record/removed",
+        "meaning/kernel-record/edges",
+        "project/kernel-record/edges",
+      ]);
+      assert.equal(rebuilt(rebuild(w)), 7, "each scope and project by itself, a batch of bundles at a time");
+      assert.deepEqual(differing(s, copy), []);
+      rebuilt(rebuild(w));
+      assert.deepEqual(differing(s, copy), [], "done again, it comes to the same");
+
+      value(await purge(w.store, NAME, { form: "bundle", bundle: gone.bundle }));
+      assert.equal(purgedBundle(w.notes, gone.bundle), true);
+    },
+
+  // canon:g38qjw — The change feed is emitted from the first version
+  // canon:0c6kn6 — Purge
+  "a place kept in the change feed is read in a copy put back as it was, and no position is given a second time":
+    async (s) => {
+      const { w: old } = await started(s);
+      const first = value(writeNote(old)) as Promoted;
+      const kept = changesAfter(old.notes, null, 10, old.ctx.ann).next;
+      const second = value(writeNote(old)) as Promoted;
+      const last = value(writeNote(old)) as Promoted;
+      const ahead = changesAfter(old.notes, null, 10, old.ctx.ann).next;
+      value(await purge(old.store, NAME, { form: "bundle", bundle: last.bundle }));
+      const copy = takeCopy(kernelStore, s, old.store, BY);
+      await s.storage.deleteAll();
+      const { w } = await started(s);
+      putBack(kernelStore, w.store, BY, copy);
+      rebuilt(rebuild(w));
+      assert.deepEqual(differing(s, copy), ["corpus/kernel-record/purged"], "what was purged is not told by a copy");
+      const since = (after: typeof kept): readonly Id<string>[] =>
+        changesAfter(w.notes, after, 10, w.ctx.ann).changes.map(({ bundle }) => bundle);
+      assert.deepEqual([since(null), since(kept), since(ahead)], [[first.bundle, second.bundle], [second.bundle], []]);
+      const next = value(writeNote(w)) as Promoted;
+      assert.deepEqual(since(ahead), [next.bundle], "the change last purged held a position that is not given again");
+    },
+});
