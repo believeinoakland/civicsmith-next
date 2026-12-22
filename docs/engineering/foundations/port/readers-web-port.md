@@ -59,7 +59,7 @@ None for Bob.
 
 ## Fixes (22 December 2026, from `readers-web-verify.md`)
 
-Each finding was checked against the code and the canon: 14 fixed, 1 rejected here because the rows it asks for are another package's. Ten tests are new or longer; every one of them fails on the code before the fixes. The package's 177 tests pass, and the packages that depend on it type-check.
+Each finding was checked against the code and the canon: 14 fixed, 1 rejected here because the rows it asks for are another package's. Ten tests are new or longer and fail on the code before the fixes; an eleventh (V10) holds what the contract now states, which the code already did. The package's 177 tests pass, and the packages that depend on it type-check.
 
 | Id | Outcome | Why, and what was done |
 |---|---|---|
