@@ -95,9 +95,13 @@ export type Sentence = {
 };
 
 /** What a cite holds, as its reader may see it: its texts (a passage's quoted words, a finding's claim, a
- *  calculation's figures as printed); for a finding, whether its claim is adopted; and for a leg, its role. */
+ *  calculation's figures as printed); the names a sentence citing it may use though those texts do not hold them, which
+ *  for a case are those in its title, its team's name and the people it names; for a finding, whether its claim is
+ *  adopted; and for a leg, its role. `names` answers for a name alone, never for a figure, a date or a quotation. */
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
+  readonly names: readonly string[];
   readonly claim: { readonly text: string; readonly adopted: boolean } | null;
   readonly role: LegRole | null;
 };
@@ -410,10 +414,23 @@ export type TieAttestation = {
   readonly ties: readonly string[];
 };
 
-/** A part of the case whose words began as the assistant's draft, and whether a member revised them or adopted them as
- *  they stood. The line the reader is shown is written from these, and a case with none carries no line. */
+/** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and for
+ *  what, a statement, its exclusions, a section of the complete edition, or one finding, by its key in the chain. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-export type MachineDraft = { readonly part: "account" | StatementKind; readonly then: "revised" | "adopted" };
+export type DraftablePart =
+  | "title"
+  | "addressed"
+  | "exclusions"
+  | StatementKind
+  | Exclude<EditionSection, "claims" | "findings" | "strength" | "method" | "how_to_check">
+  | { readonly finding: string };
+
+/** A part of the case in which some text began as the assistant's draft, as the record keeps it, and whether a member
+ *  revised that text or adopted it as it stood; `revised` where the part holds both. The signed page and the complete
+ *  edition each carry one line written from these: it names every such part and says that a member revised or adopted
+ *  them and signed the case. A part is listed once, and a case with none carries no line. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+export type MachineDraft = { readonly part: DraftablePart; readonly then: "revised" | "adopted" };
 
 /** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on:
  *  a line ruled out, a hunch cleared, or a note. */
@@ -643,7 +660,8 @@ export type CheckFault = {
 
 /** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is a
  *  case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand below
- *  the bar, and an axis the bar leaves unset is never asked. Never throws. */
+ *  the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences`, over evidence
+ *  read from the document alone. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export declare function checkCaseDocument(document: CaseDocument): readonly CheckFault[];
@@ -665,15 +683,21 @@ export type ExtractedTextMalformed = "extracted_text_malformed";
 /** The passage's words are not at its extent in the text. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export type PassageNotFound = "passage_not_found";
+/** The case carries no text to find the passage in: its document travels as a copy or a fingerprint. Its words can be
+ *  neither confirmed nor denied from the file, which is no fault of the case. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+export type PassageTextNotCarried = "passage_text_not_carried";
 
-/** Takes a cited passage and its document's extracted text, and returns whether the passage is where it is said to be,
- *  word for word, or refuses. Never throws. */
+/** Takes a cited passage and its document's extracted text, `null` where its `Travels` says the case carries none, and
+ *  returns whether the passage is where it is said to be, word for word, or refuses. The address is judged either way.
+ *  A text the case should carry and does not is `checkManifest`'s to report, never `null` here. Never throws. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 export declare function checkPassage(
   passage: CitedPassage,
-  extractedText: string,
-): Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound>;
+  extractedText: string | null,
+): Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried>;
 
 // ---- the case file ----
 
@@ -859,6 +883,9 @@ export type FixedWordKey =
   | "lens.none"
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   | "machine_drafts"
+  | "part.title"
+  | "part.addressed"
+  | "part.exclusions"
   // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
   | "thinking.never_relied_on"
   | "contradiction.not_carried"

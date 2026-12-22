@@ -174,11 +174,15 @@ export type Basis = { readonly legs: readonly Leg[]; readonly grounds: readonly 
 /** One complete account of the support for a claim, frozen once written: its name, unique in its question; what this
  *  account is and why it differs; the claim, or `null` while it states none; the version it was derived from; its
  *  basis; who wrote it and when; and, where it groups the legs of the version it came from differently, who did so,
- *  when and why. Which state a version is in, and what moved it there, is `slice/inquiry`'s. */
+ *  when and why. A version the assistant wrote is a suggestion whole: the roles its legs carry are part of what it
+ *  proposes, authored by nobody until a member takes the version up, and it declares no ground. Which state a version
+ *  is in, and what moved it there, is `slice/inquiry`'s. */
 // canon:p99pbn — Basis version
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+// canon:vdg7nx — A suggested version is among the kinds of proposal the machine may make
+// canon:g2e3qw — A machine authors no division, no grouping and no leg role
 export type BasisVersion = Basis & {
   readonly name: string;
   readonly description: string;
