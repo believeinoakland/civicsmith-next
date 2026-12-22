@@ -1,0 +1,285 @@
+// The AIs there are: the list held and the team's own, read afresh for each call as one catalog; taking a list; and
+// giving the team the built-in AI's account.
+import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
+import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { putAccount } from "./account.ts";
+import { DAY_MS } from "./days.ts";
+import { readAiList } from "./list.ts";
+import { mark, putMark, setMark } from "./marks.ts";
+import { TEAM } from "./owners.ts";
+import { utf8 } from "./platform.ts";
+import { putChange, setting } from "./settings.ts";
+import { type AiState, json, jsonOrNull, MACHINE, textOrNull } from "./state.ts";
+import { GONE_MODEL, LIST_HELD, OWN_AI } from "./tables.ts";
+
+/** How long a list may go unfetched before it is said to be old. */
+// canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+const OLD_AFTER = 14 * DAY_MS;
+/** The longest list taken, within what one row may hold. */
+const TEXT_MAX = 1_900_000;
+/** The longest name an account has, which a plan's name is cut to. */
+export const ACCOUNT_NAME_MAX = 80;
+
+// ---- one AI, listed or the team's own ----
+
+/** An AI as choosing one needs it, whichever kind it is. */
+export type AiView = {
+  readonly ai: C.AiId;
+  readonly entry: C.ListedAi | C.OwnAi;
+  readonly name: string;
+  readonly model: string;
+  /** Every name the exact version answers under. */
+  readonly names: readonly string[];
+  readonly recipient: C.Recipient;
+  readonly adapter: { readonly name: string; readonly settings: JsonValue };
+  readonly address: string | null;
+  readonly isServable: boolean;
+  readonly standing: C.ListedStanding["standing"];
+  readonly plans: readonly C.AiPlanId[];
+  readonly prices: (plan: C.AiPlanId) => readonly C.PriceLine[] | null;
+  readonly part: (part: C.AiPart) => C.PartResult;
+  readonly typical: (part: C.AiPart) => C.TypicalUse | null;
+};
+
+const NOT_TESTED: C.PartResult = Object.freeze({ verdict: "not_tested", limits: [], tested: null });
+
+const pricesIn = (fact: C.Fact<readonly C.PriceLine[]>): readonly C.PriceLine[] | null =>
+  fact.known && fact.value.length > 0 ? fact.value : null;
+
+function listedView(state: AiState, entry: C.ListedAi): AiView {
+  const served = state.given.adapters.find((adapter) => adapter.name === entry.adapter.name);
+  return {
+    ai: entry.ai,
+    entry,
+    name: entry.name,
+    model: entry.model,
+    names: [entry.model, ...entry.answersAs],
+    recipient: { provider: entry.provider, host: entry.host },
+    adapter: { name: entry.adapter.name, settings: entry.adapter.settings },
+    address: null,
+    isServable: served !== undefined && served.version >= entry.adapter.atLeast,
+    standing: entry.standing.standing,
+    plans: entry.plans.map((held) => held.plan),
+    prices: (plan) => {
+      const held = entry.plans.find((one) => one.plan === plan);
+      return held === undefined ? null : pricesIn(held.prices);
+    },
+    part: (part) => entry.parts[part],
+    typical: (part) => entry.typical[part],
+  };
+}
+
+function ownView(state: AiState, entry: C.OwnAi): AiView {
+  return {
+    ai: entry.ai,
+    entry,
+    name: entry.name,
+    model: entry.model,
+    names: [entry.model],
+    recipient: entry.recipient,
+    adapter: { name: entry.adapter, settings: null },
+    address: entry.address,
+    isServable: state.given.adapters.some((adapter) => adapter.name === entry.adapter),
+    standing: "listed",
+    plans: [entry.plan],
+    prices: () => pricesIn(entry.prices),
+    part: (part) => entry.result?.parts[part] ?? NOT_TESTED,
+    typical: () => null,
+  };
+}
+
+/** What an administrator stated of an AI, as its row keeps it. */
+export type OwnStated = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
+
+/** The plan of a team's own AI: paid by use, by the prices stated where any are. */
+// canon:jg6v82 — Test an AI that isn't listed
+const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
+  plan: own.plan,
+  provider: own.recipient.provider,
+  name: { und: own.name },
+  kind: "pay_per_use",
+  ways: ["key", "key_at_gateway", "reference", "built_in"],
+  signInEnds: null,
+  guide: [],
+  money: pricesIn(own.prices) === null ? "none" : "priced",
+  trainsOnContent: null,
+  terms: [],
+  standing: { standing: "listed", from: saved, because: null },
+});
+
+// ---- the catalog ----
+
+export class Catalog {
+  readonly list: C.AiList | null;
+  /** When the list held was taken. */
+  readonly taken: Instant | null;
+  readonly fetched: Instant | null;
+  readonly newerUnread: boolean;
+  readonly own: readonly { readonly ai: C.OwnAi; readonly plan: C.ListedPlan }[];
+  readonly views: readonly AiView[];
+  readonly #now: number;
+  readonly #gone: ReadonlySet<string>;
+
+  constructor(state: AiState) {
+    const held = state.row(sql`SELECT text, taken_at, fetched_at, newer_unread FROM ${LIST_HELD}`);
+    // A list was read whole before it was taken; one an older release took and this one cannot read serves nothing.
+    const read = held === null ? null : readAiList(String(held.text));
+    this.list = read?.ok === true ? read.value : null;
+    this.taken = held === null ? null : (held.taken_at as Instant);
+    this.fetched = held === null ? null : textOrNull<Instant>(held.fetched_at);
+    this.newerUnread = held !== null && Number(held.newer_unread) === 1;
+    this.own = state.rows(sql`SELECT * FROM ${OWN_AI} WHERE removed_at IS NULL ORDER BY saved_at, ai`).map((row) => {
+      const ai: C.OwnAi = {
+        ...json<OwnStated>(row.own),
+        ai: row.ai as C.AiId,
+        plan: row.plan as C.AiPlanId,
+        recipient: json(row.recipient),
+        result: jsonOrNull(row.result),
+      };
+      return { ai, plan: ownPlan(ai, row.saved_at as Instant) };
+    });
+    this.views = [
+      ...(this.list?.ais ?? []).map((entry) => listedView(state, entry)),
+      ...this.own.map((held) => ownView(state, held.ai)),
+    ];
+    this.#now = state.nowMs();
+    this.#gone = new Set(state.rows(sql`SELECT plan, ai FROM ${GONE_MODEL}`).map((row) => `${row.plan} ${row.ai}`));
+  }
+
+  get plans(): readonly C.ListedPlan[] {
+    return [...(this.list?.plans ?? []), ...this.own.map((held) => held.plan)];
+  }
+  plan(id: string): C.ListedPlan | null {
+    return this.plans.find((plan) => plan.plan === id) ?? null;
+  }
+  ai(id: string): AiView | null {
+    return this.views.find((view) => view.ai === id) ?? null;
+  }
+  reachedBy(plan: C.AiPlanId): readonly AiView[] {
+    return this.views.filter((view) => view.plans.includes(plan));
+  }
+  /** Whether the provider said it no longer serves the AI on the plan. */
+  isGone(plan: C.AiPlanId, ai: C.AiId): boolean {
+    return this.#gone.has(`${plan} ${ai}`);
+  }
+  /** Whether a member can be told of the recipient: some AI there is has it. */
+  knows(recipient: C.Recipient): boolean {
+    return this.views.some(({ recipient: one }) => one.provider === recipient.provider && one.host === recipient.host);
+  }
+
+  // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+  get listState(): C.ListState | null {
+    if (this.list === null) return null;
+    const { number, issued, unread } = this.list;
+    return {
+      number,
+      issued,
+      fetched: this.fetched,
+      old: this.#now - Date.parse(this.fetched ?? issued) >= OLD_AFTER,
+      newerUnread: this.newerUnread,
+      unread,
+    };
+  }
+}
+
+export const hasEnded = (standing: C.ListedStanding["standing"]): boolean =>
+  standing === "lapsed" || standing === "retired";
+
+// ---- taking a list ----
+
+/** Judges a list and takes it if it may be: signed by one of the keys, read, newer than the one held, and still naming
+ *  all that one names. `source` says whether it was fetched now or came with the release. */
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+export async function takeList(state: AiState, given: C.SignedList, source: "fetched" | "shipped"): Promise<void> {
+  const { text, signature } = given;
+  if (typeof text !== "string" || typeof signature !== "string") return;
+  const bytes = utf8(text);
+  if (bytes.length > TEXT_MAX) return;
+  const signed = await verifySshsig(signature, bytes, NS_AI_LIST, state.given.listKeys);
+  if (!signed.ok) return;
+  // Nothing is awaited from here on, so what is judged of the list held is judged of the one replaced.
+  const list = readAiList(text);
+  const held = new Catalog(state).list;
+  const now = state.now();
+  if (!list.ok) {
+    // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+    if (list.code === "list_format_unknown" && source === "fetched")
+      state.write(MACHINE, (put) => put(sql`UPDATE ${LIST_HELD} SET newer_unread = 1`));
+    return;
+  }
+  const next = list.value;
+  if (held !== null && next.number <= held.number) {
+    // The newest list there is, fetched again: it is the one held, and not old.
+    if (source === "fetched" && next.number === held.number)
+      state.write(MACHINE, (put) => put(sql`UPDATE ${LIST_HELD} SET fetched_at = ${now}, newer_unread = 0`));
+    return;
+  }
+  if (held !== null && !namesAll(next, held)) return;
+  const fetched = source === "fetched" ? now : null;
+  state.write(MACHINE, (put) => {
+    put(
+      sql`INSERT INTO ${LIST_HELD} (one, number, text, taken_at, fetched_at, newer_unread) VALUES (1, ${next.number}, ${text}, ${now}, ${fetched}, 0)
+        ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0`,
+    );
+    put(sql`DELETE FROM ${GONE_MODEL}`);
+  });
+  giveBuiltIn(state);
+}
+
+/** Whether a list still names, read or unread, every AI and plan another names. */
+function namesAll(next: C.AiList, held: C.AiList): boolean {
+  const names = (list: C.AiList, of: "plan" | "ai"): readonly string[] => [
+    ...(of === "plan" ? list.plans.map((plan) => plan.plan) : list.ais.map((ai) => ai.ai)),
+    ...list.unread.filter((entry) => entry.of === of).map((entry) => entry.id),
+  ];
+  return (["plan", "ai"] as const).every((of) => {
+    const has = new Set(names(next, of));
+    return names(held, of).every((name) => has.has(name));
+  });
+}
+
+/** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never again
+ *  until a release ships another or accepts another key. */
+export async function judgeShipped(state: AiState): Promise<void> {
+  const digest = state.shippedDigest;
+  if (mark(state, "shipped_judged") === digest) return;
+  await takeList(state, state.given.shippedList, "shipped");
+  setMark(state, "shipped_judged", digest);
+}
+
+/** The catalog as it stands, the shipped list judged first. What is read of it is not kept past an await. */
+export async function catalogNow(state: AiState): Promise<Catalog> {
+  await judgeShipped(state);
+  return new Catalog(state);
+}
+
+// ---- the built-in AI's account ----
+
+/** Gives the team an account on the built-in AI, on, once, where the founder chose that the team's account serves
+ *  members and the list has such a plan. */
+// canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
+// canon:er5np5 — The founder chooses how members reach the assistant
+export function giveBuiltIn(state: AiState): void {
+  const reach = setting(state, TEAM, "assistant")?.value;
+  if ((reach !== "team" && reach !== "team_and_members") || mark(state, "built_in_given") !== null) return;
+  const plan = new Catalog(state).list?.plans.find(
+    (held) => held.kind === "built_in" && held.ways.includes("built_in") && !hasEnded(held.standing.standing),
+  );
+  if (plan === undefined) return;
+  const name = plan.name.en ?? Object.values(plan.name)[0] ?? plan.plan;
+  state.write(MACHINE, (put) => {
+    const account = putAccount(state, put, {
+      owner: TEAM,
+      name: [...name].slice(0, ACCOUNT_NAME_MAX).join(""),
+      plan: plan.plan,
+      presents: { way: "built_in" },
+      by: null,
+      isOn: true,
+    });
+    putMark(put, "built_in_given", account);
+    putChange(state, put, TEAM, MACHINE, "connected", account, { plan: plan.plan, way: "built_in" });
+  });
+}

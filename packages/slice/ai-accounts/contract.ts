@@ -7,6 +7,7 @@
 // was read on and the day.
 
 import type {
+  CustodyReader,
   KeepAwayReader,
   KeepAwayUnreadable,
   NotAnAdministrator,
@@ -14,6 +15,7 @@ import type {
   NotASession,
   PositionCode,
   ProjectId,
+  ProjectReader,
   TeamKeptAway,
 } from "@civicsmith/kernel-authority";
 import type {
@@ -31,18 +33,42 @@ import type {
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  HeadScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
+import {
+  AI_ACCOUNT_ID as AI_ACCOUNT_IDImpl,
+  AI_ACCOUNTS_PACKAGE as AI_ACCOUNTS_PACKAGEImpl,
+  AI_SIGN_IN_OPEN_PURPOSE as AI_SIGN_IN_OPEN_PURPOSEImpl,
+  AI_SIGN_IN_PURPOSE as AI_SIGN_IN_PURPOSEImpl,
+  AI_TEST_ID as AI_TEST_IDImpl,
+  OPS,
+} from "./src/declare.ts";
+import { readAiList as readAiListImpl } from "./src/list.ts";
+import { AI_ACCOUNTS_READINGS as AI_ACCOUNTS_READINGSImpl } from "./src/readings.ts";
+import {
+  accountsForWork as accountsForWorkImpl,
+  keepAwayReader as keepAwayReaderImpl,
+  startAiAccounts as startAiAccountsImpl,
+  suggestionsReader as suggestionsReaderImpl,
+} from "./src/start.ts";
 
 // ---- ids and names ----
 
 /** An account's id kind: prefix `AIACCT`, opaque, so an id tells its reader nothing of how many accounts there are. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const AI_ACCOUNT_ID: IdKind<"AIACCT">;
+export const AI_ACCOUNT_ID: IdKind<"AIACCT"> = AI_ACCOUNT_IDImpl;
 /** An account's id. */
 export type AiAccountId = Id<"AIACCT">;
 
 /** The id kind of a team's test of an AI that is not listed: prefix `AITEST`, opaque. */
-export declare const AI_TEST_ID: IdKind<"AITEST">;
+export const AI_TEST_ID: IdKind<"AITEST"> = AI_TEST_IDImpl;
 /** A test's id. */
 export type AiTestId = Id<"AITEST">;
 
@@ -317,9 +343,9 @@ export type ListFormatUnknown = "list_format_unknown";
  *  signs none with anything unread. It judges no signature. Never throws. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
-export declare const readAiList: (
+export const readAiList: (
   text: string,
-) => Outcome<AiList, ListMalformed | ListFormatUnknown, { readonly at?: string }>;
+) => Outcome<AiList, ListMalformed | ListFormatUnknown, { readonly at?: string }> = readAiListImpl;
 
 // ---- what the composition root gives ----
 
@@ -489,23 +515,29 @@ export type AiAccountsReach = {
 /** What this package declares to the store and to ops: its name, the head scope, its tables, its id kinds and its
  *  dependencies. */
 // canon:6f95mq — The head: who is asking, what they may see, and the lists every call needs
-export declare const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope>;
+export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = AI_ACCOUNTS_PACKAGEImpl;
+
+/** What the package's rows name, for an export: no file, text or history, stated for each table whose rows travel. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const AI_ACCOUNTS_READINGS: OwnerReadings = AI_ACCOUNTS_READINGSImpl;
 
 /** The purpose a provider's sign-in token is sealed under, for the composition root to bind with this package's name.
  *  It opens in a session's calls, the assistant's and the scheduler's. */
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-export declare const AI_SIGN_IN_PURPOSE: SecretPurpose;
+export const AI_SIGN_IN_PURPOSE: SecretPurpose = AI_SIGN_IN_PURPOSEImpl;
 
 /** The purpose a sign-in still open with a provider keeps its secret half under. It opens in a session's calls
  *  alone. */
-export declare const AI_SIGN_IN_OPEN_PURPOSE: SecretPurpose;
+export const AI_SIGN_IN_OPEN_PURPOSE: SecretPurpose = AI_SIGN_IN_OPEN_PURPOSEImpl;
 
 /** This package's hold for the composition root. Held by it alone. */
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
 
 /** What starting this package takes: its store handle, ops hold and scheduler hold; its hold on the sealed secrets,
  *  bound with the two purposes above; the password confirmer; the clock and randomness; what reaches outside; the
- *  readers of who has joined a project and of which are hidden; the adapters this copy speaks through; the public keys
+ *  readers of who has joined a project, of which are hidden, of a project's owners and of who administers; the adapters
+ *  this copy speaks through; the public keys
  *  whose signature a list is accepted by, as `found/signatures` takes them; and the list the release ships with. */
 export type AiAccountsStart = {
   readonly store: PackageStore;
@@ -518,6 +550,8 @@ export type AiAccountsStart = {
   readonly reach: AiAccountsReach;
   readonly joined: JoinedReader;
   readonly hidden: HiddenReader;
+  readonly projects: ProjectReader;
+  readonly custody: CustodyReader;
   readonly adapters: readonly AdapterServed[];
   readonly listKeys: readonly string[];
   readonly shippedList: SignedList;
@@ -549,16 +583,16 @@ export type AiAccountsStart = {
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const startAiAccounts: (
+export const startAiAccounts: (
   start: AiAccountsStart,
-) => Outcome<AiAccountsRoot, OpNotOwned | OpNameTaken | DryRunMismatch>;
+) => Outcome<AiAccountsRoot, OpNotOwned | OpNameTaken | DryRunMismatch> = startAiAccountsImpl;
 
 /** Takes the hold, and returns the reader of what is kept from AI, which the composition root registers with
  *  `kernel/authority` (`registerKeepAway`): whether the team's material is, and the projects whose own is. It answers
  *  `null` when it cannot read, which refuses every assistant. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
-export declare const keepAwayReader: (root: AiAccountsRoot) => KeepAwayReader;
+export const keepAwayReader: (root: AiAccountsRoot) => KeepAwayReader = keepAwayReaderImpl;
 
 /** Answers whether a member has switched the assistant's suggestions on for themselves; `false` until they do, and
  *  when it cannot be read. */
@@ -569,7 +603,7 @@ export type SuggestionsReader = (member: Actor) => boolean;
 /** Takes the hold, and returns that reader, which the composition root gives each package that offers suggestions, so
  *  there is one switch for all of them. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export declare const suggestionsReader: (root: AiAccountsRoot) => SuggestionsReader;
+export const suggestionsReader: (root: AiAccountsRoot) => SuggestionsReader = suggestionsReaderImpl;
 
 // ---- codes shared by the ops ----
 
@@ -711,12 +745,12 @@ export type AssistantAlreadyChosen = "assistant_already_chosen";
  *  to an administrator's session, which at setup is the founder's. */
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
-export declare const chooseAssistant: Op<
+export const chooseAssistant: Op<
   { readonly reach: AssistantReach },
   AssistantChosen,
   ArgumentsMalformed | NotASession | NotAnAdministrator | AssistantAlreadyChosen,
   "authored"
->;
+> = OPS.chooseAssistant.op;
 
 // ---- connecting ----
 
@@ -769,7 +803,7 @@ export type ConnectCode =
 // canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const connectAccount: Op<
+export const connectAccount: Op<
   {
     readonly owner: OwnerGiven;
     readonly plan: AiPlanId;
@@ -781,19 +815,19 @@ export declare const connectAccount: Op<
   AiAccount,
   ConnectCode,
   "authored"
->;
+> = OPS.connectAccount.op;
 
 /** Takes an account, the caller's password and how its secret is given now, and replaces what it presents, its
  *  settings, limits and place in every list unchanged. The new secret has a place of its own and is there before the
  *  old one goes; one to be entered at the gateway is waited for in `keyDue`, and what the account presented before
  *  serves, if it still does, until `confirmKeyEntered`. A session's act. */
 // canon:7gsw18 — Connect an AI
-export declare const reconnectAccount: Op<
+export const reconnectAccount: Op<
   { readonly account: AiAccountId; readonly password: string; readonly given: ConnectionGiven },
   AiAccount,
   AccountCode | ConnectCode,
   "authored"
->;
+> = OPS.reconnectAccount.op;
 
 /** The gateway's store holds no key at the place one is due, or cannot say, or none is due. */
 export type KeyNotFound = "key_not_found";
@@ -802,12 +836,12 @@ export type KeyNotFound = "key_not_found";
  *  one, connects it by that key and empties the place it had before. The key never passes through here. A session's
  *  act. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-export declare const confirmKeyEntered: Op<
+export const confirmKeyEntered: Op<
   { readonly account: AiAccountId },
   AiAccount,
   AccountCode | WayNotOffered | KeyStoreUnavailable | KeyNotFound,
   "authored"
->;
+> = OPS.confirmKeyEntered.op;
 
 /** A sign-in with a provider that a member has begun. */
 export type SignInId = Branded<string, "SignInId">;
@@ -832,7 +866,7 @@ export type SignInFor =
  *  no password of theirs there is ever seen here. A session's act. */
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
-export declare const beginSignIn: Op<
+export const beginSignIn: Op<
   { readonly for: SignInFor; readonly password: string; readonly told: readonly Recipient[] },
   SignInShown,
   | AccountCode
@@ -846,7 +880,7 @@ export declare const beginSignIn: Op<
   | ProviderUnavailable
   | SealKeyMissing,
   "authored"
->;
+> = OPS.beginSignIn.op;
 
 /** No sign-in of that id is the caller's, or it was finished. */
 export type SignInAbsent = "sign_in_absent";
@@ -859,7 +893,7 @@ export type SignInLapsed = "sign_in_lapsed";
  *  nowhere. A session's act. */
 // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-export declare const finishSignIn: Op<
+export const finishSignIn: Op<
   { readonly signIn: SignInId; readonly code: string | null },
   AiAccount,
   | AccountCode
@@ -874,7 +908,7 @@ export declare const finishSignIn: Op<
   | SealKeyMissing
   | SecretMalformed,
   "authored"
->;
+> = OPS.finishSignIn.op;
 
 /** Takes an account and removes it: it pays for nothing from that instant, by an open hold either, leaves every list,
  *  and its token is destroyed. `keyGone` is `false` where the gateway's store did not answer, and its key is then
@@ -882,12 +916,12 @@ export declare const finishSignIn: Op<
  *  act. */
 // canon:9wkf8f — The member can disconnect at any time
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
-export declare const removeAccount: Op<
+export const removeAccount: Op<
   { readonly account: AiAccountId },
   { readonly account: AiAccountId; readonly keyGone: boolean },
   AccountCode,
   "authored"
->;
+> = OPS.removeAccount.op;
 
 // ---- an account's settings ----
 
@@ -900,12 +934,12 @@ export type WarningUnaccepted = "warning_unaccepted";
 /** Takes an account and on or off. Turning it off ends nothing under way; the next step finds it off. A session's
  *  act. */
 // canon:7gsw18 — Connect an AI
-export declare const switchAccount: Op<
+export const switchAccount: Op<
   { readonly account: AiAccountId; readonly on: boolean },
   AiAccount,
   AccountCode | NotConnected | WarningUnaccepted,
   "authored"
->;
+> = OPS.switchAccount.op;
 
 /** The version named is not the warning's version now, or the plan has no warning. */
 export type WarningChanged = "warning_changed";
@@ -914,43 +948,43 @@ export type WarningChanged = "warning_changed";
  *  may read and train on what is sent. A changed warning asks again, and the account pays for nothing until then. A
  *  session's act. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
-export declare const acceptWarning: Op<
+export const acceptWarning: Op<
   { readonly account: AiAccountId; readonly version: string },
   AiAccount,
   AccountCode | WarningChanged,
   "authored"
->;
+> = OPS.acceptWarning.op;
 
 /** Takes an account and which uses it pays for, each given or left as it is (`null`). A session's act. */
 // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
-export declare const setAccountUses: Op<
+export const setAccountUses: Op<
   { readonly account: AiAccountId; readonly uses: { readonly [U in keyof AccountUses]: boolean | null } },
   AiAccount,
   AccountCode,
   "authored"
->;
+> = OPS.setAccountUses.op;
 
 /** Takes on or off, and switches the assistant's suggestions for the caller themselves, whoever's account pays. Off
  *  until they switch it on. A session's act. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
-export declare const switchSuggestions: Op<
+export const switchSuggestions: Op<
   { readonly on: boolean },
   { readonly on: boolean },
   ArgumentsMalformed | NotASession,
   "authored"
->;
+> = OPS.switchSuggestions.op;
 
 /** Takes an account and whether it pays for exploring. A session's act. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-export declare const setExploring: Op<
+export const setExploring: Op<
   { readonly account: AiAccountId; readonly exploring: Exploring },
   AiAccount,
   AccountCode,
   "authored"
->;
+> = OPS.setExploring.op;
 
 /** That question was not put before the caller on that day, or no longer waits: it was answered, or its day ended. */
 export type NothingAsked = "nothing_asked";
@@ -959,7 +993,7 @@ export type NothingAsked = "nothing_asked";
  *  other. The first answer stands; with none by the day's end nothing is explored. A yes pays for that one exploring. A
  *  session's act. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-export declare const answerExploring: Op<
+export const answerExploring: Op<
   {
     readonly account: AiAccountId;
     readonly question: Id<string>;
@@ -969,19 +1003,19 @@ export declare const answerExploring: Op<
   { readonly account: AiAccountId; readonly question: Id<string>; readonly explore: boolean },
   AccountCode | NothingAsked,
   "authored"
->;
+> = OPS.answerExploring.op;
 
 /** The plan does not reach the AI, or an AI is named twice, or none is named. */
 export type AisMismatched = "ais_mismatched";
 
 /** Takes an account and the AIs it serves, in the order they are preferred. A session's act. */
 // canon:s8y8kv — AI for this project
-export declare const setAccountAis: Op<
+export const setAccountAis: Op<
   { readonly account: AiAccountId; readonly ais: readonly AiId[] },
   AiAccount,
   AccountCode | AisMismatched,
   "authored"
->;
+> = OPS.setAccountAis.op;
 
 /** The account may not be opened to others: it is a member's own, or a hidden project's, whose name its place on
  *  another list would tell. */
@@ -995,12 +1029,12 @@ export type NotOpenable = "not_openable";
  *  session's act. */
 // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
-export declare const openAccount: Op<
+export const openAccount: Op<
   { readonly account: AiAccountId; readonly to: OpenedTo },
   AiAccount,
   AccountCode | NotOpenable,
   "authored"
->;
+> = OPS.openAccount.op;
 
 /** The team's account is not stopped. */
 export type NotStopped = "not_stopped";
@@ -1010,12 +1044,12 @@ export type NotStopped = "not_stopped";
  *  that is not stopped answers `account_absent`, as an id that names nothing does. A session's act. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-export declare const clearStop: Op<
+export const clearStop: Op<
   { readonly account: AiAccountId },
   { readonly account: AiAccountId },
   ArgumentsMalformed | NotASession | NotAnAdministrator | AccountAbsent | NotStopped,
   "authored"
->;
+> = OPS.clearStop.op;
 
 // ---- lists of accounts ----
 
@@ -1036,24 +1070,24 @@ export type AccountOrder = {
 /** Takes an owner, all its accounts and any opened ones it adds, in order, and whether work at a limit carries on along
  *  them. A session's act. */
 // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
-export declare const orderAccounts: Op<
+export const orderAccounts: Op<
   { readonly owner: OwnerGiven; readonly accounts: readonly AiAccountId[]; readonly carriesOn: boolean },
   AccountOrder,
   OwnerCode | ListMismatched,
   "authored"
->;
+> = OPS.orderAccounts.op;
 
 /** Takes a project the caller has joined, whether or not they own it, and a team account opened to projects, and adds
  *  the account last on the project's list. Where the project had no account, the team's then pays for work in it
  *  before anyone's own. Any of the project's owners may take it off. A session's act. */
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
-export declare const addTeamAccount: Op<
+export const addTeamAccount: Op<
   { readonly project: ProjectId; readonly account: AiAccountId },
   AccountOrder,
   ArgumentsMalformed | NotASession | PositionCode | AccountAbsent | ListMismatched,
   "authored"
->;
+> = OPS.addTeamAccount.op;
 
 // ---- which AIs may be used ----
 
@@ -1068,7 +1102,7 @@ export type NotAllowedAbove = "not_allowed_above";
  *  is added. A session's act. */
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
 // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
-export declare const allowAis: Op<
+export const allowAis: Op<
   {
     readonly for: { readonly kind: "team" } | { readonly kind: "project"; readonly project: ProjectId };
     readonly ais: readonly AiId[] | null;
@@ -1076,19 +1110,19 @@ export declare const allowAis: Op<
   { readonly ais: readonly AiId[] | null },
   OwnerCode | AiUnknown | NotAllowedAbove,
   "authored"
->;
+> = OPS.allowAis.op;
 
 /** Takes an AI, or `null` for none, and records it as the one the caller would have serve their work: it is used
  *  wherever the account that pays serves it and it is allowed there, and otherwise the account's own order holds. It
  *  never changes which account pays. A session's act. */
 // canon:62q7rj — Your AI
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-export declare const preferAi: Op<
+export const preferAi: Op<
   { readonly ai: AiId | null },
   { readonly ai: AiId | null },
   ArgumentsMalformed | NotASession | AiUnknown | NotAllowedAbove,
   "authored"
->;
+> = OPS.preferAi.op;
 
 /** A level above requires the check, so it cannot be left off here; the detail of a check's standing names which. */
 // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
@@ -1098,12 +1132,12 @@ export type CheckLocked = "check_locked";
  *  project's binds all work done directly in the project, whoever's account pays, and a member's binds their own work.
  *  All seven are required until an administrator says otherwise. A session's act. */
 // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
-export declare const requireCheck: Op<
+export const requireCheck: Op<
   { readonly for: OwnerGiven; readonly check: PrivacyCheck; readonly required: boolean },
   readonly CheckStanding[],
   OwnerCode | CheckLocked,
   "authored"
->;
+> = OPS.requireCheck.op;
 
 /** One check as it stands for some work: whether it is required, and by which levels. */
 // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
@@ -1137,9 +1171,9 @@ export type AccountLimit = {
 };
 
 /** A limit and how much of it is used in the period now, the most any one member has where each is counted apart.
- *  `used` is what is known. `unstated` is there for a limit in money where calls in the period stated no cost and no
- *  price gives it: how many, and the room held for them, which counts against the limit in place of a cost until one is
- *  reported. A limit in money that a later list leaves with no way to measure says so with `measurable`, and one that
+ *  `used` is what is known. `unstated` is there for a limit in money where calls in the period stated no cost in its
+ *  currency and no price gives it, and for one in tokens where they stated none: how many, and the room held for them,
+ *  which counts against the limit in place of what they took until that is reported. A limit in money that a later list leaves with no way to measure says so with `measurable`, and one that
  *  stops then refuses until the limits are set again. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
@@ -1155,20 +1189,20 @@ export type LimitStanding = AccountLimit & {
 export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
-/** The limit is in money, and the account's plan reports none and has no prices, or has them in another currency; or,
- *  to `choose`, a list taken since left a limit that stops in that state. A limit in tokens or calls can be set. */
+/** The limit is in money, and the account's plan reports none and has no prices, or has them in another currency, or
+ *  another of its limits is in another currency; or, to `choose`, a list taken since left a limit that stops in that state. A limit in tokens or calls can be set. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type MoneyNotMeasurable = "money_not_measurable";
 
 /** Takes an account and all the limits it is to have, replacing those it had. What was used already counts. A session's
  *  act. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-export declare const setLimits: Op<
+export const setLimits: Op<
   { readonly account: AiAccountId; readonly limits: readonly AccountLimit[] },
   readonly LimitStanding[],
   AccountCode | LimitMalformed | LimitsAlike | MoneyNotMeasurable,
   "authored"
->;
+> = OPS.setLimits.op;
 
 // ---- keeping material away from AI ----
 
@@ -1190,7 +1224,7 @@ export type KeptAway = {
 // canon:50n2r8 — Keep-away binds every account
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
-export declare const keepFromAi: Op<
+export const keepFromAi: Op<
   {
     readonly what: { readonly kind: "team" } | { readonly kind: "project"; readonly project: ProjectId };
     readonly on: boolean;
@@ -1199,17 +1233,17 @@ export declare const keepFromAi: Op<
   KeptAway,
   OwnerCode | ReasonMissing,
   "authored"
->;
+> = OPS.keepFromAi.op;
 
 /** Takes nothing, or a project, and answers whether the team's material, or that project's own, is kept away: the
  *  team's to every member, a project's to those who have joined it. A session's look. */
 // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
-export declare const keptFromAi: Op<
+export const keptFromAi: Op<
   { readonly project: ProjectId | null },
   KeptAway,
   ArgumentsMalformed | NotASession | PositionCode,
   "look"
->;
+> = OPS.keptFromAi.op;
 
 // ---- what a member is told first ----
 
@@ -1223,7 +1257,8 @@ export type Recipient = { readonly provider: AiProviderId; readonly host: AiProv
  *  team or exploring for a project or the team, one of the paying account's owners must have been told. A session's
  *  act. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-export declare const agreeToRecipient: Op<Recipient, Recipient, ArgumentsMalformed | NotASession, "authored">;
+export const agreeToRecipient: Op<Recipient, Recipient, ArgumentsMalformed | NotASession, "authored"> =
+  OPS.agreeToRecipient.op;
 
 // ---- looking ----
 
@@ -1266,7 +1301,7 @@ export type CatalogEntry = {
 // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
 // canon:a77h97 — AI providers
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
-export declare const aiCatalog: Op<
+export const aiCatalog: Op<
   { readonly project: ProjectId | null },
   {
     readonly list: ListState | null;
@@ -1276,11 +1311,11 @@ export declare const aiCatalog: Op<
   },
   ArgumentsMalformed | NotASession | PositionCode,
   "look"
->;
+> = OPS.aiCatalog.op;
 
 /** Takes nothing, and answers what teams' tests found of each AI, listed or not. A session's look, for every member. */
 // canon:npzxaq — Results other teams sent
-export declare const aiResults: Op<Record<never, never>, readonly SharedResult[], NotASession, "look">;
+export const aiResults: Op<Record<never, never>, readonly SharedResult[], NotASession, "look"> = OPS.aiResults.op;
 
 /** What would serve the caller for one part: the account, its owner and the AI; or the code of why nothing would, as
  *  `AccountsForWork.choose` would refuse. */
@@ -1295,7 +1330,7 @@ export type ServedBy =
  *  kept away. A session's look. */
 // canon:62q7rj — Your AI
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
-export declare const myAi: Op<
+export const myAi: Op<
   { readonly project: ProjectId | null },
   {
     readonly serving: { readonly [P in Exclude<AiPart, "explore">]: ServedBy };
@@ -1311,7 +1346,7 @@ export declare const myAi: Op<
   },
   ArgumentsMalformed | NotASession | PositionCode,
   "look"
->;
+> = OPS.myAi.op;
 
 /** An owner's AI: who decides, the team's administrators or the project's owners; the accounts in order; the accounts
  *  removed, `null` to who may not set them; the AIs allowed, `null` where nothing is narrowed; and the checks it
@@ -1338,12 +1373,12 @@ export type OwnersAi = {
  *  it. A project the caller cannot see answers as absent. A session's look. */
 // canon:a77h97 — AI providers
 // canon:s8y8kv — AI for this project
-export declare const ownersAi: Op<
+export const ownersAi: Op<
   { readonly of: { readonly kind: "team" } | { readonly kind: "project"; readonly project: ProjectId } },
   OwnersAi,
   ArgumentsMalformed | NotASession | PositionCode,
   "look"
->;
+> = OPS.ownersAi.op;
 
 /** One change to an owner's AI: who, when, what was done, the account it was done to where it was one, and what was
  *  set, never a secret. */
@@ -1385,12 +1420,12 @@ export type ChangesAfter = Branded<string, "ChangesAfter">;
  *  newest first, to those who may set them. A session's look. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 // canon:a77h97 — AI providers
-export declare const aiChanges: Op<
+export const aiChanges: Op<
   { readonly of: OwnerGiven; readonly after: ChangesAfter | null; readonly limit: number },
   { readonly changes: readonly AiChange[]; readonly next: ChangesAfter | null },
   OwnerCode,
   "look"
->;
+> = OPS.aiChanges.op;
 
 // ---- what was used, and what it cost ----
 
@@ -1425,7 +1460,7 @@ export type SpanMalformed = "span_malformed";
  *  it was in, so an administrator learns of no project they cannot see. A session's look. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-export declare const aiUse: Op<
+export const aiUse: Op<
   {
     readonly of: { readonly kind: "mine" } | { readonly kind: "account"; readonly account: AiAccountId };
     readonly from: Day;
@@ -1434,7 +1469,7 @@ export declare const aiUse: Op<
   readonly UseLine[],
   AccountCode | SpanMalformed,
   "look"
->;
+> = OPS.aiUse.op;
 
 /** One thing a caller is told once, by an id that stays the same at every look. */
 export type AttentionItem = Branded<string, "AttentionItem">;
@@ -1519,17 +1554,17 @@ export type AiAttention =
  *  administrators. A session's look. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-export declare const aiAttention: Op<Record<never, never>, readonly AiAttention[], NotASession, "look">;
+export const aiAttention: Op<Record<never, never>, readonly AiAttention[], NotASession, "look"> = OPS.aiAttention.op;
 
 /** Takes items the caller was told once, and records that they saw them, so `aiAttention` answers them to that caller
  *  no more; to another owner it still does. One that is not the caller's, or was seen, changes nothing and is not said.
  *  A session's act. */
-export declare const markAttentionSeen: Op<
+export const markAttentionSeen: Op<
   { readonly items: readonly AttentionItem[] },
   { readonly items: readonly AttentionItem[] },
   ArgumentsMalformed | NotASession,
   "authored"
->;
+> = OPS.markAttentionSeen.op;
 
 // ---- a team's own AI that is not listed ----
 
@@ -1569,31 +1604,31 @@ export type AdapterUnknown = "adapter_unknown";
  *  or not at all where none are. What its result rested on having changed, its result is gone; its host or address
  *  having changed, its recipient is a new one, so members are told again. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
-export declare const saveOwnAi: Op<
+export const saveOwnAi: Op<
   { readonly ai: AiId | null; readonly own: Omit<OwnAi, "ai" | "plan" | "recipient" | "result"> },
   OwnAi,
   ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown | NameMalformed | AddressRefused | AdapterUnknown,
   "authored"
->;
+> = OPS.saveOwnAi.op;
 
 /** Takes an AI the team brought and removes it with the accounts on its plan, whoever's they are, as `removeAccount`
  *  would; each one's owners are told. An administrator's act. */
-export declare const removeOwnAi: Op<
+export const removeOwnAi: Op<
   { readonly ai: AiId },
   { readonly ai: AiId },
   ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown,
   "authored"
->;
+> = OPS.removeOwnAi.op;
 
 /** What a test of the parts named would cost, before it is run: an estimate as for any AI work, with no money where no
  *  prices are stated. An administrator's look. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-export declare const estimateTest: Op<
+export const estimateTest: Op<
   { readonly ai: AiId; readonly parts: readonly AiPart[] },
   Estimate,
   ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown,
   "look"
->;
+> = OPS.estimateTest.op;
 
 /** A test of the AI is already running. */
 export type TestRunning = "test_running";
@@ -1604,7 +1639,7 @@ export type TestRunning = "test_running";
  *  material is kept away a test still runs, since it sends none of it. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-export declare const startTest: Op<
+export const startTest: Op<
   {
     readonly ai: AiId;
     readonly parts: readonly AiPart[];
@@ -1623,7 +1658,7 @@ export declare const startTest: Op<
   | TestRunning
   | TesterUnavailable,
   "authored"
->;
+> = OPS.startTest.op;
 
 /** A test: the AI, who started it and when, its ceiling, how far it is, what it spent, and what it found; `sent`
  *  whether its sealed results went to Civicsmith's service, `null` until an administrator says. */
@@ -1647,7 +1682,8 @@ export type AiTest = {
  *  administrator's look. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
-export declare const aiTests: Op<Record<never, never>, readonly AiTest[], NotASession | NotAnAdministrator, "look">;
+export const aiTests: Op<Record<never, never>, readonly AiTest[], NotASession | NotAnAdministrator, "look"> = OPS
+  .aiTests.op;
 
 /** No test of that id is held, or it is not in a state the act applies to. */
 export type TestAbsent = "test_absent";
@@ -1655,43 +1691,43 @@ export type TestAbsent = "test_absent";
 export type ServiceUnavailable = "service_unavailable";
 
 /** Takes a running test and stops it. An administrator's act. */
-export declare const stopTest: Op<
+export const stopTest: Op<
   { readonly test: AiTestId },
   AiTest,
   ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent,
   "authored"
->;
+> = OPS.stopTest.op;
 
 /** Takes a finished test and whether its sealed results are sent. The team uses its own result either way. An
  *  administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
-export declare const sendTestResults: Op<
+export const sendTestResults: Op<
   { readonly test: AiTestId; readonly send: boolean },
   AiTest,
   ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent | ServiceUnavailable,
   "authored"
->;
+> = OPS.sendTestResults.op;
 
 /** Takes on or off, and records whether the team sends Civicsmith the counts of `SendToService`, never content; off
  *  until an administrator turns it on. An administrator's act. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-export declare const shareCounts: Op<
+export const shareCounts: Op<
   { readonly on: boolean },
   { readonly on: boolean },
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "authored"
->;
+> = OPS.shareCounts.op;
 
 /** Takes on or off, and switches regular re-testing in this copy. While it is off, administrators are reminded. An
  *  administrator's act. */
 // canon:7fj7wj — Regular re-tests cover only the AIs teams use, within a monthly cap, and an administrator may switch them off
-export declare const switchRetests: Op<
+export const switchRetests: Op<
   { readonly on: boolean },
   { readonly on: boolean },
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "authored"
->;
+> = OPS.switchRetests.op;
 
 // ---- what the assistant's seam asks ----
 
@@ -1898,12 +1934,13 @@ export type HoldAbsent = "hold_absent";
 
 /** What `slice/assistant`'s one seam asks before, during and after AI work. It judges the work it is told of and the
  *  record as it stands, not who asks: that the run is live, and its member's, is its holder's to judge first. In the
- *  assistant's and the scheduler's calls, which name no member, the holder answers for whose work it is. No op answers
- *  any of this. */
+ *  assistant's and the scheduler's calls, which name no member, the holder answers for whose work it is. The team's days
+ *  are asked of `kernel/instance` under the context given, so in the assistant's class that is the one an op's handler
+ *  was given, whose gate has passed; one its gate would refuse is a defect and throws. No op answers any of this. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 export type AccountsForWork = {
-  /** Takes the call's context and what a step needs, and chooses. In order: what is kept from AI; the member's place in
-   *  the project; then whose account pays: the project's if its list has one, else the member's own, else the team's;
+  /** Takes the call's context and what a step needs, and chooses. In order: what the team keeps from AI; the member's
+   *  place in the project; what the project keeps; then whose account pays: the project's if its list has one, else the member's own, else the team's;
    *  for the team's own runs the team's alone. An account counts from when it was first turned on until it is removed
    *  or taken off the list, so one switched off since still has its owner pay, and refuses. A member's own account
    *  serves only their own work.
@@ -2075,4 +2112,4 @@ export type QuestionHidden = "question_hidden";
 /** Takes the hold, and returns what the assistant's seam asks. The composition root gives it to `slice/assistant` and
  *  to no other package. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const accountsForWork: (root: AiAccountsRoot) => AccountsForWork;
+export const accountsForWork: (root: AiAccountsRoot) => AccountsForWork = accountsForWorkImpl;
