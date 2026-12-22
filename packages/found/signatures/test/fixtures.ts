@@ -42,3 +42,22 @@ zUPLUIKymqZ9YyynboyEaPw/wJRZ2Zjyg8iHouDw==
 -----END SSH SIGNATURE-----
 `,
 };
+
+/** A token stock openssl's own timestamp authority made with a throwaway key over `the capture`, stating
+ * 2026-12-22T06:25:48.414107Z with an accuracy, an ordering and the authority's name, and echoing `nonce`. */
+export const TOKEN = {
+  nonce: "612947bf810be14c",
+  der: Buffer.from(
+    [
+      "MIICGAYJKoZIhvcNAQcCoIICCTCCAgUCAQMxDzANBglghkgBZQMEAgEFADCBoQYLKoZIhvcNAQkQAQSggZEEgY4wgYsCAQEGAyoD",
+      "BDAxMA0GCWCGSAFlAwQCAQUABCAlwmjoiVr8SmaX21ev0671F2td9PsQsJkAXtB20I0D3wIBAhgWMjAyNjEyMjIwNjI1NDguNDE0",
+      "MTA3WjADAgEBAQH/AghhKUe/gQvhTKAhpB8wHTEbMBkGA1UEAwwSdGhyb3dhd2F5IHRlc3QgVFNBMYIBSTCCAUUCAQEwNTAdMRsw",
+      "GQYDVQQDDBJ0aHJvd2F3YXkgdGVzdCBUU0ECFH4SQESIdzmNl1vLCSh4hoa2Kj37MA0GCWCGSAFlAwQCAQUAoIGkMBoGCSqGSIb3",
+      "DQEJAzENBgsqhkiG9w0BCRABBDAcBgkqhkiG9w0BCQUxDxcNMjYxMjIyMDYyNTQ4WjAvBgkqhkiG9w0BCQQxIgQgpSG/M4+V2CYd",
+      "dwy2CZn4A9joGw9Dibz6asPrCPqUUpIwNwYLKoZIhvcNAQkQAi8xKDAmMCQwIgQgk2OUFlKuq1GAcTgJbWAvf4OmpRjyYbgcS0Ph",
+      "w9Y9Cj8wCgYIKoZIzj0EAwIERzBFAiEAv9oYQjZnq3OqEmOgL7Ju6bXTSedmp9Inha8P4VHqkZYCICG+zVAPmjQOkP17AaPmd+Q/",
+      "kPsIAf5zE847yBeasaUk",
+    ].join(""),
+    "base64",
+  ),
+};

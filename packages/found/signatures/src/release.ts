@@ -1,5 +1,5 @@
-// The keys that sign a release, and the release notice: what an instance fetches from the network to learn that a
-// newer release is out.
+// The keys that sign a release or the list of AIs, and the release notice: what an instance fetches from the network to
+// learn that a newer release is out.
 
 import type {
   AcceptedNotice,
@@ -14,6 +14,7 @@ import type {
   WrongNamespace,
 } from "../contract.ts";
 import { utf8 } from "./bytes.ts";
+import { dateExists } from "./calendar.ts";
 import { verifySshsig } from "./sshsig.ts";
 import { NS_RELEASE_NOTICE } from "./statements.ts";
 
@@ -23,24 +24,15 @@ export const RELEASE_KEYS: readonly string[] = Object.freeze([
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMdvnsYToN22fqksnV1gLYWEJJmQA6vMyXnThPJMm7yJ bio-release-recovery",
 ]);
 
+// The list has a key of its own because its service signs unattended, while the release key is used only by a person: a
+// key the service lost must not be able to sign a release.
+export const AI_LIST_KEYS: readonly string[] = Object.freeze([]);
+
 export const RELEASE_NOTES_MAX = 8000;
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const NOTES_KEYS = "administrators,members,must_do";
-
-/** Whether a YYYY-MM-DD names a day that exists, judged by the calendar alone. */
-function dateExists(s: string): boolean {
-  const m = DATE.exec(s);
-  if (m === null) return false;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
-  return days !== undefined && d >= 1 && d <= days;
-}
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
