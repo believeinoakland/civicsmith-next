@@ -336,7 +336,7 @@ export interface PdfWorkerAnswer {
   readonly pages: readonly {
     readonly page: number;
     readonly text: string;
-    readonly unread: "no-text-recovered" | "page-unreadable" | null;
+    readonly unread: "no-text-recovered" | "page-unreadable" | "page-over-bound" | null;
   }[];
 }
 
