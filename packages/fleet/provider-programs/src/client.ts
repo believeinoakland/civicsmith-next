@@ -3,11 +3,10 @@
 
 import type {
   AnswerEvent,
-  AnswerFailure,
   Answering,
-  AnswerUse,
   AskCode,
   FinishCode,
+  Holder,
   OpenCode,
   ProgramsBinding,
   ProgramsVersion,
@@ -16,12 +15,15 @@ import type {
   Refused,
   RunCode,
   SignedOut,
+  SignInId,
   SignInOpened,
+  SignInRef,
   Standing,
   Unanswered,
   Updated,
 } from "../contract.ts";
-import { isFields, jsonLines, PATHS, type Path } from "./wire.ts";
+import { programLimits } from "./programs.ts";
+import { eventOf, isFields, isText, jsonLines, PATHS, type Path, SIGN_IN, textOrNull } from "./wire.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -57,37 +59,29 @@ const ASK: Table<AskCode> = {
   "model-needed": true,
 };
 const UPDATE: Table<RefCode | RunCode | "sign-in-open"> = { ...REF, ...RUN, "sign-in-open": true };
-const FAILURES: Table<AnswerFailure> = {
-  "signed-out": true,
-  "plan-limit": true,
-  "model-refused": true,
-  "tool-tried": true,
-  "time-limit": true,
-  "program-failed": true,
-  "cut-off": true,
-};
 
 const has = <Code extends string>(table: Table<Code>, code: unknown): code is Code =>
   typeof code === "string" && Object.hasOwn(table, code);
 
+/** What `openSignIn` makes a holder of: 32 bytes in base64url. */
+const HOLDER = /^[\w-]{43}$/;
+
 const UNREADABLE = { ok: false, code: "answer-unreadable" } as const;
 const unreachable = (status: number | null): Unanswered => ({ ok: false, code: "worker-unreachable", status });
 
-const isText = (v: unknown): v is string => typeof v === "string";
-const textOrNull = (v: unknown): boolean => v === null || isText(v);
-const isCount = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
-
-const isUse = (v: unknown): v is AnswerUse =>
-  isFields(v) && isCount(v.input) && isCount(v.output) && (v.cached === null || isCount(v.cached));
-
-function eventOf(v: unknown): AnswerEvent | null {
-  if (!isFields(v)) return null;
-  const use = v.use === null || isUse(v.use) ? v.use : undefined;
-  if (v.kind === "text" && isText(v.text)) return { kind: "text", text: v.text };
-  if (v.kind === "done" && typeof v.whole === "boolean" && use !== undefined)
-    return { kind: "done", whole: v.whole, use };
-  if (v.kind === "failed" && has(FAILURES, v.code) && use !== undefined) return { kind: "failed", code: v.code, use };
-  return null;
+export function readSignInRef({
+  signIn,
+  member,
+  holder,
+}: {
+  readonly signIn: string;
+  readonly member: string;
+  readonly holder: string;
+}): SignInRef | null {
+  const named = member !== "" && member.length <= programLimits.nameChars;
+  return named && SIGN_IN.test(signIn) && HOLDER.test(holder)
+    ? { signIn: signIn as SignInId, member, holder: holder as Holder }
+    : null;
 }
 
 /** The refusal a body states, when it is one the method knows or any method may give; null otherwise. */
@@ -100,7 +94,7 @@ function refusalOf<Code extends string>(v: Fields, codes: Table<Code>): Refused<
       : { ok: false, code: v.code };
   }
   if (v.code === "route-unknown" && textOrNull(v.build)) {
-    return { ok: false, code: "route-unknown", build: v.build as string | null };
+    return { ok: false, code: "route-unknown", build: v.build };
   }
   return null;
 }

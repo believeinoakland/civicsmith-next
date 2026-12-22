@@ -1,24 +1,44 @@
 // An answer from a program that serves models on a port of its own container, in the form most model servers share: the
 // program adds the member's sign-in to what it sends on, and the host never has it.
 
+import { createServer } from "node:net";
 import type { Ask } from "../contract.ts";
 import { isFields, parsed } from "../src/wire.ts";
 import { type Fields, fields, type Heard, list, type Run, reasonOf, useWithin } from "./adapter.mts";
-import type { Command, Program } from "./process.mts";
+import type { Command } from "./process.mts";
 
 const UP_MS = 60_000;
 
-/** Starts a program that serves, and gives it once its port answers; null when it never does. */
-export async function serving(run: Run, command: Omit<Command, "home">, base: string): Promise<Program | null> {
-  const program = run.start(command).listen();
+/** A port nothing listens on now. */
+function freePort(): Promise<number> {
+  const server = createServer();
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(() => resolve(typeof address === "object" && address !== null ? address.port : 0));
+    });
+  });
+}
+
+/** Starts a program that serves on the port it is given, and gives its address once it answers at `path`; null when it
+ *  never does. */
+export async function serving(
+  run: Run,
+  command: (port: number) => Omit<Command, "home">,
+  path = "",
+): Promise<string | null> {
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  const program = run.start(command(port)).listen();
   let ended = false;
   void program.exited.then(() => {
     ended = true;
   });
   for (const over = Date.now() + UP_MS; Date.now() < over && !ended; ) {
     try {
-      await (await fetch(base)).body?.cancel();
-      return program;
+      await (await fetch(base + path)).body?.cancel();
+      return base;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }

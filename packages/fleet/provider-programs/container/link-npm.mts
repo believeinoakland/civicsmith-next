@@ -8,7 +8,7 @@ import { createBrotliDecompress } from "node:zlib";
 
 const app = "/opt/program/app";
 const bin = "/opt/program/bin";
-const link = (from, name) => symlinkSync(from, `${bin}/${name}`);
+const link = (from: string, name: string): void => symlinkSync(from, `${bin}/${name}`);
 
 const grok = `${app}/node_modules/@xai-official/grok-linux-x64/bin/grok.br`;
 const files = {
@@ -20,8 +20,8 @@ if (existsSync(grok)) {
   await pipeline(createReadStream(grok), createBrotliDecompress(), createWriteStream(`${bin}/grok`));
   await chmod(`${bin}/grok`, 0o755);
 } else if (existsSync(`${app}/node_modules/@cursor/sdk`)) {
-  await chmod(`${app}/cursor-agent.mjs`, 0o755);
-  link(`${app}/cursor-agent.mjs`, "cursor-agent");
+  await chmod(`${app}/cursor-agent.mts`, 0o755);
+  link(`${app}/cursor-agent.mts`, "cursor-agent");
 } else {
   const file = Object.entries(files).find(([, path]) => existsSync(path));
   if (file !== undefined) link(file[1], file[0]);

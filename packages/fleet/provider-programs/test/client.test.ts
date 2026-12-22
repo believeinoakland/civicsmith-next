@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   type AnswerEvent,
+  type ProgramId,
   type ProgramsBinding,
   programCatalog,
   programLimits,
   providerPrograms,
+  readSignInRef,
 } from "../contract.ts";
 import { mayReach } from "../src/programs.ts";
 
-const REF = { signIn: "s", member: "m", holder: "h" };
+const KEPT = { signIn: "s".repeat(22), member: "m", holder: "h".repeat(43) };
+const REF = readSignInRef(KEPT) ?? assert.fail("a ref in its form");
+const COPILOT = programCatalog.find((p) => p.program === "copilot")?.program as ProgramId;
 const ASK = { ...REF, ask: { instructions: "", prompt: "p", model: null } };
 
 /** A worker that answers everything alike. */
@@ -21,7 +25,7 @@ const METHODS = (binding: ProgramsBinding | null) => {
   const programs = providerPrograms(binding);
   return {
     version: () => programs.version(),
-    openSignIn: () => programs.openSignIn({ program: "copilot", member: "m" }),
+    openSignIn: () => programs.openSignIn({ program: COPILOT, member: "m" }),
     finishSignIn: () => programs.finishSignIn({ ...REF, code: null }),
     ask: () => programs.ask(ASK),
     standing: () => programs.standing(REF),
@@ -98,6 +102,19 @@ test("a refusal the contract lists is given as it is, on the methods that list i
   );
 });
 
+test("a sign-in's parts are taken in their own form alone, each for itself", () => {
+  assert.deepEqual(readSignInRef(KEPT), KEPT);
+  const { signIn, member, holder } = KEPT;
+  for (const wrong of [
+    { signIn: holder, member, holder },
+    { signIn, member, holder: signIn },
+    { signIn, member: "", holder },
+    { signIn, member: "m".repeat(programLimits.nameChars + 1), holder },
+  ]) {
+    assert.equal(readSignInRef(wrong), null);
+  }
+});
+
 test("an answer gives its pieces and one end", async () => {
   const done = { kind: "done", whole: true, use: { input: 1, cached: null, output: 2 } };
   const said = lines(HEAD, { kind: "text", text: "a" }, { kind: "text", text: "b" }, done, {
@@ -105,6 +122,8 @@ test("an answer gives its pieces and one end", async () => {
     text: "after",
   });
   assert.deepEqual(await events(answering(said)), [{ kind: "text", text: "a" }, { kind: "text", text: "b" }, done]);
+  const unsaid = { kind: "done", whole: null, use: null };
+  assert.deepEqual(await events(answering(lines(HEAD, unsaid))), [unsaid]);
 });
 
 test("an answer that breaks off, or cannot be read on, ends as cut off", async () => {
@@ -160,11 +179,24 @@ test("a page to sign in on that is not a secure address is not given", async () 
 test("a program reaches its provider's hosts by HTTPS, at the paths it needs, and no other", () => {
   const may = (program: string, url: string) => mayReach(program, new URL(url));
   assert.ok(may("copilot", "https://github.com/login/device/code"));
-  assert.ok(may("copilot", "https://api.githubcopilot.com/responses"));
+  // What the program was seen to ask for, for its models and an answer.
+  for (const path of ["meta", "models", "models/session", "chat/completions", "responses"]) {
+    assert.ok(may("copilot", `https://api.individual.githubcopilot.com/${path}?a=b`), path);
+  }
+  assert.ok(may("copilot", "https://api.github.com/copilot_internal/user"));
   assert.ok(may("muse", "https://dev.meta.ai/v1"));
   for (const url of [
-    // Where the member's repositories and gists are.
+    // Where the member's repositories, keys and gists are, and the tools and agents that act on them.
     "https://api.github.com/repos/a/b",
+    "https://api.github.com/user",
+    "https://api.github.com/user/repos",
+    "https://api.github.com/user/keys",
+    "https://api.github.com/users/a/repos",
+    "https://api.githubcopilot.com/mcp",
+    "https://api.githubcopilot.com/mcp/",
+    "https://api.individual.githubcopilot.com/agents/tasks",
+    "https://api.githubcopilot.com/models/..%2fmcp/",
+    "https://api.githubcopilot.com/models/%2e%2e/mcp/",
     "https://github.com/a/b.git/git-upload-pack",
     "http://github.com/login/",
     "https://github.com:8443/login/",

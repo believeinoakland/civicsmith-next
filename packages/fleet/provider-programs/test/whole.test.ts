@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AnswerEvent, type ProgramsBinding, programCatalog, providerPrograms } from "../contract.ts";
+import {
+  type AnswerEvent,
+  type ProgramId,
+  type ProgramsBinding,
+  programCatalog,
+  providerPrograms,
+  readSignInRef,
+} from "../contract.ts";
 import { answerOf, handle } from "../src/handler.ts";
 import { Hold, type HoldDeps, type Machine } from "../src/hold.ts";
 import { rig } from "./rig.ts";
+
+const COPILOT = programCatalog.find((p) => p.program === "copilot")?.program as ProgramId;
 
 /** The client, the worker and the program host of an image, joined as a deployment joins them, but for the platform. */
 test("a member signs in, is answered after the container slept, and leaves nothing behind", async () => {
@@ -37,7 +46,10 @@ test("a member signs in, is answered after the container slept, and leaves nothi
     stores.set(signIn, store);
     const storage = {
       get: async (key: string) => store.get(key),
-      put: async (key: string, value: unknown) => void store.set(key, value),
+      async put(key: string | object, value?: unknown) {
+        for (const [k, v] of typeof key === "string" ? [[key, value] as const] : Object.entries(key)) store.set(k, v);
+      },
+      delete: async (key: string) => store.delete(key),
       setAlarm: async () => {},
       deleteAlarm: async () => {},
       deleteAll: async () => store.clear(),
@@ -51,7 +63,11 @@ test("a member signs in, is answered after the container slept, and leaves nothi
         sealKey,
         installed,
         now: () => Date.now(),
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref()),
+        wait: (ms, over) =>
+          new Promise((resolve) => {
+            const timer = setTimeout(resolve, ms);
+            over?.addEventListener("abort", () => clearTimeout(timer));
+          }),
         random,
         later: () => {},
       });
@@ -73,11 +89,16 @@ test("a member signs in, is answered after the container slept, and leaves nothi
   };
   try {
     const programs = providerPrograms(binding);
-    const opened = await programs.openSignIn({ program: "copilot", member: "member-1" });
+    const opened = await programs.openSignIn({ program: COPILOT, member: "member-1" });
     assert.ok(opened.ok);
-    const ref = { signIn: opened.signIn, member: "member-1", holder: opened.holder };
+    const kept = { signIn: opened.signIn, member: "member-1", holder: opened.holder };
+    const ref = readSignInRef(kept) ?? assert.fail("a sign-in opened has its form");
     await at.approve();
-    assert.deepEqual(await programs.finishSignIn({ ...ref, code: null }), { ok: true });
+    let finished = await programs.finishSignIn({ ...ref, code: null });
+    while (!finished.ok && finished.code === "sign-in-waiting") {
+      finished = await programs.finishSignIn({ ...ref, code: null });
+    }
+    assert.deepEqual(finished, { ok: true });
     await holds.get(opened.signIn)?.tick();
     assert.equal(running, false);
 
@@ -91,11 +112,11 @@ test("a member signs in, is answered after the container slept, and leaves nothi
     assert.deepEqual(events, [
       { kind: "text", text: "Hello" },
       { kind: "text", text: " there" },
-      { kind: "done", whole: true, use: { input: 11, cached: 2, output: 5 } },
+      { kind: "done", whole: null, use: { input: 11, cached: 2, output: 5 } },
     ]);
     assert.equal(starts, 2);
-    const kept = JSON.stringify([...(stores.get(opened.signIn)?.entries() ?? [])]);
-    assert.ok(!/token-|member-1|Greet me|Hello/.test(kept) && !kept.includes(opened.holder));
+    const store = JSON.stringify([...(stores.get(opened.signIn)?.entries() ?? [])]);
+    assert.ok(!/token-|member-1|Greet me|Hello/.test(store) && !store.includes(opened.holder));
 
     const again = await programs.ask({ ...ref, ask: { instructions: "", prompt: "Greet me.", model: null } });
     assert.ok(again.ok);

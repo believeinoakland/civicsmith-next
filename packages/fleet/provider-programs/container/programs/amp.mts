@@ -23,7 +23,7 @@ export const adapter: Adapter = {
       "--visibility=private",
       ...(ask.model === null ? [] : [`--model=${ask.model}`]),
     ];
-    yield* byLines(run, { argv }, together(ask), messages({ listsOffered: true, inPieces: false }));
+    yield* byLines(run, { argv }, together(ask), messages({ listsOffered: true, inPieces: false, statesEnd: true }));
   },
 
   signOut: ["amp", "logout"],

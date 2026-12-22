@@ -55,7 +55,8 @@ export const adapter: Adapter = {
         return [{ kind: "tool" }];
       }
       if (type === "session.error") failed = { kind: "failed", code: reasonOf(String(message)) };
-      return type === "result" && exitCode === 0 ? [{ kind: "done", whole: true }] : [];
+      // It takes an answer cut at a length up again, a few times, and says neither that it did nor how the last one ended.
+      return type === "result" && exitCode === 0 ? [{ kind: "done", whole: null }] : [];
     })) {
       if (heard.kind === "done" || heard.kind === "failed") {
         for (const m of Object.values(fields(fields(parsed((await run.read("work/use.json")) ?? "")).modelMetrics))) {

@@ -1,8 +1,39 @@
-import { type Adapter, PAGE_MS, pageIn, reasonOf, soon } from "../adapter.mts";
+import { programLimits } from "../../src/programs.ts";
+import {
+  type Adapter,
+  byWhole,
+  type Fields,
+  fields,
+  type Heard,
+  list,
+  PAGE_MS,
+  pageIn,
+  soon,
+  useApart,
+  written,
+} from "../adapter.mts";
+
+const CONFIG = ".mmx/config.json";
+
+/** The provider's message, as it is printed. */
+function hears({ content, stop_reason, usage }: Fields): readonly Heard[] | null {
+  const blocks = list(content).map(fields);
+  if (blocks.some(({ type }) => /tool_use/.test(String(type)))) return [{ kind: "tool" }];
+  const text = blocks
+    .map((block) => (block.type === "text" && typeof block.text === "string" ? block.text : ""))
+    .join("");
+  if (text === "") return null;
+  const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens, output_tokens } = fields(usage);
+  return [
+    { kind: "text", text },
+    useApart(input_tokens, cache_read_input_tokens, cache_creation_input_tokens, output_tokens),
+    { kind: "done", whole: typeof stop_reason === "string" ? stop_reason !== "max_tokens" : null },
+  ];
+}
 
 export const adapter: Adapter = {
   version: ["mmx", "--version"],
-  keeps: [".mmx/config.json"],
+  keeps: [CONFIG],
 
   // It signs in only at a terminal, though it asks nothing there.
   async signIn(run) {
@@ -18,43 +49,36 @@ export const adapter: Adapter = {
       ...found,
       finish: () =>
         soon(async () => {
-          if ((await run.read(".mmx/config.json"))?.includes('"oauth"') === true) return "done";
-          return program.child.exitCode === null ? "waiting" : "refused";
+          const ended = program.child.exitCode !== null;
+          if ((await written(run, CONFIG)) && (await run.read(CONFIG))?.includes('"oauth"') === true) return "done";
+          return ended ? "refused" : "waiting";
         }),
     };
   },
 
-  // A client of the provider's models and no agent: it has no tools. It prints an answer's text and nothing else.
-  async *answer(run, ask) {
-    const program = run.start({
-      argv: [
+  // A client of the provider's models and no agent: it has no tools. In pieces it prints the text alone, and an answer cut
+  // at the length it must be given reads as a whole one; so the message is taken entire, which says why it ended.
+  answer: (run, ask) =>
+    byWhole(
+      run,
+      [
         "mmx",
         "text",
         "chat",
         "--messages-file=-",
-        "--stream",
-        "--output=text",
-        "--quiet",
+        "--output=json",
         "--non-interactive",
         "--no-color",
         "--max-tokens=32000",
+        `--timeout=${programLimits.answerMs / 1000}`,
         ...(ask.model === null ? [] : [`--model=${ask.model}`]),
       ],
-    });
-    program.feed(
       JSON.stringify([
         ...(ask.instructions === "" ? [] : [{ role: "system", content: ask.instructions }]),
         { role: "user", content: ask.prompt },
       ]),
-    );
-    let some = false;
-    for await (const text of program.pieces()) {
-      some = true;
-      yield { kind: "text", text };
-    }
-    const exit = await program.exited;
-    yield exit === 0 && some ? { kind: "done", whole: true } : { kind: "failed", code: reasonOf(program.text) };
-  },
+      hears,
+    ),
 
   signOut: ["mmx", "auth", "logout", "--yes", "--non-interactive"],
 };

@@ -4,7 +4,7 @@ import { answerOf, type HoldRequest, handle } from "../../src/handler.ts";
 import { Hold, type HoldDeps, type Machine } from "../../src/hold.ts";
 import { programLimits, rowOf } from "../../src/programs.ts";
 import { HOST, isFields, PATHS } from "../../src/wire.ts";
-import worker, { type Env, Gate } from "../../src/worker.ts";
+import worker, { type Env, Gate, SignIn } from "../../src/worker.ts";
 
 const COPILOT = rowOf("copilot")?.version ?? "";
 const MEMBER = "member-1";
@@ -30,13 +30,19 @@ function standInMachine() {
     } as Record<string, string>,
     version: COPILOT as string | null,
     program: "copilot",
+    /** The version the next container started has, where it is another. */
+    next: null as string | null,
     refusesToStart: false,
+    /** What the host answers a request to answer with, when it is no answer. */
+    askStatus: 200,
     answers: {
       [HOST.open]: { ok: true, page: "https://provider.test/device", codeToType: "ABCD-1234" },
       [HOST.finish]: { ok: true, sealed: "v1.first" },
       [HOST.signOut]: { ok: true },
-      [HOST.stop]: { ok: true },
+      [HOST.stop]: { ok: true, sealed: null },
     } as Record<string, unknown>,
+    /** What a path waits for before it is answered. */
+    holds: {} as Record<string, Promise<void>>,
     /** The lines of an answer; a function is waited for between two of them. */
     lines: [] as (object | (() => Promise<void>))[],
     break() {
@@ -54,6 +60,7 @@ function standInMachine() {
         if (at.refusesToStart) throw new Error("no container");
         starts.push(options);
         runs = true;
+        at.version = at.next ?? at.version;
       },
       monitor: () =>
         new Promise<void>((_, reject) => {
@@ -72,10 +79,13 @@ function standInMachine() {
           async fetch(url: string, init?: RequestInit) {
             if (!runs) throw new Error("not running");
             const path = new URL(url).pathname;
+            if (path === HOST.health) await at.holds[path];
             if (path === HOST.health) return Response.json({ ok: true, program: at.program, version: at.version });
             const body = JSON.parse(String(init?.body)) as Asked;
             asked.push({ path, body });
+            await at.holds[path];
             if (path !== HOST.ask) return Response.json(at.answers[path]);
+            if (at.askStatus !== 200) return Response.json({ ok: false }, { status: at.askStatus });
             const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
             const to = writable.getWriter();
             void (async () => {
@@ -98,7 +108,8 @@ function set(state: DurableObjectState, change: Partial<HoldDeps> = {}) {
   const box = standInMachine();
   // Ahead of the runtime's own clock, so that no alarm set by it is due.
   const clock = { now: Date.parse("2050-01-01T00:00:00Z") };
-  const later: Promise<unknown>[] = [];
+  // A short wait is a pause between two looks. A long one is a limit, and runs out only when the case says so.
+  const limits = new Set<() => void>();
   const deps: HoldDeps = {
     storage: state.storage,
     machine: box.machine,
@@ -106,14 +117,20 @@ function set(state: DurableObjectState, change: Partial<HoldDeps> = {}) {
     sealKey: SEAL_KEY,
     installed: (program) => (program === "claude-code" ? null : (rowOf(program)?.version ?? null)),
     now: () => clock.now,
-    wait: () => new Promise((resolve) => setTimeout(resolve, 1)),
+    wait: (ms, over) =>
+      new Promise((resolve) => {
+        if (ms < 1000) return void setTimeout(resolve, 1);
+        limits.add(resolve);
+        over?.addEventListener("abort", () => limits.delete(resolve));
+      }),
     random: (n) => crypto.getRandomValues(new Uint8Array(n)),
-    later: (work) => {
-      later.push(work.catch(() => {}));
-    },
+    later: (work) => void work.catch(() => {}),
     ...change,
   };
-  return { box, clock, deps, later, hold: new Hold("sign-in-1", deps) };
+  const runOut = (): void => {
+    for (const limit of limits) limit();
+  };
+  return { box, clock, deps, limits, runOut, hold: new Hold("sign-in-1", deps) };
 }
 
 /** The same, signed in. */
@@ -125,6 +142,27 @@ async function signedIn(state: DurableObjectState) {
   const ref = { member: MEMBER, holder: opened.holder };
   assert.deepEqual(await at.hold.finish(ref, null), { ok: true });
   return { ...at, ref, opened };
+}
+
+/** Waits for what the runtime gives no other sign of. */
+async function until(is: () => unknown): Promise<void> {
+  while (!(await is())) await new Promise((resolve) => setTimeout(resolve, 1));
+}
+
+/** Waits until no answer is under way. */
+const idle = (hold: Hold, ref: Parameters<Hold["standing"]>[0]): Promise<void> =>
+  until(async () => {
+    const standing = await hold.standing(ref);
+    return !standing.ok || !standing.answering;
+  });
+
+/** Something to wait for, and what ends the wait. */
+function latch() {
+  let go: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    go = resolve;
+  });
+  return { held, go };
 }
 
 const ASK = { instructions: "", prompt: "Greet me.", model: null };
@@ -247,7 +285,7 @@ export const Cases = casesObject({
   },
 
   "passes an answer on, and keeps the sealed state to itself": async (state) => {
-    const { box, hold, ref, later } = await signedIn(state);
+    const { box, hold, ref } = await signedIn(state);
     box.lines = [{ kind: "text", text: "Hello" }, { kind: "sealed", sealed: "v1.second" }, DONE];
     const answer = await hold.ask(ref, ASK);
     assert.ok(answer.ok);
@@ -257,7 +295,7 @@ export const Cases = casesObject({
       DONE,
     ]);
     assert.equal(box.asked.at(-1)?.body.sealed, "v1.first");
-    await Promise.race([Promise.all(later.slice(1)), new Promise((r) => setTimeout(r, 50))]);
+    await idle(hold, ref);
     const again = await hold.ask(ref, ASK);
     assert.ok(again.ok);
     await linesOf(again.body);
@@ -271,7 +309,8 @@ export const Cases = casesObject({
       const answer = await by.ask(r, ASK);
       assert.ok(answer.ok, JSON.stringify(answer));
       await linesOf(answer.body);
-      return box.asked.at(-1)?.body.key;
+      await idle(by, r);
+      return box.asked.filter(({ path }) => path === HOST.ask).at(-1)?.body.key;
     };
     const key = await keyOf(hold);
     assert.equal(box.asked[1]?.body.key, key);
@@ -297,6 +336,163 @@ export const Cases = casesObject({
     assert.deepEqual((await linesOf(answer.body)).at(-1), { kind: "failed", code: "cut-off", use: null });
   },
 
+  "a caller who reads nothing holds up neither the sign-in nor what it renewed": async (state) => {
+    const { box, hold, ref } = await signedIn(state);
+    box.lines = [{ kind: "text", text: "Hello" }, { kind: "sealed", sealed: "v1.renewed" }, DONE];
+    const unread = await hold.ask(ref, ASK);
+    assert.ok(unread.ok);
+    await idle(hold, ref);
+    assert.ok((await stored(state)).includes("v1.renewed"));
+    const { held, go } = latch();
+    box.lines = [() => held, DONE];
+    const next = await hold.ask(ref, ASK);
+    assert.ok(next.ok);
+    // The first caller leaves an answer that is over, which is not to end the second's.
+    await unread.body.cancel();
+    go();
+    assert.deepEqual((await linesOf(next.body)).at(-1), DONE);
+    assert.ok(box.asked.every(({ path }) => path !== HOST.stop));
+  },
+
+  "a caller who leaves more unread than is held for them ends the answer": async (state) => {
+    const { box, hold, ref } = await signedIn(state);
+    box.lines = [...new Array(9).fill({ kind: "text", text: "x".repeat(1024 * 1024) }), DONE];
+    const answer = await hold.ask(ref, ASK);
+    assert.ok(answer.ok);
+    await idle(hold, ref);
+    assert.ok(box.asked.some(({ path }) => path === HOST.stop));
+    await assert.rejects(linesOf(answer.body));
+  },
+
+  "a line that is not one of the host's ends the answer, and is not kept": async (state) => {
+    const { box, hold, ref } = await signedIn(state);
+    for (const line of [{ kind: "sealed" }, { kind: "sealed", sealed: 1 }, { kind: "of another build" }, ["text"]]) {
+      box.lines = [line, DONE];
+      const answer = await hold.ask(ref, ASK);
+      assert.ok(answer.ok);
+      assert.deepEqual((await linesOf(answer.body)).slice(1), [{ kind: "failed", code: "cut-off", use: null }]);
+      await idle(hold, ref);
+    }
+    assert.ok((await stored(state)).includes("v1.first"));
+  },
+
+  "a container that is up and says nothing is given up at its time": async (state) => {
+    const { box, hold, ref, limits, runOut } = await signedIn(state);
+    const never = new Promise<void>(() => {});
+    // In the middle of an answer.
+    box.lines = [{ kind: "text", text: "Hello" }, () => never];
+    const answer = await hold.ask(ref, ASK);
+    assert.ok(answer.ok);
+    const reader = answer.body.getReader();
+    await reader.read();
+    await reader.read();
+    await until(() => limits.size === 1);
+    runOut();
+    const last = await reader.read();
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(last.value)), {
+      kind: "failed",
+      code: "time-limit",
+      use: null,
+    });
+    await idle(hold, ref);
+    assert.equal(box.machine.running, false);
+    // Before an answer begins, and before the host says what it is.
+    for (const path of [HOST.ask, HOST.health]) {
+      await hold.tick();
+      box.holds = { [path]: never };
+      const asked = hold.ask(ref, ASK);
+      await until(() => limits.size === 1 && box.machine.running);
+      let over = false;
+      void asked.then(() => {
+        over = true;
+      });
+      await until(() => {
+        runOut();
+        return over;
+      });
+      assert.deepEqual(await asked, { ok: false, code: "container-unavailable" });
+      assert.equal(box.machine.running, false);
+      box.holds = {};
+    }
+    box.lines = [DONE];
+    assert.equal((await hold.ask(ref, ASK)).ok, true);
+  },
+
+  "says why an answer or a sign-in's end could not be had, and leaves no container up for good": async (state) => {
+    const { box, hold, ref, clock } = await signedIn(state);
+    const asleep = async (): Promise<void> => {
+      await hold.tick();
+      await state.storage.deleteAlarm();
+    };
+    await asleep();
+    box.askStatus = 500;
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "container-unavailable" });
+    assert.equal(await state.storage.getAlarm(), clock.now + programLimits.idleMs);
+    box.askStatus = 409;
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "busy" });
+    box.askStatus = 200;
+    await asleep();
+    box.next = "0.0.1";
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "version-differs" });
+    assert.equal(box.machine.running, false);
+    box.next = COPILOT;
+    box.refusesToStart = true;
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "container-unavailable" });
+    box.refusesToStart = false;
+    await state.storage.delete("state");
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "sign-in-unknown" });
+
+    await state.storage.deleteAll();
+    const other = set(state);
+    const opened = await other.hold.open("copilot", MEMBER);
+    assert.ok(opened.ok);
+    const its = { member: MEMBER, holder: opened.holder };
+    const { held, go } = latch();
+    other.box.holds = { [HOST.finish]: held };
+    other.box.answers[HOST.finish] = { ok: true };
+    const finishing = other.hold.finish(its, null);
+    await until(() => other.limits.size === 1);
+    assert.deepEqual(await other.hold.finish(its, null), { ok: false, code: "busy" });
+    go();
+    assert.deepEqual(await finishing, { ok: false, code: "container-unavailable" });
+  },
+
+  "an object begun again finds its container, and what an answer renewed that it never heard": async (state) => {
+    const { box, ref, deps } = await signedIn(state);
+    box.answers[HOST.stop] = { ok: true, sealed: "v1.unheard" };
+    const again = new Hold("sign-in-1", deps);
+    const standing = await again.standing(ref);
+    assert.ok(standing.ok);
+    assert.equal(standing.running, COPILOT);
+    box.lines = [DONE];
+    const answer = await again.ask(ref, ASK);
+    assert.ok(answer.ok);
+    await linesOf(answer.body);
+    assert.equal(box.starts.length, 1);
+    assert.equal(box.asked.at(-1)?.body.sealed, "v1.unheard");
+    // Nobody asked again, and the container is ended.
+    box.answers[HOST.stop] = { ok: true, sealed: "v1.last" };
+    await new Hold("sign-in-1", deps).tick();
+    assert.equal(box.machine.running, false);
+    assert.ok((await stored(state)).includes("v1.last"));
+  },
+
+  "after a deployment, a container of the version before is replaced at the next call": async (state) => {
+    for (const call of ["ask", "signOut"] as const) {
+      const { box, ref, deps } = await signedIn(state);
+      box.next = "2.0.0";
+      const next = new Hold("sign-in-1", { ...deps, installed: () => "2.0.0" });
+      if (call === "ask") {
+        box.lines = [DONE];
+        const answer = await next.ask(ref, ASK);
+        assert.ok(answer.ok, JSON.stringify(answer));
+        assert.deepEqual((await linesOf(answer.body))[0], { ok: true, stream: "ndjson", version: "2.0.0" });
+      } else assert.deepEqual(await next.signOut(ref), { ok: true, programSignedOut: true });
+      assert.equal(box.starts.length, 2);
+      await state.storage.deleteAll();
+    }
+  },
+
   "a caller who leaves ends the program's work, and what it renewed is still kept": async (state) => {
     const { box, hold, ref } = await signedIn(state);
     let stopped: () => void = () => {};
@@ -306,7 +502,7 @@ export const Cases = casesObject({
     Object.defineProperty(box.answers, HOST.stop, {
       get() {
         stopped();
-        return { ok: true };
+        return { ok: true, sealed: null };
       },
     });
     box.lines = [{ kind: "text", text: "Hello" }, () => stop, { kind: "sealed", sealed: "v1.renewed" }, DONE];
@@ -316,11 +512,7 @@ export const Cases = casesObject({
     await reader.read();
     await reader.cancel();
     await stop;
-    for (let i = 0; i < 100 && (await hold.standing(ref)).ok; i++) {
-      const now = await hold.standing(ref);
-      if (now.ok && !now.answering) break;
-      await new Promise((r) => setTimeout(r, 5));
-    }
+    await idle(hold, ref);
     assert.ok((await stored(state)).includes("v1.renewed"));
   },
 
@@ -351,7 +543,7 @@ export const Cases = casesObject({
     assert.equal(box.starts.length, 1);
     // The next build of the worker, with another image, finds the old container still up.
     const next = new Hold("sign-in-1", { ...deps, installed: () => "2.0.0" });
-    box.version = "2.0.0";
+    box.next = "2.0.0";
     box.images = { copilot: "image-of-the-next" };
     assert.deepEqual(await next.update(ref, "2.0.0"), { ok: true, version: "2.0.0" });
     assert.equal(box.starts.at(-1)?.image, "image-of-the-next");
@@ -372,7 +564,7 @@ export const Cases = casesObject({
     Object.defineProperty(box.answers, HOST.stop, {
       get() {
         stopped();
-        return { ok: true };
+        return { ok: true, sealed: null };
       },
     });
     box.lines = [{ kind: "text", text: "Hello" }, () => stop, { kind: "failed", code: "cut-off", use: null }];
@@ -384,6 +576,47 @@ export const Cases = casesObject({
     assert.equal(await state.storage.getAlarm(), null);
     assert.equal(box.machine.running, false);
     assert.deepEqual(await hold.standing(ref), { ok: false, code: "sign-in-unknown" });
+  },
+
+  "while the program signs out nothing else has its container": async (state) => {
+    const { box, hold, ref } = await signedIn(state);
+    const { held, go } = latch();
+    box.holds = { [HOST.signOut]: held };
+    const leaving = hold.signOut(ref);
+    const again = hold.signOut(ref);
+    await until(() => box.asked.at(-1)?.path === HOST.signOut);
+    await hold.tick();
+    assert.equal(box.machine.running, true);
+    assert.deepEqual(await hold.ask(ref, ASK), { ok: false, code: "busy" });
+    assert.deepEqual(await hold.update(ref, COPILOT), { ok: false, code: "busy" });
+    go();
+    assert.deepEqual(await leaving, { ok: true, programSignedOut: true });
+    assert.deepEqual(await again, { ok: true, programSignedOut: true });
+    assert.equal(await state.storage.getAlarm(), null);
+  },
+
+  "what a program renews after the sign-in is destroyed is not kept": async (state) => {
+    const { box, hold, ref, limits, runOut } = await signedIn(state);
+    const { held, go } = latch();
+    // The host does not end the answer when it is told to.
+    box.holds = { [HOST.stop]: new Promise(() => {}) };
+    box.lines = [{ kind: "text", text: "Hello" }, () => held, { kind: "sealed", sealed: "v1.renewed" }, DONE];
+    const answer = await hold.ask(ref, ASK);
+    assert.ok(answer.ok);
+    const leaving = hold.signOut(ref);
+    let gone = false;
+    void leaving.then(() => {
+      gone = true;
+    });
+    // The answer's own limit, the stop's and the sign-out's.
+    await until(() => limits.size === 3);
+    go();
+    await until(async () => gone || (runOut(), false));
+    assert.deepEqual(await leaving, { ok: true, programSignedOut: false });
+    await linesOf(answer.body);
+    await idle(hold, ref);
+    assert.equal(await stored(state), "[]");
+    assert.equal(await state.storage.getAlarm(), null);
   },
 
   "destroys the state though the program cannot sign out, or the worker's key is gone": async (state) => {
@@ -472,6 +705,8 @@ export const Cases = casesObject({
       [PATHS.standing, { member: MEMBER, signIn }],
       [PATHS.standing, { member: MEMBER, holder: "h" }],
       [PATHS.finish, { ...ref, code: "two\nlines" }],
+      [PATHS.finish, { ...ref, code: "c".repeat(programLimits.codeChars + 1) }],
+      [PATHS.standing, { ...ref, member: "m".repeat(programLimits.nameChars + 1) }],
       [PATHS.finish, ref],
       [PATHS.ask, { ...ref, ask: { ...ask, prompt: "" } }],
       [PATHS.ask, { ...ref, ask: { ...ask, model: "--an-option" } }],
@@ -515,6 +750,60 @@ export const Cases = casesObject({
     for (const url of ["https://example.com/", "http://github.com/login/x", "https://api.github.com/gists"]) {
       assert.equal((await gate.fetch(new Request(url))).status, 403, url);
     }
+    const real = globalThis.fetch;
+    const sent: { request: Request; init: RequestInit | undefined }[] = [];
+    globalThis.fetch = async (request, init) => {
+      sent.push({ request: request as Request, init });
+      return new Response(null, { status: 302, headers: { location: "https://elsewhere.test/" } });
+    };
+    try {
+      const asked = new Request("https://github.com/login/device/code", { method: "POST", body: "a body" });
+      const answered = await gate.fetch(asked);
+      // As it came, and its redirect not followed: the program's next request is judged by itself.
+      assert.equal(answered.status, 302);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0]?.request, asked);
+      assert.equal(sent[0]?.init?.redirect, "manual");
+    } finally {
+      globalThis.fetch = real;
+    }
+  },
+
+  "the object of a sign-in runs it with its own storage, container and gate, and wakes for its alarm": async (
+    state,
+  ) => {
+    const { box } = set(state);
+    const gates: string[] = [];
+    // The runtime's own state, given what it has none of here.
+    Object.defineProperties(state, {
+      container: { value: box.machine },
+      exports: {
+        value: {
+          Gate: ({ props }: { props: { program: string } }) => {
+            gates.push(props.program);
+            return {};
+          },
+        },
+      },
+    });
+    const PROGRAMS = JSON.stringify({ copilot: COPILOT });
+    const signIn = new SignIn(state, { SEAL_KEY, PROGRAMS } as unknown as Env);
+    const ask = async (asked: HoldRequest): Promise<Asked> =>
+      (await signIn.fetch(new Request("https://sign-in/", { method: "POST", body: JSON.stringify(asked) }))).json();
+    const opened = await ask({ act: "open", program: "copilot", member: MEMBER });
+    assert.equal(opened.ok, true);
+    assert.deepEqual(gates, ["copilot"]);
+    const ref = { member: MEMBER, holder: String(opened.holder) };
+    assert.deepEqual(await ask({ act: "finish", ...ref, code: null }), { ok: true });
+    await signIn.alarm();
+    assert.equal(box.machine.running, false);
+    assert.deepEqual(await ask({ act: "standing", ...ref }), {
+      ok: true,
+      program: "copilot",
+      state: "signed-in",
+      running: null,
+      answering: false,
+    });
   },
 
   "a refusal to answer is a line, as an answer is": async (state) => {

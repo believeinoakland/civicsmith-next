@@ -38,8 +38,9 @@ The platform ends a container's TLS at `Gate`, so a request passes there in the 
 
 1. A row in `src/programs.ts`; an adapter in `container/programs/`, named in `container/adapters.mts`.
 2. Its lockfile in `container/locks/`, where it is a package. A program its provider gives as a file has no version in its row: the deployment states it.
-3. Run the unmodified program against a stand-in for its provider and **look at what it offers the model**, at every new version: Grok Build, Vibe and Kilo each kept tools on under a switch that reads as if it turned them all off. `known` in its row says how far it was looked at.
-4. Its stand-in in `test/programs/stand-in.mjs`, printing what it was seen to print.
+3. Name in its adapter the files its sign-in is in, never a folder it also writes conversations to. Where its provider's host serves more than models, name the paths it was seen to call: GitHub's serves its remote tools and agents beside them.
+4. Run the unmodified program against a stand-in for its provider and **look at what it offers the model, and at what it says of an answer the provider cut at a length** (`whole` is null where it says nothing), at every new version: Grok Build, Vibe and Kilo each kept tools on under a switch that reads as if it turned them all off. `known` in its row says how far it was looked at.
+5. Its stand-in in `test/programs/stand-in.mjs`, printing what it was seen to print.
 
 ## Deployment
 
@@ -47,7 +48,7 @@ The Worker needs: `SIGN_INS`, the class `SignIn`, a Durable Object with SQLite s
 
 ## Tests
 
-`test/host.test.ts` runs every adapter in Node, in the real program host, with a stand-in for each program. `test/workers/` runs the Worker's own code in workerd with a stand-in for the container; the runtime there has none. `test/whole.test.ts` joins the client, the Worker and the host. No test runs a provider's program or calls a provider.
+`test/host.test.ts` runs every adapter in Node, in the real program host, with a stand-in for each program; Cursor's command is ours, so there the library stands in. One test, of a program run as another user, needs root and is passed over without it. `test/workers/` runs the Worker's own code in workerd with a stand-in for the container; the runtime there has none. `test/whole.test.ts` joins the client, the Worker and the host. No test runs a provider's program or calls a provider.
 
 ## Dependencies
 

@@ -50,11 +50,12 @@ export const adapter: Adapter = {
 
   async *answer(run, ask) {
     const prompt = await run.write("work/prompt.txt", ask.prompt);
-    const instructions = await run.write("work/instructions.txt", ask.instructions || "Answer the text you are given.");
     const argv = [
       "grok",
       `--prompt-file=${prompt}`,
-      `--system-prompt-file=${instructions}`,
+      ...(ask.instructions === ""
+        ? []
+        : [`--system-prompt-file=${await run.write("work/instructions.txt", ask.instructions)}`]),
       "--output-format=streaming-json",
       "--verbatim",
       "--max-turns=1",

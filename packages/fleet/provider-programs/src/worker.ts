@@ -30,7 +30,11 @@ const installedOf = (env: Env): ((program: string) => string | null) => {
 };
 
 const random = (bytes: number): Uint8Array => crypto.getRandomValues(new Uint8Array(bytes));
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number, over?: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    over?.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  });
 
 /** The way out of a program's container. The container has no network but this, so a program reaches its provider and
  *  nothing else, whatever it tries. The platform ends the container's TLS here, so each request passes through in the

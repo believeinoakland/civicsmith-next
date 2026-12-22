@@ -55,8 +55,8 @@ export const adapter: Adapter = {
         : [`--system-prompt-file=${await run.write("work/instructions.txt", ask.instructions)}`]),
       ...(ask.model === null ? [] : [`--model=${ask.model}`]),
     ];
-    // Its first line lists every tool it has, also when it offers none.
-    yield* byLines(run, { argv }, ask.prompt, messages({ listsOffered: false, inPieces: true }));
+    // Its first line lists every tool it has, also when it offers none; and it says `end_turn` of an answer cut short.
+    yield* byLines(run, { argv }, ask.prompt, messages({ listsOffered: false, inPieces: true, statesEnd: false }));
   },
 
   signOut: null,

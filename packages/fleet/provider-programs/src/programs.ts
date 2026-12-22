@@ -2,10 +2,10 @@
 // and how its image gets it. Pure, and read on every side: by the client, by the Worker and in the container. How each is
 // driven is an adapter's, in `container/programs/`; a program added later is a row here and an adapter there.
 
-import type { ProgramFacts, ProgramId, ProgramLimits } from "../contract.ts";
+import type { ProgramFacts, ProgramLimits } from "../contract.ts";
 
 /** A host a program may call by HTTPS: its name, or `*.` and a name for any host under it; and, where the host serves
- *  more than the program needs, the starts of the paths it may call. */
+ *  more than the program needs, the paths it may call: one path, or, ending in `/`, every path under it. */
 export interface Reach {
   readonly host: string;
   readonly paths?: readonly string[];
@@ -23,13 +23,25 @@ export interface ProgramRow extends ProgramFacts {
   readonly signInMs?: number;
 }
 
+/** What Copilot itself needs of a host of its provider's: the models, and an answer of one. The same hosts serve GitHub's
+ *  remote tools and its agents, which act on the member's repositories. */
+const COPILOT_PATHS = [
+  "/meta",
+  "/models",
+  "/models/",
+  "/chat/completions",
+  "/responses",
+  "/responses/",
+  "/v1/messages",
+] as const;
+
 const BY_FILE = 2 * 1024 * 1024;
 /** A prompt that travels as an argument: Linux takes at most 128 KiB in one. */
 const BY_ARGUMENT = 120_000;
 
 /** Every use of a program, and what its sign-in renews by, passes these hosts; its telemetry and its updates go
  *  elsewhere, and are not let out. */
-export const rows: readonly ProgramRow[] = [
+const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string })[] = [
   {
     program: "copilot",
     provider: "GitHub",
@@ -46,11 +58,11 @@ export const rows: readonly ProgramRow[] = [
     // signing in and Copilot itself need of github.com is reached.
     reach: [
       { host: "github.com", paths: ["/login/"] },
-      { host: "api.github.com", paths: ["/copilot_internal/", "/user"] },
-      { host: "api.githubcopilot.com" },
-      { host: "api.individual.githubcopilot.com" },
-      { host: "api.business.githubcopilot.com" },
-      { host: "api.enterprise.githubcopilot.com" },
+      { host: "api.github.com", paths: ["/copilot_internal/"] },
+      { host: "api.githubcopilot.com", paths: COPILOT_PATHS },
+      { host: "api.individual.githubcopilot.com", paths: COPILOT_PATHS },
+      { host: "api.business.githubcopilot.com", paths: COPILOT_PATHS },
+      { host: "api.enterprise.githubcopilot.com", paths: COPILOT_PATHS },
     ],
     memoryMib: 1024,
     source: "npm",
@@ -115,8 +127,8 @@ export const rows: readonly ProgramRow[] = [
     signInEnds: "code-shown",
     modelNeeded: false,
     promptBytes: BY_FILE,
-    inPieces: true,
-    statesUse: false,
+    inPieces: false,
+    statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
     reach: [
@@ -352,6 +364,9 @@ export const rows: readonly ProgramRow[] = [
   },
 ];
 
+/** The catalog's names are made ids here, and nowhere else. */
+export const rows = stated as readonly ProgramRow[];
+
 export const rowOf = (program: string): ProgramRow | undefined => rows.find((r) => r.program === program);
 
 /** The bytes a prompt and its instructions come to. */
@@ -363,6 +378,8 @@ export const programCatalog: readonly ProgramFacts[] = rows.map(
 );
 
 export const programLimits: ProgramLimits = {
+  nameChars: 512,
+  codeChars: 8192,
   modelBytes: 128,
   signInMs: 10 * 60_000,
   answerMs: 15 * 60_000,
@@ -371,14 +388,17 @@ export const programLimits: ProgramLimits = {
 };
 
 /** Whether a program's container may send a request to `url`. */
-export function mayReach(program: ProgramId, url: URL): boolean {
+export function mayReach(program: string, url: URL): boolean {
   const row = rowOf(program);
   if (row === undefined || url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") {
     return false;
   }
+  // A server may read an encoded slash as one, and so another path than the one judged here.
+  const plain = !/%2f|%5c/i.test(url.pathname);
   return row.reach.some(
     ({ host, paths }) =>
       (host.startsWith("*.") ? url.hostname.endsWith(host.slice(1)) : url.hostname === host) &&
-      (paths === undefined || paths.some((path) => url.pathname.startsWith(path))),
+      (paths === undefined ||
+        (plain && paths.some((path) => (path.endsWith("/") ? url.pathname.startsWith(path) : url.pathname === path)))),
   );
 }

@@ -1,8 +1,6 @@
 import { type Adapter, byCommand, pageIn } from "../adapter.mts";
 import { byChat, serving } from "../chat.mts";
 
-const BASE = "http://127.0.0.1:8645";
-
 export const adapter: Adapter = {
   version: ["hermes", "--version"],
   keeps: [".hermes/auth.json"],
@@ -16,9 +14,11 @@ export const adapter: Adapter = {
 
   // Its proxy sends a request on to the provider with the sign-in added, and is no agent: it has no tools.
   async *answer(run, ask) {
-    const proxy = await serving(run, { argv: ["hermes", "proxy", "start", "--provider", "nous"] }, BASE);
-    if (proxy === null) yield { kind: "failed", code: "program-failed" };
-    else yield* byChat(BASE, ask);
+    const base = await serving(run, (port) => ({
+      argv: ["hermes", "proxy", "start", "--provider", "nous", "--host", "127.0.0.1", "--port", String(port)],
+    }));
+    if (base === null) yield { kind: "failed", code: "program-failed" };
+    else yield* byChat(base, ask);
   },
 
   signOut: ["hermes", "logout", "--provider", "nous"],

@@ -25,7 +25,7 @@ export const adapter: Adapter = {
       if (payload_type.startsWith("tool.")) return [{ kind: "tool" }];
       if (!payload_type.startsWith("run.terminal.")) return [];
       return [
-        terminal === "completed" ? { kind: "done", whole: true } : { kind: "failed", code: reasonOf(String(reason)) },
+        terminal === "completed" ? { kind: "done", whole: null } : { kind: "failed", code: reasonOf(String(reason)) },
       ];
     });
   },

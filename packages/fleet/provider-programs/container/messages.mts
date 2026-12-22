@@ -10,10 +10,16 @@ export interface MessageForm {
   readonly inPieces: boolean;
   /** Whether the use counts what was cached within what went in. */
   readonly cachedWithin?: boolean;
+  /** Whether it says why the provider ended the answer. One says that it ended by itself whatever the provider said. */
+  readonly statesEnd: boolean;
 }
 
 export function messages(form: MessageForm): (said: Fields) => readonly Heard[] {
-  let cut = false;
+  let whole: boolean | null = null;
+  const ends = (reason: unknown): void => {
+    if (!form.statesEnd || typeof reason !== "string") return;
+    whole = whole !== false && !/max_tokens|context_window/.test(reason);
+  };
   return (said) => {
     switch (said.type) {
       case "system":
@@ -24,7 +30,7 @@ export function messages(form: MessageForm): (said: Fields) => readonly Heard[] 
           return /tool_use/.test(String(fields(event.content_block).type)) ? [{ kind: "tool" }] : [];
         }
         if (event.type === "message_delta") {
-          if (fields(event.delta).stop_reason === "max_tokens") cut = true;
+          ends(fields(event.delta).stop_reason);
           return [];
         }
         const { type, text } = fields(event.delta);
@@ -37,7 +43,7 @@ export function messages(form: MessageForm): (said: Fields) => readonly Heard[] 
       }
       case "assistant": {
         const message = fields(said.message);
-        if (message.stop_reason === "max_tokens") cut = true;
+        ends(message.stop_reason);
         const blocks = list(message.content).map(fields);
         if (blocks.some((b) => /tool_use/.test(String(b.type)))) return [{ kind: "tool" }];
         return form.inPieces
@@ -58,7 +64,9 @@ export function messages(form: MessageForm): (said: Fields) => readonly Heard[] 
           const why = [said.result, said.error, said.errors].map((v) => (v === undefined ? "" : JSON.stringify(v)));
           return [use, { kind: "failed", code: reasonOf(why.join(" ")) }];
         }
-        return [use, { kind: "done", whole: !cut }];
+        ends(said.stop_reason);
+        ends(said.terminal_reason);
+        return [use, { kind: "done", whole }];
       }
       default:
         return [];

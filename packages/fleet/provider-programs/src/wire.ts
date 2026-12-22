@@ -1,7 +1,7 @@
 // How the three builds speak: the client to the Worker, and the Worker to the program host in a container. JSON both ways,
 // except an answer under way, which is one JSON value to a line.
 
-import type { AnswerEvent, Ask } from "../contract.ts";
+import type { AnswerEvent, AnswerFailure, AnswerUse, Ask } from "../contract.ts";
 
 /** The client's requests to the Worker. */
 export const PATHS = {
@@ -22,11 +22,16 @@ export const HOST = {
   open: "/open",
   finish: "/finish",
   ask: "/ask",
+  /** Ends the answer under way, if any, and gives the last state the host sealed: an answer whose lines nobody heard may
+   *  have renewed the sign-in. */
   stop: "/stop",
   signOut: "/sign-out",
 } as const;
 
 export const HOST_PORT = 8080;
+
+/** What the worker names a sign-in by: 16 bytes in base64url. */
+export const SIGN_IN = /^[\w-]{22}$/;
 
 /** The key a sign-in's state is sealed under, in base64, and what it is bound to. The host holds them for one request. */
 export interface Sealing {
@@ -49,6 +54,11 @@ export type HostFinished =
   | { readonly ok: true; readonly sealed: string }
   | { readonly ok: false; readonly code: "sign-in-waiting" | "sign-in-refused" | "sign-in-lapsed" };
 
+export interface HostStopped {
+  readonly ok: true;
+  readonly sealed: string | null;
+}
+
 export interface HostAsk extends Sealing {
   readonly sealed: string;
   readonly ask: Ask;
@@ -63,6 +73,72 @@ export type HostLine = AnswerEvent | { readonly kind: "sealed"; readonly sealed:
 /** Whether a value read from outside is an object whose fields may be looked at. */
 export const isFields = (v: unknown): v is Readonly<Record<string, unknown>> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+
+export const isText = (v: unknown): v is string => typeof v === "string";
+export const textOrNull = (v: unknown): v is string | null => v === null || isText(v);
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+/** Every failure of an answer; one added to the contract fails to compile here until it is known. */
+const FAILURES: Readonly<Record<AnswerFailure, true>> = {
+  "signed-out": true,
+  "plan-limit": true,
+  "model-refused": true,
+  "tool-tried": true,
+  "time-limit": true,
+  "program-failed": true,
+  "cut-off": true,
+};
+
+const isUse = (v: unknown): v is AnswerUse =>
+  isFields(v) && isCount(v.input) && isCount(v.output) && (v.cached === null || isCount(v.cached));
+
+/** A value read as an event of an answer; null when it is none this build knows. */
+export function eventOf(v: unknown): AnswerEvent | null {
+  if (!isFields(v)) return null;
+  const { kind, text, whole, code } = v;
+  const use = v.use === null || isUse(v.use) ? v.use : undefined;
+  if (kind === "text" && isText(text)) return { kind, text };
+  if (use === undefined) return null;
+  if (kind === "done" && (whole === null || typeof whole === "boolean")) return { kind, whole, use };
+  if (kind === "failed" && isText(code) && Object.hasOwn(FAILURES, code)) {
+    return { kind, code: code as AnswerFailure, use };
+  }
+  return null;
+}
+
+/** What the container's host says, each read as the shape it should have; null when it has another. */
+export const read = {
+  line: (v: unknown): HostLine | null =>
+    isFields(v) && v.kind === "sealed"
+      ? isText(v.sealed) && v.sealed !== ""
+        ? { kind: "sealed", sealed: v.sealed }
+        : null
+      : eventOf(v),
+  health: (v: unknown): HostHealth | null =>
+    isFields(v) && v.ok === true && isText(v.program) && textOrNull(v.version)
+      ? { ok: true, program: v.program, version: v.version }
+      : null,
+  opened(v: unknown): HostOpened | null {
+    if (!isFields(v)) return null;
+    const { ok, page, codeToType, code } = v;
+    if (ok === true && isText(page) && page.startsWith("https://") && textOrNull(codeToType)) {
+      return { ok, page, codeToType };
+    }
+    return ok === false && code === "no-sign-in-page" ? { ok, code } : null;
+  },
+  finished(v: unknown): HostFinished | null {
+    if (!isFields(v)) return null;
+    const { ok, sealed, code } = v;
+    if (ok === true && isText(sealed) && sealed !== "") return { ok, sealed };
+    return ok === false && (code === "sign-in-waiting" || code === "sign-in-refused" || code === "sign-in-lapsed")
+      ? { ok, code }
+      : null;
+  },
+  stopped: (v: unknown): HostStopped | null =>
+    isFields(v) && v.ok === true && textOrNull(v.sealed) && v.sealed !== "" ? { ok: true, sealed: v.sealed } : null,
+  signedOut: (v: unknown): { readonly ok: boolean } | null =>
+    isFields(v) && typeof v.ok === "boolean" ? { ok: v.ok } : null,
+} as const;
 
 /** The whole lines of a stream of bytes, each parsed; a line that is not JSON is given as `undefined`. A body that breaks
  *  off throws, and an unended last line is not given: it was cut. */

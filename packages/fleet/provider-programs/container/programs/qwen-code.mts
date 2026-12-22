@@ -16,14 +16,12 @@ const SETTINGS = JSON.stringify({
   tools: { disabled: TOOLS },
 });
 
-const BASE = "http://127.0.0.1:4170";
-
 /** Its own local server, which signs in to a subscription without a screen; its command does so on one alone. */
 const serve = (run: Run) =>
   serving(
     run,
-    { argv: ["qwen", "serve", "--port=4170", "--hostname=127.0.0.1", "--no-web"] },
-    `${BASE}/auth/subscription`,
+    (port) => ({ argv: ["qwen", "serve", `--port=${port}`, "--hostname=127.0.0.1", "--no-web"] }),
+    "/auth/subscription",
   );
 
 export const adapter: Adapter = {
@@ -32,8 +30,9 @@ export const adapter: Adapter = {
   files: { ".qwen/settings.json": SETTINGS },
 
   async signIn(run) {
-    if ((await serve(run)) === null) return null;
-    const flows = `${BASE}/auth/subscription/flows`;
+    const base = await serve(run);
+    if (base === null) return null;
+    const flows = `${base}/auth/subscription/flows`;
     const { id } = (await asking(flows, { method: "POST", body: {} })).said;
     if (typeof id !== "string") return null;
     const flow = async () => (await asking(`${flows}/${encodeURIComponent(id)}`, { method: "GET" })).said;
@@ -49,7 +48,7 @@ export const adapter: Adapter = {
               if (now.status === "waiting") return "waiting";
               if (now.status !== "ready") return "refused";
               // Has it fetch the plan's models, without which its command refuses every one of them.
-              const chosen = await asking(`${BASE}/auth/subscription/model`, { method: "POST", body: {} });
+              const chosen = await asking(`${base}/auth/subscription/model`, { method: "POST", body: {} });
               return chosen.status === 200 ? "done" : "refused";
             }),
         };
@@ -61,7 +60,6 @@ export const adapter: Adapter = {
   },
 
   async *answer(run, ask) {
-    const instructions = await run.write("work/instructions.md", ask.instructions || "Answer the text you are given.");
     const argv = [
       "qwen",
       "--auth-type=qwen-subscription",
@@ -72,16 +70,21 @@ export const adapter: Adapter = {
     ];
     yield* byLines(
       run,
-      { argv, env: { QWEN_SYSTEM_MD: instructions } },
+      {
+        argv,
+        ...(ask.instructions === ""
+          ? {}
+          : { env: { QWEN_SYSTEM_MD: await run.write("work/instructions.md", ask.instructions) } }),
+      },
       ask.prompt,
-      messages({ listsOffered: true, inPieces: true, cachedWithin: true }),
+      messages({ listsOffered: true, inPieces: true, cachedWithin: true, statesEnd: true }),
     );
   },
 
   async signOut(run) {
+    const base = await serve(run);
     return (
-      (await serve(run)) !== null &&
-      (await asking(`${BASE}/auth/subscription/revoke`, { method: "POST", body: {} })).status < 300
+      base !== null && (await asking(`${base}/auth/subscription/revoke`, { method: "POST", body: {} })).status < 300
     );
   },
 };

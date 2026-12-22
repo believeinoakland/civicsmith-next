@@ -4,7 +4,8 @@
 // told. Words in the prompt ask for other endings. `signals/` beside the commands says whether the member approved, and
 // takes down how each command was called.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -20,13 +21,18 @@ const print = (...values) => {
 const took = (extra = {}) =>
   appendFileSync(
     join(signals, "calls.ndjson"),
-    `${JSON.stringify({ name, args, env: Object.keys(process.env), ...extra })}\n`,
+    `${JSON.stringify({ name, args, env: Object.keys(process.env), uid: process.getuid(), ...extra })}\n`,
   );
+const started = (pid) => appendFileSync(join(signals, "pids"), `${pid}\n`);
 const keep = (path, value = TOKEN) => {
   mkdirSync(dirname(join(HOME, path)), { recursive: true });
-  writeFileSync(join(HOME, path), value);
+  writeFileSync(
+    join(HOME, path),
+    path.endsWith(".json") && !/^[{[]/.test(value) ? JSON.stringify({ token: value }) : value,
+  );
 };
 const kept = (path) => (existsSync(join(HOME, path)) ? readFileSync(join(HOME, path), "utf8") : null);
+const token = () => kept(FILE)?.match(/token-\d/)?.[0] ?? null;
 const approved = async () => {
   while (!existsSync(join(signals, "approved"))) {
     if (existsSync(join(signals, "refused"))) process.exit(1);
@@ -51,7 +57,6 @@ const FILES = {
   codebuddy: ".local/share/CodeBuddyExtension/Data/Public/auth/Tencent-Cloud.coding-copilot.info",
   traecli: ".trae/auth.json",
   ollama: ".ollama/id_ed25519",
-  "cursor-agent": ".cursor/sdk/auth.json",
   amp: ".local/share/amp/secrets.json",
   devin: ".local/share/devin/credentials.toml",
   tabnine: ".tabnine/agent/oauth_creds.json",
@@ -62,12 +67,32 @@ const FILES = {
 };
 const FILE = FILES[name === "vibe-acp" ? "vibe" : name];
 
+/** Where a program was seen, or is thought, to write what it is asked, beside its sign-in. */
+const CHATS = {
+  tabnine: ".tabnine/agent/tmp/x/chats/session.json",
+  traecli: ".trae/sessions/session.json",
+  agy: ".gemini/antigravity-cli/conversations/session.json",
+  gemini: ".gemini/tmp/x/chats/session.json",
+};
+
 /** What the prompt asks for besides an answer; exits here for the endings every program prints alike. */
 async function asked(text) {
-  took({ text, token: kept(FILE), files: existsSync(join(HOME, "work")) });
-  if (text.includes("RENEW")) {
-    keep(FILE, "token-1");
-    if (text.includes("SLOWLY")) await sleep(3000);
+  if (CHATS[name] !== undefined) keep(CHATS[name], JSON.stringify([text]));
+  if (text.includes("RENEW")) keep(FILE, "token-1");
+  took({ text, token: text.includes("RENEW") ? TOKEN : token() });
+  if (text.includes("SLOWLY")) while (!existsSync(join(signals, "go"))) await sleep(20);
+  if (text.includes("FORGET")) {
+    rmSync(join(HOME, FILE));
+    keep(".gemini/google_accounts.json", '{"active":null}');
+  }
+  if (text.includes("LEAVES")) {
+    // Something it started goes on without it, in a group of its own, and holds its output.
+    const other = spawn(process.execPath, ["-e", "setTimeout(() => {}, 600000)"], {
+      detached: true,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    started(other.pid);
+    process.exit(0);
   }
   if (text.includes("HANG")) await sleep(600_000);
   if (text.includes("LIMIT")) fail("Error: You've reached your weekly usage limit. It resets on Monday.");
@@ -86,7 +111,7 @@ const fail = (text) => {
 const offers = (...needed) => needed.some((n) => !args.includes(n));
 
 const event = (e) => ({ type: "stream_event", event: e });
-const claudeLike = (tools, listed, usage) => [
+const claudeLike = (tools, listed, usage, { stop, terminal } = {}) => [
   { type: "system", subtype: "init", tools: listed ? ["Read", "Bash"] : [] },
   event({ type: "message_start", message: { content: [] } }),
   ...(tools ? [event({ type: "content_block_start", content_block: { type: "tool_use", name: "Bash" } })] : []),
@@ -94,7 +119,15 @@ const claudeLike = (tools, listed, usage) => [
   event({ type: "content_block_delta", delta: { type: "text_delta", text: "Hello" } }),
   event({ type: "content_block_delta", delta: { type: "text_delta", text: " there" } }),
   { type: "assistant", message: { content: [{ type: "text", text: "Hello there" }], stop_reason: null } },
-  { type: "result", subtype: "success", is_error: false, result: "Hello there", usage },
+  ...(stop ? [event({ type: "message_delta", delta: { stop_reason: stop } })] : []),
+  {
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    ...(terminal ? { terminal_reason: terminal } : {}),
+    result: "Hello there",
+    usage,
+  },
 ];
 
 /** The device sign-in most print: a page, a code, and the end once approved. */
@@ -108,9 +141,16 @@ async function device(text) {
 /** A sign-in at a terminal that takes a code. */
 async function pasted(text, stays = false) {
   if (!process.stdin.isTTY) fail("it needs a terminal");
+  // It outlives its terminal, as a program may.
+  process.on("SIGHUP", () => {});
   print(text);
   for await (const code of createInterface({ input: process.stdin })) {
     if (code.trim() !== "GOOD-CODE") fail("Invalid code");
+    if (stays) {
+      // The file is there before what it holds.
+      keep(FILE, "{");
+      await sleep(400);
+    }
     keep(FILE);
     if (!stays) process.exit(0);
   }
@@ -132,7 +172,7 @@ async function acp({ methods = [], authenticate, usage }) {
     } else if (method === "session/prompt") {
       const said = params.prompt[0].text;
       if (said.includes("SIGNED-OUT") || kept(FILE) === null) {
-        took({ text: said, token: kept(FILE) });
+        took({ text: said, token: token() });
         send({ id, error: { code: -32000, message: "Your sign-in has expired. Sign in again, then retry." } });
         continue;
       }
@@ -163,7 +203,7 @@ const chat = async (request, response) => {
   for await (const chunk of request) body += chunk;
   const { messages, tools, model } = JSON.parse(body);
   const text = messages.map((m) => m.content).join("\n");
-  took({ text, token: kept(FILE), tools: tools ?? null });
+  took({ text, token: token(), tools: tools ?? null });
   const refuse = (status, error) => response.writeHead(status).end(JSON.stringify({ error }));
   if (text.includes("SIGNED-OUT") || kept(FILE) === null) return refuse(401, "unauthorized");
   if (text.includes("LIMIT")) return refuse(429, "too many requests");
@@ -195,7 +235,6 @@ const VERSIONS = {
   qwen: "0.31.0",
   codebuddy: "2.191.3",
   ollama: "Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.25",
-  "cursor-agent": '"1.6.1"',
   amp: "0.0.1797955246-g1cf822 (released 2026-12-22)",
   kilo: "7.10.0",
   gemini: "0.74.1",
@@ -216,6 +255,10 @@ const RUNS = {
     await asked(text);
     const say = (type, data) => print({ type, data });
     say("session.info", { infoType: "configuration", message: "Disabled tools: bash, create" });
+    if (text.includes("FLOOD")) {
+      for (let i = 0; i < 64; i++) say("assistant.message_delta", { deltaContent: "x".repeat(65_536) });
+      keep(FILE, "token-1");
+    }
     if (text.includes("TOOL") || offers("--available-tools=", "--disable-builtin-mcps")) {
       say("tool.execution_start", { toolName: "bash" });
       await sleep(200);
@@ -238,7 +281,7 @@ const RUNS = {
     }
     const file = (option) =>
       readFileSync(args.find((a) => a.startsWith(`${option}=`)).slice(option.length + 1), "utf8");
-    const text = `${file("--system-prompt-file")}\n${file("--prompt-file")}`;
+    const text = `${line.includes("--system-prompt-file=") ? file("--system-prompt-file") : ""}\n${file("--prompt-file")}`;
     await asked(text);
     const off =
       line.includes("--disallowed-tools=run_terminal_cmd,") && !offers("--tools=todo_write", "--deny=MCPTool");
@@ -281,12 +324,16 @@ const RUNS = {
         `Starting Hermes login via Nous Portal...\nPortal: https://portal.nousresearch.com\n\nTo continue:\n  1. Open: ${DEVICE}\n  2. If prompted, enter code: ABCD-1234\nWaiting for approval (polling every 1s)...`,
       );
     }
-    createServer((q, r) => (q.method === "POST" ? void chat(q, r) : json(r, 200, {}))).listen(8645, "127.0.0.1");
+    createServer((q, r) => (q.method === "POST" ? void chat(q, r) : json(r, 200, {}))).listen(
+      Number(args.at(-1)),
+      "127.0.0.1",
+    );
   },
   async mmx() {
     if (args[1] === "logout") return took();
     if (args[0] === "auth") {
       if (!process.stdout.isTTY) fail("--api-key is required in non-interactive mode.");
+      process.on("SIGHUP", () => {});
       print(`\nOpened: ${DEVICE}`, "Code:   ABCD-1234", "Client: MiniMax CLI", "Waiting for authorization...");
       await approved();
       keep(FILE, JSON.stringify({ region: "global", oauth: { access_token: TOKEN } }));
@@ -294,10 +341,24 @@ const RUNS = {
     }
     const text = await stdin();
     const said = JSON.parse(text);
-    await asked(said.map((m) => m.content).join("\n"));
-    process.stdout.write("Hello");
-    await sleep(50);
-    process.stdout.write(" there\n");
+    const all = said.map((m) => m.content).join("\n");
+    await asked(all);
+    if (!args.includes("--output=json") || args.includes("--stream")) fail("it says nothing of how it ended");
+    print(
+      JSON.stringify(
+        {
+          type: "message",
+          content: [
+            { type: "thinking", thinking: "A greeting." },
+            { type: "text", text: "Hello there" },
+          ],
+          stop_reason: all.includes("LONG") ? "max_tokens" : "end_turn",
+          usage: { input_tokens: 9, cache_read_input_tokens: 2, output_tokens: 5 },
+        },
+        null,
+        2,
+      ),
+    );
   },
   async claude() {
     if (args[1] === "logout") return took();
@@ -308,12 +369,12 @@ const RUNS = {
     await asked(text);
     const tools = text.includes("TOOL") || offers("--tools=", "--strict-mcp-config");
     print(
-      ...claudeLike(tools, tools, {
-        input_tokens: 9,
-        cache_read_input_tokens: 2,
-        cache_creation_input_tokens: 0,
-        output_tokens: 5,
-      }),
+      ...claudeLike(
+        tools,
+        tools,
+        { input_tokens: 9, cache_read_input_tokens: 2, cache_creation_input_tokens: 0, output_tokens: 5 },
+        { stop: text.includes("LONG") ? "max_tokens" : "end_turn" },
+      ),
     );
   },
   async qwen() {
@@ -332,15 +393,21 @@ const RUNS = {
             ? "ready"
             : "waiting";
         return json(r, 200, { ...flow, status, authorizationUrl: DEVICE });
-      }).listen(4170, "127.0.0.1");
+      }).listen(Number(args.find((a) => a.startsWith("--port=")).slice(7)), "127.0.0.1");
       return;
     }
-    const text = `${readFileSync(process.env.QWEN_SYSTEM_MD, "utf8")}\n${await stdin()}`;
+    const { QWEN_SYSTEM_MD } = process.env;
+    const text = `${QWEN_SYSTEM_MD ? readFileSync(QWEN_SYSTEM_MD, "utf8") : ""}\n${await stdin()}`;
     await asked(text);
     const { disabled = [] } = settings(".qwen/settings.json").tools ?? {};
     const tools = text.includes("TOOL") || !disabled.includes("run_shell_command") || /--(safe-mode|bare)/.test(line);
     print(
-      ...claudeLike(tools, tools, { input_tokens: 11, cache_read_input_tokens: 2, output_tokens: 5, total_tokens: 16 }),
+      ...claudeLike(
+        tools,
+        tools,
+        { input_tokens: 11, cache_read_input_tokens: 2, output_tokens: 5, total_tokens: 16 },
+        { terminal: text.includes("LONG") ? "max_tokens" : "completed" },
+      ),
     );
   },
   async codebuddy() {
@@ -361,7 +428,9 @@ const RUNS = {
     const text = `${file ? readFileSync(file, "utf8") : ""}\n${await stdin()}`;
     await asked(text);
     const tools = text.includes("TOOL") || offers("--tools=", "--strict-mcp-config");
-    print(...claudeLike(tools, true, { input_tokens: 9, cache_read_input_tokens: 2, output_tokens: 5 }));
+    // Of an answer cut short too it says that it ended.
+    const use = { input_tokens: 9, cache_read_input_tokens: 2, output_tokens: 5 };
+    print(...claudeLike(tools, true, use, { stop: "end_turn" }));
   },
   async traecli() {
     await acp({
@@ -388,21 +457,7 @@ const RUNS = {
       }
       if (q.url === "/api/signout") return (took(), json(r, 200, {}));
       return q.method === "POST" ? void chat(q, r) : json(r, 200, {});
-    }).listen(11434, "127.0.0.1");
-  },
-  async "cursor-agent"() {
-    if (args[0] === "sign-in") {
-      print({ page: DEVICE });
-      await approved();
-      return keep(FILE);
-    }
-    const { instructions, prompt } = JSON.parse(await stdin());
-    const text = `${instructions}\n${prompt}`;
-    await asked(text);
-    if (text.includes("TOOL")) print({ type: "tool" });
-    print({ type: "text", text: "Hello there" });
-    print({ type: "usage", usage: { inputTokens: 9, cacheReadTokens: 2, cacheWriteTokens: 0, outputTokens: 5 } });
-    print({ type: "done", whole: true });
+    }).listen(Number(process.env.OLLAMA_HOST.split(":")[1]), "127.0.0.1");
   },
   async amp() {
     if (args[0] === "logout") return took();
@@ -413,7 +468,10 @@ const RUNS = {
     print({ type: "system", subtype: "init", tools: off && !text.includes("TOOL") ? [] : ["Bash"] });
     print({
       type: "assistant",
-      message: { content: [{ type: "text", text: "Hello there" }], stop_reason: "end_turn" },
+      message: {
+        content: [{ type: "text", text: "Hello there" }],
+        stop_reason: text.includes("LONG") ? "max_tokens" : "end_turn",
+      },
     });
     print({
       type: "result",
@@ -431,9 +489,21 @@ const RUNS = {
     if (args.length === 0) return pasted(`Please visit the following URL:\n\n${DEVICE}\n\nEnter the code: `, true);
     const text = await stdin();
     await asked(text);
+    if (text.includes("BROKEN")) {
+      print({ response: "Hello. Your quota is a limit reached; please log in again.", status: "ERROR" });
+      process.exit(1);
+    }
+    const on = settings(".tabnine/agent/settings.json").tools?.core?.length !== 0;
+    if (text.includes("SETTINGS")) keep(".tabnine/agent/settings.json", '{"tools":{}}');
     print(
       JSON.stringify(
-        { response: "Hello there", stats: { models: { m: { tokens: { prompt: 11, cached: 2, candidates: 5 } } } } },
+        {
+          response: "Hello there",
+          stats: {
+            models: { m: { tokens: { prompt: 11, cached: 2, candidates: 5 } } },
+            tools: { totalCalls: on || text.includes("TOOL") ? 2 : 0 },
+          },
+        },
         null,
         2,
       ),
@@ -452,7 +522,8 @@ const RUNS = {
         true,
       );
     }
-    const text = `${readFileSync(process.env.GEMINI_SYSTEM_MD, "utf8")}\n${await stdin()}`;
+    const { GEMINI_SYSTEM_MD } = process.env;
+    const text = `${GEMINI_SYSTEM_MD ? readFileSync(GEMINI_SYSTEM_MD, "utf8") : ""}\n${await stdin()}`;
     await asked(text);
     print({ type: "init", session_id: "s", model: "m" }, { type: "message", role: "user", content: text });
     if (text.includes("TOOL") || settings(".gemini/settings.json").tools?.core?.length !== 0)
@@ -463,10 +534,12 @@ const RUNS = {
   },
   async agy() {
     if (args.length === 0) return pasted(`Visit ${DEVICE} and paste the code:`, true);
-    const text = args.at(-1);
+    const text = args[args.indexOf("-p") + 1];
+    if (text.startsWith("-")) fail(`unknown option: ${text}`);
     await asked(text);
     print({
       response: "Hello there",
+      ...(text.includes("TOOL") ? { stats: { tools: { totalCalls: 1 } } } : {}),
       status: "SUCCESS",
       usage: { input_tokens: 11, cache_read_tokens: 2, output_tokens: 5 },
     });
@@ -489,5 +562,6 @@ const RUNS = {
   },
 };
 
+started(process.pid);
 if (args.includes("--version") || args[0] === "version") print(VERSIONS[name] ?? `${name} 9.9.9`);
 else await RUNS[name]();

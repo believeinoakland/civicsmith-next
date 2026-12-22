@@ -4,7 +4,7 @@
 import type { Ask, ProgramsVersion } from "../contract.ts";
 import { base64url, MIN_SEAL_KEY } from "./hold.ts";
 import { programLimits, rows } from "./programs.ts";
-import { isFields, PATHS } from "./wire.ts";
+import { isFields, PATHS, SIGN_IN } from "./wire.ts";
 
 /** What a request comes to in the object of one sign-in. */
 export type HoldRequest =
@@ -36,31 +36,29 @@ const json = (body: object, status = 200): Response =>
 
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
 
-const SIGN_IN = /^[\w-]{22}$/;
 /** No model name begins as an option of a command does. */
 const MODEL = /^[A-Za-z0-9][\w.:/@+[\]-]*$/;
-const CODE_MAX = 8192;
-const NAME_MAX = 512;
+const { nameChars, codeChars, modelBytes } = programLimits;
 
 function askOf(v: unknown): Ask | null {
   if (!isFields(v) || typeof v.instructions !== "string" || !isText(v.prompt, Number.MAX_SAFE_INTEGER)) return null;
   const { instructions, prompt, model } = v;
   if (model === null) return { instructions, prompt, model };
-  return isText(model, programLimits.modelBytes) && MODEL.test(model) ? { instructions, prompt, model } : null;
+  return isText(model, modelBytes) && MODEL.test(model) ? { instructions, prompt, model } : null;
 }
 
 /** The request as the object takes it, or null when it is not in the contract's shape. */
 function requestOf(path: string, v: Readonly<Record<string, unknown>>): HoldRequest | null {
   const { member } = v;
-  if (!isText(member, NAME_MAX)) return null;
-  if (path === PATHS.open) return isText(v.program, NAME_MAX) ? { act: "open", program: v.program, member } : null;
+  if (!isText(member, nameChars)) return null;
+  if (path === PATHS.open) return isText(v.program, nameChars) ? { act: "open", program: v.program, member } : null;
   const { holder } = v;
-  if (!isText(holder, NAME_MAX)) return null;
+  if (!isText(holder, nameChars)) return null;
   const ref = { member, holder };
   switch (path) {
     case PATHS.finish:
       // A code is one line: a second would be typed into the program as something else.
-      return v.code === null || (isText(v.code, CODE_MAX) && !/[\0-\x1f\x7f]/.test(v.code))
+      return v.code === null || (isText(v.code, codeChars) && !/[\0-\x1f\x7f]/.test(v.code))
         ? { act: "finish", ...ref, code: v.code }
         : null;
     case PATHS.ask: {
@@ -70,7 +68,7 @@ function requestOf(path: string, v: Readonly<Record<string, unknown>>): HoldRequ
     case PATHS.standing:
       return { act: "standing", ...ref };
     case PATHS.update:
-      return isText(v.version, NAME_MAX) ? { act: "update", ...ref, version: v.version } : null;
+      return isText(v.version, nameChars) ? { act: "update", ...ref, version: v.version } : null;
     default:
       return { act: "sign-out", ...ref };
   }

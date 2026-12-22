@@ -5,7 +5,8 @@ const PROTOCOL = { argv: ["traecli", "acp", "serve"] };
 
 export const adapter: Adapter = {
   version: ["traecli", "--version"],
-  keeps: [".trae/", ".config/trae/", ".local/share/trae/"],
+  // In which file it keeps its sign-in is not published: one whose name says so, in the folders it may have.
+  keeps: [".trae/", ".config/trae/", ".local/share/trae/"].map((folder) => ({ folder, names: /auth|cred|token/i })),
 
   // The protocol's own sign-in, with the page taken from wherever the program gives it.
   async signIn(run) {

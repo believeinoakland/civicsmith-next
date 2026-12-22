@@ -3,11 +3,29 @@
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { chown, lstat, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { isFields, parsed, type Sealing } from "../src/wire.ts";
 
 /** One kept file: its place under the home folder, and its bytes in base64. */
-type Packed = readonly (readonly [path: string, bytes: string])[];
+export type Packed = readonly (readonly [path: string, bytes: string])[];
+
+/** A place a sign-in is kept in, under the home folder: a file, or a folder with all in it, ending in `/`; or the files
+ *  of a folder, and of those in it, whose names match. */
+export type Keep = string | { readonly folder: string; readonly names: RegExp };
+
+/** Files a database has beside its own while it is open: they come, go, and lie empty. */
+const BESIDE = /-(?:wal|shm|journal)$/;
+
+/** Whether a file's text is there to its end, as far as it tells: JSON is, once it can be read. Some programs write lines
+ *  of comment above it. */
+export const isWhole = (path: string, text: string): boolean =>
+  text.trim() !== "" && (!path.endsWith(".json") || parsed(text.replace(/^\s*\/\/.*$/gm, "")) !== undefined);
+
+/** Whether packed files are a sign-in as a program leaves it: each written to its end, and none of `before` gone. */
+export const areWhole = (files: Packed, before: Packed = []): boolean =>
+  files.length > 0 &&
+  files.every(([path, bytes]) => BESIDE.test(path) || isWhole(path, Buffer.from(bytes, "base64").toString("latin1"))) &&
+  before.every(([path]) => BESIDE.test(path) || files.some(([now]) => now === path));
 
 /** The most the kept files may come to. A sign-in is some kilobytes; what is larger is not one. */
 const KEPT_MAX = 1024 * 1024;
@@ -20,22 +38,23 @@ type Owner = { readonly uid: number; readonly gid: number } | null;
 
 /** Reads the files `keeps` names, in order of their paths; a link, in a path or at its end, is passed over, since it may
  *  lead out of the home folder. Null when they are too large. */
-export async function pack(home: string, keeps: readonly string[]): Promise<Packed | null> {
+export async function pack(home: string, keeps: readonly Keep[]): Promise<Packed | null> {
   const root = await realpath(home);
   const found = new Map<string, string>();
   let size = 0;
-  const take = async (path: string): Promise<void> => {
+  const take = async (path: string, names: RegExp | null): Promise<void> => {
     const stat = await lstat(path).catch(() => null);
     if (stat?.isDirectory()) {
-      for (const name of (await readdir(path)).sort()) await take(join(path, name));
-    } else if (stat?.isFile()) {
+      for (const name of (await readdir(path)).sort()) await take(join(path, name), names);
+    } else if (stat?.isFile() && (names === null || names.test(basename(path)))) {
       size += stat.size;
       if (size <= KEPT_MAX) found.set(relative(root, path), (await readFile(path)).toString("base64"));
     }
   };
-  for (const path of keeps) {
+  for (const keep of keeps) {
+    const [path, names] = typeof keep === "string" ? [keep, null] : [keep.folder, keep.names];
     const place = join(root, path);
-    if ((await realpath(place).catch(() => null)) === place.replace(/\/$/, "")) await take(place);
+    if ((await realpath(place).catch(() => null)) === place.replace(/\/$/, "")) await take(place, names);
   }
   return size > KEPT_MAX ? null : [...found].sort(([a], [b]) => (a < b ? -1 : 1));
 }

@@ -47,8 +47,12 @@ export interface Refused<Code extends string> {
 
 // ---- the programs ----
 
-/** Names one program of `programCatalog`. It is data: a program added later is a row, and changes no type. */
-export type ProgramId = string;
+/** Makes one kind of id distinct from another, and from any other text. */
+declare const kind: unique symbol;
+
+/** Names one program: the `program` of a row of `programCatalog`, where a caller finds it. A program added later is a
+ *  row, and changes no type. */
+export type ProgramId = string & { readonly [kind]: "ProgramId" };
 
 /** How a sign-in ends: the provider's page asks for the code Civicsmith shows; the page gives a code the member brings
  *  back; or the page is all there is, and the program learns of it by itself. */
@@ -87,9 +91,11 @@ export interface ProgramFacts {
 // canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
 export const programCatalog: readonly ProgramFacts[] = programs.programCatalog;
 
-/** The most the worker takes and how long it waits: bytes of a model's name; milliseconds a member has at most to
- *  finish a sign-in, an answer may take in all, a program may say nothing while it answers, and a container stays up unused. */
+/** The most the worker takes and how long it waits: characters of a member's name and of a version; characters of the
+ *  code a provider's page gives; bytes of a model's name; milliseconds a member has at most to finish a sign-in, an answer may take in all, a program may say nothing while it answers, and a container stays up unused. */
 export interface ProgramLimits {
+  readonly nameChars: number;
+  readonly codeChars: number;
   readonly modelBytes: number;
   readonly signInMs: number;
   readonly answerMs: number;
@@ -102,7 +108,7 @@ export const programLimits: ProgramLimits = programs.programLimits;
 // ---- a member's sign-in ----
 
 /** Names one sign-in. It opens nothing by itself. */
-export type SignInId = string;
+export type SignInId = string & { readonly [kind]: "SignInId" };
 
 /**
  * What opens one sign-in, and the whole of what the main program holds of it. It is a secret, made here, that no
@@ -111,7 +117,7 @@ export type SignInId = string;
  * `kernel/credentials` does, and destroys it when the sign-in ends.
  */
 // canon:g9d4dd — A member's own subscription serves only that member
-export type Holder = string;
+export type Holder = string & { readonly [kind]: "Holder" };
 
 /** A sign-in as each call presents it. `member` is whom it serves, as the caller names them: the worker keeps only a
  *  digest of it, and shows it to no program or provider. */
@@ -121,12 +127,23 @@ export interface SignInRef {
   readonly holder: Holder;
 }
 
+/** Takes a sign-in's three parts as the caller kept them and returns them as a call presents them, or `null` when one is
+ *  in no form `openSignIn` gives or takes. It does not say whether there is such a sign-in. */
+export const readSignInRef: (kept: {
+  readonly signIn: string;
+  readonly member: string;
+  readonly holder: string;
+}) => SignInRef | null = client.readSignInRef;
+
 /** Why a sign-in was not reached. */
 export type RefCode =
   /** There is no such sign-in, it is another member's, or the holder is not its own: the worker does not say which. */
   // canon:g9d4dd — A member's own subscription serves only that member
   | "sign-in-unknown"
-  /** The request is not in the shape this contract states. */
+  /** The request is not in the shape this contract states, or a text in it is not one the worker takes: the member, the
+   *  holder, a version or a code is empty or longer than `programLimits` allows; a code is of more than one line; the
+   *  prompt is empty; or a model's name is longer than allowed, begins with anything but a letter or a digit, or holds
+   *  anything but letters, digits and `_ . : / @ + [ ] -`. */
   | "request-malformed"
   /** The worker was installed without the key it seals with, or with one shorter than 32 characters. */
   | "seal-key-missing";
@@ -219,11 +236,11 @@ export type AnswerFailure =
   /** The container ended, or the call to it broke off, before the answer did. */
   | "cut-off";
 
-/** What an answer gives, in order: pieces of text, and one end. `whole` says the provider ended the answer by itself,
- *  not at a length it allows. `use` is `null` where the program states none. */
+/** What an answer gives, in order: pieces of text, and one end. `whole` says whether the provider ended the answer by
+ *  itself, and not at a length it or the program allows; it is `null` where the program does not say. `use` is `null` where the program states none. */
 export type AnswerEvent =
   | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "done"; readonly whole: boolean; readonly use: AnswerUse | null }
+  | { readonly kind: "done"; readonly whole: boolean | null; readonly use: AnswerUse | null }
   | { readonly kind: "failed"; readonly code: AnswerFailure; readonly use: AnswerUse | null };
 
 /** An answer under way. `events` gives its events once and always ends with `done` or `failed`; a reader who leaves

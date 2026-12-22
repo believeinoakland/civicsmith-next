@@ -1,7 +1,7 @@
 import { parsed } from "../../src/wire.ts";
 import { type Adapter, byCommand, byLines, fields, reasonOf, useApart } from "../adapter.mts";
 
-/** The provider gives this program as a library, unmodified; `cursor-agent.mjs` is the command that calls it. */
+/** The provider gives this program as a library, unmodified; `cursor-agent.mts` is the command that calls it. */
 export const adapter: Adapter = {
   version: ["cursor-agent", "version"],
   keeps: [".cursor/sdk/auth.json"],
@@ -16,7 +16,7 @@ export const adapter: Adapter = {
 
   async *answer(run, ask) {
     yield* byLines(run, { argv: ["cursor-agent", "answer"] }, JSON.stringify(ask), (said) => {
-      const { type, text, usage, error, whole } = said;
+      const { type, text, usage, error } = said;
       if (type === "text" && typeof text === "string") return [{ kind: "text", text }];
       if (type === "tool") return [{ kind: "tool" }];
       if (type === "usage") {
@@ -24,7 +24,7 @@ export const adapter: Adapter = {
         return [useApart(inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens)];
       }
       if (type === "failed") return [{ kind: "failed", code: reasonOf(String(error)) }];
-      return type === "done" ? [{ kind: "done", whole: whole === true }] : [];
+      return type === "done" ? [{ kind: "done", whole: null }] : [];
     });
   },
 

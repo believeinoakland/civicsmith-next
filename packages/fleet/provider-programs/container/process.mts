@@ -2,6 +2,8 @@
 // can read neither the host's memory nor its environment. What it prints is given to the adapter and never logged.
 
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -31,11 +33,48 @@ const quoted = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
 /** How much of what a program prints is kept to be read: enough for a sign-in page or an error. */
 const HEARD_MAX = 256 * 1024;
 
+/** How long the end of a program is waited for, and then that of its output, which something else may hold open. */
+const END_MS = 5000;
+const OUTPUT_MS = 1000;
+
+/** In the environment of a program and of all it starts, by which they are known wherever they have gone. */
+const MARK = "PROGRAM_RUN";
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The processes still there of the program `leader`: those of its group, those with its mark, and those that either
+ *  started. A terminal's program is in a session of its own, which the end of the terminal does not end. */
+async function living(leader: number, mark: string, known: Set<number>): Promise<readonly number[]> {
+  const names = (await readdir("/proc").catch(() => [])).filter((name) => /^\d+$/.test(name));
+  const read = (path: string) => readFile(path, "latin1").catch(() => "");
+  const seen = await Promise.all(
+    names.map(async (name) => {
+      const [stat, environ] = await Promise.all([read(`/proc/${name}/stat`), read(`/proc/${name}/environ`)]);
+      // The fields after the command's name, which is in brackets and may hold any character.
+      const [state = "", parent, group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      const marked = environ.split("\0").includes(`${MARK}=${mark}`);
+      return { id: Number(name), ended: /^[ZX]?$/.test(state), parent: Number(parent), group: Number(group), marked };
+    }),
+  );
+  for (let more = true; more; ) {
+    more = false;
+    for (const { id, parent, group, marked } of seen) {
+      if (known.has(id) || !(marked || group === leader || known.has(parent))) continue;
+      known.add(id);
+      more = true;
+    }
+  }
+  return seen.filter(({ id, ended }) => !ended && known.has(id)).map(({ id }) => id);
+}
+
 export class Program {
   readonly child: ChildProcess;
+  /** The program has ended and all it printed was read: its exit code, or null where it has none. */
   readonly exited: Promise<number | null>;
   private heard = "";
   private readonly waiting = new Set<() => void>();
+  private readonly mark = randomUUID();
+  private ending: Promise<void> | null = null;
 
   constructor(runs: Runs, command: Command) {
     const { argv, home, env = {}, terminal = false } = command;
@@ -55,9 +94,10 @@ export class Program {
         NO_COLOR: "1",
         ...(runs.ca === null ? {} : Object.fromEntries(CA_NAMES.map((n) => [n, runs.ca as string]))),
         ...env,
+        [MARK]: this.mark,
       },
       stdio: ["pipe", "pipe", "pipe"],
-      // Its own process group, so that what it started ends with it.
+      // Its own process group, by which what it started is known.
       detached: true,
       ...(runs.user === null ? {} : runs.user),
     });
@@ -66,6 +106,8 @@ export class Program {
       this.child.once("close", (code) => resolve(code));
     });
     void this.exited.then(() => this.wake());
+    // What it leaves behind would hold its output open, and so its answer.
+    this.child.once("exit", () => void this.end());
     // A program that ends before it has read its input breaks the pipe; its exit says what there is to know.
     this.child.stdin?.on("error", () => {});
     const hear = (chunk: Buffer): void => {
@@ -138,16 +180,35 @@ export class Program {
     this.child.stdin?.end(text);
   }
 
-  /** Ends the program and what it started. */
-  async kill(): Promise<void> {
+  private end(): Promise<void> {
+    this.ending ??= this.sweep();
+    return this.ending;
+  }
+
+  /** Ends every process of the program's, and looks again until there is none: one may start another meanwhile. */
+  private async sweep(): Promise<void> {
     const { pid } = this.child;
-    if (pid !== undefined && this.child.exitCode === null && this.child.signalCode === null) {
+    if (pid === undefined) return;
+    const known = new Set<number>();
+    const signal = (to: number): void => {
       try {
-        process.kill(-pid, "SIGKILL");
+        process.kill(to, "SIGKILL");
       } catch {
         // It had ended.
       }
+    };
+    signal(-pid);
+    for (const over = Date.now() + END_MS; Date.now() < over; await pause(20)) {
+      const left = await living(pid, this.mark, known);
+      for (const each of left) signal(each);
+      if (left.length === 0) return;
     }
-    await this.exited;
+  }
+
+  /** Ends the program and what it started. */
+  async kill(): Promise<void> {
+    await this.end();
+    await Promise.race([this.exited, pause(OUTPUT_MS)]);
+    for (const stream of [this.child.stdin, this.child.stdout, this.child.stderr]) stream?.destroy();
   }
 }

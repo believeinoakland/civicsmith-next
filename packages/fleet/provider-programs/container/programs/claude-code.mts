@@ -26,7 +26,7 @@ export const adapter: Adapter = {
         : [`--system-prompt-file=${await run.write("work/instructions.txt", ask.instructions)}`]),
       ...(ask.model === null ? [] : [`--model=${ask.model}`]),
     ];
-    yield* byLines(run, { argv }, ask.prompt, messages({ listsOffered: true, inPieces: true }));
+    yield* byLines(run, { argv }, ask.prompt, messages({ listsOffered: true, inPieces: true, statesEnd: true }));
   },
 
   signOut: ["claude", "auth", "logout"],

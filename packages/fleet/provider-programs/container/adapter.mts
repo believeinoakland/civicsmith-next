@@ -4,6 +4,7 @@
 import type { AnswerFailure, AnswerUse, Ask } from "../contract.ts";
 import { parsed } from "../src/wire.ts";
 import type { Command, Program } from "./process.mts";
+import { isWhole, type Keep } from "./seal.mts";
 
 /** The program's run for one request: its home folder, and a way to start it. Whatever is started through it is ended
  *  with the request. */
@@ -30,16 +31,17 @@ export type Heard =
   | { readonly kind: "use"; readonly use: AnswerUse }
   /** The model used, or was offered, a tool. */
   | { readonly kind: "tool" }
-  | { readonly kind: "done"; readonly whole: boolean }
+  /** `whole` as in the contract: null where the program does not say why the provider ended the answer. */
+  | { readonly kind: "done"; readonly whole: boolean | null }
   | { readonly kind: "failed"; readonly code: AnswerFailure };
 
 export interface Adapter {
   /** The command that states the program's version, and nothing else of note. */
   readonly version: readonly string[];
-  /** The files a sign-in is kept in, under the home folder: a file, or a folder with all in it, ending in `/`. Nothing
-   *  else outlives a request. */
-  readonly keeps: readonly string[];
-  /** The settings the program is started with, by their place under the home folder. */
+  /** The files a sign-in is kept in, and nothing else: nothing but them outlives a request. A folder a program also writes
+   *  what it is asked to is not named whole. */
+  readonly keeps: readonly Keep[];
+  /** The settings the program is started with at every request, by their place under the home folder. None is kept. */
   readonly files?: Readonly<Record<string, string>>;
   readonly env?: Readonly<Record<string, string>>;
   /** Null when the program gave no page to sign in on. */
@@ -52,6 +54,18 @@ export interface Adapter {
 export const PAGE_MS = 60_000;
 const CODE_MS = 60_000;
 const MOMENT_MS = 2000;
+const SETTLED_MS = 500;
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether the program has written a file of its sign-in to its end. One that does not tell must stay as it is a while. */
+export async function written(run: Run, path: string): Promise<boolean> {
+  const text = await run.read(path);
+  if (text === null || !isWhole(path, text)) return false;
+  if (path.endsWith(".json")) return true;
+  await pause(SETTLED_MS);
+  return (await run.read(path)) === text;
+}
 
 /** Waits for a sign-in's end, or for a moment, whichever comes first. */
 export const orMoment = (ended: Promise<unknown>): Promise<unknown> =>
@@ -150,7 +164,7 @@ export async function soon(
   for (const over = Date.now() + MOMENT_MS; ; ) {
     const now = await stands();
     if (now !== "waiting" || Date.now() >= over) return now;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await pause(250);
   }
 }
 
@@ -200,34 +214,62 @@ export async function byPasting(
         exit = e;
       });
       while (Date.now() < over) {
+        // Read before the files are: what it wrote as it ended is there then.
+        const ended = exit;
         if (kept !== null && (await kept())) return "done";
-        if (exit !== undefined) return exit === 0 && kept === null ? "done" : "refused";
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        if (ended !== undefined) return ended === 0 && kept === null ? "done" : "refused";
+        await pause(250);
       }
       return "refused";
     },
   };
 }
 
-/** An answer by a command that prints one JSON object at its end, with the text and the use in it. */
-export async function* byWhole(run: Run, argv: readonly string[], input: string): AsyncGenerator<Heard, void> {
+/** An answer by a command that prints one JSON object at its end. `hears` turns it into what is heard, or gives null when
+ *  it is no answer. */
+export async function* byWhole(
+  run: Run,
+  argv: readonly string[],
+  input: string,
+  hears: (said: Fields) => readonly Heard[] | null,
+): AsyncGenerator<Heard, void> {
   const program = run.start({ argv });
   program.feed(input);
   let printed = "";
   for await (const piece of program.pieces()) printed += piece;
   const exit = await program.exited;
-  const said = fields(parsed(printed.slice(Math.max(0, printed.indexOf("{")))));
-  const { response, status, usage, stats, error } = said;
-  if (exit !== 0 || error !== undefined || typeof response !== "string" || (status ?? "SUCCESS") !== "SUCCESS") {
-    yield { kind: "failed", code: reasonOf(`${JSON.stringify(error ?? "")} ${printed.slice(-4096)} ${program.text}`) };
+  const start = printed.indexOf("{");
+  const said = fields(start < 0 ? undefined : parsed(printed.slice(start)));
+  const heard = exit === 0 && said.error === undefined ? hears(said) : null;
+  if (heard !== null) {
+    yield* heard;
     return;
   }
-  yield { kind: "text", text: response };
-  const flat = fields(usage);
-  if (flat.input_tokens !== undefined) yield useWithin(flat.input_tokens, flat.cache_read_tokens, flat.output_tokens);
-  for (const model of Object.values(fields(fields(stats).models))) {
-    const { prompt, cached, candidates } = fields(fields(model).tokens);
-    yield useWithin(prompt, cached, candidates);
+  // What stands before the object, and its error: never its text, which may say anything.
+  const besides = start < 0 ? printed : printed.slice(0, start);
+  yield {
+    kind: "failed",
+    code: reasonOf(`${JSON.stringify(said.error ?? "")} ${besides.slice(-4096)} ${program.text}`),
+  };
+}
+
+/** The object of a program of the Gemini CLI's form. It says neither that an answer was cut nor that it was not. */
+export function geminiObject({ response, status, usage, stats, tool_calls }: Fields): readonly Heard[] | null {
+  if (typeof response !== "string" || (status ?? "SUCCESS") !== "SUCCESS") return null;
+  const { models, tools } = fields(stats);
+  if (count(fields(tools).totalCalls) > 0 || count(fields(stats).tool_calls) > 0 || list(tool_calls).length > 0) {
+    return [{ kind: "tool" }];
   }
-  yield { kind: "done", whole: true };
+  const flat = fields(usage);
+  return [
+    { kind: "text", text: response },
+    ...(flat.input_tokens === undefined
+      ? []
+      : [useWithin(flat.input_tokens, flat.cache_read_tokens, flat.output_tokens)]),
+    ...Object.values(fields(models)).map((model) => {
+      const { prompt, cached, candidates } = fields(fields(model).tokens);
+      return useWithin(prompt, cached, candidates);
+    }),
+    { kind: "done", whole: null },
+  ];
 }

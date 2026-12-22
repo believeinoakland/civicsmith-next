@@ -29,8 +29,8 @@ FROM host AS npm
 ARG PROGRAM
 ENV PROGRAM=$PROGRAM
 COPY container/locks/$PROGRAM /opt/program/app
-COPY container/cursor-agent.mjs container/link-npm.mjs /opt/program/app/
-RUN cd /opt/program/app && npm ci --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm && node link-npm.mjs
+COPY container/cursor-agent.mts container/link-npm.mts /opt/program/app/
+RUN cd /opt/program/app && npm ci --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm && node link-npm.mts
 
 FROM python:3.12-slim-bookworm@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7 AS python
 ARG PROGRAM

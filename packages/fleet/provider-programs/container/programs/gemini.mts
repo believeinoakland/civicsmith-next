@@ -1,4 +1,4 @@
-import { type Adapter, byLines, byPasting, fields, reasonOf, useWithin } from "../adapter.mts";
+import { type Adapter, byLines, byPasting, fields, reasonOf, useWithin, written } from "../adapter.mts";
 
 const SETTINGS = JSON.stringify({
   security: { auth: { selectedType: "oauth-personal" } },
@@ -20,21 +20,21 @@ export const adapter: Adapter = {
 
   // It asks for the code only before its own screen, which then stays up.
   signIn: (run) =>
-    byPasting(
-      run,
-      { argv: ["gemini", "--skip-trust", "--screen-reader"] },
-      async () => (await run.read(CREDENTIALS)) !== null,
-    ),
+    byPasting(run, { argv: ["gemini", "--skip-trust", "--screen-reader"] }, () => written(run, CREDENTIALS)),
 
   async *answer(run, ask) {
-    const instructions = await run.write("work/instructions.md", ask.instructions || "Answer the text you are given.");
     const argv = [
       "gemini",
       "--output-format=stream-json",
       "--skip-trust",
       ...(ask.model === null ? [] : [`--model=${ask.model}`]),
     ];
-    yield* byLines(run, { argv, env: { GEMINI_SYSTEM_MD: instructions } }, ask.prompt, (said) => {
+    const command =
+      ask.instructions === ""
+        ? { argv }
+        : { argv, env: { GEMINI_SYSTEM_MD: await run.write("work/instructions.md", ask.instructions) } };
+    // It says that an answer succeeded also when the provider cut it at a length.
+    yield* byLines(run, command, ask.prompt, (said) => {
       const { type, role, content, status, stats } = said;
       if (type === "message") {
         return role === "assistant" && typeof content === "string" ? [{ kind: "text", text: content }] : [];
@@ -45,7 +45,7 @@ export const adapter: Adapter = {
       return [
         useWithin(input_tokens, cached, output_tokens),
         status === "success"
-          ? { kind: "done", whole: true }
+          ? { kind: "done", whole: null }
           : { kind: "failed", code: reasonOf(JSON.stringify(said.error ?? "")) },
       ];
     });
