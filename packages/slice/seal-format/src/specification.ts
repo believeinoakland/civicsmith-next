@@ -42,7 +42,7 @@ It has exactly these fields. A file that lacks one, or has another, is not an op
 | Field | What it holds |
 |---|---|
 | \`format\` | \`civicsmith-weekly-seal/1\` |
-| \`case\` | The id of the published case the week was opened for |
+| \`case\` | The id of the published case the week was opened for, which begins \`CASE-\` |
 | \`edition\` | The number of that case's edition, from 1 |
 | \`team\` | The team's short name: lower-case letters and digits, in words joined by hyphens |
 | \`week\` | The week by its ISO 8601 name, such as \`2026-W52\`: from Monday 00:00 to the next, in UTC |
@@ -57,7 +57,7 @@ Each line in \`work\` has:
 
 | Field | What it holds |
 |---|---|
-| \`record\` | The id of a thing in the team's record |
+| \`record\` | The id of a thing in the team's record, of any kind |
 | \`as\` | \`itself\` where a member worked on the thing, or \`cited\` where something the project worked on cites it |
 | \`salt\` | 32 random bytes, drawn for this line alone |
 | \`place\` | Where the line stands in the project's tree |
@@ -66,7 +66,7 @@ Each line in \`work\` has:
 
 | Field | What it holds |
 |---|---|
-| \`project\` | The project's id |
+| \`project\` | The project's id, which says nothing of what the project is about |
 | \`root\` | The root of the project's tree of lines |
 | \`salt\` | 32 random bytes, drawn for this project and week alone |
 | \`place\` | Where the project's week stands in the team's tree |
@@ -82,11 +82,23 @@ Each \`place\` has:
 
 | Field | What it holds |
 |---|---|
-| \`service\` | The authority that was asked |
-| \`states\` | The instant the token states, in UTC, such as \`2026-12-28T00:10:00.000Z\` |
+| \`service\` | The authority that was asked, as any text |
+| \`states\` | The instant the token states, in UTC, such as \`2026-12-28T00:10:00.000Z\` or, in whole seconds, \`2026-12-28T00:10:00Z\` |
 | \`token\` | The RFC 3161 token in padded base64, at most ${number(SEAL_TOKEN_BYTES)} bytes once decoded. It is the token alone, not the authority's whole response |
 
-Every digest and every salt is written as 64 lower-case hexadecimal characters. No two lines have both the same \`record\` and the same \`as\`, and no two have the same \`at\`.
+Every digest and every salt is written as 64 lower-case hexadecimal characters. No two lines have both the same \`record\` and the same \`as\`, and no two have the same \`at\`. \`part\` is not above \`parts\`.
+
+The values below are written in these forms and no other. Each form is a regular expression that the whole value matches:
+
+- **\`case\`:** \`^CASE-[0-9]{4}-([0-9]{4,}|[a-z0-9]{16})(-[a-z0-9]+)*$\`. That is a year, then four or more digits or exactly sixteen letters and digits, then any number of words.
+- **\`record\`:** \`^[A-Z]{2,}-[0-9]{4}-([0-9]{4,}|[a-z0-9]{16})(-[a-z0-9]+)*$\`. It is the same, after the capital letters of any kind of thing.
+- **\`project\`, the id:** \`^PROJ-[0-9]{4}-[a-z0-9]{16}$\`.
+- **\`team\`:** \`^[a-z0-9]+(-[a-z0-9]+)*$\`.
+- **\`week\`:** \`^[0-9]{4}-W[0-9]{2}$\`. The year has a week of that number, and the week begins and ends within the years 0000 to 9999.
+- **\`states\`:** \`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$\`. The day exists, and the time is from 00:00:00 to 23:59:59.
+- **\`token\`:** \`^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$\`. That is base64 with its padding, no spaces, and the unused bits of the last character zero.
+
+\`edition\`, \`part\` and \`parts\` are whole numbers from 1 to ${number(Number.MAX_SAFE_INTEGER)}.
 
 ## The digests
 
@@ -145,7 +157,7 @@ with its last line feed is \`198949091224edaad209aa6110f83d2ebc0362829dc402e4858
 
 ## How to check an opening
 
-1. **Read it.** The file is as described under "The file". Its \`part\` is not above its \`parts\`.
+1. **Read it.** The file is as described under "The file".
 2. **Check each line.** Make the digest of the line and climb from it by the line's \`place\`. The root you reach is the \`root\` in \`project\`.
 3. **Check the project.** Make the digest of the project's week and climb from it by the \`place\` in \`project\`. The root you reach is the \`root\` of the opening.
 4. **Check what was timestamped.** Write the week's statement to a file, and the decoded token to another. This reads the token:
@@ -157,7 +169,7 @@ with its last line feed is \`198949091224edaad209aa6110f83d2ebc0362829dc402e4858
    openssl ts -reply -in token.der -token_in -text
    \`\`\`
 
-   The token's hash algorithm is SHA-256 and its message data is the digest of the statement. Its time stamp is the instant \`states\` gives, which holds no more than three decimals of a second: anything finer is cut off.
+   The token's hash algorithm is SHA-256 and its message data is the digest of the statement. Its time stamp is the instant \`states\` gives, which holds no more than three decimals of a second: anything finer is cut off. That instant is not before the week had ended, at 00:00 UTC on the Monday after it: a list of a week's work cannot be whole sooner.
 5. **Check the authority's signature.** Get the authority's root certificate from the authority itself, never from the team, and run:
 
    \`\`\`sh

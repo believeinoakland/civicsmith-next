@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import {
   OPENING_BYTES,
   OPENING_LINES,
@@ -56,6 +56,27 @@ test("the largest opening, with the longest token, is within the most bytes and 
   const text = writeOpening(sealed(OPENING_LINES, { ...OPENING.timestamp, token: b64(token) }));
   assert.ok(Buffer.byteLength(text) < OPENING_BYTES);
   assert.equal(value(readOpening(text)).work.length, OPENING_LINES);
+
+  const long = (id: string): Id<string> => id.padEnd(2000, "a") as Id<string>;
+  const opening = value(readOpening(text));
+  const longest = {
+    ...opening,
+    case: long(opening.case) as string as Id<"CASE">,
+    edition: Number.MAX_SAFE_INTEGER,
+    part: Number.MAX_SAFE_INTEGER,
+    parts: Number.MAX_SAFE_INTEGER,
+    team: long(opening.team) as string as Opening["team"],
+    work: opening.work.map((line) => ({ ...line, record: long(line.record) })) as unknown as Opening["work"],
+    timestamp: { ...opening.timestamp, service: "a".repeat(2000) },
+  };
+  assert.equal(readOpening(writeOpening(longest)).ok, true, "ids of 2,000 bytes");
+});
+
+test("an opening whose ids make it longer than one may be is written, and refused when read", () => {
+  const work = sealed(OPENING_LINES).work.map((line) => ({ ...line, record: line.record.padEnd(6000, "a") }));
+  const text = writeOpening({ ...OPENING, work: work as unknown as Opening["work"] });
+  assert.ok(Buffer.byteLength(text) > OPENING_BYTES);
+  assert.deepEqual(readOpening(text), WHOLE);
 });
 
 test("a text that names no format read here is refused as such, whatever else it holds", () => {
@@ -141,6 +162,11 @@ test("each field that is not as an opening has it is named by its path", () => {
     ],
     [["work", 1, "place", "beside", 23], "", "work[1].place.beside[23]"],
     [["project", "project"], ""],
+    [["project", "project"], "PROJ-2026-0001-secret-merger"],
+    [["project", "project"], "PROJ-2026-0a1b2c3d4e5f6a7b-secret-merger"],
+    [["project", "project"], "PROJ-2026-0001"],
+    [["project", "project"], "DOC-2026-0001-secret-merger"],
+    [["project", "project"], "DOC-2026-0a1b2c3d4e5f6a7b"],
     [["project", "root"], null],
     [["project", "salt"], 1],
     [["project", "place", "at"], 2 ** 24],
@@ -168,6 +194,69 @@ test("each field that is not as an opening has it is named by its path", () => {
   for (const holder of [[], ["work", 0], ["work", 0, "place"], ["project"], ["timestamp"]]) {
     const path = [...holder, "note"];
     assert.deepEqual(readOpening(altered(path, 1)), at(written(path)), written(path));
+  }
+});
+
+test("where several fields are wrong the first is named, in the order an opening declares them", () => {
+  const several = (...changes: readonly (readonly [readonly (string | number)[], unknown])[]): string => {
+    const copy = JSON.parse(TEXT);
+    for (const [path, to] of changes) {
+      const holder = path.slice(0, -1).reduce((one, step) => one[step], copy);
+      holder[path[path.length - 1] as string | number] = to;
+    }
+    return canonicalJson(copy as JsonValue);
+  };
+  const root = [["root"], "x"] as const;
+  const first = record(1);
+  for (const [changes, path] of [
+    [[[["part"], 2], root], "part"],
+    [
+      [
+        [["part"], 2],
+        [["parts"], 0],
+      ],
+      "parts",
+    ],
+    [[[["work", 2, "record"], first], root], "work[2].record"],
+    [
+      [
+        [["work", 2, "record"], first],
+        [["work", 2, "salt"], "x"],
+      ],
+      "work[2].record",
+    ],
+    [
+      [
+        [["work", 2, "record"], first],
+        [["work", 1, "salt"], "x"],
+      ],
+      "work[1].salt",
+    ],
+    [
+      [
+        [["work", 2, "record"], first],
+        [["work", 2, "as"], { toString: 1 }],
+      ],
+      "work[2].as",
+    ],
+    [
+      [
+        [["work", 2, "place", "at"], 5],
+        [["work", 2, "place", "beside"], []],
+      ],
+      "work[2].place.at",
+    ],
+    [
+      [
+        [["work", 1, "place", "at"], 5],
+        [["work", 2, "record"], first],
+      ],
+      "work[1].place.at",
+    ],
+    [[[["aaa"], 1], root], "root"],
+    [[[["work", 0, "aaa"], 1], root], "work[0].aaa"],
+  ] as const) {
+    assert.deepEqual(readOpening(several(...changes)), at(path), JSON.stringify(changes));
   }
 });
 
@@ -206,6 +295,8 @@ test("a hostile text is refused and never throws", () => {
   assert.deepEqual(readOpening(deep("[", "]")), WHOLE);
   for (const nested of [deep("[", "]"), deep('{"a":', "}")]) {
     assert.deepEqual(readOpening(TEXT.replace('"edition":1', () => `"edition":${nested}`)), at("edition"));
+    // One space makes it no canonical text, however deep a value nests.
+    assert.deepEqual(readOpening(TEXT.replace('"edition":1', () => ` "edition":${nested}`)), WHOLE);
     assert.deepEqual(readOpening(`{"format":"another/1","x":${nested}}`), {
       ok: false,
       code: "opening_format_unknown",

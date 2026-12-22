@@ -38,7 +38,14 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   OpenProposal,
@@ -102,6 +109,7 @@ import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOO
 import {
   contractMoneyReader as contractMoneyReaderImpl,
   factOf as factOfImpl,
+  factsListed as factsListedImpl,
   factsOfParty as factsOfPartyImpl,
   flowKind as flowKindImpl,
   moneyLane as moneyLaneImpl,
@@ -110,6 +118,7 @@ import {
   registerLineReader as registerLineReaderImpl,
   registerPositionReader as registerPositionReaderImpl,
 } from "./src/handle.ts";
+import { MONEY_READINGS as MONEY_READINGSImpl } from "./src/readings.ts";
 import { startMoney as startMoneyImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -135,6 +144,12 @@ export type MoneySetId = Id<"MSR">;
  *  dependencies. */
 // canon:crd775 — Money facts carry no project
 export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = MONEY_PACKAGEImpl;
+
+/** What money's rows name, for an export, stated for each table: each detector's versions, as its history; and no
+ *  file or text. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const MONEY_READINGS: OwnerReadings = MONEY_READINGSImpl;
 
 /** Money's handle: given by the composition root to the packages that depend on money, and through which the slots
  *  below are filled. */
@@ -775,6 +790,19 @@ export const factOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
+
+/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+ *  answers a page of the standing facts the call may see, in the order of their ids as text, whatever the call's class:
+ *  for the rendering of an export, which cites each by its id. One it may not see, and one withdrawn, is passed over
+ *  and not said to be; one recorded behind the position while the listing goes on is not in it. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+export const factsListed: (
+  money: Money,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<MoneyFact>, ArgumentsMalformed | PositionMalformed> = factsListedImpl;
 
 /** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period (one whose
  *  period is undetermined is refused as malformed) and a limit, and answers the standing facts naming it there,

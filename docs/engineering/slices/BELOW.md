@@ -80,7 +80,8 @@ Each row of wave 2 below says **done** or **to do**.
 
 ## Left, in no unit yet
 
-- **To do.** `kernel/store`: the litigation hold an expunging proceeded under, on the act and its tombstone (`5qbxm3`); the hold check's answer outside a purge; tombstones read by table and key. Before the op that expunges.
+- **Done.** `kernel/store`: the litigation hold an expunging proceeded under, on the act and its tombstone (`5qbxm3`); the hold check's answer outside a purge (`askHold`).
+- **To do.** `kernel/store`: tombstones read by table and key.
 - **To do.** `kernel/record`: a passage reader answers yes, no or cannot tell. The canon asks for the figure in a refusal (`5fyehr`), and the level and reason of a bound that went unchecked (`g89895`), as `found/passages`' `ExtentBounds` has them. Every dimension's refusal and mark then carry them. `kernel/ops` passes on why a document is held (`heldFor`, `b1pq6n`). Before `slice/content` fills the reader.
 - **To do.** One home for how a search is judged (conditions, order, pages, counts). Today `src/search.ts` stands in seven packages in three forms, each kept alike by hand: ties and time; money, organisations and contracts; obligations and analysis. Norms has its own.
 - **To do.** `substrate/obligations`: the recorder of transitions reads past 500 events of one entity by time's window (item 300). A window leaves out events with no date, which the read without one answers, so how those are kept is to be settled with it.

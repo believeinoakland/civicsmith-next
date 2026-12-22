@@ -8,8 +8,10 @@ import {
   type Exposure,
   type HeadScope,
   type Migration,
+  type OwnerReadings,
   type PackageDeclaration,
   parsePackageName,
+  SAYS_NOTHING,
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
@@ -202,7 +204,8 @@ export const DOORS = table({
 });
 
 // A project's own rows are cleared with it by a purge of its bundle; the name is kept unique by the index, in every
-// state of the project.
+// state of the project. `hidden_at` is when the project was last made hidden, its creation included, or `NULL` where it
+// never was: the history holds no entry for a project hidden because its creation gave no setting.
 // canon:vdfebq — A project's name is unique across the copy, in every state
 // canon:b7323f — Name uniqueness is enforced where the record is written
 export const PROJECTS = table({
@@ -214,7 +217,7 @@ export const PROJECTS = table({
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, sight TEXT NOT NULL,
-      active INTEGER NOT NULL, forked_from TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL,
+      hidden_at TEXT, active INTEGER NOT NULL, forked_from TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL,
       closed_by TEXT, closed_at TEXT, closed_reason TEXT)`,
     sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name_key)`,
     sql`CREATE INDEX ${t}_by_sight ON ${t} (sight, project)`,
@@ -342,3 +345,25 @@ export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> 
   ),
   "the members' exposure",
 );
+
+/** What the exported rows name: no file, text or history. A table that comes to name one states it here. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const AUTHORITY_READINGS: OwnerReadings = Object.freeze({
+  owner: PACKAGE_NAME,
+  tables: Object.freeze({
+    [MEMBERS.name]: SAYS_NOTHING,
+    [MEMBER_EVENTS.name]: SAYS_NOTHING,
+    [EXPERTISE.name]: SAYS_NOTHING,
+    [ADDITIONS.name]: SAYS_NOTHING,
+    [ENDORSEMENTS.name]: SAYS_NOTHING,
+    [REMOVAL_VOTES.name]: SAYS_NOTHING,
+    [HOSTING.name]: SAYS_NOTHING,
+    [PROJECTS.name]: SAYS_NOTHING,
+    [PARTICIPANTS.name]: SAYS_NOTHING,
+    [HISTORY.name]: SAYS_NOTHING,
+    [OWNER_VOTES.name]: SAYS_NOTHING,
+    [REQUESTS.name]: SAYS_NOTHING,
+    [MARKS.name]: SAYS_NOTHING,
+  }),
+  accounts: () => ({ items: [], texts: [] }),
+});

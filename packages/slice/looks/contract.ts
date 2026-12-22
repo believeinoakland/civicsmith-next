@@ -27,6 +27,8 @@ import type {
   CorpusScope,
   ExpungeGround,
   GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -803,22 +805,24 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  words then kept through `kernel/store`, leaving a tombstone and never the words, as the act of a named member in
  *  their own session. The rows that say who looked, when, why and what the look found stay, since the log loses a row
  *  only to a purge of the whole store. A reason for sharing written after a lead's words were expunged is expunged by
- *  calling again.
+ *  calling again. The words belong to no bundle, so the litigation hold is asked of the whole store: while any stands,
+ *  or it cannot be told, the confidential ground is refused for a lead or a look.
  *
  *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more, so
  *  expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
  *  counts as purged when the document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
- *  neither `look_unknown` nor `nothing_to_expunge`. Where it did nothing, no tombstone is left. Admits the interface
- *  alone. Rung: irreversible. */
+ *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: words a hold keeps stay, and the
+ *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export declare const expungeWords: Op<
   { readonly item: WordsItem; readonly ground: ExpungeGround },
   WordsExpunged | WordsNotSaid,
-  ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete,
+  ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | HoldInPlace | HoldUnknown,
   "authored"
 >;
 

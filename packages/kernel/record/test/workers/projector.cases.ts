@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import {
   append,
+  askHold,
   bindPackage,
   declareTable,
   expunge,
@@ -79,13 +80,15 @@ const caseOf = (w: World) =>
   ) as Promoted;
 
 /** Expunges the rows the key names from one of the record's own tables in the corpus scope, as confidential. */
-const expungeOwn = (w: World, name: string, key: Readonly<Record<string, string | null>>) =>
+const expungeOwn = async (w: World, name: string, key: Readonly<Record<string, string | null>>) =>
   value(
-    transact(w.stores.corpus, attribution(), (tx) => {
-      const table = RECORD_PACKAGE.tables.find((one) => one.name === name);
-      assert.ok(table, name);
-      return expunge(tx, table, key, { ground: "confidential" }, actor("ann"));
-    }),
+    await askHold(w.stores.corpus, { form: "whole" }, (hold) =>
+      transact(w.stores.corpus, attribution(), (tx) => {
+        const table = RECORD_PACKAGE.tables.find((one) => one.name === name);
+        assert.ok(table, name);
+        return expunge(tx, table, key, { ground: "confidential" }, actor("ann"), hold);
+      }),
+    ),
   );
 
 /** What happened, each as a short word: a change's kind and bundle, a purged bundle, or an expunged table. */
@@ -236,10 +239,12 @@ export const Cases = casesObject({
     };
     const store = value(bindPackage(w.store, owner));
     value(
-      transact(store, attribution(), (tx) => {
-        value(append(tx, FACTS, { fact: "F-1", words: "said in confidence" }));
-        return expunge(tx, FACTS, { fact: "F-1" }, { ground: "confidential" }, actor("ann"));
-      }),
+      await askHold(store, { form: "whole" }, (hold) =>
+        transact(store, attribution(), (tx) => {
+          value(append(tx, FACTS, { fact: "F-1", words: "said in confidence" }));
+          return expunge(tx, FACTS, { fact: "F-1" }, { ground: "confidential" }, actor("ann"), hold);
+        }),
+      ),
     );
     const note = value(writeNote(w)) as Promoted;
     const read = projectedChanges(projector, CORPUS, null, 10);
@@ -262,7 +267,7 @@ export const Cases = casesObject({
     const newest = value(writeNote(w)) as Promoted;
     const kept = projectedChanges(projector, CORPUS, null, 10).next;
     const reader = changesAfter(w.notes, null, 10, w.ctx.ann).next;
-    expungeOwn(w, "feed", { bundle: newest.bundle });
+    await expungeOwn(w, "feed", { bundle: newest.bundle });
     const later = value(writeNote(w)) as Promoted;
     assert.deepEqual(told(projectedChanges(projector, CORPUS, kept, 10).happened), [
       "expunged feed",
@@ -272,8 +277,8 @@ export const Cases = casesObject({
       changesAfter(w.notes, reader, 10, w.ctx.ann).changes.map((change) => change.bundle),
       [later.bundle],
     );
-    assert.throws(
-      () => expungeOwn(w, "feed_keys", { project: null }),
+    await assert.rejects(
+      expungeOwn(w, "feed_keys", { project: null }),
       /refused with row_malformed/,
       "what keeps the position stays",
     );
@@ -292,9 +297,9 @@ export const Cases = casesObject({
       ),
     );
     const kept = projectedChanges(projector, CORPUS, null, 10).next;
-    expungeOwn(w, "feed", { bundle: live.bundle });
-    expungeOwn(w, "bundles", { id: torn.bundle });
-    for (const table of ["removed", "deletions"]) expungeOwn(w, table, { bundle: deleted.bundle });
+    await expungeOwn(w, "feed", { bundle: live.bundle });
+    await expungeOwn(w, "bundles", { id: torn.bundle });
+    for (const table of ["removed", "deletions"]) await expungeOwn(w, table, { bundle: deleted.bundle });
     const after = projectedChanges(projector, CORPUS, kept, 10);
     assert.deepEqual(told(after.happened), [
       "expunged feed",

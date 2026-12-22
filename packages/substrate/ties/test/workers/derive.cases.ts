@@ -13,6 +13,7 @@ import {
   chooseMention,
   connectionKinds,
   connectionsOf,
+  derivationsMade,
   deriveThrough,
   editSystemRule,
   PAIRS_DEFAULT,
@@ -202,6 +203,92 @@ export const Cases = casesObject({
     assert.deepEqual(await read(), [3, false]);
     assert.deepEqual(await read(w.ctx.bo), [1, false]);
   },
+
+  // canon:arfq6z — What each level's looks record
+  "every derivation is kept in the order made with what it considered and found, one that found no pair included":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      assert.deepEqual(derivationsMade(w.ties, null, 10), { derivations: [], next: null });
+      const none = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+      assert.equal(none.documents, 0);
+      const a = await naming(w, ["Pat Lee"]);
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const b = await naming(w, ["C12345"]);
+      await fire(w.scheduler);
+      const c = await naming(w, ["C12345"]);
+      value(await act(w, deriveThrough, { entity: person, bound: 1 }, w.ctx.bo));
+      const { derivations, next } = derivationsMade(w.ties, null, 10);
+      assert.deepEqual(
+        derivations.map((one) => [one.by, one.class, one.run, [...one.documents].sort(), one.pairs, one.overBound]),
+        [
+          ["ann", "interface", null, [], 0, false],
+          ["ann", "interface", null, [a], 0, false],
+          ["scheduler", "scheduler", null, [a, b].sort(), 1, false],
+          ["bo", "interface", null, [b, c].sort(), 1, true],
+        ],
+      );
+      assert.ok(derivations.every((one) => one.entity === person && !one.notInUse));
+      assert.deepEqual(
+        derivations.map((one) => one.strongest?.from ?? null),
+        [null, null, [a, b].sort()[0], [b, c].sort()[0]],
+      );
+      const held = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      assert.ok(held.some((connection) => connection.id === derivations[3]?.strongest?.connection));
+      const first = derivationsMade(w.ties, null, 3);
+      assert.equal(first.derivations.length, 3);
+      assert.deepEqual(derivationsMade(w.ties, first.next, 3), { derivations: derivations.slice(3), next });
+      assert.deepEqual(derivationsMade(w.ties, next, 3), { derivations: [], next });
+      for (const limit of [0, 501, 1.5]) assert.throws(() => derivationsMade(w.ties, null, limit), TypeError);
+    },
+
+  // canon:arfq6z — What each level's looks record
+  "a derivation as made names its documents strongest first and the strongest of its pairs, until the whole store is purged":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const weak = [await naming(w, ["Pat Lee"]), await naming(w, ["Pat Lee"])];
+      const strong = [await naming(w, ["C12345"]), await naming(w, ["C12345"])];
+      const more = [await naming(w, ["Pat Lee"])];
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [made] = derivationsMade(w.ties, null, 10).derivations;
+      assert.deepEqual(made?.documents, [...strong.sort(), ...[...weak, ...more].sort()]);
+      assert.equal(made?.pairs, 10);
+      const held = value(await act(w, connectionsOf, { of: person, after: null, limit: 20 })).items;
+      const best = held.filter((connection) => connection.grade.letter === "A");
+      assert.deepEqual(
+        best.map(({ id, from, to }) => ({ connection: id, from, to })),
+        [made?.strongest],
+      );
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      await w.purgeWhole();
+      assert.deepEqual(derivationsMade(w.ties, null, 10), { derivations: [], next: null });
+      value(await act(w, deriveThrough, { entity: await pat(w), bound: null }));
+      assert.deepEqual(
+        derivationsMade(w.ties, null, 10).derivations.map((one) => one.position),
+        [made?.position],
+      );
+    },
+
+  // canon:arfq6z — What each level's looks record
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a derivation that left a pair out for a document not in use says so, and the pair rule turned off makes none":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const held = capture(w, { original: true });
+      value(await act(w, resolve, { document: held, references: [ref(held, "Pat Lee")] }));
+      const clear = await naming(w, ["Pat Lee"]);
+      w.outOfUse.add(held);
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      value(await act(w, editSystemRule, { rule: "pair", enabled: false, pairBound: 1, revises: 1, reason: "pause" }));
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const { derivations } = derivationsMade(w.ties, null, 10);
+      assert.equal(derivations.length, 1);
+      const [one] = derivations;
+      assert.deepEqual([...(one?.documents ?? [])].sort(), [held, clear].sort());
+      assert.deepEqual([one?.pairs, one?.overBound, one?.notInUse, one?.strongest], [0, false, true, null]);
+    },
 
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts

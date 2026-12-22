@@ -47,15 +47,23 @@ export function writeOpening(opening: Opening): string {
   });
 }
 
-/** Takes a value and its path, and returns the path of the first field that is not of its form, or `null`. */
-type Form = (value: unknown, at: string) => string | null;
+type Row = Readonly<Record<string, unknown>>;
+
+/** Takes a value, its path and the object it is a field of, and returns the path of the first field that is not of its
+ *  form, or `null`. */
+type Form = (value: unknown, at: string, holder: Row) => string | null;
 
 const when =
-  (holds: (value: unknown) => boolean): Form =>
-  (value, at) =>
-    holds(value) ? null : at;
+  (holds: (value: unknown, holder: Row) => boolean): Form =>
+  (value, at, holder) =>
+    holds(value, holder) ? null : at;
 
-type Row = Readonly<Record<string, unknown>>;
+/** Of both forms, the first judged first. */
+const both =
+  (first: Form, second: Form): Form =>
+  (value, at, holder) =>
+    first(value, at, holder) ?? second(value, at, holder);
+
 const isRow = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** An object with these fields and no other: a reader would otherwise vouch for one it did not read. */
@@ -65,7 +73,7 @@ const object =
     if (!isRow(value)) return at;
     const path = (name: string): string => (at === "" ? name : `${at}.${name}`);
     for (const [name, form] of Object.entries(fields) as [string, Form][]) {
-      const bad = Object.hasOwn(value, name) ? form(value[name], path(name)) : path(name);
+      const bad = Object.hasOwn(value, name) ? form(value[name], path(name), value) : path(name);
       if (bad !== null) return bad;
     }
     const stray = Object.keys(value).find((name) => !Object.hasOwn(fields, name));
@@ -77,14 +85,15 @@ const list =
   (value, at) => {
     if (!Array.isArray(value) || value.length < least || value.length > most) return at;
     for (const [i, one] of value.entries()) {
-      const bad = form(one, `${at}[${i}]`);
+      const bad = form(one, `${at}[${i}]`, {});
       if (bad !== null) return bad;
     }
     return null;
   };
 
 const digest = when((value) => parseSha256(value).ok);
-const ordinal = when((value) => Number.isSafeInteger(value) && (value as number) >= 1);
+const isOrdinal = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1;
+const ordinal = when(isOrdinal);
 
 /** An id by its form, and by its prefix where one is given. Its kind is declared by a package this one may not import,
  *  so it is read under a kind made here of the widest form the grammar has. */
@@ -96,10 +105,50 @@ const id = (prefix?: string): Form =>
     return kind.ok && parseId(kind.value, value).ok;
   });
 
-const place = object<SealPlace>({
-  at: when((value) => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** SEAL_DEPTH),
-  beside: list(digest, SEAL_DEPTH, SEAL_DEPTH),
+// Its kind too is declared by a package this one may not import, but the opening is of this format only with this kind:
+// an id with a slug could say what a project is about.
+// canon:a7ncz0 — The id grammar
+const projectId = when((value) => {
+  const kind = declareIdKind("PROJ", "opaque", null, false);
+  return kind.ok && parseId(kind.value, value).ok;
 });
+
+const placeWhere = (free: Form): Form =>
+  object<SealPlace>({
+    at: both(
+      when((value) => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** SEAL_DEPTH),
+      free,
+    ),
+    beside: list(digest, SEAL_DEPTH, SEAL_DEPTH),
+  });
+
+/** Whether a value was not yet among those seen, which it now is. */
+function isNew<T>(seen: Set<T>, value: T): boolean {
+  if (seen.has(value)) return false;
+  seen.add(value);
+  return true;
+}
+
+/** The lines, no two of which name one record in the same way or stand at one place. What the lines before hold is
+ *  kept as each is judged, so that a line at odds with one is found in its turn. */
+const lines: Form = (value, at, holder) => {
+  const named = new Set<string>();
+  const places = new Set<unknown>();
+  const line = object<Opening["work"][number]>({
+    record: both(
+      id(),
+      when((record, { as }) => {
+        // A line whose `as` is not one is refused for that, next.
+        if (typeof as !== "string") return true;
+        return isNew(named, `${as} ${record}`);
+      }),
+    ),
+    as: when((as) => as === "itself" || as === "cited"),
+    salt: digest,
+    place: placeWhere(when((place) => isNew(places, place))),
+  });
+  return list(line, 1, OPENING_LINES)(value, at, holder);
+};
 
 const token = when(
   (value) =>
@@ -114,19 +163,16 @@ const openingForm = object<Opening>({
   edition: ordinal,
   team: when((value) => parseTeamSlug(value).ok),
   week: when((value) => typeof value === "string" && readWeek(value).ok),
-  part: ordinal,
+  // Above a `parts` that is not a number, `parts` is at fault.
+  part: when((part, { parts }) => isOrdinal(part) && !(isOrdinal(parts) && part > parts)),
   parts: ordinal,
-  work: list(
-    object<Opening["work"][number]>({
-      record: id(),
-      as: when((value) => value === "itself" || value === "cited"),
-      salt: digest,
-      place,
-    }),
-    1,
-    OPENING_LINES,
-  ),
-  project: object<Opening["project"]>({ project: id(), root: digest, salt: digest, place }),
+  work: lines,
+  project: object<Opening["project"]>({
+    project: projectId,
+    root: digest,
+    salt: digest,
+    place: placeWhere(when(() => true)),
+  }),
   root: digest,
   timestamp: object<Opening["timestamp"]>({
     service: when((value) => typeof value === "string"),
@@ -134,21 +180,6 @@ const openingForm = object<Opening>({
     token,
   }),
 });
-
-/** The path of the first field that another field rules out, each being of its form. */
-function atOdds(opening: Opening): string | null {
-  if (opening.part > opening.parts) return "part";
-  const lines = new Set<string>();
-  const places = new Set<number>();
-  for (const [i, line] of opening.work.entries()) {
-    const named = `${line.as} ${line.record}`;
-    if (lines.has(named)) return `work[${i}].record`;
-    if (places.has(line.place.at)) return `work[${i}].place.at`;
-    lines.add(named);
-    places.add(line.place.at);
-  }
-  return null;
-}
 
 /** Whether a text is over the most bytes of UTF-8 an opening has. */
 function overBytes(text: string): boolean {
@@ -162,13 +193,33 @@ function overBytes(text: string): boolean {
   return bytes > OPENING_BYTES;
 }
 
-/** How deep an opening nests: itself, its lines, a line, its place and the digests beside it. */
-const NESTING = 5;
-
-const nestsWithin = (value: unknown, levels: number): boolean =>
-  typeof value !== "object" ||
-  value === null ||
-  (levels > 0 && Object.values(value).every((one) => nestsWithin(one, levels - 1)));
+/** Whether a text is the canonical JSON of the value read from it. It keeps its own list of what is left to compare and
+ *  does not recurse as `canonicalJson` does, since a hostile text can nest deep enough to exhaust the stack. */
+function isCanonical(value: unknown, text: string): boolean {
+  const left: ({ readonly text: string } | { readonly value: unknown })[] = [{ value }];
+  let read = 0;
+  for (let next = left.pop(); next !== undefined; next = left.pop()) {
+    if ("value" in next && typeof next.value === "object" && next.value !== null) {
+      const [open, close] = Array.isArray(next.value) ? ["[", "]"] : ["{", "}"];
+      const members: readonly (readonly [string, unknown])[] = Array.isArray(next.value)
+        ? next.value.map((one) => ["", one])
+        : Object.entries(next.value)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([name, one]) => [`${canonicalJson(name)}:`, one]);
+      // The last pushed is the first compared.
+      left.push({ text: close });
+      for (const [i, [label, one]] of [...members.entries()].reverse()) {
+        left.push({ value: one }, { text: `${i === 0 ? "" : ","}${label}` });
+      }
+      left.push({ text: open });
+      continue;
+    }
+    const written = "text" in next ? next.text : canonicalJson(next.value as JsonValue);
+    if (!text.startsWith(written, read)) return false;
+    read += written.length;
+  }
+  return read === text.length;
+}
 
 const malformed = (at?: string) =>
   ({ ok: false, code: "opening_malformed", ...(at === undefined ? {} : { at }) }) as const;
@@ -187,9 +238,7 @@ export function readOpening(
   if (!Object.hasOwn(value, "format") || value["format"] !== SEAL_FORMAT) {
     return { ok: false, code: "opening_format_unknown" };
   }
-  // Writing a value walks it by recursion, so one nested deeper than an opening could exhaust the stack. It is not
-  // written: the forms below name the field that nests too deep.
-  if (nestsWithin(value, NESTING) && canonicalJson(value as JsonValue) !== text) return malformed();
-  const at = openingForm(value, "") ?? atOdds(value as Opening);
+  if (!isCanonical(value, text)) return malformed();
+  const at = openingForm(value, "", {});
   return at === null ? { ok: true, value: value as Opening } : malformed(at);
 }

@@ -1,11 +1,12 @@
-// The specification is judged by following it: nothing here reads an opening by the package's own code.
+// The specification is judged by following it. Only the test of its written forms reads an opening by the package's own
+// code, to show that both accept and refuse the same values.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { openingSpecification, SEAL_FORMAT, writeOpening } from "../contract.ts";
+import { openingSpecification, readOpening, SEAL_FORMAT, writeOpening } from "../contract.ts";
 import { AUTHORITY } from "./fixtures.ts";
 import { hash, sealed } from "./support.ts";
 
@@ -35,6 +36,48 @@ test("the tables name every field of an opening, and no other", () => {
     tables.map((names) => names.sort()),
     objects.map((one) => Object.keys(one).sort()),
   );
+});
+
+// canon:wznj1g — Every number recomputes without Civicsmith
+test("each form the specification writes out takes and refuses what is taken and refused here", () => {
+  const forms = new Map(
+    [...TEXT.matchAll(/^- \*\*`(\w+)`.*?:\*\* `(\^.*?\$)`/gm)].map(([, name = "", form = ""]) => [
+      name,
+      new RegExp(form),
+    ]),
+  );
+  const opaque = "0a1b2c3d4e5f6a7b";
+  const ids = (prefix: string): string[] =>
+    [
+      ...["2026-0001-a", "2026-0001", "2026-12345-a-b-c-d-e-f-g", `2026-${opaque}`, `2026-${opaque}-a`, "2026-001-a"],
+      ...["26-1", "2026-1", `2026-${opaque}0`, "2026-0001-", "2026-0001-a--b", "2026-0001-A", "2026-0001-a\n"],
+    ].map((rest) => `${prefix}-${rest}`);
+  const all = ["CASE", "DOC", "PROJ", "doc", "D", ""].flatMap(ids);
+  const samples: Readonly<Record<string, readonly string[]>> = {
+    case: all,
+    record: all,
+    project: all,
+    team: ["a", "a-b", "0", "", "-a", "a-", "a--b", "A", "a_b"],
+    week: ["2026-W51", "2026-W5", "2026W51", "26-W51", "2026-w51"],
+    states: ["2026-12-28T00:10:00Z", "2026-12-28T00:10:00.000Z", "2026-12-28T00:10:00.0Z", "2026-12-28T00:10:00"],
+    token: ["", "TQ==", "TWE=", "TWFu", "TQ", "TR==", "TWF=", "T===", "TW Fu", "TWF-", "TWFu\n"],
+  };
+  assert.deepEqual([...forms.keys()].sort(), Object.keys(samples).sort());
+  for (const [name, values] of Object.entries(samples)) {
+    const verdicts = values.map((sample) => {
+      const opening = JSON.parse(writeOpening(sealed(1)));
+      const holder = { record: opening.work[0], project: opening.project, states: opening.timestamp }[name];
+      (holder ?? (name === "token" ? opening.timestamp : opening))[name] = sample;
+      const taken = readOpening(writeOpening(opening)).ok;
+      assert.equal(forms.get(name)?.test(sample), taken, `${name}: ${JSON.stringify(sample)}`);
+      return taken;
+    });
+    assert.ok(verdicts.includes(true) && verdicts.includes(false), name);
+  }
+
+  const greatest = Number(/whole numbers from 1 to ([\d,]+)\./.exec(TEXT)?.[1]?.replaceAll(",", ""));
+  const edition = (number: number) => readOpening(writeOpening({ ...sealed(1), edition: number })).ok;
+  assert.deepEqual([edition(greatest), edition(greatest + 1)], [true, false]);
 });
 
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's

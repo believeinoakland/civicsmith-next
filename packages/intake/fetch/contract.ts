@@ -716,6 +716,19 @@ export declare const fetchAddress: (
   bounds: FetchBounds,
 ) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)>;
 
+/** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
+ *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
+ *  the act that directs it of the order's own address alone. It sends nothing, books no admission, keeps no browser
+ *  and records nothing, so it may be called inside a transaction; and it opens no login, so `login_unreadable` shows
+ *  only at the fetch. It promises nothing of the fetch itself, which is judged again when it is made. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:f5meeh — Fetching is governed by policy, never by the caller
+export declare const judgeOrder: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+) => Outcome<true, Exclude<OrderCode, LoginUnreadable>>;
+
 /** Answers the other public addresses by which the publisher itself serves the record at an address, best first; none
  *  where it knows none. It makes them from what the system knows of the publisher's own interfaces. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
@@ -1111,10 +1124,10 @@ export type HandOver = {
 /** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
 export type HandOverAbsent = "hand_over_absent";
 
-/** Takes fetch's handle, the open transaction of the commit that captures the bytes, which it joins, the call's
+/** Takes fetch's handle, the open transaction of the commit that begins the bytes' upload, which it joins, the call's
  *  context, a ticket from outside, the means and the account the member states, and spends the ticket, returning what
- *  the capture is to record; or refuses. It is spent once, in the session of the member who began it, and only if the
- *  commit lands. */
+ *  the capture is to record once the bytes are in; or refuses, before any are sent. It is spent once, in the session of
+ *  the member who began it, and only if the commit lands. The upload may outlast the ticket. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export declare const takeHandOver: (
@@ -1164,6 +1177,8 @@ export type AttestFailure =
   | "unreadable"
   /** The timestamp it gave is over other bytes. */
   | "other_bytes"
+  /** The timestamp it gave answers another request: it echoes another nonce than the one sent, or none. */
+  | "other_request"
   /** The archive named no copy. */
   | "no_copy_named";
 

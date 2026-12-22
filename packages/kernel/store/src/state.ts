@@ -170,8 +170,8 @@ export const physicalName = (scope: Scope, pkg: string, table: string): string =
   `${scope}__${shortName(pkg)}__${table}`;
 
 /** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
- *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones and the
- *  commits. */
+ *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones, the
+ *  purges and the commits. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
 export const IDS = "store__head__ids";
@@ -179,6 +179,7 @@ export const COUNTERS = "store__head__counters";
 export const leasesOf = (scope: Scope): string => `store__${scope}__leases`;
 export const claimsOf = (scope: Scope): string => `store__${scope}__claims`;
 export const tombstonesOf = (scope: Scope): string => `store__${scope}__tombstones`;
+export const purgesOf = (scope: Scope): string => `store__${scope}__purges`;
 export const commitsOf = (scope: Scope): string => `store__${scope}__commits`;
 
 /** The message an append-only table's guard raises; a refusal is told by it. */
@@ -205,7 +206,7 @@ export function prepare(store: StoreState): void {
     );
     const tombstones = tombstonesOf(scope);
     store.exec(
-      `CREATE TABLE IF NOT EXISTS ${tombstones} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, table_name TEXT NOT NULL, key_json TEXT NOT NULL, ground_json TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS ${tombstones} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, table_name TEXT NOT NULL, key_json TEXT NOT NULL, ground_json TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold_over TEXT, hold_stands INTEGER)`,
     );
     // canon:d5kpaf — An expunging leaves a tombstone, never the content
     for (const event of ["UPDATE", "DELETE"]) {
@@ -213,6 +214,9 @@ export function prepare(store: StoreState): void {
         `CREATE TRIGGER IF NOT EXISTS ${tombstones}__kept_${event.toLowerCase()} BEFORE ${event} ON ${tombstones} BEGIN SELECT RAISE(ABORT, '${APPEND_ONLY_MARK}'); END`,
       );
     }
+    store.exec(
+      `CREATE TABLE IF NOT EXISTS ${purgesOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, form TEXT NOT NULL, at TEXT NOT NULL, cleared TEXT NOT NULL)`,
+    );
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${commitsOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, component TEXT NOT NULL, version TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL)`,
     );

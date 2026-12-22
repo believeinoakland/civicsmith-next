@@ -1,10 +1,15 @@
 // Expunging, and the tombstones it leaves. A tombstone holds what was removed from (table and key), the ground, the
-// member and the instant; the key is kept as the values it was given, each tagged where JSON alone would lose it.
-import { canonicalJson, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+// member, the instant and what the hold's check answered; the key is kept as the values it was given, each tagged where
+// JSON alone would lose it.
+import { canonicalJson, type Id, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type {
   Actor,
   ExpungeGround,
   GroundIncomplete,
+  HoldAnswer,
+  HoldFound,
+  HoldInPlace,
+  HoldUnknown,
   NothingToExpunge,
   PackageName,
   PackageStore,
@@ -20,6 +25,7 @@ import type {
 } from "../contract.ts";
 import { bytesOfHex, engineValue, hexOf } from "./engine.ts";
 import { fullTextOf, holdsOwnRows } from "./fulltext.ts";
+import { Answer } from "./holds.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, Handle, type StoreState, Tx, tombstonesOf, withPermit } from "./state.ts";
@@ -85,17 +91,23 @@ const keyColumns = (table: TableDecl): readonly string[] =>
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function expunge(
   tx: Transaction,
   table: TableDeclaration,
   key: Row,
   ground: ExpungeGround,
   by: Actor,
-): Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> {
+  hold: HoldAnswer,
+): Outcome<
+  Tombstone,
+  TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge | HoldInPlace | HoldUnknown
+> {
   const { root, handle } = Tx.of(tx);
   if (!isActor(by)) throw new TypeError("an expunging is a named member's act");
   if (!handle.owner.tables.includes(table) || handle.scope === "published") return refuse("table_unreachable");
   const state = handle.store;
+  const answer = Answer.of(hold, state);
   const physical = handle.physical(table);
   const columns = Object.keys(key);
   const allowed = keyColumns(TableDecl.of(table)).filter((column) => columnsOf(state, physical).includes(column));
@@ -107,6 +119,21 @@ export function expunge(
   const values = columns.map((column) => engineValue(key[column] ?? null));
   const [found] = state.exec(`SELECT count(*) AS found FROM ${physical} WHERE ${where}`, ...values);
   if (Number(found?.found) === 0) return refuse("nothing_to_expunge");
+  if (answer.over.form === "bundle") {
+    const { bundleColumn } = TableDecl.of(table);
+    const covered = bundleColumn !== null && columnsOf(state, physical).includes(bundleColumn);
+    const [apart] = covered
+      ? state.exec(
+          `SELECT 1 AS apart FROM ${physical} WHERE ${where} AND ${bundleColumn} IS NOT ? LIMIT 1`,
+          ...values,
+          answer.over.bundle,
+        )
+      : [true];
+    if (apart !== undefined) throw new TypeError("the hold was not asked of the bundle these rows belong to");
+  }
+  if (ground.ground === "confidential" && answer.stands !== false) {
+    return refuse(answer.stands === null ? "hold_unknown" : "hold_in_place");
+  }
   const kept: Row = Object.freeze(Object.fromEntries(columns.map((column) => [column, key[column] ?? null])));
   const tombstone: Tombstone = {
     owner: handle.owner.name,
@@ -115,10 +142,11 @@ export function expunge(
     ground: groundOnly(ground),
     by,
     at: instantAt(state.clock.now(), "millisecond"),
+    hold: answer.found(),
   };
   withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
   state.exec(
-    `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     handle.project,
     tombstone.owner,
     tombstone.table,
@@ -126,6 +154,8 @@ export function expunge(
     canonicalJson(tombstone.ground),
     by,
     tombstone.at,
+    answer.over.form === "bundle" ? answer.over.bundle : null,
+    answer.stands === null ? null : Number(answer.stands),
   );
   for (const index of indexes) root.remake.add(index);
   root.wrote = true;
@@ -146,6 +176,12 @@ export function tombstones(
   return { tombstones: page.tombstones, next: page.next };
 }
 
+// What a tombstone's row keeps of the hold: the bundle it was asked of, none for the whole store, and the answer.
+const holdOf = (row: Record<string, unknown>): HoldFound => ({
+  over: row.hold_over === null ? { form: "whole" } : { form: "bundle", bundle: String(row.hold_over) as Id<string> },
+  stands: row.hold_stands === null ? null : Number(row.hold_stands) === 1,
+});
+
 /** Reads a page of a scope's tombstones: one project's (`null` for a scope of none), or `every` one; and whether more
  *  come after it. A position that is not a whole number of zero or more reads from the start; a limit that is not a
  *  positive whole number reads nothing. */
@@ -160,7 +196,7 @@ export function readTombstones(
   if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from, more: false };
   const most = Math.min(limit, PAGE_LIMIT);
   const found = state.exec(
-    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at FROM ${tombstonesOf(scope)} WHERE position > ?${whose === "every" ? "" : " AND project IS ?"} ORDER BY position LIMIT ?`,
+    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${whose === "every" ? "" : " AND project IS ?"} ORDER BY position LIMIT ?`,
     from,
     ...(whose === "every" ? [] : [whose.project]),
     most + 1,
@@ -179,6 +215,7 @@ export function readTombstones(
       ground: JSON.parse(String(row.ground_json)) as ExpungeGround,
       by: String(row.by_actor) as Actor,
       at: String(row.at) as Tombstone["at"],
+      hold: holdOf(row),
     }),
   );
   const last = rows.at(-1);

@@ -96,6 +96,23 @@ test("a token is taken for what its own imprint and instant say", () => {
   assert.deepEqual(checkOpening(stamped(planted, noon)), DIFFERS);
 });
 
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+test("a week stamped before it had ended is a fault, whatever the token is, and one stamped as it ended is not", () => {
+  const statement = hash(weekStatement(OPENING.team, OPENING.week, OPENING.root));
+  const EARLY = { fault: "timestamp_before_week_ended" };
+  for (const [time, states, faults] of [
+    ["20200101000000Z", "2020-01-01T00:00:00Z", [EARLY]],
+    ["20261216000000Z", "2026-12-16T00:00:00Z", [EARLY]],
+    ["20261220235959.999Z", "2026-12-20T23:59:59.999Z", [EARLY]],
+    ["20261221000000Z", "2026-12-21T00:00:00Z", []],
+    ["20261221000000Z", "2026-12-21T00:00:00.000Z", []],
+    ["20261222120000Z", "2026-12-16T00:00:00Z", [...DIFFERS, EARLY]],
+  ] as const) {
+    assert.deepEqual(checkOpening(stamped(tokenOver(statement, time), states)), faults, states);
+  }
+  assert.deepEqual(checkOpening(stamped(new Uint8Array(0), "2026-12-16T00:00:00Z")), [...UNREADABLE, EARLY]);
+});
+
 test("bytes that are no token, or a whole response in its place, are unreadable, and nothing throws", () => {
   const token = Buffer.from(OPENING.timestamp.token, "base64");
   const statement = hash(weekStatement(OPENING.team, OPENING.week, OPENING.root));

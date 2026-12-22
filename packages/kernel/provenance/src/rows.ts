@@ -1,13 +1,16 @@
 // Reading provenance's own rows back into the contract's shapes. The rows are written only by this package, so a row
 // that does not read back is a defect and throws, save the register's, which `homeOf` answers as unreadable.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
-import type { Actor, Row } from "@civicsmith/kernel-store";
+import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type {
   AuthorityRaised,
   ContentAuthority,
+  DirectingAct,
+  DirectingActKind,
   EvidenceClass,
   Fetch,
+  FetchSeen,
   Hop,
   Observation,
   Part,
@@ -15,6 +18,7 @@ import type {
   Receipt,
   ReceivedSource,
 } from "../contract.ts";
+import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
  *  containers it lies inside. How it was fetched is kept apart from the receipt, naming the act that directed it, so no
@@ -33,6 +37,8 @@ export const text = (row: Row, column: string): string => {
   if (typeof value !== "string") throw new Error(`provenance: a row's ${column} is not text`);
   return value;
 };
+
+const textOrNull = (row: Row, column: string): string | null => (row[column] === null ? null : text(row, column));
 
 const whole = (row: Row, column: string): number => {
   const value = row[column];
@@ -60,20 +66,107 @@ const frozen = <T>(value: T): T => {
   return value;
 };
 
-/** Reads a receipt's row. */
-export function receiptOf(row: Row): HeldReceipt {
+/** What a receipt's own row withholds: what may name whoever gave the material (the giver's name, the custody notes of
+ *  what is in hand, and the evidence holding what a member wrote of a record made or obtained in person), and the act
+ *  that directed its fetch; each `null` when it has none. */
+export type Withheld = {
+  readonly giver: {
+    readonly name: string | null;
+    readonly custody: string | null;
+    readonly attested: string | null;
+  } | null;
+  readonly direction: DirectingAct | null;
+};
+
+// The evidence of a hop whose member attests a record made or obtained in person, as it leaves: its kind alone.
+const ATTESTED = canonicalJson({ kind: "member_attestation" });
+const isAttested = (hop: Hop): boolean =>
+  (JSON.parse(hop.evidence) as { readonly kind?: unknown }).kind === "member_attestation";
+
+const isInHand = (hop: Hop): boolean => hop.asserts.locator.locator === "in_hand";
+
+/** Splits what a receipt holds into what its own row keeps, as JSON values, and what that row withholds. In a chain
+ *  someone's giving begins, the last hop is the giver's, and in one a record made or obtained in person begins, the last
+ *  is the member's, whose words may name whoever gave it. Every locator in hand carries the same custody notes. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export function withholding(held: {
+  readonly fetch: Fetch | null;
+  readonly source: ReceivedSource | null;
+  readonly hops: readonly Hop[];
+}): {
+  readonly kept: { readonly fetch: JsonValue; readonly source: JsonValue; readonly hops: JsonValue };
+  readonly withheld: Withheld;
+} {
+  const { fetch, source, hops } = held;
+  const direction = fetch !== null && fetch.directedBy.directed === "act" ? fetch.directedBy : null;
+  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: { directed: "standing_intent" } };
+  const given = source === null || source.source === "own_browser" ? null : source;
+  const name = given === null ? null : given.source === "stated" ? given.giver : given.receipt;
+  const inHand = hops.map((hop) => hop.asserts.locator).find((locator) => locator.locator === "in_hand");
+  const hopsKept = hops.map((hop, i) => ({
+    ...hop,
+    who: name !== null && i === hops.length - 1 ? null : hop.who,
+    asserts: isInHand(hop) ? { ...hop.asserts, locator: { locator: "in_hand", custody: null } } : hop.asserts,
+    evidence: isAttested(hop) ? ATTESTED : hop.evidence,
+  }));
+  const custody = inHand?.custody ?? null;
+  const attested = hops.find(isAttested)?.evidence ?? null;
+  return {
+    kept: {
+      fetch: fetchKept as JsonValue,
+      source: given === null ? (source as JsonValue) : { source: given.source },
+      hops: hopsKept as unknown as JsonValue,
+    },
+    withheld: {
+      giver: name === null && custody === null && attested === null ? null : { name, custody, attested },
+      direction,
+    },
+  };
+}
+
+// The giver's name, the custody notes and the member's attestation put back into the hops `withholding` took them from.
+function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop[] {
+  if (giver === null) return hops;
+  return hops.map((hop, i) => ({
+    ...hop,
+    who: giver.name !== null && i === hops.length - 1 ? giver.name : hop.who,
+    asserts: isInHand(hop)
+      ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody ?? "" } }
+      : hop.asserts,
+    evidence: giver.attested !== null && isAttested(hop) ? giver.attested : hop.evidence,
+  }));
+}
+
+function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"]): ReceivedSource | null {
+  if (kept === null || kept.source === "own_browser") return kept;
+  const name = giver?.name ?? null;
+  if (name === null) throw new Error("provenance: a receipt's giver is not held");
+  return kept.source === "stated" ? { source: "stated", giver: name } : { source: "unnamed_sender", receipt: name };
+}
+
+function fetchWhole(kept: FetchSeen | null, direction: DirectingAct | null): Fetch | null {
+  if (kept === null) return null;
+  const { directedBy, ...rest } = kept;
+  if (directedBy.directed !== "standing_intent") return { ...rest, directedBy };
+  if (direction === null) throw new Error("provenance: the act that directed a receipt's fetch is not held");
+  return { ...rest, directedBy: direction };
+}
+
+/** Reads a receipt's row with what it withholds. */
+function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
   return {
     seq: whole(row, "seq"),
     project: projectOf(row),
     depth: whole(row, "depth"),
-    fetch: frozen(jsonOrNull(row, "fetch") as Fetch | null),
+    fetch: frozen(fetchWhole(jsonOrNull(row, "fetch") as FetchSeen | null, direction)),
     receipt: frozen({
       capture: text(row, "capture") as Sha256Hex,
       document: text(row, "document") as Id<string>,
       route: text(row, "route") as Observation["route"],
       fetched: whole(row, "fetched") === 1,
-      source: jsonOrNull(row, "source") as ReceivedSource | null,
-      hops: JSON.parse(text(row, "hops")) as Hop[],
+      source: sourceWhole(jsonOrNull(row, "source") as ReceivedSource | null, giver),
+      hops: hopsWhole(JSON.parse(text(row, "hops")) as Hop[], giver),
       at: text(row, "at") as Instant,
       by: text(row, "by_actor") as Actor,
       class: text(row, "class") as CallerClass,
@@ -81,6 +174,36 @@ export function receiptOf(row: Row): HeldReceipt {
       authority: JSON.parse(text(row, "authority")) as ContentAuthority,
     }),
   };
+}
+
+/** Reads receipts' rows, in the order given, each with its giver and its directing act, which the query given reads
+ *  from the tables they are kept in. */
+export function receiptsWhole(
+  query: (statement: Statement) => readonly Row[],
+  read: readonly Row[],
+): readonly HeldReceipt[] {
+  if (read.length === 0) return [];
+  const seqs = JSON.stringify(read.map((row) => whole(row, "seq")));
+  const givers = new Map(
+    query(
+      sql`SELECT seq, name, custody, attested FROM ${GIVERS} WHERE seq IN (SELECT value FROM json_each(${seqs}))`,
+    ).map((row) => [
+      whole(row, "seq"),
+      { name: textOrNull(row, "name"), custody: textOrNull(row, "custody"), attested: textOrNull(row, "attested") },
+    ]),
+  );
+  const directions = new Map(
+    query(sql`SELECT seq, kind, act FROM ${DIRECTIONS} WHERE seq IN (SELECT value FROM json_each(${seqs}))`).map(
+      (row): [number, DirectingAct] => [
+        whole(row, "seq"),
+        { directed: "act", kind: text(row, "kind") as DirectingActKind, act: text(row, "act") as Id<string> },
+      ],
+    ),
+  );
+  return read.map((row) => {
+    const seq = whole(row, "seq");
+    return receiptOf(row, { giver: givers.get(seq) ?? null, direction: directions.get(seq) ?? null });
+  });
 }
 
 /** A member's determination as its row holds it, read as the content authority it records. */

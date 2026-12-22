@@ -520,12 +520,6 @@ export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredO
   parseAcceptance<C.AnalysisProposal>,
 );
 
-export const parseSwitchSuggestions = parser<Args<typeof C.switchSuggestions>>({ on: "boolean" });
-export const switchSuggestions: typeof C.switchSuggestions = authoredOp(
-  "switch_analysis_suggestions",
-  parseSwitchSuggestions,
-);
-
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`. */
 export const ANALYSIS_WORK_KINDS: readonly [
   WorkKind<JsonValue, C.AnalysisProposal>,

@@ -5,6 +5,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   expunge,
   type GroundIncomplete,
+  type HoldInPlace,
+  type HoldUnknown,
   joinTransaction,
   type Row,
   sql,
@@ -21,21 +23,25 @@ import type {
 import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
-import { DETERMINATIONS, PARTS, RAISED, RECEIPTS, REGISTER } from "./tables.ts";
+import { DETERMINATIONS, DIRECTIONS, GIVERS, PARTS, RAISED, RECEIPTS, REGISTER } from "./tables.ts";
 
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
-const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, DETERMINATIONS, RAISED] as const;
+const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED] as const;
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p832q6 — No transaction spans two scopes
 export function expungeDocument(
   provenance: Provenance,
   tx: Transaction,
   ctx: CallContext,
-  { document, ground }: DocumentExpunging,
-): Outcome<DocumentExpunged, ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete> {
+  { document, ground, hold }: DocumentExpunging,
+): Outcome<
+  DocumentExpunged,
+  ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete | HoldInPlace | HoldUnknown
+> {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
   if (ctx.class !== "interface") return refuse("expunging_unauthored");
@@ -45,9 +51,11 @@ export function expungeDocument(
   const { captures, parts } = digestsNamed(own, document);
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
-    const removed = expunge(own, table, { document }, ground, ctx.caller);
+    const removed = expunge(own, table, { document }, ground, ctx.caller, hold);
     if (removed.ok) continue;
-    if (removed.code === "ground_incomplete") return refuse(removed.code);
+    if (removed.code === "ground_incomplete" || removed.code === "hold_in_place" || removed.code === "hold_unknown") {
+      return refuse(removed.code);
+    }
     throw new Error(`provenance: an expunging of rows it holds was refused (${removed.code})`);
   }
   const named = [...new Set([...captures, ...parts])];

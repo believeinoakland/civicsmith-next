@@ -22,7 +22,14 @@ import type {
   PackageOps,
 } from "@civicsmith/kernel-ops";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   AsJson,
   CitedPassage,
@@ -52,6 +59,7 @@ import {
   CONTRACTS_FIND_FIELDS as CONTRACTS_FIND_FIELDSImpl,
   CONTRACTS_LOOK_MAX as CONTRACTS_LOOK_MAXImpl,
 } from "./src/find.ts";
+import { CONTRACTS_READINGS as CONTRACTS_READINGSImpl } from "./src/readings.ts";
 import {
   clauseAt as clauseAtImpl,
   periodOf as periodOfImpl,
@@ -66,6 +74,12 @@ import {
 /** What contracts declares to the store, to ops and to the record: its name, the meaning scope, its tables, its id
  *  kind for the contract bundle, and its dependencies. */
 export const CONTRACTS_PACKAGE: PackageDeclaration<MeaningScope> = CONTRACTS_PACKAGEImpl;
+
+/** What contracts' rows name, for an export, stated for each table: each contract's versions, as its history; and no
+ *  file or text. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const CONTRACTS_READINGS: OwnerReadings = CONTRACTS_READINGSImpl;
 
 /** The contract bundle's type, which the composition root declares with contracts' declaration when it binds contracts
  *  to the record: one schema version, its one state `held`, its id kind the declaration's. Its bundles' ids are never

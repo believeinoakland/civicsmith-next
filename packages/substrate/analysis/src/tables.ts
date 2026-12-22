@@ -331,19 +331,6 @@ export const PROPOSAL = table(
   ]),
 );
 
-/** Every switch of a member's suggestions, numbered in the order made; the latest governs, and with none they are off. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export const SUGGESTIONS = table(
-  "suggestions",
-  "exported",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, member TEXT NOT NULL, switched_on INTEGER NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
-  ]),
-);
-
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   TABLE_ROW,
@@ -368,5 +355,4 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RECOMPUTE,
   WORKBOOK_NOTE,
   PROPOSAL,
-  SUGGESTIONS,
 ]);

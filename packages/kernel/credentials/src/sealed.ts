@@ -1,5 +1,5 @@
 // The outside secrets kept sealed for the packages that must present them again: each package's hold and purposes, and
-// keeping, listing, opening and destroying a secret through it.
+// keeping, listing, opening, replacing and destroying a secret through it.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type PackageName, type Row, sql } from "@civicsmith/kernel-store";
@@ -50,11 +50,16 @@ type HoldParts = {
   readonly purposes: ReadonlyMap<string, SecretPurpose>;
 };
 
+/** Which secret was opened, and the nonce it was sealed under: a nonce is never used twice, so it tells the encryption
+ *  opened from any that replaced it. */
+type OpenedParts = { readonly id: SealedSecretId; readonly nonce: string };
+
 // What each object below holds is private at run time too, and read only by the functions their static blocks give this
 // module: a package that casts its hold still reaches neither credentials' rows nor another package's secrets.
 let sealedParts: (value: unknown) => SealedParts;
 let holdParts: (value: unknown) => HoldParts;
 let declaredHere: (value: unknown) => boolean;
+let openedParts: (value: unknown) => OpenedParts;
 
 class Sealed {
   readonly #parts: SealedParts;
@@ -151,6 +156,8 @@ function entryOf(row: Row): SealedSecret {
     subject: String(row.subject),
     keptBy: row.kept_by as Actor,
     kept: row.kept_at as SealedSecret["kept"],
+    replaced: (row.replaced_at ?? null) as SealedSecret["replaced"],
+    replacedBy: (row.replaced_by ?? null) as Actor | null,
     destroyed: (row.destroyed_at ?? null) as SealedSecret["destroyed"],
     destroyedBy: (row.destroyed_by ?? null) as Actor | null,
   };
@@ -159,7 +166,17 @@ function entryOf(row: Row): SealedSecret {
 /** What a sealed text is bound to: everything its entry states but its destruction. A text moved to another
  *  row, or whose row was altered, does not open. */
 const identityOf = (owner: PackageName, entry: SealedSecret): string =>
-  JSON.stringify([entry.id, owner, entry.purpose, entry.member, entry.subject, entry.keptBy, entry.kept]);
+  JSON.stringify([
+    entry.id,
+    owner,
+    entry.purpose,
+    entry.member,
+    entry.subject,
+    entry.keptBy,
+    entry.kept,
+    entry.replaced,
+    entry.replacedBy,
+  ]);
 
 /** Whether the session a call was admitted under is still open: signing out, or its member's deactivation, may have
  *  ended it since. Not for use inside a transaction. */
@@ -255,6 +272,8 @@ export async function keepSecret(
     subject,
     keptBy: ctx.caller,
     kept: cr.now(),
+    replaced: null,
+    replacedBy: null,
     destroyed: null,
     destroyedBy: null,
   };
@@ -286,14 +305,39 @@ export function sealedSecrets(secrets: SecretsHold): readonly SealedSecret[] {
 // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
 class Opened implements OpenedSecret {
   readonly #text: string;
+  readonly #parts: OpenedParts;
 
-  constructor(text: string) {
+  constructor(text: string, parts: OpenedParts) {
     this.#text = text;
+    this.#parts = parts;
   }
 
   reveal(): string {
     return this.#text;
   }
+
+  static {
+    openedParts = (value) => {
+      if (value instanceof Opened && #parts in value) return value.#parts;
+      throw new TypeError("credentials: a secret is opened only by openSecret");
+    };
+  }
+}
+
+/** The package's row of the secret where the call may open it now, or why it may not. Not for use inside a
+ *  transaction. */
+function openable(
+  hold: HoldParts,
+  ctx: CallContext,
+  secret: SealedSecretId,
+): Outcome<Row, C.SecretAbsent | C.SecretClassRefused | C.SecretNotCallers | C.SecretDestroyed> {
+  const row = rowOf(hold, secret);
+  if (row === null) return refuse("secret_absent");
+  const { purpose, member, destroyed } = entryOf(row);
+  // A purpose the package no longer declares names no class.
+  if (!hold.purposes.get(purpose)?.opensFor.includes(ctx.class)) return refuse("secret_class_refused");
+  if (member !== null && !callersOwn(hold.sealed.cr, ctx, member)) return refuse("secret_not_callers");
+  return destroyed === null ? accept(row) : refuse("secret_destroyed");
 }
 
 export async function openSecret(
@@ -312,26 +356,63 @@ export async function openSecret(
   >
 > {
   const hold = holdParts(secrets);
-  const { cr, seal } = hold.sealed;
-  const judged = (): Outcome<Row, C.SecretAbsent | C.SecretClassRefused | C.SecretNotCallers | C.SecretDestroyed> => {
-    const row = rowOf(hold, secret);
-    if (row === null) return refuse("secret_absent");
-    const { purpose, member, destroyed } = entryOf(row);
-    // A purpose the package no longer declares names no class.
-    if (!hold.purposes.get(purpose)?.opensFor.includes(ctx.class)) return refuse("secret_class_refused");
-    if (member !== null && !callersOwn(cr, ctx, member)) return refuse("secret_not_callers");
-    return destroyed === null ? accept(row) : refuse("secret_destroyed");
-  };
-  const row = judged();
+  const { seal } = hold.sealed;
+  const row = openable(hold, ctx, secret);
   if (!row.ok) return row;
   if (seal === null) return refuse("seal_key_missing");
   const kept = { nonce: String(row.value.nonce), sealed: String(row.value.sealed) };
   const text = await seal.open(hold.owner, identityOf(hold.owner, entryOf(row.value)), kept);
   // Judged again after the decryption was awaited: a secret destroyed meanwhile, or whose caller's session or
   // credential ended, is not handed over.
+  const still = openable(hold, ctx, secret);
+  if (!still.ok) return still;
+  // Replaced meanwhile: what was decrypted may already be traded at its other end, so what stands is opened instead.
+  if (still.value.nonce !== kept.nonce) return openSecret(secrets, ctx, secret);
+  return text === null ? refuse("secret_unreadable") : accept(new Opened(text, { id: secret, nonce: kept.nonce }));
+}
+
+export async function replaceSecret(
+  secrets: SecretsHold,
+  ctx: CallContext,
+  opened: OpenedSecret,
+  replacement: unknown,
+): Promise<
+  Outcome<
+    SealedSecret,
+    | C.SecretAbsent
+    | C.SecretClassRefused
+    | C.SecretNotCallers
+    | C.SecretDestroyed
+    | C.SecretReplaced
+    | C.SecretMalformed
+    | C.SealKeyMissing
+  >
+> {
+  const hold = holdParts(secrets);
+  const { cr, seal } = hold.sealed;
+  const { id, nonce: openedUnder } = openedParts(opened);
+  const judged = () => {
+    const row = openable(hold, ctx, id);
+    return row.ok && row.value.nonce !== openedUnder ? refuse("secret_replaced") : row;
+  };
+  const row = judged();
+  if (!row.ok) return row;
+  if (!wellFormed(replacement, SECRET_MOST)) return refuse("secret_malformed");
+  if (seal === null) return refuse("seal_key_missing");
+  const entry: SealedSecret = { ...entryOf(row.value), replaced: cr.now(), replacedBy: ctx.caller };
+  const { nonce, sealed } = await seal.close(cr.randomness, hold.owner, identityOf(hold.owner, entry), replacement);
+  // Judged again after the encryption was awaited: nothing replaces a secret destroyed or replaced meanwhile, or whose
+  // caller's session or credential ended.
   const still = judged();
   if (!still.ok) return still;
-  return text === null ? refuse("secret_unreadable") : accept(new Opened(text));
+  return cr.write(ctx.caller, (tx) => {
+    exec(
+      tx,
+      sql`UPDATE ${SEALED_SECRETS} SET nonce = ${nonce}, sealed = ${sealed}, replaced_at = ${entry.replaced},
+        replaced_by = ${entry.replacedBy} WHERE secret = ${id}`,
+    );
+    return accept(entry);
+  });
 }
 
 export function destroySecret(

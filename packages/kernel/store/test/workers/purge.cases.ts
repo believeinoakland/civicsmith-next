@@ -9,9 +9,11 @@ import {
   bindPackage,
   declareTable,
   type HoldCheck,
+  lastWholePurge,
   type OneBundle,
   type PackageStore,
   parseStoreName,
+  projectStore,
   purge,
   read,
   registerHoldCheck,
@@ -31,6 +33,7 @@ import {
   refusedWith,
   STORE_NAME,
   storeOver,
+  testClock,
   value,
 } from "./support.ts";
 
@@ -144,6 +147,21 @@ export const Cases = casesObject({
   },
 
   // canon:6v3f9w — Nothing named in a litigation hold is purged
+  "a hold placed while the check answers is seen by the purge": async (state) => {
+    const { store, app, notes } = setUp(state);
+    value(
+      registerHoldCheck(store, async () => {
+        const stands = count(app, notes) > 2;
+        if (!stands)
+          value(transact(app, attribution(), (tx) => run(tx, sql`INSERT INTO ${notes} (id) VALUES ('hold')`)));
+        return stands;
+      }),
+    );
+    refusedWith(await purge(store, STORE_NAME, { form: "whole" }), "hold_in_place");
+    assert.equal(count(app, notes), 3);
+  },
+
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
   "a purge is refused when the hold cannot be asked: none is registered, it cannot tell, or it fails": async (
     state,
   ) => {
@@ -215,5 +233,25 @@ export const Cases = casesObject({
       assert.deepEqual(value(read(app, sql`SELECT bundle FROM ${entries}`)), [{ bundle: "B2" }]);
       assert.deepEqual(value(read(record, sql`SELECT bundle FROM ${bundles}`)), [{ bundle: "B2" }]);
       assert.equal(count(app, marks), 2);
+    },
+
+  // canon:0c6kn6 — Purge
+  "each scope answers when a purge of the whole store last cleared it, whatever a purge of one bundle did since":
+    async (state) => {
+      const clock = testClock(Date.UTC(2026, 11, 22, 8, 0, 0));
+      const store = storeOver(state, clock);
+      value(registerHoldCheck(store, asked(false).check));
+      const { corpus, project } = value(
+        bindEveryScope(store, { name: pkg("kernel-record"), tables: [notesTable()], idKinds: [], dependsOn: [] }),
+      );
+      const one = projectStore(project, "PROJ-2026-0001" as Id<string>);
+      const seen = () => [lastWholePurge(corpus), lastWholePurge(one)];
+      assert.deepEqual(seen(), [null, null]);
+      value(await purge(store, STORE_NAME, { form: "whole" }));
+      clock.advance(1000);
+      value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B1" as Id<string> }));
+      assert.deepEqual(seen(), ["2026-12-22T08:00:00.000Z", "2026-12-22T08:00:00.000Z"]);
+      value(await purge(store, STORE_NAME, { form: "whole" }));
+      assert.deepEqual(seen(), ["2026-12-22T08:00:01.000Z", "2026-12-22T08:00:01.000Z"]);
     },
 });

@@ -12,7 +12,7 @@ import {
   readCalculation,
   readTable,
   readWorkbook,
-  switchSuggestions,
+  registerSuggestionsReader,
 } from "../../contract.ts";
 import {
   act,
@@ -45,7 +45,7 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
     refusedWith(await act(w, proposeToAnalysis, { request: requestId(1), proposal: types }), "suggestions_off");
-    assert.deepEqual(await wrote(w, switchSuggestions, { on: true }), { on: true });
+    w.fakes.suggesting.add("ann");
     await looked(w, proposeToAnalysis, { request: requestId(1), proposal: types });
     await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant);
     refusedWith(
@@ -73,7 +73,34 @@ export const Cases = casesObject({
       await act(w, proposeToAnalysis, { request: requestId(3), proposal: { figure: "42" } }),
       "arguments_malformed",
     );
-    refusedWith(await act(w, switchSuggestions, { on: true }, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+  "until the reader of members' suggestions is registered every member's are off, and it is registered once": async (
+    s,
+  ) => {
+    const w = await world(s, { suggestionsReader: false });
+    w.fakes.suggesting.add("ann");
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
+    refusedWith(await act(w, proposeToAnalysis, { request: null, proposal: types }), "suggestions_off");
+    const { proposal } = await looked(w, proposeToAnalysis, { request: null, proposal: types }, w.ctx.assistant);
+    assert.deepEqual((await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 })).items, []);
+    refusedWith(
+      await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
+    refusedWith(
+      registerSuggestionsReader(w.analysis, () => true),
+      "slot_closed",
+    );
+    await world(s, {
+      before: (analysis) =>
+        refusedWith(
+          registerSuggestionsReader(analysis, () => true),
+          "slot_closed",
+        ),
+    });
   },
 
   // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
@@ -85,7 +112,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    await wrote(w, switchSuggestions, { on: true });
+    w.fakes.suggesting.add("ann");
     const t = value(await table(w, CSV, COLUMNS)).written;
     const recipe = {
       recipe: {
@@ -176,7 +203,7 @@ export const Cases = casesObject({
       [["the lookup found no row", "ann"]],
     );
     const late = await propose(5, types);
-    await wrote(w, switchSuggestions, { on: false });
+    w.fakes.suggesting.delete("ann");
     refusedWith(
       await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
@@ -196,7 +223,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    await wrote(w, switchSuggestions, { on: true });
+    w.fakes.suggesting.add("ann");
     const t = value(await table(w, CSV, COLUMNS)).written;
     const kinds = ["boolean", "integer", "date"];
     const ids: string[] = [];
@@ -238,14 +265,14 @@ export const Cases = casesObject({
         act(w, acceptAnalysisProposal, { proposal, taken }, ctx);
       const first = await send(types);
       const second = await send(hidden);
-      await wrote(w, switchSuggestions, { on: true }, w.ctx.bo);
+      w.fakes.suggesting.add("bo");
       assert.deepEqual(await open(), [], "Ann's own suggestions are off");
       refusedWith(await accept(first, { uptake: "as_proposed" }), "proposal_unknown");
       const [found, ...more] = await open(w.ctx.bo);
       assert.deepEqual(more, [], "the one on a hidden capture is not found");
       assert.deepEqual([found?.id, found?.by, found?.machine, found?.proposal], [first, "ai-1", true, types]);
       refusedWith(await accept(second, { uptake: "edited", content: types }, w.ctx.bo), "proposal_unknown");
-      await wrote(w, switchSuggestions, { on: true });
+      w.fakes.suggesting.add("ann");
       const own = await send(types, w.ctx.ann);
       assert.deepEqual(
         (await open()).map((one) => [one.id, one.machine]),
@@ -271,7 +298,7 @@ export const Cases = casesObject({
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "two acceptances at once make one act, and an act whose uptake is not kept is not kept either": async (s) => {
     const w = await world(s);
-    await wrote(w, switchSuggestions, { on: true });
+    w.fakes.suggesting.add("ann");
     const t = value(await table(w, CSV, COLUMNS)).written;
     const book = (
       await wrote(w, addWorkbook, {
