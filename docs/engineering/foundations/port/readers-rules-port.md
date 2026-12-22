@@ -60,7 +60,7 @@ None: `found/reading` has no canon entry yet, and no notice is open on a package
 
 ## Fixes
 
-After the blind verification (`readers-rules-verify.md`): 14 fixed, one of them (V2) in part; V15 rejected; V16 waits on unit S. Each fix has a test that fails without it. Tests: 45 passing, 3 skipped, of 48. This section stands over what is said above where they differ (decision 5, the test count, "contract.ts is untouched").
+After the blind verification (`readers-rules-verify.md`): 14 fixed, one of them (V2) in part; V15 rejected; V16 waits on unit S. Each fix has a test of the case found (not run against the old code). Tests: 45 passing, 3 skipped, of 48. This section stands over what is said above where they differ (decision 5, the test count, "contract.ts is untouched").
 
 | Finding | Result | Why, or what changed |
 |---|---|---|
