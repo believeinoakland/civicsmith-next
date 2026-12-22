@@ -16,6 +16,7 @@ import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Reference } from "@civicsmith/substrate-entities";
 import type { AssertedBy, Connection, ConnectionKind, MembershipJudgment, Nature, SystemRuleKey } from "../contract.ts";
+import { uncheckedIf } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
 
@@ -63,6 +64,8 @@ export type Held = {
   readonly derivation?: Derivation | null;
   readonly relation?: string | null;
   readonly pairKey?: string | null;
+  readonly unchecked?: boolean;
+  readonly recordedBy: Actor;
   readonly at: Instant;
 };
 
@@ -76,7 +79,7 @@ export function writeConnection(tx: Transaction, held: Held): RelationshipId {
   const by = held.assertedBy;
   runIn(
     tx,
-    sql`INSERT INTO ${CONNECTION} (id, kind, from_id, to_id, author_kind, author, rule, rule_version, grade, rank, through, ends, ref_from, ref_to, basis, cites, inferred, method, as_of, relation, pair_key, made_at) VALUES (${id}, ${held.kind}, ${held.from}, ${held.to}, ${by.by}, ${by.by === "member" ? by.member : null}, ${by.by === "system" ? by.rule : null}, ${by.by === "system" ? by.version : null}, ${JSON.stringify(held.grade)}, ${gradeRank(held.grade)}, ${held.through ?? null}, ${json(held.ends)}, ${json(held.references?.from)}, ${json(held.references?.to)}, ${held.basis ?? null}, ${JSON.stringify(held.cites ?? [])}, ${held.inferred === true ? 1 : 0}, ${held.derivation?.method ?? null}, ${held.derivation?.asOf ?? null}, ${held.relation ?? null}, ${held.pairKey ?? null}, ${held.at})`,
+    sql`INSERT INTO ${CONNECTION} (id, kind, from_id, to_id, author_kind, author, rule, rule_version, grade, rank, through, ends, ref_from, ref_to, basis, cites, unchecked, inferred, method, as_of, relation, pair_key, recorded_by, made_at) VALUES (${id}, ${held.kind}, ${held.from}, ${held.to}, ${by.by}, ${by.by === "member" ? by.member : null}, ${by.by === "system" ? by.rule : null}, ${by.by === "system" ? by.version : null}, ${JSON.stringify(held.grade)}, ${gradeRank(held.grade)}, ${held.through ?? null}, ${json(held.ends)}, ${json(held.references?.from)}, ${json(held.references?.to)}, ${held.basis ?? null}, ${JSON.stringify(held.cites ?? [])}, ${held.unchecked === true ? 1 : 0}, ${held.inferred === true ? 1 : 0}, ${held.derivation?.method ?? null}, ${held.derivation?.asOf ?? null}, ${held.relation ?? null}, ${held.pairKey ?? null}, ${held.recordedBy}, ${held.at})`,
   );
   return id as RelationshipId;
 }
@@ -177,6 +180,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     derivation: method === null || asOf === null ? null : { method, asOf },
     judgment: kind === "file_member" ? judgmentOf(state, text(row.id)) : null,
     at: text(row.made_at) as Instant,
+    ...uncheckedIf(Number(row.unchecked) === 1),
   };
 }
 

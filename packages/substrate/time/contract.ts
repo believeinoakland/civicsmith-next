@@ -253,7 +253,7 @@ export const registerGoverningLines: (time: Time, kinds: readonly RelationshipKi
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. Every act that writes a world fact (an attestation, a participant, a relation, a placement)
+ *  `slice/understanding`'s test. Every act that writes a world fact (an attestation, a participant, a relation, a placement)
  *  refuses one citing a hypothesis; until the test is filled, such acts are refused `hypotheses_unreadable`. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
@@ -270,7 +270,7 @@ export type FollowReader = (
 ) => Outcome<boolean, ForeignCode>;
 
 /** Takes the handle and the follow reader, and registers it; there is one. Filled once at startup by the composition
- *  root with the read of members' following that `slice/operations` keeps ("Standing intent and monitoring"), which
+ *  root with the read of members' following that `slice/following` keeps ("Standing intent and monitoring"), which
  *  time does not import. `importSourceRows` asks it before writing; until it is filled, every import is refused
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
@@ -300,7 +300,8 @@ export const registerLiveDeadlines: (
 // ---- what time answers to a search ----
 
 /** The types of record time answers a search with, a closed list: a standing `event`; a standing `event_relation`; a
- *  `dated_fact`; a standing `recurrence`; and a `progression`, in its current version, under its key. A proposal not
+ *  `dated_fact`; a standing `recurrence`; and a `progression`, in its current version, under `progression:` and
+ *  its key. A proposal not
  *  taken up, a stage's reading, which is derived, and a local fact, which is the profile's, are none. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export type TimeRecordType = "event" | "event_relation" | "dated_fact" | "recurrence" | "progression";
@@ -308,8 +309,8 @@ export type TimeRecordType = "event" | "event_relation" | "dated_fact" | "recurr
 /** The fields a search may ask of time's records, a closed list; a record of a type that has no such field never
  *  matches a condition on it. `kind`: an event's, a relation's or a dated fact's. `status` and `role` (that some
  *  participant has it): an event's. `when`: an event's when or a dated fact's value. `grade`: an event's governing
- *  attestation's, a relation's assertion's or a dated fact's. `by`: who held or wrote it. `recorded`: when. Each but
- *  `role` may order an answer.
+ *  attestation's, a relation's assertion's or a dated fact's. `by`: who held or wrote it, and of an event, who held the
+ *  first attestation the call may see. `recorded`: when. Each but `role` may order an answer.
  *
  *  A when is compared as the band it is: a comparison its band does not settle, and any on an event with none the call
  *  may see, is undetermined. */
@@ -320,7 +321,7 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
 
 /** The parts time's records show, beside the fields above: a date's `precision` and `zone`; an event's stated `place`,
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
- *  (`concern`), and the `basis` of each testimony attesting it; a relation's two events (`from`, `to`); a recurrence's
+ *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`, `to`); a recurrence's
  *  body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and `unchecked`, as
  *  `Unchecked` says. A search's words are matched against the place, the labels, the basis and the names, and never
  *  against a code, an id or a grade.
@@ -1324,7 +1325,9 @@ export type DueAsk =
 
 /** No rule of that key is in the jurisdiction's deadlines. */
 export type RuleUnknown = "rule_unknown";
-/** The active profiles hold no venue of an action kind of that name, so no calendar or hours of its own are known. */
+/** The active profiles hold no action kind of that name, so it names no venue. A kind they hold with no venue stated is
+ *  answered undetermined. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type VenueUnknown = "venue_unknown";
 
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time`

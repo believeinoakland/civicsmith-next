@@ -5,6 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import type { CitationRefused } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
   CascadeReach,
@@ -15,6 +16,7 @@ import type {
   ParticipantId,
 } from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { mayAttest } from "./citing.ts";
 import { order } from "./dates.ts";
 import {
   EVENT_ID,
@@ -48,6 +50,7 @@ import {
   hypothesisFence,
   isEventKind,
   isEventStatus,
+  isMember,
   isRole,
   nextSeq,
   participantOf,
@@ -59,16 +62,23 @@ import {
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
-import { idText, LIST_MAX, memberText, text } from "./shapes.ts";
+import { idText, isObject, LIST_MAX, memberText, text } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** Whether the caller is a member acting in their own session: a machine never holds, confirms or decides. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
-export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+/** Judges what the attestation an act was given cites, and then runs the act, which waits on nothing. */
+async function attested<T, C extends string>(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+  act: (unchecked: boolean) => Outcome<T, C, OffendingItems>,
+): Answer<T, C | CitationRefused> {
+  const judged = await mayAttest(state, ctx, isObject(given) ? given.attestation : null);
+  return judged.ok ? act(judged.value) : judged;
+}
 
 /** Runs the work, which refuses nothing, as one transaction in time's scope, attributed to the caller. */
 export function inTransaction<T>(
@@ -134,12 +144,13 @@ export function holdParticipant(
 /** Holds an event from its first attestation as the member's act. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
-export async function holdEventRun(
+export function holdEventNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
+  unchecked: boolean,
   taking: Taking | null = null,
-): Answer<
+): Outcome<
   Event,
   | "arguments_malformed"
   | "not_a_member"
@@ -152,7 +163,8 @@ export async function holdEventRun(
   | "hypothesis_cited"
   | "hypotheses_unreadable"
   | "when_stale"
-  | "date_malformed"
+  | "date_malformed",
+  OffendingItems
 > {
   const args = parseHoldEvent(given);
   if (!args.ok) return args;
@@ -182,7 +194,7 @@ export async function holdEventRun(
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
     holdEventRow(state, tx, ctx, { kind, status, where, within }, id);
-    addConcerns(tx, id, holdAttestation(state, tx, ctx, id, attestation), concerns);
+    addConcerns(tx, id, holdAttestation(state, tx, ctx, id, attestation, unchecked), concerns);
     rebuildWhen(state, tx, id);
     if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
     return accept(id);
@@ -190,17 +202,21 @@ export async function holdEventRun(
   return id.ok ? accept(readBack(state, ctx, id.value)) : id;
 }
 
+export const holdEventRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, (unchecked) => holdEventNow(state, ctx, given, unchecked));
+
 const eventLike = (value: string): boolean => value.startsWith("EVT-");
 
 /** Adds a further attestation to an event, rebuilding its when in the same transaction; one the event already holds
  *  is not held twice. A date it moves is not cascaded: it moves only by a governing change, a merge, a split or a
  *  re-import. */
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
-export async function attestRun(
+function attestNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<
+  unchecked: boolean,
+): Outcome<
   Event,
   | "arguments_malformed"
   | "not_a_member"
@@ -211,7 +227,8 @@ export async function attestRun(
   | "hypotheses_unreadable"
   | "when_stale"
   | "text_malformed"
-  | "date_malformed"
+  | "date_malformed",
+  OffendingItems
 > {
   const args = parseAttest(given);
   if (!args.ok) return args;
@@ -224,13 +241,16 @@ export async function attestRun(
   if (fence !== null) return fence;
   const done = inTransaction(state, ctx, (tx) => {
     if (sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation);
+      holdAttestation(state, tx, ctx, event, attestation, unchecked);
       rebuildWhen(state, tx, event);
     }
     return accept(true);
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
 }
+
+export const attestRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, (unchecked) => attestNow(state, ctx, given, unchecked));
 
 /** An attestation named or given: an id of one the event holds, or one given from outside, held in the transaction. */
 function namedOrGiven(
@@ -246,11 +266,12 @@ function namedOrGiven(
 
 /** Records where an event took place, with the attestation that states it: one the event holds, or a further one. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-export async function setWhereRun(
+function setWhereNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<
+  unchecked: boolean,
+): Outcome<
   Event,
   | "arguments_malformed"
   | "not_a_member"
@@ -261,7 +282,8 @@ export async function setWhereRun(
   | "text_malformed"
   | "hypothesis_cited"
   | "hypotheses_unreadable"
-  | "date_malformed"
+  | "date_malformed",
+  OffendingItems
 > {
   const args = parseSetWhere(given);
   if (!args.ok) return args;
@@ -279,7 +301,7 @@ export async function setWhereRun(
   if (fence !== null) return fence;
   const done = inTransaction(state, ctx, (tx) => {
     if ("form" in attestation && sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation);
+      holdAttestation(state, tx, ctx, event, attestation, unchecked);
       rebuildWhen(state, tx, event);
     }
     runIn(tx, sql`UPDATE ${EVENT} SET place = ${canonicalJson(where as unknown as JsonValue)} WHERE id = ${event}`);
@@ -288,13 +310,17 @@ export async function setWhereRun(
   return done.ok ? accept(readBack(state, ctx, event)) : done;
 }
 
+export const setWhereRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, (unchecked) => setWhereNow(state, ctx, given, unchecked));
+
 /** Records an event's status, with the attestation that states it. */
 // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
-export async function setStatusRun(
+function setStatusNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<
+  unchecked: boolean,
+): Outcome<
   Event,
   | "arguments_malformed"
   | "not_a_member"
@@ -305,7 +331,8 @@ export async function setStatusRun(
   | "hypothesis_cited"
   | "hypotheses_unreadable"
   | "text_malformed"
-  | "date_malformed"
+  | "date_malformed",
+  OffendingItems
 > {
   const args = parseSetStatus(given);
   if (!args.ok) return args;
@@ -320,7 +347,7 @@ export async function setStatusRun(
   const status = args.value.status;
   const done = inTransaction(state, ctx, (tx) => {
     if (sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation);
+      holdAttestation(state, tx, ctx, event, attestation, unchecked);
       rebuildWhen(state, tx, event);
     }
     runIn(tx, sql`UPDATE ${EVENT} SET status = ${status} WHERE id = ${event}`);
@@ -328,6 +355,9 @@ export async function setStatusRun(
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
 }
+
+export const setStatusRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, (unchecked) => setStatusNow(state, ctx, given, unchecked));
 
 /** Makes one of an event's dated attestations the governing one, kept with the member's reason; where the date moves,
  *  the cascade is set off over the event's direct dependents. */
@@ -425,12 +455,13 @@ export function attestParticipant(
   ctx: CallContext,
   part: { readonly event: EventId; readonly entity: string; readonly role: string },
   given: GivenAttestation,
+  unchecked: boolean,
   taking: Taking,
 ): ParticipantId {
   const held = inTransaction(state, ctx, (tx) => {
     let attestation = sameAttestation(tx, part.event, given);
     if (attestation === null) {
-      attestation = holdAttestation(state, tx, ctx, part.event, given);
+      attestation = holdAttestation(state, tx, ctx, part.event, given, unchecked);
       rebuildWhen(state, tx, part.event);
     }
     const id = participantIn(state, tx, ctx, { ...part, attestation, vote: null });
@@ -633,12 +664,13 @@ export async function splitEventRun(
 // canon:rbda4a — "Precedes" is a cited order a member records only where the dates leave the order undetermined
 // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
 // canon:xhc8th — Event relations are kept apart from the lines between organizations and from the relations between laws
-export async function relateEventsRun(
+export function relateEventsNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
+  unchecked: boolean,
   taking: Taking | null = null,
-): Answer<
+): Outcome<
   EventRelation,
   | "arguments_malformed"
   | "not_a_member"
@@ -650,7 +682,8 @@ export async function relateEventsRun(
   | "hypothesis_cited"
   | "hypotheses_unreadable"
   | "text_malformed"
-  | "date_malformed"
+  | "date_malformed",
+  OffendingItems
 > {
   const args = parseRelate(given);
   if (!args.ok) return args;
@@ -678,7 +711,7 @@ export async function relateEventsRun(
     };
     const held = sameRelation(tx, { kind, from, to }, attestation);
     if (held !== null) return answer(held);
-    const att = holdAttestation(state, tx, ctx, null, attestation);
+    const att = holdAttestation(state, tx, ctx, null, attestation, unchecked);
     const seq = nextSeq(tx, RELATION);
     const id = `rel-${seq}`;
     runIn(
@@ -688,6 +721,9 @@ export async function relateEventsRun(
     return answer(id);
   });
 }
+
+export const relateEventsRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, (unchecked) => relateEventsNow(state, ctx, given, unchecked));
 
 /** An event's when as the call may see it, or `null`. */
 function seenWhen(state: TimeState, ctx: CallContext, event: EventId): DateTime | null {

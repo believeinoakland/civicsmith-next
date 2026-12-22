@@ -1,5 +1,5 @@
-// Entities' state, which its handle is: the store handle, the readers the composition root gives, the clock, and the
-// names `kernel/dimension` gave its kinds. It holds nothing read from storage, so nothing outlives a request.
+// Entities' state, which its handle is: the store handle, the readers the composition root gives, the clock, the names
+// `kernel/dimension` gave its kinds, and its one slot, the passage judge. It holds nothing read from storage, so nothing outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -13,7 +13,14 @@ import {
   type Statement,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { DocumentId, DocumentSight, JurisdictionReader, RelationKind } from "../contract.ts";
+import type {
+  DocumentId,
+  DocumentSight,
+  JurisdictionReader,
+  PassageJudge,
+  RelationKind,
+  Unchecked,
+} from "../contract.ts";
 
 /** The names `kernel/dimension` gave entities' kinds. */
 export type KindNames = {
@@ -27,6 +34,7 @@ export class EntitiesState {
   readonly #documents: DocumentSight;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
+  judge: PassageJudge | null = null;
 
   constructor(store: PackageStore, jurisdiction: JurisdictionReader, documents: DocumentSight, clock: Clock) {
     this.store = store;
@@ -76,6 +84,10 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
     throw new TypeError(`entities: a statement was refused (${outcome.code} ${outcome.engineCode ?? ""})`);
   return outcome.value;
 }
+
+/** The mark a fact shows where the record could not check, when it was cited, that its passage lies in its document. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export const uncheckedIf = (unchecked: boolean): Unchecked => (unchecked ? { unchecked: true } : {});
 
 export const text = (value: unknown): string => String(value);
 export const textOrNull = (value: unknown): string | null =>

@@ -15,6 +15,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import {
+  type CitationRefused,
   type CitedPassage,
   ENTITY_KINDS,
   type EntityId,
@@ -34,6 +35,7 @@ import type {
   StageTiming,
   StageUndetermined,
 } from "../contract.ts";
+import { mayCite, notInUse } from "./citing.ts";
 import { order } from "./dates.ts";
 import {
   parseDecide,
@@ -44,12 +46,12 @@ import {
   parseReadInstance,
   parseReadProgression,
 } from "./declare.ts";
-import { inTransaction, isMember } from "./event-acts.ts";
+import { inTransaction } from "./event-acts.ts";
 import { limitOk, PAGE_MAX } from "./event-reads.ts";
-import { entityHeld, eventIdOf, eventView, hypothesisFence, seenStanding, standing } from "./events.ts";
+import { entityHeld, eventIdOf, eventView, hypothesisFence, isMember, seenStanding, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text } from "./shapes.ts";
+import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text, uncheckedIf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
 
@@ -153,6 +155,7 @@ function basisOf(
   state: TimeState,
   ctx: CallContext,
   value: unknown,
+  unchecked: boolean,
 ): DefinitionBasis | null | "basis_missing" | "passage_unknown" {
   if (value === null) return null;
   if (!isObject(value) || !keysAre(value, [], ["statement", "cites"])) return "basis_missing";
@@ -166,7 +169,7 @@ function basisOf(
   const at = passage(cites);
   if (at === null) return "basis_missing";
   if (!state.sees(ctx, at.document)) return "passage_unknown";
-  return { statement, cites: at };
+  return { statement, cites: at, ...uncheckedIf(unchecked) };
 }
 
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
@@ -189,11 +192,15 @@ export async function declareProgressionRun(
   | "basis_missing"
   | "version_not_current"
   | "passage_unknown"
+  | CitationRefused
 > {
   const args = parseDeclareProgression(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { key, follows, revises } = args.value;
+  const stated = args.value.basis;
+  const judged = await mayCite(state, ctx, [isObject(stated) ? passage(stated.cites) : null]);
+  if (!judged.ok) return judged;
   const name = memberText(args.value.name, NAME_MAX);
   if (!KEY.test(key) || name === null) return refuse("arguments_malformed");
   if (!follows.every((kind) => (ENTITY_KINDS as readonly string[]).includes(kind)))
@@ -209,7 +216,7 @@ export async function declareProgressionRun(
   const current = definition(state, key, null);
   if ((current === null) !== (revises === null) || (current !== null && revises !== current.version))
     return refuse("version_not_current");
-  const basis = basisOf(state, ctx, args.value.basis);
+  const basis = basisOf(state, ctx, stated, judged.value[0] === true);
   if (basis === "basis_missing" || basis === "passage_unknown") return refuse(basis);
   if (current !== null && basis === null) return refuse("basis_missing");
   const followed = [...new Set(follows)];
@@ -377,11 +384,17 @@ function readStages(
     list.push(item);
     placed.set(text(row.stage), list);
   }
-  const discharged = new Set(
-    state
-      .rows(sql`SELECT DISTINCT stage FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity}`)
-      .map((row) => text(row.stage)),
+  const discharges = state.rows(
+    sql`SELECT stage, document, unchecked FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   );
+  // The latest exception document of a stage the call may see says whether its passage went unchecked.
+  const uncheckedAt = (stage: string): boolean => {
+    const seen = discharges.filter((row) => {
+      const cited = json<CitedPassage | string>(row.document);
+      return row.stage === stage && state.sees(ctx, typeof cited === "string" ? cited : cited.document);
+    });
+    return Number(seen[seen.length - 1]?.unchecked ?? 0) === 1;
+  };
   const now = instantAt(state.nowMs(), "second");
   const reads = def.stages.map((stage): Read => {
     const items = placed.get(stage.key) ?? [];
@@ -409,8 +422,14 @@ function readStages(
     if (anchors.some((item) => item.canceled))
       return read({ state: "owes_nothing", due: null, why: null, level: null });
     if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0)) {
-      if (discharged.has(stage.key))
-        return read({ state: "skipped_with_exception", due: null, why: null, level: null });
+      if (discharges.some((row) => row.stage === stage.key))
+        return read({
+          state: "skipped_with_exception",
+          due: null,
+          why: null,
+          level: null,
+          ...uncheckedIf(uncheckedAt(stage.key)),
+        });
       return stage.required === "unless_exception"
         ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
         : read({ state: "missing", due: null, why: null, level: "meaning" });
@@ -515,6 +534,7 @@ export async function placeInStageRun(
   | "stage_full"
   | "event_unknown"
   | "passage_unknown"
+  | "document_not_in_use"
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
@@ -533,6 +553,8 @@ export async function placeInStageRun(
   const event = eventIdOf(item);
   const placed: string | null = event !== null ? seenStanding(state, ctx, event) : state.sees(ctx, item) ? item : null;
   if (placed === null) return refuse(event !== null ? "event_unknown" : "passage_unknown");
+  const outOfUse = event === null ? notInUse(state, ctx, [placed]) : null;
+  if (outOfUse !== null) return outOfUse;
   const fence = hypothesisFence(state, [entity, item]);
   if (fence !== null) return fence;
   const held = state
@@ -571,16 +593,20 @@ export async function dischargeStageRun(
   | "stage_unknown"
   | "passage_unknown"
   | "text_malformed"
+  | CitationRefused
 > {
   const args = parseDischarge(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const document = typeof args.value.document === "string" ? idText(args.value.document) : passage(args.value.document);
+  const judged =
+    typeof document === "string" ? await mayCite(state, ctx, [], [document]) : await mayCite(state, ctx, [document]);
+  if (!judged.ok) return judged;
   const def = definition(state, args.value.progression, null);
   if (def === null) return refuse("progression_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
   if (!def.stages.some((s) => s.key === args.value.stage)) return refuse("stage_unknown");
-  const document = typeof args.value.document === "string" ? idText(args.value.document) : passage(args.value.document);
   if (document === null) return refuse("arguments_malformed");
   const cited: CitedPassage | string = document;
   const id = typeof cited === "string" ? cited : cited.document;
@@ -591,7 +617,7 @@ export async function dischargeStageRun(
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${reason}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${judged.value[0] === true ? 1 : 0}, ${reason}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(true);
   });

@@ -19,6 +19,7 @@ import type {
   AliasAbsent,
   AliasHeld,
   ArgumentsMalformed,
+  CitationRefused,
   ConcernedDocument,
   DeclaredRelation,
   DocumentId,
@@ -147,15 +148,16 @@ const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOut
   effectOutside: false,
 };
 
-/** Declares an authored op, admitted to a member's own session only. */
+/** Declares an authored op, admitted to a member's own session only unless the classes say otherwise. */
 function authoredOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, C, AuthoredNature> {
   const op = declareOp<A, "one", T, C, AuthoredNature>({
     owner: PACKAGE_NAME,
     name,
-    classes: ["interface"],
+    classes,
     applies: "one",
     target: null,
     dryRun: false,
@@ -308,7 +310,13 @@ export const withdrawAlias: Op<
 export const declareRelation: Op<
   DeclareRelationArgs,
   { readonly relation: RelationId },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | RelationKindUnknown
+  | RelationSelf
+  | TextMalformed,
   "authored"
 > = authoredOp("declare_relation", parseDeclareRelation);
 
@@ -323,7 +331,13 @@ export const withdrawRelation: Op<
 export const addIdentifier: Op<
   AddIdentifierArgs,
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | SpaceUnknown
+  | IdentifierUnrecognized
+  | IdentifierHeld,
   "authored"
 > = authoredOp("add_identifier", parseAddIdentifier);
 
@@ -334,19 +348,21 @@ export const withdrawIdentifier: Op<
   "authored"
 > = authoredOp("withdraw_identifier", parseWithdrawIdentifier);
 
+// The scheduler's class is admitted as well: the slice that reads documents reads what a member opened, cited or asked
+// for in the background.
 // canon:9h9mg8 — From readings to entities
 export const resolve: Op<
   ResolveArgs,
   readonly (Resolution | Unresolved)[],
-  ArgumentsMalformed | DocumentUnknown | ReferencesOver,
+  ArgumentsMalformed | CitationRefused | DocumentUnknown | ReferencesOver,
   "authored"
-> = authoredOp("resolve_references", parseResolve);
+> = authoredOp("resolve_references", parseResolve, ["interface", "scheduler"]);
 
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export const testify: Op<
   TestifyArgs,
   Resolution,
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | TextMalformed,
+  ArgumentsMalformed | CitationRefused | DocumentUnknown | EntityUnknown | TextMalformed,
   "authored"
 > = authoredOp("testify_resolution", parseTestify);
 

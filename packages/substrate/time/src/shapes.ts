@@ -1,7 +1,8 @@
 // The shapes read from outside (a passage, a document's id, a member's text, plain JSON) and the limits on what a
 // member writes. Pure: nothing here reads storage, the clock or the profiles.
+import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
 
 /** The most characters a reason, a basis, a statement or how a fact was checked holds. */
 export const PROSE_MAX = 2000;
@@ -64,33 +65,24 @@ export function idText(value: unknown): string | null {
   return /^[^\s\p{C}]+$/u.test(value) ? value : null;
 }
 
-/** The kinds of extent the passage grammar names. */
-const EXTENT_KINDS: ReadonlySet<string> = new Set([
-  "document",
-  "pdf-page",
-  "sheet-cell",
-  "sheet-range",
-  "slide-shape",
-  "doc-para",
-  "doc-table",
-  "image",
-  "doc-part",
-  "envelope",
-]);
-
-/** A passage from outside, or `null`: a document's id and an extent naming one of the grammar's kinds with a form a
- *  person reads, kept as given. Whether the call may see the document is asked of the record. */
+/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as given. Whether the
+ *  call may see the document is asked of the record. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value) || !keysAre(value, ["document", "extent"])) return null;
   const document = idText(value.document);
-  const extent = value.extent;
-  if (document === null || !isObject(extent)) return null;
-  if (typeof extent.kind !== "string" || !EXTENT_KINDS.has(extent.kind)) return null;
-  if (typeof extent.ref !== "string" || extent.ref.trim().length === 0) return null;
-  const json = asJson(extent);
+  if (document === null || !readExtent(value.extent).ok) return null;
+  const json = asJson(value.extent);
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
+
+/** The mark a fact shows where the record could not check, when it was cited, that its passage lies in its document. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export const uncheckedIf = (unchecked: boolean): Unchecked => (unchecked ? { unchecked: true } : {});
+/** The mark as a row holds it. */
+export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked =>
+  uncheckedIf(Number(row.unchecked ?? 0) === 1);
 
 /** A list from outside of at most the limit's items. */
 export const boundedList = (value: unknown, max = LIST_MAX): readonly unknown[] | null =>

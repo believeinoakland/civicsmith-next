@@ -8,6 +8,7 @@ import type {
   Event,
   EventKind,
   EventsConcerning,
+  EventWindow,
   FollowReader,
   HypothesisTest,
   InForceResolver,
@@ -117,8 +118,9 @@ export function eventsConcerning(
   entity: unknown,
   kinds: readonly EventKind[] | null,
   limit: number,
-): Outcome<EventsConcerning, "arguments_malformed" | "entity_unknown" | "vocabulary_unknown"> {
-  return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit);
+  window: EventWindow | null = null,
+): Outcome<EventsConcerning, "arguments_malformed" | "date_malformed" | "entity_unknown" | "vocabulary_unknown"> {
+  return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit, window);
 }
 
 export function eventKinds(time: Time): KindNames {

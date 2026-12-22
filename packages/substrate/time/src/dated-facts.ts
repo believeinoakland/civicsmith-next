@@ -6,13 +6,25 @@ import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@c
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readBundle } from "@civicsmith/kernel-record";
 import { append, sql } from "@civicsmith/kernel-store";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind } from "../contract.ts";
+import { mayCite } from "./citing.ts";
 import { plain, readDate } from "./dates.ts";
 import { DATED_FACT_KINDS, parseDocumentArgs, parseRecordDatedFacts } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text } from "./shapes.ts";
+import {
+  boundedList,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  memberText,
+  NAME_MAX,
+  passage,
+  text,
+  uncheckedOf,
+} from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
@@ -23,6 +35,7 @@ export type Given = {
   readonly value: DateTime;
   readonly method: string;
   readonly grade: Grade;
+  readonly unchecked: boolean;
 };
 
 /** One fact from outside, as the slice that reads documents draws it: the passage in the document that states the
@@ -33,7 +46,7 @@ function givenFact(
   ctx: CallContext,
   document: string,
   value: unknown,
-): Given | "arguments_malformed" | "passage_unknown" | "date_malformed" {
+): Omit<Given, "unchecked"> | "arguments_malformed" | "passage_unknown" | "date_malformed" {
   if (!isObject(value) || !keysAre(value, ["passage", "kind", "value", "method"], ["grade"]))
     return "arguments_malformed";
   const at = passage(value.passage);
@@ -63,6 +76,7 @@ const factOf = (row: Readonly<Record<string, unknown>>): DatedFact => ({
   value: { value: text(row.value), precision: text(row.precision) as DateTime["precision"], zone: text(row.zone) },
   method: text(row.method),
   grade: json<Grade>(row.grade),
+  ...uncheckedOf(row),
 });
 
 /** Whether the request names the document: a bundle the call may see, other than the document, whose standing edges
@@ -87,7 +101,7 @@ export async function recordDatedFactsRun(
 ): Promise<
   Outcome<
     readonly DatedFact[],
-    "arguments_malformed" | "passage_unknown" | "date_malformed" | "document_not_requested",
+    "arguments_malformed" | "passage_unknown" | "date_malformed" | "document_not_requested" | CitationRefused,
     OffendingItems
   >
 > {
@@ -99,13 +113,20 @@ export async function recordDatedFactsRun(
   if (document === null || request === null || list === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
   if (!requests(state, ctx, request, document)) return refuse("document_not_requested");
-  const facts: Given[] = [];
+  const facts: Omit<Given, "unchecked">[] = [];
   for (const value of list) {
     const fact = givenFact(state, ctx, document, value);
     if (typeof fact === "string") return refuse(fact);
     facts.push(fact);
   }
-  return holdFacts(state, ctx, document, request, facts);
+  const judged = await mayCite(
+    state,
+    ctx,
+    facts.map((fact) => fact.passage),
+  );
+  if (!judged.ok) return judged;
+  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] === true }));
+  return holdFacts(state, ctx, document, request, held);
 }
 
 /** Holds the facts drawn from a document for the request given, each once, answering them in the order given; where they
@@ -142,6 +163,7 @@ export function holdFacts(
           zone: fact.value.zone,
           method: fact.method,
           grade: canonicalJson(fact.grade as unknown as JsonValue),
+          unchecked: fact.unchecked ? 1 : 0,
           requested_by: request,
           author: ctx.caller,
           made_at: state.now(),

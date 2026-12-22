@@ -1,11 +1,11 @@
-// What the composition root and the packages above reach through ties' handle: the names its kinds were given, its two
+// What the composition root and the packages above reach through ties' handle: the names its kinds were given, its three
 // slots, and the sources attached to a declared relation.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EdgeKind } from "@civicsmith/kernel-record";
 import type { RelationId } from "@civicsmith/substrate-entities";
-import type { Connection, ConnectionKind, HypothesisTest, SlotClosed, Ties } from "../contract.ts";
+import type { Connection, ConnectionKind, HypothesisTest, SlotClosed, TextReader, Ties } from "../contract.ts";
 import { stepSourcesFor } from "./evidenced.ts";
 import { accept, refuse } from "./outcome.ts";
 import { TiesState } from "./state.ts";
@@ -35,6 +35,14 @@ export function registerHypothesisTest(ties: Ties, test: HypothesisTest): Outcom
   const state = TiesState.of(ties);
   if (state.served || state.hypothesis !== null) return refuse("slot_closed");
   state.hypothesis = test;
+  return accept(true);
+}
+
+/** Registers the one reader of captured text, until ties serves its first call. */
+export function registerTextReader(ties: Ties, reader: TextReader): Outcome<true, SlotClosed> {
+  const state = TiesState.of(ties);
+  if (state.served || state.texts !== null) return refuse("slot_closed");
+  state.texts = reader;
   return accept(true);
 }
 

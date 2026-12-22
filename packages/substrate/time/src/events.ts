@@ -24,7 +24,18 @@ import type {
 import { plain, readDate } from "./dates.ts";
 import { EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { refuse } from "./outcome.ts";
-import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
+import {
+  idText,
+  isObject,
+  json,
+  keysAre,
+  memberText,
+  NAME_MAX,
+  passage,
+  text,
+  textOrNull,
+  uncheckedOf,
+} from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CHOICE, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
 
@@ -110,6 +121,10 @@ export function nextSeq(tx: Transaction, table: Parameters<typeof sql>[1]): numb
   const [row] = runIn(tx, sql`SELECT coalesce(max(seq), 0) + 1 AS n FROM ${table}`);
   return Number(row?.n ?? 1);
 }
+
+/** Whether the caller is a member acting in their own session: a machine never holds, confirms or decides. */
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
 // ---- the hypothesis fence ----
 
@@ -220,19 +235,21 @@ export function givenAttestation(
   return "arguments_malformed";
 }
 
-/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id. */
+/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` says that
+ *  the record could not tell whether its passage lies in its document. */
 export function holdAttestation(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
   event: EventId | null,
   given: GivenAttestation,
+  unchecked: boolean,
 ): AttestationId {
   const seq = nextSeq(tx, ATTESTATION);
   const id = `att-${seq}` as AttestationId;
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${unchecked ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
   );
   return id;
 }
@@ -346,7 +363,7 @@ export function heldWhen(
 
 /** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
  *  fact's document and the passage's. */
-function attestationSeen(state: TimeState, ctx: CallContext, row: Readonly<Record<string, unknown>>): boolean {
+export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonly<Record<string, unknown>>): boolean {
   if (row.form !== "dated_fact") return true;
   if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
   return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
@@ -468,6 +485,7 @@ function attestationOf(row: Readonly<Record<string, unknown>>, governing: Attest
     directness: text(row.directness) as Attestation["directness"],
     grade: json<Grade>(row.grade),
     governs: row.id === governing,
+    ...uncheckedOf(row),
   };
 }
 

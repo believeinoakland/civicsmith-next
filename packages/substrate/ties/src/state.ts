@@ -1,5 +1,5 @@
 // Ties' state, which its handle is: what the composition root gave it, the names `kernel/dimension` and
-// `kernel/record` gave its kinds, and its two slots. It holds nothing read from storage, so nothing outlives a request.
+// `kernel/record` gave its kinds, and its three slots. It holds nothing read from storage, so nothing outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
@@ -19,8 +19,9 @@ import {
 import type { WorkHold } from "@civicsmith/kernel-work";
 import { type DocumentId, type Entities, entityOf, type JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { ConnectionKind, HypothesisTest, OriginReader, TiesStart } from "../contract.ts";
+import type { ConnectionKind, HypothesisTest, OriginReader, TextReader, TiesStart } from "../contract.ts";
 import { PRODUCED_BY, THEME_ID } from "./declare.ts";
+import { isObject } from "./shapes.ts";
 import { THEME } from "./tables.ts";
 
 export class TiesState {
@@ -37,6 +38,7 @@ export class TiesState {
   linksTo: EdgeKind | null = null;
   readonly overlapKinds: RelationshipKindName[] = [];
   hypothesis: HypothesisTest | null = null;
+  texts: TextReader | null = null;
   /** Set at the first call ties serves, which closes its slots. */
   served = false;
 
@@ -66,6 +68,12 @@ export class TiesState {
   /** The jurisdiction the active profiles read as, read afresh at each call. */
   jurisdiction(): Jurisdiction {
     return this.#jurisdiction();
+  }
+
+  /** The zone the jurisdiction's days are read in; UTC where it holds none. */
+  zone(): string {
+    const zone = this.jurisdiction().view.time_zone;
+    return isObject(zone) && typeof zone.value === "string" ? zone.value : "UTC";
   }
 
   /** The present, to the millisecond. */

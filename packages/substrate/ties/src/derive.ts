@@ -14,6 +14,7 @@ import { type CallContext, call, type ForeignCode, type OffendingItems } from "@
 import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
 import { sql, transact } from "@civicsmith/kernel-store";
 import {
+  type CitationRefused,
   type ConcernedDocument,
   type EntityId,
   entityOf,
@@ -32,6 +33,7 @@ import type {
   MentionUnknown,
   NotAMember,
 } from "../contract.ts";
+import { mayCite } from "./citing.ts";
 import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -139,6 +141,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         cites: [pair.first.strongest.reference.passage, pair.second.strongest.reference.passage],
         derivation,
         pairKey,
+        recordedBy: ctx.caller,
         at,
       });
     }
@@ -262,7 +265,7 @@ export async function chooseRun(
   state: TiesState,
   ctx: CallContext,
   args: ChooseArgs,
-): Answer<Connection, ArgumentsMalformed | NotAMember | ConnectionUnknown | MentionUnknown> {
+): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown> {
   if ((args.end !== "from" && args.end !== "to") || !isObject(args.reference)) return refuse("arguments_malformed");
   if (ctx.class !== "interface") return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["mentioned_together"]);
@@ -283,8 +286,14 @@ export async function chooseRun(
     null,
   );
   if (chosen === null) return refuse("mention_unknown");
+  const judged = await mayCite(state, ctx, [chosen.reference.passage]);
+  if (!judged.ok)
+    return judged.code === "passage_unknown"
+      ? refuse("mention_unknown")
+      : refuse(judged.code, { items: judged.items ?? [] });
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
-  const pairKey = text(row?.pair_key);
+  if (row === undefined) return refuse("connection_unknown");
+  const pairKey = text(row.pair_key);
   return transact(state.store, state.attribution(ctx), (tx) => {
     const at: Instant = state.now();
     runIn(

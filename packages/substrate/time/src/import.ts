@@ -156,18 +156,25 @@ export async function importSourceRowsRun(
       }
       const id = newEventId(state, tx);
       holdEventRow(state, tx, ctx, { kind: row.kind, status: row.status, where: row.where, within: null }, id);
-      const attestation = holdAttestation(state, tx, ctx, id, {
-        form: "source_row",
-        datedFact: null,
-        passage: null,
-        system: row.system,
-        key: row.key,
-        testifier: null,
-        basis: null,
-        date: row.date === null ? null : plain(row.date),
-        directness: "direct",
-        grade: { scale: "capture", letter: null },
-      });
+      const attestation = holdAttestation(
+        state,
+        tx,
+        ctx,
+        id,
+        {
+          form: "source_row",
+          datedFact: null,
+          passage: null,
+          system: row.system,
+          key: row.key,
+          testifier: null,
+          basis: null,
+          date: row.date === null ? null : plain(row.date),
+          directness: "direct",
+          grade: { scale: "capture", letter: null },
+        },
+        false,
+      );
       addConcerns(tx, id, attestation, [body as Id<string>]);
       rebuildWhen(state, tx, id);
       written.push(id);

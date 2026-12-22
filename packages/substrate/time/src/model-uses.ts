@@ -103,7 +103,14 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
             record("A date.", { at: dateTime("The date.") }),
             record("An event.", { event }),
           ]),
-          office: orNull(text("The entity id of the office whose calendar counts; null for none.")),
+          office: orNull(
+            either("Whose calendar counts.", [
+              text("The entity id of an office."),
+              record("A venue the team files at.", {
+                venue: text("The kind of action the jurisdiction's profile names the venue under."),
+              }),
+            ]),
+          ),
         }),
         record("The body's own stated date.", {
           basis: word("Always commitment.", ["commitment"]),
