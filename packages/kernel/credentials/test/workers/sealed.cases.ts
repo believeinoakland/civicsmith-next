@@ -390,6 +390,25 @@ export const Cases = casesObject({
     assert.equal(await revealed(w, hold, ann, entry.id), "opened again");
   },
 
+  "a secret replaced while it is being opened is opened as what replaced it": async (state) => {
+    const { w, ann, hold, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const run = await w.admit((await w.assistant(ann)).bearer);
+    const opened = value(await openSecret(hold, ctx, entry.id));
+    let answered = false;
+    const replacing = replaceSecret(hold, ctx, opened, "next").then((outcome) => {
+      answered = true;
+      return outcome;
+    });
+    // Begun before the replacement is written, and finished after it has answered.
+    const late = value(await openSecret(hold, run, entry.id));
+    assert.ok(answered, "the replacement answered before the opening did");
+    value(await replacing);
+    assert.equal(late.reveal(), "next");
+    value(await replaceSecret(hold, run, late, "after"));
+    assert.equal(await revealed(w, hold, ann, entry.id), "after");
+  },
+
   // canon:szpcqh — A member is never deleted
   "a secret destroyed, or whose caller's session ended, while it is being replaced stays as that left it": async (
     state,
@@ -476,6 +495,7 @@ export const Cases = casesObject({
       purpose: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET purpose = ${name} WHERE secret = ${id}`,
       keptBy: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_by = ${name} WHERE secret = ${id}`,
       kept: (at: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_at = ${at} WHERE secret = ${id}`,
+      replaced: (at: string | null) => sql`UPDATE ${SEALED_SECRETS} SET replaced_at = ${at} WHERE secret = ${id}`,
       replacedBy: (name: string | null) => sql`UPDATE ${SEALED_SECRETS} SET replaced_by = ${name} WHERE secret = ${id}`,
     });
     const row = at(entry.id);
@@ -484,6 +504,7 @@ export const Cases = casesObject({
     await whole(row.subject("evil.example"), row.subject(entry.subject));
     await whole(row.purpose("tool_key"), row.purpose("source_login"));
     await whole(row.keptBy("fay"), row.keptBy("ann"));
+    await whole(row.replaced(entry.kept), row.replaced(null));
     await whole(row.replacedBy("fay"), row.replacedBy(null));
     await whole(row.kept("2026-12-21T09:29:59.000Z"), row.kept(entry.kept));
   },

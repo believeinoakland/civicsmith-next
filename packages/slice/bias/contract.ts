@@ -564,10 +564,12 @@ export declare const biasSetHistory: Op<
   "look"
 >;
 
-/** The team's own account of itself, as the package that keeps it answers it: the kind of team, what it focuses on and
- *  why it exists, each as written, or `null`. */
+/** The team's own account of itself, as the package that keeps it answers it: the kinds of team it chose, a kind it
+ *  describes itself, or `null`, what it focuses on, and why it exists, or `null`. */
+// canon:v74v0c — An administrator chooses the kind of team it is
 export type TeamDescription = {
-  readonly kind: string | null;
+  readonly kinds: readonly string[];
+  readonly ownKind: string | null;
   readonly focus: readonly string[];
   readonly purpose: string | null;
 };

@@ -1,6 +1,7 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone and fiscal year, who the team says it is, and what the instance reports about itself. Its tables live in the head. Installing the first
-// administrator and arming the alarm are the owners' own install acts; this package installs only its own choices.
+// time zone and fiscal year, who the team says it is, and what the instance reports about itself. Its tables live in
+// the head. Installing the first administrator and arming the alarm are the owners' own install acts; this package
+// installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";

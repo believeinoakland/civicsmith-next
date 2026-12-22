@@ -366,6 +366,8 @@ export async function openSecret(
   // credential ended, is not handed over.
   const still = openable(hold, ctx, secret);
   if (!still.ok) return still;
+  // Replaced meanwhile: what was decrypted may already be traded at its other end, so what stands is opened instead.
+  if (still.value.nonce !== kept.nonce) return openSecret(secrets, ctx, secret);
   return text === null ? refuse("secret_unreadable") : accept(new Opened(text, { id: secret, nonce: kept.nonce }));
 }
 

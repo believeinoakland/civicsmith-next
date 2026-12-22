@@ -753,8 +753,9 @@ export type SecretUnreadable = "secret_unreadable";
 /** Takes a package's hold, the call's context and a secret's id, and opens the secret for that call. It opens only to
  *  the package that owns its purpose, only in a call of a class the purpose names, and a member's own only in that
  *  member's session or under an AI credential minted for them; the scheduler's class, where the purpose names it, acts
- *  for no one, so there its owner answers for whose work the secret serves. A deactivated member's own is destroyed,
- *  and stays so when they return. Not called inside a transaction. */
+ *  for no one, so there its owner answers for whose work the secret serves. Where the secret is replaced while it is
+ *  being opened, what replaced it is opened. A deactivated member's own is destroyed, and stays so when they return. Not
+ *  called inside a transaction. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 // canon:szpcqh — A member is never deleted

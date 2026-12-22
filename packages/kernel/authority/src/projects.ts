@@ -199,7 +199,9 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         if (sight === "discoverable" && isCounselMatter(auth, project)) return refuse("counsel_matter_hidden");
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
-          const hiddenAt = sight === "hidden" ? auth.now() : null;
+          // A project hidden already is not made hidden again: its instant stays.
+          const madeHidden = sight === "hidden" && standing.value.seen.project.sight === "discoverable";
+          const hiddenAt = madeHidden ? auth.now() : null;
           exec(
             tx,
             sql`UPDATE ${PROJECTS} SET sight = ${sight}, hidden_at = coalesce(${hiddenAt}, hidden_at)

@@ -469,8 +469,8 @@ export type JoinedReader = (project: Id<string>, member: Actor) => boolean;
 export const joinedReader: (root: AuthorityRoot) => JoinedReader = joinedReaderImpl;
 
 /** Whether a project is hidden now, and the instant it was last made hidden, by an owner's setting or by its creation,
- *  or `null` where it never was. The instant stays once the project is made discoverable again, so what must end when a
- *  project is hidden ends though nobody looked meanwhile. */
+ *  or `null` where it never was. Setting a hidden project hidden again does not move the instant, and it stays once the
+ *  project is made discoverable again, so what must end when a project is hidden ends though nobody looked meanwhile. */
 // canon:6c8cbn — A project is discoverable or hidden, and nothing else
 // canon:fywx56 — With no setting, a project is hidden
 export type ProjectHiding = { readonly hidden: boolean; readonly lastHidden: Instant | null };

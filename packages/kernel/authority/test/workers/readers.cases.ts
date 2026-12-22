@@ -248,6 +248,8 @@ export const Cases = casesObject({
       assert.deepEqual(hiding(open), { hidden: false, lastHidden: once });
       const again = await set(open, "hidden");
       assert.deepEqual(hiding(open), { hidden: true, lastHidden: again });
+      await set(open, "hidden");
+      assert.deepEqual(hiding(open), { hidden: true, lastHidden: again }, "hidden already, so not made hidden again");
       assert.equal(hiding(NOWHERE), null);
     },
 });

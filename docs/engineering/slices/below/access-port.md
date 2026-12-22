@@ -36,7 +36,7 @@ All additive for callers.
 
 Tables: `projects.hidden_at`; `sealed_secrets.replaced_at` and `replaced_by`, in their first step since nothing is installed; a new table `team_descriptions`.
 
-**`slice/bias` must change its own type before its code.** Its `TeamDescription.kind` is one text or `null`; the canon lets a team pick several kinds and describe its own (`v74v0c`). It should take instance's shape. I did not edit it.
+**`slice/bias` must change its own type before its code.** Its `TeamDescription.kind` is one text or `null`; the canon lets a team pick several kinds and describe its own (`v74v0c`). It should take instance's shape. Done since: see V3 under Fixes.
 
 ## Notices
 
@@ -60,3 +60,23 @@ All technical, each to be followed by a fold; the code follows the recommendatio
 - **`y830vm`** says "nothing else is an administrator's" and omits saying who the team is, which `v74v0c`, `58segb`, `8b7npp` and `n304vg` give to administrators. *Recommend* adding it to the list.
 - **`vkm3zt`** does not name the description among what `kernel/instance` owns. *Recommend* adding it and linking `3yw02d`.
 - **`58segb`** says "as long or short as it likes", and a row has a limit. *Recommend* leaving the entry: 100,000 characters is a technical bound no one should meet.
+
+## Fixes
+
+From `access-verify.md`: five fixed, one not a fault of the code and left to a fold.
+
+- **V1, fixed.** `openSecret` compares the nonce after the decryption, and opens what stands where the secret was replaced meanwhile. The new case opens a secret during its replacement; it failed before the fix.
+- **V2, fixed.** Setting a hidden project hidden again keeps the instant, as `ProjectHiding` says. The case on hiding now does so; it failed before the fix. `slice/ai-accounts` still words it "last set hidden"; its shape fits and it needs no change.
+- **V3, fixed in `slice/bias`.** Its `TeamDescription` takes `kinds` and `ownKind` in place of `kind` (`v74v0c`). `teamDescriptionReader` now type-checks as its `TeamDescriptionReader`, tried in a throwaway file. Instance's answer also carries `seenBy`, which bias does not declare: its builder should pick the fields its op answers.
+- **V4, rejected as a fault of the code.** `v74v0c`, `sc094c`, `58segb`, `8b7npp` and `n304vg` each give the act to administrators, so refusing it would break five specific steps. `y830vm` and `vkm3zt` want the folds recommended under Questions; this task may not fold.
+- **V5, fixed.** The case that alters each column alters `replaced_at` too; it fails when `entry.replaced` is taken out of `identityOf`.
+- **V6, fixed.** The header of instance's contract is wrapped.
+
+Contract changes in these fixes:
+
+- `kernel/credentials`, `openSecret`: comment only, saying what a replacement meanwhile does. Users: `slice/ai-accounts` names it; no signature changed.
+- `kernel/authority`, `ProjectHiding`: comment only, saying that the instant does not move. No contract imports it; `slice/ai-accounts` declares its own like it.
+- `slice/bias`, `TeamDescription`: `kind` becomes `kinds` and `ownKind`, so that instance's reader fits. No other contract uses it.
+- `kernel/instance`: the header rewrapped, nothing else.
+
+Tests run once when finished: authority and credentials, all pass. Bias and instance type-check; instance's tests were not run again, as only a comment changed. Biome is clean.
