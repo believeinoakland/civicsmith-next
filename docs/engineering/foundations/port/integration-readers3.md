@@ -24,12 +24,28 @@ All in `found/formats`. Both sides are kept. The lockfile and the root `tsconfig
 
 **Contract changes** beyond the three branches': `OtherFormat` as above. No other package names it.
 
-**Tests.** 5 added in `found/formats`. Changed on purpose: a workbook is told as `xls` and no longer `legacy-excel`; `hidden-words-kept` is stated in four Word files; a chart has its cell; a separator's words are a unit.
+**Tests.** 7 added in `found/formats`. Changed on purpose: a workbook is told as `xls` and no longer `legacy-excel`; `hidden-words-kept` is stated in four Word files; a chart has its cell; a separator's words are a unit.
+
+## Memory: the units' figures were not measured
+
+`ci` refused the first push: a text of 400,000 paragraphs ran out of a 128 MB heap, though its test had passed here and on each branch. The sessions' shell sets `NODE_OPTIONS=--max-old-space-size=8192`, and that overrides the small heap a test gives its thread. So every figure "in 128 MB" in `open-port.md`, `doc-port.md`, `xls-port.md` and `xls-verify.md` that came from such a run is unproved, and the raised `office.retained_objects` (500,000) let some documents end a Worker that were refused before.
+
+| Changed | |
+|---|---|
+| The tests' small heap | It refuses to run where the heap is larger than it asked for. |
+| Paragraphs of DOCX and DOC | Kept by number, what is alike told once, in blocks let go as they are taken. Cells of DOCX, DOC and ODT are kept as numbers. |
+| Copied text | It no longer keeps a second object beside its characters. |
+| What counts against the limit | A paragraph and a cell for one; a link, a change or another thing with places and names of its own for two, so for those the limit is what it was. |
+| `xls-bounds.test.ts` | Links are held to 128 MB and no longer to 48: the limit they are counted against is itself 64 MB, so 48 was never met. |
+
+**Measured** in a true heap of 128 MB, each beside about 67 million characters: 499,000 paragraphs (DOCX, ODT), 490,000 (DOC), 249,000 cells with their paragraphs (DOCX), 245,000 (ODT), 120,000 deletions (DOCX). A larger number is refused with its figure. 490,000 paragraphs of 100 characters on one slide (ODP) are read too. **Not measured again:** text past U+00FF, which takes two bytes a character while the limit counts one; as before these branches, a very long one may end a Worker.
+
+`main` had gained `readSheets` meanwhile; it reads an XLS too, each sheet once.
 
 ## Checks
 
 - Type check: the whole tree, 66 of 66 tasks, after `main` was merged.
-- Tests, of the packages that two branches or this integration changed: `found/formats` 482 of 482; `found/formats-container` 95 of 96, one skipped as before. Every other package is left to `ci`.
+- Tests, of the packages that two branches or this integration changed: `found/formats` 486 of 486; `found/formats-container` 95 of 96, one skipped as before. Every other package is left to `ci`.
 - Biome: clean on what was changed. No citation of `found/formats` is stale.
 - **Not checked:** no file written by Microsoft Word or Excel was at hand, for either reader. That a shape's flags hide it is from the published format as I know it.
 
@@ -55,7 +71,8 @@ Folded as `cjzyhttsg`, in the architecture role: `6zw72x`, `66ax1y`, `t6wzfm`, `
 4. **`63h1kb`:** a text over 67 million characters, or over 500,000 paragraphs and cells, is refused though its file is within 100 MB (`open-port.md`, question 2). This departs from the entry, which says a file within its limit is never refused.
 5. **Dates among a chart's figures in an `.xls`** are given as the numbers the file keeps: which field states their form could not be checked here.
 6. **Word 6's macros** are stated and their names are not read. Excel 5's text boxes are stated and not read.
-7. A few real files from Word and Excel should be read before this is relied on.
+7. **Two-byte text** in a Word document is counted as one byte a character (see Memory).
+8. A few real files from Word and Excel should be read before this is relied on.
 
 ## Notices
 

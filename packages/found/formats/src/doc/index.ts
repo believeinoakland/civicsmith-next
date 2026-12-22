@@ -30,6 +30,7 @@ import {
   hiddenKept,
   isVisible,
   numbersUnread,
+  type ParagraphElement,
   PartPlaces,
   paraPlace,
   refused,
@@ -46,7 +47,7 @@ import { answered, malformed, stop } from "./stop.ts";
 import { type Change, type Paragraph, paragraphAt, type Story, StoryReader } from "./story.ts";
 import { placesOf, Streams } from "./streams.ts";
 import { DocStyles } from "./styles.ts";
-import { cellPlace } from "./tables.ts";
+import { cellOf } from "./tables.ts";
 import { DocText, textOver } from "./text.ts";
 
 /** Opens a Word file from before 2007. */
@@ -105,7 +106,11 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
 /** Whether a file carries macros as Word 6 kept them. */
 const hasOldMacros = (fib: Fib): boolean => fib.old && fib.at("oldMacros").length > 0;
 
-type Read = { readonly story: Story; readonly paragraphs: readonly Paragraph[]; readonly unread: readonly Unread[] };
+type Read = {
+  readonly story: Story;
+  readonly paragraphs: StoryReader["paragraphs"];
+  readonly unread: readonly Unread[];
+};
 
 const nameOf = (para: number): string => `¶${para + 1}`;
 
@@ -230,28 +235,34 @@ class Doc {
     // It counts as it is asked, so each reading has its own.
     const numbering = await numberingOf(this.streams, this.fib);
     for (const one of this.settled(stated)) notes.push(one);
-    const elements: Element[] = [];
+    const elements: ParagraphElement[] = [];
     let unnumbered = 0;
     const parted: number[] = [];
-    for (const [para, paragraph] of paragraphs.entries()) {
-      const { text, cell, style, outline, endHidden, endDeleted, list, level } = paragraph;
-      const hidden = paragraph.hidden === "all";
+    // Each is let go as its element is made, so a long body is not held twice.
+    for (const [para, { text, cell, of: told }] of paragraphs.taken()) {
+      const { style, outline, endHidden, endDeleted, list, level } = told;
+      const hidden = told.hidden === "all";
       // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown and one whose
       // end is deleted, which is one with the next as the text now stands.
       const of = hidden && endHidden ? null : this.styles.listOf(style, list, level);
       let number: string | null = "";
-      if (this.numberedByWord6(paragraph)) number = null;
+      if (this.numberedByWord6(told)) number = null;
       else if (of !== null && !endDeleted) number = numbering?.next(of) ?? null;
       else if (of !== null && numbering?.numbers(of) !== false) number = null;
       if (!isVisible(text)) continue;
       if (number === null) unnumbered++;
-      if (paragraph.hidden === "part") parted.push(para);
+      if (told.hidden === "part") parted.push(para);
       // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-      const element = { place: paraPlace(para), text, hidden, lead: number ?? "" };
       const heading = cell === null ? this.styles.heading(style, outline) : null;
-      if (cell !== null) elements.push({ kind: "table-cell", ...element, cell: cellPlace(cell) });
-      else if (heading !== null) elements.push({ kind: "heading", ...element, level: heading.level });
-      else elements.push({ kind: "body", ...element });
+      // Written out in full where there is nothing more to say of it, which is most of them, for the memory it takes.
+      if (cell === null && heading === null && !hidden && !number) {
+        elements.push({ kind: "body", para, text });
+        continue;
+      }
+      const more = { ...(hidden ? { hidden } : {}), ...(number ? { lead: number } : {}) };
+      if (cell !== null) elements.push({ kind: "table-cell", para, text, cell: cellOf(cell), ...more });
+      else if (heading !== null) elements.push({ kind: "heading", para, text, level: heading.level, ...more });
+      else elements.push({ kind: "body", para, text, ...more });
     }
     // canon:8ghvb1 — Undetermined is a first-class answer
     notes.push(...numbersUnread(MAIN_STREAM, unnumbered));
@@ -261,19 +272,19 @@ class Doc {
   }
 
   /** Whether Word 6 numbers a paragraph, by itself or by its style. */
-  private numberedByWord6({ numbered, style }: Paragraph): boolean {
+  private numberedByWord6({ numbered, style }: Paragraph["of"]): boolean {
     return numbered ?? this.styles.numbers(style);
   }
 
   /** How many of these paragraphs beside the body show words and have a number in a list, one that cannot be told of
    * among them. */
   // canon:8ghvb1 — Undetermined is a first-class answer
-  private async numbersIn(paragraphs: readonly Paragraph[]): Promise<number> {
+  private async numbersIn(paragraphs: Iterable<Paragraph>): Promise<number> {
     let count = 0;
     for (const one of paragraphs) {
       if (!isVisible(one.text)) continue;
-      const of = this.styles.listOf(one.style, one.list, one.level);
-      if (this.numberedByWord6(one)) count++;
+      const of = this.styles.listOf(one.of.style, one.of.list, one.of.level);
+      if (this.numberedByWord6(one.of)) count++;
       else if (of !== null) {
         if (this.listed === null) {
           const stated = this.streams.unread.length;
@@ -334,8 +345,8 @@ class Doc {
   private async side(side: Side, body: Story) {
     const read = await this.read(side);
     const place = new PartPlaces().place(MAIN_STREAM, side.name);
-    const shown = read.paragraphs.filter((p) => p.text !== "");
-    const said = new Set(shown.filter((p) => isVisible(p.text)).map((p) => p.hidden));
+    const shown = [...read.paragraphs].filter((p) => p.text !== "");
+    const said = new Set(shown.filter((p) => isVisible(p.text)).map((p) => p.of.hidden));
     const words: HiddenWords = said.size === 1 ? ([...said][0] ?? "none") : said.size === 0 ? "none" : "part";
     return {
       ...side,

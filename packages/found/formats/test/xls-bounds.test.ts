@@ -9,17 +9,19 @@ import * as X from "./support/xls.ts";
 const { u16, u32, rec } = X;
 
 const HEAP = 48;
+/** A Worker's: what a workbook may hold at once, which is counted up to `limit.office.decoded_chars`, takes most of it. */
+const WHOLE = 128;
 const SIZE = 16 << 20;
 /** Records again and again, up to the size of these files. */
 const full = (records: Uint8Array): Uint8Array => X.repeated(records, Math.floor(SIZE / records.length));
 
 /** What a document, its envelope and its cells come to in a small heap, each null or the code it is refused by; a
  * reading that holds too much ends its thread, and the test with it. */
-async function came(bytes: Uint8Array): Promise<readonly (string | null)[]> {
+async function came(bytes: Uint8Array, heap = HEAP): Promise<readonly (string | null)[]> {
   const [units, envelope, cells] = await Promise.all([
-    readWithin(HEAP, { bytes, format: "xls" }),
-    analysedWithin(HEAP, { bytes, envelope: true }),
-    analysedWithin(HEAP, { bytes, sheet: "S" }),
+    readWithin(heap, { bytes, format: "xls" }),
+    analysedWithin(heap, { bytes, envelope: true }),
+    analysedWithin(heap, { bytes, sheet: "S" }),
   ]);
   return ["units" in units ? null : units.code, envelope?.code ?? null, cells?.code ?? null];
 }
@@ -51,6 +53,7 @@ test("what a sheet states again and again is held once, and what adds nothing is
   for (const [what, bytes, expected] of cases) assert.deepEqual(await came(bytes), expected, what);
 });
 
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("links beyond what may be held refuse the workbook by the limit they are over", async () => {
   const over = ["over-limit", "over-limit", "over-limit"];
@@ -59,5 +62,5 @@ test("links beyond what may be held refuse the workbook by the limit they are ov
     ["sheets", rec(0x0017, u16(1000), new Uint8Array(6000))],
     ["files", to],
   ] as const)
-    assert.deepEqual(await came(book(to, full(records))), over, what);
+    assert.deepEqual(await came(book(to, full(records)), WHOLE), over, what);
 });

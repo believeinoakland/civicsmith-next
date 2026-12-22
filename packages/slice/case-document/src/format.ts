@@ -1,7 +1,10 @@
 // The format's tokens and bounds, and the one door by which a text from outside comes in: bounded before anything of it
 // is built, and parsed once.
 
+import { methodVersion } from "@civicsmith/found-calc";
+import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
 import type { CaseFormat, ChecksVersion } from "../contract.ts";
+import { isRow } from "./shape.ts";
 
 export const CASE_FORMAT: CaseFormat = "civicsmith-case/1";
 const CASE_FORMATS: readonly CaseFormat[] = [CASE_FORMAT];
@@ -65,4 +68,25 @@ export function parseJson(json: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+const VERSION = /^[a-z0-9.-]{1,64}\/[0-9]{1,9}$/;
+
+/** The first version a case's facts name that is not held here, and the path of the field that names it, or `null`. What
+ *  is of no version's form is left to the shape of the facts. */
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+export function versionNotHeld(facts: unknown): { readonly at: string; readonly version: string } | null {
+  if (!isRow(facts)) return null;
+  const method = isRow(facts["method"]) ? facts["method"] : {};
+  const calculations = Array.isArray(facts["calculations"]) ? (facts["calculations"] as readonly unknown[]) : [];
+  const named: readonly (readonly [string, unknown, readonly string[]])[] = [
+    ["method.grading", method["grading"], GRADING_VERSIONS],
+    ["method.checks", method["checks"], [CHECKS_VERSION]],
+    ...calculations.map(
+      (one, place) => [`calculations[${place}].method`, isRow(one) ? one["method"] : null, [methodVersion]] as const,
+    ),
+  ];
+  for (const [at, version, held] of named)
+    if (typeof version === "string" && VERSION.test(version) && !held.includes(version)) return { at, version };
+  return null;
 }

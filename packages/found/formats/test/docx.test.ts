@@ -1032,15 +1032,16 @@ test("a body that cannot be read refuses the document by code, the same for its 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("a document that holds more than may be kept is refused with the limit, and one at it is read", async () => {
   const over = { ok: false, code: "over-limit", key: readBounds.office.retained_objects.key, limit: RETAINED };
-  const shapes: [string, string][] = [
-    ["paragraphs", "<w:p/>".repeat(RETAINED + 1)],
-    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 2 + 1)],
-    ["links", p("<w:hyperlink/>".repeat(RETAINED))],
-    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED + 1)],
-    ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED)}`],
+  // A paragraph and a cell count for one, and a thing kept with a place of its own for two.
+  const shapes: [string, string, number][] = [
+    ["paragraphs", "<w:p/>".repeat(RETAINED + 1), 1],
+    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 4 + 1), 2],
+    ["links", p("<w:hyperlink/>".repeat(RETAINED / 2)), 1],
+    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED / 2 + 1), 1],
+    ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED / 2)}`, 1],
   ];
-  for (const [what, body] of shapes)
-    assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + 1 }, what);
+  for (const [what, body, past] of shapes)
+    assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + past }, what);
   assert.equal((await read(docx("<w:p/>".repeat(RETAINED)))).totals?.paragraphs, RETAINED);
 
   const text = readBounds.office.streamed_text_bytes;
@@ -1079,7 +1080,7 @@ test("names and addresses are held to the limit on characters as text is, a part
 });
 
 test("what a document's parts hold together is held to the limits, though each part alone is within them", async () => {
-  const each = RETAINED / 2 + 1;
+  const each = RETAINED / 4 + 1;
   const links = partOf("hdr", p('<w:hyperlink w:anchor="a"/>'.repeat(each)));
   const parts = [1, 2].map((n) => ({ name: `word/header${n}.xml`, data: links }));
   const doc = await open(docx(p(r("a")), [], parts));

@@ -20,6 +20,7 @@ import type {
   UnitKind,
   Unread,
 } from "../contract.ts";
+import { cellName, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 
 const ofDocument = Object.freeze({ says: "document" } as const);
 const ofEnvelope = Object.freeze({ says: "envelope" } as const);
@@ -211,15 +212,27 @@ export class PartPlaces {
 export type Element = Pick<Unit, "kind" | "place" | "text"> &
   Partial<Pick<Unit, "lead" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
 
-/** A body's paragraph as an element, by its number in place of its place. A long document is mostly these, and the place
- * takes more memory than a short paragraph's own words, so it is made as the unit is. */
-export type ParagraphElement = Omit<Element, "place"> & { readonly para: number };
+/** A cell by its table's index from zero and its row and column from one. */
+export type CellAt = { readonly table: number; readonly row: number; readonly column: number };
+
+/** A body's paragraph as an element, by its number in place of its place, and its cell by its numbers. A long document is
+ * mostly these, and the places take more memory than a short paragraph's own words, so they are made as the unit is. */
+export type ParagraphElement = Omit<Element, "place" | "cell"> & {
+  readonly para: number;
+  readonly cell?: CellAt;
+};
+
+/** The place of a cell. One past the last column or row a cell can be named by is told by its table alone. */
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+const cellPlace = ({ table, row, column }: CellAt): DocTableExtent =>
+  row > GRID_ROWS || column > GRID_COLUMNS ? tablePlace(table) : tablePlace(table, cellName(row, column));
 
 /** An element with its place. */
 export const placed = (one: Element | ParagraphElement): Element => {
   if ("place" in one) return one;
-  const { para, ...element } = one;
-  return { ...element, place: paraPlace(para) };
+  const { para, cell, ...element } = one;
+  const place = paraPlace(para);
+  return cell === undefined ? { ...element, place } : { ...element, place, cell: cellPlace(cell) };
 };
 
 /** The place of an element's run. A place outside the body has no `run` of its own, so its name says it. */

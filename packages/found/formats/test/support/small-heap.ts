@@ -1,6 +1,7 @@
 // Reads a document to its end in a thread of its own, whose heap is held to what the test allows, and answers what it
 // came to. A reading that holds too much ends the thread.
-import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { getHeapStatistics } from "node:v8";
+import { isMainThread, parentPort, resourceLimits, Worker, workerData } from "node:worker_threads";
 import * as C from "../../contract.ts";
 
 /** A document read: its units, their characters and the last line's row, and what was not read; or its refusal. */
@@ -60,6 +61,10 @@ async function analysed(asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefu
 }
 
 if (!isMainThread) {
+  // A heap named in NODE_OPTIONS overrides the thread's own, and a reading in it would prove nothing.
+  const { maxOldGenerationSizeMb: own = 0, maxYoungGenerationSizeMb: young = 0 } = resourceLimits;
+  const given = getHeapStatistics().heap_size_limit / 2 ** 20;
+  if (given > own + 3 * young + 16) throw new Error(`a heap of ${given} MB, not ${own}: unset --max-old-space-size`);
   const asked = workerData as Asked | AskedOf;
   parentPort?.postMessage(await ("format" in asked ? read(asked) : analysed(asked)));
 }

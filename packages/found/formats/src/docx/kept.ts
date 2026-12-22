@@ -2,8 +2,9 @@
 // kept keeps the whole piece in memory; so what is kept is copied out, and joined a few runs at a time, since a file
 // may write a paragraph one character a run.
 
-/** The text as a string of its own, no part of the one it was cut from. */
-export const owned = (text: string): string => (text.length < 13 ? text : ` ${text}`.slice(1));
+/** The text as a string of its own, no part of the one it was cut from. It is joined and not cut, since a string cut
+ * from another is an object beside the characters. */
+export const owned = (text: string): string => (text.length < 13 ? text : [text.slice(0, 1), text.slice(1)].join(""));
 
 const JOINED = 256;
 

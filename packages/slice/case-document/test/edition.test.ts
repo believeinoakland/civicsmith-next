@@ -1,18 +1,23 @@
 // The complete edition, the fixed words and the method's words.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Axis, GRADING_VERSIONS, gradeFinding, type LegFacts } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
+  type CalculationInput,
   type CaseDocument,
   chainFacts,
   EDITION_SECTIONS,
   fixedWords,
   gradingMethodText,
+  orderedWords,
+  writeCaseDocument,
   writeCompleteEdition,
 } from "../contract.ts";
 import {
   ANA,
+  calculation,
   caseOf,
   contentLeg,
   digest,
@@ -20,6 +25,7 @@ import {
   everyForm,
   extent,
   finding,
+  input,
   instant,
   KEY,
   MINUTES,
@@ -27,11 +33,12 @@ import {
   member,
   passage,
   said,
+  workbook,
 } from "./support.ts";
 
 const SHA = digest("the signed text");
 const words = fixedWords(CASE_FORMAT);
-const editionOf = (doc: CaseDocument) => writeCompleteEdition(doc, SHA, [KEY]);
+const editionOf = (doc: CaseDocument, name: string | null = null) => writeCompleteEdition(doc, SHA, [KEY], name);
 const read = (html: string): string =>
   html
     .replace(/<style>.*?<\/style>/s, "")
@@ -93,18 +100,23 @@ test("the sections stand in their order under their headings, what changed only 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
 test("nothing the document states is left out of the edition, however long", () => {
-  // Each time of the case is made another, so that one left out is missed.
+  // Each time of the case is made another, and each count, so that one left out is missed.
   let minute = 0;
-  const apart = (value: unknown): unknown =>
-    typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(value)
-      ? `2026-10-01T${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute++ % 60).padStart(2, "0")}:00Z`
-      : Array.isArray(value)
-        ? value.map(apart)
-        : typeof value === "object" && value !== null
-          ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, apart(one)]))
-          : value;
+  let count = 70_000;
+  // A number that is a place in a list or on a page is shown as a reader counts it.
+  const places = new Set(["item", "leg", "legs", "independentOf", "page", "part"]);
+  const apart = (value: unknown, name = ""): unknown =>
+    typeof value === "number" && !places.has(name)
+      ? ++count
+      : typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(value)
+        ? `2026-10-01T${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute++ % 60).padStart(2, "0")}:00Z`
+        : Array.isArray(value)
+          ? value.map((one) => apart(one, name))
+          : typeof value === "object" && value !== null
+            ? Object.fromEntries(Object.entries(value).map(([field, one]) => [field, apart(one, field)]))
+            : value;
   const doc = apart(everyForm()) as CaseDocument;
-  assert.ok(minute > 20);
+  assert.ok(minute > 20 && count > 70_030);
   const text = read(editionOf(doc));
   // What a reader is told in other words, or by the place a thing has in the page.
   const codes = new Set([
@@ -135,8 +147,15 @@ test("nothing the document states is left out of the edition, however long", () 
     "format",
     "slug",
     "key",
-    "resultKey",
     "axis",
+    "access",
+    "answer",
+    "cause",
+    "risk",
+    "sign",
+    "stands",
+    "why",
+    "weekend",
     "letter",
     "precision",
   ]);
@@ -144,16 +163,20 @@ test("nothing the document states is left out of the edition, however long", () 
   const walk = (value: unknown, name: string, path: string): void => {
     if (typeof value === "string") {
       if (!codes.has(name) && value !== "" && value !== "unrecorded" && !text.includes(value)) missing.push(path);
+    } else if (typeof value === "number") {
+      if (!places.has(name) && !text.includes(String(value))) missing.push(path);
     } else if (Array.isArray(value)) for (const [i, one] of value.entries()) walk(one, name, `${path}[${i}]`);
     else if (typeof value === "object" && value !== null)
       for (const [field, one] of Object.entries(value)) walk(one, field, `${path}.${field}`);
   };
-  // A result, a recipe and an extent are written as data or in the form a person reads.
-  walk({ ...doc, calculations: [], chain: doc.chain.map((one) => ({ ...one, legs: [] })) }, "", "");
+  // An extent is written in the form a person reads.
+  walk({ ...doc, chain: doc.chain.map((one) => ({ ...one, legs: [] })) }, "", "");
   for (const { legs } of doc.chain)
     for (const leg of legs) {
       const { target, facts: _, role: __, ground: ___, ...states } = leg;
-      if (leg.target.kind !== "content") walk(target, "", target.kind);
+      // Which edition of another team's work a leg rests on is shown once, as what was accepted.
+      const named = "accepted" in leg ? { ...leg.target, edition: leg.accepted.edition } : target;
+      if (leg.target.kind !== "content") walk(named, "", target.kind);
       walk(
         "passages" in states
           ? { ...states, passages: states.passages.map(({ extent, ...rest }) => ({ ...rest, place: extent.ref })) }
@@ -215,8 +238,144 @@ test("a passage is shown at the place its address names and a checker looks in, 
 test("the notice names the team, the case, its edition and its signed text, and heads what a printer repeats on each page", () => {
   const html = editionOf(caseOf());
   const notice = read(/<div class="notice">(.*?)<\/div>/.exec(html)?.[1] ?? "");
-  for (const part of ["Harbor Watch", caseOf().case, "1", SHA]) assert.ok(notice.includes(part), part);
+  for (const part of ["harbor-watch", caseOf().case, "1", SHA]) assert.ok(notice.includes(part), part);
   assert.match(html, /@media print\{.*\.notice\{display:table-header-group;break-inside:avoid/s);
+});
+
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+// canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
+test("the team heads the edition by its slug, with the name it goes by beside it and said not to be signed, and the signed text has no such name", () => {
+  const head = (name: string | null) => read(editionOf(caseOf(), name).split("<h1>")[0] as string);
+  const named = words["team.named"].replace("{name}", "Harbor Watch").replace("{team}", "harbor-watch");
+  const unsigned = words["team.name_not_signed"].split("{name}")[1]?.split("{")[0] as string;
+  assert.ok(head("Harbor Watch").includes(named));
+  assert.ok(head("Harbor Watch").includes(unsigned));
+  assert.ok(head(null).includes("harbor-watch") && !head(null).includes(unsigned));
+  // Nothing beneath the head moves with the name.
+  const rest = (name: string | null) => editionOf(caseOf(), name).split("<h1>")[1];
+  assert.equal(rest("Harbor Watch"), rest(null));
+});
+
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+test("both stakes are stated in both forms, and that none was declared is said", () => {
+  const every = everyForm();
+  for (const page of [section(editionOf(every), "stakes"), writeCaseDocument(every)])
+    for (const said of ["Three of us rent berths", "One of us bid for this lease"])
+      assert.ok(page.includes(said), said);
+  const none = section(editionOf(caseOf()), "stakes");
+  assert.ok(none.includes(words["stake.team_none"]) && none.includes(words["stake.matter_none"]));
+});
+
+// canon:11j3g7 — The risk classification is included in the evidence package's metadata
+// canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
+test("the risk class is stated, and undetermined where no member stated one", () => {
+  assert.ok(section(editionOf(everyForm()), "about").includes(words["risk.file_with_caution"]));
+  assert.ok(section(editionOf(caseOf()), "about").includes(words["risk.undetermined"]));
+});
+
+// canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+// canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+test("the outward acts are shown each as what it is, and what was stopped with its date and with a reason only where one is stated", () => {
+  const every = everyForm();
+  const shown = section(editionOf(every), "actions");
+  for (const is of ["act", "escalation", "evidence_seeking", "stopped_pursuing"] as const)
+    assert.ok(shown.includes(opening(`action.${is}`)), is);
+  assert.ok(shown.includes("2024-07-01") && shown.includes(opening("action.reason")));
+  const stopped = every.actions.map((act) => ("reason" in act ? { ...act, reason: null } : act));
+  assert.ok(!section(editionOf({ ...every, actions: stopped }), "actions").includes(opening("action.reason")));
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a finding against an office shows its criteria, condition, cause, effect and recommendation, and a cause not established as that", () => {
+  const every = everyForm();
+  const shown = section(editionOf(every), "findings");
+  for (const said of [
+    "Every lease is put to a vote",
+    "This one was approved with none",
+    "The agenda left it out",
+    "The rent was set by one official",
+    "Put the lease to a vote now",
+    words["office.cause_not_established"],
+  ])
+    assert.ok(shown.includes(said), said);
+  assert.ok(!section(editionOf(caseOf()), "findings").includes(opening("office.criteria")));
+});
+
+// canon:1ghqrf — Benchmark
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+test("a standard says how its text may be had and whether it binds, and one whose text is not included says so and how to read it", () => {
+  const every = editionOf(everyForm());
+  const findings = section(every, "findings");
+  assert.ok(findings.includes(words["access.free"]) && findings.includes(words["access.paywalled"]));
+  assert.ok(findings.includes(opening("binding.binds")) && findings.includes(opening("binding.benchmark")));
+  const materials = section(every, "materials");
+  assert.ok(materials.includes(opening("travels.passages_only")));
+  assert.ok(materials.includes("Buy it from the pier institute") && materials.includes("Pier Code 12, 2020 edition"));
+});
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+test("what an order withholds of the edition before is said to be withheld by it, each in its own place, and never stated", () => {
+  const every = everyForm();
+  assert.ok(every.previous);
+  const by = { case: every.case, entry: 9 };
+  const doc = { ...every, previous: { ...every.previous, title: { withheldBy: by } } };
+  const changed = section(editionOf(doc), "what_changed");
+  assert.ok(changed.includes(orderedWords(by, CASE_FORMAT)));
+  for (const [place, entry] of [31, 32, 33].entries())
+    assert.ok(changed.includes(`${entry}`) && changed.includes(`CASE-2025-000${7 + place}-pier`), `${entry}`);
+  assert.notEqual(orderedWords(by, CASE_FORMAT), orderedWords({ ...by, entry: 10 }, CASE_FORMAT));
+});
+
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+// canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+// canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+test("a workbook says what its cells are tied to and what recomputing it found, by which engine, or why it was not recomputed", () => {
+  const shown = (doc: CaseDocument) => section(editionOf(doc), "calculations");
+  const book = shown(caseOf({ calculations: [workbook()] }));
+  for (const said of ["sheet-engine 4.2", "99.8%", "2026-07-01", words["recompute.open_anywhere"], "C2:C5"])
+    assert.ok(book.includes(said), said);
+  assert.ok(book.includes(words["workbook.agrees"]) && book.includes(words["binding.agreed"]));
+  const engine = { name: "sheet-engine", version: "4.2", agreement: null };
+  const at = instant();
+  for (const outcome of ["agrees", "differs", "partial"] as const) {
+    const one = shown(caseOf({ calculations: [workbook({}, { recompute: { at, outcome, engine } })] }));
+    assert.ok(one.includes(words["recompute.not_measured"]), outcome);
+  }
+  for (const why of ["no_worker", "worker_refused", "over_bound"] as const) {
+    const recompute = { at, outcome: "not_recomputed_here", why } as const;
+    const one = shown(caseOf({ calculations: [workbook({ recomputed: "unbound" }, { recompute })] }));
+    assert.ok(one.includes(words[`recompute.${why}`]) && !one.includes("sheet-engine"), why);
+    assert.ok(one.includes(words["workbook.unbound"]) && one.includes(words["recompute.open_anywhere"]), why);
+  }
+});
+
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+// canon:rmmcdb — Complete edition
+test("an input that is not carried, and the readings that stay out with it, are said not to be there and given no fingerprint", () => {
+  const read = { space: "parcel", version: "v1" };
+  const shown = (carried: CalculationInput["carried"], sha256: Sha256Hex | null) =>
+    section(
+      editionOf(
+        caseOf({
+          calculations: [
+            calculation({
+              inputs: [input({ readFrom: [MINUTES], carried })],
+              settings: { calendar: null, identifiers: [{ ...read, sha256 }] },
+            }),
+          ],
+        }),
+      ),
+      "calculations",
+    );
+  const says = (key: "label.input_not_included" | "label.identifiers_not_included", page: string) =>
+    page.includes(words[key].split("}").at(-1) as string);
+  const kept = shown({ notCarried: MINUTES }, null);
+  const whole = shown(true, digest("readings"));
+  for (const key of ["label.input_not_included", "label.identifiers_not_included"] as const) {
+    assert.ok(says(key, kept), key);
+    assert.ok(!says(key, whole), key);
+  }
 });
 
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
@@ -324,11 +483,12 @@ test("every text of a case is written as text and none as markup, and what canno
   const html = editionOf(
     caseOf({
       title: hostile,
-      team: { ...caseOf().team, name: hostile, address: "javascript:alert(1)" },
+      team: { ...caseOf().team, address: "javascript:alert(1)" },
       account: [said(hostile)],
       comments: [{ by: { level: "name", name: hostile }, at: instant(), text: hostile }],
       relatedWork: [{ team: hostile, title: hostile, address: '"><b>' }],
     }),
+    hostile,
   );
   assert.ok(!/<(?:script|img|b)\b/.test(html));
   assert.ok(html.includes("&lt;script&gt;"));
@@ -343,7 +503,7 @@ test("the page tells how to check the case, with the keys its signatures are by 
   assert.ok(how.includes(words["check.what_it_shows"]));
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
   const text = read(editionOf(caseOf()));
-  assert.ok(text.indexOf("Harbor Watch") < text.indexOf(words["made_with"]));
+  assert.ok(text.indexOf("harbor-watch") < text.indexOf("The harbor lease", text.indexOf("harbor-watch")));
   assert.ok(text.trimEnd().endsWith(words["made_with"]));
 });
 

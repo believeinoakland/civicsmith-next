@@ -107,10 +107,18 @@ export class Gathered {
   refusal: OverLimit | null = null;
   private objects = 0;
   private chars = 0;
-  /** Counts a paragraph, a cell, a link or another thing kept. */
+  /** Counts a thing kept with places and names of its own, which takes the memory of two paragraphs or more. */
   object(): void {
+    this.count(2);
+  }
+  /** Counts a paragraph, or a cell one stands in: kept by its number, or as a line of a longer text. */
+  paragraph(): void {
+    this.count(1);
+  }
+  private count(as: number): void {
+    this.objects += as;
     const bound = readBounds.office.retained_objects;
-    if (++this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
+    if (this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
   }
   /** Counts characters kept. */
   text(chars: number): void {

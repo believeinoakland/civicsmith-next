@@ -1170,7 +1170,7 @@ test("a deck's structure is refused where its text is, and by one part's figures
   const crowd = retained_objects.standard + 1;
   // Shapes left open are held as long as they stand, so they are counted as paragraphs are.
   for (const markup of ["<a:p/>", "<p:sp>", "<mc:AlternateContent>"]) {
-    const over = refusal(retained_objects, crowd);
+    const over = refusal(retained_objects, markup === "<a:p/>" ? crowd : crowd + 1);
     assert.deepEqual(await both({ slides: [{ file: "a.xml", shapes: markup.repeat(crowd) }] }), [over, over], markup);
   }
   const long = "x".repeat(1 << 20);
@@ -1193,7 +1193,7 @@ test("a deck's structure is refused where its text is, and by one part's figures
 });
 
 test("links and comments past what is kept of one deck are stated by their part, and the rest is given", async () => {
-  const most = Math.floor(readBounds.office.retained_objects.standard / 2) + 1;
+  const most = Math.floor(readBounds.office.retained_objects.standard / 4) + 1;
   const links = '<a:hlinkClick r:id="w"/>'.repeat(most);
   const own = [rel("w", "slide", "a.xml")];
   const comments = `<p:cmLst xmlns:p="p">${"<p:cm></p:cm>".repeat(most)}</p:cmLst>`;

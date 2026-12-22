@@ -2,9 +2,9 @@
 // grid, and the cell each paragraph stands in.
 
 import type { TableRead } from "../../contract.ts";
-import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { GRID_COLUMNS } from "../address.ts";
 import type { Attributes } from "../office/scan.ts";
-import { tablePlace } from "../units.ts";
+import { type CellAt, tablePlace } from "../units.ts";
 
 type Merge = "restart" | "continue" | null;
 
@@ -43,12 +43,10 @@ function columnsOf(attrs: Attributes): number | null {
   return n > 0 && n <= GRID_COLUMNS ? n : null;
 }
 
-/** The place of a cell, a merged one's its first. One past the last column or row a cell can be named by is told by its
- * table alone. */
-// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
-export const cellPlace = (cell: Cell) => {
+/** Where a paragraph's cell is, a merged one's its first. */
+export const cellOf = (cell: Cell): CellAt => {
   const { table, row, column } = cell.as ?? cell;
-  return row > GRID_ROWS || column > GRID_COLUMNS ? tablePlace(table) : tablePlace(table, cellName(row, column));
+  return { table, row, column };
 };
 
 export class Tables {

@@ -1396,8 +1396,8 @@ export type WorkbookBinding = {
   readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
 };
 
-/** Each bound cell compared with its source, numbers by exact decimal value and text exactly: the binding, the counts
- *  that agree and differ, and the first differing cells. A binding that differs is held and shown as differing, never
+/** Each bound cell compared with its source as `found/calc`'s `sameCell` does, numbers by exact decimal value and text
+ *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is held and shown as differing, never
  *  corrected or refused. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type BindingComparison = {

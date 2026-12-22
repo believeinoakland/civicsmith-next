@@ -477,7 +477,7 @@ test("what a reading gathers is held to the office limits, and a part's declared
   const gathered = new Gathered();
   const reader: PartReader = {
     open: (name) => {
-      if (name === "p") gathered.object();
+      if (name === "p") gathered.paragraph();
     },
     close() {},
     text() {},

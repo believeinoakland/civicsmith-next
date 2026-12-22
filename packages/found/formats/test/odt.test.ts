@@ -591,7 +591,7 @@ test("what a file would make the reader hold is refused with the limit it is ove
       `<text:p>${"<text:bookmark text:name='b'/>".repeat(2)}</text:p>${"<text:p>x</text:p>".repeat(retained_objects.standard)}`,
       over(retained_objects, retained_objects.standard + 1),
     ],
-    ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 1)],
+    ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 2)],
     [
       `<text:p>${Array.from({ length: 20_000 }, (_, i) => `${running}${i}'/>`).join("")}</text:p>${"<text:p/>".repeat(4000)}`,
       over(decoded_chars, decoded_chars.standard + 1),

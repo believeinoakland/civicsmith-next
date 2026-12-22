@@ -1,0 +1,133 @@
+// The published specification against what the format has: a stranger builds a checker from its text alone.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import {
+  CASE_LIMITS,
+  type CaseFileEntry,
+  CHECKS,
+  gradingMethodText,
+  MANIFEST_PATH,
+  type ManifestFaultCode,
+  writeCaseDocument,
+} from "@civicsmith/slice-case-document";
+import { CHECKER_VERSIONS, caseFileSpecification } from "../contract.ts";
+import {
+  at,
+  calculated,
+  calculation,
+  caseOf,
+  digest,
+  MINUTES,
+  minutes,
+  OWNER,
+  PAGE_3,
+  pack,
+  passage,
+  photo,
+  SIGNED,
+  workbook,
+} from "./support.ts";
+
+const TEXT = caseFileSpecification("civicsmith-case/1");
+const says = (word: string): boolean => TEXT.includes(word);
+
+// canon:ndm7nh — The case file's format is published and versioned, under an open specification
+test("every format held has its specification, which names it, its checks and its grading method, and its bounds", () => {
+  for (const format of CHECKER_VERSIONS.formats) assert.ok(caseFileSpecification(format).includes(`\`${format}\``));
+  for (const version of [...CHECKER_VERSIONS.checks, ...CHECKER_VERSIONS.gradings, ...CHECKER_VERSIONS.calculations])
+    assert.ok(says(version), version);
+  assert.ok(says(gradingMethodText("civicsmith-grading/1")));
+  assert.ok(says(CASE_LIMITS.documentBytes.toLocaleString("en-US")));
+  assert.ok(says(CASE_LIMITS.manifestFiles.toLocaleString("en-US")));
+  assert.ok(says(`${CASE_LIMITS.nesting} levels`));
+  // A part past any of these is not read at all.
+  for (const bound of ["10,000 entries", "2,147,483,648 bytes", "16,777,216 bytes", "4,096 bytes"])
+    assert.ok(says(bound), bound);
+});
+
+test("it states the path of every kind of file", () => {
+  const X = digest("x");
+  const entries: { readonly [K in CaseFileEntry["is"]]: Extract<CaseFileEntry, { is: K }> | object } = {
+    case_document: {},
+    case_signature: {},
+    complete_edition: {},
+    finding: { finding: "lease" },
+    finding_signature: { finding: "lease" },
+    original: { material: MINUTES },
+    extracted_text: { material: MINUTES },
+    copy: { material: MINUTES },
+    material_signature: { material: MINUTES },
+    attestation: { material: MINUTES, sha256: X },
+    container: { material: MINUTES, sha256: X },
+    calculation_input: { sha256: X },
+    workbook: { sha256: X },
+  };
+  assert.ok(says(`\`${MANIFEST_PATH}\``));
+  for (const [is, named] of Object.entries(entries)) {
+    const path = at({ is, ...named } as CaseFileEntry);
+    const told = path.replace("/lease/", "/<finding>/").replace(MINUTES, "<material>").replace(X, "<digest>");
+    assert.ok(says(`\`${told}\``), told);
+  }
+});
+
+test("it names every publication check, every departure of a manifest, and every field of a case", async () => {
+  for (const check of [...CHECKS.document, ...CHECKS.record]) assert.ok(says(`\`${check}\``), check);
+  const departures: Readonly<Record<ManifestFaultCode, true>> = {
+    manifest_other_case: true,
+    path_refused: true,
+    part_differs: true,
+    file_missing: true,
+    file_differs: true,
+    file_unexplained: true,
+    original_listed: true,
+  };
+  for (const code of Object.keys(departures)) assert.ok(says(`\`${code}\``), code);
+
+  const doc = calculated(calculation(), workbook());
+  const { manifest } = await pack(doc);
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (typeof value === "object" && value !== null)
+      for (const [name, one] of Object.entries(value)) {
+        names.add(name);
+        walk(one);
+      }
+  };
+  for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] })]) walk(value);
+  // The names a recipe gives its own inputs are its writer's, and the engine's own step fields are the engine's.
+  const steps = ["from", "where", "test", "field", "part", "whole", "op", "as", "kind"];
+  const untold = [...names].filter((name) => !steps.includes(name) && !new RegExp(`\\b${name}\\b`).test(TEXT));
+  assert.deepEqual(untold, []);
+});
+
+test("its digests and statements, followed by hand, are those of a real case", async () => {
+  const doc = caseOf();
+  const { manifest, files } = await pack(doc);
+  const [part] = manifest.parts;
+  const lines = manifest.files.map(({ path, sha256: sha, bytes }) => `${path} ${sha} ${bytes}\n`).join("");
+  assert.equal(part?.sha256, sha256(lines));
+  const { address } = passage(MINUTES, SIGNED);
+  const extent = JSON.stringify({
+    kind: "pdf-page",
+    page: PAGE_3.kind === "pdf-page" ? PAGE_3.page : null,
+    rect: null,
+  });
+  assert.equal(address, sha256(JSON.stringify({ capture_sha: MINUTES, chain: null, extent, v: 1 })));
+  assert.ok(writeCaseDocument(doc).startsWith("civicsmith-case/1\n"));
+  // Signed again from the words of the specification alone, the signature is the one the file has: Ed25519 always
+  // gives one signature for one message.
+  const statement = `bio-ratify-case ${doc.case} 1 ${manifest.document}\n`;
+  assert.equal(
+    await OWNER.sign(new TextEncoder().encode(statement)),
+    Buffer.from(files.get(at({ is: "case_signature" })) ?? []).toString(),
+  );
+  const key = calculation();
+  const inputs = Object.fromEntries(key.inputs.map(({ name, sha256: sha }) => [name, sha]));
+  const { canonicalJson } = await import("@civicsmith/kernel-grammar");
+  assert.equal(
+    key.resultKey,
+    sha256(canonicalJson({ recipe: key.recipe as never, inputs, method_version: "bio-calc/1" })),
+  );
+});

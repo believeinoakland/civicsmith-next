@@ -81,22 +81,37 @@ async function walkWhole(
   return walked.again > 0 ? malformed(sheet.part) : walked;
 }
 
-/** Gives the cells of the sheet of this name to `cell` until `stop` answers true. The answer's `sheets` is null, or,
- * where the workbook holds no sheet of the name, how many it holds. */
-export async function readXlsSheet(
+/** Gives the cells of the sheets of these names to `cell`, each until `stop` answers true. Of two sheets of one name the
+ * first is the one meant. The answer's `sheets` are all the workbook holds, and `why` tells which could not be read. */
+export async function readXlsSheets(
   bytes: Uint8Array,
-  name: string,
-  cell: (cell: WalkedCell) => void,
-  stop: () => boolean,
-): Promise<{ readonly ok: true; readonly sheets: number | null } | Refusal> {
+  names: readonly string[],
+  cell: (sheet: string, cell: WalkedCell) => void,
+  stop: (sheet: string) => boolean,
+): Promise<
+  | {
+      readonly ok: true;
+      readonly sheets: readonly { readonly name: string }[];
+      readonly why: ReadonlyMap<string, PartRefused | OverLimit>;
+    }
+  | Refusal
+> {
   const opened = await open(bytes);
   if (!opened.ok) return opened;
   const { book } = opened;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
-  const sheet = sheets.find((s) => s.name === name);
-  if (sheet === undefined) return { ok: true, sheets: sheets.length };
-  const walked = await walkWhole(book, sheet, { formulas: false, cell, stop });
-  return walked.ok ? { ok: true, sheets: null } : walked;
+  const why = new Map<string, PartRefused | OverLimit>();
+  for (const name of names) {
+    const sheet = sheets.find((s) => s.name === name);
+    if (sheet === undefined) continue;
+    const walked = await walkWhole(book, sheet, {
+      formulas: false,
+      cell: (c) => cell(name, c),
+      stop: () => stop(name),
+    });
+    if (!walked.ok) why.set(name, walked);
+  }
+  return { ok: true, sheets, why };
 }
 
 /** Reads a workbook's envelope whole, or refuses. */

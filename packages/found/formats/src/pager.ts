@@ -35,6 +35,8 @@ function atOf(state: CursorState | null, sections: number): At | null {
 /** A section as it is kept: the elements that show something, by which its units are numbered. */
 type Held = Pick<SectionRead, "elements" | "unread" | "paragraphs">;
 
+const shows = ({ text }: { readonly text: string }): boolean => isVisible(text);
+
 /** Gives an opened office file's text in pieces. */
 export function pagerOf(
   opened: OfficeOpened,
@@ -59,7 +61,7 @@ export function pagerOf(
     if (!read.ok) return read;
     const { elements, unread, paragraphs } = read;
     const now: Held = {
-      elements: elements.filter((element) => isVisible(element.text)),
+      elements: elements.every(shows) ? elements : elements.filter(shows),
       unread,
       ...(paragraphs === undefined ? {} : { paragraphs }),
     };

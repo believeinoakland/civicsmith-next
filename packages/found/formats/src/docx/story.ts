@@ -7,6 +7,7 @@
 // goes on after it. Runs are numbered within their paragraph wherever they stand, inside a link or a change too.
 
 import type { TableRead } from "../../contract.ts";
+import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import { isVisible, symbolsIn } from "../units.ts";
@@ -18,12 +19,13 @@ import { type Cell, Tables } from "./tables.ts";
  * the paragraph is in, -1 in a part that is one text. */
 export type Spot = { readonly piece: number; readonly para: number; readonly run: number | null };
 
-/** A paragraph as read, one of a text box with its box's index and else -1. */
-export type Paragraph = {
+/** A paragraph as read. */
+export type Paragraph = KeptParagraph<Cell, Told>;
+
+/** What is told of a paragraph beside its text and its cell, one of a text box with its box's index and else -1. */
+export type Told = {
   readonly piece: number;
   readonly box: number;
-  readonly cell: Cell | null;
-  readonly text: string;
   readonly style: string | null;
   readonly outline: number | null;
   /** Its place in a list, as it states it itself. */
@@ -34,6 +36,18 @@ export type Paragraph = {
   /** Whether its own end was deleted with changes tracked: as the text now stands, it and the next are one. */
   readonly endDeleted: boolean;
 };
+
+/** Whether two paragraphs are told of in the same words. A style's name is a text of its own in each. */
+const alike = (a: Told, b: Told): boolean =>
+  a.piece === b.piece &&
+  a.box === b.box &&
+  a.style === b.style &&
+  a.outline === b.outline &&
+  a.list?.list === b.list?.list &&
+  a.list?.level === b.list?.level &&
+  a.shows === b.shows &&
+  a.endHidden === b.endHidden &&
+  a.endDeleted === b.endDeleted;
 
 /** A list by its number and a level in it from zero, each null where it is not stated. */
 export type ListPlace = { readonly list: string | null; readonly level: number | null };
@@ -315,7 +329,7 @@ export class Lines {
 export class StoryReader {
   /** What the scan of the part is told to. */
   readonly reader: PartReader;
-  readonly paragraphs: Paragraph[] = [];
+  readonly paragraphs = new Paragraphs<Cell, Told>(alike);
 
   private root: string | null = null;
   private readonly unit: string | null;
@@ -429,8 +443,10 @@ export class StoryReader {
   private words(): { readonly pieces: readonly Words[]; readonly boxes: readonly Words[] } {
     const pieces = this.pieceOf.map(() => new Lines());
     const boxes = this.boxes.map((b) => new Lines(b.drawn));
-    for (const { piece, box, text, shows } of this.paragraphs)
+    for (const { text, of } of this.paragraphs) {
+      const { piece, box, shows } = of;
       if (text !== "") (box === NOWHERE ? pieces[piece] : boxes[box])?.add(text, shows);
+    }
     return { pieces: pieces.map((p) => p.words), boxes: boxes.map((b) => b.words) };
   }
 
@@ -659,7 +675,7 @@ export class StoryReader {
     this.used(attrs);
     if (this.tables.open(name, attrs, empty)) {
       if (name === "tbl") this.holds();
-      else if (name === "tc") this.gathered.object();
+      else if (name === "tc") this.gathered.paragraph();
       return;
     }
     const shape = HIDEABLE.has(name) && attrs.element.includes(":");
@@ -870,7 +886,7 @@ export class StoryReader {
   }
 
   private openParagraph(empty: boolean): void {
-    this.gathered.object();
+    this.gathered.paragraph();
     const box = this.inBoxes.at(-1);
     const para: OpenParagraph = {
       number: this.count++,
@@ -912,7 +928,7 @@ export class StoryReader {
     const text = para.text.text();
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
     const shows = this.showsOf(para);
-    this.paragraphs[number] = { piece, box, cell, text, style, outline, list, shows, endHidden, endDeleted };
+    this.paragraphs.set(number, text, cell, { piece, box, style, outline, list, shows, endHidden, endDeleted });
     if (!para.picture || isVisible(text)) return;
     this.holds();
     this.pictures.push({ at: { piece, para: number, run: null }, box });
@@ -923,6 +939,8 @@ export class StoryReader {
     if (empty) return;
     const [author, date] = [attrs.get("author"), attrs.get("date")];
     this.holds(author, date);
+    // Its words are held beside its places.
+    this.gathered.paragraph();
     into.push({
       change,
       author: author === null ? null : owned(author),

@@ -1041,7 +1041,7 @@ test("one drawing that many marks point into is not read again for each, and one
   for (let i = 0; i <= standard; i++) many.set(small, 76 + i * small.length);
   const crowded = D.doc({ stories: { body: [p("a", ["\u0001", D.pictureAt(0)])] }, streams: { Data: many } }).bytes;
   const doc = await open(crowded, "doc");
-  const over = { ok: false, code: "over-limit", key, limit: standard, size: standard + 1 };
+  const over = { ok: false, code: "over-limit", key, limit: standard, size: standard + 2 };
   assert.deepEqual(await doc.units(null), over);
   assert.deepEqual(await doc.structure(), over);
 });

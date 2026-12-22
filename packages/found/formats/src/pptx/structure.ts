@@ -28,8 +28,8 @@ import { isNotShown, type LinkMade, readDrawn } from "./slide.ts";
 /** What the file states of itself, as the opening read it, and why it could not where it could not. */
 export type Stated = { readonly properties: DocumentProperties | null; readonly unread: Unread | null };
 
-// The most links, and the most items of the envelope, kept of one deck.
-const KEPT = readBounds.office.retained_objects.standard;
+// The most links, and the most items of the envelope, kept of one deck: each counts for two paragraphs.
+const KEPT = Math.floor(readBounds.office.retained_objects.standard / 2);
 
 type Refused = DocumentRefusal | null;
 

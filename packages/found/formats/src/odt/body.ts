@@ -3,7 +3,6 @@
 // stands in; its tables, its links and the places they name.
 
 import type { TableRead } from "../../contract.ts";
-import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { Changes } from "../odf/changes.ts";
 import type { Rests } from "../odf/hidden.ts";
 import {
@@ -28,8 +27,8 @@ type Table = {
   columns: number;
   row: number;
   column: number;
-  /** `undefined` outside a cell, `null` in one past any grid. */
-  cell: string | null | undefined;
+  /** The column of the cell open, `undefined` outside one. */
+  cell: number | undefined;
 };
 
 /** The drawings that hold words of their own, as a text box does. */
@@ -168,17 +167,18 @@ export class TextBody extends Walk {
       if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
       return;
     }
-    this.gathered.object();
+    this.gathered.paragraph();
     this.rests.push(this.styles.rests(paragraph.rests));
     const table = this.openTables.at(-1);
-    if (table !== undefined && table.cell !== undefined)
+    if (table !== undefined && table.cell !== undefined) {
+      this.gathered.paragraph();
       this.elements.push({
         kind: "table-cell",
         para,
         text,
-        cell: table.cell === null ? tablePlace(table.index) : tablePlace(table.index, table.cell),
+        cell: { table: table.index, row: table.row, column: table.cell },
       });
-    else if (heading !== undefined) this.elements.push({ kind: "heading", para, text, level: heading });
+    } else if (heading !== undefined) this.elements.push({ kind: "heading", para, text, level: heading });
     else this.elements.push({ kind: "body", para, text });
   }
 
@@ -369,7 +369,7 @@ export class TextBody extends Walk {
       table.column = 0;
     } else if (name === "table:table-cell" || name === "table:covered-table-cell") {
       const column = table.column + 1;
-      table.cell = table.row > GRID_ROWS || column > GRID_COLUMNS ? null : cellName(table.row, column);
+      table.cell = column;
       table.column += repeated(attrs.get("number-columns-repeated"));
     }
   }

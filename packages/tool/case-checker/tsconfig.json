@@ -10,7 +10,13 @@
       "path": "../../found/calc"
     },
     {
+      "path": "../../found/formats"
+    },
+    {
       "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/images"
     },
     {
       "path": "../../found/signatures"
@@ -23,6 +29,9 @@
     },
     {
       "path": "../../slice/case-document"
+    },
+    {
+      "path": "../../slice/seal-format"
     }
   ]
 }

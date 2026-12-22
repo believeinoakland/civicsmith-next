@@ -8,11 +8,15 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, OverLimit, Unread } from "../../contract.ts";
+import { owned } from "../docx/kept.ts";
 import { Gathered, scanPart } from "../office/parts.ts";
 import type { PartReader } from "../office/scan.ts";
 import type { OfficeFile, Section } from "../reader.ts";
 import { type Element, symbolsIn, symbolsUnread, unread } from "../units.ts";
 import type { Block } from "./blocks.ts";
+
+/** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
+export const kept = owned;
 
 const { decoded_chars: DECODED, piece_chars: IN_HAND } = readBounds.office;
 // What a string or a run of text costs beyond its characters.
@@ -21,9 +25,6 @@ const STRING_COST = 32;
 const WIDE = /[\u0100-\uffff]/;
 /** The bytes a text's characters take in memory. */
 export const roomOf = (text: string): number => (WIDE.test(text) ? 2 : 1) * text.length;
-
-/** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
-export const kept = (text: string): string => (text.length < 13 ? text : ` ${text}`.slice(1));
 
 const over = (
   bound: { readonly key: OverLimit["key"]; readonly standard: number },

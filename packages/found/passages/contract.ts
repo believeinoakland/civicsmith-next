@@ -27,6 +27,7 @@ import {
 import {
   extentCovers as extentCoversImpl,
   extentRelation as extentRelationImpl,
+  extentsBeside as extentsBesideImpl,
   passageWithin as passageWithinImpl,
 } from "./src/relation.ts";
 
@@ -309,6 +310,12 @@ export const extentRelation: (outer: Extent, inner: Extent) => ExtentRelation = 
 /** Takes two extents of one document and returns whether the first covers the second: `same` or `narrower`. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export const extentCovers: (outer: Extent, inner: Extent) => boolean = extentCoversImpl;
+
+/** Takes the extents of one document and returns a reader that gives, for any extent of it, the places in that list,
+ *  in order, of those `extentRelation` finds the same, narrower or wider. Each is read once, and an extent is set only
+ *  against those on its own page, sheet, slide, paragraph or table. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export const extentsBeside: (held: readonly Extent[]) => (extent: Extent) => readonly number[] = extentsBesideImpl;
 
 // ---- an extent against its document ----
 

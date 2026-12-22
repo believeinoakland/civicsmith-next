@@ -43,7 +43,7 @@ export class ParagraphReader {
   }
   open(name: string, empty: boolean): void {
     if (name === "p") {
-      this.gathered.object();
+      this.gathered.paragraph();
       this.end();
       if (!empty) this.line = "";
     } else if (name === "fld") this.inField = !empty;

@@ -6,10 +6,17 @@
 // so no text of a case can lay out a heading or an item of its own.
 
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CaseDocument, CaseFormatUnknown, CaseMalformed, CasePageDiffers, CaseTooLarge } from "../contract.ts";
+import type {
+  CaseDocument,
+  CaseFormatUnknown,
+  CaseMalformed,
+  CaseMethodUnknown,
+  CasePageDiffers,
+  CaseTooLarge,
+} from "../contract.ts";
 import { type Block, headOf, type Item, sectionsOf } from "./content.ts";
 import { caseDocument } from "./document-shape.ts";
-import { formatOf, parseJson, pastBound } from "./format.ts";
+import { formatOf, parseJson, pastBound, versionNotHeld } from "./format.ts";
 import { accept, refuse } from "./outcome.ts";
 import { visibleLines } from "./visible.ts";
 import { sayIn } from "./words.ts";
@@ -66,8 +73,8 @@ export function readCaseDocument(
   text: string,
 ): Outcome<
   CaseDocument,
-  CaseFormatUnknown | CaseTooLarge | CaseMalformed | CasePageDiffers,
-  { readonly at: string | null }
+  CaseFormatUnknown | CaseTooLarge | CaseMethodUnknown | CaseMalformed | CasePageDiffers,
+  { readonly at: string | null; readonly version?: string }
 > {
   const named = namedFormat(text);
   const format = formatOf(named);
@@ -78,6 +85,8 @@ export function readCaseDocument(
   const bound = pastBound(text, json);
   if (bound !== null) return refuse("case_too_large", { at: bound });
   const facts = parseJson(json);
+  const later = versionNotHeld(facts);
+  if (later !== null) return refuse("case_method_unknown", later);
   const at = facts === undefined ? "" : caseDocument(facts, "");
   if (at !== null) return refuse("case_malformed", { at: at === "" ? null : at });
   const document = facts as CaseDocument;

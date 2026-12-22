@@ -8,6 +8,7 @@
 import type { TableRead, Unread } from "../../contract.ts";
 import { Kept } from "../docx/kept.ts";
 import { type Action, actionOfField, linkOfField } from "../docx/story.ts";
+import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type HiddenWords, isVisible, symbolsIn } from "../units.ts";
 import { NO_CHARACTER } from "./charset.ts";
@@ -18,13 +19,11 @@ import type { DocStyles } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
 import { type DocText, lastAtOrBefore, type Run, type Stretch } from "./text.ts";
 
-/** A paragraph: where it ends, just past its mark, its words, and what its properties say. */
-export type Paragraph = {
-  readonly end: number;
-  readonly text: string;
+/** A paragraph: its words, its cell, and what its properties say. */
+export type Paragraph = KeptParagraph<Cell, Said>;
+type Said = {
   readonly style: number;
   readonly outline: number | null;
-  readonly cell: Cell | null;
   /** The list it states itself to be in, and its level there; and whether Word 6 numbers it, null where it says
    * nothing of that itself. */
   readonly list: number | null;
@@ -36,6 +35,16 @@ export type Paragraph = {
   /** Whether its mark was deleted with changes tracked: as the text now stands, it and the next are one. */
   readonly endDeleted: boolean;
 };
+
+const alike = (a: Said, b: Said): boolean =>
+  a.style === b.style &&
+  a.outline === b.outline &&
+  a.list === b.list &&
+  a.level === b.level &&
+  a.numbered === b.numbered &&
+  a.hidden === b.hidden &&
+  a.endHidden === b.endHidden &&
+  a.endDeleted === b.endDeleted;
 
 /** A tracked change: whose, by a number in the file's list, when, in the file's form, and its words. */
 export type Change = {
@@ -51,7 +60,7 @@ export type Link = { readonly at: number; readonly url: string | null; readonly 
 /** What a story holds beside its paragraphs' words, each at its place. */
 export type Story = {
   /** Where each paragraph ends, in order. */
-  readonly ends: readonly number[];
+  readonly ends: ArrayLike<number>;
   readonly tables: readonly TableRead[];
   readonly changes: readonly Change[];
   readonly links: readonly Link[];
@@ -121,12 +130,13 @@ const symbolOf = (code: number): string =>
   code < 0x20 || (code >= 0xd800 && code <= 0xf8ff) ? "" : String.fromCharCode(code);
 
 export class StoryReader {
-  readonly paragraphs: Paragraph[] = [];
+  readonly paragraphs = new Paragraphs<Cell, Said>(alike);
   private readonly styles: DocStyles;
   private readonly gathered: Gathered;
   private readonly sections: ReadonlySet<number>;
   private readonly tables = new Tables();
-  private readonly ends: number[] = [];
+  private ends = new Int32Array(1024);
+  private count = 0;
   private readonly changes: Told[] = [];
   private change: OpenChange | null = null;
   private readonly links: Link[] = [];
@@ -175,7 +185,7 @@ export class StoryReader {
     this.restore();
     if (this.gathered.refusal !== null) stop(this.gathered.refusal);
     return {
-      ends: this.ends,
+      ends: this.ends.subarray(0, this.count),
       tables: this.tables.all(),
       changes: this.changes,
       links: this.links,
@@ -295,7 +305,7 @@ export class StoryReader {
     if (words === "") return;
     this.gathered.text(words.length);
     const { change } = this;
-    const paragraph = this.ends.length;
+    const paragraph = this.count;
     const field = this.fields.at(-1);
     if (field !== undefined && !field.inCode && !field.shown) field.shown = isVisible(words);
     const passed = this.coding.at(-1)?.passed;
@@ -341,7 +351,7 @@ export class StoryReader {
     if (open !== null && open.change === kind && open.author === author && open.time === time) return;
     this.endChange();
     if (kind !== null)
-      this.change = { change: kind, author, time, at: cp, words: new Kept(), paragraph: this.ends.length, told: null };
+      this.change = { change: kind, author, time, at: cp, words: new Kept(), paragraph: this.count, told: null };
   }
 
   /** One with no words in it marks a paragraph's end or a picture, and changes no text. */
@@ -351,6 +361,8 @@ export class StoryReader {
     if (change === null || change.words.empty) return;
     const { change: kind, author, time, at, words } = change;
     this.holds();
+    // Its words are held beside its places.
+    this.gathered.paragraph();
     const text = words.text();
     this.held.chars += text.length;
     change.told = { change: kind, author, time, at, text };
@@ -374,32 +386,26 @@ export class StoryReader {
       // The mark that ends a row has no words before it. Where it has, they are a paragraph's all the same.
       text.broken(MAIN_STREAM);
     }
-    this.gathered.object();
+    this.gathered.paragraph();
     const cell = this.tables.cellAt(depth);
     if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
     const { style, outline, list, level, numbered } = marked;
     const hidden = this.styles.hides(this.shown.values(), style);
     const endDeleted = run?.deleted ?? false;
     const endHidden = run !== null && this.styles.hidden(run.hidden, run.style, style);
-    this.paragraphs.push({
-      end,
-      text: words,
-      style,
-      outline,
-      cell,
-      list,
-      level,
-      numbered,
-      hidden,
-      endHidden,
-      endDeleted,
-    });
+    const told = { style, outline, list, level, numbered, hidden, endHidden, endDeleted };
+    this.paragraphs.set(this.count, words, cell, told);
     for (const { cp, run: of } of this.marks) {
       if (!of.deleted && !this.styles.hidden(of.hidden, of.style, style)) continue;
       this.holds();
       this.unseen.add(cp);
     }
-    this.ends.push(end);
+    if (this.count === this.ends.length) {
+      const longer = new Int32Array(2 * this.count);
+      longer.set(this.ends);
+      this.ends = longer;
+    }
+    this.ends[this.count++] = end;
     if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
       this.holds();
       this.pictured.push({ at: end - 1, drawings: this.picture ? null : this.drawings });
@@ -480,12 +486,12 @@ export class StoryReader {
       if (isVisible(said)) more.shown.push(run);
     }
     for (const [at, { words, shown }] of added) {
-      const known = this.paragraphs[at];
-      if (known === undefined) continue;
-      const more = this.styles.hides(shown, known.style);
-      const hidden =
-        shown.length === 0 ? known.hidden : !isVisible(known.text) || more === known.hidden ? more : "part";
-      this.paragraphs[at] = { ...known, text: known.text + words.text(), hidden };
+      const known = this.paragraphs.at(at);
+      if (known === null) continue;
+      const { of } = known;
+      const more = this.styles.hides(shown, of.style);
+      const hidden = shown.length === 0 ? of.hidden : !isVisible(known.text) || more === of.hidden ? more : "part";
+      this.paragraphs.set(at, known.text + words.text(), known.cell, { ...of, hidden });
     }
     for (const [change, kept] of changed) {
       const { change: kind, author, time, at } = change;
@@ -504,6 +510,6 @@ export class StoryReader {
 
 /** The paragraph a place is in, by where a story's paragraphs end; the last for one after them, null where there is
  * none. */
-export function paragraphAt(ends: readonly number[], cp: number): number | null {
+export function paragraphAt(ends: ArrayLike<number>, cp: number): number | null {
   return ends.length === 0 ? null : Math.min(ends.length - 1, lastAtOrBefore(ends, cp) + 1);
 }

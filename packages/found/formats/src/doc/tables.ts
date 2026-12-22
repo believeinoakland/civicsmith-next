@@ -1,10 +1,9 @@
 // The tables of a story as its paragraphs pass. A row's cells are told by the mark that ends it, and a cell's column by
 // every row of its table: the grid is every edge any row states, as Word itself draws it when it writes a table's grid.
 
-import type { DocTableExtent } from "@civicsmith/found-passages";
 import type { TableRead } from "../../contract.ts";
-import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
-import { tablePlace } from "../units.ts";
+import { GRID_COLUMNS } from "../address.ts";
+import { type CellAt, tablePlace } from "../units.ts";
 import { SPRM, type Sprm } from "./sprm.ts";
 
 /** What a row's end states of its cells: their edges from the left, one more than the cells, and how each is merged. */
@@ -57,13 +56,11 @@ export type Cell = {
 type Row = { readonly cells: Cell[]; definition: RowDefinition | null };
 type Open = { readonly table: number; readonly rows: Row[]; row: Row | null; cell: Cell | null };
 
-/** The place of a cell, a merged one's its first. One past the last column or row a cell can be named by is told by its
- * table alone. */
-// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
-export function cellPlace(cell: Cell): DocTableExtent {
+/** Where a paragraph's cell is, a merged one's its first. */
+export const cellOf = (cell: Cell): CellAt => {
   const { table, row, column } = cell.as ?? cell;
-  return row > GRID_ROWS || column > GRID_COLUMNS ? tablePlace(table) : tablePlace(table, cellName(row, column));
-}
+  return { table, row, column };
+};
 
 export class Tables {
   private readonly read: TableRead[] = [];

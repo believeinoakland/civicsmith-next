@@ -396,7 +396,7 @@ export abstract class Walk implements TreeReader {
 
   /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
   protected lineOf(holder: Holder): (text: string) => void {
-    this.gathered.object();
+    this.gathered.paragraph();
     const at = holder.lines.push("") - 1;
     return (text) => {
       holder.lines[at] = text;

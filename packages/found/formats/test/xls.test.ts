@@ -837,3 +837,27 @@ test("a workbook over a limit is refused with the limit and its size", async () 
   assert.deepEqual(await C.readWorkbook(full(most)), over(workbook.cells, most));
   assert.deepEqual(await C.readCells(full(listed), { sheet: "S", range: null }), over(table.cells, listed));
 });
+
+test("several ranges of one workbook are each answered as if read alone", async () => {
+  const bytes = X.xls({
+    sheets: [
+      { name: "A", records: [X.num(0, 0, 1), X.num(1, 1, 2)] },
+      { name: "B", records: [X.num(0, 0, 3)] },
+      { name: "Cut", records: [X.rec(0x027e, X.u16(3, 0, 0))] },
+    ],
+  });
+  const extents = [
+    ["B", null],
+    ["A", "B2:C3"],
+    ["none", null],
+    ["Cut", null],
+    ["A", "1A"],
+    ["A", null],
+  ].map(([sheet, range]) => ({ sheet, range })) as C.SheetExtent[];
+  const alone = await Promise.all(extents.map((one) => C.readCells(bytes, one)));
+  assert.deepEqual(
+    alone.map((r) => (r.ok ? "read" : r.code)),
+    ["read", "read", "sheet-absent", "part-malformed", "range-invalid", "read"],
+  );
+  assert.deepEqual(await C.readSheets(bytes, extents), alone);
+});

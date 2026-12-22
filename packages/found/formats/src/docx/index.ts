@@ -47,13 +47,13 @@ import { type Numbering, readNumbering } from "./numbering.ts";
 import { SIDES, type SideKind, type SidePart, toldElsewhere, WordParts } from "./parts.ts";
 import { type Cover, Lines, type Paragraph, type Piece, type Spot, type Story, StoryReader } from "./story.ts";
 import { readStyles, type Styles } from "./styles.ts";
-import { cellPlace } from "./tables.ts";
+import { cellOf } from "./tables.ts";
 
 /** A body's or a side part's reading: its paragraphs, what it holds beside them, and what of it was not read. */
 type Read = {
   readonly ok: true;
   /** Let go one by one by the reader that takes them. */
-  readonly paragraphs: Paragraph[];
+  readonly paragraphs: StoryReader["paragraphs"];
   readonly story: Story;
   readonly unread: readonly Unread[];
 };
@@ -65,7 +65,7 @@ type SideRead = {
   readonly at: readonly Extent[];
   readonly anchors: readonly (Extent | null)[];
   readonly aside: Asides;
-  readonly paragraphs: readonly Paragraph[];
+  readonly paragraphs: Iterable<Paragraph>;
 };
 
 const malformed = (part: string): PartRefused => ({ ok: false, code: "part-malformed", part, detail: null });
@@ -108,12 +108,12 @@ export const openDocx: OfficeReader = async (file) => {
   // The lists as they stand before any is counted, for the paragraphs that are not.
   let listed: { readonly numbering: Numbering | null } | null = null;
   /** How many of these paragraphs show words and have a number in a list, one that cannot be told of among them. */
-  const numbered = async (paragraphs: readonly Paragraph[]): Promise<number | DocumentRefusal> => {
+  const numbered = async (paragraphs: Iterable<Paragraph>): Promise<number | DocumentRefusal> => {
     const styles = await stylesOf();
     if (!styles.ok) return styles;
     let count = 0;
-    for (const { text, style, list } of paragraphs) {
-      const of = isVisible(text) ? styles.styles.listOf(style, list) : null;
+    for (const { text, of: told } of paragraphs) {
+      const of = isVisible(text) ? styles.styles.listOf(told.style, told.list) : null;
       if (of === null) continue;
       if (listed === null) {
         const read = await readNumbering(file, parts.numbering(), []);
@@ -271,7 +271,8 @@ export const openDocx: OfficeReader = async (file) => {
       const inBoxes: Paragraph[] = [];
       let unnumbered = 0;
       const next = (one: Paragraph, para: number): ParagraphElement | null => {
-        const { box, cell, text, style, outline, list, shows, endHidden, endDeleted } = one;
+        const { text, cell } = one;
+        const { box, style, outline, list, shows, endHidden, endDeleted } = one.of;
         // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
         if (box >= 0) {
           inBoxes.push(one);
@@ -294,13 +295,12 @@ export const openDocx: OfficeReader = async (file) => {
         const heading = cell === null ? styles.heading(style, outline) : null;
         if (cell === null && heading === null && !hidden && !number) return { kind: "body", para, text };
         const more = { ...(hidden ? { hidden } : {}), ...(number ? { lead: number } : {}) };
-        if (cell !== null) return { kind: "table-cell", para, text, cell: cellPlace(cell), ...more };
+        if (cell !== null) return { kind: "table-cell", para, text, cell: cellOf(cell), ...more };
         if (heading !== null) return { kind: "heading", para, text, level: heading.level, ...more };
         return { kind: "body", para, text, ...more };
       };
       // Each paragraph is let go as its element is made, so a long body is not held twice.
-      const left = read.paragraphs.reverse();
-      for (let para = 0, one = left.pop(); one !== undefined; para++, one = left.pop()) {
+      for (const [para, one] of read.paragraphs.taken()) {
         const element = next(one, para);
         if (element !== null) elements.push(element);
       }
@@ -507,9 +507,9 @@ const paragraphsOf = (story: Story, read: readonly Unread[]): number | null =>
 const pieceAt = ({ piece }: Spot): number => Math.max(0, piece);
 
 /** A header or a footer as the one piece it is, its text boxes' words left out. */
-function pieceOf(paragraphs: readonly Paragraph[]): Piece {
+function pieceOf(paragraphs: Iterable<Paragraph>): Piece {
   const lines = new Lines();
-  for (const { box, text, shows } of paragraphs) if (box < 0 && text !== "") lines.add(text, shows);
+  for (const { text, of } of paragraphs) if (of.box < 0 && text !== "") lines.add(text, of.shows);
   return { id: null, type: null, author: null, date: null, initials: null, ...lines.words };
 }
 

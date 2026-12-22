@@ -177,7 +177,7 @@ class PropertyPages<T> {
 }
 
 /** The index of the last of `sorted` that is not after `value`, -1 for none. */
-export function lastAtOrBefore(sorted: readonly number[], value: number): number {
+export function lastAtOrBefore(sorted: ArrayLike<number>, value: number): number {
   let [low, high] = [0, sorted.length];
   while (low < high) {
     const middle = (low + high) >> 1;
