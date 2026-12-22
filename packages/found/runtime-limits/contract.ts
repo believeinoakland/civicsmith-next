@@ -181,7 +181,8 @@ export type BoundNames = {
     | "working_set"
     | "retained_objects"
     | "picture_source"
-    | "rows_pixels";
+    | "rows_pixels"
+    | "areas";
   readonly ocr: "frame_bytes" | "picture_edge";
   readonly render: "safe_view_bytes" | "safe_view_pages" | "dom_bytes";
   readonly capture: "keep_bytes" | "profile_text_bytes";
