@@ -2,11 +2,16 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types"]
   },
-  "include": [
-    "contract.ts",
-    "src"
-  ],
-  "references": []
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/formats-pdf"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    }
+  ]
 }

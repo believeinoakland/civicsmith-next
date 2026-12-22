@@ -52,6 +52,16 @@ importers:
         version: 7.1.2
 
   packages/fleet/pdf-worker:
+    dependencies:
+      '@civicsmith/found-formats-pdf':
+        specifier: workspace:*
+        version: link:../../found/formats-pdf
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
+      unpdf:
+        specifier: 1.8.0
+        version: 1.8.0
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -2044,6 +2054,15 @@ packages:
     resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
     engines: {node: '>=22.19.0'}
 
+  unpdf@1.8.0:
+    resolution: {integrity: sha512-jQlkckbe5nKxRHQdbvo9IKHlU6Cjq00UlxxB8lrCIxvS2o5IbAL1wM+4a1Yc3+BIohg9p5AsoaftwO+G4Aq/qQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+
   workerd@1.20261216.1:
     resolution: {integrity: sha512-8BS6jUt+QqE/Qo0ilwHvwLNoUxjGrStQ8lg7hkXxnVqsLsg+f0muZZtF1WtapjWyH4w5fQW0JXu6SIKW3+w+yw==}
     engines: {node: '>=16'}
@@ -2568,6 +2587,8 @@ snapshots:
   undici-types@6.21.0: {}
 
   undici@8.13.1: {}
+
+  unpdf@1.8.0: {}
 
   workerd@1.20261216.1:
     optionalDependencies:

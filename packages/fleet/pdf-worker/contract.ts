@@ -36,15 +36,16 @@ export type Build = string | null;
 
 /** Why a page of a reading holds no text. */
 export type PageUnread =
-  /** The page was read and no character but white space was recovered from it: it may be a scan, be blank, or show
-   *  text the engine cannot decode. Which one is not judged here. */
+  /** No character but white space was recovered from the page: it may be a scan, be blank, show text the engine cannot
+   *  decode, or have lost its content where the file is damaged or cut. Which one is not judged here. */
   // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
   | "no-text-recovered"
-  /** The page could not be read: it is damaged, or it lies past the place where the file was cut short. */
+  /** The page could not be reached: it is damaged, or it lies past the place where the file is damaged or cut. */
   | "page-unreadable";
 
 /** One page: its index from zero, its text as the engine decoded it, a line feed at each line's end, and why it holds
- *  none, null when it holds some. An unreadable page's text is empty. */
+ *  none, null when it holds some. Text placed outside the page's own box is left out, since the page does not show it.
+ *  An unreadable page's text is empty. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface PageText {
   readonly page: number;
@@ -52,8 +53,8 @@ export interface PageText {
   readonly unread: PageUnread | null;
 }
 
-/** The text of the pages asked for. `pageCount` is the document's pages, those a cut file declares and no longer holds
- *  included; `from` is where the reading began; `pages` holds each page of the range once, in order, and is empty when
+/** The text of the pages asked for. `pageCount` is the document's pages, those its page tree declares and that cannot be found
+ *  included, unless it declares more than a document may have (`limit.document.pages`); `from` is where the reading began; `pages` holds each page of the range once, in order, and is empty when
  *  the range holds none. `cutShort` says the file ends before its closing index and was read as far as it goes. */
 export interface PagesRead {
   readonly ok: true;
