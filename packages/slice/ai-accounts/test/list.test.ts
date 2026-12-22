@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { providers } from "@civicsmith/fleet-keyholder";
+import { programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { PartResult } from "@civicsmith/found-ai-gate";
-import { readAiList } from "../contract.ts";
+import { doubtfulWords, readAiList } from "../contract.ts";
 import {
   ai,
   BUILT_IN,
@@ -93,6 +94,15 @@ test("whether a model's name is an exact version is what its provider says, and 
   assert.equal(model("north-6.2-stable", stated(false)), "read");
   assert.deepEqual(model("north-6.2-sol", stated(true)), refused);
   assert.deepEqual(model("north-6.2-stable", { known: false }), refused);
+});
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+test("a plan's doubtful words are its provider's own for that program, and none are made up for another", () => {
+  const doubted = programCatalog.filter(({ words }) => words.length > 0);
+  assert.ok(doubted.length > 0 && doubted.length < programCatalog.length);
+  for (const { program, words } of programCatalog)
+    assert.deepEqual(doubtfulWords({ by: "program", program }), words, program);
+  assert.deepEqual([doubtfulWords(null), doubtfulWords({ by: "keyholder", provider: HELD })], [[], []]);
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

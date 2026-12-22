@@ -76,6 +76,7 @@ const SETTINGS: Table<SettingName> = {
   KEY_STORE: true,
   KEY_STORE_TOKEN: true,
   PLACES: true,
+  PROGRAM_SIGN_INS: true,
   REGISTRATIONS: true,
   RETURN_TO: true,
   SEALING_KEY: true,
@@ -142,7 +143,7 @@ function heldOf(value: unknown): Held | null {
     : null;
 }
 
-function giveOf(value: unknown): GiveForm | null {
+export function giveOf(value: unknown): GiveForm | null {
   if (!isFields(value)) return null;
   const { action, ticket, ticketField, givenField } = value;
   return isText(action) && isText(ticket) && isText(ticketField) && isText(givenField)
@@ -187,9 +188,10 @@ export async function own<Answer, Code extends string>(
   return (answer && (refusal(answer, codes) ?? (answer.ok === true ? read(answer) : null))) ?? UNREADABLE;
 }
 
-export function keyholder(binding: KeyholderBinding | null | undefined): Keyholder {
-  /** Asks the keyholder, and returns its response, or why there is none from it. */
-  async function ask(name: RequestName, request: Fields): Promise<Response | Unanswered> {
+/** Asks the keyholder over `binding`, and returns its response, or why there is none from it. */
+export const asker =
+  <Name extends string>(binding: KeyholderBinding | null | undefined) =>
+  async (name: Name, request: Fields): Promise<Response | Unanswered> => {
     if (binding === null || binding === undefined) return ABSENT;
     let response: Response;
     try {
@@ -204,8 +206,10 @@ export function keyholder(binding: KeyholderBinding | null | undefined): Keyhold
     if (response.headers.has(ANSWERED_BY)) return response;
     await dropped(response);
     return unreachable(response.status);
-  }
+  };
 
+export function keyholder(binding: KeyholderBinding | null | undefined): Keyholder {
+  const ask = asker<RequestName>(binding);
   return {
     version: async () =>
       own(await ask("version", {}), {}, ({ build, providers, keyStore }) => {

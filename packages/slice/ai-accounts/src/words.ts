@@ -1,5 +1,6 @@
 // The closed lists of the contract, and the readers of the values built of them that arguments and lists share.
 import { type KeyholderLimit, keyholderLimits } from "@civicsmith/fleet-keyholder";
+import { type ProviderWords, programCatalog } from "@civicsmith/fleet-provider-programs";
 import { ABILITIES, AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
@@ -41,6 +42,10 @@ const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program"
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>
   BY_OUR_PROGRAMS.includes(way) ? keyholderLimits : [];
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const doubtfulWords = (signIn: C.PlanSignIn | null): readonly ProviderWords[] =>
+  signIn?.by === "program" ? (programCatalog.find((one) => one.program === signIn.program)?.words ?? []) : [];
 
 /** Whether a caller was told all there is to tell of a way before giving anything by it. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

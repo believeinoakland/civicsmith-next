@@ -334,11 +334,12 @@ export const FILE_GIVEN = table("file_given", { key: ["position"], exportClass: 
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 
-/** The files that wait outside the record, and what each was found to be as it was put. */
+/** The files that wait outside the record, and what each was found to be as it was put. It outlives a purge, as the
+ *  inbox does whose files they are. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export const WAITING_FILE = table(
   "waiting_file",
-  { key: ["capture"], exportClass: "never", ofDocument: false },
+  { key: ["capture"], exportClass: "never", purge: "exempt", ofDocument: false },
   (t) => [sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, taken TEXT NOT NULL)`],
 );
 

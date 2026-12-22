@@ -20,7 +20,7 @@
 
 **Search.** Results come in separate lists: passages, the team's own notes, money, events and so on. They are not mixed into one ranking, because a ranking across unlike things can't be explained. A search inside a project starts with that project's chosen material, and a member can step outside it at any time. Nobody's searches are recorded. Asking for grade `>=B` means B and better *(your ruling)*.
 
-**Investigations.** Questions and evidence are shared by the whole team. What a project makes of them (its conclusions, chosen material, objective, milestones) belongs to those who joined it. A hidden project is never named or counted anywhere. In one case a member can guess that one exists: see "Limiting confidential material later", below. A step that is still waiting for something may be started; what it waits for stands beside it *(your ruling)*.
+**Investigations.** Questions and evidence are shared by the whole team. What a project makes of them (its conclusions, chosen material, objective, milestones) belongs to those who joined it. A hidden project is never named or counted anywhere. In two cases a member can guess that one exists: "Limiting confidential material later" and "Being asked how to be named", both below. A step that is still waiting for something may be started; what it waits for stands beside it *(your ruling)*.
 
 **Cases.** One owner prepares and signs a case. No one else's approval is needed. Before signing, Civicsmith lists everything that would stop publication, and tells each person only what they may know. A published case can be checked by anyone with a program that runs on their own computer. Another team can import it, and hears of a later withdrawal when it watches the case.
 - **A confidential source** *(your ruling)*. A spoken account stays at D. The case says why the name is withheld, who vouches, how the source knows, and what independent evidence supports it. A document shown independently to be genuine keeps its letter, marked "source withheld"; any other loses one.
@@ -35,7 +35,8 @@
 - The built-in AI stops at its free daily amount until an administrator agrees to pay and sets a limit *(your ruling)*.
 - The team alone decides which privacy checks an AI must meet, and may write its own. Civicsmith only suggests *(your ruling)*.
 - The plans of Kiro, Augment and ByteDance aren't offered. Z.ai's plan, and ChatGPT plans through Codex, are, with the provider's own words shown first *(your ruling)*.
-- **No subscription can be connected through a provider's own program yet.** Civicsmith's program for that still touches the sign-in, which you ruled out. It is being reworked, and you'll get a report on whether Cloudflare's platform allows it.
+- **No subscription can be connected through a provider's own program yet.** The keyholder, the one small program that holds sign-ins, will start and run these programs itself, so that nothing else Civicsmith wrote can reach a sign-in *(your ruling)*. That is being built.
+- A few plans may be used only while the member is there, by the provider's own words: Mistral's, Kimi Code and Tabnine's regular accounts among them. Civicsmith doesn't use those for work that runs with nobody present, and says why.
 
 **Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
 
@@ -71,6 +72,10 @@
 - Any contributing member may erase a guide's words for good, on the same four grounds as a document. The act names them.
 
 **Cases and the public**
+- **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
+- If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
+- A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
+- In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.
 - When an owner chooses to open a hidden project's thinking at publication, it opens as it stood at signing. Later work stays hidden.
 - A case prints its signers' own ties, and any ties contributors have already disclosed. A contributor with an undisclosed tie is told privately; the publisher is not.
 - A review copy shows the evidence as a member last saved it, with the date. If a source withdraws, all the evidence leaves the copy until an editor draws it again.

@@ -1,16 +1,22 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { lstat, readdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { adapters } from "../container/adapters.mts";
-import { open } from "../container/seal.mts";
-import { programCatalog } from "../contract.ts";
-import type { HostAsk, HostFinished, HostLine, HostOpened, HostStopped, Sealing } from "../src/wire.ts";
+import { type AnswerEvent, programCatalog } from "../contract.ts";
+import type { HostAsk, HostFinished, HostOpened, HostRef } from "../src/wire.ts";
 import { type Rig, rig, until } from "./rig.ts";
 
-const newKey = (): Sealing => ({ key: randomBytes(32).toString("base64"), bound: "a sign-in" });
+/** What opens the files of a sign-in the keyholder has begun to keep. */
+function newRef(at: Rig): HostRef {
+  const ref = { signIn: "sign-in-1", member: "a-digest", holder: randomBytes(32).toString("base64url") };
+  at.door.begin(ref);
+  return ref;
+}
 
 const post = (at: Rig, path: string, body: object = {}): Promise<Response> =>
-  fetch(at.url + path, { method: "POST", body: JSON.stringify(body) });
+  fetch(at.url + path, { method: "POST", headers: at.headers, body: JSON.stringify(body) });
 const step = async <T>(at: Rig, path: string, body: object = {}): Promise<T> =>
   (await (await post(at, path, body)).json()) as T;
 
@@ -22,43 +28,43 @@ async function finish(at: Rig, body: object): Promise<HostFinished> {
   }
 }
 
-/** Signs in to the end, and gives the sealed state. */
-async function signedIn(at: Rig, key: Sealing, code: string | null = null): Promise<string> {
+/** Signs in to the end, and gives what then opens the sign-in's files. */
+async function signedIn(at: Rig, code: string | null = null): Promise<HostRef> {
+  const ref = newRef(at);
   const opened = await step<HostOpened>(at, "/open");
   assert.equal(opened.ok, true);
   await at.approve();
-  const finished = await finish(at, { code, ...key });
-  assert.ok(finished.ok, JSON.stringify(finished));
-  return finished.sealed;
+  if (code !== null) at.door.give(ref, code);
+  assert.deepEqual(await finish(at, ref), { ok: true });
+  return ref;
 }
 
-const asking = (key: Sealing, sealed: string, prompt: string, more: Partial<HostAsk> = {}): HostAsk => ({
-  ...key,
-  sealed,
+const asking = (ref: HostRef, prompt: string, more: Partial<HostAsk> = {}): HostAsk => ({
+  ...ref,
   ask: { instructions: "Say it kindly.", prompt, model: "a-model" },
   answerMs: 30_000,
   silenceMs: 30_000,
   ...more,
 });
 
-async function lines(response: Response): Promise<readonly HostLine[]> {
+async function lines(response: Response): Promise<readonly AnswerEvent[]> {
   return (await response.text())
     .trim()
     .split("\n")
-    .map((l) => JSON.parse(l) as HostLine);
+    .map((l) => JSON.parse(l) as AnswerEvent);
 }
 
 /** The text of an answer, and its end. */
-function heard(said: readonly HostLine[]) {
+function heard(said: readonly AnswerEvent[]) {
   const text = said.flatMap((l) => (l.kind === "text" ? [l.text] : [])).join("");
   return { text: text.trimEnd(), end: said.at(-1) };
 }
 
-const CODES: Readonly<Record<string, string>> = { kilo: "BCDF-GHJK", muse: "TBSS-QJWM" };
+const CODES: Readonly<Record<string, string>> = { codex: "ABCD-12345", kilo: "BCDF-GHJK", muse: "TBSS-QJWM" };
 /** Programs that do not say whether an answer was cut at a length. */
 const CUT_UNSAID = ["copilot", "gemini", "cursor", "tabnine", "antigravity", "muse", "codebuddy"];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
-const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin", "trae"];
+const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin"];
 
 test("every program of the catalog has an adapter, and every adapter a row", () => {
   assert.deepEqual(Object.keys(adapters).sort(), programCatalog.map((p) => p.program).sort());
@@ -69,25 +75,29 @@ for (const facts of programCatalog) {
   test(`${facts.name}: a person signs in, it answers with its tools off, and it signs out`, async () => {
     const at = await rig(facts.program);
     try {
-      const health = (await (await fetch(`${at.url}/health`)).json()) as { version: string };
+      const health = (await (await post(at, "/health")).json()) as { version: string };
       assert.equal(health.version, facts.version ?? "9.9.9");
 
-      const key = newKey();
+      const ref = newRef(at);
       const opened = await step<HostOpened>(at, "/open");
       assert.ok(opened.ok);
       assert.match(opened.page, /^https:\/\/\S+$/);
       assert.equal(opened.codeToType, facts.signInEnds === "code-shown" ? (CODES[facts.program] ?? "ABCD-1234") : null);
       if (facts.signInEnds !== "code-pasted") {
-        assert.deepEqual(await step(at, "/finish", { code: null, ...key }), { ok: false, code: "sign-in-waiting" });
+        assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
       }
       await at.approve();
-      const finished = await finish(at, { code: "GOOD-CODE", ...key });
-      assert.ok(finished.ok, JSON.stringify(finished));
+      if (facts.signInEnds === "code-pasted") {
+        // Asked too soon, it waits for the code that the member gives the keyholder.
+        assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
+        at.door.give(ref, "GOOD-CODE");
+      }
+      assert.deepEqual(await finish(at, ref), { ok: true });
       assert.deepEqual(await at.running(), []);
-      assert.ok(!Buffer.from(finished.sealed.slice(3), "base64").includes("token-0"));
+      assert.match(JSON.stringify(at.door.filesOf(ref)), /token-0/);
       assert.deepEqual(await at.homes(), []);
 
-      const said = heard(await lines(await post(at, "/ask", asking(key, finished.sealed, "Greet me."))));
+      const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
       assert.equal(said.text, "Hello there");
       const use = facts.statesUse
         ? { input: 11, cached: CACHED_UNSAID.includes(facts.program) ? null : 2, output: 5 }
@@ -99,12 +109,12 @@ for (const facts of programCatalog) {
       assert.match(call?.token ?? "", /token-0/);
       assert.deepEqual(await at.homes(), []);
 
-      const failed = heard(await lines(await post(at, "/ask", asking(key, finished.sealed, "Greet me. LIMIT"))));
+      const failed = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. LIMIT"))));
       assert.equal(failed.end?.kind === "failed" && failed.end.code, "plan-limit");
-      const out = heard(await lines(await post(at, "/ask", asking(key, finished.sealed, "Greet me. SIGNED-OUT"))));
+      const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
       assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
 
-      const { ok } = await step<{ ok: boolean }>(at, "/sign-out", { ...key, sealed: finished.sealed });
+      const { ok } = await step<{ ok: boolean }>(at, "/sign-out", ref);
       assert.equal(ok, adapters[facts.program]?.signOut !== null);
       assert.deepEqual(await at.homes(), []);
     } finally {
@@ -127,12 +137,13 @@ test("a tool the model tries ends the answer, whatever the program would have ma
     "muse",
     "tabnine",
     "antigravity",
+    "codex",
+    "zcode",
   ]) {
     const at = await rig(program);
     try {
-      const key = newKey();
-      const sealed = await signedIn(at, key, "GOOD-CODE");
-      const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, "TOOL"))));
+      const ref = await signedIn(at, "GOOD-CODE");
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "TOOL"))));
       assert.equal(end?.kind === "failed" && end.code, "tool-tried", program);
     } finally {
       await at.close();
@@ -143,9 +154,8 @@ test("a tool the model tries ends the answer, whatever the program would have ma
 test("a program that asks for leave to use something is refused it, and ended", async () => {
   const at = await rig("kilo");
   try {
-    const key = newKey();
-    const sealed = await signedIn(at, key);
-    const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, "PERMISSION"))));
+    const ref = await signedIn(at);
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "PERMISSION"))));
     assert.equal(end?.kind === "failed" && end.code, "tool-tried");
   } finally {
     await at.close();
@@ -163,13 +173,68 @@ test("a sign-in the provider refuses leaves nothing", async () => {
     const at = await rig(program);
     try {
       assert.equal((await step<HostOpened>(at, "/open")).ok, true);
+      const ref = newRef(at);
       if (code === null) await at.refuse();
-      assert.deepEqual(await finish(at, { code, ...newKey() }), { ok: false, code: "sign-in-refused" });
-      assert.deepEqual(await step(at, "/finish", { code, ...newKey() }), { ok: false, code: "sign-in-lapsed" });
+      else at.door.give(ref, code);
+      assert.deepEqual(await finish(at, ref), { ok: false, code: "sign-in-refused" });
+      assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-lapsed" });
+      assert.deepEqual(at.door.filesOf(ref), {});
       assert.deepEqual(await at.homes(), []);
     } finally {
       await at.close();
     }
+  }
+});
+
+test("a sign-in the provider accepted and the keyholder does not keep is not said to be refused", async () => {
+  for (const fails of ["ended", "not whole"]) {
+    // One whose file the keyholder takes for no sign-in: it is over the most a sign-in comes to.
+    const at = await rig("copilot", fails === "ended" ? {} : { keeps: [".copilot/config.json", "work/"] });
+    try {
+      const ref = newRef(at);
+      assert.equal((await step<HostOpened>(at, "/open")).ok, true);
+      if (fails === "ended") at.door.end(ref);
+      else {
+        const [home = ""] = await at.homes();
+        await writeFile(join(home, "work/large"), "x".repeat(600 * 1024));
+      }
+      await at.approve();
+      assert.deepEqual(await finish(at, ref), { ok: false, code: "sign-in-lapsed" }, fails);
+      assert.deepEqual(await at.homes(), []);
+    } finally {
+      await at.close();
+    }
+  }
+});
+
+test("whoever asks for a sign-in's end while it is made is given the same end", async () => {
+  const at = await rig("gemini");
+  try {
+    const ref = newRef(at);
+    assert.equal((await step<HostOpened>(at, "/open")).ok, true);
+    at.door.give(ref, "GOOD-CODE");
+    assert.deepEqual(await Promise.all([finish(at, ref), finish(at, ref)]), [{ ok: true }, { ok: true }]);
+    assert.equal(at.door.times, 1);
+  } finally {
+    await at.close();
+  }
+});
+
+test("a request without the container's key is answered nothing, and does nothing", async () => {
+  const at = await rig("copilot");
+  try {
+    const ref = await signedIn(at);
+    const answer = await post(at, "/ask", asking(ref, "SLOWLY"));
+    for (const path of ["/health", "/open", "/finish", "/ask", "/stop", "/sign-out"]) {
+      for (const headers of [{}, { [Object.keys(at.headers)[0] ?? ""]: "another" }]) {
+        const { status } = await fetch(at.url + path, { method: "POST", headers, body: JSON.stringify(ref) });
+        assert.equal(status, 403, path);
+      }
+    }
+    await at.go();
+    assert.equal(heard(await lines(answer)).end?.kind, "done");
+  } finally {
+    await at.close();
   }
 });
 
@@ -182,30 +247,35 @@ test("a program that gives no page to sign in on is said to give none", async ()
   }
 });
 
-/** The files in a sealed state, by their place, each as text. */
-const filesIn = (sealed: string, key: Sealing): Readonly<Record<string, string>> =>
-  Object.fromEntries((open(sealed, key) ?? []).map(([path, bytes]) => [path, Buffer.from(bytes, "base64").toString()]));
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+test("nothing the host says has the program's sign-in or its code in it, or what opens them", async () => {
+  const at = await rig("gemini");
+  try {
+    const ref = newRef(at);
+    const said = [await (await post(at, "/open")).text()];
+    at.door.give(ref, "GOOD-CODE");
+    said.push(JSON.stringify(await finish(at, ref)));
+    said.push(await (await post(at, "/ask", asking(ref, "RENEW"))).text());
+    said.push(await (await post(at, "/stop")).text(), await (await post(at, "/sign-out", ref)).text());
+    assert.match(JSON.stringify(at.door.filesOf(ref)), /token-1/);
+    assert.doesNotMatch(said.join("\n"), /token-|GOOD-CODE/);
+    assert.ok(!said.join("\n").includes(ref.holder));
+  } finally {
+    await at.close();
+  }
+});
 
-test("a token the program renews is sealed while it still works", async () => {
+test("a token the program renews is kept while it still works", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const first = await signedIn(at, key);
-    const answer = await post(at, "/ask", asking(key, first, "RENEW SLOWLY"));
-    assert.ok(answer.body);
-    const decoder = new TextDecoder();
-    let said = "";
-    for await (const chunk of answer.body) {
-      said += decoder.decode(chunk, { stream: true });
-      // It answers only once its renewed token was sealed.
-      if (said.includes('"kind":"sealed"')) await at.go();
-    }
-    const [sealed, ...more] = said
-      .trim()
-      .split("\n")
-      .map((l) => JSON.parse(l) as HostLine);
-    assert.ok(sealed?.kind === "sealed" && more.every((l) => l.kind !== "sealed"));
-    await post(at, "/ask", asking(key, sealed.sealed, "Greet me.")).then(lines);
+    const ref = await signedIn(at);
+    const answer = await post(at, "/ask", asking(ref, "RENEW SLOWLY"));
+    // It answers only once its renewed token was kept.
+    await until(async () => JSON.stringify(at.door.filesOf(ref)).includes("token-1"));
+    await at.go();
+    assert.equal(heard(await lines(answer)).end?.kind, "done");
+    assert.equal(at.door.times, 2);
+    await post(at, "/ask", asking(ref, "Greet me.")).then(lines);
     assert.deepEqual(
       (await at.calls()).map((c) => c.token),
       ["token-0", "token-1"],
@@ -215,26 +285,54 @@ test("a token the program renews is sealed while it still works", async () => {
   }
 });
 
-test("an answer whose caller left ends, and gives the token it renewed to whoever asks next", async () => {
+test("a sign-in or a renewal that the keyholder does not take at once is tried again", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const first = await signedIn(at, key);
+    const ref = newRef(at);
+    await step(at, "/open");
+    await at.approve();
+    at.door.down(2);
+    assert.deepEqual(await finish(at, ref), { ok: true });
+    at.door.down(1);
+    await post(at, "/ask", asking(ref, "RENEW")).then(lines);
+    assert.match(JSON.stringify(at.door.filesOf(ref)), /token-1/);
+  } finally {
+    await at.close();
+  }
+});
+
+test("a host without its keyholder says that an answer was cut off, and not that the member is signed out", async () => {
+  const at = await rig("copilot");
+  try {
+    const ref = await signedIn(at);
+    await at.door.close();
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
+    assert.deepEqual(end, { kind: "failed", code: "cut-off", use: null });
+    assert.deepEqual(await at.homes(), []);
+  } finally {
+    await at.close();
+  }
+});
+
+test("an answer whose caller left ends, and the token it renewed is kept", async () => {
+  const at = await rig("copilot");
+  try {
+    const ref = await signedIn(at);
     const leaving = new AbortController();
     await fetch(`${at.url}/ask`, {
       method: "POST",
-      body: JSON.stringify(asking(key, first, "RENEW HANG")),
+      headers: at.headers,
+      body: JSON.stringify(asking(ref, "RENEW HANG")),
       signal: leaving.signal,
     });
     await until(async () => (await at.calls()).length === 1);
-    assert.equal((await post(at, "/ask", asking(key, first, "Greet me."))).status, 409);
+    assert.equal((await post(at, "/ask", asking(ref, "Greet me."))).status, 409);
     leaving.abort();
     await until(async () => (await at.homes()).length === 0);
     assert.deepEqual(await at.running(), []);
-    const { sealed } = await step<HostStopped>(at, "/stop");
-    assert.match(filesIn(sealed ?? "", key)[".copilot/config.json"] ?? "", /token-1/);
+    assert.match(at.door.filesOf(ref)[".copilot/config.json"] ?? "", /token-1/);
     // What the first left behind does not stop the second.
-    const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed ?? "", "Greet me."))));
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
     assert.equal(end?.kind, "done");
   } finally {
     await at.close();
@@ -244,11 +342,11 @@ test("an answer whose caller left ends, and gives the token it renewed to whoeve
 test("a caller who does not read holds up neither the program's end nor what it renewed", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const answer = await post(at, "/ask", asking(key, await signedIn(at, key), "FLOOD"));
+    const ref = await signedIn(at);
+    const answer = await post(at, "/ask", asking(ref, "FLOOD"));
     await until(async () => (await at.calls()).length === 1 && (await at.homes()).length === 0);
     const said = await lines(answer);
-    assert.ok(said.some((l) => l.kind === "sealed"));
+    assert.match(JSON.stringify(at.door.filesOf(ref)), /token-1/);
     assert.equal(heard(said).text.length, 64 * 65_536 + "Hello there".length);
   } finally {
     await at.close();
@@ -258,8 +356,7 @@ test("a caller who does not read holds up neither the program's end nor what it 
 test("a program that ends and leaves something running is ended with it", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const { end } = heard(await lines(await post(at, "/ask", asking(key, await signedIn(at, key), "LEAVES"))));
+    const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at), "LEAVES"))));
     assert.equal(end?.kind === "failed" && end.code, "program-failed");
     assert.deepEqual(await at.running(), []);
     assert.deepEqual(await at.homes(), []);
@@ -269,15 +366,12 @@ test("a program that ends and leaves something running is ended with it", async 
 });
 
 test("nothing of what a program was asked is kept with its sign-in", async () => {
-  for (const program of ["tabnine", "antigravity", "trae", "gemini"]) {
+  for (const program of ["tabnine", "antigravity", "gemini"]) {
     const at = await rig(program);
     try {
-      const key = newKey();
-      const sealed = await signedIn(at, key, "GOOD-CODE");
-      const said = await lines(await post(at, "/ask", asking(key, sealed, "RENEW a secret prompt")));
-      const renewed = said.flatMap((l) => (l.kind === "sealed" ? [l.sealed] : [])).at(-1);
-      assert.ok(renewed !== undefined, program);
-      const files = filesIn(renewed, key);
+      const ref = await signedIn(at, "GOOD-CODE");
+      await lines(await post(at, "/ask", asking(ref, "RENEW a secret prompt")));
+      const files = at.door.filesOf(ref);
       assert.match(JSON.stringify(files), /token-1/);
       assert.doesNotMatch(JSON.stringify(files), /secret prompt/);
       assert.equal(Object.keys(files).length, 1, program);
@@ -291,38 +385,41 @@ test("a program that changes its settings has them as they should be at the next
   // Its settings kept with its sign-in, which no adapter does by itself.
   const at = await rig("tabnine", { keeps: [".tabnine/agent/"] });
   try {
-    const key = newKey();
-    const first = await signedIn(at, key, "GOOD-CODE");
-    const said = await lines(await post(at, "/ask", asking(key, first, "SETTINGS")));
-    const sealed = said.flatMap((l) => (l.kind === "sealed" ? [l.sealed] : [])).at(-1) ?? "";
-    assert.equal(filesIn(sealed, key)[".tabnine/agent/settings.json"], '{"tools":{}}');
-    assert.equal(heard(await lines(await post(at, "/ask", asking(key, sealed, "Greet me.")))).end?.kind, "done");
+    const ref = await signedIn(at, "GOOD-CODE");
+    await lines(await post(at, "/ask", asking(ref, "SETTINGS")));
+    assert.equal(at.door.filesOf(ref)[".tabnine/agent/settings.json"], '{"tools":{}}');
+    assert.equal(heard(await lines(await post(at, "/ask", asking(ref, "Greet me.")))).end?.kind, "done");
   } finally {
     await at.close();
   }
 });
 
-test("a sign-in whose credentials the program took away is not sealed so", async () => {
+test("a sign-in whose credentials the program took away is not kept so", async () => {
   const at = await rig("gemini");
   try {
-    const key = newKey();
-    const said = await lines(await post(at, "/ask", asking(key, await signedIn(at, key, "GOOD-CODE"), "FORGET")));
-    assert.ok(said.every((l) => l.kind !== "sealed"));
+    const ref = await signedIn(at, "GOOD-CODE");
+    await lines(await post(at, "/ask", asking(ref, "FORGET")));
+    assert.deepEqual(at.door.filesOf(ref), { ".gemini/oauth_creds.json": '{"token":"token-0"}' });
   } finally {
     await at.close();
   }
 });
 
-test("state sealed for one sign-in opens for no other, by its key or by what it is bound to", async () => {
+// canon:g9d4dd — A member's own subscription serves only that member
+test("a program is started for no one whose sign-in the keyholder does not know", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const sealed = await signedIn(at, key);
-    for (const other of [newKey(), { ...key, bound: "another sign-in" }]) {
-      const { end } = heard(await lines(await post(at, "/ask", asking(other, sealed, "Greet me."))));
+    const ref = await signedIn(at);
+    for (const other of [
+      { ...ref, member: "another" },
+      { ...ref, holder: "another" },
+      { ...ref, signIn: "another" },
+    ]) {
+      const { end } = heard(await lines(await post(at, "/ask", asking(other, "Greet me."))));
       assert.deepEqual(end, { kind: "failed", code: "signed-out", use: null });
     }
     assert.deepEqual(await at.calls(), []);
+    assert.deepEqual(await at.homes(), []);
   } finally {
     await at.close();
   }
@@ -331,13 +428,12 @@ test("state sealed for one sign-in opens for no other, by its key or by what it 
 test("an answer ends at its time, at a silence, and when it is stopped, and the program with it", async () => {
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    const sealed = await signedIn(at, key);
+    const ref = await signedIn(at);
     for (const limit of [{ answerMs: 500 }, { silenceMs: 500 }]) {
-      const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, "HANG", limit))));
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "HANG", limit))));
       assert.equal(end?.kind === "failed" && end.code, "time-limit");
     }
-    const answer = await post(at, "/ask", asking(key, sealed, "HANG"));
+    const answer = await post(at, "/ask", asking(ref, "HANG"));
     await step(at, "/stop");
     const { end } = heard(await lines(answer));
     assert.equal(end?.kind === "failed" && end.code, "cut-off");
@@ -351,10 +447,7 @@ test("an answer cut at a length is not whole, wherever the program says so", asy
   for (const { program } of programCatalog) {
     const at = await rig(program);
     try {
-      const key = newKey();
-      const { end } = heard(
-        await lines(await post(at, "/ask", asking(key, await signedIn(at, key, "GOOD-CODE"), "LONG"))),
-      );
+      const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at, "GOOD-CODE"), "LONG"))));
       assert.ok(end?.kind === "done", program);
       assert.equal(end.whole, CUT_UNSAID.includes(program) ? null : false, program);
     } finally {
@@ -366,8 +459,7 @@ test("an answer cut at a length is not whole, wherever the program says so", asy
 test("an answer that breaks off is no answer", async () => {
   const at = await rig("hermes");
   try {
-    const key = newKey();
-    const { end } = heard(await lines(await post(at, "/ask", asking(key, await signedIn(at, key), "CRASH"))));
+    const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at), "CRASH"))));
     assert.equal(end?.kind === "failed" && end.code, "program-failed");
   } finally {
     await at.close();
@@ -377,9 +469,8 @@ test("an answer that breaks off is no answer", async () => {
 test("why a program failed is not read in the text it answered with", async () => {
   const at = await rig("tabnine");
   try {
-    const key = newKey();
-    const sealed = await signedIn(at, key, "GOOD-CODE");
-    const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, "BROKEN"))));
+    const ref = await signedIn(at, "GOOD-CODE");
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "BROKEN"))));
     assert.equal(end?.kind === "failed" && end.code, "program-failed");
   } finally {
     await at.close();
@@ -387,15 +478,22 @@ test("why a program failed is not read in the text it answered with", async () =
 });
 
 test("a program is given the caller's words alone, and none is taken for an option", async () => {
-  for (const program of ["gemini", "qwen-code", "grok-build", "antigravity", "muse"]) {
+  for (const [program, prompt] of [
+    ["gemini", "--yolo"],
+    ["qwen-code", "--yolo"],
+    ["grok-build", "--yolo"],
+    ["antigravity", "--yolo"],
+    ["muse", "--yolo"],
+    ["cursor", "--yolo"],
+    ["zcode", "/yolo"],
+  ] as const) {
     const at = await rig(program);
     try {
-      const key = newKey();
-      const sealed = await signedIn(at, key, "GOOD-CODE");
-      const ask = { instructions: "", prompt: "--yolo", model: null };
-      const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, "", { ask }))));
+      const ref = await signedIn(at, "GOOD-CODE");
+      const ask = { instructions: "", prompt, model: null };
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "", { ask }))));
       assert.equal(end?.kind, "done", program);
-      assert.equal((await at.calls())[0]?.text?.trim(), "--yolo", program);
+      assert.equal((await at.calls())[0]?.text?.trim(), prompt, program);
     } finally {
       await at.close();
     }
@@ -405,11 +503,11 @@ test("a program is given the caller's words alone, and none is taken for an opti
 test("a request to answer that is not in the host's shape is refused", async () => {
   const at = await rig("copilot");
   try {
-    const good = asking(newKey(), "v1.", "Greet me.");
+    const good = asking(newRef(at), "Greet me.");
     for (const bad of [
       { ...good, answerMs: "soon" },
       { ...good, ask: { prompt: "p" } },
-      { ...good, key: "short" },
+      { ...good, holder: "two\nlines" },
     ]) {
       assert.equal((await post(at, "/ask", bad)).status, 400);
     }
@@ -426,10 +524,9 @@ test("a model the provider does not have is said so, however the program says it
   ] as const) {
     const at = await rig(program);
     try {
-      const key = newKey();
-      const sealed = await signedIn(at, key);
+      const ref = await signedIn(at);
       const ask = { instructions: "", prompt, model };
-      const { end } = heard(await lines(await post(at, "/ask", asking(key, sealed, prompt, { ask }))));
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, prompt, { ask }))));
       assert.equal(end?.kind === "failed" && end.code, "model-refused", program);
     } finally {
       await at.close();
@@ -441,8 +538,7 @@ test("a program is given an environment of its own, with nothing of the host's i
   process.env.HOST_SECRET = "a secret";
   const at = await rig("copilot");
   try {
-    const key = newKey();
-    await lines(await post(at, "/ask", asking(key, await signedIn(at, key), "Greet me.")));
+    await lines(await post(at, "/ask", asking(await signedIn(at), "Greet me.")));
     const [call] = await at.calls();
     assert.ok(call !== undefined && !call.env.includes("HOST_SECRET"));
   } finally {
@@ -453,16 +549,39 @@ test("a program is given an environment of its own, with nothing of the host's i
 
 // Only root may start a process as another user. In the image the host is root.
 const asRoot = process.getuid?.() === 0 ? {} : { skip: "it needs root" };
+const OTHER = { uid: 10_001, gid: 10_001 };
 test("a program runs as a user of its own, and all it started ends with it", asRoot, async () => {
-  const at = await rig("claude-code", {}, { uid: 10_001, gid: 10_001 });
+  const at = await rig("claude-code", {}, OTHER);
   try {
-    const key = newKey();
-    const { end } = heard(
-      await lines(await post(at, "/ask", asking(key, await signedIn(at, key, "GOOD-CODE"), "Hi."))),
-    );
+    const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at, "GOOD-CODE"), "Hi."))));
     assert.equal(end?.kind, "done");
     assert.equal((await at.calls())[0]?.uid, 10_001);
     assert.deepEqual(await at.running(), []);
+  } finally {
+    await at.close();
+  }
+});
+
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+test("a program can read neither the host's environment nor its memory", asRoot, async () => {
+  const at = await rig("copilot", {}, OTHER);
+  try {
+    await lines(await post(at, "/ask", asking(await signedIn(at), "SPIES")));
+    const { spied } = (await at.calls()).find((call) => call.spied !== undefined) ?? {};
+    assert.deepEqual(spied, ["EACCES", "EACCES"]);
+  } finally {
+    await at.close();
+  }
+});
+
+test("what a program writes outside its home folder is gone with its answer", asRoot, async () => {
+  const at = await rig("copilot", {}, OTHER);
+  try {
+    const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at), "OUTSIDE"))));
+    assert.equal(end?.kind, "done");
+    assert.deepEqual(await at.homes(), []);
+    const left = await Promise.all((await readdir("/tmp")).map((name) => lstat(join("/tmp", name)).catch(() => null)));
+    assert.ok(left.every((stat) => stat?.uid !== OTHER.uid));
   } finally {
     await at.close();
   }

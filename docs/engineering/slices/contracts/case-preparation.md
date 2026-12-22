@@ -13,7 +13,8 @@ Written 22 December 2026 (harvest map §6 items 141, 208, 243, 309-361; survey E
 2. A prepared case is told to those who have joined; to all others it doesn't exist (`b3sx20`, `m6s7s4`).
 3. Every check runs before the first step of signing and all blockers are given at once (`k69p2v`, `h3n85m`).
 4. A person without a recorded basis is named to the publisher only (`t404bk`).
-5. A member's level of credit is theirs alone to choose, for each edition; an observation with none chosen can't be used (`g7jv8z`, `9xr2xx`). What a later edition keeps is 5a.
+5. A member's level of credit is theirs alone to choose, for each edition; an observation with none chosen can't be used (`g7jv8z`, `9xr2xx`). A later edition asks again (5a).
+5b. **By name is by handle.** A case then shows the member's handle, never a legal name and so never a name typed in the act (`31kwke`; Bob's "A" to DEC-102, 1 October 2026: the question asked him to confirm that "by name" publishes "the member's handle, never a legal name", and a typed legal name was its option C, not taken).
 6. Every photo is checked by a member, one under a supporting finding too, and one whose copy can't be made stops the signing, whatever rests on it (`wzpvt6`). A photo or a member's document travels only as its copy (`k8jkfx`).
 7. A conflict in the record stops a case only while it isn't disclosed (`1a89rd`); one with an unseen side is stated and highlighted (`w6sevv`).
 8. A document the case can't show confirmed from outside is asked for again first, then carried on an owner's reasoned acknowledgment, marked "self-attested only" (`mxjzg3`). The acknowledgment is refused until it was asked for again. A timestamp that may not be shown counts as none, and that is not said to be why (`trshaz`).
@@ -24,15 +25,15 @@ Written 22 December 2026 (harvest map §6 items 141, 208, 243, 309-361; survey E
 11b. A finding made under another declared bias than the one in force is told to the owner, and to the reader once the format has a place for it (`mha29n`, `vdjs5z`).
 
 ### Decided by the session, with the tradeoff
-5a. **A later edition keeps the level of the very observation, or word for a document, that the last one published,** until its member chooses again; they are asked anew. Nothing else is kept, so no name goes to anything it was not chosen for. `9xr2xx` speaks of a level "per edition" and doesn't say this. *Against:* a name chosen for one edition stands beside other findings in the next, if its member doesn't answer. Without it a correction would have to drop the observation of whoever has left, though it is public already.
+5a. **Every edition asks again: no level is carried from one edition to the next.** Read by the discussion session from Bob's "A" to DEC-102 (1 October 2026), not his words. What he agreed to: an edition isn't signed while a member whose observation it uses has not chosen, the owner's way forward being to drop the finding resting on it; a standing preference was option D, not taken; and `9xr2xx` has the level per edition. With no answer the observation, or the word for a document, isn't used, a departed member's included. A screen may show a member what they chose last time (`CreditShown.last`), told to them alone, and to nobody asked from outside, whom it would tell of a published case. *Against:* a correction may have to drop what a departed member wrote, though it is public already. The old design let a later edition inherit the choice (`MEMBER-KNOWLEDGE-DESIGN.md` §4.3, September 2026, a session's decision; built, old `case-tensions` R5); the question put to Bob didn't mention it.
 12. **To prepare is to hold.** One act records the case and its check; it is held until it is signed (`v3y5jf`: "the prepared case and the check are recorded"). *Against:* a determination may rest on a case the owner meant to sign at once.
 13. **Each conflict, and each unconfirmed document, is acknowledged by itself,** over how it stood when shown; it ends when that changes. *Against:* a case with thirty conflicts takes thirty acts.
 14. **Whoever would sign prepares.** The text names its publisher and their word on their ties. *Against:* a second owner who signs prepares it again.
 15. **An owner asks authors how they would be named, and asking tells an author outside the project that some project has a case, not yet published, that would carry their words.** It doesn't say which: the request's own id is all they are given, and that the case dropped their words is never told them. Nothing asks by itself. *Against:* they learn that such a case exists, and that it was published if it is. `yw3b6b` is kept in its words, since nothing names the project; `2x4bv8`'s "the fact that the project looked" is given away without the project. The alternatives are to publish without the member's choice, which `g7jv8z` forbids, or never to use what an outsider to the project wrote.
-16. **A member who left the team without choosing can't be credited,** so their observation can't be used in a case. An owner is not told that this is why no answer comes, since where one member has left that would name them (`2s39kf`). *Against:* good testimony is lost, and an owner waits for an answer that can't come until they give up. Choosing for them would break 5.
+16. **A member who left the team without choosing for this edition can't be credited,** so their observation can't be used in it, one that an earlier edition carried included (5a). An owner is not told that this is why no answer comes, since where one member has left that would name them (`2s39kf`). *Against:* good testimony is lost, and an owner waits for an answer that can't come until they give up. Choosing for them would break 5.
 17. **For everything else a member did, one who chose nothing appears as "the team",** and the owner is told how many. *Against:* fewer names than members might have liked. It holds nothing back, and names nobody without their act.
 18. **A member may change their level until the edition is published, which voids a prepared case.** *Against:* one member can undo a held case. Their name is the one thing here that can't be taken back.
-19. **A name is given in the act,** and need not be the handle; the case never shows a handle. *Against:* two members could give one name. Old: the handle was printed.
+19. *Moved:* settled by Bob, see 5b.
 20. **An owner can't prepare a case that rests on what they may not see,** and a member who sees less than the owner who prepared it isn't given its text, only that it rests on something they may not see. Another owner who sees it all can prepare. *Against:* a case may wait for one person, and some who joined can't read it before it is public. A publisher would otherwise sign what they never read, or a limit on material would be passed by.
 21. **A member's document under supporting findings alone goes as its fingerprint where its copy can't be, or isn't yet, made,** labeled, with a notice (`14jzsa`). A photo never does (6). *Against:* less for a reader to check.
 22. **An event of the timeline that no finding's evidence states is left out, and the owner told how many** (item 318 (c)). *Against:* a thinner timeline.
@@ -51,7 +52,7 @@ Written 22 December 2026 (harvest map §6 items 141, 208, 243, 309-361; survey E
 35. **How a source the case doesn't name knows is said by an owner,** or that it isn't safe to say, and the case waits for one of the two (`c9t9tb`, item 367 (a)). Nothing suggests the words, and they are listed to be read before signing. *Against:* the owner has to ask whoever knows the source, and no check can tell whether the words give them away. A field for it on the source's own record would be told to whoever opens the document.
 
 ### Truly Bob's
-None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rules that stand. `q4997mjtz` (how a confidential source's evidence is graded and shown) he has answered since (item 367 (a)): 35 is what it adds here, and the rest is asked below of `slice/basis` and `slice/case-document`.
+None found. Told to him in a line: 5a (a correction may drop what a departed member wrote), 11a, 15, 16 and 30, which follow from rules that stand. `q4997mjtz` (how a confidential source's evidence is graded and shown) he has answered since (item 367 (a)): 35 is what it adds here, and the rest is asked below of `slice/basis` and `slice/case-document`.
 
 ## Choices of structure, with tradeoffs
 
@@ -71,7 +72,7 @@ None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rul
 
 | Package | Change | Why |
 |---|---|---|
-| `slice/case-document` | `DisclosedContradiction`: how it stands, who acknowledged it and when, and a side in conflict with a record not shown, as told apart from a document not carried | `kz6rn4`, `w6sevv`; asked by `contradiction.md` too |
+| `slice/case-document` | `DisclosedContradiction`: how it stands, who acknowledged it and when, and a side in conflict with a record not shown, as told apart from a document not carried | `kz6rn4`, `w6sevv`; asked by `contradiction.md` too. Done: `../port/disclosed-contradiction-port.md` |
 | `slice/case-document` | `AcceptedWork`: whether the edition is shown to be that team's, and the caveats | `import.md`; nowhere to disclose them |
 | `slice/case-document` | `Material`: "self-attested only", with the owner's reason, by whom and when | `mxjzg3`; the reason has no place, and no check holds a case to it |
 | `slice/case-document` | `ChainFinding`: a finding concluded under another declared bias, or where that is undetermined | `mha29n`, `vdjs5z` ("shown to the reader"); nowhere to say it |
@@ -81,6 +82,19 @@ None found. Told to him in a line: 5a, 11a, 15, 16 and 30, which follow from rul
 | `slice/case-document` | For a withheld source: how it knows, or that it isn't safe to say; which member knows it and vouches, at their level; whether anything independent supports it, or that nothing does. A finding relying on it whose voucher isn't named either is refused without independent evidence, whatever its letter. A check for each; until then `how_they_know` is listed as `custody_incomplete` | `c9t9tb`, `dd0nv6` (item 367 (a)) |
 | `slice/basis`, `slice/case-document` | A withheld source's document keeps its letter where it is shown independently to be genuine, from a recorded fact that says how, and the mark "source withheld" always stands. The first also says which package records that fact | `qbvmsv` as reworded; `fromWithheldSource` lowers it always |
 | `intake/sources` | (left to `claude/s-sources`, which is writing its code) says that `attributionOf` admits a member's context made while they are away | `rab5ae`: a case set to publish later is judged with nobody signed in |
+
+**By name is by handle (5b): what stands otherwise in other packages**
+
+| Package | Where | What must change |
+|---|---|---|
+| `slice/case-document` | `Credit`, its comment | "A member's handle in the record never appears" is wrong: at `cover` the `name` is the member's cover, at `name` their handle, never a legal name. The shape stands |
+| `slice/case-document` | rule 6 of `src/method-text.ts`, and `test/edition.test.ts` which quotes it | "credited by a name of their own or one they chose": say "by their cover or by their handle". It is published text |
+| `slice/case-document` | `words.ts`, `credit.cover` and `credit.name` | "the name a member chose to appear under" is said of the cover, which an administrator gives; it is the handle that a member chooses. Say of each which it is |
+| `slice/case-document` | `speakersOf` in `src/checks.ts`, its comment | it compares a member's credit with the names of people in the case. A cover or a handle can't show that a member is one of them, so the comment must promise only that two credits alike are one speaker |
+| `tool/case-checker` | `src/specification.ts`, "A **credit** is" | says what `name` is at each of the two levels; the specification and program built from it, and method rule 6, follow `slice/case-document` |
+| `slice/case-drafts` | `exportReviewCopy`, `credit: Credit \| null` | takes the level alone (`CreditLevel`), and reads the cover or the handle from the roster: today the caller types the name, for the cover too |
+
+No check, digest or test of behavior turns on the rest: fixtures that credit "Ana Ruiz" read as a handle.
 
 Those of `slice/case-document` are one change of the format, with its words, its checks and `tool/case-checker`, while version 1 is open.
 
@@ -106,8 +120,8 @@ Those of `slice/case-document` are one change of the format, with its words, its
 
 - **T1. Conflicts that can't be read.** `contradiction.md` lets a case say that some couldn't be read; the check `contradiction_undisclosed` and `1a89rd` refuse. *Recommend, and written, in both contracts:* refuse. One that wasn't read is one not disclosed, and the format has no place to say otherwise.
 - **T2. `8wzbyj` and a second judging.** *Read:* at `recheck`, what was searched is judged as of the writing. `rab5ae`'s "every signing check runs again" can't mean that a later look voids a case.
-- **T3. `fe3qs2`'s list of what voids.** *Recommend:* add 23's to `4v8k5m`.
-- **T4. Links.** The package registers a consumer, so `5mwm51` and `d9hd76` should be linked to `4jh774` (item 235). *Recommend:* yes.
+- **T3. `fe3qs2`'s list of what voids.** *Recommend:* add 23's to `4v8k5m`. Folded (harvest map §6 item 368).
+- **T4. Links.** The package registers a consumer, so `5mwm51` and `d9hd76` should be linked to `4jh774` (item 235). *Recommend:* yes. Folded (item 368).
 - **T5. A file released from a hold in a published case.** `f37tfh` says that the release is shown wherever the file is used. *Recommend:* the format states what the engine named and that it was released, and names no member. Until it does, 29. It belongs with the format change above.
 - **T6. `tbxv97`** (no screen for the choice is recorded). The acts are here now; the screen is still to be designed. *Recommend:* leave open.
 
