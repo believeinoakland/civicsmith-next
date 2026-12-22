@@ -6,7 +6,7 @@ import { keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ItemOutcome } from "@civicsmith/kernel-ops";
 import type { CorroboratingEdge } from "@civicsmith/kernel-provenance";
-import { cascade, changeState, dependentsOf, type ReleaseJudge, releaseRestriction } from "@civicsmith/kernel-record";
+import { cascade, changeState, dependentsOf } from "@civicsmith/kernel-record";
 import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AlreadyHeld,
@@ -23,16 +23,12 @@ import type {
   HeldDocument,
   InformationId,
   InformationState,
-  LimitedDocument,
   NotAside,
   NotCollected,
   NotInABatch,
   NotInHand,
-  NotLimited,
   NotPosted,
-  NotTheReceiver,
   NotVerified,
-  OpeningTells,
   PartUnknown,
   PositionMalformed,
   PurposeUnknown,
@@ -48,28 +44,13 @@ import type {
 import { viewOf, writeEdges } from "./bundle.ts";
 import { fileArrival, weigh } from "./filing.ts";
 import { attested, isCoAttested } from "./grade.ts";
-import { asideOf, heldOf, noteWith, notInABatch, weighingOf } from "./held.ts";
+import { asideOf, heldOf, notInABatch, weighingOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
 import { lacks, type PartServedAs } from "./parts.ts";
 import { documentRow, limitedTo, mustBePresent, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
-import { add, CaptureState, digestOver, idOf, nextTurn, runIn } from "./state.ts";
-import {
-  ACCOUNT,
-  ARRIVAL,
-  ASIDE,
-  ASKED_FOR,
-  CANDIDATE,
-  DOCUMENT,
-  ENTRY,
-  JUDGED,
-  LINK_SAID,
-  MATCHED,
-  ORIGIN,
-  PART,
-  REDACTION,
-  WEIGHING,
-} from "./tables.ts";
+import { add, CaptureState, digestOver, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
+import { ACCOUNT, ARRIVAL, ASIDE, ASKED_FOR, DOCUMENT, JUDGED, MATCHED, ORIGIN, PART } from "./tables.ts";
 import { judgeTaken } from "./take.ts";
 import { jsonOrNull, oneSentence, pageOf, textOrNull } from "./values.ts";
 
@@ -128,6 +109,7 @@ function asideAct(
         at: state.instant(),
         reason,
       });
+    for (const document of each) noteChanged(tx, document);
   });
   return each.map((document) => idOf<"INFO">(document));
 }
@@ -568,139 +550,6 @@ export async function filePart(
 
 const hostOf = (address: string): string => /^[a-z]+:\/\/([^/?#:]+)/i.exec(address)?.[1]?.toLowerCase() ?? address;
 
-// ---- what was limited to named projects ----
-
-/** Whether a member may open a limited document: who brought it in, and nobody else, once they have left too. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const releaseJudge =
-  (state: CaptureState): ReleaseJudge =>
-  (ctx, bundle) =>
-    documentRow(state, bundle)?.brought_by === ctx.caller;
-
-/** Whether the call may open a document. */
-function mayOpen(state: CaptureState, ctx: CallContext, document: string): boolean {
-  const limits = limitedTo(state, document);
-  return limits !== null && releaseJudge(state)(ctx, document as Id<string>, limits);
-}
-
-/** The limited documents that the files of an archive are held as, at any depth. */
-function insideOf(state: CaptureState, document: string, found: Set<string> = new Set()): ReadonlySet<string> {
-  for (const row of state.rows(sql`SELECT filed FROM ${ENTRY} WHERE document = ${document} AND filed IS NOT NULL`)) {
-    const filed = String(row.filed);
-    if (found.has(filed) || filed === document) continue;
-    if (limitedTo(state, filed) !== null) found.add(filed);
-    insideOf(state, filed, found);
-  }
-  return found;
-}
-
-export function openEach(
-  state: CaptureState,
-  ctx: CallContext,
-  documents: readonly string[],
-  reason: string,
-): readonly ItemOutcome<
-  { readonly opened: readonly InformationId[] },
-  DocumentUnknown | NotLimited | NotTheReceiver
->[] {
-  return documents.map((document) => {
-    const item = idOf(document);
-    if (!sees(state, ctx, document)) return { item, outcome: refuse("document_unknown") };
-    if (limitedTo(state, document) === null) return { item, outcome: refuse("not_limited") };
-    if (!mayOpen(state, ctx, document)) return { item, outcome: refuse("not_the_receiver") };
-    const each = [document, ...insideOf(state, document)].filter((one) => mayOpen(state, ctx, one));
-    const opened = state.write(ctx.caller, (tx) => each.map((one) => openOne(state, tx, ctx, one, reason)));
-    return { item, outcome: accept({ opened }) };
-  });
-}
-
-/** Opens one limited document to the team, in the caller's transaction. */
-export function openOne(
-  state: CaptureState,
-  tx: Transaction,
-  ctx: CallContext,
-  document: string,
-  reason: string,
-): InformationId {
-  must(
-    releaseRestriction(state.given.record, tx, ctx, { bundle: document as Id<string>, reason: oneSentence(reason) }),
-    "the opening of a limited document",
-  );
-  add(tx, JUDGED, { document, act: "opened", by_member: ctx.caller, at: state.instant(), reason, batch: null });
-  // What it may be compared with, and linked to, is judged anew.
-  runIn(tx, sql`UPDATE ${DOCUMENT} SET limited = 0, derive_due = ${state.now()} WHERE document = ${document}`);
-  return idOf<"INFO">(document);
-}
-
-/** What opening a document tells the team besides its bytes. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function tellsOf(state: CaptureState, row: Row): readonly OpeningTells[] {
-  const document = String(row.document);
-  const has = (statement: Parameters<CaptureState["row"]>[0]): boolean => state.row(statement) !== null;
-  const came = state
-    .rows(sql`SELECT DISTINCT came FROM ${ARRIVAL} WHERE document = ${document}`)
-    .map((one) => String(one.came));
-  const some = (...ways: readonly string[]): boolean => came.some((one) => ways.includes(one));
-  const reasoned = [ASIDE, ORIGIN, MATCHED, LINK_SAID, CANDIDATE, REDACTION].some((table) =>
-    has(sql`SELECT document FROM ${table} WHERE document = ${document} LIMIT 1`),
-  );
-  const cut = row.made === "container";
-  const told: readonly (readonly [OpeningTells, boolean])[] = [
-    ["giver", cut || some("given", "pulled")],
-    ["receiver", true],
-    ["custody", cut || some("given", "in_person")],
-    ["note", noteWith(state, document) !== null],
-    ["name", row.name !== null],
-    ["setting", cut || some("in_person")],
-    ["accounts", has(sql`SELECT document FROM ${ACCOUNT} WHERE document = ${document} LIMIT 1`)],
-    [
-      "reasons",
-      reasoned ||
-        has(sql`SELECT document FROM ${WEIGHING} WHERE document = ${document} AND reason IS NOT NULL LIMIT 1`),
-    ],
-    ["releases", true],
-    ["container", cut],
-    ["files", insideOf(state, document).size > 0],
-  ];
-  return told.filter(([, holds]) => holds).map(([what]) => what);
-}
-
-// canon:wtjztg — The evidence stays shared, with named exceptions
-export function limitedDocuments(
-  state: CaptureState,
-  ctx: CallContext,
-  after: string | null,
-  limit: number,
-): Outcome<CapturePage<LimitedDocument>, PositionMalformed> {
-  let from = Number.MAX_SAFE_INTEGER;
-  if (after !== null) {
-    const last = sees(state, ctx, after) ? documentRow(state, after) : null;
-    if (last === null) return refuse("position_malformed");
-    from = Number(last.seq);
-  }
-  const rows = state.rows(sql`SELECT * FROM ${DOCUMENT} WHERE limited = 1 AND seq < ${from} ORDER BY seq DESC`);
-  return accept(
-    pageOf(
-      rows,
-      limit,
-      (row): LimitedDocument | null => {
-        const document = String(row.document);
-        const view = sees(state, ctx, document) ? viewOf(state, ctx, document) : null;
-        if (view === null || view.restrictedTo === null) return null;
-        return {
-          document: idOf<"INFO">(document),
-          limitedTo: view.restrictedTo,
-          receivedBy: String(row.brought_by) as Actor,
-          at: String(row.entered) as Instant,
-          mayOpen: mayOpen(state, ctx, document),
-          tells: tellsOf(state, row),
-        };
-      },
-      (row) => String(row.document),
-    ),
-  );
-}
-
 // ---- what another package says of a document ----
 
 // canon:e395cv — An information item's source status
@@ -723,6 +572,7 @@ export function recordSourceStatus(
     own,
     sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
   );
+  if (row.source_status !== status) noteChanged(own, document);
   if (!moved) return accept({ flagged: [] });
   const set = must(
     cascade(state.given.record, own, ctx, { cause: "source_status", source: document }),

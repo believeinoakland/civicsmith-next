@@ -96,7 +96,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 **What the packages above do**
 - `slice/understanding`: reads `contradictionsChangedAfter`; tells those whose findings rest on a stale side (`1z5vwa`), and those who don't see the other side as `found_wrong_unseen` says it, and the project of a finding already published (`ar00xf`; DEC-84 (13) calls it a re-evaluation notice).
-- `slice/case-preparation`: `conflictsToDisclose`; reads every page; where `whole` is `false` reads again, and lets the case say that some could not be read rather than stop it; shows the marks of the finding's sides beside them, a side found wrong among them; states one with `otherLimited` as a record not shown; it keeps who acknowledged each.
+- `slice/case-preparation`: `conflictsToDisclose`; reads every page; where `whole` is `false` reads again, and holds the case back until all are read, since one that wasn't read is one not disclosed (`1a89rd`; `case-preparation.md`, T1); shows the marks of the finding's sides beside them, a side found wrong among them; states one with `otherLimited` as a record not shown; it keeps who acknowledged each.
 - `slice/determinations`: `contradictionOf`; cause and outcome are its own (`537qee`, `nh6ewp`).
 - `slice/docket`: the same feed. `slice/projects`: feeds inquiry's drawings, and nothing here directly.
 - The root: binds the opener with `bindQuestionOpener`, gives `contestedReader` to capture, names this package in `CaptureStart.forgetters`, binds `CONTRADICTION_WORK` and `CONTRADICTION_ITEMS`.

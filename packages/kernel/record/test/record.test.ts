@@ -9,6 +9,7 @@ for (const cases of [
   "reads",
   "audit",
   "restriction",
+  "restrict",
   "held",
   "use",
   "capture",

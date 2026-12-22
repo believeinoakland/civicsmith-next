@@ -96,6 +96,7 @@ export function cutLookAddress(
   ctx: CallContext,
   { address, kept, hold }: LookCut,
 ): Outcome<true, CutUnauthored | HoldInPlace | HoldUnknown> {
+  if (ctx.away) throw new TypeError("looks: nothing is cut in a call made for a member who is away");
   const state = LooksState.of(looks);
   const own = joinTransaction(tx, state.store);
   if (ctx.class !== "interface") return refuse("cut_unauthored");

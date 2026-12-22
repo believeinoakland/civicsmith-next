@@ -31,6 +31,7 @@ import type {
   RecordKernel,
   RecordPackageBound,
   ReleaseJudge,
+  RestrictionJudge,
   RowResolver,
   TeamReader,
   TeamReaderRegistered,
@@ -74,6 +75,8 @@ export class Kernel {
   readonly focusReaders = new Map<string, FocusReader>();
   /** Who may release a bundle of each type whose owner says so, by the type's name. */
   readonly releaseJudges = new Map<string, ReleaseJudge>();
+  /** Who may restrict a held bundle of each type whose owner lets any be, by the type's name. */
+  readonly restrictionJudges = new Map<string, RestrictionJudge>();
   /** The packages a projector was opened for. */
   readonly projecting = new Set<PackageName>();
   /** Every row kind, by its prefix, which the store keeps unique among packages. */

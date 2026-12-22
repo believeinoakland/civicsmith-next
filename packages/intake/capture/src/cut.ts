@@ -35,7 +35,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { giveUpParts } from "./parts.ts";
 import { endRequest } from "./requests.ts";
 import { mustBePresent, sees } from "./sight.ts";
-import { CaptureState, runIn } from "./state.ts";
+import { CaptureState, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, BESIDE, COMPANION, DOCUMENT, HELD_FILE, LINK, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { flagOf, jsonOrNull, written } from "./values.ts";
 
@@ -173,7 +173,7 @@ function insert(own: Transaction, table: TableDeclaration, row: Row): void {
   if (table === ARRIVAL)
     runIn(
       own,
-      sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, lowered, rests, address, address_key, address_cut, served_by, served_at, transport, etag, last_modified) VALUES (${of("arrival")}, ${of("document")}, ${of("turn")}, ${of("at")}, ${of("by_member")}, ${of("came")}, ${of("note")}, ${of("from_document")}, ${of("from_at")}, ${of("signed_in")}, ${of("route")}, ${of("confirmed")}, ${of("receipt")}, ${of("letter")}, ${of("letter_by")}, ${of("lowered")}, ${of("rests")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("served_by")}, ${of("served_at")}, ${of("transport")}, ${of("etag")}, ${of("last_modified")})`,
+      sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, lowered, rests, address, address_key, address_cut, served_by, served_at, transport, etag, last_modified, published) VALUES (${of("arrival")}, ${of("document")}, ${of("turn")}, ${of("at")}, ${of("by_member")}, ${of("came")}, ${of("note")}, ${of("from_document")}, ${of("from_at")}, ${of("signed_in")}, ${of("route")}, ${of("confirmed")}, ${of("receipt")}, ${of("letter")}, ${of("letter_by")}, ${of("lowered")}, ${of("rests")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("served_by")}, ${of("served_at")}, ${of("transport")}, ${of("etag")}, ${of("last_modified")}, ${of("published")})`,
     );
   else if (table === HELD_FILE)
     runIn(
@@ -183,7 +183,7 @@ function insert(own: Transaction, table: TableDeclaration, row: Row): void {
   else
     runIn(
       own,
-      sql`INSERT INTO ${DOCUMENT} (seq, document, capture, bytes, uncaptured, name, name_from_address, media_type, address, address_key, address_cut, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, source_status, source_at, content_of, content_digest, derive_due) VALUES (${of("seq")}, ${of("document")}, ${of("capture")}, ${of("bytes")}, ${of("uncaptured")}, ${of("name")}, ${of("name_from_address")}, ${of("media_type")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("entered")}, ${of("sized")}, ${of("archive")}, ${of("page")}, ${of("evidence")}, ${of("brought_by")}, ${of("captured_by")}, ${of("parent")}, ${of("made")}, ${of("redacted")}, ${of("limited")}, ${of("source_status")}, ${of("source_at")}, ${of("content_of")}, ${of("content_digest")}, ${of("derive_due")})`,
+      sql`INSERT INTO ${DOCUMENT} (seq, document, capture, bytes, uncaptured, name, name_from_address, media_type, address, address_key, address_cut, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, source_status, source_at, content_of, content_digest, derive_due, held_by) VALUES (${of("seq")}, ${of("document")}, ${of("capture")}, ${of("bytes")}, ${of("uncaptured")}, ${of("name")}, ${of("name_from_address")}, ${of("media_type")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("entered")}, ${of("sized")}, ${of("archive")}, ${of("page")}, ${of("evidence")}, ${of("brought_by")}, ${of("captured_by")}, ${of("parent")}, ${of("made")}, ${of("redacted")}, ${of("limited")}, ${of("source_status")}, ${of("source_at")}, ${of("content_of")}, ${of("content_digest")}, ${of("derive_due")}, ${of("held_by")})`,
     );
 }
 
@@ -219,6 +219,7 @@ function cutDocument(cutting: Cutting, document: string): void {
     ...(named ? { name: null, name_from_address: 0 } : {}),
     derive_due: state.now(),
   });
+  noteChanged(own, document);
   if (named)
     for (const file of runIn(own, sql`SELECT * FROM ${HELD_FILE} WHERE document = ${document} AND holds = 'document'`))
       rewrite(cutting, HELD_FILE, file, { name: null });

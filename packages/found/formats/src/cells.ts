@@ -17,7 +17,7 @@ import { readDelimited } from "./delimited.ts";
 import { walkOds } from "./ods.ts";
 import { openWorkbook, overLimit } from "./package.ts";
 import type { WalkedCell } from "./sheet.ts";
-import { isCompound, readXlsSheets } from "./xls/workbook.ts";
+import { isXls, readXlsSheets } from "./xls/workbook.ts";
 import { readXlsxBook, readXlsxSupport, walkXlsxSheet } from "./xlsx.ts";
 
 type WorkbookFormat = Exclude<SheetFormat, "delimited">;
@@ -143,7 +143,7 @@ export async function readSheets(
     });
   };
 
-  if (isCompound(bytes)) {
+  if (isXls(bytes)) {
     const walked = await readXlsSheets(
       bytes,
       [...gathering.keys()],

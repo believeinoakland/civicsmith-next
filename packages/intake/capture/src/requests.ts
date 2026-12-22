@@ -28,6 +28,7 @@ import type {
   RequestUnknown,
   RunReader,
   RunReaderRegistered,
+  StandingOrder,
   Weighing,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
@@ -52,6 +53,8 @@ export type Asked = {
   readonly begun: boolean;
   readonly signed: boolean;
   readonly look: { readonly kind: string; readonly act: string } | null;
+  /** What another package's act says of the formats it takes and of archives. */
+  readonly takes?: Pick<StandingOrder, "formats" | "archives">;
 } & (
   | { readonly by: "member"; readonly member: Actor }
   | { readonly by: "run"; readonly run: string; readonly member: Actor | null }
@@ -75,7 +78,7 @@ export function makeRequest(state: CaptureState, tx: Transaction, asked: Asked, 
   const expires = asked.by === "run" ? now + DAY : null;
   runIn(
     tx,
-    sql`INSERT INTO ${REQUEST} (request, address, address_key, asker, member, first_member, run, act_kind, act, look, page, weighing, question, project, archive_save, asked, begun, signed, state, work, expires, due, mark) VALUES (${id}, ${asked.address}, ${keyOf(asked.address)}, ${asked.by}, ${member}, ${member}, ${asked.by === "run" ? asked.run : null}, ${act?.kind ?? null}, ${act?.act ?? null}, ${asked.look === null ? null : written(asked.look)}, ${asked.page}, ${asked.weighing === null ? null : written(asked.weighing)}, ${question}, ${project}, ${asked.archiveSave}, ${state.instant()}, ${asked.begun ? 1 : 0}, ${asked.signed ? 1 : 0}, 'waiting', ${written({ stage: "fetch" })}, ${expires}, ${mark === null ? now : now + TERM_MS}, ${mark})`,
+    sql`INSERT INTO ${REQUEST} (request, address, address_key, asker, member, first_member, run, act_kind, act, look, page, weighing, question, project, archive_save, asked, begun, signed, state, work, expires, due, mark, formats, archives) VALUES (${id}, ${asked.address}, ${keyOf(asked.address)}, ${asked.by}, ${member}, ${member}, ${asked.by === "run" ? asked.run : null}, ${act?.kind ?? null}, ${act?.act ?? null}, ${asked.look === null ? null : written(asked.look)}, ${asked.page}, ${asked.weighing === null ? null : written(asked.weighing)}, ${question}, ${project}, ${asked.archiveSave}, ${state.instant()}, ${asked.begun ? 1 : 0}, ${asked.signed ? 1 : 0}, 'waiting', ${written({ stage: "fetch" })}, ${expires}, ${mark === null ? now : now + TERM_MS}, ${mark}, ${asked.takes?.formats ? written(asked.takes.formats) : null}, ${asked.takes?.archives ?? null})`,
   );
   return id;
 }
