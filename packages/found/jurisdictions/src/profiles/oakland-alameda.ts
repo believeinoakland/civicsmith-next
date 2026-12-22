@@ -1924,6 +1924,166 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
+  // Each route restates only what a law this profile cites says, with its citation. A kind whose routes no source here
+  // states has no guide, so what is missing reads as missing. The grand jury's guide and public comment's are partial for
+  // that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
+  // its words where it also stands with no answer received, since `after` can name only the outcomes of a reply.
+  // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+  procedure_guides: [
+    {
+      kind: "records_request",
+      items: [
+        {
+          route: "Ask the public body for a copy of the records under the California Public Records Act",
+          expect:
+            "an answer within 10 days of receiving the request, or a written notice extending that time by up to 14 days in unusual circumstances",
+          citation: "Cal. Gov. Code § 7922.530(a); Cal. Gov. Code § 7922.535(a); Cal. Gov. Code § 7922.535(b)",
+        },
+        {
+          route: "Ask the City in writing, as an Immediate Disclosure Request under the Oakland Sunshine Ordinance",
+          expect:
+            "the records within three business days, or advice within those days that more time is needed; the records in no event later than 14 days after the written determination",
+          citation: "Oakland Mun. Code § 2.20.230(A), (B)",
+        },
+        {
+          route: "Ask a federal agency for its own records under the Freedom of Information Act",
+          expect:
+            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days",
+          citation: "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
+        },
+        {
+          route: "Ask the public body to put in writing its denial of the whole or a part of a request",
+          expect: "the denial in writing",
+          citation: "Cal. Gov. Code § 7922.540(a)",
+          after: ["denied", "partial"],
+        },
+        {
+          route: "Ask the City to justify in writing what it withheld",
+          expect: "a written justification",
+          citation: "Oakland Mun. Code § 2.20.250",
+          after: ["denied", "partial"],
+        },
+        {
+          route:
+            "Appeal a federal agency's adverse determination to the head of the agency, within the time the determination states",
+          expect: "a decision within 20 working days of receiving the appeal",
+          citation: "5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(A)(ii)",
+          after: ["denied", "partial"],
+        },
+        {
+          route:
+            "Petition the superior court to enforce a request under the California Public Records Act, after a denial or where no answer came",
+          citation: "Cal. Gov. Code §§ 7923.000, 7923.100",
+        },
+        {
+          route:
+            "Bring proceedings for injunctive relief, declaratory relief or a writ of mandate under the Oakland Sunshine Ordinance, after a denial or where no answer came",
+          citation: "Oakland Mun. Code § 2.20.270(B)(1)",
+        },
+        {
+          route: "Seek mediation under the Oakland Sunshine Ordinance",
+          citation: "Oakland Mun. Code § 2.20.270(C)",
+        },
+        {
+          route:
+            "File a complaint in the United States district court, where a federal agency still withholds records after the appeal",
+          citation: "5 U.S.C. § 552(a)(4)(B)",
+          after: ["affirmed", "partial"],
+        },
+        {
+          route:
+            "File a complaint in the United States district court without a further appeal, where a federal agency has not answered the request or the appeal within the time the law sets: the administrative remedies are then deemed exhausted",
+          citation: "5 U.S.C. § 552(a)(6)(C)(i); 5 U.S.C. § 552(a)(4)(B)",
+        },
+      ],
+      status: "researched",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "grand_jury",
+      items: [
+        {
+          route: "Read what the governing body of a public agency answers to a grand jury's final report on it",
+          expect: "a comment to the presiding judge no later than 90 days after the report is submitted",
+          citation: "Cal. Penal Code § 933(c)",
+        },
+        {
+          route: "Read what an elected county officer or agency head answers to the report",
+          expect: "a comment within 60 days",
+          citation: "Cal. Penal Code § 933(c)",
+        },
+        {
+          route: "Compare the answer with each finding of the report",
+          expect: "agreement with the finding, or disagreement with it wholly or in part",
+          citation: "Cal. Penal Code § 933.05(a)(1); Cal. Penal Code § 933.05(a)(2)",
+        },
+        {
+          route: "Compare the answer with each recommendation of the report",
+          expect:
+            "that it has been implemented, will be, requires further analysis for no more than six months from the report's publication, or will not be because it is not warranted or not reasonable",
+          citation:
+            "Cal. Penal Code § 933.05(b)(1); Cal. Penal Code § 933.05(b)(2); Cal. Penal Code § 933.05(b)(3); Cal. Penal Code § 933.05(b)(4)",
+        },
+      ],
+      status: "researched",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "public_comment",
+      items: [
+        {
+          route: "Look for the matter on the posted agenda of a regular meeting",
+          expect: "the agenda posted at least 72 hours before the meeting",
+          citation: "Cal. Gov. Code § 54954.2(a)(1)",
+        },
+        {
+          route: "Look for the notice of a special meeting",
+          expect: "the notice at least 24 hours before the meeting",
+          citation: "Cal. Gov. Code § 54956(a)",
+        },
+        {
+          route: "Look for the agenda of a special meeting of a City body",
+          expect:
+            "the agenda at least 48 hours before the meeting, not counting Saturdays, Sundays and holidays; for a meeting on a Monday, by noon on the Friday before",
+          citation: "Oakland Mun. Code § 2.20.070; Oakland Mun. Code § 2.20.070(C)",
+        },
+      ],
+      status: "researched",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "records_petition",
+      items: [
+        {
+          route:
+            "File a verified petition with the superior court to enforce a request under the California Public Records Act",
+          citation: "Cal. Gov. Code §§ 7923.000, 7923.100",
+        },
+      ],
+      status: "researched",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "brown_act_demand",
+      items: [
+        {
+          route:
+            "Demand in writing that the body cure or correct the action, within 90 days of it, or within 30 days where it was taken in open session in violation of section 54954.2",
+          expect:
+            "a cure or correction within 30 days of receiving the demand; no action by then is deemed a decision not to cure or correct",
+          citation: "Cal. Gov. Code § 54960.1(c)(1); Cal. Gov. Code § 54960.1(c)(2); Cal. Gov. Code § 54960.1(c)(3)",
+        },
+        {
+          route:
+            "Begin the court action within 15 days of receiving the body's written decision, or of the end of its 30 days, whichever is earlier, so also where the body never answers",
+          citation: "Cal. Gov. Code § 54960.1(c)(4)",
+        },
+      ],
+      status: "researched",
+      basis: "NOT_YET_REREAD",
+    },
+  ],
+
   legal_organisations: [
     {
       name: "Howard Jarvis Taxpayers Association",
