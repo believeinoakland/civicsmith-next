@@ -186,6 +186,41 @@ export const Cases = casesObject({
     assert.deepEqual(bound(w, code, board, "2025-02-01"), before);
   },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "an adoption stated to start on a day binds from it only while the meeting that adopts is not put off": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const [doc, actDoc] = [captured(w), captured(w)];
+    const code = await norm(
+      w,
+      { kind: "standard", citation: "MHS 100", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") },
+      doc,
+    );
+    const vote = await attestedEvent(w, actDoc, "2025-01-01", "vote");
+    const adoption = await wrote(w, recordAdoption, {
+      norm: code.id,
+      body: board,
+      act: { event: vote.id },
+      cites: whole(actDoc),
+      from: { date: "2025-01-15" },
+      detail: null,
+      reason: "Adopted at the meeting.",
+    });
+    const days = () => value(adoptionsOf(w.norms, w.ctx.ann, code.id)).map((one) => one.start);
+    const answers = () => ["2025-01-10", "2025-02-01"].map((day) => bound(w, code, board, day));
+    const before = answers();
+    assert.deepEqual([days(), before[1]?.answer], [[{ first: "2025-01-15", last: "2025-01-15" }], "binds"]);
+    await stated(w, vote.id, "postponed");
+    assert.deepEqual(days(), [null]);
+    assert.deepEqual(answers(), [
+      before[0],
+      { answer: "undetermined", why: "date_undetermined", restsOn: [{ adoption: adoption.id }] },
+    ]);
+    await stated(w, vote.id, "scheduled");
+    assert.deepEqual(answers(), before);
+  },
+
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
   "an imposition binds while both the imposing law and the norm are in force": async (s) => {
     const w = await world(s);

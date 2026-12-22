@@ -3,6 +3,7 @@
 // kept.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
+import { run, sql } from "@civicsmith/kernel-store";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -13,7 +14,8 @@ import {
   declareTheme,
   withdrawConnection,
 } from "../../contract.ts";
-import { act, actor, capture, entity, refusedWith, value, world } from "./support.ts";
+import { CONNECTION } from "../../src/tables.ts";
+import { act, actor, capture, entity, refusedWith, value, world, writing } from "./support.ts";
 
 const AT = "2026-12-21T10:00:00Z" as Instant;
 
@@ -59,6 +61,33 @@ export const Cases = casesObject({
       );
       assert.match(String(made.written.id), /^CNX-\d{4}-[a-z0-9]{16}$/);
     },
+
+  // canon:y3v11t — A canonical id is assigned at creation and never changes
+  "a connection held under an id of the earlier form is read, paged from and withdrawn by it": async (state) => {
+    const w = await world(state);
+    const [a, b, c] = [capture(w), capture(w), capture(w)];
+    for (const to of [b, c])
+      value(await act(w, assertConnection, { from: a, to, nature: "referential", basis: "I was there" }));
+    const page = async (after: string | null, limit: number) =>
+      value(await act(w, connectionsOf, { of: a, after, limit }));
+    const made = (await page(null, 10)).items;
+    writing(state, (tx) => {
+      for (const [at, { id }] of made.entries())
+        value(run(tx, sql`UPDATE ${CONNECTION} SET id = ${`tie-${at + 7}`} WHERE id = ${id}`));
+    });
+    const first = await page(null, 1);
+    const second = await page(first.next, 1);
+    assert.deepEqual(
+      [...first.items, ...second.items].map((one) => one.id),
+      ["tie-7", "tie-8"],
+    );
+    const withdrawn = value(await act(w, withdrawConnection, { connection: "tie-7", reason: "mistaken" }));
+    assert.deepEqual(withdrawn.written, { connection: "tie-7" });
+    assert.deepEqual(
+      (await page(null, 10)).items.map((one) => one.id),
+      ["tie-8"],
+    );
+  },
 
   // canon:ekyegk — Referential and temporal connections are never collapsed into one, and are shown apart
   // canon:5gcabv — A temporal connection is strictly directional

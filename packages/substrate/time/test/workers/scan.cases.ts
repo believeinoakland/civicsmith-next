@@ -33,12 +33,14 @@ import {
   entity,
   event,
   fireOnce,
+  heldApart,
   refusedWith,
   testClock,
   testimony,
   value,
   type World,
   world,
+  writing,
   wrote,
 } from "./support.ts";
 
@@ -158,9 +160,114 @@ export const Cases = casesObject({
     const meeting = await event(w, "meeting", "2026-12-01");
     await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
     await fireOnce(w);
-    const { next } = value(overdueRaised(w.time, w.ctx.ann, null, 10));
+    const { next } = value(overdueRaised(w.time, w.ctx.bo, null, 10));
+    assert.notEqual(next, null);
+    const goesOn = () => assert.deepEqual(value(overdueRaised(w.time, w.ctx.bo, next, 10)), { items: [], next });
+    for (const status of ["canceled", "postponed", "scheduled"]) {
+      await wrote(w, setStatus, { event: meeting.id, status, attestation: testimony("The notice.") });
+      goesOn();
+    }
+    const moved = testimony("It was held later.", "2026-12-20");
+    const told = await wrote(w, attest, { event: meeting.id, attestation: moved });
+    const governs = told.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: meeting.id, attestation: governs, reason: "The later notice." });
+    assert.deepEqual(value(overdueRaised(w.time, w.ctx.bo, null, 10)).items, [], "its date was corrected");
+    goesOn();
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position made of an item counted from a day only a hidden document states is refused, though its event is seen":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await minutesFlow(w);
+      const fact = await datedFact(w, document(w, true), "2026-12-01");
+      const told = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+      const meeting = await wrote(w, holdEvent, { ...told, attestation: { datedFact: fact.id, passage: null } });
+      await wrote(w, attest, { event: meeting.id, attestation: testimony("I was there.") });
+      assert.equal(value(await act(w, readEvent, { event: meeting.id }, w.ctx.bo)).when, null);
+      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await fireOnce(w);
+      const { items, next } = value(overdueRaised(w.time, w.ctx.ann, null, 10));
+      assert.equal(items.length, 1);
+      assert.deepEqual(value(overdueRaised(w.time, w.ctx.bo, null, 10)), { items: [], next: null });
+      const refused = () => refusedWith(overdueRaised(w.time, w.ctx.bo, next, 10), "position_malformed");
+      refused();
+      await wrote(w, setStatus, { event: meeting.id, status: "canceled", attestation: testimony("The notice.") });
+      refused();
+      assert.deepEqual(value(overdueRaised(w.time, w.ctx.ann, next, 10)), { items: [], next });
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  "a page is filled past more hidden items than are read from storage at once, and skips and repeats none": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await minutesFlow(w);
+    const fact = await datedFact(w, document(w, true), "2026-12-01");
+    const told = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+    const hidden = await wrote(w, holdEvent, { ...told, attestation: { datedFact: fact.id, passage: null } });
+    const open = await event(w, "meeting", "2026-12-01");
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: open.id });
+    await fireOnce(w);
+    const [row] = value(read(heldApart(s), sql`SELECT derivation, day FROM ${RAISED}`));
+    assert.ok(row);
+    // Storage is read 200 at a time: those Bo may see stand on each side of an edge, and past a whole batch he may not.
+    const shown = [1, 199, 200, 201, 650];
+    writing(s, (tx) => {
+      value(run(tx, sql`DELETE FROM ${RAISED}`));
+      for (let position = 1; position <= 650; position++) {
+        const from = shown.includes(position) ? open.id : hidden.id;
+        const derivation = String(row.derivation).replace(open.id, from);
+        value(
+          run(
+            tx,
+            sql`INSERT INTO ${RAISED} (position, id, progression, entity, stage, counted, day, derivation) VALUES (${position}, ${`OVD-2026-${String(position).padStart(16, "0")}`}, ${"meetings"}, ${`ENT-2026-${position}`}, ${"minutes"}, ${"[]"}, ${String(row.day)}, ${derivation})`,
+          ),
+        );
+      }
+    });
+    for (const limit of [1, 2, 3, 10]) {
+      const answered: string[] = [];
+      let after: OverduePosition | null = null;
+      for (let pages = 0; pages <= shown.length; pages++) {
+        const page: { readonly items: readonly { readonly entity: string }[]; readonly next: OverduePosition | null } =
+          value(overdueRaised(w.time, w.ctx.bo, after, limit));
+        if (page.items.length === 0) break;
+        answered.push(...page.items.map((item) => item.entity));
+        after = page.next;
+      }
+      assert.deepEqual(
+        answered,
+        shown.map((position) => `ENT-2026-${position}`),
+        `${limit} at a time`,
+      );
+    }
+  },
+
+  // canon:dcw5xt — An id carries no count and is never issued again
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "what was raised before it had an id is given one by the scan, due at once, and is then read": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await minutesFlow(w);
+    const meeting = await event(w, "meeting", "2026-12-01");
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await fireOnce(w);
+    const before = value(overdueRaised(w.time, w.ctx.bo, null, 10));
+    assert.ok(!(await fireOnce(w)).ran.includes("overdue-scan" as never), "nothing is due again that day");
+    writing(s, (tx) => value(run(tx, sql`UPDATE ${RAISED} SET id = NULL, governing = NULL`)));
+    assert.deepEqual(value(overdueRaised(w.time, w.ctx.bo, null, 10)), { items: [], next: null });
+    assert.ok((await fireOnce(w)).ran.includes("overdue-scan" as never));
+    const after = value(overdueRaised(w.time, w.ctx.bo, null, 10));
+    assert.deepEqual(after.items, before.items);
+    assert.match(String(after.next), /^OVD-2026-[a-z0-9]{16}$/);
     await wrote(w, setStatus, { event: meeting.id, status: "canceled", attestation: testimony("The notice.") });
-    assert.deepEqual(value(overdueRaised(w.time, w.ctx.ann, next, 10)), { items: [], next });
+    const gone = value(overdueRaised(w.time, w.ctx.bo, after.next, 10));
+    assert.deepEqual(gone, { items: [], next: after.next }, "with what gave its day");
+    assert.ok(!(await fireOnce(w)).ran.includes("overdue-scan" as never));
   },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -323,8 +430,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(read(after, sql`SELECT position, counted, derivation FROM ${RAISED}`)), [
       { position: 1, counted: `["EVT-2026-a",${day("2026-10-31")},"2026-11-06"]`, derivation },
     ]);
-    const [{ id } = { id: null }] = value(read(after, sql`SELECT id FROM ${RAISED}`));
-    assert.match(String(id), /^OVD-2026-[a-z0-9]{16}$/);
+    assert.deepEqual(value(read(after, sql`SELECT id, governing FROM ${RAISED}`)), [{ id: null, governing: null }]);
     assert.deepEqual(
       value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
         row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),

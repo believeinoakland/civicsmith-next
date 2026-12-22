@@ -405,14 +405,20 @@ export async function tieMatchesRun(
   // Another's ties answer as a member's who has none, whom no position is one of.
   if (!seesTiesOf(ctx, member))
     return after === null ? accept({ items: [], next: null }) : refuse("position_malformed");
+  // A match of a tie since withdrawn is held until the next pass, and is no longer one.
+  const standing = new Set(
+    standingTies(state)
+      .filter((tie) => text(tie.from_member) === member)
+      .map((tie) => text(tie.id)),
+  );
   const seen = (row: Row): boolean => {
-    const { project, through } = noticedOf(row);
+    const { tie, project, through } = noticedOf(row);
+    if (!standing.has(tie)) return false;
     return seesProject(ctx, project) && (!("vendor" in through) || factOf(state.money, ctx, through.vendor).ok);
   };
-  const standing = standingTies(state).filter((tie) => text(tie.from_member) === member).length;
   const denominators = new Map<string, string>();
   const denominatorOf = (project: Id<string>): string => {
-    const held = denominators.get(project) ?? denominatorSeen(state, ctx, standing, reader.concerns(ctx, project));
+    const held = denominators.get(project) ?? denominatorSeen(state, ctx, standing.size, reader.concerns(ctx, project));
     denominators.set(project, held);
     return held;
   };

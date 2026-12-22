@@ -752,12 +752,15 @@ export async function instancesForRun(
   const after = args.value.after;
   if (after !== null && !/^[^|]+\|[a-z0-9-]+$/.test(after)) return refuse("position_malformed");
   const over = canonicalJson([...new Set(args.value.over)]);
+  // A position is compared as the pair it names, as the rows are ordered: as one text, an entity would come after one
+  // whose id goes on from its own.
+  const [fromEntity, fromProgression] = after === null ? [null, null] : after.split("|");
   const followedIn = new Map<string, { entity: EntityId; progression: string; key: string }>();
   for (const row of state.rows(
-    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) ORDER BY entity, progression`,
+    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
   )) {
     const key = `${text(row.entity)}|${text(row.progression)}`;
-    if (followedIn.has(key) || (after !== null && key <= after)) continue;
+    if (followedIn.has(key)) continue;
     if (eventIdOf(row.item) === null ? !state.sees(ctx, text(row.item)) : seenStanding(state, ctx, row.item) === null)
       continue;
     followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });

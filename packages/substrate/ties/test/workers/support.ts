@@ -77,6 +77,7 @@ import {
   projectStore,
   purge,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
@@ -640,3 +641,27 @@ export const ref = (document: string, text: string, page = 0, key: string | null
   key,
   name: null,
 });
+
+/** Ties' own tables, held through a second handle on the world's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore =>
+  value(
+    bindPackage(
+      value(
+        openStore(state.storage, value(parseStoreName("harbor-team")), testClock(), {
+          fill: (bytes) => crypto.getRandomValues(bytes),
+        }),
+      ),
+      TIES_PACKAGE,
+    ),
+  );
+
+/** Writes to Ties' own tables, as only what an earlier release left there, or two acts in one instant, could. */
+export function writing(state: DurableObjectState, write: (tx: Transaction) => void): void {
+  const by = { producedBy: { component: TIES_PACKAGE.name, version: "test" }, actor: actor("ann") };
+  value(
+    transact(heldApart(state), by, (tx) => {
+      write(tx);
+      return { ok: true as const, value: null };
+    }),
+  );
+}

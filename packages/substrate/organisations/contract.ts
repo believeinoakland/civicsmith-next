@@ -1157,8 +1157,9 @@ export const disclosedTies: Op<{ readonly project: string }, readonly DisclosedT
  *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;
  *  the entity matched, as the tie's own entity exactly, and how the project names it (among its entities, or as the
  *  payee of a money fact it holds); the denominator (the member's standing ties, against the project's entities and
- *  money facts, counted at the read as the call may see them); and when it was noticed. Held in its own table, never on the person, the project or the tie.
- *  It widens no one's sight of the tie, and does not stand for the attestation before publication. */
+ *  money facts, counted at the read as the call may see them); and when it was noticed. Held in its own table, never on
+ *  the person, the project or the tie. It widens no one's sight of the tie, and does not stand for the attestation
+ *  before publication. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
@@ -1179,7 +1180,7 @@ export type TieNoticed = {
  *  of the assistant's class, any other caller answered exactly as for none; only for a project the call's sight holds,
  *  and only where it may see every money fact cited. No participant switches it off: it reaches no one else. A position
  *  is the last match's key, so it tells nothing of those withheld; one naming a match not shown to the call, or no
- *  longer raised, is refused as one never made. */
+ *  longer raised, a withdrawn tie's among them, is refused as one never made. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:ttfbje — A member's ties are seen by that member and by administrators

@@ -178,11 +178,12 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
   };
 }
 
-/** The position of a recorded change in every page of them: what the change says of itself, so that it tells nothing of
- *  how many were recorded before it, those the call may not see among them. */
+/** The position of a recorded change in every page of them: what the change says of itself, its table's own key, so
+ *  that it names one change and tells nothing of how many were recorded before it, those the call may not see among
+ *  them. */
 // canon:m3nb22 — A count is a disclosure
 const positionOf = (row: Record<string, unknown>): string =>
-  canonical([text(row.obligation), text(row.occurrence), text(row.state), text(row.recorded_at)]);
+  canonical([text(row.obligation), text(row.occurrence), text(row.state), text(row.as_of)]);
 
 /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
  *  change the call may see. */
@@ -199,13 +200,12 @@ function placeAfter(
     return null;
   }
   if (!Array.isArray(named) || named.length !== 4 || !named.every((one) => typeof one === "string")) return null;
-  const [obligation, occurrence, reached, at] = named as [string, string, string, string];
-  const made = state
+  const [obligation, occurrence, reached, asOf] = named as [string, string, string, string];
+  const [made] = state
     .rows(
-      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND recorded_at = ${at} ORDER BY write_order`,
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
     )
-    .filter(seen)
-    .at(-1);
+    .filter(seen);
   return made === undefined ? null : Number(made.write_order);
 }
 

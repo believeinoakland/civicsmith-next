@@ -712,8 +712,8 @@ export const judgeFileMembership: Op<
 // ---- themes ----
 
 /** A theme's id kind: prefix `THEME`, sequential: every theme is answered to every caller, only its memberships in
- *  documents they may not see withheld, so a counter tells nothing hidden. A theme's id is no bundle, content or entity id, so an edge or an
- *  end naming one is told apart by its prefix alone. */
+ *  documents they may not see withheld, so a counter tells nothing hidden. A theme's id is no bundle, content or entity
+ *  id, so an edge or an end naming one is told apart by its prefix alone. */
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
 export const THEME_ID: IdKind<"THEME"> = THEME_IDImpl;
 

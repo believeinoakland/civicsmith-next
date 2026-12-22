@@ -319,6 +319,50 @@ export const Cases = casesObject({
     });
   },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "an override that ends at a meeting put off is undetermined until the meeting's new day is known": async (s) => {
+    const w = await world(s);
+    const [doc, policyDoc] = [captured(w), captured(w)];
+    const target = await norm(
+      w,
+      { citation: "Harbour notice 14", period: period(doc, "2020-01-01", "2030-12-31") },
+      doc,
+    );
+    await portion(w, target, "2");
+    const policy = await norm(
+      w,
+      { kind: "policy", citation: "HSO 6/21", period: period(policyDoc, "2021-01-01", "2030-12-31") },
+      policyDoc,
+    );
+    await portion(w, policy, "1");
+    const ends = await event(w, "2023-01-01");
+    value(
+      await writeOverride(w.layers.policies, w.ctx.ann, {
+        by: { norm: policy.id, path: "1" as never },
+        target: { norm: target.id, path: "2" as never },
+        until: { event: ends.id },
+        cites: whole(policyDoc),
+        reason: "Displaced until the meeting.",
+      }),
+    );
+    const answers = () => ["2022-01-01", "2023-06-01"].map((day) => at(w, target, day, "2"));
+    const before = answers();
+    assert.deepEqual(
+      before.map((one) => one.answer),
+      ["overridden", "in_force"],
+    );
+    await stated(w, ends.id, "postponed");
+    const unsure = {
+      answer: "undetermined",
+      reason: { overriddenBy: { norm: policy.id, path: "1" } },
+      version: null,
+    };
+    assert.deepEqual(answers(), [unsure, unsure]);
+    await stated(w, ends.id, "scheduled");
+    assert.deepEqual(answers(), before);
+  },
+
   "an override until its own key's next revision lasts until that revision starts; an undated end is undetermined":
     async (s) => {
       const w = await world(s);

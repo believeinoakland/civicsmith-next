@@ -428,6 +428,33 @@ export const Cases = casesObject({
         refusedWith(await act(w, tieMatches, { member: "ann", after, limit: 1 }, ctx), "position_malformed");
     },
 
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+  "a match of a tie since withdrawn is not answered, though no pass has run since": async (s) => {
+    const w = await world(s);
+    const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+    w.projects.set(PROJECT_A, { entities: [town, firm], moneyFacts: [], published: false });
+    const { line } = await wrote(w, declareTie, tie(firm));
+    await wrote(w, declareTie, tie(town));
+    await fireOnce(w);
+    const page = (after: string | null) =>
+      looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: null, after, limit: 1 });
+    const first = await page(null);
+    assert.deepEqual([first.items[0]?.entity, first.items[0]?.denominator], [firm, "ties=2;entities=2;money_facts=0"]);
+    await wrote(w, withdrawLine, { line, reason: "Ended." });
+    const left = await page(null);
+    assert.deepEqual(
+      left.items.map((one) => [one.entity, one.denominator]),
+      [[town, "ties=1;entities=2;money_facts=0"]],
+    );
+    assert.equal(left.next, null);
+    refusedWith(
+      await act(w, tieMatches, { member: null, after: first.next, limit: 1 }),
+      "position_malformed",
+      "as once the pass has removed it",
+    );
+  },
+
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "expunging a tie expunges its disclosures and what the machine noticed of it": async (s) => {
     const w = await world(s);

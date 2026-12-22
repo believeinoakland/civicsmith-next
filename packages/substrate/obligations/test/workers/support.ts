@@ -79,6 +79,7 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
@@ -954,3 +955,27 @@ export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as
 
 /** A proposal's id in the form work makes, under which nothing is held. */
 export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;
+
+/** Obligations' own tables, held through a second handle on the world's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore =>
+  value(
+    bindPackage(
+      value(
+        openStore(state.storage, value(parseStoreName("ellery-team")), testClock(), {
+          fill: (bytes) => crypto.getRandomValues(bytes),
+        }),
+      ),
+      OBLIGATIONS_PACKAGE,
+    ),
+  );
+
+/** Writes to Obligations' own tables, as only what an earlier release left there, or two acts in one instant, could. */
+export function writing(state: DurableObjectState, write: (tx: Transaction) => void): void {
+  const by = { producedBy: { component: OBLIGATIONS_PACKAGE.name, version: "test" }, actor: actor("ann") };
+  value(
+    transact(heldApart(state), by, (tx) => {
+      write(tx);
+      return { ok: true as const, value: null };
+    }),
+  );
+}

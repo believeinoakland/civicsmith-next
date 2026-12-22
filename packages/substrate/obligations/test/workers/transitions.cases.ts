@@ -1,6 +1,8 @@
 // Each change of an occurrence's state, recorded append-only by the consumer `obligation-transitions` alone, and the
 // reads of what was recorded: by date, the feed that reaches members once as "Noticed", and the live deadlines.
 import assert from "node:assert/strict";
+import { append, read, sql } from "@civicsmith/kernel-store";
+import type { Page } from "@civicsmith/substrate-entities";
 import { factsDue } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -18,6 +20,7 @@ import {
   transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
+import { TRANSITION } from "../../src/tables.ts";
 import {
   act,
   at,
@@ -27,6 +30,7 @@ import {
   event,
   fields,
   fireOnce,
+  heldApart,
   looked,
   norm,
   payment,
@@ -34,6 +38,7 @@ import {
   value,
   type World,
   world,
+  writing,
   wrote,
 } from "./support.ts";
 
@@ -169,6 +174,8 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "the transitions are read a page at a time, of an obligation and an occurrence, as the call may see them": async (
     s,
   ) => {
@@ -199,15 +206,13 @@ export const Cases = casesObject({
     assert.notEqual(page.next, null);
     const rest = await all(w, { after: page.next });
     assert.equal(rest.length, 2);
-    // canon:m3nb22 — A count is a disclosure
-    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
     // A position is what the change says of itself, and one naming a change Bo may not see is one never made.
     const [first] = page.items;
-    assert.deepEqual(JSON.parse(String(page.next)), [first?.obligation, first?.occurrence, first?.state, first?.at]);
+    assert.deepEqual(JSON.parse(String(page.next)), [first?.obligation, first?.occurrence, first?.state, first?.asOf]);
     const whole = await all(w);
     const at = whole.findIndex((t) => t.obligation === hidden);
     const [one] = (await all(w, { obligation: hidden })) as [Transition];
-    const withheld = JSON.stringify([one.obligation, one.occurrence, one.state, one.at]);
+    const withheld = JSON.stringify([one.obligation, one.occurrence, one.state, one.asOf]);
     assert.equal((await all(w, { after: withheld })).length, whole.length - at - 1);
     const key = (await all(w, { obligation: early }))[0]?.occurrence;
     assert.equal((await all(w, { occurrence: key })).length, 1);
@@ -220,7 +225,7 @@ export const Cases = casesObject({
       );
     refusedWith(await ask({ limit: 0 }), "arguments_malformed");
     refusedWith(await ask({ knownOn: "2026-3-5" }), "date_malformed");
-    for (const after of ["first", "1", "[]", JSON.stringify([early, "OCC-x", "pending", first?.at])])
+    for (const after of ["first", "1", "[]", JSON.stringify([early, "OCC-x", "pending", first?.asOf])])
       refusedWith(await ask({ after }), "position_malformed");
     refusedWith(await ask({ after: withheld }, w.ctx.bo), "position_malformed");
     refusedWith(await ask({ obligation: hidden }, w.ctx.bo), "obligation_unknown");
@@ -229,6 +234,7 @@ export const Cases = casesObject({
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
   // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+  // canon:m3nb22 — A count is a disclosure
   "an overdue occurrence reaches the feed once, as the call may see it": async (s) => {
     const w = await world(s);
     const { early, late } = await twoDuties(w);
@@ -254,14 +260,55 @@ export const Cases = casesObject({
     );
     refusedWith(overdueNoticed(w.obligations, w.ctx.ann, null, 0), "arguments_malformed");
     refusedWith(overdueNoticed(w.obligations, w.ctx.ann, null, 501), "arguments_malformed");
-    // canon:m3nb22 — A count is a disclosure
     const [told] = first.items;
-    assert.deepEqual(JSON.parse(String(first.next)), [told?.obligation, told?.occurrence, "overdue", told?.at]);
+    assert.deepEqual(JSON.parse(String(first.next)), [told?.obligation, told?.occurrence, "overdue", told?.asOf]);
     const [begun] = await all(w, { obligation: late });
-    const pending = JSON.stringify([begun?.obligation, begun?.occurrence, begun?.state, begun?.at]);
+    const pending = JSON.stringify([begun?.obligation, begun?.occurrence, begun?.state, begun?.asOf]);
     assert.equal(begun?.state, "pending");
     for (const position of ["1", "x", pending])
       refusedWith(overdueNoticed(w.obligations, w.ctx.ann, position as OverduePosition, 10), "position_malformed");
+  },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+  "changes of one occurrence recorded in the same second are each read once, a page at a time": async (s) => {
+    const w = await world(s);
+    const { early } = await twoDuties(w);
+    await fireOnce(w);
+    const [row] = value(read(heldApart(s), sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${early}`));
+    assert.ok(row);
+    const { write_order: _, ...begun } = row;
+    writing(s, (tx) => {
+      for (const [state, as_of] of [
+        ["overdue", "2026-03-04T16:00:00Z"],
+        ["pending", "2026-03-04T16:00:01Z"],
+        ["overdue", "2026-03-04T16:00:02Z"],
+      ] as const)
+        value(append(tx, TRANSITION, { ...begun, state, as_of, recorded_at: "2026-03-04T16:00:03Z" }));
+    });
+    const whole = await all(w);
+    assert.equal(whole.length, 5);
+    const paged: Transition[] = [];
+    for (let after: string | null = null; paged.length <= whole.length; ) {
+      const page: Page<Transition> = await looked(w, transitionsOf, {
+        obligation: null,
+        occurrence: null,
+        knownOn: null,
+        after,
+        limit: 1,
+      });
+      paged.push(...page.items);
+      after = page.next;
+      if (after === null) break;
+    }
+    assert.deepEqual(paged, whole);
+    const first = value(overdueNoticed(w.obligations, w.ctx.ann, null, 1));
+    const second = value(overdueNoticed(w.obligations, w.ctx.ann, first.next, 1));
+    assert.deepEqual(
+      [...first.items, ...second.items].map((one) => one.asOf),
+      ["2026-03-04T16:00:00Z", "2026-03-04T16:00:02Z"],
+    );
+    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, second.next, 1)).items, []);
   },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
