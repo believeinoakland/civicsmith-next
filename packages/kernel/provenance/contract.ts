@@ -334,7 +334,7 @@ export type ServedWithPage = {
  *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
  *  be homed where more callers see it than see the original. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redacted = {
   readonly route: "redacted";
   readonly original: Sha256Hex;
@@ -605,7 +605,7 @@ export type CaptureUnstated = RouteUnrecorded | HopUnattested | AuthorityUnstate
 
 /** Takes provenance's handle, the call's context and a digest, and returns what the record of those bytes leaves
  *  unstated; none when they may be published by this rule. The homes open to the team now are read, those opened since
- *  they were registered included, and one of them is enough whose every receipt states what it must: a home limited to
+ *  they were registered included and those limited since left out, and one of them is enough whose every receipt states what it must: a home limited to
  *  projects neither holds back what the team can see nor stands in for it. Where none is open, the limited homes the
  *  call may see are read, and each must state it all, since nothing here says which of them is to be published. `null`
  *  when provenance holds nothing of the bytes that the call may see, as for a file that was never captured. The gate
@@ -645,9 +645,8 @@ export type PartsMalformed = "parts_malformed";
  *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
  *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
  *  of one sight is refused. The sight is each document's as it stands at the registration, so one opened since counts
- *  as open, and homes that were opened stand side by side. The document's own sight is read as the caller sees it, so a
- *  limited one is registered by who sees every project it is limited to, as the call that creates it does. To register
- *  a limited document in a call that is no member's own, naming no member, is a defect and throws.
+ *  as open and one limited since as limited; homes that were opened, or limited, to one sight stand side by side. To
+ *  register a limited document in a call that is no member's own, naming no member, is a defect and throws.
  *
  *  The parts given at each registration by a home, when they differ from those that home last gave, are the parts read
  *  of it. Bytes whose home was purged, or its rows expunged, register afresh. A grade upgrade is an add: the new

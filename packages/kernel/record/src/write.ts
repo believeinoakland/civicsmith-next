@@ -617,6 +617,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
   if (live && landing.row === null && landing.restrictedTo !== null) {
     add(reach, RESTRICTIONS, {
       bundle: landing.id,
+      turn: 1,
       project: reach.project,
       projects: JSON.stringify(landing.restrictedTo),
     });
@@ -1127,7 +1128,20 @@ function restrictionAsked(
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
 > {
   const asked: unknown = "create" in target || "replay" in target ? target.restrictedTo : undefined;
-  if (asked === undefined) return accept(null);
+  return asked === undefined ? accept(null) : projectsAsked(kernel, reach, ctx, asked);
+}
+
+/** The projects a team-wide bundle's sight is asked to be restricted to: a list of at least one, each named once and
+ *  each one its caller sees; or why it can't be. */
+export function projectsAsked(
+  kernel: Kernel,
+  reach: Reach,
+  ctx: CallContext,
+  asked: unknown,
+): Outcome<
+  readonly Id<string>[],
+  RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
+> {
   if (reach.project !== null) return refuse("restriction_misplaced");
   if (!Array.isArray(asked) || asked.length === 0) return refuse("restriction_malformed");
   const projects = asked as readonly unknown[];

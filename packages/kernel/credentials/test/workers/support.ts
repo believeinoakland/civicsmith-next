@@ -14,6 +14,7 @@ import {
   joinProject,
   type ProjectId,
   type ProjectName,
+  registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -185,6 +186,7 @@ export function world(
   value(registerMemberSecrets(authority.root, started.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  value(registerConfidentialReader(authority.root, async () => 0));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
   const bearers = runBearers(started.root);

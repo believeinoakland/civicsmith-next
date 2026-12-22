@@ -96,6 +96,10 @@ import {
   registerReleaseJudge as registerReleaseJudgeImpl,
   releaseRestriction as releaseRestrictionImpl,
 } from "./src/release.ts";
+import {
+  registerRestrictionJudge as registerRestrictionJudgeImpl,
+  restrictBundles as restrictBundlesImpl,
+} from "./src/restrict.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
 import { declareBundleType as declareBundleTypeImpl } from "./src/types.ts";
@@ -198,8 +202,8 @@ export const bindRecordPackage: <S extends Scope>(
  *  handle: every read and write through it reaches that project's bundles, and every bundle it creates is recorded
  *  under that project. A project-scoped package's hold reaches no bundle until it is opened so, and a write through
  *  one not opened is a defect and throws. The hold of a package in another scope is returned as it is: its bundles
- *  are team-wide, recorded under no project, and seen by every caller unless a bundle's sight was restricted to named
- *  projects at its creation (`Creation.restrictedTo`). */
+ *  are team-wide, recorded under no project, and seen by every caller unless a bundle's sight is restricted to named
+ *  projects, at its creation (`Creation.restrictedTo`) or since (`restrictBundles`). */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
@@ -770,12 +774,23 @@ export type StateEntry = {
 
 /** A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them
  *  the releasing owner owns (`null` where the owner of its type judged who may release it, `registerReleaseJudge`), who
- *  released it, the instant and the reason. Kept forever: a release is never undone. */
+ *  released it, the instant and the reason. Kept forever, though the bundle be restricted again. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type ReleaseEntry = {
   readonly bundle: Id<string>;
   readonly restrictedTo: readonly Id<string>[];
   readonly ownerOf: Id<string> | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
+/** A restriction of a bundle already held (`restrictBundles`): the bundle, the projects its sight was restricted to, who
+ *  restricted it, the instant and the reason. Kept forever, though the bundle be released since. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type RestrictionEntry = {
+  readonly bundle: Id<string>;
+  readonly restrictedTo: readonly Id<string>[];
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
@@ -803,10 +818,10 @@ export type ExpungedEntry = {
 
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
- *  `null` while it is live), its release (or `null` while none is recorded), what an expunging removed of its history,
- *  and the position to read the next page after; or refuses as `readBundle` does, except that a deleted bundle the
+ *  `null` while it is live), its releases, each time it was restricted after its creation, what an expunging removed of
+ *  its history, and the position to read the next page after; or refuses as `readBundle` does, except that a deleted bundle the
  *  context may see is answered, its versions expunged or not: a restricted bundle's history, after its deletion too, is
- *  seen only as the bundle was. A release names only the projects the reader sees. Facts only: why the team has the
+ *  seen only as the bundle was. A release and a restriction name only the projects the reader sees. Facts only: why the team has the
  *  bundle is answered from what it holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -823,7 +838,8 @@ export const bundleHistory: (
     readonly states: readonly StateEntry[];
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
-    readonly release: ReleaseEntry | null;
+    readonly releases: readonly ReleaseEntry[];
+    readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
     readonly next: number;
   },
@@ -912,8 +928,8 @@ export type FocusUnregistered = "focus_unregistered";
 
 /** Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the
  *  one the bundle names as its focus, and each whose confidential material it was captured from; none where there is
- *  neither. It is given, beside the bundle's id, the projects the bundle's sight was restricted to at its creation as
- *  the record holds them, whether or not it was released since (`null` for one never restricted), so an owner whose
+ *  neither. It is given, beside the bundle's id, every project the bundle's sight was ever restricted to as the record
+ *  holds them, whether or not it was released since (`null` for one never restricted), so an owner whose
  *  restricted bundles keep their material's sight answers those. It is asked of every bundle of its type held and not
  *  purged, one removed by a gated deletion included, and reads its owner's own tables at each use. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
@@ -1119,8 +1135,8 @@ export type GivenFile =
  *  names, the gate's reader and its checks (an edge naming it does not resolve, as one naming an id not held), `judge`,
  *  and the audit read under a context. Nor is a write refused on its account: a retirement whose only live citers the
  *  caller may not see is not refused (`RetirementCited`), and those citers are flagged instead. The restriction is kept
- *  after a gated deletion; it is never widened or narrowed, and is lifted only by a release (`releaseRestriction`),
- *  which is never undone. It limits who sees the bundle, not what cites it: a bundle seen more widely, written by a
+ *  after a gated deletion; it is never widened or narrowed, and is lifted only by a release (`releaseRestriction`). A
+ *  bundle that stands unrestricted may be restricted then, where its type's owner lets it (`restrictBundles`). It limits who sees the bundle, not what cites it: a bundle seen more widely, written by a
  *  caller who saw it, may hold an edge naming it, and that edge's target id is seen with its holder.
  *
  *  `capturedFrom` names the team-wide bundles whose material a team-wide bundle holds. Its sight is then restricted to
@@ -1711,6 +1727,84 @@ export const annotationsOf: (
   bundle: Id<string>,
 ) => Outcome<readonly Annotation[], BundleUnknown> = annotationsOfImpl;
 
+// ---- restricting what is held ----
+
+/** A restriction asked for: held bundles the whole team may see, restricted together; the projects their sight is to be
+ *  restricted to; the id of every project there is, in whose scopes what cites them is looked for, as
+ *  `kernel/authority`'s `EveryProjectReader` answers; and the reason, one sentence. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type Restricting = {
+  readonly bundles: readonly Id<string>[];
+  readonly restrictedTo: readonly Id<string>[];
+  readonly projects: readonly Id<string>[];
+  readonly reason: string;
+};
+
+/** Answers whether the member whose own call it is may restrict a held bundle, given its id. It judges who and of
+ *  which bundles, and the record the rest. Anything but `true` lets nobody restrict it, and so does a throw. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type RestrictionJudge = (ctx: CallContext, bundle: Id<string>) => boolean;
+
+/** The type already has a judge of its restrictions. */
+export type RestrictionJudgeRegistered = "restriction_judge_registered";
+/** The type's bundles are held in projects' scopes, where none is restricted. */
+export type RestrictionJudgeMisplaced = "restriction_judge_misplaced";
+
+/** Takes a package's hold, one of its team-wide bundle types and the judge of who may restrict its bundles once they
+ *  are held, and registers it; there is one for each type. Called at startup, before the record serves a call. A bundle
+ *  of a type whose owner registers none is restricted at its creation or never. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const registerRestrictionJudge: (
+  hold: RecordHold,
+  type: ObjectTypeName,
+  judge: RestrictionJudge,
+) => Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> =
+  registerRestrictionJudgeImpl;
+
+/** A bundle named is restricted already. */
+export type RestrictionHeld = "restriction_held";
+/** The caller is not a member acting in its own session (its context's class is not the interface's), or is one who may
+ *  not restrict a bundle named, as its type's judge answers; or the type has no judge. */
+export type RestrictionNotAllowed = "restriction_not_allowed";
+/** A bundle outside those projects cites one of the bundles named by an edge that is not severed: one that is none of
+ *  those named, and that is recorded under another project, is seen by the whole team, or is restricted to a project not
+ *  named. The detail names those the caller may see and says nothing of any other: where it names none, the code alone
+ *  tells that there is one. A citation that is no edge is not read here. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type RestrictionCited = "restriction_cited";
+
+/** What a restriction answers: an entry for each bundle, in the order named. */
+export type Restricted = { readonly landed: "restricted"; readonly entries: readonly RestrictionEntry[] };
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a restriction, and restricts every bundle named, or none: from its commit each is seen as
+ *  `Creation` says of a restricted bundle, its history and its earlier changes included, until it is released. Each is
+ *  recorded with the caller, the instant and the reason, readable in the bundle's history, and reported as a change in
+ *  the feed, by which what was made of it elsewhere learns that fewer may see it. Returns the entries, or refuses: a
+ *  bundle the caller may not see as `bundle_unknown`. To name no bundle, or to restrict through the hold of a
+ *  project-scoped package, is a defect and throws. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const restrictBundles: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  restricting: Restricting,
+) => Outcome<
+  Restricted,
+  | BundleUnknown
+  | TypeNotOwned
+  | ReasonMissing
+  | RestrictionMalformed
+  | RestrictionUnseen
+  | RestrictionNotProject
+  | ProjectsUnreadable
+  | RestrictionHeld
+  | RestrictionNotAllowed
+  | RestrictionCited,
+  { readonly citedBy?: readonly Id<string>[] }
+> = restrictBundlesImpl;
+
 // ---- releasing a restriction ----
 
 /** A release asked for: the restricted bundle and the reason, one sentence. */
@@ -1753,7 +1847,7 @@ export type Released = { readonly landed: "released"; readonly entry: ReleaseEnt
  *  call's context and a release, and releases a live restricted bundle to the team: from its commit it is seen as every
  *  team-wide bundle of its scope is, its earlier changes included. The release is recorded with the project the caller
  *  owns, where that is what let them, the caller, the instant and the reason, readable in the bundle's history, and
- *  reported as a change in the feed; nothing undoes it. Returns the entry, or refuses: a bundle the caller may not see
+ *  reported as a change in the feed. Returns the entry, or refuses: a bundle the caller may not see
  *  as `bundle_unknown`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releaseRestriction: (
@@ -1979,7 +2073,8 @@ export type ChangeKind =
   | "deleted"
   | "annotated"
   | "annotation_addressed"
-  | "released";
+  | "released"
+  | "restricted";
 
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its type,
  *  what changed, the version, how it was written, the actor and the actor's class, the instant, and the projects the
@@ -1988,10 +2083,10 @@ export type ChangeKind =
  *
  *  `version` is the version the change wrote: a creation's, a revision's, an accretive add's, a state change's, a
  *  re-evaluation's, or, for `diverged`, the kept branch's, which did not become live. A change that writes none (a
- *  flag, an annotation and its answer, a release, a deletion) names the version live at it.
+ *  flag, an annotation and its answer, a release, a restriction, a deletion) names the version live at it.
  *
- *  `writer` is how the change was made: a version's own writer, and authored for an annotation, its answer, a release
- *  and a deletion, which are acts of their caller; `null` for a flag, which a cascade raises and no write makes. An
+ *  `writer` is how the change was made: a version's own writer, and authored for an annotation, its answer, a release,
+ *  a restriction and a deletion, which are acts of their caller; `null` for a flag, which a cascade raises and no write makes. An
  *  actor's class does not tell it: a mechanical write is made in a member's session too. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 export type Change = {

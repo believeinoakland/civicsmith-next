@@ -360,7 +360,8 @@ export async function fetchAddress(
     if (came?.ok === true) return came;
     if (came?.code === "requests_spent") return explained(refusal);
   }
-  if (reachabilityOf(fetching, address)?.fallbackDue === true) {
+  const { archive } = bounds;
+  if (archive === undefined ? reachabilityOf(fetching, address)?.fallbackDue === true : archive === "may") {
     const came = await attempt(archiveRoute(state, ready, bounds));
     if (came?.ok === true) return came;
   }

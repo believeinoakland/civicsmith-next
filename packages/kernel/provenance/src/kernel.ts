@@ -2,7 +2,7 @@
 // every item shares, each applying the caller's sight to the project a row names.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { bundleHistory, type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import { bundleHistory, type RecordHold, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import {
   type Clock,
   type PackageStore,
@@ -111,17 +111,27 @@ function restrictionOf(row: Row): readonly string[] | null {
   }
 }
 
+/** Every project the document a row names is limited to now, in order, whoever may see them, one removed since included;
+ *  or `null` where the record limits it to none, as it does one never limited, one opened since and one it does not
+ *  hold. A row says how its document stood as it was written, and the document may have been limited or opened since. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function limitedNow(kernel: Kernel, document: unknown): readonly string[] | null {
+  if (typeof document !== "string" || document === "") return null;
+  const projects = wholeRestriction(kernel.hold, document as Id<string>);
+  return projects === null ? null : [...projects].map(String).sort();
+}
+
 /** Whether the document a row names is open to the team now: never limited, or limited and opened since. What was
  *  opened is seen by every caller, after its deletion too, so one the caller may not see is not. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function openNow(kernel: Kernel, ctx: CallContext, row: Row): boolean {
-  if (row.project !== null) return false;
+  if (row.project !== null || limitedNow(kernel, row.document) !== null) return false;
   if (row.restricted_to === null) return true;
   const document = row.document as Id<string>;
   const view = readBundle(kernel.hold, ctx, document);
   if (view.ok) return view.value.restrictedTo === null;
   const history = bundleHistory(kernel.hold, ctx, document, 0, 1);
-  return history.ok && history.value.release !== null;
+  return history.ok && history.value.releases.length > 0;
 }
 
 // The documents whose facts a receipt's row states beside its own: those of the containers it was cut from, and of the
@@ -138,8 +148,8 @@ export const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<stri
   readBundle(kernel.hold, ctx, document).ok || bundleHistory(kernel.hold, ctx, document, 0, 1).ok;
 
 /** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide
- *  document restricted to projects is seen when the caller sees every project or one of those recorded with the row,
- *  or may see the document (its restriction released, or recorded only as far as its writer saw it), which the
+ *  document restricted to projects is seen when the caller sees every project or one of those that restrict it now, or
+ *  that the row records where none does, or may see the document (its restriction released), which the
  *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. For a
  *  caller from whom some projects' material is kept away the document alone answers, since a row may name fewer
  *  projects than limit it; and, unless that document is open to the team, a receipt is seen by such a caller only with
@@ -151,6 +161,15 @@ export const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<stri
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
   const readable = new Map<string, boolean>();
+  const limits = new Map<string, readonly string[] | null>();
+  const standing = (document: unknown): readonly string[] | null => {
+    if (typeof document !== "string") return null;
+    const known = limits.get(document);
+    if (known !== undefined) return known;
+    const now = limitedNow(kernel, document);
+    limits.set(document, now);
+    return now;
+  };
   const sees = (document: string): boolean => {
     const known = readable.get(document);
     if (known !== undefined) return known;
@@ -159,8 +178,9 @@ export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean 
     return seen;
   };
   return (row) => {
-    const restricted = restrictionOf(row);
-    if (restricted === null || ctx.sight.projects === "all") return true;
+    if (ctx.sight.projects === "all") return true;
+    const restricted = standing(row.document) ?? restrictionOf(row);
+    if (restricted === null) return true;
     const sight = ctx.sight.projects;
     const keptAway = (ctx.sight.keptAway ?? []).length > 0;
     if (!keptAway && restricted.some((project) => sight.includes(project as Id<string>))) return true;

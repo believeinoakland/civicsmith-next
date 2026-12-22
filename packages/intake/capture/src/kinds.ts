@@ -39,6 +39,8 @@ export type Shown = {
   readonly sized: SizedKind;
   readonly archive: Opened | null;
   readonly page: boolean;
+  /** The format, where it is one `found/formats` reads; `null` for any other, and for what can't be told. */
+  readonly format: FormatKey | null;
 };
 
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
@@ -81,7 +83,7 @@ function sizedAs(format: FormatKey | UnreadFormat): SizedKind {
   return TEXTS.includes(format) ? "text" : "other";
 }
 
-const NOTHING: Shown = { sized: "other", archive: null, page: false };
+const NOTHING: Shown = { sized: "other", archive: null, page: false, format: null };
 
 /** What a whole file is, by its bytes; the media type it came with is weighed only where they carry no signature, so
  *  that a page with no declaration of its own is still a page. */
@@ -96,6 +98,7 @@ export async function shownBy(source: Source, mediaType: string | null, bytes: n
     sized,
     archive: format === "zip" ? "zip" : packed,
     page: format === "html" && bytes <= PAGE_READ_MAX,
+    format: found.format,
   };
 }
 

@@ -294,6 +294,7 @@ export function appendLook(
   ctx: CallContext,
   look: LookGiven,
 ): Outcome<LookLogged | LookCounted, LookRefused> {
+  if (ctx.away) throw new TypeError("looks: no look is recorded in a call made for a member who is away");
   const state = LooksState.of(looks);
   const joined = joinTransaction(tx, state.store);
   const looker = { by: ctx.caller, class: ctx.class, run: ctx.run?.id ?? null };

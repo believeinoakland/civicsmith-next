@@ -31,8 +31,8 @@ import { keyOf } from "./address.ts";
 import { createDocument } from "./bundle.ts";
 import { fileFor, hold } from "./keep.ts";
 import { must, refuse } from "./outcome.ts";
-import { limitedTo } from "./sight.ts";
-import { add, type CaptureState, idOf, nextTurn, runIn } from "./state.ts";
+import { documentRow, limitedTo } from "./sight.ts";
+import { add, type CaptureState, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
 import { ARCHIVE, ARRIVAL, ASKED_FOR, DOCUMENT, WEIGHING } from "./tables.ts";
 import type { Taken } from "./take.ts";
 import { bit, textOrNull, written } from "./values.ts";
@@ -169,7 +169,7 @@ export function fileArrival(
   const page = taken.page === null ? null : { shell: taken.page.shell, rendered: filing.rendered };
   runIn(
     tx,
-    sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, name, name_from_address, media_type, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, derive_due) VALUES (${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${state.now()})`,
+    sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, name, name_from_address, media_type, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, held_by, derive_due) VALUES (${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${heldAs(state, parent, inherited !== null)}, ${state.now()})`,
   );
   arrive(tx, document, filing, at, "same_bytes", true);
   if (filing.weighing !== null) weigh(tx, document, filing.weighing, at, null);
@@ -188,6 +188,12 @@ export function fileArrival(
   oweAttestations(state.given.fetching, tx, ctx, capture, document, filing.archiveSave);
   return { ok: true, value: { document, held: null, at } };
 }
+
+/** Who holds a document made from one that is limited: whoever that one was handed to, if it was; `null` where it is held
+ *  by whoever brought it in. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+const heldAs = (state: CaptureState, parent: Filing["parent"], inherits: boolean): string | null =>
+  parent === null || !inherits ? null : textOrNull(documentRow(state, parent.document)?.held_by);
 
 /** The refusals of a receipt that what an outsider stated can bring about; any other is a defect. */
 function refusedReceipt(code: string) {
@@ -235,6 +241,7 @@ function sighted(
   if (weighed === undefined && filing.weighing !== null && filing.weighing.by !== null)
     weigh(tx, document, filing.weighing, at, null);
   askFor(tx, document, filing.purpose, filing.asker, at);
+  noteChanged(tx, document);
   // A second sighting may say which version a link pointed at.
   runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${document}`);
   return { ok: true, value: { document, held: "same_bytes", at } };

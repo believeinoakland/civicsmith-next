@@ -54,6 +54,7 @@ import {
   type ProjectId,
   type ProjectName,
   type ProjectSight,
+  registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -173,7 +174,12 @@ export const PASSWORD = "a long enough password";
  *  deactivation pauses that have a reader, both unless given, each answering `behind`: nothing, until a case sets it. */
 export function world(
   state: DurableObjectState,
-  options: { readonly register?: boolean; readonly keepAway?: boolean; readonly pauses?: readonly PauseKind[] } = {},
+  options: {
+    readonly register?: boolean;
+    readonly keepAway?: boolean;
+    readonly pauses?: readonly PauseKind[];
+    readonly confidential?: boolean;
+  } = {},
 ) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -203,6 +209,8 @@ export function world(
     watch: async () => [],
     sweep: async () => [],
   };
+  const holds: { confidential: () => Promise<number | null> } = { confidential: async () => 0 };
+  if (options.confidential !== false) value(registerConfidentialReader(root, () => holds.confidential()));
   const asked: Actor[] = [];
   for (const kind of options.pauses ?? (["watch", "sweep"] as const))
     value(
@@ -314,6 +322,7 @@ export function world(
     claims,
     limit,
     behind,
+    holds,
     asked,
     seedAdministrator,
     admit,
