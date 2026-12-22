@@ -55,7 +55,10 @@ export interface DigestStream extends Writable<Uint8Array> {
 }
 
 type Globals = {
-  readonly TextDecoder: new (label?: string, options?: { readonly fatal?: boolean }) => Decoder;
+  readonly TextDecoder: new (
+    label?: string,
+    options?: { readonly fatal?: boolean; readonly ignoreBOM?: boolean },
+  ) => Decoder;
   readonly DecompressionStream: new (format: "deflate-raw") => Inflater;
   readonly ReadableStream: new <T>(source: { pull(controller: PullController<T>): void }) => Readable<T>;
   readonly crypto: {
@@ -66,10 +69,11 @@ type Globals = {
 
 const globals = (): Globals => globalThis as unknown as Globals;
 
-/** A decoder for `label`; throws when the platform does not know the label, as the platform's constructor does. */
-export function decoder(label: string, fatal = false): Decoder {
+/** A decoder for `label`; throws when the platform does not know the label, as the platform's constructor does.
+ * `keepsMark` leaves a byte order mark in the text rather than drop it. */
+export function decoder(label: string, fatal = false, keepsMark = false): Decoder {
   const TextDecoder = globals().TextDecoder;
-  return new TextDecoder(label, { fatal });
+  return new TextDecoder(label, { fatal, ignoreBOM: keepsMark });
 }
 
 /** A new raw-deflate decompressor. */

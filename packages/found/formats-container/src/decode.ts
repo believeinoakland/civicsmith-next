@@ -115,6 +115,9 @@ function mostlyUtf8(b: Uint8Array): boolean {
   return valid > 0 && invalid * 4 <= valid;
 }
 
+/** Whether bytes of no stated encoding are read as UTF-8: valid, or with few stray bytes. */
+export const readsAsUtf8 = (b: Uint8Array): boolean => utf8Check(b).valid || mostlyUtf8(b);
+
 // The encoding a text declares of itself: an XML prolog's `encoding`, an HTML `meta` charset.
 function declaredInText(b: Uint8Array, kind: TextKind | undefined): string | null {
   if (kind !== "xml" && kind !== "html") return null;
@@ -150,7 +153,7 @@ export function sniffEncoding(
     // UTF-16 declared in the text of a file laid out as 8-bit is not UTF-16; the layout is how UTF-16 shows itself.
     return { ok: true, encoding: encoding.startsWith("utf-16") ? "utf-8" : encoding, assumed: false };
   }
-  if (o.detect && !utf8Check(b).valid && !mostlyUtf8(b)) return { ok: true, encoding: "windows-1252", assumed: true };
+  if (o.detect && !readsAsUtf8(b)) return { ok: true, encoding: "windows-1252", assumed: true };
   return { ok: true, encoding: "utf-8", assumed: true };
 }
 

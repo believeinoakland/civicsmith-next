@@ -155,7 +155,9 @@ export type BoundNames = {
     | "members"
     | "directory"
     | "name"
-    | "member_bytes";
+    | "member_bytes"
+    /** The memory the windows of one archive's decoder take together. */
+    | "window_bytes";
   readonly pdf:
     | "bytes"
     | "worker_bytes"
