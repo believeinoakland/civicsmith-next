@@ -656,10 +656,57 @@ test("a chart of a hidden shape is hidden on a slide that is shown, and one cut 
   assert.deepEqual((await structureOf(deck)).unread, cut);
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a slide's numbered paragraphs keep their numbers beside its text, counted as PowerPoint counts them", async () => {
+  const line = (words: string, type = "", more = "", level = 0): string =>
+    `<a:p><a:pPr lvl="${level}">${type && `<a:buAutoNum type="${type}"${more}/>`}</a:pPr><a:r><a:t>${words}</a:t></a:r></a:p>`;
+  const [one, sub] = ["arabicPeriod", "alphaLcParenBoth"];
+  const lines = [
+    line("Bridge", one),
+    line("Road", one),
+    line("Deck", sub, "", 1),
+    line("Rail", sub, "", 1),
+    line("School", one),
+    line("Roof", sub, "", 1),
+    line("", one),
+    line("Library", one),
+    line("Notes"),
+    line("Again", one),
+    line("Fifth", "romanUcParenR", ' startAt="5"'),
+    line("Sixth", "romanUcParenR", ' startAt="5"'),
+    line("Plain", "arabicPlain"),
+    line("Capital", "alphaUcPeriod"),
+  ];
+  const text = (inner: string): string => `<p:sp><p:txBody>${inner}</p:txBody></p:sp>`;
+  const boxed = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="B"/><p:cNvSpPr txBox="1"/></p:nvSpPr><p:txBody>${line("In a box", one)}</p:txBody></p:sp>`;
+  const { units, unread: stated } = await whole({
+    slides: [{ file: "a.xml", shapes: text(lines.join("")) + text(line("Another shape", one)) + boxed }],
+  });
+  const numbered = (u: C.Unit | undefined): string[] =>
+    (u?.numbers ?? []).map(({ at, number }) => `${number} ${u?.text.slice(at).split("\n", 1)[0]}`);
+  assert.deepEqual(numbered(units[0]), [
+    "1. Bridge",
+    "2. Road",
+    "(a) Deck",
+    "(b) Rail",
+    "3. School",
+    "(a) Roof",
+    "4. Library",
+    "1. Again",
+    "V) Fifth",
+    "VI) Sixth",
+    "1 Plain",
+    "A. Capital",
+    "1. Another shape",
+  ]);
+  assert.deepEqual(numbered(units[1]), ["1. In a box"]);
+  assert.deepEqual(stated, []);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("a deck's numbers and symbol characters are stated where they stand, and a bullet or a slide with neither is not", async () => {
+test("a number in a form that is not read and a symbol font's characters are stated where they stand, and a bullet or a slide with neither is not", async () => {
   const line = (words: string, own = ""): string => `<a:p>${own}<a:r><a:t>${words}</a:t></a:r></a:p>`;
-  const auto = '<a:buAutoNum type="arabicPeriod"/>';
+  const auto = '<a:buAutoNum type="thaiNumPeriod"/>';
   const styles = `<a:lstStyle><a:lvl1pPr>${auto}</a:lvl1pPr><a:lvl2pPr><a:buChar char="o"/></a:lvl2pPr></a:lstStyle>`;
   const text = (...lines: readonly string[]): string => `<p:sp><p:txBody>${lines.join("")}</p:txBody></p:sp>`;
   const { units, unread: stated } = await whole({

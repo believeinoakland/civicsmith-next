@@ -95,7 +95,10 @@ class Beside {
     const read = await readDrawn(this.file, side.part, { at, apart: false }, this.unread);
     if (!read.ok) return read;
     if (read.drawn === null) return null;
-    const { text, links } = read.drawn;
+    const {
+      said: { text },
+      links,
+    } = read.drawn;
     this.keepLinks(side.part, at, links);
     if (!isVisible(text)) return null;
     const { ref } = notesPlace(side);

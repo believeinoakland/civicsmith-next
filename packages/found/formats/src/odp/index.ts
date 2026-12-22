@@ -5,27 +5,27 @@
 import type { EnvelopeRead } from "../../contract.ts";
 import { Envelope, type Kind, opensOdf, Places } from "../odf/document.ts";
 import type { OfficeReader } from "../reader.ts";
-import { type Element, isVisible, slidePlace } from "../units.ts";
-import { Deck, type Slide, textOf } from "./deck.ts";
+import { type Element, isVisible, saying, slidePlace } from "../units.ts";
+import { Deck, type Slide, wordsOf } from "./deck.ts";
 
 /** A slide's own text, then its text boxes, the words of its hidden shapes and what is said of its pictures. */
 function slideText(part: string, { number, hidden, shapes, described }: Slide): readonly Element[] {
   const elements: Element[] = [];
   // Each name holds its slide's number, so no other slide's is alike.
   const places = new Places();
-  const text = textOf(shapes.filter((s) => !s.box && !s.hidden));
-  if (isVisible(text)) elements.push({ kind: "body", place: slidePlace(number), text, hidden });
+  const own = wordsOf(shapes.filter((s) => !s.box && !s.hidden));
+  if (isVisible(own.text)) elements.push({ kind: "body", place: slidePlace(number), ...saying(own), hidden });
   for (const shape of shapes) {
     if (!(shape.box || shape.hidden) || !isVisible(shape.text)) continue;
     const at = slidePlace(number, shape.number);
     const unshown = hidden || shape.hidden;
     if (!shape.box) {
-      elements.push({ kind: "body", place: at, text: shape.text, hidden: unshown });
+      elements.push({ kind: "body", place: at, ...saying(shape.said), hidden: unshown });
       continue;
     }
     // The names of what hangs on a slide are part of the addresses of what is cited in it: a shape's is from zero.
     const box = places.name(part, `slide ${number} shape ${shape.number}`);
-    elements.push({ kind: "text-box", place: box, text: shape.text, hidden: unshown, anchor: at });
+    elements.push({ kind: "text-box", place: box, ...saying(shape.said), hidden: unshown, anchor: at });
   }
   for (const { piece, shape, within, hidden: own } of described) {
     const of = [`slide ${number}`, shape === null ? null : `shape ${shape}`].filter((s) => s !== null).join(" ");
@@ -42,8 +42,8 @@ const unsigned = { author: null, date: null, initials: null } as const;
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 const deck: Kind<Deck> = {
   deck: true,
-  walk: (part, gathered, placeOf, { window }) =>
-    new Deck(part, gathered, placeOf, (slide) => {
+  walk: (part, gathered, placeOf, { window, lists }) =>
+    new Deck(part, gathered, placeOf, lists, (slide) => {
       for (const element of slideText(part, slide)) window.take(element);
     }),
   read(walked, masters, places) {

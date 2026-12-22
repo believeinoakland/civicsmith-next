@@ -53,7 +53,7 @@ const ROMAN: readonly (readonly [number, string])[] = [
 ];
 
 /** A count as a format writes it, or null for a format or a count that has no form here. */
-function written(count: number, format: string): string | null {
+export function written(count: number, format: string): string | null {
   switch (format) {
     case "none":
       return "";

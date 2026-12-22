@@ -7,7 +7,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible, symbolsIn } from "../units.ts";
+import { isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
 import { HIDDEN, HidingStyles, Standing, type Stretch } from "./hidden.ts";
 import { Lists } from "./lists.ts";
 import type { TreeReader } from "./tree.ts";
@@ -24,6 +24,8 @@ export class Paragraph {
   rests: Set<Stretch> | null = null;
   /** Whether the file writes a number into it. */
   numbered = false;
+  /** The number its list gives it, empty for none. */
+  number = "";
   private blank = true;
   constructor(style: string | null = null) {
     this.standing = new Standing(style);
@@ -63,9 +65,14 @@ export class Holder {
   constructor(signed: Signed | null = null) {
     this.signed = signed;
   }
+  /** The numbers its lists give its paragraphs, by their lines. */
+  readonly numbers = new Map<number, string>();
   /** Its paragraphs, a line each. */
   get text(): string {
-    return this.lines.join("\n");
+    return this.said.text;
+  }
+  get said(): Said {
+    return saidOf(this.lines, this.numbers);
   }
 }
 
@@ -131,7 +138,7 @@ const isUnseen = (attrs: Attributes): boolean =>
   attrs.get("display") === "none" || attrs.get("is-hidden")?.trim() === "true";
 
 /** The same in a deck, whose page numbers the program fills in where a slide is shown: the file holds a placeholder. */
-export const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
+const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
 
 /** The frames open in a part, for the pictures in them. A frame may hold one picture in several forms, and beside an
  * object or a table a likeness of it, so a frame is asked once, when it closes. */
@@ -176,12 +183,13 @@ export abstract class Walk implements TreeReader {
   protected paragraphsOpen = 0;
   private skipped = 0;
   private readonly noText: ReadonlySet<string>;
-  constructor(part: string, gathered: Gathered, noText: ReadonlySet<string> = NO_TEXT) {
-    this.noText = noText;
+  /** `others` are the lists of the parts whose styles this one uses besides its own. */
+  constructor(part: string, gathered: Gathered, others: readonly Lists[] = [], deck = false) {
+    this.noText = deck ? DECK_NO_TEXT : NO_TEXT;
     this.part = part;
     this.gathered = gathered;
     this.acts = new Acts(part, gathered);
-    this.lists = new Lists(gathered);
+    this.lists = new Lists(gathered, others, deck);
   }
 
   private readonly stretched = (): void => this.gathered.object();
@@ -231,7 +239,7 @@ export abstract class Walk implements TreeReader {
   }
 
   private readonly within: (Holder | null)[] = [];
-  private readonly places: ReturnType<Lists["place"]>[] = [];
+  private readonly numbers: (string | null)[] = [];
 
   open(name: string, attrs: Attributes): void {
     this.acts.see(name, attrs);
@@ -259,10 +267,10 @@ export abstract class Walk implements TreeReader {
       }
       case "text:p":
       case "text:h": {
-        const place = this.lists.place(name, attrs, this.holder);
+        const number = this.lists.number(name, attrs, this.holder, this.holder instanceof Piece);
         const holder = this.paragraphOpens(name, attrs);
         this.within.push(holder);
-        this.places.push(place);
+        this.numbers.push(number);
         if (holder !== null) {
           this.paragraphsOpen++;
           holder.paragraphs.push(new Paragraph(attrs.get("style-name")));
@@ -321,14 +329,17 @@ export abstract class Walk implements TreeReader {
       case "text:p":
       case "text:h": {
         const holder = this.within.pop() ?? null;
-        const place = this.places.pop() ?? null;
+        const number = this.numbers.pop();
         const paragraph = holder?.paragraphs.pop();
         if (holder === null || paragraph === undefined) return;
         this.paragraphsOpen--;
         if (paragraph.standing.hidden && paragraph.rests !== null) paragraph.rests = new Set([HIDDEN]);
         for (const stretch of paragraph.rests ?? []) holder.rests.add(stretch);
         const deleted = holder instanceof Piece && holder.kind === "tracked-deletion";
-        if (place !== null && !paragraph.numbered && !deleted && isVisible(paragraph.text)) place.count++;
+        if (!paragraph.numbered && !deleted && isVisible(paragraph.text)) {
+          if (number === null) this.lists.untold++;
+          else paragraph.number = number ?? "";
+        }
         this.paragraphCloses(holder, paragraph);
         return;
       }
@@ -395,11 +406,14 @@ export abstract class Walk implements TreeReader {
   }
 
   /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
-  protected lineOf(holder: Holder): (text: string) => void {
+  protected lineOf(holder: Holder): (paragraph: Paragraph) => void {
     this.gathered.paragraph();
     const at = holder.lines.push("") - 1;
-    return (text) => {
+    return ({ text, number }) => {
       holder.lines[at] = text;
+      if (number === "") return;
+      this.gathered.text(number.length);
+      holder.numbers.set(at, number);
     };
   }
 }

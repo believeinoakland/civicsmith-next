@@ -30,6 +30,7 @@ import {
   type ParagraphElement,
   PartPlaces,
   paraPlace,
+  saying,
   symbolsUnread,
   unread,
   unreadOf,
@@ -37,6 +38,7 @@ import {
 import type { Changes } from "./changes.ts";
 import { readObject } from "./chart.ts";
 import type { HidingStyles } from "./hidden.ts";
+import type { Lists } from "./lists.ts";
 import { type MasterPiece, Masters } from "./master.ts";
 import {
   activeOf,
@@ -72,6 +74,7 @@ import {
 export type Into<E extends Element | ParagraphElement = Element | ParagraphElement> = {
   readonly window: BodyWindow<E>;
   readonly styles: readonly HidingStyles[];
+  readonly lists: readonly Lists[];
 };
 
 /** A walk of `content.xml`, as both formats' readers give one. */
@@ -109,7 +112,7 @@ export class Places {
   /** A piece as an element, none for one with no place. */
   element(piece: Piece, more: Pick<Element, "anchor" | "hidden"> = {}): readonly Element[] {
     const place = this.given.get(piece);
-    return place === undefined ? [] : [{ kind: piece.kind, place, text: piece.text, ...more }];
+    return place === undefined ? [] : [{ kind: piece.kind, place, ...saying(piece.said), ...more }];
   }
 }
 
@@ -325,6 +328,7 @@ async function load<B extends Body>(
   const body = kind.walk(file.mainPart, gathered, placeOf, {
     window,
     styles: masters === null ? [] : [masters.styles],
+    lists: masters === null ? [] : [masters.lists],
   });
   const walked = await walkPart(file, file.mainPart, body, gathered);
   if (!walked.ok) return walked;
@@ -356,7 +360,6 @@ async function load<B extends Body>(
       });
     for (const u of lost) unopened.push({ ...u, at });
   }
-  const lists = [body.lists, ...(masters === null ? [] : [masters.lists])];
   const { kept } = read;
   return {
     ok: true,
@@ -377,9 +380,9 @@ async function load<B extends Body>(
       besides,
     ],
     said: [
-      [...numbersUnread(body.part, body.lists.numbered(lists)), ...kept.body],
+      [...numbersUnread(body.part, body.lists.untold), ...kept.body],
       [
-        ...(masters === null ? [] : numbersUnread(STYLES_PART, masters.lists.numbered(lists))),
+        ...(masters === null ? [] : numbersUnread(STYLES_PART, masters.lists.untold)),
         ...hiddenKept(null, kept.beside.length, (k) => kept.beside[k] ?? null),
       ],
     ],

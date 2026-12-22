@@ -4,8 +4,8 @@
 
 import type { Extent } from "@civicsmith/found-passages";
 import type { UnitKind } from "../../contract.ts";
+import type { Into } from "../odf/document.ts";
 import {
-  DECK_NO_TEXT,
   type Drawn,
   Frames,
   Holder,
@@ -19,7 +19,7 @@ import {
 } from "../odf/walk.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible, slidePlace } from "../units.ts";
+import { isVisible, joined, type Said, slidePlace } from "../units.ts";
 
 /** The drawings a slide's shapes are numbered over. A shape's number is part of the addresses of what is cited on it, so
  * the list does not change: another drawing's words are the slide's, under no number of their own. */
@@ -68,17 +68,13 @@ export class Shape extends Holder {
 }
 
 /** The words of several shapes, one after another, those that hold none left out. */
-export const textOf = (shapes: readonly Holder[]): string =>
-  shapes
-    .map((s) => s.text)
-    .filter((t) => t !== "")
-    .join("\n");
+export const wordsOf = (shapes: readonly Holder[]): Said => joined(shapes.map((s) => s.said));
 
 /** A slide's speaker notes: the words of its boxes, then those outside any. */
 export class Notes extends Piece {
   readonly boxes: Holder[] = [];
-  override get text(): string {
-    return [textOf(this.boxes), this.lines.join("\n")].filter((t) => t !== "").join("\n");
+  override get said(): Said {
+    return joined([wordsOf(this.boxes), super.said]);
   }
 }
 
@@ -129,7 +125,7 @@ export class Deck extends Walk {
   // Whether a page's style hides it, by the style's name.
   private readonly hides = new Map<string, boolean>();
   private style: string | null = null;
-  private readonly lineEnds: ((text: string) => void)[] = [];
+  private readonly lineEnds: ((paragraph: Paragraph) => void)[] = [];
   // Each link open, and those of them around shapes that no shape has opened in yet: the first to open is what such a
   // link is of.
   private readonly around: Around[] = [];
@@ -143,8 +139,8 @@ export class Deck extends Walk {
   private readonly ended: (slide: Slide) => void;
 
   /** `ended` is given each slide as it closes, whose shapes and their words are then let go. */
-  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"], ended: Deck["ended"]) {
-    super(part, gathered, DECK_NO_TEXT);
+  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"], lists: Into["lists"], ended: Deck["ended"]) {
+    super(part, gathered, lists, true);
     this.placeOf = placeOf;
     this.ended = ended;
   }
@@ -181,7 +177,7 @@ export class Deck extends Walk {
   private loose: Holder | null = null;
 
   protected override paragraphCloses(holder: Holder, paragraph: Paragraph): void {
-    this.lineEnds.pop()?.(paragraph.text);
+    this.lineEnds.pop()?.(paragraph);
     if (holder === this.loose && holder.paragraphs.length === 0) {
       this.loose = null;
       this.ends();

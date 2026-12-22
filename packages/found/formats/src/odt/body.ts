@@ -107,9 +107,9 @@ export class TextBody extends Walk {
     part: string,
     gathered: ConstructorParameters<typeof Walk>[1],
     placeOf: TextBody["placeOf"],
-    { window, styles }: Into,
+    { window, styles, lists }: Into,
   ) {
-    super(part, gathered);
+    super(part, gathered, lists);
     this.window = window;
     this.ofMasters = styles;
     this.placeOf = placeOf;
@@ -151,14 +151,14 @@ export class TextBody extends Walk {
     return holder;
   }
 
-  private readonly lineEnds: ((text: string) => void)[] = [];
+  private readonly lineEnds: ((paragraph: Paragraph) => void)[] = [];
 
   protected override paragraphCloses(holder: Holder, paragraph: Paragraph): void {
     const heading = this.headings.pop();
     const { text } = paragraph;
     if (this.paragraphsOpen > 0) this.changes.closed();
     if (holder instanceof Piece) {
-      this.lineEnds.pop()?.(text);
+      this.lineEnds.pop()?.(paragraph);
       return;
     }
     // A paragraph within a paragraph is no OpenDocument: its words are the outer one's, so no number moves.
@@ -183,13 +183,14 @@ export class TextBody extends Walk {
     this.hiding ??= new Hiding([this.styles, ...this.ofMasters]);
     const words = this.hiding.of(this.styles.rests(paragraph.rests));
     if (words === "part") this.parted.add(para);
-    const more = words === "all" ? { hidden: true } : {};
+    const { number } = paragraph;
+    const more = { ...(words === "all" ? { hidden: true } : {}), ...(number === "" ? {} : { lead: number }) };
     const table = this.openTables.at(-1);
     if (table !== undefined && table.cell !== undefined) {
       const cell = { table: table.index, row: table.row, column: table.cell };
       this.window.take({ kind: "table-cell", para, text, cell, ...more });
     } else if (heading !== undefined) this.window.take({ kind: "heading", para, text, level: heading, ...more });
-    else if (words === "all") this.window.take({ kind: "body", para, text, ...more });
+    else if (words === "all" || number !== "") this.window.take({ kind: "body", para, text, ...more });
     else this.window.take({ kind: "body", para, text });
   }
 

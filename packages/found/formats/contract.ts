@@ -615,12 +615,15 @@ export type Unit = {
   readonly place: Extent;
   /** Its text, with at least one visible character. */
   readonly text: string;
-  /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a Word
-   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write, counted here as the text
+  /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a paragraph
+   * of a word-processing document's body (`3.`, `(a)`), which a program counts and the file does not write, counted here as the text
    * stands with its tracked deletions gone; the last words before the seam
    * of a run after the first; or the sheet's first row before a later block of its rows, its first cells alone where it
    * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
+  /** For a unit of several paragraphs (a slide, its notes, a text box, an OpenDocument note or header), the numbers its
+   * lists show them with, which are not in `text`; absent where it has none, or none that is given. */
+  readonly numbers?: readonly ListNumber[];
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
@@ -640,6 +643,10 @@ export type Unit = {
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
   readonly lineRows: readonly number[] | null;
 };
+
+/** The number a list gives a paragraph within a unit's text (`3.`, `(a)`): the place in the text where the paragraph
+ * begins, in UTF-16 units from zero, and the number. */
+export type ListNumber = { readonly at: number; readonly number: string };
 
 /** A run of an element's text: its text, what stands before its seam, and the words it adds. */
 export type TextRun = { readonly text: string; readonly lead: string; readonly words: number };
@@ -662,10 +669,10 @@ export type UnreadCode =
   /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
    * said to be a chart or a diagram and that is none. */
   | "part-not-opened"
-  /** Numbers that paragraphs in lists are shown with and that are not given: a Word document's where the list is not
-   * defined, counts in a form that is not read, or stands in a note, a header, a comment or a box, or where the
-   * paragraph's end is deleted with changes tracked; every one of an OpenDocument text's or a deck's. A bullet is no
-   * number. `count` is how many paragraphs. */
+  /** Numbers that paragraphs in lists are shown with and that are not given: where the list is not defined, counts in a
+   * form that is not read, or goes on from one the file does not hold; a Word document's in a note, a header, a comment
+   * or a box, and where the paragraph's end is deleted with changes tracked; and a heading's outside an OpenDocument
+   * text's body. A bullet is no number. `count` is how many paragraphs. */
   | "list-numbers-unread"
   /** Characters of an office document named by a symbol font's own code, which stand for no text: a check box, an arrow.
    * One written among the words stays there as the file has it. `count` is how many. */

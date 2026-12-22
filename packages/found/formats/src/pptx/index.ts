@@ -10,7 +10,7 @@ import { readGraphic } from "../office/graphics.ts";
 import { bytesInFile, textOver } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
-import { type Element, numbersUnread, unread } from "../units.ts";
+import { type Element, NOTHING, numbersUnread, saying, unread } from "../units.ts";
 import { readComments } from "./comments.ts";
 import { type Deck, type Owner, onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
 import { apartPlaces, commentPlace, masterPlace, notesPlace, picturePlaces } from "./side.ts";
@@ -74,14 +74,14 @@ class SlideSections {
         const apart = drawn.apart.flatMap((t, k): Element[] => {
           const place = places[k];
           if (place === undefined) return [];
-          const beside = { place, text: t.text, hidden: hidden || t.hidden };
+          const beside = { place, ...saying(t.said), hidden: hidden || t.hidden };
           if (!t.box) return [{ kind: "body", ...beside }];
           return [{ kind: "text-box", ...beside, anchor: slide.number === null ? null : shapePlace(slide, t.shape) }];
         });
         return {
           ok: true,
           elements: [
-            { kind: "body", place: slide.place, text: drawn.text, hidden },
+            { kind: "body", place: slide.place, ...saying(drawn.said), hidden },
             ...apart,
             ...pictureTexts(slide.part, slide, drawn.described, (shape, own) => ({
               hidden: hidden || own,
@@ -91,7 +91,7 @@ class SlideSections {
           unread: [
             ...missing,
             ...picturesUnread(slide, drawn.pictures),
-            ...numbersUnread(slide.part, drawn.numbered, slide.place),
+            ...numbersUnread(slide.part, drawn.unnumbered, slide.place),
           ],
         };
       },
@@ -126,12 +126,12 @@ class SlideSections {
       const at = side.slides[0]?.place ?? null;
       const read = await readDrawn(this.file, side.part, { at, apart: false }, unread);
       if (!read.ok) return read;
-      unread.push(...numbersUnread(side.part, read.drawn?.numbered ?? 0, at));
-      const text = read.drawn?.text ?? "";
+      unread.push(...numbersUnread(side.part, read.drawn?.unnumbered ?? 0, at));
+      const said = saying(read.drawn?.said ?? NOTHING);
       return {
         ok: true,
         elements: [
-          { kind: "speaker-note", place: notesPlace(side), text, ...beside },
+          { kind: "speaker-note", place: notesPlace(side), ...said, ...beside },
           ...pictureTexts(side.part, side.slides[0], read.drawn?.described, () => beside),
         ],
       };
@@ -206,12 +206,12 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
             const unread: Unread[] = [];
             const master = await readDrawn(file, part, { at: null, apart: false }, unread);
             if (!master.ok) return master;
-            unread.push(...numbersUnread(part, master.drawn?.numbered ?? 0));
-            const text = master.drawn?.text ?? "";
+            unread.push(...numbersUnread(part, master.drawn?.unnumbered ?? 0));
+            const said = saying(master.drawn?.said ?? NOTHING);
             return {
               ok: true,
               elements: [
-                { kind: "master-text", place: masterPlace(part), text },
+                { kind: "master-text", place: masterPlace(part), ...said },
                 ...pictureTexts(part, undefined, master.drawn?.described, () => ({})),
               ],
               unread,
