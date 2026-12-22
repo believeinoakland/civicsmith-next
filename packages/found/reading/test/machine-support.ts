@@ -170,6 +170,7 @@ export function rangeOf(
       boxes: [{ mediaBox: [0, 0, 600, 800], w: 600, h: 800, rotate: 0 }],
       ofPage: pages.map(() => 0),
     },
+    links: [],
     images: [],
     producer: noMaker,
     textGlyphs: 0,

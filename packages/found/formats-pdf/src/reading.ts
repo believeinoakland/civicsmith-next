@@ -19,11 +19,20 @@ import type {
   TooLargeToRead,
 } from "../contract.ts";
 import { activeChecked } from "./active.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, RANGE_LINKS_MAX } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
 import { ImageList, type ImagesListed, type MarkablePage, markImages } from "./images.ts";
-import { anchorOf, readLinks } from "./links.ts";
+import {
+  type AttachedFile,
+  anchored,
+  attachedFiles,
+  fileLinks,
+  linkCount,
+  linkReading,
+  pageLinks,
+  readLinks,
+} from "./links.ts";
 import { readMetadata } from "./metadata.ts";
 import { toNotes } from "./notes.ts";
 import { type PageContent, pageBoxes, pageBoxSteps, pageContent, showsText } from "./pages.ts";
@@ -196,9 +205,8 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
   const placedOf = new Map<number, Placed>();
   const linkPages = new Set(raw.flatMap((l) => (l.source ? [l.source.page] : [])));
   const text = await extractText(doc, (idx, placed) => placedOf.set(idx, placed), linkPages);
-  const links = raw.map(
-    (l) => ({ ...l, anchor: anchorOf(l.source ? (placedOf.get(l.source.page) ?? null) : null, l.source) }) as PdfLink,
-  );
+  const links: PdfLink[] = [];
+  for (const l of raw) links.push(await anchored(l, l.source ? (placedOf.get(l.source.page) ?? null) : null, null));
   placedOf.clear();
 
   const listed = new ImageList(doc);
@@ -263,7 +271,13 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const encrypted = doc.isEncrypted();
   const pages: PageText[] = [];
   const undetermined: Marker[] = [];
+  const links: PdfLink[] = [];
   const listed = new ImageList(doc, sl);
+  const linking = linkReading(sl);
+  // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
+  // that page, so they count towards where the range ends.
+  const files: readonly AttachedFile[] =
+    !encrypted && from === 0 && (count > 0 || total === 0) ? await attachedFiles(doc, sl) : [];
   let chars = 0;
   if (encrypted && count > 0) {
     doc.note("encrypted");
@@ -273,6 +287,8 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     let spent = 0;
     for (let idx = from; idx < from + count; idx++) {
       const pageMap = doc.pageDict(idx);
+      const linked = await linkCount(doc, idx, sl);
+      if (pages.length > 0 && linked > 0 && files.length + links.length + linked > RANGE_LINKS_MAX) break;
       const noted = { notes: doc.notes.length, trailing: new Set(doc.trailingNoted) };
       let given: PageContent | null = null;
       let res: PageReading;
@@ -291,7 +307,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
             }
             spent += size;
           }
-          res = await extractPageText(doc, idx, pageMap, fontCache, false, given, sl);
+          res = await extractPageText(doc, idx, pageMap, fontCache, linked > 0, given, sl);
         } catch {
           res = failedPage(doc, idx);
         }
@@ -306,9 +322,11 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
       }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
       undetermined.push(...res.undetermined);
+      if (linked > 0) for (const l of await pageLinks(doc, idx, linking)) links.push(await anchored(l, res.placed, sl));
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
     }
   }
+  for (const l of await fileLinks(doc, files, linking)) links.push(await anchored(l, null, sl));
   const markable: MarkablePage[] = pages.map((p) => ({
     page: p.page,
     text: p.text,
@@ -351,6 +369,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     notes: toNotes(doc.notes),
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
+    links,
     ...statedImages(listed),
     ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
     producer: state.level.producer,

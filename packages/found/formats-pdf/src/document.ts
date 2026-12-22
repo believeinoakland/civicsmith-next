@@ -10,6 +10,7 @@ import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filter
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { ObjectTable } from "./object-table.ts";
 import { Sha256 } from "./sha256.ts";
+import type { Slicer } from "./text.ts";
 import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
 import { filterNames, predictorOf, sameEntry, XrefReader } from "./xref.ts";
 
@@ -23,6 +24,9 @@ const INNER_CACHE_BYTES = 16 * 1024 * 1024;
 const INNER_CHECK_BYTES = 2 * 1024 * 1024;
 /** A Flate stream of at least this many compressed bytes is proved by its own checksum first. */
 const LARGE_RAW_BYTES = 128 * 1024;
+// An embedded file is hashed this many bytes at a time, a block of 64 bytes being one unit of a slice.
+const HASH_STEP = 64 * 1024;
+const HASHED_A_UNIT = 64;
 
 /** A decode's answer: its bytes, or why it has none (over its kind's ceiling with the size and bound). */
 export type Decode =
@@ -327,11 +331,12 @@ export class PdfDoc implements PdfDocument {
     }
   }
 
-  /** An embedded file's SHA-256 and length computed as it streams, never held; `{ over }` past the embedded-file cap;
+  /** An embedded file's SHA-256 and length computed as it streams, never held, a slice at a time; `{ over }` past the embedded-file cap;
    *  undefined for a stream this does not take (an ASCII stage, a predictor, a filter other than one Flate, a decoder
    *  that refuses it), which the caller decodes whole. Never throws. */
   async streamDigest(
     streamObj: PdfStream,
+    sl: Slicer | null,
   ): Promise<{ readonly sha: Sha256Hex; readonly bytes: number } | { readonly over: number } | undefined> {
     try {
       const raw = this.streamRawBytes(streamObj);
@@ -341,16 +346,23 @@ export class PdfDoc implements PdfDocument {
       const names = filterNames(deref, streamObj.dict);
       if (predictorOf(deref, streamObj.dict) !== null) return undefined;
       const hash = new Sha256();
+      const hashed = async (bytes: Uint8Array): Promise<void> => {
+        for (let at = 0; at < bytes.length; at += HASH_STEP) {
+          const step = bytes.subarray(at, at + HASH_STEP);
+          hash.update(step);
+          if (sl) await sl.add(step.length / HASHED_A_UNIT);
+        }
+      };
       if (names.length === 0) {
         if (raw.length > bound) {
           this.overBound("embedded_file");
           return { over: raw.length };
         }
-        hash.update(raw);
+        await hashed(raw);
         return { sha: hash.hex(), bytes: raw.length };
       }
       if (names.length !== 1 || !isFlate(names[0]!)) return undefined;
-      const got = await streamInflated(raw, bound, (chunk) => hash.update(chunk));
+      const got = await streamInflated(raw, bound, hashed);
       if (!got) return undefined;
       if ("over" in got) {
         this.overBound("embedded_file");
