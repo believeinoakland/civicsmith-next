@@ -728,13 +728,17 @@ export type Explained = { readonly tried: readonly Tried[]; readonly next: reado
 
 /** How a fetch is bounded. `routes`: `publisher` asks the document's own address only (its Drive export or file for a
  *  Drive link); `any` goes on, when that fails, to what needs no one: the publisher's other public routes, then a web
- *  archive once the fallback is due. `mostBytes` bounds the whole document, what was taken up before `from` included,
- *  and `answerWithinMs` the wait for an answer to begin.
- *  `unlessChanged` gives the validators of the copy held. `from` takes up a body broken off at that offset: the source
- *  is asked for the rest only on its strong entity tag, and where it sends the whole again, or has no such rest and is
- *  asked for the whole, the body begins at 0. */
+ *  archive once the fallback is due. `archive` says that instead of the count kept here, which is of every asking of
+ *  the address, whoever's: `may`, that one may be asked where the others failed; `not_yet`, that none is; left out, the
+ *  count here decides. It is for an act that counts its own failures, so that by which route an answer came tells
+ *  nothing of another's. `mostBytes` bounds the whole document, what was taken up before `from` included, and
+ *  `answerWithinMs` the wait for an answer to begin. `unlessChanged` gives the validators of the copy held. `from`
+ *  takes up a body broken off at that offset: the source is asked for the rest only on its strong entity tag, and where
+ *  it sends the whole again, or has no such rest and is asked for the whole, the body begins at 0. */
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 export type FetchBounds = {
   readonly routes: "publisher" | "any";
+  readonly archive?: "may" | "not_yet";
   readonly mostBytes: number;
   readonly answerWithinMs: number;
   readonly unlessChanged: Validators | null;

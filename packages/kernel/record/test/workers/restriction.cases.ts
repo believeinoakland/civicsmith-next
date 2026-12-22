@@ -289,7 +289,7 @@ export const Cases = casesObject({
       const history = value(bundleHistory(terms.hold, w.ctx.ann, secret.bundle, 0, 10));
       assert.equal(history.deletion?.reason, "Withdrawn by its source.");
       assert.equal(history.revisions.length, 2);
-      assert.equal(history.release, null);
+      assert.deepEqual([history.releases, history.restrictions], [[], []]);
       refusedWith(bundleHistory(terms.hold, w.ctx.bo, secret.bundle, 0, 10), "bundle_unknown");
       assert.equal(value(bundleHistory(terms.hold, w.ctx.operator, secret.bundle, 0, 10)).revisions.length, 2);
     },
@@ -785,15 +785,15 @@ export const Cases = casesObject({
     );
     const history = value(bundleHistory(terms.hold, w.ctx.bo, secret.bundle, 0, 10));
     assert.deepEqual(
-      history.release === null ? null : [history.release.ownerOf, history.release.restrictedTo, history.release.reason],
-      [PROJECT_A, [], "Published in the council's minutes."],
+      history.releases.map(({ ownerOf, restrictedTo, reason }) => [ownerOf, restrictedTo, reason]),
+      [[PROJECT_A, [], "Published in the council's minutes."]],
       "the release is recorded, naming to each reader only the projects it sees",
     );
     // A later revision keeps it released, and nothing restores the restriction.
     const live = value(readBundle(terms.hold, w.ctx.ann, secret.bundle));
     landed(revise(w, terms, secret.bundle, live.version, w.ctx.ann));
     assert.equal(value(readBundle(terms.hold, w.ctx.bo, secret.bundle)).restrictedTo, null);
-    assert.equal(value(bundleHistory(terms.hold, w.ctx.scheduler, secret.bundle, 0, 10)).release?.by, "ann");
+    assert.equal(value(bundleHistory(terms.hold, w.ctx.scheduler, secret.bundle, 0, 10)).releases[0]?.by, "ann");
     assert.deepEqual(value(readBundle(terms.hold, w.ctx.bo, both.bundle)).restrictedTo, [PROJECT_B], "others kept");
   },
 
@@ -835,7 +835,7 @@ export const Cases = casesObject({
       const { entry } = value(release(w.ctx.bo));
       assert.deepEqual([entry.by, entry.ownerOf], ["bo", null], "Bo owns neither project");
       const history = value(bundleHistory(terms.hold, w.ctx.ann, both.bundle, 0, 10));
-      assert.deepEqual([history.release?.by, history.release?.ownerOf], ["bo", null]);
+      assert.deepEqual([history.releases[0]?.by, history.releases[0]?.ownerOf], ["bo", null]);
     },
 
   // canon:ta5ckm — A check is fed identical input wherever it runs

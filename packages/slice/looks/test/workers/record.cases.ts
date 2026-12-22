@@ -139,6 +139,7 @@ export const Cases = casesObject({
       "a change that is none": { change: "moved" },
       "a result that is none": { state: "partial", result: { kind: "folder", id: "x" } },
     };
+    assert.throws(() => append(w, absent(w), "away"), TypeError, "a member who is away writes nothing");
     for (const [label, given] of Object.entries(wrong))
       refusedWith(append(w, { ...absent(w), ...given } as LookGiven), "look_malformed", label);
     // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception

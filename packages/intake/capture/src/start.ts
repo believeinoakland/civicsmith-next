@@ -22,6 +22,7 @@ import {
   registerEdgeKind,
   registerFocusReader,
   registerReleaseJudge,
+  registerRestrictionJudge,
 } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
@@ -31,6 +32,7 @@ import type {
   Capturing,
   DocumentNotInUse,
   DocumentUnknown,
+  LimitedAlready,
   NotAside,
   NotCollected,
   NotLimited,
@@ -47,6 +49,7 @@ import { adjacentFrontier, linkFrontier } from "./frontier.ts";
 import * as held from "./held.ts";
 import { INFORMATION } from "./ids.ts";
 import { producersOf } from "./items.ts";
+import * as limited from "./limited.ts";
 import { classifyLink, linksOf, linkVerdicts } from "./links.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordUncaptured } from "./received.ts";
@@ -97,7 +100,8 @@ function register(state: CaptureState, capturing: Capturing): Detail | null {
     ["kernel-record", () => registerCheck(record, captureCheck())],
     ["kernel-record", () => registerCheck(record, releaseCheck(state))],
     // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-    ["kernel-record", () => registerReleaseJudge(record, INFORMATION.name, acts.releaseJudge(state))],
+    ["kernel-record", () => registerReleaseJudge(record, INFORMATION.name, limited.releaseJudge(state))],
+    ["kernel-record", () => registerRestrictionJudge(record, INFORMATION.name, limited.restrictionJudge(state))],
     // A hold on a project covers what was limited to it; other material belongs to none.
     [
       "kernel-record",
@@ -228,11 +232,22 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
 
   // ---- what was limited ----
 
-  op(D.limitedDocuments, SESSION, null, (ctx, { after, limit }) => acts.limitedDocuments(state, ctx, after, limit));
+  op(D.limitedDocuments, SESSION, null, (ctx, { after, limit }) => limited.limitedDocuments(state, ctx, after, limit));
   const isLimited = (_: CallContext, document: string): boolean => limitedTo(state, document) !== null;
   const OPENING: Guards<NotASession | DocumentUnknown | NotLimited> = [...SESSION, ...SEEN, ["not_limited", isLimited]];
   provideSet(D.openToTeam, OPENING, SESSION, (ctx, { documents, reason }) =>
-    everyWord(reason) ? accept(acts.openEach(state, ctx, documents, reason)) : refuse("words_malformed"),
+    everyWord(reason) ? accept(limited.openEach(state, ctx, documents, reason)) : refuse("words_malformed"),
+  );
+  provideSet(D.handOver, OPENING, SESSION, (ctx, { documents, to, reason }) =>
+    everyWord(reason) ? accept(limited.handEach(state, ctx, documents, to, reason)) : refuse("words_malformed"),
+  );
+  const LIMITING: Guards<NotASession | DocumentUnknown | LimitedAlready> = [
+    ...SESSION,
+    ...SEEN,
+    ["limited_already", (ctx, document) => !isLimited(ctx, document)],
+  ];
+  provideSet(D.limitToProjects, LIMITING, SESSION, (ctx, { documents, projects, reason }) =>
+    everyWord(reason) ? limited.limitAll(state, ctx, documents, projects, reason) : refuse("words_malformed"),
   );
 
   // ---- what is held ----

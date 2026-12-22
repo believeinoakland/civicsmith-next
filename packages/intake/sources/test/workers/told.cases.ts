@@ -466,6 +466,31 @@ export const Cases = casesObject({
     assert.ok((w.alarm() ?? Number.POSITIVE_INFINITY) > w.clock.now(), "what was read is not due again");
   },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "limiting or opening what a public detail was learned from is told of all its source gave": async (state, env) => {
+    const w = await world(state, env);
+    const letter = await w.bring("ann", "a letter");
+    const one = (await w.given("ann", letter, "someone_new")) ?? "";
+    await w.disclosed("ann", one, { knownTo: "public", publicAt: NAMED_AT });
+    const memo = await w.bring("ann", "a memo");
+    await w.given("ann", memo, { source: one });
+    await w.settle();
+    let { next } = changed(w);
+    const since = async (act: () => Promise<unknown>): Promise<readonly string[]> => {
+      w.clock.advance(MINUTE);
+      await act();
+      await w.settle();
+      const read = changed(w, next);
+      next = read.next;
+      return [...new Set(read.changed.map(({ document }) => document))].sort();
+    };
+    assert.equal((await w.attribution(memo)).rests, "named");
+    assert.deepEqual(await since(() => w.limited("ann", letter, [TIPS])), [letter, memo].sort());
+    assert.equal((await w.attribution(memo)).rests, "withheld");
+    assert.deepEqual(await since(() => w.opened("ann", letter)), [letter, memo].sort());
+    assert.equal((await w.attribution(memo)).rests, "named");
+  },
+
   // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
   "a copy made from two documents is told of, and what cites it flagged, for the source of either": async (
     state,

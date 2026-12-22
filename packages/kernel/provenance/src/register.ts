@@ -31,7 +31,7 @@ import type {
   SameHome,
   Unregistered,
 } from "../contract.ts";
-import { documentProject, Kernel, limitedTo, must, openNow, rows, runIn, seenBy, visible } from "./kernel.ts";
+import { documentProject, Kernel, limitedNow, must, openNow, rows, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf } from "./rows.ts";
 import { PARTS, RECEIPTS, REGISTER } from "./tables.ts";
@@ -91,8 +91,8 @@ function broughtIn(own: Transaction, row: Row): unknown {
   return first?.by_actor ?? null;
 }
 
-// Whether a home's row is of the sight given: open to the team now, as the document registering is; or limited still,
-// to the same projects and for the same member.
+// Whether a home's row is of the sight given: open to the team now, as the document registering is; or limited now, to
+// the same projects, and brought in by the same member.
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function ofSight(
   kernel: Kernel,
@@ -103,11 +103,8 @@ function ofSight(
   broughtBy: Actor | null,
 ): boolean {
   if (limited === null) return openNow(kernel, ctx, row);
-  const held = limitedTo({
-    project: row.project as Id<string> | null,
-    restrictedTo: row.restricted_to as string | null,
-  });
-  if (held === null || canonicalJson(held) !== canonicalJson(limited) || openNow(kernel, ctx, row)) return false;
+  const held = row.project === null ? limitedNow(kernel, row.document) : [String(row.project)];
+  if (held === null || canonicalJson(held) !== canonicalJson(limited)) return false;
   return broughtIn(own, row) === broughtBy;
 }
 
@@ -137,7 +134,7 @@ export function registerBytes(
   const known = homes.some((row) => row.document === document);
   const at = kernel.now();
   if (!known) {
-    const limited = limitedTo(seen);
+    const limited = seen.project === null ? limitedNow(kernel, document) : [seen.project];
     const member = limited === null ? null : broughtInBy(ctx, broughtBy);
     const held = homes.find((row) => ofSight(kernel, own, ctx, row, limited, member));
     if (held !== undefined) return homeHeld(kernel, ctx, held);

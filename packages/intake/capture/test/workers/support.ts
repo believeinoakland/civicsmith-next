@@ -18,6 +18,7 @@ import {
   contributeReader,
   installClaim,
   memberContributesReader,
+  registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -122,6 +123,7 @@ import {
   finishUpload,
   type HeldDocument,
   heldDocument,
+  heldInConfidence,
   INFORMATION,
   newerDocuments,
   type Purpose,
@@ -161,7 +163,7 @@ export const id = (text: string) => text as Id<string>;
 export const at = (ms: number) => new Date(ms).toISOString() as Instant;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
+export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
 const INQUIRY_ID = value(declareIdKind("INQ", "opaque", null, false));
 
 /** A package above capture, through which the cases call its ops and join its transactions. */
@@ -274,6 +276,8 @@ const machine = {
 export type Options = Partial<Pick<CaptureStart, "redactor" | "systemOf" | "systemKnown">> & {
   readonly browser?: unknown;
   readonly forgetters?: readonly string[];
+  /** The packages that keep what may rest on a document. */
+  readonly resting?: readonly string[];
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
   /** Whether files are held out of use until a case releases them. */
@@ -319,6 +323,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     gone: new Set<string>(),
     idle: new Set<string>(),
     gate: true as boolean | null,
+    /** A project a known member takes part in no more, by their name. */
+    leftProject: new Map<string, Id<string>>(),
     /** What another package's acts authorize, by kind and id. */
     acts: new Map<string, Mandate>(),
     /** Whether an act of another package's may be seen. */
@@ -365,7 +371,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const none: Sight = { projects: [], skeleton: [], administers: false };
       if (CALLERS[String(caller.caller)] === undefined && !String(caller.caller).startsWith("ai-"))
         return authority.sight(caller);
-      return { ok: true, value: caller.actsFor === null ? all : (SIGHTS[String(caller.actsFor)] ?? none) };
+      if (caller.actsFor === null) return { ok: true, value: all };
+      const sight = SIGHTS[String(caller.actsFor)] ?? none;
+      const left = here.leftProject.get(String(caller.actsFor));
+      const projects = sight.projects === "all" ? "all" : sight.projects.filter((project) => project !== left);
+      return { ok: true, value: { ...sight, projects } };
     }),
   );
   value(registerQuestionCheck(credentials.root, async () => true));
@@ -401,6 +411,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     declareBundleType("inquiry" as ObjectTypeName, INQUIRY_ID, [{ version: 1, headings: [] as Heading[], machine }]),
   );
   const questionsHold = value(bindRecordPackage(record, scopes.meaning, QUESTIONS, [inquiry]));
+  value(registerEdgeKind(questionsHold, "rests_on", "the question rests on what it names"));
   const provenance = value(startProvenance(stores.provenance, provenanceHold, holds.provenance, clock));
   const looks = value(
     startLooks({
@@ -409,6 +420,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       record: looksHold,
       provenance,
       joined: () => true,
+      demandKnown: () => true,
       clock,
       randomness,
     }),
@@ -487,16 +499,23 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     linksTo,
     contribute,
     activeMember,
+    joined: (project, member) => {
+      const { projects = [] } = SIGHTS[member] ?? {};
+      return projects !== "all" && projects.includes(project) && activeMember(member) === true;
+    },
     owners,
+    everyProject: () => [...here.projects.keys()] as unknown as ReturnType<CaptureStart["everyProject"]>,
     systemOf: options.systemOf ?? (() => null),
     systemKnown: options.systemKnown ?? ((system) => system === "legistar"),
     demandKnown: (kind) => kind === "records_act_order",
     redactor: options.redactor ?? null,
     forgetters: (options.forgetters ?? []).map(pkg),
+    resting: (options.resting ?? []).map(pkg),
     clock,
     randomness,
   };
   const capturing = value(startCapture(start));
+  value(registerConfidentialReader(authority.root, heldInConfidence(capturing)));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
   if (options.unready !== true) {
     value(registerFileUse(capturing, (_document, digests) => useOf(digests)));
@@ -600,8 +619,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }
   }
 
-  /** A question the team shares, held by the package that keeps them. */
-  function question(): Id<string> {
+  /** A question the team shares, held by the package that keeps them; or one that rests on a document, limited to the
+   *  projects given. */
+  function question(rests?: string, restrictedTo?: readonly Id<string>[]): Id<string> {
     const text = writeDocument(
       {
         id: "INQ-0000",
@@ -614,7 +634,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         last_updated: "2026-01-01T00:00:00Z",
         produced_by: "tester",
         group: null,
-        references: [],
+        references: rests === undefined ? [] : [{ kind: "rests_on", target: rests, status: "confirmed", note: "" }],
         state_history: [],
         annotations_open: 0,
         reeval_pending: false,
@@ -628,7 +648,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         { producedBy: { component: QUESTIONS.name, version: "1.0.0" }, actor: actor("ann") },
         (tx) =>
           promote(questionsHold, tx, asked.ann as CallContext, {
-            target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null },
+            target: {
+              create: "inquiry" as ObjectTypeName,
+              year: 2026,
+              slug: null,
+              ...(restrictedTo === undefined ? {} : { restrictedTo }),
+            },
             writer: { writer: "authored" },
             files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
             resolves: [],

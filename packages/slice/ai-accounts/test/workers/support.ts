@@ -23,6 +23,7 @@ import {
   type ProjectName,
   type ProjectSight,
   projectReader,
+  registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -351,6 +352,7 @@ export async function world(
   value(registerMemberSecrets(authority.root, credentials.secrets));
   value(registerKeepAway(authority.root, keepAwayReader(root)));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  value(registerConfidentialReader(authority.root, async () => 0));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerQuestionCheck(credentials.root, async (_ctx, item) => item === QUESTION));
   const desk = value(

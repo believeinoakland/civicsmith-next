@@ -35,7 +35,7 @@ export type Partly = { readonly parts: readonly Piece[]; readonly bytes: number;
 export type Over = { readonly over: SizedKind; readonly limit: number };
 
 export type TakeEnd =
-  | { readonly took: Taken; readonly text: string | null }
+  | { readonly took: Taken; readonly text: string | null; readonly format: Shown["format"] }
   | Over
   | { readonly partly: Partly; readonly why: "time" | "interrupted" }
   | "files_unavailable";
@@ -167,12 +167,12 @@ export async function judgeTaken(
   if (shown === "unreadable") return "files_unavailable";
   const over = overOf(shown.sized, file.bytes);
   if (over !== null) return over;
-  const { sized, archive } = shown;
-  if (!shown.page) return { took: { ...file, sized, archive, page: null }, text: null };
+  const { sized, archive, format } = shown;
+  if (!shown.page) return { took: { ...file, sized, archive, page: null }, text: null, format };
   const bytes = whole ?? (await read(0, Math.min(file.bytes, PAGE_READ_MAX)));
   if (bytes.length !== file.bytes) return "files_unavailable";
   const charset = charsetOf(how.mediaType);
   const text = pageText(bytes, charset);
   const page = { charset, shell: text !== null && isShell(text, how.address) };
-  return { took: { ...file, sized, archive, page }, text };
+  return { took: { ...file, sized, archive, page }, text, format };
 }

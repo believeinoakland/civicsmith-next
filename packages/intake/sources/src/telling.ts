@@ -8,7 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { SourceFeedPosition, Sources } from "../contract.ts";
 import { originOf } from "./origin.ts";
 import { idOf, runIn, SourcesState, setPlace } from "./state.ts";
-import { CHANGED, DETAIL, ENTRY, MADE_FROM, TELLING } from "./tables.ts";
+import { CHANGED, DETAIL, ENTRY, ITEM, LEARNED_FROM, MADE_FROM, TELLING } from "./tables.ts";
 import { feedLimit } from "./values.ts";
 import { givenOf } from "./view.ts";
 
@@ -62,8 +62,19 @@ function keepMade(tx: Transaction, made: readonly Made[]): void {
     runIn(tx, sql`INSERT INTO ${MADE_FROM} (document, origin) VALUES (${document}, ${origin}) ON CONFLICT DO NOTHING`);
 }
 
-/** Reads which documents came again, from where that was last read: what each may have been made from beside what is
- *  known, and that what it stands on changed, unless every arrival of it, the earlier among them, came from no person.
+/** What the sources gave of whom a public detail was learned from a document: whether it may be shown rests on who may
+ *  see that document. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+const givenByThoseLearnedOf = (state: SourcesState, document: string): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT e.source FROM ${LEARNED_FROM} l JOIN ${ENTRY} e ON e.entry = l.entry JOIN ${DETAIL} d ON d.entry = l.entry WHERE d.public_at IS NOT NULL AND (l.given = ${document} OR l.given IN (SELECT item FROM ${ITEM} WHERE document = ${document}))`,
+    )
+    .flatMap(({ source }) => documentsOf(state, String(source)));
+
+/** Reads which documents came again, or were limited or opened, from where that was last read: what each may have been
+ *  made from beside what is known, and that what it stands on changed, unless every arrival of it, the earlier among
+ *  them, came from no person; and the same of what stands on a source of whom a public detail was learned from it.
  *  Answers whether it was read to the end. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -75,9 +86,10 @@ function followSightings(state: SourcesState): boolean {
     const given = changed
       .map(({ document }) => document)
       .filter((document) => originOf(state, document).arrivals.some(({ gave }) => gave !== "no_one"));
+    const learned = changed.flatMap(({ document }) => givenByThoseLearnedOf(state, document));
     state.write(null, (tx) => {
       keepMade(tx, made);
-      tell(tx, given, false);
+      tell(tx, [...new Set([...given, ...learned])], false);
       setPlace(tx, "sightings", next);
     });
   }

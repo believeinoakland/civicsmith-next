@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AuditCheckSpec, CheckReader, CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CaptureUnstated, Provenance } from "../contract.ts";
-import { Kernel, openNow, rows, seenBy, visible } from "./kernel.ts";
+import { Kernel, limitedNow, openNow, rows, seenBy, visible } from "./kernel.ts";
 import { lastListing, lastParts } from "./register.ts";
 import { projectOf, text } from "./rows.ts";
 import { GIVERS, RECEIPTS, REGISTER } from "./tables.ts";
@@ -18,11 +18,12 @@ type Judged<C extends string> = {
 };
 
 // Whether the bytes have a home open to the team now, given the record as every caller reads it: held; or named by a
-// row never limited, whose document cannot be read. One limited to projects is neither, whether or not the reader sees
-// it.
-function openHome(homes: readonly Row[], read: CheckReader): "held" | "unresolved" | null {
+// row never limited, whose document cannot be read. One limited to projects now is neither, whether or not the reader
+// sees it.
+function openHome(kernel: Kernel, homes: readonly Row[], read: CheckReader): "held" | "unresolved" | null {
   let unresolved = false;
   for (const row of homes) {
+    if (limitedNow(kernel, row.document) !== null) continue;
     const view = read(text(row, "document") as CheckSubject["id"]);
     if (view !== null && view.project === null && view.restrictedTo === null) return "held";
     if (view === null && row.project === null && row.restricted_to === null) unresolved = true;
@@ -58,7 +59,7 @@ export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unr
           sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${file.sha256}`,
         );
         if (homes.some((row) => row.document === subject.id)) continue;
-        const open = openHome(homes, read);
+        const open = openHome(kernel, homes, read);
         if (open === "held") found.push({ code: "home_held", severity: "error", path: file.path });
         if (open === "unresolved") found.push({ code: "home_unresolved", severity: "warning", path: file.path });
       }
@@ -171,6 +172,7 @@ export function publishedCheck(kernel: Kernel): CheckSpec<CaptureUnstated> {
     judge: (subject, read) => {
       const isOpen = (row: Row): boolean =>
         row.project === null &&
+        limitedNow(kernel, row.document) === null &&
         (row.restricted_to === null || read(text(row, "document") as CheckSubject["id"])?.restrictedTo === null);
       return subject.files.flatMap((file) =>
         (unstated(kernel, file.sha256, isOpen, () => true) ?? []).map(

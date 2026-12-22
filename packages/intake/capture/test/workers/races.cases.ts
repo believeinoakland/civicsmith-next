@@ -16,7 +16,9 @@ import {
   fileOnItsOwn,
   filesArrived,
   finishUpload,
+  handOver,
   heldCaptures,
+  limitToProjects,
   observationsOf,
   partsOf,
   type Redactor,
@@ -27,7 +29,9 @@ import {
 import { zip } from "./archives.ts";
 import { signer } from "./signing.ts";
 import {
+  actor,
   bytesOf,
+  DUES,
   FACT,
   filesName,
   HOUR,
@@ -198,6 +202,55 @@ export const Cases = casesObject({
     atFirst(w, sha256("clean"), null, () => expunge(w, original));
     const approving = { redaction, copyTo: "team", reason: "it is clean" } as const;
     refusedWith(await w.ask("ann", approveRedaction, approving), "redaction_unknown");
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  "a copy is approved by who may open its original as the approval lands, whatever they could as it began": async (
+    state,
+    env,
+  ) => {
+    let copy = "";
+    let meanwhile: (() => Promise<unknown>) | null = null;
+    const redactor: Redactor = async (...given) => {
+      await meanwhile?.();
+      return writesOver(() => bytesOf(copy))(...given);
+    };
+    const w = await world(state, env, { redactor });
+    const limit = async (document: string, project: string) =>
+      value(await w.ask("ann", limitToProjects, { documents: [document], projects: [project], reason: "close" }));
+    const approved = async (
+      name: string,
+      who: "ann" | "bo",
+      copyTo: "team" | "as_original",
+      then: (document: string) => Promise<unknown>,
+      limitedTo: readonly (typeof TIPS)[] | null = null,
+    ) => {
+      copy = `the copy of ${name}`;
+      const { document } = value(await w.bring("ann", name, { limitedTo }));
+      const { redaction } = await w.done(who, redactDocument, redacting(document));
+      const once = atFirst(w, sha256(copy), null, () => then(document));
+      const answer = await w.ask(who, approveRedaction, { redaction, copyTo, reason: "it is clean" });
+      assert.equal(once.ran, true);
+      return answer;
+    };
+    // Limited meanwhile: he reads it still and holds nothing, or doesn't see it any more.
+    refusedWith(await approved("one", "bo", "team", (one) => limit(one, TIPS)), "not_the_receiver");
+    refusedWith(await approved("two", "bo", "team", (one) => limit(one, DUES)), "redaction_unknown");
+    refusedWith(await approved("three", "bo", "as_original", (one) => limit(one, DUES)), "redaction_unknown");
+    const hand = (document: string) =>
+      w.done("ann", handOver, { documents: [document], to: actor("bo"), reason: "I am leaving" });
+    refusedWith(await approved("four", "ann", "team", hand, [TIPS]), "not_the_receiver");
+    // A copy that stays limited is then held by whoever holds its original by then.
+    const kept = value(await approved("five", "ann", "as_original", hand, [TIPS])).approved?.document;
+    assert.deepEqual((await w.heldBy("bo", String(kept))).limitedTo, [TIPS]);
+    assert.equal(rowsOf(w, "document").find((row) => row.document === kept)?.held_by, "bo");
+    // Nor is a copy kept that was being made as its original went out of the member's sight.
+    const { document } = value(await w.bring("ann", "six"));
+    const before = rowsOf(w, "redaction").length;
+    meanwhile = () => limit(document, DUES);
+    refusedWith(await w.ask("bo", redactDocument, redacting(document)), "document_unknown");
+    assert.equal(rowsOf(w, "redaction").length, before);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

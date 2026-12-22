@@ -1485,8 +1485,9 @@ export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what may be told of who gave them may have changed, each time it may have, in order, with the position to read on
  *  from, for the packages that keep a case still to be published. It says neither what changed nor which source. What
- *  follows from another arrival of bytes held already, and what a change makes of the documents made from one, is said
- *  at the consumer's next run (`sources-tell`), so `attributionOf` is asked again before a case is signed or published.
+ *  follows from another arrival of bytes held already, from limiting or opening a document that a detail was learned
+ *  from, and what a change makes of the documents made from one, is said at the consumer's next run (`sources-tell`),
+ *  so `attributionOf` is asked again before a case is signed or published.
  *  Internal: it applies no sight. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication

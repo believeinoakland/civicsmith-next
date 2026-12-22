@@ -9,10 +9,12 @@ import {
   beginUpload,
   CAPTURE_ITEMS,
   CAPTURE_PACKAGE,
+  type CaptureStart,
   captureAddress,
   type FileStated,
   finishUpload,
   INFORMATION,
+  limitToProjects,
   openToTeam,
   putUploadPart,
   redactDocument,
@@ -288,6 +290,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       record: recordOf(LOOKS_PACKAGE),
       provenance,
       joined: () => true,
+      demandKnown: () => true,
       clock,
       randomness,
     }),
@@ -358,12 +361,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       linksTo: value(registerEdgeKind(recordOf(TIES), "links_to", "the source of one links to the other")),
       contribute,
       activeMember,
+      joined: (project, member) => {
+        const { projects = [] } = SIGHTS[member] ?? {};
+        return projects !== "all" && projects.includes(project) && activeMember(member);
+      },
       owners,
+      everyProject: () => [TIPS, DUES] as unknown as ReturnType<CaptureStart["everyProject"]>,
       systemOf: () => null,
       systemKnown: () => false,
       demandKnown: (kind) => kind === "records_act_order",
       redactor: null,
       forgetters: [],
+      resting: [],
       clock,
       randomness,
     }),
@@ -560,6 +569,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     disclosed,
     given,
     sourcesOf: (who: CallerName, document: string) => done(who, sourcesOf, { document }),
+    limited: (who: CallerName, document: string, projects: readonly Id<string>[]) =>
+      done(who, limitToProjects, { documents: [document], projects, reason: "they asked for it" }),
     opened: (who: CallerName, document: string) =>
       done(who, openToTeam, { documents: [document], reason: "the giver agreed" }),
     attribution: async (document: string, audience: Audience = "public", who: CallerName = "ann") =>

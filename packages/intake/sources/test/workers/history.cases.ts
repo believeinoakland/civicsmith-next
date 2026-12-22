@@ -365,6 +365,10 @@ export const Cases = casesObject({
     assert.equal((await w.purge()).ok, true);
     assert.equal(kept(w), before);
     assert.equal((await told(w, "ann", who)).rung, "known_to_team");
+    // The file waits still, past the day in which those nothing names are removed.
+    await w.wait(25 * 60 * MINUTE);
+    const [item] = await w.items("ann");
+    assert.ok(await w.pulled("ann", item?.item ?? ""));
   },
 
   // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
