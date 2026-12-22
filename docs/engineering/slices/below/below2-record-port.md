@@ -17,7 +17,7 @@ Branch `claude/below2-record`. All five changes are made, contract first. **`ci`
 | contracts | 54 | 57 | 2 cases: `files` |
 | time | 104 | 104 | none; the feed's assertions read the record's feed |
 
-None dropped. Seven record cases changed what they assert, because the promise changed: a newer capture was a later version (six, in `held`, `use` and `capture`), and an owner read an undeclared file (one, in `files`). Old tests ported: none. The old code never expunged history (R29) and had no replay across scopes; its expunging of rows is `kernel/store`'s, already ported. The whole tree type-checks; dependents' tests were not run.
+None dropped. Nine record cases changed what they assert, because the promise changed: a newer capture was a later version (two in `held`, three in `use`, three in `capture`, whose assertions on it went), and an owner read an undeclared file (one in `files`). Assertions on `changesForProjection` read the projector or `changesAfter`; two in `projector`, which only repeated the projector's, went. Old tests ported: none. The old code never expunged history (R29) and had no replay across scopes; its expunging of rows is `kernel/store`'s, already ported. The whole tree type-checks; dependents' tests were not run.
 
 ## Contract changes and their users
 | Item | Change | Used by |
