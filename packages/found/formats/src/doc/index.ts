@@ -45,6 +45,9 @@ import {
   unread,
 } from "../units.ts";
 import { FIB_BYTES, type Fib, fibOf, type Range } from "./fib.ts";
+import { writerOf } from "./former.ts";
+import { readFormerPages } from "./former-pages.ts";
+import { readFormerWord } from "./former-word.ts";
 import { textsOf, timeOf } from "./lists.ts";
 import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
 import { numberingOf } from "./numbering.ts";
@@ -75,14 +78,15 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   const main = ole.find(MAIN_STREAM);
   if (main === null) return stop(malformed(MAIN_STREAM));
   const streams = new Streams(ole, main, () => file.breathe());
-  const fib = fibOf(await streams.needed(main, 0, FIB_BYTES));
+  const fib = await headOf(streams, await streams.needed(main, 0, FIB_BYTES));
   if (fib === "older") return stop(refused("format-differs", "legacy-word"));
   if (fib.encrypted) return stop({ ok: false, code: "part-unreadable", part: MAIN_STREAM, detail: "member-encrypted" });
   const styles = await DocStyles.read(streams, fib);
   const text = await DocText.open(streams, fib, styles);
   const sides = await sidesOf(streams, fib);
-  const summary = await readSummary(ole);
-  if (!summary.ok) return stop(summary);
+  const stated = await readSummary(ole);
+  if (!stated.ok) return stop(stated);
+  const summary = { ...stated, properties: fib.former?.properties ?? stated.properties };
   if (ole.partial) streams.broken("directory");
   // A template's own second document, of the texts it keeps to insert, is not opened.
   // Nor are Word 6's macros, which are in a form of their own, or what its story of them holds.
@@ -103,6 +107,26 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
     unread: whole,
     structure: (stretch) => answered(() => doc.structure(stretch, summary.properties, whole)),
   };
+}
+
+/** What the head of a file says, whichever Word wrote it. */
+async function headOf(streams: Streams, head: Uint8Array): Promise<ReturnType<typeof fibOf>> {
+  const writer = writerOf(head);
+  if (writer === null) return fibOf(head);
+  const read =
+    writer.of === "dos" || (writer.version === 1 && writer.of === "macintosh")
+      ? readFormerPages
+      : readFormerWord(
+          writer.of === "windows"
+            ? writer.version === 1
+              ? "windows1"
+              : "windows2"
+            : writer.version === 3
+              ? "macintosh3"
+              : "macintosh4",
+        );
+  const former = await read(streams, head);
+  return { ...former.fib, former };
 }
 
 /** Whether a file carries macros as Word 6 kept them. */
@@ -759,6 +783,9 @@ class Doc {
   private async inText(at: number, drawings: Drawings): Promise<InText | null> {
     const data = this.data();
     if (data === null) return null;
+    const none = { shapes: [], stored: [], bare: null, unknown: false };
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (this.fib.former?.foreignPictures) return { ...none, unknown: true };
     const read = async (offset: number, length: number): Promise<Uint8Array | null> => {
       const bytes = await this.streams.range(data, offset, length);
       return bytes instanceof Uint8Array ? bytes : null;
@@ -772,9 +799,9 @@ class Doc {
     drawings.bytes -= length;
     if (drawings.bytes < 0) return null;
     await this.file.breathe();
-    const none = { shapes: [], stored: [], bare: null, unknown: false };
-    // One linked by its name alone is in another file.
-    if (from === end || NAMED.has(kind)) return none;
+    // One linked by its name alone is in another file; before Word 6 a bitmap with no head of its own had one's number.
+    if (from === end || (NAMED.has(kind) && !(this.fib.former !== null && kind === BARE_BITMAP)) || kind === TIFF_NAMED)
+      return none;
     if (kind !== DRAWN && kind !== LINKED) {
       const bitmap = before >= PICTURE_BYTES && ((head[BITMAP_AT] ?? 0) & BITMAP) !== 0;
       if (bitmap || kind < 1 || kind > METAFILE) return { ...none, unknown: true };
@@ -922,6 +949,8 @@ type InText = Art & { readonly bare: Omit<Picture, "stream"> | null; readonly un
 // last of them; a drawing; a drawing after the name of the file it is linked to; or such a name alone.
 const METAFILE = 8;
 const NAMED: ReadonlySet<number> = new Set([94, 99]);
+const TIFF_NAMED = 98;
+const BARE_BITMAP = 99;
 // The bytes of the head asked for, and the one that says whether what follows is a bitmap.
 const PICTURE_BYTES = 46;
 const BITMAP_AT = 0x2c;

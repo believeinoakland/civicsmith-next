@@ -3,6 +3,7 @@
 
 import type { Flavour, ImageTypes, OdfFlavour, OpcFlavour } from "@civicsmith/found-formats-container";
 import type { FormatKey, FormatRow, OtherFormat, UnreadFormat } from "../contract.ts";
+import { opensFormer } from "./doc/former.ts";
 import { MAIN_STREAM } from "./doc/names.ts";
 import { OLE_SIGNATURE } from "./ole/index.ts";
 import {
@@ -454,6 +455,17 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
       holds: opensWorkbook,
     }),
   ),
+  // Word's own files with no compound file around them, which is what Word wrote before 6: for DOS, for Windows, for OS/2
+  // and for the Macintosh.
+  ...[
+    [0x31, 0xbe],
+    [0x9b, 0xa5],
+    [0x9c, 0xa5],
+    [0xdb, 0xa5],
+    [0xfe, 0x32],
+    [0xfe, 0x34],
+    [0xfe, 0x37],
+  ].map((bytes): Signature => ({ format: "doc", at: 0, bytes, holds: opensFormer })),
   { unread: "gzip", at: 0, bytes: [0x1f, 0x8b] },
   // `BZh` and a digit, then the mark of its first block, or, in one that holds nothing, of its end.
   {

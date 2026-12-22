@@ -73,6 +73,7 @@ export class Streams {
 
   /** A table of the document by its name, null as a whole stream is. */
   async table(fib: Fib, name: TableName): Promise<Uint8Array | null> {
+    if (fib.former !== null) return fib.former.tables.get(name) ?? null;
     const { offset, length } = fib.at(name);
     if (length === 0) return null;
     const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
@@ -141,6 +142,7 @@ export class Streams {
 
 /** The bytes of the table a document cannot be read without: its pieces. */
 export async function neededTable(streams: Streams, fib: Fib, name: TableName): Promise<Uint8Array> {
+  if (fib.former !== null) return fib.former.tables.get(name) ?? stop(malformed(fib.tables));
   const { key, standard } = readBounds.office.structural_part_bytes;
   const { offset, length } = fib.at(name);
   const stream = fib.tables === MAIN_STREAM ? streams.main : streams.ole.find(fib.tables);

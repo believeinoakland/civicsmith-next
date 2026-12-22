@@ -6,7 +6,7 @@ import type { Unread } from "../../contract.ts";
 import { type Decoder, decoder } from "../platform.ts";
 import { unread } from "../units.ts";
 import { extended, isEastAsian, narrow, pageOfCharset, SYMBOLS } from "./charset.ts";
-import type { Fib, Range } from "./fib.ts";
+import { type Fib, lastAtOrBefore, type Range } from "./fib.ts";
 import { chosenEntry } from "./form.ts";
 import { DATA_STREAM, MAIN_STREAM } from "./names.ts";
 import { codeOfShort, isNumber, listOfChange, SPRM, type Sprm, sprmsOf } from "./sprm.ts";
@@ -112,6 +112,8 @@ class PropertyPages<T> {
   private readonly starts: readonly number[];
   private readonly numbers: readonly number[];
   private readonly parse: (page: Uint8Array) => Promise<readonly Entry<T>[]>;
+  /** The bytes of a page. */
+  private readonly size: number;
   private readonly kept = new Map<
     number,
     { readonly entries: readonly Entry<T>[]; readonly stated: readonly Unread[] }
@@ -121,7 +123,9 @@ class PropertyPages<T> {
     streams: Streams,
     pages: readonly { readonly from: number; readonly page: number }[],
     parse: (page: Uint8Array) => Promise<readonly Entry<T>[]>,
+    size: number,
   ) {
+    this.size = size;
     this.streams = streams;
     this.starts = pages.map((p) => p.from);
     this.numbers = pages.map((p) => p.page);
@@ -152,7 +156,7 @@ class PropertyPages<T> {
   }
 
   private async page(number: number): Promise<readonly Entry<T>[]> {
-    const { streams } = this;
+    const { streams, size } = this;
     const known = this.kept.get(number);
     if (known !== undefined) {
       // What a page is damaged for is said by every reading that meets it.
@@ -160,8 +164,8 @@ class PropertyPages<T> {
       return known.entries;
     }
     const { value: entries, stated } = await streams.noting(async (): Promise<readonly Entry<T>[]> => {
-      const read = await streams.range(streams.main, number * PAGE, PAGE);
-      if (read instanceof Uint8Array && read.length === PAGE) return this.parse(read);
+      const read = await streams.range(streams.main, number * size, size);
+      if (read instanceof Uint8Array && read.length === size) return this.parse(read);
       streams.broken(MAIN_STREAM);
       return [];
     });
@@ -173,17 +177,6 @@ class PropertyPages<T> {
     this.kept.set(number, { entries, stated });
     return entries;
   }
-}
-
-/** The index of the last of `sorted` that is not after `value`, -1 for none. */
-export function lastAtOrBefore(sorted: ArrayLike<number>, value: number): number {
-  let [low, high] = [0, sorted.length];
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if ((sorted[middle] ?? 0) <= value) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
 }
 
 export class DocText {
@@ -226,36 +219,50 @@ export class DocText {
   }
 
   static async open(streams: Streams, fib: Fib, styles: DocStyles): Promise<DocText> {
-    const { old } = fib;
+    const { old, former } = fib;
+    const size = former?.page ?? PAGE;
     const runs = await pagesOf(streams, fib, "runs");
     const paragraphs = await pagesOf(streams, fib, "paragraphs");
     return new DocText(
       streams,
       fib,
       await piecesOf(streams, fib),
-      new PropertyPages(streams, runs, async (page) => {
-        const count = page[PAGE - 1] ?? 0;
-        return entriesOf(page, count, 1, (at) => {
-          const from = 2 * (page[at] ?? 0);
-          return from === 0 ? null : page.slice(from + 1, from + 1 + (page[from] ?? 0));
-        });
-      }),
-      new PropertyPages(streams, paragraphs, async (page) => {
-        const count = page[PAGE - 1] ?? 0;
-        const lists = entriesOf(page, count, old ? 7 : 13, (at) => {
-          let from = 2 * (page[at] ?? 0);
-          if (from === 0) return null;
-          // The length counts pairs of bytes, its own byte in the first; a zero says that the true one follows.
-          let length = 2 * (page[from] ?? 0) - 1;
-          if (length < 0) length = 2 * (page[++from] ?? 0);
-          return page.slice(from + 1, from + 1 + length);
-        });
-        const entries: Entry<Marked>[] = [];
-        const room = { bytes: PAGE_LISTS };
-        for (const { from, to, value } of lists)
-          entries.push({ from, to, value: await markedOf(streams, value ?? new Uint8Array(0), old, room) });
-        return entries;
-      }),
+      new PropertyPages(
+        streams,
+        runs,
+        async (page) => {
+          if (former !== null) return former.entries(page, "runs");
+          const count = page[PAGE - 1] ?? 0;
+          return entriesOf(page, count, 1, (at) => {
+            const from = 2 * (page[at] ?? 0);
+            return from === 0 ? null : page.slice(from + 1, from + 1 + (page[from] ?? 0));
+          });
+        },
+        size,
+      ),
+      new PropertyPages(
+        streams,
+        paragraphs,
+        async (page) => {
+          const count = page[PAGE - 1] ?? 0;
+          const lists =
+            former?.entries(page, "paragraphs") ??
+            entriesOf(page, count, old ? 7 : 13, (at) => {
+              let from = 2 * (page[at] ?? 0);
+              if (from === 0) return null;
+              // The length counts pairs of bytes, its own byte in the first; a zero says that the true one follows.
+              let length = 2 * (page[from] ?? 0) - 1;
+              if (length < 0) length = 2 * (page[++from] ?? 0);
+              return page.slice(from + 1, from + 1 + length);
+            });
+          const entries: Entry<Marked>[] = [];
+          const room = { bytes: PAGE_LISTS };
+          for (const { from, to, value } of lists)
+            entries.push({ from, to, value: await markedOf(streams, value ?? new Uint8Array(0), old, room) });
+          return entries;
+        },
+        size,
+      ),
       styles,
       old ? charsetsOf(await streams.table(fib, "fonts")) : [],
     );
@@ -382,6 +389,7 @@ export class DocText {
           style = (await this.paragraphAt(cp + i)).style;
         }
         words = this.decoded(run, style, bytes.subarray(i * unit, next * unit), last || next < count);
+        if (this.fib.former !== null) words = this.fib.former.shown(words);
         this.characters += words.length;
         for (let k = words.indexOf("\ufffd"); k >= 0; k = words.indexOf("\ufffd", k + 1)) this.replaced++;
       }
