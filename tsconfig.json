@@ -35,6 +35,9 @@
       "path": "packages/found/text-chain/test"
     },
     {
+      "path": "packages/found/recognisers/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {

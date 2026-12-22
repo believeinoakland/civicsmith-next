@@ -129,6 +129,25 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/recognisers:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../civil-time
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../formats-container
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/runtime-limits:
     devDependencies:
       '@types/node':
