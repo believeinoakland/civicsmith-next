@@ -20,6 +20,8 @@ import { nameSpans, removeSpans, titlePatterns, titleSpans, withoutContacts } fr
 export const MAX_COLUMNS: number = readBounds.sheet.columns.standard;
 export const MAX_TABLE_CELLS: number = readBounds.table.cells.standard;
 export const MAX_DIRECTORY_ENTRIES: number = readBounds.text.rows.standard;
+const MAX_CELL_CHARS: number = readBounds.sheet.cell_chars.standard;
+const MAX_TEXT_CHARS: number = readBounds.content.held_text_chars.standard;
 
 const ROLES: readonly RosterRole[] = ["name", "title", "unit", "start", "end", "as_of", "employee_id", "contact"];
 
@@ -36,14 +38,19 @@ export function rosterColumns(header: unknown, j: Jurisdiction): RosterColumns {
     if (role && re) entries.push({ role, re });
     else skipped++;
   }
+  for (const cell of header)
+    if (typeof cell === "string" && cell.length > MAX_CELL_CHARS)
+      return overLimit("limit.sheet.cell_chars", MAX_CELL_CHARS, cell.length);
+  // A header is matched with its white space closed up, and kept as written: an object row is keyed by it so.
   const columns: RosterColumn[] = header.map((cell: unknown, index): RosterColumn => {
     const text = typeof cell === "string" ? cell.replace(/\s+/g, " ").trim() : "";
     if (!text) return { index, header: typeof cell === "string" ? cell : null, role: null, why: "no_header_text" };
+    const written = cell as string;
     const found = [...new Set(entries.filter((x) => hits(x.re, text)).map((x) => x.role))];
     const only = found[0];
-    if (found.length === 1 && only) return { index, header: text, role: only };
-    if (found.length > 1) return { index, header: text, role: null, why: "roles_ambiguous" };
-    return { index, header: text, role: null, why: entries.length ? "no_header_word" : "no_header_words" };
+    if (found.length === 1 && only) return { index, header: written, role: only };
+    if (found.length > 1) return { index, header: written, role: null, why: "roles_ambiguous" };
+    return { index, header: written, role: null, why: entries.length ? "no_header_word" : "no_header_words" };
   });
   const roster = columns.some((c) => c.role === "name" || c.role === "employee_id");
   return { ok: true, roster, columns, skipped };
@@ -73,8 +80,15 @@ export function readRosterTable(
   if (!cols.ok) return cols.code === "no_header" ? { ok: false, code: "no_header" } : cols;
   if (!cols.roster) return { ok: false, code: "not_a_roster" };
   if (!Array.isArray(table.rows)) return { ok: false, code: "no_rows" };
-  const cells = table.rows.length * Math.max(1, table.header.length);
+  // Every cell the table holds is counted, a row longer than its header included, and every value is bounded.
+  let cells = 0;
+  for (const row of table.rows)
+    cells += Math.max(1, Array.isArray(row) ? row.length : isObj(row) ? Object.keys(row).length : 0);
   if (cells > MAX_TABLE_CELLS) return overLimit("limit.table.cells", MAX_TABLE_CELLS, cells);
+  for (const row of table.rows)
+    for (const v of Array.isArray(row) ? row : isObj(row) ? Object.values(row) : [])
+      if (typeof v === "string" && v.length > MAX_CELL_CHARS)
+        return overLimit("limit.sheet.cell_chars", MAX_CELL_CHARS, v.length);
   const named = cols.columns.filter(
     (c): c is Extract<RosterColumn, { role: RosterRole }> => c.role !== null && c.role !== "contact",
   );
@@ -95,7 +109,8 @@ export function readRosterTable(
         .find((x) => x !== null);
       if (v) out[field] = v;
     }
-    if (!Object.keys(out).length) return;
+    // A row is read only where a roster column (a name or an employee id) holds a value.
+    if (!out.name && !out.employeeId) return;
     const asOf = named
       .filter((c) => c.role === "as_of")
       .map((c) => cell(row, c))
@@ -120,10 +135,17 @@ export function directoryPersonRefs(
 ): DirectoryReference[] | OverLimit {
   const list = Array.isArray(entries) ? entries : [];
   if (list.length > MAX_DIRECTORY_ENTRIES) return overLimit("limit.text.rows", MAX_DIRECTORY_ENTRIES, list.length);
+  let chars = 0;
+  for (const e of list) chars += isObj(e) && typeof e.line === "string" ? e.line.length : 0;
+  if (chars > MAX_TEXT_CHARS) return overLimit("limit.content.held_text_chars", MAX_TEXT_CHARS, chars);
   const titles = titlePatterns(j);
   const out: DirectoryReference[] = [];
   for (const e of list) {
-    if (!isObj(e) || typeof e.key !== "string" || !e.key) continue;
+    // One reference for each entry given, in order: an entry with no key the directory assigns says so.
+    if (!isObj(e) || typeof e.key !== "string" || !e.key) {
+      out.push({ contactKey: null, matchGrade: null, why: "no_key" });
+      continue;
+    }
     const line = typeof e.line === "string" ? e.line : "";
     if (!line.trim()) {
       out.push({ contactKey: e.key, matchGrade: null, why: "no_line" });

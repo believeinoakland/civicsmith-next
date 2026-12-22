@@ -16,7 +16,7 @@ import type {
 } from "../../contract.ts";
 import { at } from "../shared.ts";
 import { detection, type Pagination, proceedingNumber, reading, row } from "./common.ts";
-import { type Element, element, elements, linksIn, TAG, written } from "./markup.ts";
+import { type Element, elements, linksIn, Markup, TAG, upToLast, written } from "./markup.ts";
 
 const CARD_FIELD = /\bid\s*=\s*["']P[0-9]+_(FILED_BY|FILING_DATE|CATEGORY|STATUS|DESCRIPTION|STAFF|INDUSTRY)["']/gi;
 const REPORT_COLUMNS = ["FILING_DATE", "DOCUMENT_TYPE", "FILED_BY", "DESCRIPTION"] as const;
@@ -37,17 +37,37 @@ interface Field {
   readonly at: number;
 }
 
-// The card's labelled fields, the application's own page items only, never a report control's label.
-function cardFields(html: string): Map<string, Field> {
+// The card's labelled fields, the application's own page items only, never a report control's label. Each label's
+// item is the first element after it carrying the id it names, found through one index of the page's ids.
+function cardFields(m: Markup): Map<string, Field> {
+  const html = m.html;
   const out = new Map<string, Field>();
-  for (const m of html.matchAll(new RegExp(`<label\\b(${TAG})>([\\s\\S]*?)<\\/label\\s*>`, "gi"))) {
-    const id = /\bfor\s*=\s*["'](P[0-9]+_[A-Z0-9_]+)["']/i.exec(m[1] ?? "");
-    const label = written(m[2]);
-    if (!id || !label) continue;
-    const pos = html.indexOf(`id="${id[1]}"`, (m.index ?? 0) + m[0].length);
+  const ids = new Map<string, number[]>();
+  for (const x of html.matchAll(/id="([Pp][0-9]+_[A-Za-z0-9_]+)"/g)) {
+    const id = x[1] ?? "";
+    const list = ids.get(id) ?? [];
+    list.push(x.index ?? 0);
+    ids.set(id, list);
+  }
+  const after = (list: readonly number[], from: number): number => {
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] ?? 0) < from) lo = mid + 1;
+      else hi = mid;
+    }
+    return list[lo] ?? -1;
+  };
+  const labels = upToLast(html, /<\/label\s*>/gi)[0];
+  for (const x of labels.matchAll(new RegExp(`<label\\b(${TAG})>([\\s\\S]*?)<\\/label\\s*>`, "gi"))) {
+    const id = /\bfor\s*=\s*["'](P[0-9]+_[A-Z0-9_]+)["']/i.exec(x[1] ?? "");
+    const label = written(x[2]);
+    if (!id?.[1] || !label) continue;
+    const pos = after(ids.get(id[1]) ?? [], (x.index ?? 0) + x[0].length);
     if (pos < 0) continue;
     const open = html.lastIndexOf("<", pos);
-    const e = element(html, open);
+    const e = m.element(open);
     if (e) out.set(label.replace(/:\s*$/, ""), { value: written(e.inner), html: e.inner, at: open });
   }
   return out;
@@ -56,10 +76,11 @@ function cardFields(html: string): Map<string, Field> {
 // canon:xpkmpa — Register, of a proceeding
 export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const html = String(page?.text ?? "");
-  const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html);
+  const markup = new Markup(html);
+  const h1 = /<h1\b[^<>]*>([\s\S]*?)<\/h1\s*>/i.exec(upToLast(html, /<\/h1\s*>/gi)[0]);
   const heading = h1 ? written(h1[1]) : null;
   const numberWritten = (heading ? /^(\S+)\s+-\s+\S/.exec(heading)?.[1] : null) ?? null;
-  const fields = cardFields(html);
+  const fields = cardFields(markup);
   const value = (k: string): string | null => fields.get(k)?.value ?? null;
   const n = proceedingNumber(j, numberWritten);
   const card = cardFieldCount(html) >= 3;
@@ -89,7 +110,7 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   };
   if (report) {
     const table = new RegExp(`<table\\b(?=${TAG}\\bclass\\s*=\\s*["'][^"']*\\ba-IRR-table\\b)${TAG}>`, "i").exec(html);
-    const t = table ? element(html, table.index) : null;
+    const t = table ? markup.element(table.index) : null;
     const scope = t ? t.inner : "";
     const base = t ? t.innerStart : 0;
     for (const tr of elements(scope, new RegExp(`<tr\\b${TAG}>`, "gi"))) {
@@ -128,7 +149,7 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
         }),
       );
     }
-    const pl = /a-IRR-pagination-label[^>]*>\s*([0-9,]+)\s*-\s*([0-9,]+)\s+of\s+([0-9,]+)/i.exec(html);
+    const pl = /a-IRR-pagination-label[^<>]*>\s*([0-9,]+)\s*-\s*([0-9,]+)\s+of\s+([0-9,]+)/i.exec(html);
     if (pl) {
       const [first, last, total] = pl.slice(1).map((x) => Number((x ?? "").replace(/,/g, ""))) as [
         number,

@@ -17,7 +17,8 @@ import { at } from "../shared.ts";
 import { detection, pageOf, proceedingNumber, reading, row } from "./common.ts";
 import { type Element, element, elements, feeBearing, linksIn, TAG, written } from "./markup.ts";
 
-const HEADING = /<(h[1-6]|caption|legend)\b[^>]*>\s*(?:<[^>]+>\s*)*Register\s+of\s+Actions\s*(?:<[^>]+>\s*)*<\/\1\s*>/i;
+const HEADING =
+  /<(h[1-6]|caption|legend)\b[^<>]*>\s*(?:<[^<>]+>\s*)*Register\s+of\s+Actions\s*(?:<[^<>]+>\s*)*<\/\1\s*>/i;
 
 interface Columns {
   readonly date: number;
@@ -51,7 +52,7 @@ function registerTable(html: string): { table: Element; cols: Columns } | null {
 export function detect(page: RegisterPage, j: Jurisdiction): RegisterDetection {
   const html = String(page?.text ?? "");
   const t = registerTable(html);
-  if (t && page.memberCapture !== true) return { match: false, code: "not_member_capture" };
+  if (t && page?.memberCapture !== true) return { match: false, code: "not_member_capture" };
   return detection(page, "ecourt_roa", j, !!t);
 }
 
@@ -62,10 +63,14 @@ function caseFields(html: string): Map<string, { value: string | null; at: numbe
     const label = (written(l) ?? "").replace(/:\s*$/, "");
     if (label && !out.has(label)) out.set(label, { value: written(v), at: pos });
   };
-  for (const m of html.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt\s*>\s*<dd\b[^>]*>([\s\S]*?)<\/dd\s*>/gi))
+  // A cell's text never runs across another tag of its own name, so a pair that does not close is given up at the
+  // next such tag, never by rescanning the rest of the page.
+  for (const m of html.matchAll(
+    /<dt\b[^<>]*>((?:(?!<\/?dt\b)[\s\S])*)<\/dt\s*>\s*<dd\b[^<>]*>((?:(?!<\/?dd\b)[\s\S])*)<\/dd\s*>/gi,
+  ))
     put(m[1], m[2], m.index ?? 0);
   for (const m of html.matchAll(
-    /<tr\b[^>]*>\s*<th\b[^>]*>([\s\S]*?)<\/th\s*>\s*<td\b[^>]*>([\s\S]*?)<\/td\s*>\s*<\/tr\s*>/gi,
+    /<tr\b[^<>]*>\s*<th\b[^<>]*>((?:(?!<\/?th\b)[\s\S])*)<\/th\s*>\s*<td\b[^<>]*>((?:(?!<\/?td\b)[\s\S])*)<\/td\s*>\s*<\/tr\s*>/gi,
   ))
     put(m[1], m[2], m.index ?? 0);
   return out;
@@ -73,7 +78,7 @@ function caseFields(html: string): Map<string, { value: string | null; at: numbe
 
 // The parties table under a "Parties" heading: its name and type columns.
 function partiesOf(page: RegisterPage, html: string): RegisterParty[] {
-  const h = /<(h[1-6])\b[^>]*>\s*Parties\s*<\/\1\s*>/i.exec(html);
+  const h = /<(h[1-6])\b[^<>]*>\s*Parties\s*<\/\1\s*>/i.exec(html);
   if (!h) return [];
   const t = new RegExp(`<table\\b${TAG}>`, "i").exec(html.slice(h.index));
   const e = t ? element(html, h.index + t.index) : null;
@@ -100,7 +105,7 @@ function partiesOf(page: RegisterPage, html: string): RegisterParty[] {
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
 export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const html = String(page?.text ?? "");
-  const member = page.memberCapture === true;
+  const member = page?.memberCapture === true;
   const fields = caseFields(html);
   const value = (...ks: string[]): string | null => {
     for (const k of ks) {
@@ -153,7 +158,7 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
       );
     }
   }
-  const pm = /\bPage\s+([0-9]+)\s+of\s+([0-9]+)\b/i.exec(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
+  const pm = /\bPage\s+([0-9]+)\s+of\s+([0-9]+)\b/i.exec(html.replace(/<[^<>]+>/g, " ").replace(/\s+/g, " "));
   const numberField = fields.get("Case Number");
   return reading({
     kind: "ecourt_roa",

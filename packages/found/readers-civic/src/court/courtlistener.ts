@@ -15,7 +15,7 @@ import type {
 } from "../../contract.ts";
 import { at } from "../shared.ts";
 import { detection, pageOf, proceedingNumber, reading, row } from "./common.ts";
-import { type Element, element, elements, feeBearing, linksIn, TAG, written } from "./markup.ts";
+import { type Element, elements, feeBearing, linksIn, Markup, TAG, upToLast, written } from "./markup.ts";
 
 const HEADER = /<h1\b[^>]*\bdata-type\s*=\s*["']search\.Docket["']/i;
 const ROW_START = `<div\\b(?=${TAG}\\bid\\s*=\\s*["'](?:minute-)?entry-[0-9]+["'])${TAG}>`;
@@ -24,21 +24,33 @@ interface Field {
   readonly value: string | null;
   readonly html: string;
   readonly at: number;
+  /** The label and its value as the page writes them, its markup removed. */
+  readonly asWritten: string | null;
 }
 
-function headerFields(html: string): Map<string, Field> {
+// Each `meta-data-header` span and the span set directly after it, both balanced; every element is found through one
+// balancing of the page, so unclosed spans cost one reading of it.
+function headerFields(m: Markup): Map<string, Field> {
   const out = new Map<string, Field>();
-  const re = new RegExp(
-    `<span\\b${TAG}\\bclass\\s*=\\s*["'][^"']*\\bmeta-data-header\\b[^"']*["']${TAG}>([\\s\\S]*?)<\\/span\\s*>\\s*(<span\\b${TAG}>)`,
-    "gi",
-  );
-  for (const m of html.matchAll(re)) {
-    const label = written(m[1]);
-    if (!label || m[2] === undefined) continue;
-    const e = element(html, (m.index ?? 0) + m[0].length - m[2].length);
+  const next = new RegExp(`\\s*<span\\b${TAG}>`, "y");
+  for (const h of m.elements(
+    new RegExp(`<span\\b(?=${TAG}\\bclass\\s*=\\s*["'][^"']*\\bmeta-data-header\\b)${TAG}>`, "gi"),
+  )) {
+    const label = written(h.inner);
+    if (!label) continue;
+    next.lastIndex = h.end;
+    const v = next.exec(m.html);
+    if (!v) continue;
+    const e = m.element(v.index + v[0].length - v[0].trimStart().length);
     if (!e) continue;
     const name = label.replace(/:\s*$/, "");
-    if (!out.has(name)) out.set(name, { value: written(e.inner), html: e.inner, at: m.index ?? 0 });
+    if (!out.has(name))
+      out.set(name, {
+        value: written(e.inner),
+        html: e.inner,
+        at: h.start,
+        asWritten: written(m.html.slice(h.start, e.end)),
+      });
   }
   return out;
 }
@@ -98,9 +110,10 @@ function readRow(page: RegisterPage, e: Element & { match: RegExpExecArray }): R
 // canon:xpkmpa — Register, of a proceeding
 export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   const html = String(page?.text ?? "");
-  const fields = headerFields(html);
+  const m = new Markup(html);
+  const fields = headerFields(m);
   const h1m = HEADER.exec(html);
-  const h1 = h1m ? element(html, h1m.index) : null;
+  const h1 = h1m ? m.element(h1m.index) : null;
   let caption: string | null = null;
   let numberWritten: string | null = null;
   if (h1) {
@@ -113,18 +126,17 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
   }
   // The court is the heading set directly after the docket's own; a dialog held for later is set aside first.
   let after = h1 ? html.slice(h1.end) : "";
-  for (const m of elements(
+  for (const x of elements(
     after,
     new RegExp(`<div\\b(?=${TAG}\\bclass\\s*=\\s*["'][^"']*\\bmodal\\b)${TAG}>`, "gi"),
   ).reverse())
-    after = after.slice(0, m.start) + " ".repeat(m.end - m.start) + after.slice(m.end);
-  const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2\s*>/i.exec(after);
+    after = after.slice(0, x.start) + " ".repeat(x.end - x.start) + after.slice(x.end);
+  const h2 = /<h2\b[^<>]*>([\s\S]*?)<\/h2\s*>/i.exec(upToLast(after, /<\/h2\s*>/gi)[0]);
   const forum =
-    h2 && !/<(?:h1|div\b[^>]*\bid\s*=\s*["'](?:minute-)?entry-)/i.test(after.slice(0, h2.index))
+    h2 && !/<(?:h1|div\b[^<>]*\bid\s*=\s*["'](?:minute-)?entry-)/i.test(after.slice(0, h2.index))
       ? written(h2[1])
       : null;
   const value = (k: string): string | null => fields.get(k)?.value ?? null;
-  const terminated = fields.has("Date Terminated") ? `Date Terminated: ${value("Date Terminated")}` : null;
   const n = proceedingNumber(j, numberWritten);
 
   const parties: RegisterParty[] = [];
@@ -138,7 +150,7 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
 
   const rows: RegisterRow[] = [];
   const unkeyed: number[] = [];
-  for (const e of elements(html, new RegExp(ROW_START, "gi"))) {
+  for (const e of m.elements(new RegExp(ROW_START, "gi"))) {
     const r = readRow(page, e);
     if (r) rows.push(r);
     else unkeyed.push(e.start);
@@ -155,7 +167,9 @@ export function read(page: RegisterPage, j: Jurisdiction): RegisterReading {
       caption,
       forumAsWritten: forum,
       kindAsWritten: value("Nature of Suit"),
-      statusAsWritten: terminated,
+      // CourtListener states no status in words: a termination date, label and value as the page writes them, is
+      // its only statement of one.
+      statusAsWritten: fields.get("Date Terminated")?.asWritten ?? null,
       filed: value("Date Filed"),
       fieldsAsWritten: Object.fromEntries([...fields].map(([k, v]) => [k, v.value])),
       source: h1 ? at(page.locate, h1.start) : null,

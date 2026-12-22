@@ -453,6 +453,7 @@ test("two table readings compare by table and row: a figure printed otherwise, a
   );
 });
 
+// canon:k96jgc — Following watches and captures, and never says what a change means
 test("a reading in which no table was read is refused, never a document emptied", () => {
   const before = tables("financial_report", docFor(testPdf([COVER, STATEMENT])), TESTJ);
   const empty = tables("financial_report", docFor(testPdf([COVER, ""])), TESTJ);
@@ -463,6 +464,84 @@ test("a reading in which no table was read is refused, never a document emptied"
     [empty, empty],
   ] as const)
     assert.deepEqual(compareFinancialTables(a, b), { ok: false, code: "reading_empty" });
+});
+
+// canon:k96jgc — Following watches and captures, and never says what a change means
+test("a table or row gone is possibly delisted, never delisted, where either reading left a page unread", () => {
+  const read = (pages: string[]) => tables("financial_report", docFor(testPdf(pages)), TESTJ);
+  const exhibit = "Exhibit D\nGeneral Total\nBonds 1 2 3\nNotes 4 5 6";
+  const whole = read([COVER, STATEMENT, exhibit]);
+  // The exhibit's page is now unread: its table may still be there.
+  const unread = read([COVER, STATEMENT.replace("Land 600 — 600\n", ""), ""]);
+  assert.deepEqual(unread.pagesUnread, [2]);
+  const gone = ok(compareFinancialTables(whole, unread))
+    .changes.filter((c) => c.change.endsWith("delisted"))
+    .map((c) => [c.change, c.key]);
+  assert.deepEqual(gone, [
+    ["possibly_delisted", "Harbour Revenue Account@2/Land"],
+    ["possibly_delisted", "Exhibit D@3"],
+  ]);
+  assert.ok(ok(compareFinancialTables(unread, whole)).changes.every((c) => c.change !== "delisted"));
+  // An image table left unread is a part not read, as a page is.
+  const imaged = { ...unread, pagesUnread: [], unread: [{ page: 2, rect: [0, 0, 1, 1] }] };
+  assert.ok(ok(compareFinancialTables(whole, imaged)).changes.some((c) => c.change === "possibly_delisted"));
+  // Both whole: delisted.
+  assert.ok(
+    ok(compareFinancialTables(whole, read([COVER, STATEMENT]))).changes.some(
+      (c) => c.change === "delisted" && c.key === "Exhibit D@3",
+    ),
+  );
+});
+
+// canon:k96jgc — Following watches and captures, and never says what a change means
+test("a line gone is possibly delisted where either reading left a row unread; an amount compares as the cell holds it", () => {
+  const head = "Ledger,Cost Centre,Service,Nominal,Year,Sum\n";
+  const a = `${head}100-01,CC1001,Harbour Works,5100,Year 2025/26,1\n100-01,CC1002,Harbour Works,5100,Year 2025/26,2\n`;
+  const read = (csv: string) => lines(csvDoc(csv), TESTJ);
+  const short = read(
+    `${head}100-01,CC1001,Harbour Works,5100,Year 2025/26,1\n,CC1009,Harbour Works,5100,Year 2025/26,9\n`,
+  );
+  assert.deepEqual(
+    short.unread.map((u) => u.code),
+    ["no_fund"],
+  );
+  assert.deepEqual(
+    ok(compareBudgetLines(read(a), short)).changes.map((c) => c.change),
+    ["possibly_delisted"],
+  );
+  // The amount as the cell holds it: a value of another type, an object's own value, and its type and format.
+  const one = read(a);
+  const amountOf = (v: unknown, o: { type?: string | null; declared?: string | null } = {}): BudgetLinesReading => ({
+    ...one,
+    rows: one.rows.map((x) => ({ ...x, amount: { ...x.amount, value: v as never, ...o } })),
+  });
+  const moved = (x: BudgetLinesReading, y: BudgetLinesReading) =>
+    ok(compareBudgetLines(x, y)).changes.map((c) => [c.change, c.field]);
+  assert.deepEqual(moved(amountOf({ x: 1 }), amountOf({ x: 2 })), [
+    ["outcome_changed", "amount"],
+    ["outcome_changed", "amount"],
+  ]);
+  assert.deepEqual(moved(amountOf({ x: 1, y: 2 }), amountOf({ y: 2, x: 1 })), []);
+  assert.deepEqual(moved(amountOf(5), amountOf("5")), [
+    ["outcome_changed", "amount"],
+    ["outcome_changed", "amount"],
+  ]);
+  assert.deepEqual(moved(amountOf("5", { type: "text" }), amountOf("5", { type: "number" })), [
+    ["item_changed", "amount.type"],
+    ["item_changed", "amount.type"],
+  ]);
+  assert.deepEqual(moved(amountOf("5", { declared: "0.00" }), amountOf("5", { declared: "#,##0" })), [
+    ["item_changed", "amount.declared"],
+    ["item_changed", "amount.declared"],
+  ]);
+});
+
+test("a line's key keeps fields apart that hold the separator, so no two lines share one", () => {
+  const head = "Ledger,Cost Centre,Service,Nominal,Year,Sum\n";
+  const r = lines(csvDoc(`${head}100-01,A|B,W,5100,Y,1\n100-01|A,B,W,5100,Y,2\n100-01,A\\|B,W,5100,Y,3\n`), TESTJ);
+  assert.equal(r.rows.length, 3);
+  assert.equal(new Set(r.rows.map((x) => x.key)).size, 3);
+  assert.ok(r.rows.every((x) => !x.key.includes("#")));
 });
 
 // canon:k96jgc — Following watches and captures, and never says what a change means
@@ -523,6 +602,8 @@ test("every figure given is as printed: each cell is a token of the text it was 
   }
 });
 
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
+// canon:ytteas — Every local fact the judgment needs comes from a jurisdiction profile, never from code
 test("pure, and every title, heading, header word and code form is the jurisdiction's", () => {
   untouched(() => {
     const d = docFor(pdfFixture("a24").supplied);
@@ -658,4 +739,90 @@ test("a document over the held-text limit, or sheets over the table cell limit, 
   const cells = new Array(1_000_001).fill({ source: null, value: "1" });
   const l = readBudgetLines({ text: "", supplied: { sheets: [{ name: "s", cells }] } }, FIRST);
   assert.equal("key" in l && l.key, "limit.table.cells");
+});
+
+test("every part a text reader supplies is bounded, and each over its limit is refused with the limit's code", () => {
+  const base = docFor(testPdf([COVER, STATEMENT]));
+  const refused = (d: FinancialDocument) => {
+    const r = readFinancialTables("financial_report", d, TESTJ);
+    assert.ok("ok" in r && r.ok === false);
+    return [r.key, r.size > r.limit];
+  };
+  const supplied = base.supplied as NonNullable<FinancialDocument["supplied"]>;
+  const pages = Array.from({ length: 5001 }, (_, page) => ({ page }));
+  assert.deepEqual(refused({ ...base, supplied: { ...supplied, pages } }), ["limit.document.pages", true]);
+  const marks = Array.from({ length: 1048577 }, () => ({ page: 0, rect: [0, 0, 1, 1] }));
+  assert.deepEqual(refused({ ...base, supplied: { ...supplied, images: marks } }), ["limit.text.rows", true]);
+  const big = "x".repeat(17 * 1024 * 1024);
+  const ocr = [
+    {
+      page: 1,
+      engine: "e",
+      regions: [
+        { text: big, source: null },
+        { text: big, source: null },
+      ],
+    },
+  ];
+  assert.deepEqual(refused({ ...base, supplied: { ...supplied, ocr } }), ["limit.content.held_text_chars", true]);
+  const sheet = csvDoc("Ledger,Cost Centre,Sum\n100-01,CC1,1\n");
+  const cells = [...(sheet.supplied?.sheets?.[0]?.cells ?? []), { source: { cell: "D2" }, value: "y".repeat(32768) }];
+  const long = readBudgetLines({ ...sheet, supplied: { sheets: [{ name: "csv", cells }] } }, TESTJ);
+  assert.deepEqual("ok" in long && [long.key, long.size], ["limit.sheet.cell_chars", 32768]);
+});
+
+test("a missing document is read as nothing found, never an exception", () => {
+  for (const d of [null, undefined, "text"] as unknown as FinancialDocument[]) {
+    assert.deepEqual(tables("budget_book", d, TESTJ).tables, []);
+    assert.deepEqual(lines(d, TESTJ).unread, [{ sheet: null, code: "no_sheet" }]);
+    assert.deepEqual(detectFinancialDocument("financial_report", d, TESTJ), { match: false, code: "not_pdf" });
+    assert.deepEqual(detectBudgetTable(d, TESTJ), { match: false, code: "not_sheet" });
+  }
+});
+
+// Each listed code is found by its text, and each key's patterns are compiled once a reading: the patterns a reading
+// compiles do not grow with its rows. Counted as constructions of RegExp, never as time.
+test("a reading compiles the jurisdiction's patterns once, however many rows and listed codes it reads", () => {
+  const codes = Array.from({ length: 500 }, (_, i) => ({ code: `9${String(i).padStart(2, "0")}-01` }));
+  const j = less(TESTJ, (v) => {
+    (v.classification_schemes as unknown[]).push({ scheme: "many", label: "many", kind: "fund", codes, basis: "TEST" });
+  });
+  const head = "Ledger,Cost Centre,Service,Nominal,Year,Sum\n";
+  const csv = (n: number) =>
+    head + Array.from({ length: n }, (_, i) => `100-01,CC${i},Harbour Works,5100,Year 2025/26,${i}`).join("\n");
+  const g = globalThis as { RegExp: RegExpConstructor };
+  const counted = (f: () => unknown): number => {
+    const Real = g.RegExp;
+    let n = 0;
+    g.RegExp = new Proxy(Real, {
+      construct(t, args) {
+        n++;
+        return Reflect.construct(t, args);
+      },
+      apply(t, self, args) {
+        n++;
+        return Reflect.apply(t, self, args);
+      },
+    });
+    try {
+      f();
+    } finally {
+      g.RegExp = Real;
+    }
+    return n;
+  };
+  const small = csvDoc(csv(10));
+  const large = csvDoc(csv(2000));
+  const r = lines(large, j);
+  assert.equal(r.rows.length, 2000);
+  assert.ok(r.rows.every((x) => "form" in x.fund && x.fund.form === "code 100-01"));
+  assert.equal(
+    counted(() => lines(large, j)),
+    counted(() => lines(small, j)),
+  );
+  const doc = (n: number) => docFor(testPdf([COVER, Array.from({ length: n }, () => STATEMENT).join("\n")]));
+  assert.equal(
+    counted(() => tables("financial_report", doc(200), TESTJ)),
+    counted(() => tables("financial_report", doc(2), TESTJ)),
+  );
 });

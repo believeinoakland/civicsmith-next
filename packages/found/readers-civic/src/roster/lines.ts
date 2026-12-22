@@ -1,9 +1,8 @@
 // The line-level reading the roster and chart readers share: what a name looks like, which contact points a line
 // carries (so that they are left unread), which of the jurisdiction's staff titles it prints, and its stated dates.
 //
-// What stays in code is place-free: the shape of a personal name in Latin script, of an e-mail address, a North
-// American phone number and a street address, the English words that name a kind of unit, and the function words a
-// sentence opens with. Every local word comes from the jurisdiction. A span here is only name-shaped: a name in a
+// What stays in code: the shape of a personal name in Latin script, of an e-mail address and a phone number, and, in
+// English, a street address, the words that name a kind of unit, and the function words a sentence opens with. Every local word comes from the jurisdiction. A span here is only name-shaped: a name in a
 // script without case, a one-word name and a name in capitals are not seen, and a two-to-four-word capitalized phrase
 // that is not a person's name is; so nothing built on a span asserts that it is a person.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
@@ -159,7 +158,11 @@ export function leadingName(s: string): string | null {
 // ---- contact points: found so that they are left unread, never kept ----
 
 export const EMAIL_SRC = "\\b[A-Za-z0-9][A-Za-z0-9._%+-]*@(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}\\b";
-const PHONE_SRC = "(?:\\(\\d{3}\\)\\s?|\\b\\d{3}[-.\\s])?\\b\\d{3}[-.]\\d{4}\\b(?:\\s*(?:x|ext\\.?)\\s*\\d{1,6})?";
+// A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
+// number of three digits and four, by a separator or a space, with its area code before it in parentheses or as
+// three digits.
+const PHONE_SRC =
+  "(?:\\+\\d{1,3}(?:[\\s.-]?\\(?\\d{1,5}\\)?){1,6}(?!\\d)|(?:\\(\\d{3}\\)\\s?|\\b\\d{3}[-.\\s])?\\b\\d{3}[-.\\s]\\d{4}\\b)(?:\\s*(?:x|ext\\.?)\\s*\\d{1,6})?";
 const EXTENSION_SRC = "\\b(?:x|ext\\.?)\\s*\\d{3,6}\\b";
 const STREET_SRC =
   "\\b\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?(?:[A-Z0-9][\\w'.-]*\\s+){0,4}(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Way|Drive|Dr|Lane|Ln|Court|Ct|Place|Pl|Plaza|Parkway|Pkwy|Square|Sq|Terrace|Highway|Hwy)\\b\\.?(?:,?\\s*(?:Suite|Ste\\.?|Floor|Fl\\.?|Room|Rm\\.?|Unit|#)\\s*[\\w-]+)?";
@@ -374,18 +377,55 @@ export interface Dated {
   readonly offset: number;
 }
 
-/** The first date these lines state; a two-digit year is read as stated and given no date. */
-export function statedDate(lines: readonly Line[]): Dated | null {
+/** How the jurisdiction writes a numeric date: day before month, month before day, or year first, read from the
+ *  runtime's own data for the locale the jurisdiction states; `null` where it states none or the runtime cannot say.
+ *  Read per call, and from a fixed instant, never the clock. */
+export type NumericOrder = "dmy" | "mdy" | "ymd";
+export function numericOrder(j: Jurisdiction): NumericOrder | null {
+  const loc = j?.view?.locale as unknown;
+  const tag = loc && typeof loc === "object" ? (loc as { value?: unknown }).value : null;
+  if (typeof tag !== "string" || !tag) return null;
+  try {
+    const parts = new Intl.DateTimeFormat(tag, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      timeZone: "UTC",
+    }).formatToParts(new Date(Date.UTC(2001, 10, 22)));
+    const order = parts
+      .filter((x) => x.type === "day" || x.type === "month" || x.type === "year")
+      .map((x) => x.type[0])
+      .join("");
+    return order === "dmy" || order === "mdy" || order === "ymd" ? order : null;
+  } catch {
+    return null;
+  }
+}
+
+// A year, month and day that name a day of the calendar, as `YYYY-MM-DD`; null where they name none.
+function calendarDay(y: number, m: number, d: number): string | null {
+  if (!Number.isInteger(y) || m < 1 || m > 12 || d < 1) return null;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] ?? 0;
+  return d > days ? null : `${String(y).padStart(4, "0")}-${pad(m)}-${pad(d)}`;
+}
+
+/** The first date these lines state, as written. Its date is given only where it names a day or month of the
+ *  calendar: a two-digit year is never expanded, a numeric date is read in the order the jurisdiction's locale writes
+ *  one (none where the locale is not stated, or writes the year first), and a day that is not in its month gives
+ *  none. */
+export function statedDate(lines: readonly Line[], order: NumericOrder | null): Dated | null {
   for (const x of lines) {
     const m = FULL_DATE.exec(x.text);
     if (!m) continue;
     const text = m[0];
     const offset = x.offset + m.index;
-    if (m[1] && m[2] && m[3])
-      return { text, date: `${m[3]}-${pad(monthOf(m[1]))}-${pad(m[2])}`, precision: "day", offset };
+    const day = (date: string | null): Dated => ({ text, date, precision: date ? "day" : null, offset });
+    if (m[1] && m[2] && m[3]) return day(calendarDay(Number(m[3]), monthOf(m[1]), Number(m[2])));
     if (m[4] && m[5] && m[6]) {
-      const y = m[6].length === 4 ? m[6] : null;
-      return { text, date: y ? `${y}-${pad(m[4])}-${pad(m[5])}` : null, precision: y ? "day" : null, offset };
+      if (m[6].length !== 4 || (order !== "mdy" && order !== "dmy")) return day(null);
+      const [mo, d] = order === "mdy" ? [m[4], m[5]] : [m[5], m[4]];
+      return day(calendarDay(Number(m[6]), Number(mo), Number(d)));
     }
     if (m[7] && m[8]) return { text, date: `${m[8]}-${pad(monthOf(m[7]))}`, precision: "month", offset };
   }

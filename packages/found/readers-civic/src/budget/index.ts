@@ -15,8 +15,9 @@ import type {
   FinancialNoMatchCode,
   FinancialReading,
   OverLimit,
+  SuppliedText,
 } from "../../contract.ts";
-import { change, ordered, overLimit } from "../shared.ts";
+import { canonical, change, isObj, ordered, overLimit } from "../shared.ts";
 import { classify } from "./figures.ts";
 import { findHeader, headerLineMatches, readLines, sheetRows } from "./lines.ts";
 import { readTables } from "./tables.ts";
@@ -33,14 +34,43 @@ export const FIGURE_LINE_FLOOR = 10;
 const MAX_TEXT: number = readBounds.content.held_text_chars.standard;
 const MAX_CELLS: number = readBounds.table.cells.standard;
 
+const MAX_CELL_CHARS: number = readBounds.sheet.cell_chars.standard;
+const MAX_PAGES: number = readBounds.document.pages.standard;
+const MAX_ENTRIES: number = readBounds.text.rows.standard;
+
+const list = <T>(v: readonly T[] | null | undefined): readonly T[] => (Array.isArray(v) ? v : []);
+
+// A document as given, or an empty one for anything that is not a document, so that a missing document reads as
+// nothing found, never an exception.
+const docOf = (doc: unknown): FinancialDocument => (isObj(doc) ? (doc as unknown as FinancialDocument) : { text: "" });
+
+// Every part of a document is bounded: its text and its OCR transcriptions' text together, the pages its text reader
+// supplied, the markers, images and OCR regions together, its cells, and each cell's text.
 function over(doc: FinancialDocument): OverLimit | null {
-  const n = typeof doc?.text === "string" ? doc.text.length : 0;
+  const s: SuppliedText | null = isObj(doc.supplied) ? doc.supplied : null;
+  const pages = list(s?.pages);
+  if (pages.length > MAX_PAGES) return overLimit("limit.document.pages", MAX_PAGES, pages.length);
+  const ocr = list(s?.ocr);
+  let entries = list(s?.undetermined).length + list(s?.images).length + ocr.length;
+  for (const p of pages) entries += list(p?.undetermined).length;
+  let n = typeof doc.text === "string" ? doc.text.length : 0;
+  for (const o of ocr)
+    for (const g of list(o?.regions)) {
+      entries++;
+      n += typeof g?.text === "string" ? g.text.length : 0;
+    }
+  if (entries > MAX_ENTRIES) return overLimit("limit.text.rows", MAX_ENTRIES, entries);
   if (n > MAX_TEXT) return overLimit("limit.content.held_text_chars", MAX_TEXT, n);
-  const cells = (Array.isArray(doc?.supplied?.sheets) ? doc.supplied.sheets : []).reduce(
-    (s, sh) => s + (Array.isArray(sh?.cells) ? sh.cells.length : 0),
-    0,
-  );
-  return cells > MAX_CELLS ? overLimit("limit.table.cells", MAX_CELLS, cells) : null;
+  let cells = 0;
+  for (const sh of list(s?.sheets)) {
+    const cs = list(sh?.cells);
+    cells += cs.length;
+    if (cells > MAX_CELLS) return overLimit("limit.table.cells", MAX_CELLS, cells);
+    for (const c of cs)
+      if (typeof c?.value === "string" && c.value.length > MAX_CELL_CHARS)
+        return overLimit("limit.sheet.cell_chars", MAX_CELL_CHARS, c.value.length);
+  }
+  return null;
 }
 
 const isPdf = (d: FinancialDocument): boolean =>
@@ -68,9 +98,10 @@ const no = (code: FinancialNoMatchCode): FinancialDetection => ({ match: false, 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 export function detectFinancialDocument(
   kind: FinancialKind,
-  doc: FinancialDocument,
+  given: FinancialDocument,
   j: Jurisdiction,
 ): FinancialDetection {
+  const doc = docOf(given);
   const o = over(doc);
   if (o) return { match: false, ...o };
   if (!isPdf(doc)) return no("not_pdf");
@@ -87,7 +118,8 @@ export function detectFinancialDocument(
 }
 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
-export function detectBudgetTable(doc: FinancialDocument, j: Jurisdiction): FinancialDetection {
+export function detectBudgetTable(given: FinancialDocument, j: Jurisdiction): FinancialDetection {
+  const doc = docOf(given);
   const o = over(doc);
   if (o) return { match: false, ...o };
   if (!isSheet(doc)) return no("not_sheet");
@@ -117,15 +149,17 @@ export function detectBudgetTable(doc: FinancialDocument, j: Jurisdiction): Fina
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 export function readFinancialTables(
   kind: FinancialKind,
-  doc: FinancialDocument,
+  given: FinancialDocument,
   j: Jurisdiction,
 ): FinancialReading | OverLimit {
+  const doc = docOf(given);
   return over(doc) ?? readTables(doc, j, kind === "budget_book");
 }
 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
-export function readBudgetLines(doc: FinancialDocument, j: Jurisdiction): BudgetLinesReading | OverLimit {
+export function readBudgetLines(given: FinancialDocument, j: Jurisdiction): BudgetLinesReading | OverLimit {
+  const doc = docOf(given);
   return over(doc) ?? readLines(doc, j);
 }
 
@@ -154,13 +188,17 @@ export function compareFinancialTables(before: FinancialReading, after: Financia
   const b = keyed(bt, tableKey);
   const a = keyed(at, tableKey);
   const changes: Change[] = [];
+  // A table or row gone is delisted only when both readings read every page and every table; otherwise it may be on a
+  // page or in an image left unread.
+  const whole = (r: FinancialReading): boolean => !list(r.pagesUnread).length && !list(r.unread).length;
+  const gone = whole(before) && whole(after) ? "delisted" : "possibly_delisted";
   let held = 0;
   let rows = 0;
   for (const t of a.values()) rows += t.rows.length;
   for (const [k, was] of b) {
     const now = a.get(k);
     if (!now) {
-      changes.push(change("delisted", k, null, k, null));
+      changes.push(change(gone, k, null, k, null));
       continue;
     }
     const br = keyed(was.rows, rowKeyOf);
@@ -169,7 +207,7 @@ export function compareFinancialTables(before: FinancialReading, after: Financia
       const r1 = ar.get(rk);
       const key = `${k}/${rk}`;
       if (!r1) {
-        changes.push(change("delisted", key, null, rk, null));
+        changes.push(change(gone, key, null, rk, null));
         continue;
       }
       const c0 = r0.cells.map((c) => c.asRead);
@@ -196,17 +234,32 @@ export function compareBudgetLines(before: BudgetLinesReading, after: BudgetLine
   const b = keyed(bl, (r) => r.key);
   const a = keyed(al, (r) => r.key);
   const changes: Change[] = [];
+  // A line gone is delisted only when neither reading left a sheet or a row unread.
+  const gone = !list(before.unread).length && !list(after.unread).length ? "delisted" : "possibly_delisted";
   let held = 0;
   for (const [k, r0] of b) {
     const r1 = a.get(k);
     if (!r1) {
-      changes.push(change("delisted", k, null, k, null));
+      changes.push(change(gone, k, null, k, null));
       continue;
     }
+    // An amount is compared as the cell holds it: its value by its JSON, never its text, and its type and declared
+    // format besides.
     const v0: JsonValue = r0.amount.value ?? null;
     const v1: JsonValue = r1.amount.value ?? null;
-    if (String(v0) !== String(v1)) changes.push(change("outcome_changed", k, "amount", v0, v1));
-    else held++;
+    let same = true;
+    if (canonical(v0) !== canonical(v1)) {
+      changes.push(change("outcome_changed", k, "amount", v0, v1));
+      same = false;
+    }
+    for (const f of ["type", "declared"] as const) {
+      const w0 = r0.amount[f] ?? null;
+      const w1 = r1.amount[f] ?? null;
+      if (w0 === w1) continue;
+      changes.push(change("item_changed", k, `amount.${f}`, w0, w1));
+      same = false;
+    }
+    if (same) held++;
   }
   for (const k of a.keys()) if (!b.has(k)) changes.push(change("item_added", k, null, null, k));
   // An org that moved between departments within one period.
@@ -215,8 +268,8 @@ export function compareBudgetLines(before: BudgetLinesReading, after: BudgetLine
     for (const g of groups ?? []) for (const o of g.orgs) m.set(JSON.stringify([g.periodAsWritten, o]), g);
     return m;
   };
-  const pa = placed(after.groupings);
-  for (const [k, g0] of placed(before.groupings)) {
+  const pa = placed(list(after.groupings));
+  for (const [k, g0] of placed(list(before.groupings))) {
     const g1 = pa.get(k);
     if (!g1 || (g0.department === g1.department && g0.departmentCode === g1.departmentCode)) continue;
     changes.push(change("item_changed", k, "department", g0.department, g1.department));

@@ -2,8 +2,9 @@
 // its own rows; a roster, an organization chart, a roster table's columns and a staff directory's names read as the
 // document states them; a proceeding's register read from its publishing system's page; and a government's financial
 // documents read as tables with every figure as printed. Each reader parses the bytes or text it is given and fetches
-// nothing; each comparison of two readings reports what differs, by code, and grades nothing. Every local word comes
-// from the jurisdiction given. Pure: no storage, no clock, no words; every refusal is a returned code.
+// nothing; each comparison of two readings reports what differs, by code, and grades nothing. Every local word each
+// item names comes from the jurisdiction given; the English words that read a document's structure are held in code.
+// Pure: no storage, no clock, no words; every refusal is a returned code.
 
 import type { Jurisdiction, Recognized, SystemUnknown } from "@civicsmith/found-id-spaces";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
@@ -207,7 +208,7 @@ export interface BodyName {
   readonly markers: readonly MeetingMarker[];
   readonly status: "cancelled" | null;
   readonly meetingKind: "special" | "concurrent" | null;
-  readonly organisation: string | null;
+  readonly organization: string | null;
 }
 
 /** Takes a body's name as Legistar writes it and the jurisdiction, and returns the name read against its words. */
@@ -218,6 +219,11 @@ export const readBodyName: (name: unknown, jurisdiction: Jurisdiction) => BodyNa
  *  which no reading ever carries. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export const isLegistarContactField: (name: string) => boolean = legistar.isContactField;
+
+/** Why a seat's `endPlanned` cannot be said. */
+export type EndPlannedUnknownCode =
+  /** The capture names no date to set the seat's end against. */
+  "capture_date_unknown";
 
 /** One row of a capture, as the source states it: its kind; its key `legistar:<kind>:<id>`; its label; the source's
  *  ids at both ends; its facts, each from its endpoint's closed list of fields and never inferred, completed or
@@ -235,7 +241,7 @@ export interface LegistarRow {
   readonly assertion: "system";
   readonly markers?: readonly MeetingMarker[];
   readonly endPlanned?: boolean | null;
-  readonly endPlannedWhy?: "capture_date_unknown";
+  readonly endPlannedWhy?: EndPlannedUnknownCode;
   readonly sameNameAs?: readonly number[];
   readonly upperBound?: readonly string[];
 }
@@ -298,7 +304,8 @@ export const joinLegistarPages: (readings: readonly LegistarReading[]) => Legist
 
 /** Takes two readings of one address, and compares them by row key: a meeting marked cancelled, moved, or with a new
  *  agenda or minutes publication; a vote or outcome changed; a name changed; any other fact moved; a row added or no
- *  longer listed. */
+ *  longer listed, `delisted` only when both readings hold the whole list. A one-record reading and a list reading are
+ *  readings of different lists. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:e7asd4 — How a follow's reads are taken and handed on
 export const compareLegistar: (
@@ -400,8 +407,10 @@ export type RosterRow =
     }
   | { readonly line: string; readonly why: LineUndividedCode; readonly source: Position | null };
 
-/** The document's own stated date: as written, as `YYYY-MM-DD` or `YYYY-MM` (`null` for a two-digit year, which is
- *  never expanded), its precision and its position. */
+/** The document's own stated date: as written, as `YYYY-MM-DD` or `YYYY-MM`, its precision and its position. The date
+ *  is `null`, and its precision with it, where the text names no day of the calendar: a two-digit year, which is never
+ *  expanded; a numeric date where the jurisdiction states no locale whose order of day and month reads it; and a day
+ *  its month does not have. */
 export interface StatedDate {
   readonly text: string;
   readonly date: string | null;
@@ -410,7 +419,7 @@ export interface StatedDate {
 }
 
 /** The organization a document's heading names, as written, with its position. */
-export interface NamedOrganisation {
+export interface NamedOrganization {
   readonly text: string;
   readonly source: Position | null;
 }
@@ -423,7 +432,7 @@ export interface StaffRosterReading {
   readonly divided: number;
   readonly whole: number;
   readonly asOf: StatedDate | null;
-  readonly organisation: NamedOrganisation | null;
+  readonly organization: NamedOrganization | null;
   readonly at: string | null;
 }
 
@@ -456,7 +465,7 @@ export interface OrgChartReading {
   readonly posts: readonly ChartBox[];
   readonly reportsTo: readonly StatedReport[];
   readonly asOf: StatedDate | null;
-  readonly organisation: NamedOrganisation | null;
+  readonly organization: NamedOrganization | null;
   readonly at: string | null;
 }
 
@@ -499,6 +508,11 @@ export type RosterColumn =
 /** The most columns one header is read with: the sheet column limit of `found/runtime-limits`. */
 export const MAX_COLUMNS: number = roster.MAX_COLUMNS;
 
+/** Why a header is not read. */
+export type RosterHeaderCode =
+  /** The header is not a list of cells. */
+  "no_header";
+
 /** A header's columns read: whether the table is a roster (a column is named `name` or `employee_id`), each column's
  *  role, and how many of the jurisdiction's header entries name no known role or do not compile. */
 export type RosterColumns =
@@ -508,7 +522,7 @@ export type RosterColumns =
       readonly columns: readonly RosterColumn[];
       readonly skipped: number;
     }
-  | { readonly ok: false; readonly code: "no_header" }
+  | { readonly ok: false; readonly code: RosterHeaderCode }
   | OverLimit;
 
 /** Takes a captured table's header cells and the jurisdiction, and returns each column's role. It reads the header
@@ -552,8 +566,9 @@ export type RosterTableCode =
   | "no_rows";
 
 /** Takes a held table and the jurisdiction, and returns its rows read through its columns' roles: a contact column
- *  and a column with no role are never read, a row with no value in a roster column gives nothing, and the table's
- *  date is its own (`null` where it states none). */
+ *  and a column with no role are never read, a row with no value in a roster column (`name` or `employee_id`) gives
+ *  nothing, and the table's date is its own (`null` where it states none). An object row is read by each header as
+ *  written. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export const readRosterTable: (
@@ -584,17 +599,24 @@ export type DirectoryNameCode =
   /** No name-shaped span remains once the line's address, phone numbers and staff titles are removed. */
   | "no_name_span";
 
+/** Why an entry given is no directory entry. */
+export type DirectoryEntryCode =
+  /** The entry is not an object, or carries no key the directory assigns. */
+  "no_key";
+
 /** A directory entry as a person reference, keyed by its address: a name read only where exactly one name-shaped span
- *  remains, graded `C`, a name alone, as a ceiling the matcher applies. */
+ *  remains, graded `C`, a name alone, as a ceiling the matcher applies; an entry with no key is kept in its place,
+ *  with why. */
 export type DirectoryReference =
   | { readonly contactKey: string; readonly name: string; readonly matchGrade: "C" }
-  | { readonly contactKey: string; readonly matchGrade: null; readonly why: DirectoryNameCode };
+  | { readonly contactKey: string; readonly matchGrade: null; readonly why: DirectoryNameCode }
+  | { readonly contactKey: null; readonly matchGrade: null; readonly why: DirectoryEntryCode };
 
 /** The most entries one directory is read with: the text row limit of `found/runtime-limits`. */
 export const MAX_DIRECTORY_ENTRIES: number = roster.MAX_DIRECTORY_ENTRIES;
 
-/** Takes a staff directory's entries and the jurisdiction, and returns each as a person reference, or the refusal for
- *  size. */
+/** Takes a staff directory's entries and the jurisdiction, and returns one person reference for each entry, in order,
+ *  or the refusal for size. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 export const directoryPersonRefs: (
   entries: readonly DirectoryEntry[],
@@ -617,8 +639,9 @@ export interface RegisterPage {
   readonly locate?: Locate;
 }
 
-/** The most characters of one register page read: the docket-read limit of `found/runtime-limits`. */
-export const MAX_REGISTER_CHARS: number = court.MAX_REGISTER_CHARS;
+/** The most bytes of one register page read, its text measured as UTF-8: the docket-read limit of
+ *  `found/runtime-limits`. */
+export const MAX_REGISTER_BYTES: number = court.MAX_REGISTER_BYTES;
 
 /** Why a page is not the register of its kind. */
 export type RegisterNoMatchCode =
@@ -635,7 +658,13 @@ export type RegisterNoMatchCode =
 
 /** Why a register's structure is matched only as likely: its address is no system the jurisdiction names under the
  *  kind. */
-export type RegisterAddressCode = "no_address" | "address_other_system" | SystemUnknown;
+export type RegisterAddressCode =
+  /** The page carries no address. */
+  | "no_address"
+  /** The address is a system the jurisdiction names under another kind. */
+  | "address_other_system"
+  /** The address is no system the jurisdiction names, with `found/id-spaces`' code saying why. */
+  | SystemUnknown;
 
 /** A page matched as its kind's register: certain at an address the jurisdiction names under the kind, likely on the
  *  structure alone with why; or not, with why. */
@@ -892,8 +921,6 @@ export interface FinancialRow {
 
 /** Why a table is not usable as read. */
 export type UnusableCode =
-  /** No row holds two or more figures. */
-  | "no_figure_rows"
   /** Too few of its rows have its modal number of cells. */
   | "cells_irregular"
   /** Its headers are not in the text read. */
@@ -948,11 +975,18 @@ export type BudgetColumn =
 export const detectBudgetTable: (document: FinancialDocument, jurisdiction: Jurisdiction) => FinancialDetection =
   budget.detectBudgetTable;
 
+/** Why a classification code has no form of the jurisdiction. */
+export type CodeFormlessCode =
+  /** The jurisdiction has forms for the column, and none matches the code as written. */
+  | "no_form_matches"
+  /** The jurisdiction has no form for the column. */
+  | "no_forms";
+
 /** A classification code as written, with the jurisdiction's form it has (and the form's scheme), or no form with
  *  why. */
 export type BudgetCode =
   | { readonly asWritten: string; readonly form: string; readonly scheme: string | null }
-  | { readonly asWritten: string; readonly form: null; readonly why: "no_form_matches" | "no_forms" };
+  | { readonly asWritten: string; readonly form: null; readonly why: CodeFormlessCode };
 
 /** One budget line: its codes, department, period and phase as written, its amount as the cell holds it, its
  *  position, and its key (fund, org, program, project, account, period and phase as written). */
@@ -1024,13 +1058,15 @@ export const readBudgetLines: (
 ) => BudgetLinesReading | OverLimit = budget.readBudgetLines;
 
 /** Takes two readings of one financial document, and compares them by table (title and page) and row (label): a
- *  figure printed otherwise, a row or table added or gone. */
+ *  figure printed otherwise, a row or table added or gone. A table or row gone is `delisted` only when neither reading
+ *  left a page or an image table unread. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareFinancialTables: (before: FinancialReading, after: FinancialReading) => Comparison =
   budget.compareFinancialTables;
 
-/** Takes two readings of one line-item table, and compares them by line key: an amount changed, a line added or gone,
- *  and an org moved between departments within one period. */
+/** Takes two readings of one line-item table, and compares them by line key: an amount changed (its value compared as
+ *  the cell holds it, and its type and declared format), a line added or gone, and an org moved between departments
+ *  within one period. A line gone is `delisted` only when neither reading left a sheet or a row unread. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareBudgetLines: (before: BudgetLinesReading, after: BudgetLinesReading) => Comparison =
   budget.compareBudgetLines;

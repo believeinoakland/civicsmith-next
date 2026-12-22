@@ -1,7 +1,28 @@
 // Markup read as text with its offsets kept: what every register page needs to read its fields as written.
 
-// One tag's attributes, read so that a `>` inside a quoted value does not end it.
-export const TAG = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*`;
+// One tag's attributes, read so that a `>` inside a quoted value does not end it. A tag never holds a `<`, quoted or
+// not, so a tag that does not close is given up at the next `<`: the work of trying one is bounded by the text to the
+// next tag, never by the rest of the page.
+export const TAG = String.raw`(?:[^<>"']|"[^"<]*"|'[^'<]*')*`;
+
+/** A text cut after the last match of `close` (global), and the rest: a lazy `open…close` pattern is run on the head
+ *  only, since no open after the last close can match, so an unclosed open never rescans the rest of the page. */
+export function upToLast(s: string, close: RegExp): [head: string, tail: string] {
+  let end = 0;
+  close.lastIndex = 0;
+  for (let m = close.exec(s); m !== null; m = close.exec(s)) {
+    end = m.index + m[0].length;
+    if (m[0] === "") close.lastIndex++;
+  }
+  close.lastIndex = 0;
+  return [s.slice(0, end), s.slice(end)];
+}
+
+// `re` (global) replaced on the head of `s` up to the last match of `close`, the tail kept as it stands.
+function replaceClosed(s: string, re: RegExp, close: RegExp, by: string): string {
+  const [head, tail] = upToLast(s, close);
+  return head.replace(re, by) + tail;
+}
 
 const NAMED: Readonly<Record<string, string>> = {
   amp: "&",
@@ -31,13 +52,13 @@ const BLOCK =
 /** A fragment as the text a member reads: scripts and styles dropped, tags removed (a block reads as a space),
  *  references decoded, white space collapsed. */
 export function textOf(html: string | null | undefined): string {
-  const s = String(html ?? "")
-    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ")
-    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(new RegExp(`<\\/?([a-zA-Z][a-zA-Z0-9]*)${TAG}>`, "g"), (_m, name: string) =>
-      BLOCK.test(name) ? " " : "",
-    );
+  let s = String(html ?? "");
+  s = replaceClosed(s, /<script\b[\s\S]*?<\/script\s*>/gi, /<\/script\s*>/gi, " ");
+  s = replaceClosed(s, /<style\b[\s\S]*?<\/style\s*>/gi, /<\/style\s*>/gi, " ");
+  s = replaceClosed(s, /<!--[\s\S]*?-->/g, /-->/g, " ");
+  s = s.replace(new RegExp(`<\\/?([a-zA-Z][a-zA-Z0-9]*)${TAG}>`, "g"), (_m, name: string) =>
+    BLOCK.test(name) ? " " : "",
+  );
   return decode(s).replace(/\s+/g, " ").trim();
 }
 
@@ -51,39 +72,73 @@ export interface Element {
   readonly inner: string;
 }
 
-/** The element opening at `start`, to its balancing close tag; null when it is not balanced. Only tags of its own name
- *  are counted, which is all a well-formed page needs. */
-export function element(html: string, start: number): Element | null {
-  const open = new RegExp(`<([a-zA-Z][a-zA-Z0-9]*)${TAG}>`, "y");
-  open.lastIndex = start;
-  const m = open.exec(html);
-  if (!m?.[1]) return null;
-  const name = m[1].toLowerCase();
-  const innerStart = start + m[0].length;
-  const any = new RegExp(`<(\\/?)${name}(?![a-zA-Z0-9])${TAG}>`, "gi");
-  any.lastIndex = innerStart;
-  let depth = 1;
-  for (let t = any.exec(html); t !== null; t = any.exec(html)) {
-    if (t[0].endsWith("/>")) continue;
-    depth += t[1] ? -1 : 1;
-    if (depth === 0) return { start, end: t.index + t[0].length, innerStart, inner: html.slice(innerStart, t.index) };
+/** A page's elements balanced by tag name, each name's tags read in one pass and paired with a stack, so finding any
+ *  number of elements costs one reading of the page per name, however unbalanced its tags are. Only tags of an
+ *  element's own name are counted, which is all a well-formed page needs; a self-closing tag opens nothing. */
+export class Markup {
+  readonly html: string;
+  private readonly byName = new Map<string, Map<number, Element>>();
+  constructor(html: string) {
+    this.html = html;
   }
-  return null;
+
+  private index(name: string): Map<number, Element> {
+    const held = this.byName.get(name);
+    if (held) return held;
+    const out = new Map<number, Element>();
+    const open: { start: number; innerStart: number }[] = [];
+    const any = new RegExp(`<(\\/?)${name}(?![a-zA-Z0-9])${TAG}>`, "gi");
+    for (let t = any.exec(this.html); t !== null; t = any.exec(this.html)) {
+      if (t[0].endsWith("/>")) continue;
+      if (!t[1]) open.push({ start: t.index, innerStart: t.index + t[0].length });
+      else {
+        const o = open.pop();
+        if (o)
+          out.set(o.start, {
+            start: o.start,
+            end: t.index + t[0].length,
+            innerStart: o.innerStart,
+            inner: this.html.slice(o.innerStart, t.index),
+          });
+      }
+    }
+    this.byName.set(name, out);
+    return out;
+  }
+
+  /** The element opening at `start`, to its balancing close tag; null when it is not balanced. */
+  element(start: number): Element | null {
+    const open = new RegExp(`<([a-zA-Z][a-zA-Z0-9]*)${TAG}>`, "y");
+    open.lastIndex = start;
+    const m = open.exec(this.html);
+    if (!m?.[1]) return null;
+    return this.index(m[1].toLowerCase()).get(start) ?? null;
+  }
+
+  /** Every element opening where `re` (global, matching at a tag's `<`) matches, balanced, in page order. */
+  elements(re: RegExp): (Element & { match: RegExpExecArray })[] {
+    const out: (Element & { match: RegExpExecArray })[] = [];
+    re.lastIndex = 0;
+    for (let m = re.exec(this.html); m !== null; m = re.exec(this.html)) {
+      const e = this.element(m.index);
+      if (e) {
+        out.push({ ...e, match: m });
+        re.lastIndex = e.end;
+      } else if (m[0] === "") re.lastIndex++;
+    }
+    re.lastIndex = 0;
+    return out;
+  }
+}
+
+/** The element opening at `start`, to its balancing close tag; null when it is not balanced. */
+export function element(html: string, start: number): Element | null {
+  return new Markup(html).element(start);
 }
 
 /** Every element opening where `re` (global, matching at a tag's `<`) matches, balanced, in page order. */
 export function elements(html: string, re: RegExp): (Element & { match: RegExpExecArray })[] {
-  const out: (Element & { match: RegExpExecArray })[] = [];
-  re.lastIndex = 0;
-  for (let m = re.exec(html); m !== null; m = re.exec(html)) {
-    const e = element(html, m.index);
-    if (e) {
-      out.push({ ...e, match: m });
-      re.lastIndex = e.end;
-    }
-  }
-  re.lastIndex = 0;
-  return out;
+  return new Markup(html).elements(re);
 }
 
 export interface Link {
@@ -98,7 +153,7 @@ export function linksIn(html: string, base = 0): Link[] {
   const out: Link[] = [];
   const seen = new Map<string, number>();
   const re = new RegExp(`<a\\b(${TAG})>([\\s\\S]*?)<\\/a\\s*>`, "gi");
-  for (const m of String(html).matchAll(re)) {
+  for (const m of upToLast(String(html), /<\/a\s*>/gi)[0].matchAll(re)) {
     const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[1] ?? "");
     if (!href) continue;
     const url = decode(href[1] ?? href[2]).trim();

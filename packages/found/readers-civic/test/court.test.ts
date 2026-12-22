@@ -8,6 +8,7 @@ import {
   compareRegisters,
   detectRegister,
   type Jurisdiction,
+  MAX_REGISTER_BYTES,
   type RegisterDetection,
   type RegisterKind,
   type RegisterPage,
@@ -453,6 +454,7 @@ test("sealing is what a row's text states, sealed, unsealed or neither, never a 
   );
 });
 
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
 test("pure: the same inputs give the same reading, with the clock and the network untouched, and the caller's time carried", () => {
   untouched(() => {
     for (const [kind, text, member] of [
@@ -483,12 +485,71 @@ test("a position is only what the caller's locator answers for where a part was 
   assert.ok(cl(P4).rows.every((x) => x.source === null));
 });
 
-test("a page over the docket-read limit is refused with the limit's code", () => {
-  const big = page("x".repeat(8 * 1024 * 1024 + 1));
+test("a page over the docket-read limit, measured in UTF-8 bytes, is refused with the limit's code", () => {
+  const big = page("x".repeat(MAX_REGISTER_BYTES + 1));
   const d = detectRegister("cpuc_proceeding", big, FIRST);
   assert.equal(!d.match && d.code, "over_limit");
   const r = readRegister("cpuc_proceeding", big, FIRST);
   assert.equal("key" in r && r.key, "limit.monitoring.docket_read_bytes");
+  // Half as many characters, each two bytes: over the byte limit, and stated in bytes.
+  const wide = page("é".repeat(MAX_REGISTER_BYTES / 2 + 1));
+  assert.deepEqual(readRegister("courtlistener_docket", wide, FIRST), {
+    ok: false,
+    code: "over_limit",
+    key: "limit.monitoring.docket_read_bytes",
+    limit: MAX_REGISTER_BYTES,
+    size: MAX_REGISTER_BYTES + 2,
+  });
+  assert.ok(!("ok" in readRegister("courtlistener_docket", page("é".repeat(MAX_REGISTER_BYTES / 2)), FIRST)));
+});
+
+test("a missing page is read as no register, never an exception", () => {
+  for (const kind of KINDS) {
+    for (const p of [null, undefined, "text"] as unknown as RegisterPage[]) {
+      const r = read(kind, p);
+      assert.ok(r.failed !== null, kind);
+      assert.equal(r.rows.length, 0);
+      assert.deepEqual(detectRegister(kind, p, FIRST), { match: false, code: "not_register" });
+    }
+  }
+});
+
+test("a page that holds neither a card nor a report, or a member's capture with no register table, fails with its code", () => {
+  assert.equal(cp("<html><body><p>Nothing here.</p></body></html>").failed, "no_card_or_report");
+  const noTable = ROA.replace(/Register\s+of\s+Actions/g, "Docket Summary");
+  assert.notEqual(noTable, ROA);
+  assert.equal(ec(noTable).failed, "no_register_table");
+});
+
+// Each hostile page is 2 MiB of tags that never balance or close. Read in time proportional to the page, each takes
+// a fraction of a second; read by rescanning the rest of the page for each tag, as before, each took hours. The
+// timeout is the guard, set far above the first and far below the second, so no load on the machine decides it.
+test("markup whose tags never balance or close is read in one pass, not by rescanning the page for each tag", {
+  timeout: 120000,
+}, () => {
+  const size = 2 * 1024 * 1024;
+  const fill = (unit: string, head = "") => head + unit.repeat(Math.floor((size - head.length) / unit.length));
+  const docket = '<h1 data-type="search.Docket"><span class="select-all">X v. Y</span></h1>';
+  const hostile: [RegisterKind, string][] = [
+    ["courtlistener_docket", fill('<div id="entry-1">', docket)],
+    ["courtlistener_docket", fill('<span class="meta-data-header">L', docket)],
+    ["courtlistener_docket", fill('<a href="x">', `${docket}<div id="entry-1"><div>1</div><div>d</div><div>`)],
+    ["courtlistener_docket", fill('<div id="entry-1" a="', docket)],
+    ["courtlistener_docket", fill("<script>", docket)],
+    ["courtlistener_docket", fill("<h2>", docket)],
+    ["cpuc_proceeding", fill('<label for="P1_X">L')],
+    ["cpuc_proceeding", fill("<h1>")],
+    ["cpuc_proceeding", fill('<table class="a-IRR-table"><tr><td headers="FILING_DATE">')],
+    ["ecourt_roa", fill("<dt>a</dt>")],
+    ["ecourt_roa", fill("<tr><th>a</th><td>b")],
+    ["ecourt_roa", fill("<h2>Register of Actions</h2><table><tr><td>")],
+    ["ecourt_roa", fill("<h1<title<")],
+  ];
+  for (const [kind, html] of hostile) {
+    const r = read(kind, page(html, { memberCapture: true }));
+    assert.equal(r.kind, kind);
+    detectRegister(kind, page(html, { memberCapture: true }), FIRST);
+  }
 });
 
 // ---- comparing two readings ----
@@ -643,7 +704,13 @@ test("the proceeding's status gives status_changed; its caption or a party gives
   ]);
   const terminated = P4.replace(
     /(<p class="bottom">\s*<span class="meta-data-header">Date Filed:)/,
-    '<p class="bottom"><span class="meta-data-header">Date Terminated:</span><span class="meta-data-value">May 1, 2026</span></p>$1',
+    '<p class="bottom"><span class="meta-data-header">Date Terminated:</span>\n      <span class="meta-data-value">May 1, 2026</span></p>$1',
+  );
+  // The status is the page's own text, its label as the page writes it, never a label typed in code.
+  assert.equal(
+    cl(terminated.replace("Date Terminated:</span>\n      <span", "Date Terminated:</span><span")).proceeding
+      .statusAsWritten,
+    "Date Terminated:May 1, 2026",
   );
   r = ok(compareRegisters(cl(P4), cl(terminated)));
   assert.deepEqual(
@@ -729,6 +796,7 @@ test("no row read, or a failed reading, is refused, never a register emptied; no
   assert.deepEqual(compareRegisters(card(CARD), card(CARD)), { ok: true, changes: [], unchanged: 0, rows: 0 });
 });
 
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
 test("comparing writes nothing into the readings and answers the same twice", () => {
   const row = clRow(P4, "entry-170");
   const before = cl(onePage(P4));

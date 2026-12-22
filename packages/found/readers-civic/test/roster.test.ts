@@ -137,7 +137,7 @@ test("a roster's rows are its lines as stated: a post's title and unit where a s
     text: "January 10, 2025",
     date: "2025-01-10",
   });
-  assert.equal(p.organisation?.text, "CITYCOUNCIL COMMITTEE MEMBER");
+  assert.equal(p.organization?.text, "CITYCOUNCIL COMMITTEE MEMBER");
   const w = roster(doc("roster_wdb"));
   assert.equal(w.rows.length, 18);
   for (const r of rows(w)) {
@@ -145,7 +145,7 @@ test("a roster's rows are its lines as stated: a post's title and unit where a s
     assert.ok(["name_not_divided", "titles_not_divided"].includes(r.why));
   }
   assert.equal(w.asOf, null);
-  assert.equal(w.organisation?.text, "Oakland Workforce Development Board");
+  assert.equal(w.organization?.text, "Oakland Workforce Development Board");
   const s = roster(synth("Director Jane Doe\nJohn Roe Manager\nJane Doe, John Roe Director\nDirector Ann Lee Manager"));
   assert.deepEqual(
     rows(s).map((r) => [r.name ?? null, r.title ?? null, r.line ?? null]),
@@ -186,7 +186,7 @@ test("a chart's units and posts are read as labels, a name beside a post only on
     assert.equal(x.source?.kind, "pdf-page");
   }
   assert.deepEqual(p.reportsTo, []);
-  assert.equal(p.organisation?.text, "Oakland Police Department");
+  assert.equal(p.organization?.text, "Oakland Police Department");
   assert.equal(p.asOf?.date, "2021-03-20");
   for (const k of CHARTS) assert.deepEqual(chart(doc(k)).reportsTo, [], k);
   const s = chart(
@@ -378,6 +378,105 @@ test("a roster table over the cell limit, or a header over the column limit, is 
   assert.equal(!big.ok && "key" in big && big.key, "limit.table.cells");
   const wide = rosterColumns(new Array(16_385).fill("Name"), FIRST);
   assert.equal(!wide.ok && "key" in wide && wide.key, "limit.sheet.columns");
+  // Rows longer than the header are counted cell by cell.
+  const long = readRosterTable({ header: ["Name"], rows: new Array(1000).fill(new Array(1001).fill("A")) }, FIRST);
+  assert.deepEqual(!long.ok && "key" in long && [long.key, long.size], ["limit.table.cells", 1_001_000]);
+  const cell = readRosterTable({ header: ["Name"], rows: [["x".repeat(32_768)]] }, FIRST);
+  assert.deepEqual(!cell.ok && "key" in cell && [cell.key, cell.size], ["limit.sheet.cell_chars", 32_768]);
+  const head = rosterColumns(["N".repeat(32_768)], FIRST);
+  assert.equal(!head.ok && "key" in head && head.key, "limit.sheet.cell_chars");
+});
+
+// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+test("a row with no name and no employee id gives nothing, and an object row is read by its header as written", () => {
+  const t = readRosterTable(
+    {
+      header: [" Name ", "Title", "Employee No."],
+      rows: [["", "Director"], [null, "Chief"], { " Name ": "Ann Lee", Title: "Analyst" }, ["", "Clerk", "E-17"]],
+    },
+    FIRST,
+  );
+  assert.ok(t.ok);
+  assert.deepEqual(t.rows, [
+    { name: "Ann Lee", title: "Analyst", row: 2 },
+    { title: "Clerk", employeeId: "E-17", row: 3 },
+  ]);
+  assert.deepEqual(
+    t.columns.map((c) => c.header),
+    [" Name ", "Title", "Employee No."],
+  );
+  const blank = cols(rosterColumns(["Name", "  ", 7], FIRST)).columns.slice(1);
+  assert.deepEqual(blank, [
+    { index: 1, header: "  ", role: null, why: "no_header_text" },
+    { index: 2, header: null, role: null, why: "no_header_text" },
+  ]);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("a phone number in any numbering plan is left unread, in a roster line, a table cell and a directory line", () => {
+  const phones = ["+44 20 7946 0958", "555 1234", "(510) 555 1234", "+1-510-555-0101", "+33 1 42 68 53 00"];
+  const r = roster(synth(phones.map((p, i) => `Jane${"abcde"[i]}a Doe${"abcde"[i]}b ${p}`).join("\n")));
+  assert.deepEqual(
+    r.rows.map((x) => ("name" in x ? x.name : x.line)),
+    phones.map((_, i) => `Jane${"abcde"[i]}a Doe${"abcde"[i]}b`),
+  );
+  const t = readRosterTable({ header: ["Name", "Title"], rows: phones.map((p) => ["Ann Lee", `Analyst ${p}`]) }, FIRST);
+  assert.ok(t.ok);
+  assert.ok(t.rows.every((x) => x.title === "Analyst"));
+  const d = refs(phones.map((p, i) => ({ key: `k${i}`, line: `Ann Lee ${p}` })));
+  assert.ok(d.every((x) => "name" in x && x.name === "Ann Lee"));
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("a stated date is a day of the calendar, and a numeric one is read in the order the jurisdiction's locale writes", () => {
+  const asOf = (line: string, j = FIRST) => roster(synth(`Staff Roster\nAs of ${line}\nJane Doe Director`), j).asOf;
+  const at = (locale: string | null) =>
+    jurisdictionOf({ ...(locale ? { locale: { value: locale, basis: "TEST" } } : {}), vocabulary: {} });
+  assert.deepEqual(
+    [asOf("13/45/2024")?.date, asOf("February 31, 2024")?.date, asOf("February 29, 2023")?.date],
+    [null, null, null],
+  );
+  assert.deepEqual(asOf("February 29, 2024"), {
+    text: "February 29, 2024",
+    date: "2024-02-29",
+    precision: "day",
+    source: { kind: "doc-para", ref: "o19", offset: 19 },
+  });
+  assert.deepEqual(
+    asOf("13/45/2024", at("en-US")) && [
+      asOf("13/45/2024", at("en-US"))?.date,
+      asOf("13/45/2024", at("en-US"))?.precision,
+    ],
+    [null, null],
+  );
+  assert.equal(asOf("03.12.2024", at(null))?.date, null);
+  assert.equal(asOf("03.12.2024", at("en-US"))?.date, "2024-03-12");
+  assert.equal(asOf("03.12.2024", at("de-DE"))?.date, "2024-12-03");
+  assert.equal(asOf("03/12/2024", at("en-GB"))?.date, "2024-12-03");
+  assert.equal(asOf("12/31/2024", at("en-GB"))?.date, null);
+  assert.equal(asOf("03/12/24", at("en-US"))?.date, null);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("every directory entry given gives one reference in its place, an entry with no key saying so", () => {
+  const r = refs([null, { key: "", line: "x" }, { key: "a@b.c", line: "Jane Smith" }] as unknown as DirectoryEntry[]);
+  assert.deepEqual(r, [
+    { contactKey: null, matchGrade: null, why: "no_key" },
+    { contactKey: null, matchGrade: null, why: "no_key" },
+    { contactKey: "a@b.c", name: "Jane Smith", matchGrade: "C" },
+  ]);
+  const many = directoryPersonRefs(new Array(1_048_577).fill({ key: "k", line: "" }), FIRST);
+  assert.deepEqual("key" in many && [many.key, many.size], ["limit.text.rows", 1_048_577]);
+  const long = directoryPersonRefs([{ key: "k", line: "x".repeat(32 * 1024 * 1024 + 1) }], FIRST);
+  assert.deepEqual("key" in long && long.key, "limit.content.held_text_chars");
+});
+
+test("a missing roster or chart is read as no rows, never an exception", () => {
+  for (const d of [null, undefined, "text"] as unknown as CivicText[]) {
+    assert.deepEqual(roster(d).rows, []);
+    assert.deepEqual(chart(d).units, []);
+    assert.equal(codeOf(detectStaffRoster(d, FIRST)), "no_text");
+  }
 });
 
 // The staff directory's contact entries in its own shape: one per address, keyed by it, its line the address's own.
@@ -440,6 +539,7 @@ test("a directory's references stay keyed by address, and a name is read only wh
   ]);
 });
 
+// canon:ytteas — Every local fact the judgment needs comes from a jurisdiction profile, never from code
 test("no place in code: local recognition follows the jurisdiction given, and an empty one recognizes nothing local", () => {
   for (const k of Object.keys(ALL)) {
     assert.notEqual(codeOf(detectStaffRoster(all(k), EMPTY)), "certain", `roster ${k}`);
@@ -474,6 +574,7 @@ test("no place in code: local recognition follows the jurisdiction given, and an
   assert.equal(codeOf(detectOrgChart(doc("chart_opd"), HARBOR)), "likely");
 });
 
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
 test("reading writes nothing into its inputs and gives the same reading twice", () => {
   for (const k of Object.keys(ALL)) {
     const d = freeze(all(k));

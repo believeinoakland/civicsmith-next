@@ -6,6 +6,14 @@ import { change, diff, type Moved, ordered } from "./shared.ts";
 const OUTCOME: Readonly<Record<string, readonly string[]>> = { vote: ["value"], event_item: ["passed"] };
 const NAMES: Readonly<Record<string, readonly string[]>> = { body: ["name"], person: ["name"] };
 
+// Whether a reading holds the whole list: a one-record reading its one record, a page the first and short one, and
+// joined pages when some page given was short; a full page may be followed by another.
+function whole(r: LegistarReading | LegistarJoined): boolean {
+  if ("complete" in r) return r.complete === true;
+  return r.page === null || (r.page.skip === 0 && r.page.mayContinue === false);
+}
+const recordOf = (r: LegistarReading | LegistarJoined): number | null => ("record" in r ? r.record : null);
+
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:e7asd4 — How a follow's reads are taken and handed on
 export function legistar(
@@ -15,11 +23,13 @@ export function legistar(
   const a = Array.isArray(before?.rows) ? before.rows : [];
   const b = Array.isArray(after?.rows) ? after.rows : [];
   if (!a.length || !b.length) return { ok: false, code: "reading_empty" };
-  if (before.endpoint !== after.endpoint || before.client !== after.client)
+  if (before.endpoint !== after.endpoint || before.client !== after.client || recordOf(before) !== recordOf(after))
     return { ok: false, code: "readings_differ" };
   const d = diff(a, b);
   const changes: Change[] = [];
-  for (const r of d.gone) changes.push(change("delisted", r.key, null, r.label, null));
+  // A row gone is delisted only when both readings hold the whole list; otherwise it may sit on a page not read.
+  const gone = whole(before) && whole(after) ? "delisted" : "possibly_delisted";
+  for (const r of d.gone) changes.push(change(gone, r.key, null, r.label, null));
   for (const r of d.appeared)
     changes.push(change(r.kind === "event" ? "scheduled" : "item_added", r.key, null, null, r.label));
   for (const alt of d.altered) {

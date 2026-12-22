@@ -15,7 +15,7 @@ import type {
 } from "../../contract.ts";
 import { at } from "../shared.ts";
 import { CAPTION, type Classified, classify, isProse, isSentence, isYear, scaleIn, TOTAL, wraps } from "./figures.ts";
-import { KEYS, matchIn } from "./words.ts";
+import { KEYS, Words } from "./words.ts";
 
 // The share of rows of two or more figures at the table's modal cell count for it to be usable, measured.
 export const USABLE_SHARE = 0.85;
@@ -80,7 +80,7 @@ interface PageRead {
 /** The tables of one page's lines. `chartSkip` sets chart labels aside (a budget book); otherwise a chart-shaped line
  *  is text. */
 function readPage(
-  j: Jurisdiction,
+  w: Words,
   page: number | null,
   lines: readonly TextLine[],
   chartSkip: boolean,
@@ -121,10 +121,10 @@ function readPage(
     if (l.c.cells.length > 1 || l.c.kind === "years") continue;
     if (
       l.c.dated ||
-      matchIn(j, KEYS.HEADINGS, t) ||
+      w.match(KEYS.HEADINGS, t) ||
       CAPTION.test(t) ||
       scaleIn(t) ||
-      (t.split(/\s+/).length <= 6 && matchIn(j, KEYS.FISCAL_YEARS, t))
+      (t.split(/\s+/).length <= 6 && w.match(KEYS.FISCAL_YEARS, t))
     ) {
       l.c = { kind: "text", label: t, cells: [] };
       l.meta = true;
@@ -161,7 +161,7 @@ function readPage(
   let prevEnd = -1;
   regions.forEach((reg, r) => {
     const nextStart = regions[r + 1]?.start ?? live.length;
-    tables.push(buildTable(j, page, live, reg, prevEnd, nextStart, method, engine));
+    tables.push(buildTable(w, page, live, reg, prevEnd, nextStart, method, engine));
     prevEnd = reg.end;
   });
   // A region with fewer than MIN_ROWS rows of two or more figures is not a table.
@@ -180,7 +180,7 @@ const row = (label: string | null, cells: readonly string[], line: Live): Row =>
 });
 
 function buildTable(
-  j: Jurisdiction,
+  w: Words,
   page: number | null,
   live: Live[],
   reg: { start: number; end: number },
@@ -218,12 +218,12 @@ function buildTable(
         continue;
       }
       if (l.c.kind !== "text") break;
-      if (scaleIn(t) || matchIn(j, KEYS.HEADINGS, t) || CAPTION.test(t) || isProse(t)) break;
+      if (scaleIn(t) || w.match(KEYS.HEADINGS, t) || CAPTION.test(t) || isProse(t)) break;
       if (years) break;
       header.unshift(l);
     }
     // A line naming two or more periods is the header row; the lines above it are the page's own furniture.
-    const named = header.findIndex((l) => periodCount(j, l.text) >= 2);
+    const named = header.findIndex((l) => periodCount(w, l.text) >= 2);
     if (named > 0) header.splice(0, named);
     // Below a header of years, a line of words is the first section's name.
     let lastYears = -1;
@@ -312,21 +312,21 @@ function buildTable(
   for (const r of counted) if (r.cells.length !== modal && r.label && TOTAL.test(r.label)) r.span = true;
   const modalShare = counted.length ? Math.round((top / counted.length) * 1000) / 1000 : 0;
   const columns = header.map((l) => l.text.trim());
+  // A region with no row of two or more figures is not a table, and is set aside below.
   let why: UnusableCode | null = null;
-  if (!counted.length) why = "no_figure_rows";
-  else if (modalShare < USABLE_SHARE) why = "cells_irregular";
+  if (modalShare < USABLE_SHARE) why = "cells_irregular";
   else if (!columns.length) why = "no_headers";
 
   // Title, period and scale from the lines above the table (to the previous table), else below it.
   const aboveLines = live.slice(prevEnd + 1, reg.start);
   const below = live.slice(reg.end + 1, nextStart);
   const title =
-    describe(j, aboveLines) ?? describe(j, below) ?? describe(j, live.slice(0, reg.start).reverse()) ?? null;
+    describe(w, aboveLines) ?? describe(w, below) ?? describe(w, live.slice(0, reg.start).reverse()) ?? null;
   const out: FinancialRow[] = rows.map((r) => ({ label: r.label, cells: r.cells, span: r.span, source: r.source }));
   return {
     title,
     page,
-    periodAsWritten: periodIn(j, aboveLines) ?? periodIn(j, below) ?? periodIn(j, header),
+    periodAsWritten: periodIn(w, aboveLines) ?? periodIn(w, below) ?? periodIn(w, header),
     scale: scaleOf(aboveLines) ?? scaleOf(below),
     columns,
     rows: out,
@@ -338,21 +338,21 @@ function buildTable(
   };
 }
 
-function describe(j: Jurisdiction, lines: readonly Live[]): string | null {
-  for (const l of lines) if (matchIn(j, KEYS.HEADINGS, l.text.trim())) return l.text.trim();
+function describe(w: Words, lines: readonly Live[]): string | null {
+  for (const l of lines) if (w.match(KEYS.HEADINGS, l.text.trim())) return l.text.trim();
   for (const l of lines) if (CAPTION.test(l.text.trim())) return l.text.trim();
   return null;
 }
 
-function periodCount(j: Jurisdiction, line: string): number {
+function periodCount(w: Words, line: string): number {
   let n = 0;
-  for (const tok of String(line).trim().split(/\s+/)) if (isYear(tok) || matchIn(j, KEYS.FISCAL_YEARS, tok)) n++;
+  for (const tok of String(line).trim().split(/\s+/)) if (isYear(tok) || w.match(KEYS.FISCAL_YEARS, tok)) n++;
   return n;
 }
 
-function periodIn(j: Jurisdiction, lines: readonly Live[]): string | null {
+function periodIn(w: Words, lines: readonly Live[]): string | null {
   for (const l of lines) {
-    const m = matchIn(j, KEYS.FISCAL_YEARS, l.text);
+    const m = w.match(KEYS.FISCAL_YEARS, l.text);
     if (m) return m;
   }
   return null;
@@ -371,9 +371,14 @@ function markers(supplied: SuppliedText | null): { noText: Set<number>; images: 
   const noText = new Set<number>();
   const images = new Map<number, number[][]>();
   if (!supplied) return { noText, images };
+  // A rectangle painted twice is held once, found by its key rather than by a search of those held.
+  const seen = new Set<string>();
   const add = (pg: number, rect: readonly number[]) => {
+    const key = `${pg}:${rect.join(",")}`;
+    if (seen.has(key)) return;
+    seen.add(key);
     const list = images.get(pg) ?? [];
-    if (!list.some((r) => r.join(",") === rect.join(","))) list.push([...rect]);
+    list.push([...rect]);
     images.set(pg, list);
   };
   const all = [
@@ -401,15 +406,16 @@ function ocrOf(supplied: SuppliedText | null, page: number): Ocr | null {
   return t && typeof t.engine === "string" && t.engine ? t : null;
 }
 
-function readOcr(j: Jurisdiction, ocr: Ocr): FinancialTable[] {
+function readOcr(w: Words, ocr: Ocr): FinancialTable[] {
   const lines = ocr.regions
     .filter((g) => g && typeof g.text === "string")
     .map((g) => ({ text: g.text, source: g.source ?? null, page: ocr.page }));
-  return readPage(j, ocr.page, lines, true, "ocr", ocr.engine).tables;
+  return readPage(w, ocr.page, lines, true, "ocr", ocr.engine).tables;
 }
 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 export function readTables(doc: FinancialDocument, j: Jurisdiction, budget: boolean): FinancialReading {
+  const w = new Words(j);
   const supplied = doc.supplied && typeof doc.supplied === "object" ? doc.supplied : null;
   const { noText, images } = markers(supplied);
   const tables: FinancialTable[] = [];
@@ -419,18 +425,18 @@ export function readTables(doc: FinancialDocument, j: Jurisdiction, budget: bool
   const read = new Set<number>();
   for (const pg of byPage(linesOf(doc))) {
     if (pg.page !== null) read.add(pg.page);
-    const r = readPage(j, pg.page, pg.lines, budget, "text_layer");
+    const r = readPage(w, pg.page, pg.lines, budget, "text_layer");
     tables.push(...r.tables);
     skipped.push(...r.skipped);
     // A caption or heading with no usable table under it, on a page that paints an image, is a table printed as one.
     const rects = pg.page !== null ? images.get(pg.page) : undefined;
     if (pg.page !== null && rects) {
       const captioned = r.lines.some(
-        (l) => l.c.kind === "text" && (CAPTION.test(l.text.trim()) || matchIn(j, KEYS.HEADINGS, l.text.trim())),
+        (l) => l.c.kind === "text" && (CAPTION.test(l.text.trim()) || w.match(KEYS.HEADINGS, l.text.trim())),
       );
       if (captioned && !r.tables.some((t) => t.usable)) {
         const ocr = budget ? ocrOf(supplied, pg.page) : null;
-        if (ocr) tables.push(...readOcr(j, ocr));
+        if (ocr) tables.push(...readOcr(w, ocr));
         else for (const rect of rects) unread.push({ page: pg.page, rect });
       }
     }
@@ -442,7 +448,7 @@ export function readTables(doc: FinancialDocument, j: Jurisdiction, budget: bool
     if (read.has(p) && !noText.has(p)) continue;
     const ocr = budget ? ocrOf(supplied, p) : null;
     if (ocr) {
-      tables.push(...readOcr(j, ocr));
+      tables.push(...readOcr(w, ocr));
       continue;
     }
     pagesUnread.push(p);

@@ -35,7 +35,7 @@ import {
   withoutContacts,
   wordCount,
 } from "./lines.ts";
-import { asOfOf, compareRows, organisationOf, placedDate, placedOrganisation, textOver } from "./staff-roster.ts";
+import { asOfOf, compareRows, organizationOf, placedDate, placedOrganization, textOver } from "./staff-roster.ts";
 
 // Measured with the first profile's words: the charts carry 23 to 756 box lines, of which 4 to 218 name a unit or a
 // post; a list of names alone is not a chart.
@@ -165,16 +165,17 @@ export function detectOrgChart(document: CivicText, j: Jurisdiction): RosterDete
 export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartReading | OverLimit {
   const over = textOver(document);
   if (over) return over;
-  const b = readBoxes(String(document.text ?? ""), j, true);
+  const b = readBoxes(String(document?.text ?? ""), j, true);
   const self = selfNamingLines(b.lines, rosterWordPatterns(j));
-  const place = <T extends { offset: number }>({ offset, ...r }: T) => ({ ...r, source: at(document.locate, offset) });
+  const locate = document?.locate;
+  const place = <T extends { offset: number }>({ offset, ...r }: T) => ({ ...r, source: at(locate, offset) });
   return {
     units: b.units.map(place),
     posts: b.posts.map(place),
     reportsTo: b.pairs.map(place),
-    asOf: placedDate(asOfOf(b.lines, self), document.locate),
-    organisation: placedOrganisation(organisationOf(b.lines, self, j), document.locate),
-    at: typeof document.at === "string" ? document.at : null,
+    asOf: placedDate(asOfOf(b.lines, self, j), locate),
+    organization: placedOrganization(organizationOf(b.lines, self, j), locate),
+    at: typeof document?.at === "string" ? document.at : null,
   };
 }
 

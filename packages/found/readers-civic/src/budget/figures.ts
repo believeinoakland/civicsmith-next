@@ -1,9 +1,9 @@
 // Figures as printed, and the kinds of line a financial page is made of. Nothing here parses a figure's value, applies
 // a scale, signs it or totals it: a figure is the token exactly as the text layer gave it. What this decides is only
 // where a figure is: which tokens of a line are figures, which its label, and which lines are chart labels rather
-// than table rows. Every shape is a place-free print convention of financial tables (a dollar sign before or after,
-// parentheses, a leading minus, a dash for nil, a percent sign), measured on annual financial reports from two
-// typesetting systems and a rendered budget page.
+// than table rows. Every shape is a print convention of financial tables in English with the dollar (a dollar sign
+// before or after, parentheses, a leading minus, a dash for nil, a percent sign, a comma between thousands), measured
+// on annual financial reports from two typesetting systems and a rendered budget page.
 
 const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
 // One figure token, after a `$`, `%` or parenthesis split off by a space has been rejoined. A dash alone, with or

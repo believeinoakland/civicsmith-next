@@ -14,6 +14,21 @@ export function overLimit(key: BoundKey, limit: number, size: number): OverLimit
   return { ok: false, code: "over_limit", key, limit, size };
 }
 
+/** The UTF-8 length of a string, counted without encoding it: what a byte limit is measured against. */
+export function utf8Length(s: string): number {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+      n += 4;
+      i++;
+    } else n += 3;
+  }
+  return n;
+}
+
 /** One vocabulary key's entries in the jurisdiction's view, or none. A view without the key means no local
  *  recognition, never a default. */
 export function vocabulary(jurisdiction: Jurisdiction, key: string): readonly Obj[] {
@@ -117,18 +132,36 @@ export function diff<T extends Keyed>(
   return { gone, appeared, altered };
 }
 
-/** A value's JSON with its objects' keys sorted, so two readings that differ only in key order compare equal. */
+/** A value's JSON with its objects' keys sorted, so two readings that differ only in key order compare equal. Written
+ *  with a stack of its own, not by recursion, so a value nested as deep as JSON.parse accepts is never a stack
+ *  overflow. */
 export function canonical(v: JsonValue | undefined): string {
-  if (v === undefined) return "null";
-  if (Array.isArray(v)) return `[${v.map((x) => canonical(x)).join(",")}]`;
-  if (v !== null && typeof v === "object") {
-    const o = v as { readonly [key: string]: JsonValue };
-    return `{${Object.keys(o)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
-      .join(",")}}`;
+  const out: string[] = [];
+  // Each step is a value to write, or text written as it stands.
+  const work: ({ readonly v: JsonValue | undefined } | string)[] = [{ v }];
+  for (let step = work.pop(); step !== undefined; step = work.pop()) {
+    if (typeof step === "string") {
+      out.push(step);
+      continue;
+    }
+    const x = step.v;
+    if (x === undefined) out.push("null");
+    else if (Array.isArray(x)) {
+      const parts: ({ readonly v: JsonValue } | string)[] = ["["];
+      x.forEach((e, i) => parts.push(...(i ? [",", { v: e }] : [{ v: e }])));
+      parts.push("]");
+      for (let i = parts.length - 1; i >= 0; i--) work.push(parts[i] as { readonly v: JsonValue } | string);
+    } else if (x !== null && typeof x === "object") {
+      const o = x as { readonly [key: string]: JsonValue };
+      const parts: ({ readonly v: JsonValue } | string)[] = ["{"];
+      Object.keys(o)
+        .sort()
+        .forEach((k, i) => parts.push(`${i ? "," : ""}${JSON.stringify(k)}:`, { v: o[k] as JsonValue }));
+      parts.push("}");
+      for (let i = parts.length - 1; i >= 0; i--) work.push(parts[i] as { readonly v: JsonValue } | string);
+    } else out.push(JSON.stringify(x));
   }
-  return JSON.stringify(v);
+  return out.join("");
 }
 
 // The order a comparison lists its changes in: what a member watching the list most needs to see first. The grades

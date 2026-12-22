@@ -11,7 +11,7 @@ import type {
   FinancialDocument,
   SheetCell,
 } from "../../contract.ts";
-import { codeForms, headerWords } from "./words.ts";
+import { headerWords, Words } from "./words.ts";
 
 /** How many of a sheet's first rows are searched for its header row. */
 export const HEADER_SEARCH_ROWS = 20;
@@ -76,13 +76,6 @@ export function headerLineMatches(j: Jurisdiction, line: string): BudgetColumn[]
   return (found.has("fund") || found.has("org")) && found.has("amount") ? [...found] : null;
 }
 
-/** One code as written, read by the jurisdiction's forms for its column. */
-export function readCode(j: Jurisdiction, column: BudgetColumn, written: string): BudgetCode {
-  const forms = codeForms(j, column);
-  for (const f of forms) if (f.re.test(written.trim())) return { asWritten: written, form: f.label, scheme: f.scheme };
-  return { asWritten: written, form: null, why: forms.length ? "no_form_matches" : "no_forms" };
-}
-
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 export function readLines(doc: FinancialDocument, j: Jurisdiction): BudgetLinesReading {
   const sheets = Array.isArray(doc.supplied?.sheets) ? doc.supplied.sheets : [];
@@ -90,6 +83,7 @@ export function readLines(doc: FinancialDocument, j: Jurisdiction): BudgetLinesR
   const unread: BudgetLinesReading["unread"][number][] = [];
   if (!sheets.length) return { rows: [], codes: [], groupings: [], unread: [{ sheet: null, code: "no_sheet" }] };
   const codes = new Map<string, BudgetCode>();
+  const w = new Words(j);
   for (const sheet of sheets) {
     const name = typeof sheet?.name === "string" ? sheet.name : null;
     if (!sheet || !Array.isArray(sheet.cells)) {
@@ -113,8 +107,7 @@ export function readLines(doc: FinancialDocument, j: Jurisdiction): BudgetLinesR
         return col ? (r.cells.get(col) ?? null) : null;
       };
       if (![...r.cells.values()].some((c) => text(c).trim())) continue;
-      const code = (c: BudgetColumn): BudgetCode | null =>
-        text(cell(c)).trim() ? readCode(j, c, text(cell(c))) : null;
+      const code = (c: BudgetColumn): BudgetCode | null => (text(cell(c)).trim() ? w.code(c, text(cell(c))) : null);
       const fund = code("fund");
       const org = code("org");
       const source = (cell("fund") ?? cell("org") ?? [...r.cells.values()][0])?.source ?? null;
@@ -155,8 +148,10 @@ export function readLines(doc: FinancialDocument, j: Jurisdiction): BudgetLinesR
   return { rows: keyed, codes: [...codes.values()], groupings: groupings(keyed), unread };
 }
 
-/** A line's key: fund and org, with program, project, account, period and phase, as written. */
+/** A line's key: fund and org, with program, project, account, period and phase, as written, joined by `|`; a `|` or
+ *  a backslash inside a field is escaped with a backslash, so two lines whose fields differ never share a key. */
 export function rowKey(r: Omit<BudgetLine, "key">): string {
+  const esc = (s: string): string => s.replace(/[\\|]/g, "\\$&");
   const w = (c: BudgetCode | null) => (c ? c.asWritten.trim() : "");
   return [
     w(r.fund),
@@ -166,7 +161,9 @@ export function rowKey(r: Omit<BudgetLine, "key">): string {
     w(r.account),
     r.periodAsWritten ?? "",
     r.phaseAsWritten ?? "",
-  ].join("|");
+  ]
+    .map(esc)
+    .join("|");
 }
 
 /** Each department as the table states it for one period, with the org codes its rows place under it. */

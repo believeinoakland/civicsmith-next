@@ -25,7 +25,7 @@ import type {
   Sealing,
 } from "../../contract.ts";
 import { canonical, change, diff, type Keyed, ordered } from "../shared.ts";
-import { textOf, written } from "./markup.ts";
+import { textOf, upToLast, written } from "./markup.ts";
 
 /** The page's address tested against the jurisdiction: a `systems` entry whose origin is the kind. */
 export function addressOf(
@@ -43,14 +43,16 @@ export function addressOf(
 
 /** Which kind of page one of the right address is when it is not a register, read from its own words and forms. */
 export function notRegister(html: string): RegisterNoMatchCode {
-  const title = written(/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "") ?? "";
-  if (/<input\b[^>]*type\s*=\s*["']?password/i.test(html) || /\b(?:sign|log)[\s-]?in\b/i.test(title))
+  const title = written(/<title\b[^<>]*>([\s\S]*?)<\/title>/i.exec(upToLast(html, /<\/title>/gi)[0])?.[1] ?? "") ?? "";
+  if (/<input\b[^<>]*type\s*=\s*["']?password/i.test(html) || /\b(?:sign|log)[\s-]?in\b/i.test(title))
     return "sign_in_page";
   if (/\b(?:404|403|500|not found|error|forbidden|unavailable)\b/i.test(title)) return "error_page";
-  const headings = [...html.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]\s*>/gi)].map((m) => textOf(m[1])).join(" ");
+  const headings = [...upToLast(html, /<\/h[1-3]\s*>/gi)[0].matchAll(/<h[1-3]\b[^<>]*>([\s\S]*?)<\/h[1-3]\s*>/gi)]
+    .map((m) => textOf(m[1]))
+    .join(" ");
   const searchButton =
-    /<(?:input|button)\b[^>]*\bvalue\s*=\s*["']\s*search\s*["']/i.test(html) ||
-    /<button\b[^>]*>\s*search\s*<\/button>/i.test(html);
+    /<(?:input|button)\b[^<>]*\bvalue\s*=\s*["']\s*search\s*["']/i.test(html) ||
+    /<button\b[^<>]*>\s*search\s*<\/button>/i.test(html);
   if (/\bsearch\b/i.test(`${title} ${headings}`) || (/<form\b/i.test(html) && searchButton)) return "search_page";
   return "not_register";
 }
@@ -81,7 +83,7 @@ export function proceedingNumber(
   return r ? { number: r, why: null } : { number: null, why: "form_unknown" };
 }
 
-// The words any register uses to state a document sealed or unsealed, in place-free legal voice. A request to seal
+// The words a register in English uses to state a document sealed or unsealed. A request to seal
 // states nothing about a document being sealed; "sealed" written of a document, or leave to file under seal granted,
 // does. It is the row's statement, never this package's finding.
 const UNSEALED = /\bunsealed\b/i;
@@ -161,7 +163,7 @@ export function reading(r: {
     page: r.pagination.page,
     provisional: r.provisional,
     register,
-    at: typeof r.page.at === "string" ? r.page.at : null,
+    at: typeof r.page?.at === "string" ? r.page.at : null,
     failed,
     unkeyed: r.unkeyed ?? [],
   };

@@ -11,6 +11,7 @@ import {
   isLegistarContactField,
   joinLegistarPages,
   LEGISTAR_ENDPOINTS,
+  LEGISTAR_MAX_ROWS,
   type LegistarCapture,
   type LegistarReading,
   nextLegistarPage,
@@ -113,6 +114,8 @@ test("anything else is not matched, each with the code saying which kind of no",
   no(ctxOf(`${PE}/events`, [1, 2]), "entry_not_object", 0);
   no(ctxOf(`${PE}/persons`, [{ EventId: 1 }]), "entry_without_id", 0);
   no(ctxOf(`${PE}/events/12`, { EventId: 13 }), "record_mismatch");
+  no(ctxOf(`${PE}/matters/5`, [{ MatterId: 6 }, { MatterId: 7 }]), "record_mismatch", 0);
+  no(ctxOf(`${PE}/matters/5`, [{ MatterId: 5 }, { MatterId: 7 }]), "record_mismatch", 1);
   no(ctxOf(`${PE}/events/12`, "x"), "not_object");
   assert.deepEqual(readLegistarAddress(`${PE}/meetings/12`), { ok: false, code: "endpoint_unread" });
   assert.deepEqual(readLegistarAddress("https://webapi.legistar.com/v1/x/12"), {
@@ -128,6 +131,22 @@ test("a capture over the JSON size limit is refused with the limit's code, never
   assert.equal(r.ok, false);
   assert.equal(!r.ok && r.code, "over_limit");
   assert.equal(!r.ok && "key" in r && r.key, "limit.json.bytes");
+  const rows = readLegistar(
+    {
+      locator: `${PE}/events`,
+      text: `[${Array(LEGISTAR_MAX_ROWS + 1)
+        .fill("{}")
+        .join(",")}]`,
+    },
+    PORT,
+  );
+  assert.deepEqual(rows, {
+    ok: false,
+    code: "over_limit",
+    key: "limit.json.rows",
+    limit: LEGISTAR_MAX_ROWS,
+    size: LEGISTAR_MAX_ROWS + 1,
+  });
   const bytes = readLegistar({ locator: `${PE}/events`, text: new TextEncoder().encode('[{"EventId":3}]') }, PORT);
   assert.equal(bytes.ok && bytes.rows.length, 1);
 });
@@ -260,11 +279,11 @@ test("bodies: the jurisdiction's markers give the base body, status and kind of 
   const f = (i: number) => facts(rows[i] as { facts: unknown });
   assert.deepEqual([f(0).BodyId, f(0).name, f(0).type], [10, "Harbour Board", "Board"]);
   assert.deepEqual(
-    [f(0).status, f(0).meeting_kind, f(0).organisation, f(0).base],
+    [f(0).status, f(0).meeting_kind, f(0).organization, f(0).base],
     [null, null, "port-ellery-harbour-board", "Harbour Board"],
   );
   assert.deepEqual(
-    [f(1).BodyId, f(1).status, f(1).base, f(1).organisation],
+    [f(1).BodyId, f(1).status, f(1).base, f(1).organization],
     [11, "cancelled", "Harbour Board", "port-ellery-harbour-board"],
   );
   assert.deepEqual(rows[1]?.markers, ["cancelled"]);
@@ -273,13 +292,13 @@ test("bodies: the jurisdiction's markers give the base body, status and kind of 
     [12, "special", null, "Meeting of the Harbour Commission"],
   );
   assert.deepEqual([f(3).meeting_kind, f(3).base], ["concurrent", "Meeting of the Town Council and the Harbour Board"]);
-  assert.deepEqual([f(4).organisation, f(4).meeting_kind, f(4).status], [null, null, null]);
+  assert.deepEqual([f(4).organization, f(4).meeting_kind, f(4).status], [null, null, null]);
   assert.deepEqual(readBodyName("Harbour Board - CALLED OFF", PORT), {
     base: "Harbour Board",
     markers: ["cancelled"],
     status: "cancelled",
     meetingKind: null,
-    organisation: "port-ellery-harbour-board",
+    organization: "port-ellery-harbour-board",
   });
   const captured = load("bodies").body;
   readFix("bodies").rows.forEach((r, i) => {
@@ -374,7 +393,7 @@ const EVENT_FACTS = [
   "minutes_file",
   "minutes_last_published",
   "minutes_status",
-  "organisation",
+  "organization",
   "status",
   "time",
 ].sort();
@@ -416,7 +435,7 @@ test("events: each field as given, the date the EventDate's day and the time as 
   assert.equal(one.length, 1);
   const x = facts(one[0] as { facts: unknown });
   assert.deepEqual(
-    [x.status, x.date, x.time, x.organisation],
+    [x.status, x.date, x.time, x.organization],
     ["cancelled", "2026-02-03", "6:00 PM", "port-ellery-harbour-board"],
   );
 });
@@ -672,14 +691,48 @@ test("a comparison names each kind of change by code, and key order and white sp
   assert.equal(same.unchanged, f.body.length);
 });
 
+// canon:k96jgc — Following watches and captures, and never says what a change means
 test("a reading holding nothing, or of another list, is refused, never read as a mass delisting", () => {
   assert.deepEqual(two("events", [ev()], []), { ok: false, code: "reading_empty" });
   assert.deepEqual(compareLegistar(read(ctxOf(`${PE}/events`, [ev()])), read(ctxOf(`${PE}/bodies`, [{ BodyId: 1 }]))), {
     ok: false,
     code: "readings_differ",
   });
+  // One record's reading is not the list's, though both are of one endpoint.
+  const list = read(ctxOf(`${PE}/matters`, [{ MatterId: 5 }, { MatterId: 6 }]));
+  const one = read(ctxOf(`${PE}/matters/5`, { MatterId: 5 }));
+  assert.deepEqual(compareLegistar(one, list), { ok: false, code: "readings_differ" });
+  assert.deepEqual(compareLegistar(list, one), { ok: false, code: "readings_differ" });
 });
 
+// canon:k96jgc — Following watches and captures, and never says what a change means
+test("a row gone is delisted only when both readings hold the whole list; otherwise it is possibly delisted", () => {
+  const full = (ids: number[], skip = 0) =>
+    read(
+      ctxOf(
+        `${PE}/matters?$top=2&$skip=${skip}`,
+        ids.map((MatterId) => ({ MatterId })),
+      ),
+    );
+  const gone = (a: Parameters<typeof compareLegistar>[0], b: Parameters<typeof compareLegistar>[1]) => {
+    const r = compareLegistar(a, b);
+    assert.ok(r.ok);
+    return r.changes.filter((c) => c.key === "legistar:matter:1").map((c) => c.change);
+  };
+  // Two full pages: a further page may hold the row.
+  assert.deepEqual(gone(full([1, 2]), full([2, 3])), ["possibly_delisted"]);
+  // A short page that is not the first: the earlier pages are not held.
+  assert.deepEqual(gone(full([1], 2), full([3], 2)), ["possibly_delisted"]);
+  // Joined pages with no short page, against a whole list.
+  const joined = joinLegistarPages([full([1, 2])]);
+  assert.equal(joined.complete, false);
+  assert.deepEqual(gone(joined, full([2])), ["possibly_delisted"]);
+  // Both whole: a first page that is short, and joined pages ending in a short one.
+  assert.deepEqual(gone(full([1]), full([2])), ["delisted"]);
+  assert.deepEqual(gone(joinLegistarPages([full([1, 2]), full([3], 2)]), full([2])), ["delisted"]);
+});
+
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
 test("pure: no network and no clock is touched, and the same input gives the same answer", () => {
   untouched(() => {
     const c = fixCtx("events-3y");
@@ -694,6 +747,7 @@ test("pure: no network and no clock is touched, and the same input gives the sam
   });
 });
 
+// canon:ytteas — Every local fact the judgment needs comes from a jurisdiction profile, never from code
 test("no place in code: any client is read from the address, and every marker and variant comes from the jurisdiction", () => {
   for (const client of ["portellery", "xyzzy-town", "a"])
     assert.equal(
@@ -704,7 +758,7 @@ test("no place in code: any client is read from the address, and every marker an
   const none = facts(
     read({ locator: `${PE}/events`, text: JSON.stringify(called) }, EMPTY).rows[0] as { facts: unknown },
   );
-  assert.deepEqual([none.status, none.organisation], [null, null]);
+  assert.deepEqual([none.status, none.organization], [null, null]);
   assert.equal(facts(read(ctxOf(`${PE}/events`, called)).rows[0] as { facts: unknown }).status, "cancelled");
   const oak = facts(
     read(ctxOf(`${PE}/events`, [ev({ EventBodyName: "*Public Safety Committee - CANCELLED" })])).rows[0] as {
@@ -714,6 +768,7 @@ test("no place in code: any client is read from the address, and every marker an
   assert.equal(oak.status, null);
 });
 
+// canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 test("every row is what the source states: nothing inferred, completed or corrected", () => {
   const p = facts(
     read(
@@ -786,4 +841,21 @@ test("the 50 gold events' date, time and cancellation agree with the gold set, a
     }
   };
   for (const f of files) walk(load(f), f);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("a fact nested as deep as JSON allows is read and compared, its contact fields dropped at every depth, never a stack overflow", () => {
+  const depth = 100000;
+  const nested = `${'{"a":'.repeat(depth)}{"PersonEmail":"x@y.z","k":1}${"}".repeat(depth)}`;
+  const text = `[{"MatterId":1,"MatterTypeName":${nested}}]`;
+  const a = readLegistar({ locator: `${PE}/matters`, text }, PORT);
+  assert.ok(a.ok);
+  let v = facts(a.rows[0] as { facts: unknown }).type as Record<string, unknown>;
+  for (let i = 0; i < depth; i++) v = v.a as Record<string, unknown>;
+  assert.deepEqual(v, { k: 1 });
+  const b = readLegistar({ locator: `${PE}/matters`, text: text.replace('"k":1', '"k":2') }, PORT);
+  assert.ok(b.ok);
+  const c = compareLegistar(a, b);
+  assert.deepEqual(c.ok && c.changes.map((x) => [x.change, x.field]), [["item_changed", "type"]]);
+  assert.deepEqual(joinLegistarPages([a, b]).conflicts.length, 1);
 });

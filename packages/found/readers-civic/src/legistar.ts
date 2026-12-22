@@ -20,7 +20,7 @@ import type {
   LegistarRowKind,
   MeetingMarker,
 } from "../contract.ts";
-import { canonical, compile, hits, isObj, type Obj, overLimit, vocabulary } from "./shared.ts";
+import { canonical, compile, hits, isObj, type Obj, overLimit, utf8Length, vocabulary } from "./shared.ts";
 
 // The decoder every runtime this foundation runs in provides; declared because a foundation compiles with no
 // runtime's types.
@@ -118,21 +118,6 @@ function queryParam(query: string | null, name: string): string | null {
 
 // ---- the bytes ----
 
-// The UTF-8 length of a string, counted without encoding it.
-function utf8Length(s: string): number {
-  let n = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x80) n += 1;
-    else if (c < 0x800) n += 2;
-    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
-      n += 4;
-      i++;
-    } else n += 3;
-  }
-  return n;
-}
-
 type Captured = LegistarAddress & { readonly objects: readonly Obj[] };
 
 // A capture read into its endpoint and its objects, or the refusal: the address must name an endpoint read here, and
@@ -168,9 +153,11 @@ function capture(c: LegistarCapture): Captured | LegistarCaptureRefusal {
     if (!isObj(o)) return { ok: false, code: "entry_not_object", entry: i };
     if (!Number.isInteger(o[id])) return { ok: false, code: "entry_without_id", entry: i };
   }
-  const first = objects[0];
-  if (addr.record !== null && objects.length === 1 && isObj(first) && first[id] !== addr.record)
-    return { ok: false, code: "record_mismatch" satisfies LegistarCaptureCode, entry: 0 };
+  // At a one-record address every entry is that record: an entry with another id is refused, never read as a row.
+  if (addr.record !== null) {
+    const other = objects.findIndex((o) => (o as Obj)[id] !== addr.record);
+    if (other >= 0) return { ok: false, code: "record_mismatch" satisfies LegistarCaptureCode, entry: other };
+  }
   return { ...addr, objects: objects as readonly Obj[] };
 }
 
@@ -209,12 +196,13 @@ export function readBodyName(name: unknown, jurisdiction: Jurisdiction): BodyNam
     .replace(/\s*[-–—,:;]+$/u, "")
     .replace(/^[-–—,:;]+\s*/u, "")
     .trim();
-  let organisation: string | null = null;
+  let organization: string | null = null;
   for (const e of vocabulary(jurisdiction, "body_variants")) {
+    // `organisation` is the profile's own key, as `found/jurisdictions` spells it.
     if (typeof e.organisation !== "string" || !e.organisation) continue;
     const re = compile(e.pattern);
     if (re && hits(re, words)) {
-      organisation = e.organisation;
+      organization = e.organisation;
       break;
     }
   }
@@ -223,7 +211,7 @@ export function readBodyName(name: unknown, jurisdiction: Jurisdiction): BodyNam
     markers: MARKERS.filter((m) => found.has(m)),
     status: found.has("cancelled") ? "cancelled" : null,
     meetingKind: found.has("special") ? "special" : found.has("concurrent") ? "concurrent" : null,
-    organisation,
+    organization,
   };
 }
 
@@ -268,7 +256,7 @@ const READERS: Readonly<Record<LegistarEndpoint, (o: Obj, j: Jurisdiction, day: 
         base: n.base,
         status: n.status,
         meeting_kind: n.meetingKind,
-        organisation: n.organisation,
+        organization: n.organization,
       },
       extra: { markers: n.markers },
     };
@@ -325,7 +313,7 @@ const READERS: Readonly<Record<LegistarEndpoint, (o: Obj, j: Jurisdiction, day: 
         time: given(o.EventTime),
         status: n.status,
         meeting_kind: n.meetingKind,
-        organisation: n.organisation,
+        organization: n.organization,
         agenda_status: given(o.EventAgendaStatusName),
         minutes_status: given(o.EventMinutesStatusName),
         agenda_file: given(o.EventAgendaFile),
@@ -392,14 +380,33 @@ const READERS: Readonly<Record<LegistarEndpoint, (o: Obj, j: Jurisdiction, day: 
   },
 };
 
-// The second guard: a fact, or a part of one, named as a contact field never leaves.
+// The second guard: a fact, or a part of one, named as a contact field never leaves. Copied with a stack of its own,
+// not by recursion, so a value nested as deep as JSON.parse accepts is copied, never a stack overflow.
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 function scrub(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(scrub);
-  if (v === null || typeof v !== "object") return v;
-  const out: Record<string, JsonValue> = {};
-  for (const [k, x] of Object.entries(v as Record<string, JsonValue>)) if (!isContactField(k)) out[k] = scrub(x);
-  return out;
+  const copy = (x: JsonValue): JsonValue => (x === null || typeof x !== "object" ? x : Array.isArray(x) ? [] : {});
+  const root = copy(v);
+  const work: [JsonValue, JsonValue][] = [[v, root]];
+  for (let item = work.pop(); item !== undefined; item = work.pop()) {
+    const [from, to] = item;
+    if (Array.isArray(from)) {
+      const out = to as JsonValue[];
+      for (const x of from) {
+        const c = copy(x);
+        out.push(c);
+        if (c !== x) work.push([x, c]);
+      }
+    } else if (from !== null && typeof from === "object") {
+      const out = to as Record<string, JsonValue>;
+      for (const [k, x] of Object.entries(from as Record<string, JsonValue>)) {
+        if (isContactField(k)) continue;
+        const c = copy(x);
+        out[k] = c;
+        if (c !== x) work.push([x, c]);
+      }
+    }
+  }
+  return root;
 }
 const scrubbed = (o: Record<string, JsonValue>): Record<string, JsonValue> => scrub(o) as Record<string, JsonValue>;
 

@@ -10,7 +10,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   CivicText,
   Comparison,
-  NamedOrganisation,
+  NamedOrganization,
   OverLimit,
   RosterDetection,
   RosterRow,
@@ -29,6 +29,7 @@ import {
   type Line,
   leadingName,
   namedAs,
+  numericOrder,
   removeSpans,
   rosterWordPatterns,
   type SelfLine,
@@ -238,7 +239,7 @@ export function detectStaffRoster(document: CivicText, j: Jurisdiction): RosterD
 /** The organization a title names: the heading just before the self-naming line; else the self-naming line itself,
  *  its roster words removed, when what remains names a unit; else the first line when it is a heading. A heading has
  *  no digit and no colon, is not a lone name and prints no staff title. */
-export function organisationOf(lines: readonly Line[], selfLines: readonly SelfLine[], j: Jurisdiction): Line | null {
+export function organizationOf(lines: readonly Line[], selfLines: readonly SelfLine[], j: Jurisdiction): Line | null {
   const titles = titlePatterns(j);
   const selfAt = new Set(selfLines.map((x) => x.offset));
   const heading = (x: Line | undefined): x is Line =>
@@ -266,7 +267,7 @@ export function organisationOf(lines: readonly Line[], selfLines: readonly SelfL
 }
 
 /** The document's own stated date: from its first eight lines, or a line beside its self-naming line. */
-export function asOfOf(lines: readonly Line[], selfLines: readonly SelfLine[]) {
+export function asOfOf(lines: readonly Line[], selfLines: readonly SelfLine[], j: Jurisdiction) {
   const near = new Set(lines.slice(0, 8));
   for (const s of selfLines) {
     const i = lines.findIndex((x) => x.offset === s.offset);
@@ -275,13 +276,16 @@ export function asOfOf(lines: readonly Line[], selfLines: readonly SelfLine[]) {
       if (x) near.add(x);
     }
   }
-  return statedDate(lines.filter((x) => near.has(x)));
+  return statedDate(
+    lines.filter((x) => near.has(x)),
+    numericOrder(j),
+  );
 }
 
 export function placedDate(d: ReturnType<typeof statedDate>, locate: CivicText["locate"]): StatedDate | null {
   return d ? { text: d.text, date: d.date, precision: d.precision, source: at(locate, d.offset) } : null;
 }
-export function placedOrganisation(o: Line | null, locate: CivicText["locate"]): NamedOrganisation | null {
+export function placedOrganization(o: Line | null, locate: CivicText["locate"]): NamedOrganization | null {
   return o ? { text: o.text, source: at(locate, o.offset) } : null;
 }
 
@@ -290,16 +294,17 @@ export function placedOrganisation(o: Line | null, locate: CivicText["locate"]):
 export function readStaffRoster(document: CivicText, j: Jurisdiction): StaffRosterReading | OverLimit {
   const over = textOver(document);
   if (over) return over;
-  const { lines, rows } = readRows(String(document.text ?? ""), j, true);
+  const { lines, rows } = readRows(String(document?.text ?? ""), j, true);
   const self = selfNamingLines(lines, rosterWordPatterns(j));
-  const out: RosterRow[] = rows.map(({ offset, ...r }) => ({ ...r, source: at(document.locate, offset) }) as RosterRow);
+  const locate = document?.locate;
+  const out: RosterRow[] = rows.map(({ offset, ...r }) => ({ ...r, source: at(locate, offset) }) as RosterRow);
   return {
     rows: out,
     divided: out.filter((r) => "name" in r).length,
     whole: out.filter((r) => "line" in r).length,
-    asOf: placedDate(asOfOf(lines, self), document.locate),
-    organisation: placedOrganisation(organisationOf(lines, self, j), document.locate),
-    at: typeof document.at === "string" ? document.at : null,
+    asOf: placedDate(asOfOf(lines, self, j), locate),
+    organization: placedOrganization(organizationOf(lines, self, j), locate),
+    at: typeof document?.at === "string" ? document.at : null,
   };
 }
 
