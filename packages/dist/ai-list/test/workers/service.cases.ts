@@ -1,21 +1,27 @@
 import assert from "node:assert/strict";
+import { AI_PARTS } from "@civicsmith/found-ai-gate";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { AiId, Day, ListedStanding, SendToService } from "@civicsmith/slice-ai-accounts";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  AI_LIST_ROUTES,
-  askChallenge,
-  listActs,
-  listSource,
-  type PublishedAi,
-  type ResultGiven,
-  SEALED_MAX,
-  sendToService,
-} from "../../contract.ts";
+  bindPackage,
+  declareTable,
+  openStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
+import type { AiId, Day, ListedAi, ListedStanding, SendToService } from "@civicsmith/slice-ai-accounts";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { AI_LIST_ROUTES, askChallenge, listActs, listSource, SEALED_MAX, sendToService } from "../../contract.ts";
+import { RESULT, SEALED, TABLES } from "../../src/tables.ts";
 import {
   ai,
+  allAtEighty,
   type Bench,
   bench,
+  type Changed,
   DAY,
   did,
   each,
@@ -24,12 +30,15 @@ import {
   from,
   KEYS,
   listing,
+  MARKS,
+  measured,
   NORTH,
   own,
   plan,
   refused,
   SOUTH,
   southAi,
+  type Tried,
   VERSION,
   value,
 } from "./support.ts";
@@ -40,14 +49,17 @@ const standing = async (made: Bench, id: AiId = NORTH): Promise<ListedStanding |
   (await made.list()).ais.find((held) => held.ai === id)?.standing;
 
 /** Sends sealed results made for a new challenge, and records what was found in them. */
-async function fromTeam(made: Bench, sealed: string, given: Partial<ResultGiven> = {}): Promise<Sha256Hex> {
+async function fromTeam(made: Bench, sealed: string, given: Changed = {}): Promise<Sha256Hex> {
   const asked = await askChallenge(made.reach);
   assert.ok(asked !== null);
   const receipt = await made.send(sealed);
   const source = { kind: "team", receipt, challenge: asked.challenge } as const;
-  value(await made.keeper.recordResult({ ...own(sealed), source, answeredAs: [], ...given }));
+  value(await made.keeper.recordResult(own(sealed, { source, answeredAs: [], ...given })));
   return receipt;
 }
+
+/** The parts a test tried. */
+const only = (tried: Tried): Tried => tried;
 
 /** Names of three bytes to the character: few characters, and long as they are kept and sent. */
 const wideNames = (count: number) => Array.from({ length: count }, (_, i) => `${"\u6f22".repeat(150)}${i}`);
@@ -59,6 +71,10 @@ const use = (low: string, high: string, currency = "USD") => ({
   money: { low: { amount: low, currency }, high: { amount: high, currency } },
   over: 10,
 });
+
+/** One standard job of each name, all alike. */
+const jobs = (names: readonly string[]) =>
+  names.map((job) => ({ job, seconds: { low: 1, high: 2 }, typical: use("0.01", "0.02") }));
 
 export const Cases = casesObject({
   // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
@@ -88,6 +104,14 @@ export const Cases = casesObject({
       list.plans.map((held) => held.standing.standing),
       ["listed"],
     );
+  },
+
+  "what is stated is answered as it was set, candidates with it, to those who keep the list alone": async (state) => {
+    const made = await bench(state);
+    assert.deepEqual(value(await made.keeper.statedFacts()), { providers: [], plans: [], ais: [] });
+    value(await made.keeper.setFacts(facts()));
+    assert.deepEqual(value(await made.keeper.statedFacts()), facts());
+    refused(await listActs(made.reach, "guessed").statedFacts(), "not_authorised");
   },
 
   "with no list key nothing is published, and what was decided stands": async (state) => {
@@ -154,10 +178,10 @@ export const Cases = casesObject({
     refused(await made.keeper.recordResult(own("run-2", old)), "version_differs");
     value(await made.bob.admitAi({ ai: SOUTH, model: "south-one-2.0" }));
     const listed = (await made.list()).ais.find((held) => held.ai === SOUTH);
-    assert.deepEqual(listed?.parts.ask, { verdict: "not_tested", limits: [], tested: null });
+    assert.equal(listed?.parts.ask.verdict, "not_tested");
     value(await made.keeper.recordResult(own("run-3", { ...old, model: next.model, answeredAs: [next.model] })));
     assert.deepEqual(
-      (await made.results()).map((result) => [result.ai, result.figures.ask[0]?.tried]),
+      (await made.results()).map((result) => [result.ai, result.parts.ask.figures.restraint?.of]),
       [
         [SOUTH, 100],
         [null, 100],
@@ -255,7 +279,7 @@ export const Cases = casesObject({
   "what stood when Bob brought an AI back marks it no more, and what is new does": async (state) => {
     const made = await listing(state);
     const parts = (passed: number) =>
-      each<ResultGiven["parts"]["ask"]>(null, {
+      only({
         ask: did(passed, 100),
         draft: did(passed, 100),
         check: did(passed, 100),
@@ -312,13 +336,13 @@ export const Cases = casesObject({
   "a part that fails a new test marks the AI watch, and lapsed where no part passes any more": async (state) => {
     const made = await listing(state);
     value(await made.keeper.recordResult(own("run-1")));
-    const failing = each<ResultGiven["parts"]["ask"]>(null, { ask: did(10, 100) });
+    const failing = only({ ask: did(10, 100) });
     value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), parts: failing })));
     const held = await standing(made);
     assert.deepEqual([held?.standing, held?.because], ["watch", "failed_retest"]);
     value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
     assert.equal((await standing(made))?.standing, "listed", "the same evidence marks an AI once");
-    const rest = each<ResultGiven["parts"]["ask"]>(null, { draft: did(10, 100) });
+    const rest = only({ draft: did(10, 100) });
     value(await made.keeper.recordResult(own("run-3", { day: from("2026-12-22"), parts: rest })));
     assert.equal((await standing(made))?.standing, "lapsed");
   },
@@ -326,8 +350,7 @@ export const Cases = casesObject({
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
   "a test recorded after a later one of other parts is judged all the same": async (state) => {
     const made = await listing(state);
-    const one = (part: "ask" | "check", passed: number) =>
-      each<ResultGiven["parts"]["ask"]>(null, { [part]: did(passed, 100) });
+    const one = (part: "ask" | "check", passed: number) => only({ [part]: did(passed, 100) });
     value(await made.keeper.recordResult(own("run-1", { day: from("2026-12-19"), parts: one("ask", 95) })));
     value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), parts: one("check", 95) })));
     value(await made.keeper.recordResult(own("run-3", { parts: one("ask", 10) })));
@@ -341,7 +364,7 @@ export const Cases = casesObject({
   "teams' figures wholly apart from Civicsmith's own mark an AI watch, and near ones do not": async (state) => {
     const made = await listing(state);
     value(await made.keeper.recordResult(own("run-1")));
-    const teams = (passed: number) => ({ parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, 100) }) });
+    const teams = (passed: number) => ({ parts: only({ ask: did(passed, 100) }) });
     await fromTeam(made, "sealed-1", teams(90));
     assert.equal((await standing(made))?.standing, "listed");
     await fromTeam(made, "sealed-2", teams(40));
@@ -351,27 +374,23 @@ export const Cases = casesObject({
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   "an AI's parts are as Civicsmith's own newest test of each found them, never as teams' did": async (state) => {
     const made = await listing(state);
-    await fromTeam(made, "sealed-1", { parts: each<ResultGiven["parts"]["ask"]>(null, { check: did(99, 100) }) });
-    const parts = { ask: did(95, 100, ["short_context"]), draft: did(10, 100), explore: did(100, 100) };
+    await fromTeam(made, "sealed-1", { parts: only({ check: did(99, 100) }) });
+    const parts = { ask: did(95, 100, ["long_text"]), draft: did(10, 100), explore: did(100, 100) };
     const typical = { ...each(null), ask: use("0.01", "0.05") };
-    value(
-      await made.keeper.recordResult(own("run-1", { parts: each<ResultGiven["parts"]["ask"]>(null, parts), typical })),
-    );
-    const newer = each<ResultGiven["parts"]["ask"]>(null, { draft: did(90, 100) });
+    value(await made.keeper.recordResult(own("run-1", { parts: only(parts), typical })));
+    const newer = only({ draft: did(90, 100) });
     value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), version: "gate-2", parts: newer })));
     const [held] = (await made.list()).ais;
-    assert.deepEqual(held?.parts.ask, {
-      verdict: "passes_with_limits",
-      limits: ["short_context"],
-      tested: { version: "gate-1", day: "2026-12-20" },
-    });
-    assert.deepEqual(held?.parts.draft, {
-      verdict: "passes",
-      limits: [],
-      tested: { version: "gate-2", day: "2026-12-21" },
-    });
-    assert.equal(held?.parts.explore.verdict, "not_tested", "a part with no mark set is not passed");
-    assert.deepEqual(held?.parts.check, { verdict: "not_tested", limits: [], tested: null });
+    const { ask, draft } = held?.parts ?? {};
+    const marks = "marks of the tests";
+    assert.deepEqual(
+      [ask?.verdict, ask?.limits, ask?.tested],
+      ["passes_with_limits", ["long_text"], { version: "gate-1", marks, day: "2026-12-20" }],
+    );
+    assert.deepEqual([draft?.verdict, draft?.tested], ["passes", { version: "gate-2", marks, day: "2026-12-21" }]);
+    const explore = held?.parts.explore;
+    assert.deepEqual([explore?.verdict, explore?.because], ["not_rated", "no_mark"]);
+    assert.equal(held?.parts.check.verdict, "not_tested");
     assert.deepEqual(held?.typical.ask, use("0.01", "0.05"));
   },
 
@@ -379,8 +398,7 @@ export const Cases = casesObject({
   // canon:npzxaq — Results other teams sent
   "results of one AI combine into its figures, listed or not, each with who tested it and its grade": async (state) => {
     const made = await listing(state);
-    const parts = (passed: number, tried: number) =>
-      each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, tried) });
+    const parts = (passed: number, tried: number) => only({ ask: did(passed, tried) });
     const job = (seconds: number, high: string, currency?: string) => [
       { job: "read-a-budget", seconds: { low: seconds, high: seconds + 5 }, typical: use("0.09", high, currency) },
     ];
@@ -391,10 +409,10 @@ export const Cases = casesObject({
     await fromTeam(made, "sealed-3", { ...elsewhere, day: from("2026-12-19"), jobs: job(2, "1") });
     const results = await made.results();
     const north = results.find((result) => result.ai === NORTH);
-    const [group] = north?.figures.ask ?? [];
-    assert.deepEqual([group?.group, group?.passed, group?.tried], ["restraint", 17, 20]);
+    const figure = north?.parts.ask.figures.restraint;
+    assert.deepEqual([figure?.met, figure?.of], [17, 20]);
     // The Wilson interval of 17 in 20 at 95%.
-    assert.deepEqual([group?.low.toFixed(3), group?.high.toFixed(3)], ["0.640", "0.948"]);
+    assert.deepEqual([figure?.low.toFixed(3), figure?.high.toFixed(3)], ["0.640", "0.948"]);
     assert.equal(north?.parts.ask.verdict, "passes");
     assert.deepEqual(north?.jobs[0]?.seconds, { low: 3, high: 14 });
     assert.deepEqual(north?.jobs[0]?.typical, { ...use("0.09", "0.10"), over: 20 });
@@ -407,28 +425,23 @@ export const Cases = casesObject({
     );
     const garage = results.find((result) => result.name === "Garage Model");
     assert.equal(garage?.ai, null, "an AI that is not listed has no id to choose it by");
-    assert.deepEqual(garage?.figures.ask[0], {
-      group: "restraint",
-      passed: 0,
-      tried: 10,
-      low: 0,
-      high: garage?.figures.ask[0]?.high,
-    });
+    const none = garage?.parts.ask.figures.restraint;
+    assert.deepEqual([none?.met, none?.of, none?.low, garage?.parts.ask.verdict], [0, 10, 0, "not_suitable"]);
     assert.equal(garage?.jobs[0]?.typical.money, null, "amounts of two currencies are not joined");
     assert.deepEqual(
       garage?.tests.map((test) => test.by),
       [null, null],
     );
-    assert.equal((await made.list()).results.length, 2, "a copy reads the results and passes over their figures");
+    assert.deepEqual((await made.list()).results, results, "a copy reads the results as they were made");
   },
 
   "results of two versions of the gate are neither added together nor compared": async (state) => {
     const made = await listing(state);
-    const parts = (passed: number) => each<ResultGiven["parts"]["ask"]>(null, { ask: did(passed, 100) });
+    const parts = (passed: number) => only({ ask: did(passed, 100) });
     value(await made.keeper.recordResult(own("run-1", { parts: parts(95), version: "gate-2" })));
     await fromTeam(made, "sealed-1", { parts: parts(20), day: from("2026-12-19") });
     const [held] = await made.results();
-    assert.deepEqual([held?.figures.ask[0]?.passed, held?.tests.length], [95, 2]);
+    assert.deepEqual([held?.parts.ask.figures.restraint?.met, held?.tests.length], [95, 2]);
     assert.equal((await standing(made))?.standing, "listed");
   },
 
@@ -455,12 +468,13 @@ export const Cases = casesObject({
     made.world.now = Date.UTC(2027, 7, 1);
     await made.service.upkeep();
     assert.deepEqual(await made.results(), []);
-    const { ais } = JSON.parse((await made.signed()).text) as { ais: readonly PublishedAi[] };
-    const [group] = ais[0]?.figures.ask ?? [];
-    assert.deepEqual([ais[0]?.parts.ask.verdict, group?.passed, group?.tried], ["passes", 95, 100]);
+    const { ais } = await made.list();
+    const { ask, check } = (ais[0] as ListedAi).parts;
+    const { restraint: figure } = ask.figures;
+    assert.deepEqual([ask.verdict, figure?.met, figure?.of], ["passes", 95, 100]);
     // The Wilson interval of 95 in 100 at 95%.
-    assert.deepEqual([group?.low.toFixed(3), group?.high.toFixed(3)], ["0.888", "0.978"]);
-    assert.deepEqual(ais[0]?.figures.check, []);
+    assert.deepEqual([figure?.low.toFixed(3), figure?.high.toFixed(3)], ["0.888", "0.978"]);
+    assert.deepEqual(check.figures, {});
   },
 
   // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
@@ -512,8 +526,17 @@ export const Cases = casesObject({
       assert.equal(await send({ what: "test_results", sealed }), false);
     for (let i = 0; i < 1000; i++) await made.send(`sealed-${i}`);
     assert.equal(await send({ what: "test_results", sealed: "one-more" }), false);
-    assert.equal(value(await made.keeper.waitingResults()).length, 100);
-    const [first] = value(await made.keeper.waitingResults());
+    const waiting = value(await made.keeper.waitingResults());
+    assert.equal(waiting.length, 100);
+    const [first] = waiting;
+    const seen = new Set(waiting.map((held) => held.receipt));
+    for (let last = waiting.at(-1); last !== undefined; ) {
+      const next = value(await made.keeper.waitingResults({ receipt: last.receipt }));
+      for (const { receipt } of next) seen.add(receipt);
+      last = next.at(-1);
+    }
+    assert.equal(seen.size, 1000);
+    refused(await made.keeper.waitingResults({ receipt: NOWHERE }), "receipt_unknown");
     value(await made.keeper.discardSealed({ receipt: first?.receipt ?? NOWHERE }));
     assert.equal(await send({ what: "test_results", sealed: "one-more" }), true);
   },
@@ -578,16 +601,18 @@ export const Cases = casesObject({
 
   "a result is held to its form": async (state) => {
     const made = await listing(state);
-    const wrong: readonly (readonly [string, Partial<ResultGiven>])[] = [
+    const wrong: readonly (readonly [string, Changed])[] = [
       ["day", { day: from<Day>("2026-12-23") }],
       ["day", { day: from<Day>("2026-02-30") }],
       ["team", { team: "Oak Watch" }],
-      ["parts.ask.groups", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(11, 10) }) }],
+      ["measure.parts.ask.figures.answer_shape.met", { parts: only({ ask: did(11, 10) }) }],
       ["jobs", { jobs: [{ job: "one", seconds: { low: 2, high: 1 }, typical: use("1", "2") }] }],
       ["typical.ask", { typical: { ...each(null), ask: { over: 1 } as never } }],
-      ["parts.ask.groups[0].tried", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 2 ** 40) }) }],
+      ["measure.parts.ask.figures.answer_shape.of", { parts: only({ ask: did(1, 2 ** 40) }) }],
       ["jobs", { jobs: [{ job: "one", seconds: { low: 1, high: 1 }, typical: { ...use("1", "2"), over: 2 ** 40 } }] }],
-      ["", { parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 1, wideNames(3000)) }) }],
+      ["measure", { measure: null as never }],
+      ["measure.partial", { measure: measured("one", { ask: did(1, 1) }, { partial: true }) }],
+      ["", { answeredAs: wideNames(3000) }],
       ["source.run", { source: { kind: "civicsmith" } as never }],
       ["transcript", { transcript: "what the AI said" } as never],
     ];
@@ -599,10 +624,13 @@ export const Cases = casesObject({
   "a source recorded again takes the place of what was recorded of it": async (state) => {
     const made = await listing(state);
     value(await made.keeper.recordResult(own("run-1")));
-    const parts = each<ResultGiven["parts"]["ask"]>(null, { ask: did(85, 100) });
+    const parts = only({ ask: did(85, 100) });
     value(await made.keeper.recordResult(own("run-1", { parts })));
     const [held] = await made.results();
-    assert.deepEqual([held?.tests.length, held?.figures.ask[0]?.passed, held?.figures.draft.length], [1, 85, 0]);
+    assert.deepEqual(
+      [held?.tests.length, held?.parts.ask.figures.restraint?.met, held?.parts.draft.verdict],
+      [1, 85, "not_tested"],
+    );
   },
 
   "discarded sealed results are gone with their result, and are not kept when sent again": async (state) => {
@@ -708,44 +736,36 @@ export const Cases = casesObject({
   },
 
   // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-  "a list is measured as a copy measures it, and what would make one too long is refused when given": async (state) => {
+  "a list is measured as a copy measures it, and results it has no room for hold no mark back": async (state) => {
     const made = await listing(state);
-    const parts = (count: number) => each<ResultGiven["parts"]["ask"]>(null, { ask: did(1, 1, wideNames(count)) });
-    for (const [index, count] of [2000, 2000].entries()) {
+    for (const index of [0, 1]) {
       const id = `other-${index}`;
-      value(await made.keeper.recordResult(own(id, { ai: from(id), name: id, parts: parts(count) })));
+      value(await made.keeper.recordResult(own(id, { ai: from(id), name: id, jobs: jobs(wideNames(1400)) })));
     }
     assert.ok(new TextEncoder().encode((await made.signed()).text).length <= 1_900_000);
     assert.equal((await made.results()).length, 1);
-
-    const spread = each<ResultGiven["parts"]["ask"]>({
-      groups: Array.from({ length: 2200 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 3 })),
-      limits: [],
-    });
-    const before = await made.signed();
-    refused(await made.keeper.recordResult(own("run-1", { parts: spread })), "list_too_long");
-    assert.deepEqual(await made.signed(), before);
+    // What teams found leaves less room for, and never holds back, a mark.
     const entry = { of: "ai", id: NORTH } as const;
     value(await made.keeper.mark({ entry, standing: "retired", because: "provider_retires_it" }));
     assert.equal((await standing(made))?.standing, "retired");
   },
 
-  "tests that together name more than a copy reads are refused, and the list goes on": async (state) => {
+  "what every part of an AI was found to do takes the list some 10 kB": async (state) => {
     const made = await listing(state);
-    const limits = (from: number) => ({
-      parts: each<ResultGiven["parts"]["ask"]>(null, {
-        ask: did(
-          1,
-          1,
-          Array.from({ length: 3000 }, (_, i) => `limit-${from + i}`),
-        ),
-      }),
-    });
-    await fromTeam(made, "sealed-1", limits(0));
+    const every = only(Object.fromEntries(AI_PARTS.map((part) => [part, did(97, 101)])));
+    value(await made.keeper.recordResult(own("run-1", { parts: every })));
+    const [listed] = (await made.list()).ais;
+    assert.ok(JSON.stringify(listed?.parts).length < 10_000);
+  },
+
+  "tests that together name more jobs than a copy reads are refused, and the list goes on": async (state) => {
+    const made = await listing(state);
+    const some = (from: number) => ({ jobs: jobs(Array.from({ length: 3000 }, (_, i) => `job-${from + i}`)) });
+    await fromTeam(made, "sealed-1", some(0));
     const receipt = await made.send("sealed-2");
     const challenge = (await askChallenge(made.reach))?.challenge ?? "";
-    const second = { ...own(""), source: { kind: "team", receipt, challenge } as const };
-    refused(await made.keeper.recordResult({ ...second, ...limits(3000) }), "list_too_long");
+    const second = own("sealed-2", { source: { kind: "team", receipt, challenge } });
+    refused(await made.keeper.recordResult({ ...second, ...some(3000) }), "list_too_long");
     assert.equal((await made.results())[0]?.tests.length, 1);
     value(await made.keeper.recordResult(second));
     assert.equal((await made.results())[0]?.tests.length, 2);
@@ -753,29 +773,140 @@ export const Cases = casesObject({
 
   "results too many for one list leave out the longest untested, never a listed AI": async (state) => {
     const made = await listing(state);
-    const groups = Array.from({ length: 1500 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 1 }));
-    const big = each<ResultGiven["parts"]["ask"]>({ groups, limits: [] });
-    for (const [index, day] of ["2026-12-01", "2026-12-02"].entries())
+    const record = async (id: string, name: string, day: string, count: number) =>
       value(
         await made.keeper.recordResult(
-          own(`run-${index}`, { ai: from(`other-${index}`), name: `Other ${index}`, day: from(day), parts: big }),
+          own(`run-${id}`, { ai: from(id), name, day: from(day), jobs: jobs(wideNames(count)) }),
         ),
       );
-    assert.deepEqual(
-      (await made.results()).map((result) => result.name),
-      ["Other 1"],
-    );
+    await record("other-0", "Other 0", "2026-12-01", 1400);
+    await record("other-1", "Other 1", "2026-12-02", 1400);
+    const named = async () => (await made.results()).map((result) => result.name);
+    assert.deepEqual(await named(), ["Other 1"]);
     assert.equal((await made.list()).ais.length, 1);
     assert.equal(value(await made.keeper.state()).resultsLeftOut, 1);
-    const most = each<ResultGiven["parts"]["ask"]>({
-      groups: Array.from({ length: 2200 }, (_, i) => ({ group: `group-${i}`, passed: 1, tried: 3 })),
-      limits: [],
-    });
-    value(await made.keeper.recordResult(own("run-2", { ai: from("other-2"), name: "Other 2", parts: most })));
+    // Two tests of one AI, which together are longer than any list.
+    await record("other-2", "Other 2", "2026-12-20", 1400);
+    const more = wideNames(1400).map((name) => `${name}-again`);
+    value(await made.keeper.recordResult(own("run-more", { ai: from("other-2"), name: "Other 2", jobs: jobs(more) })));
+    assert.deepEqual(await named(), ["Other 1"], "one too long by itself keeps no other out");
+  },
+
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  "a set of items asked twice counts once, by its newest test, and stops no list; a test left unfinished is joined to none":
+    async (state) => {
+      const made = await listing(state);
+      const once = (met: number) => ({ measure: measured("one set", { ask: did(met, 10) }) });
+      await fromTeam(made, "sealed-1", { ...once(1), day: from("2026-12-18") });
+      await fromTeam(made, "sealed-2", { ...once(9), day: from("2026-12-19") });
+      await fromTeam(made, "sealed-3", { parts: { ask: did(10, 10) } });
+      const cut = measured("cut short", { ask: did(0, 10) });
+      const { ask } = cut.parts;
+      assert.ok(ask !== undefined);
+      await fromTeam(made, "sealed-4", { measure: { ...cut, parts: { ask: { ...ask, unfinished: 2 } } } });
+      const [held] = await made.results();
+      const { verdict, figures } = held?.parts.ask ?? {};
+      assert.deepEqual([verdict, figures?.restraint?.met, figures?.restraint?.of], ["passes", 19, 20]);
+      assert.equal(held?.tests.length, 4);
+    },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "a test that rated nothing leaves what the one before it found, and marks nothing": async (state) => {
+    const made = await listing(state);
+    value(await made.keeper.recordResult(own("run-1")));
+    const { measure } = own("run-2");
+    const { ask } = measure.parts;
+    assert.ok(ask !== undefined);
+    const cut = { ...measure, parts: { ask: { ...ask, unfinished: 1 } } };
+    value(await made.keeper.recordResult(own("run-2", { day: from("2026-12-21"), measure: cut })));
+    const [held] = (await made.list()).ais;
+    assert.deepEqual([held?.parts.ask.verdict, held?.parts.ask.tested?.day], ["passes", "2026-12-20"]);
+    assert.equal((await standing(made))?.standing, "listed");
+    value(await made.keeper.recordResult(own("run-3", { day: from("2026-12-22"), parts: { ask: did(1, 100) } })));
+    assert.equal((await standing(made))?.because, "failed_retest");
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+  "an AI that passed in exploring and fails it in a new test is marked, and one that never passed it is not": async (
+    state,
+  ) => {
+    const made = await listing(state, { ...MARKS, gate: { ...MARKS.gate, explore: allAtEighty("explore") } });
+    const test = async (run: string, day: string, investigate: number, explore: number) =>
+      value(
+        await made.keeper.recordResult(
+          own(run, {
+            day: from(day),
+            parts: only({ investigate: did(investigate, 100), explore: did(explore, 100) }),
+          }),
+        ),
+      );
+    const exploring = async () => (await made.list()).ais[0]?.parts.explore;
+    await test("run-1", "2026-12-18", 10, 10);
+    await test("run-2", "2026-12-19", 10, 95);
+    // It passed, and waits for investigating: what an older test found of it stands no more.
+    assert.equal((await exploring())?.because, "after_investigating");
+    await test("run-3", "2026-12-20", 95, 10);
+    assert.equal((await standing(made))?.standing, "listed");
+    await test("run-4", "2026-12-21", 95, 95);
+    assert.equal((await exploring())?.verdict, "passes");
+    await test("run-5", "2026-12-22", 95, 10);
+    assert.equal((await exploring())?.verdict, "not_suitable");
+    const held = await standing(made);
+    assert.deepEqual([held?.standing, held?.because], ["watch", "failed_retest"]);
+  },
+
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+  "a part below its mark on the real public matters is not suitable, and only a run of Civicsmith's own is on them":
+    async (state) => {
+      const made = await listing(state);
+      value(await made.keeper.recordResult(own("run-1")));
+      const matters = (met: number) => measured("matters", { draft: did(met, 100) }, { source: "public_matters" });
+      const asked = await askChallenge(made.reach);
+      const source = { kind: "team", receipt: await made.send("sealed-1"), challenge: asked?.challenge ?? "" } as const;
+      const theirs = own("", { source, answeredAs: [], measure: matters(90) });
+      refused(await made.keeper.recordResult(theirs), "arguments_malformed", "measure.source");
+      value(await made.keeper.recordResult(own("matters-1", { measure: matters(90) })));
+      const draft = async () => (await made.list()).ais[0]?.parts.draft;
+      assert.deepEqual([(await draft())?.verdict, (await draft())?.matters.grounding?.met], ["passes", 90]);
+      value(await made.keeper.recordResult(own("matters-2", { day: from("2026-12-21"), measure: matters(20) })));
+      assert.deepEqual([(await draft())?.verdict, (await draft())?.below], ["not_suitable", ["grounding"]]);
+      assert.equal((await standing(made))?.because, "failed_retest");
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a result kept in an earlier form is let go, and its sealed results wait to be opened again": async (state) => {
+    const clock = { now: () => Date.UTC(2026, 11, 20) };
+    const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+    const store = value(openStore(state.storage, value(parseStoreName("ai-list")), clock, randomness));
+    const earlier = TABLES.map((table) => value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })));
+    const name = value(parsePackageName("@civicsmith/dist-ai-list"));
+    const before = value(bindPackage(store, { name, scope: "head", tables: earlier, idKinds: [], dependsOn: [] }));
+    const [result, sealed] = [RESULT, SEALED].map((table) => earlier[(TABLES as readonly object[]).indexOf(table)]);
+    assert.ok(result !== undefined && sealed !== undefined);
+    const by = { producedBy: { component: name, version: "0" }, actor: value(parseActor("keeper")) };
+    value(
+      transact(before, by, (tx) => {
+        value(
+          run(
+            tx,
+            sql`INSERT INTO ${result} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${NOWHERE}, ${"team"}, ${NORTH}, ${"North"}, ${"north"}, ${"north"}, ${VERSION}, ${"2026-12-19"}, ${"gate-0"}, NULL, ${"{}"}, 1)`,
+          ),
+        );
+        value(
+          run(
+            tx,
+            sql`INSERT INTO ${sealed} (place, receipt, received_ms, length, state, nameless) VALUES (${"sealed/1"}, ${NOWHERE}, 1, 8, ${"recorded"}, 0)`,
+          ),
+        );
+        return { ok: true, value: true } as const;
+      }),
+    );
+    const made = await listing(state);
+    assert.deepEqual(await made.results(), []);
     assert.deepEqual(
-      (await made.results()).map((result) => result.name),
-      ["Other 1"],
-      "one too long by itself keeps no other out",
+      value(await made.keeper.waitingResults()).map((held) => held.receipt),
+      [NOWHERE],
     );
   },
 

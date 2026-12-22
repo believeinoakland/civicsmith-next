@@ -31,10 +31,11 @@ import {
 import { MANIFEST_PATH, type Manifest, type ManifestFile } from "@civicsmith/slice-case-document";
 import type * as Contract from "../contract.ts";
 import type { EditionRef } from "../contract.ts";
+import { claimOf, deletedBy } from "./deletion.ts";
 import { add, change, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { accept, must } from "./outcome.ts";
 import { tell } from "./publish.ts";
-import { ARCHIVED, ARCHIVES, ARCHIVING, EDITIONS, FILES, SYSTEM } from "./tables.ts";
+import { ARCHIVED, ARCHIVES, ARCHIVING, EDITIONS, FILES, STAMPS, SYSTEM } from "./tables.ts";
 import { textOf, textRange } from "./texts.ts";
 import { utf8 } from "./utf8.ts";
 import { crc32, layOut, type ZipLayout, zipRange } from "./zip.ts";
@@ -253,13 +254,13 @@ type Owed = {
   readonly step: string | null;
 };
 
-/** The edition due by an instant that has waited longest: since it was last worked on, or since it was published. */
+/** The edition due by an instant, none deleted, that has waited longest: since it was last worked on, or since it was published. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 function longestWaiting(kernel: Kernel, by: Instant, passed: ReadonlySet<string>): Owed | null {
   const row = kernel
     .rows(
-      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
+      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = e.case_id AND s.edition = e.edition AND s.stamp = 'deleted') AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
     )
     .find((one) => !passed.has(`${text(one, "case_id")} ${whole(one, "edition")}`));
   return row === undefined
@@ -289,7 +290,7 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
     const { ref, project, failures } = owed;
     const key = `${ref.case} ${ref.edition}`;
     passed.add(key);
-    const claim = acquireClaim(kernel.start.store, `case-file ${key}`, SYSTEM, CLAIM_MILLISECONDS);
+    const claim = acquireClaim(kernel.start.store, claimOf(ref), SYSTEM, CLAIM_MILLISECONDS);
     if (!claim.ok) {
       if (claim.code !== "claim_held" || claim.until === undefined) throw new Error(`publication: ${claim.code}`);
       // Another run has it: this one yields, and looks again once that claim can no longer be live.
@@ -299,12 +300,14 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
     let step: Step | null = stepKept(owed.step);
     try {
       const work = workOn(kernel, ref);
-      while (step !== null && pieces < PIECES_A_RUN && !spent()) {
+      // One deleted meanwhile is left where it stands, for the consumer that destroys what was put of it.
+      const stands = (): boolean => deletedBy(kernel, ref) === null;
+      while (step !== null && pieces < PIECES_A_RUN && !spent() && stands()) {
         step = await advance(kernel, work, step);
         pieces++;
         if (step !== null) keep(kernel, ref, kernel.now(), 0, step);
       }
-      if (step === null) {
+      if (step === null && stands()) {
         end(kernel, ref, project, null);
         endedRows = true;
       }
@@ -342,7 +345,7 @@ function keepDue(kernel: Kernel, ref: EditionRef, due: Instant): void {
 /** When the next edition owed its archives is due, or `null` with none owed. */
 function nextDue(kernel: Kernel): Instant | null {
   const row = kernel.one(
-    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition)`,
+    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = e.case_id AND s.edition = e.edition AND s.stamp = 'deleted')`,
   );
   return row === null ? null : (textOrNull(row, "due") as Instant | null);
 }

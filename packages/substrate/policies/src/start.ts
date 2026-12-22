@@ -63,7 +63,7 @@ export function startPolicies(
   C.RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
 > {
-  const state = new PoliciesState(ops, norms, jurisdiction, entities, sight);
+  const state = new PoliciesState(norms, jurisdiction, entities, sight);
   const hold = registerLayer(norms, {
     layer: D.PACKAGE_NAME,
     kinds: KINDS,

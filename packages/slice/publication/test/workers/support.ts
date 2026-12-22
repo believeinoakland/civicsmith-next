@@ -80,6 +80,7 @@ import {
   carryFile,
   clearEdition,
   clearEntry,
+  type DeletionGround,
   type Delivered,
   DOCKET_FORMAT,
   type DocketEntry,
@@ -90,6 +91,7 @@ import {
   filesOwed,
   nextDocketEntry,
   nextEdition,
+  type OrderEffect,
   type OrderedPart,
   PUBLICATION_PACKAGE,
   type Publication,
@@ -619,7 +621,7 @@ export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody 
   captured: captured(text),
 });
 export const order = (
-  effect: "remove" | "redact" | "seal",
+  effect: OrderEffect,
   parts: readonly [OrderedPart, ...OrderedPart[]],
   says = "A judge ordered that part of this case be withheld.",
 ): EntryBody => ({
@@ -636,6 +638,11 @@ export const unseal = (earlier: number, parts: readonly [OrderedPart, ...Ordered
   order: { effect: "unseal", order: earlier, parts },
   says: "The judge ended the earlier order.",
 });
+
+export const deletion = (
+  ground: DeletionGround = { is: "unlawful_to_hold" },
+  reason = "It showed something nobody may hold.",
+): EntryBody => ({ kind: "deletion", shelf: "listed", ground, reason });
 
 /** The next entry of a case's docket. */
 export function entryOf(

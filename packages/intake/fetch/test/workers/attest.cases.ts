@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signatures";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Observation, Receipt } from "@civicsmith/kernel-provenance";
-import { parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
+import { cutReceiptAddress, type Observation, type Receipt } from "@civicsmith/kernel-provenance";
+import { askHold, parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ArchiveSaveChoice,
@@ -843,6 +843,45 @@ export const Cases = casesObject({
       standing(w, ann, capture).attempts.map(({ kind }) => kind),
       ["timestamp"],
     );
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a result whose address was cut back is never saved at what is left of it": async (state) => {
+    const { w, ann } = await begun(state);
+    value(registerHoldCheck(w.store, async () => false));
+    const paid = "https://paid.example.org/results?name=jane+doe";
+    const kept = "https://paid.example.org/results";
+    const cutBack = ({ document, receipt }: Held) =>
+      askHold(w.start.store, { form: "whole" }, (hold) =>
+        w.inTx((tx) => {
+          const arrivals = [{ document, at: receipt.at }];
+          value(cutReceiptAddress(w.provenance, tx, ann, { arrivals, kept, hold }));
+          cutAddress(w.fetching, tx, web(paid), web(kept));
+        }),
+      );
+    const told = ({ capture }: Held) => {
+      const { owed, noArchiveSave } = standing(w, ann, capture);
+      return [owed.includes("archive_save"), noArchiveSave];
+    };
+    // A copy an archive had made goes with the address, and is not asked for again.
+    const archived = w.capture(ann, "saved", direct(ann, paid), "ask");
+    await atWake(w);
+    assert.deepEqual([told(archived), saved(w.net)], [[false, null], [paid]]);
+    // One still owed when the address is cut is dropped at the next run.
+    const owed = w.capture(ann, "owed", direct(ann, paid), "ask");
+    await cutBack(archived);
+    await cutBack(owed);
+    await atWake(w);
+    for (const held of [archived, owed]) {
+      assert.deepEqual(told(held), [false, "address_cut"]);
+      refusedWith(await save(w, "ann", held.capture), "not_archivable");
+      value(await retryAttestations(w.fetching, ann, held.capture));
+    }
+    assert.deepEqual(saved(w.net), [paid]);
+    // One fetched signed in as well could have had none, cut or not.
+    const signedIn = w.capture(ann, "signed in", direct(ann, paid, "member"), "ask");
+    await cutBack(signedIn);
+    assert.deepEqual(told(signedIn), [false, "signed_in"]);
   },
 });
 

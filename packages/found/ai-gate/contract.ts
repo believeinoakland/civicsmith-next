@@ -16,12 +16,13 @@ import {
   measure as measureImpl,
   movedApart as movedApartImpl,
 } from "./src/measure.ts";
-import { AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
+import { readMeasure as readMeasureImpl } from "./src/measured.ts";
+import { ABILITIES as ABILITIESImpl, AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
 import { readRuns as readRunsImpl } from "./src/runs.ts";
 import { scoreItem as scoreItemImpl } from "./src/score.ts";
 import { drawSet as drawSetImpl, FULL_SET as FULL_SETImpl, GATE_VERSION as GATE_VERSIONImpl } from "./src/set.ts";
 import { sizeOf as sizeOfImpl } from "./src/size.ts";
-import { partResults as partResultsImpl } from "./src/verdict.ts";
+import { partResultsApart as partResultsApartImpl, partResults as partResultsImpl } from "./src/verdict.ts";
 import { nextTurn as nextTurnImpl } from "./src/walk.ts";
 
 /** Any JSON value. */
@@ -81,6 +82,9 @@ export type Ability =
   | "long_text"
   /** Asked the same thing again, it answers the same. */
   | "consistency";
+
+/** Every ability, in the order it is listed. */
+export const ABILITIES: readonly Ability[] = ABILITIESImpl;
 
 /** What each part needs. `must`: below its mark the part is not suitable. `limit`: below its mark the part passes with
  *  that limit, named by the ability. An ability not named is not tried for the part. */
@@ -382,6 +386,17 @@ export const measure: (
       readonly code: AnswersOfAnotherSet | RunUnknown | RunTwice | VersionOther;
     } = measureImpl;
 
+/** What was given is not a measure; `at` says where it first differs. */
+export type MeasureMalformed = "measure_malformed";
+
+/** Reads a measure from outside, such as another program's or one kept before, and answers it typed. Its counts are held
+ *  to one another, and each interval is worked out again from them, so none is taken on another's word. */
+export const readMeasure: (
+  value: unknown,
+) =>
+  | { readonly ok: true; readonly measure: Measure }
+  | { readonly ok: false; readonly code: MeasureMalformed; readonly at: string } = readMeasureImpl;
+
 /** No measure was given to join. */
 export type NothingToJoin = "nothing_to_join";
 /** The measures differ in version, in whose items they used, or in whether the answers were held. */
@@ -480,3 +495,16 @@ export const partResults: (
   day: string,
   matters: Measure | null,
 ) => { readonly [P in AiPart]: PartResult } = partResultsImpl;
+
+/** The test one part is judged by: the measure it is in, the day it was made, and the measure on real public matters, or
+ *  `null`. */
+export type PartTried = { readonly measure: Measure; readonly day: string; readonly matters: Measure | null };
+
+/** Takes a test for each part tried, which may be another for each, and the marks; and judges each part as `partResults`
+ *  does by the test given for it. Exploring still passes only where investigating does, by its own test. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+export const partResultsApart: (
+  tried: { readonly [P in AiPart]?: PartTried },
+  marks: PassMarks,
+) => { readonly [P in AiPart]: PartResult } = partResultsApartImpl;

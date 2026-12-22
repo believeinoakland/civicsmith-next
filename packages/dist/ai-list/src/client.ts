@@ -59,6 +59,7 @@ export function listActs(reach: ServiceReach, credential: string): ListActs {
       post(reach, `${AI_LIST_ROUTES.acts}${name}`, JSON.stringify(given), credential);
   const acts: { readonly [N in keyof ListActs]: (given?: unknown) => Promise<Answer> } = {
     setFacts: act("setFacts"),
+    statedFacts: act("statedFacts"),
     admitAi: act("admitAi"),
     restorePlan: act("restorePlan"),
     mark: act("mark"),

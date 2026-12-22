@@ -81,7 +81,14 @@ import type {
   PublicPageTooLarge,
   TeamIdentity,
 } from "@civicsmith/slice-public-read";
-import type { DocketEntry, EntryBody, EntryDay, OrderRef, Publication } from "@civicsmith/slice-publication";
+import type {
+  DeletionGround,
+  DocketEntry,
+  EntryBody,
+  EntryDay,
+  OrderRef,
+  Publication,
+} from "@civicsmith/slice-publication";
 import type {
   CalculationCheck,
   CaseCheck,
@@ -683,14 +690,17 @@ export type MarkCounts = Readonly<Record<FindingResult, number | null>> & { read
 
 /** How an edition stands with its publisher, as far as its pages were read here: whether they list this very signed
  *  text for this number, another one, or no such edition, `null` where that was never read; the newest edition known
- *  and whether this team holds it; the withdrawal that covers this one; and when the docket was last read whole, `null`
- *  where it never was, when nothing seen says only that nobody looked. */
+ *  and whether this team holds it; the withdrawal that covers this one; the publisher's deletion of it, which takes
+ *  nothing from the copy held here; and when the docket was last read whole, `null` where it never was, when nothing
+ *  seen says only that nobody looked. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export type PublisherStanding = {
   readonly lists: "this_text" | "another_text" | "no_such_edition" | null;
   readonly newer: (PublisherMove & { readonly happened: "new_edition"; readonly held: boolean }) | null;
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
+  readonly deleted: (PublisherMove & { readonly happened: "deleted" }) | null;
   readonly readAt: Instant | null;
 };
 
@@ -1162,9 +1172,9 @@ export type GapStated = { readonly gaps: readonly string[]; readonly says: strin
  *  while a later check says that the finding did not recreate, or its edition is being checked again after that; or
  *  ended by a member's withdrawal, with whose, when and why.
  *
- *  A newer edition or a withdrawal by the publisher ends nothing, nor does a gap found by a later check: it is raised
- *  (`raised`, `unstated`) until a member keeps the acceptance, with a reason and the gaps stated, or withdraws it. A
- *  newer edition is raised too once it is brought in beside this one, however it came; one brought in apart raises
+ *  A newer edition, or a withdrawal or a deletion by the publisher, ends nothing, nor does a gap found by a later
+ *  check: it is raised (`raised`, `unstated`) until a member keeps the acceptance, with a reason and the gaps stated,
+ *  or withdraws it. A newer edition is raised too once it is brought in beside this one, however it came; one brought in apart raises
  *  nothing. What the publisher takes back is raised no longer, by itself. Accepting makes no finding stronger or
  *  weaker. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
@@ -1227,8 +1237,8 @@ export type AcceptanceGiven = {
  *  recorded with it; and accepts them for the team in one act. `all` takes every finding the edition published that
  *  recreated, in full or in part, and whose gaps are all stated, and answers which were left and why. A case not shown
  *  to be the team's it names is accepted only by a member who states that. It accepts this edition alone: a later one
- *  is another team's until somebody accepts it. An edition its publisher has withdrawn can be accepted, by a member who
- *  has read that it was. Rung: reasoned. */
+ *  is another team's until somebody accepts it. An edition its publisher has withdrawn or deleted can be accepted, by a
+ *  member who has read that it was. Rung: reasoned. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
 // canon:f5vcfd — Accepting another team's case
 // canon:av8x9c — Accept
@@ -1462,7 +1472,10 @@ export type EntrySeen = {
  *  it says changed, or `null` where only its signed text was read, and by what it was verified, its docket entry or its
  *  own signed text; and the entry that took it back since, or `null`, which undoes nothing of one its signed text
  *  shows. A withdrawal: of one edition or of every one through a number, and the reason published; it is never taken
- *  back. With the entry's number, `null` where there was none; the key's standing; and when it was read here. */
+ *  back. A deletion for cause: of one edition, from the publisher's own copy alone; its ground, an order of a court or
+ *  material unlawful to hold; and the reason published. It is never taken back either, and this team's copy stays:
+ *  where the ground is the material, whoever accepted or watches is told that, and a member may expunge the copy. With
+ *  the entry's number, `null` where there was none; the key's standing; and when it was read here. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
@@ -1470,6 +1483,7 @@ export type EntrySeen = {
 // canon:47afa3 — A withdrawal is not a correction
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type PublisherMove = {
   readonly entry: number | null;
   readonly key: EntryKey;
@@ -1485,6 +1499,12 @@ export type PublisherMove = {
   | {
       readonly happened: "withdrawn";
       readonly editions: number | { readonly through: number };
+      readonly reason: Words;
+    }
+  | {
+      readonly happened: "deleted";
+      readonly edition: number;
+      readonly ground: DeletionGround["is"];
       readonly reason: Words;
     }
 );
@@ -1928,8 +1948,8 @@ export type ImportChange = {
  *  each written in the commit it tells of. Nothing here calls up: `slice/understanding` raises for re-evaluation, by
  *  it, what rests on an edition, telling the members whose work that is, and a held check that covered an acceptance or
  *  a flag is void by it. In the same commit as a move, this package also sets off the record's cascade, by the cause
- *  `upstream_retraction`, from each edition it reaches: those a withdrawal names, or every one older than a new
- *  edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
+ *  `upstream_retraction`, from each edition it reaches: those a withdrawal names, the one a deletion names, or every one
+ *  older than a new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
  *  expunging are no cause of a cascade: this feed alone tells of them. Internal: it applies no sight, so whoever reads
  *  it tells of a flag only those who may see it (`Flag`). */
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
@@ -1990,7 +2010,9 @@ export type AcceptanceRaisedCode =
   | "newer_edition"
   /** Its publisher withdrew it. */
   | "withdrawn_by_publisher"
-  /** Either of these, by a key the publisher's page does not list. */
+  /** Its publisher deleted it, by a court's order or because its material is unlawful to hold: the item says which. */
+  | "deleted_by_publisher"
+  /** Any of these, by a key the publisher's page does not list. */
   | "key_not_listed"
   /** A later check says a finding accepted did not recreate. */
   | "no_longer_recreates"

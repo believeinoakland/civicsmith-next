@@ -10,8 +10,10 @@
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@civicsmith/fleet-ai-tester": "workspace:*",
     "@civicsmith/fleet-keyholder": "workspace:*",
     "@civicsmith/fleet-provider-programs": "workspace:*",
+    "@civicsmith/found-ai-gate": "workspace:*",
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",

@@ -1,6 +1,6 @@
 // Reading guides: the one in force for each kind of document, a guide by its id, the list of them all, and a guide's
 // reviews and history.
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type {
@@ -31,7 +31,6 @@ import {
   reviewOf,
   reviewRows,
   shownOf,
-  sizeOf,
   told,
   type Viewer,
   viewerOf,
@@ -145,7 +144,6 @@ export async function listGuidesRun(
   const guides = function* (): Generator<Listed<GuideShown>> {
     const list = (found: Found): Listed<GuideShown> => ({
       position: "library" in found ? found.library.id : String(found.held.id),
-      size: sizeOf(found),
       item: () => shownOf(state, viewer, found),
     });
     for (const one of library) yield list({ library: one });
@@ -160,7 +158,7 @@ export async function listGuidesRun(
 type PageAsked = { readonly guide: string; readonly after: string | null; readonly limit: number };
 
 /** A page of a guide's rows numbered from 1, the position being the number of the last one answered. */
-function numbered<T>(
+function numbered<T extends JsonValue>(
   state: GuidesState,
   { guide, after, limit }: PageAsked,
   rows: (after: number, most: number) => Statement,
@@ -176,7 +174,7 @@ function numbered<T>(
   const held = state.rows(rows(from, limit + 1));
   return accept(
     pageOf(
-      held.map((row) => ({ position: String(row.n), size: 0, item: () => item(row) })),
+      held.map((row) => ({ position: String(row.n), item: () => item(row) })),
       limit,
     ),
   );

@@ -53,7 +53,7 @@ export function keyValueOf(json: JsonValue): SqlValue {
 const said = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function groundComplete(ground: ExpungeGround): boolean {
+export function groundComplete(ground: ExpungeGround): boolean {
   switch (ground.ground) {
     case "unlawful_to_hold":
     case "confidential":
@@ -107,7 +107,11 @@ export function writeTombstone(
   );
 }
 
-// The published scope holds past editions, which no expunging reaches; a later edition states the correction.
+/** The grounds on which a published edition may be deleted; on any other it stands, and a later one states the
+ *  correction. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
+
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -127,7 +131,8 @@ export function expunge(
 > {
   const { root, handle } = Tx.of(tx);
   if (!isActor(by)) throw new TypeError("an expunging is a named member's act");
-  if (!handle.owner.tables.includes(table) || handle.scope === "published") return refuse("table_unreachable");
+  const stands = handle.scope === "published" && !DELETES_EDITIONS.includes(ground.ground);
+  if (!handle.owner.tables.includes(table) || stands) return refuse("table_unreachable");
   const state = handle.store;
   const answer = Answer.of(hold, state);
   const physical = handle.physical(table);

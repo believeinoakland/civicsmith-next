@@ -25,7 +25,9 @@ import {
   switchSuggestions,
   type UseAsked,
 } from "../../contract.ts";
+import { result, UNTESTED } from "./gate.ts";
 import {
+  each,
   FREE,
   from,
   KEYS,
@@ -40,6 +42,7 @@ import {
   SOUTH,
   SOUTHERN,
   stated,
+  UNMET,
   withAi,
   withPlan,
 } from "./lists.ts";
@@ -519,54 +522,63 @@ export const Cases = casesObject({
   // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
   "an AI serves a part only with every required check met and its test passed, and the limits it passed with are told":
     async (state) => {
-      const parts = (one: object) =>
-        Object.fromEntries(PARTS.map((part) => [part, { verdict: "passes", limits: [], tested: null, ...one }]));
       const list = withAi(LARGE, {
         parts: {
-          ...parts({}),
-          draft: { verdict: "not_suitable", limits: [], tested: null },
-          check: { verdict: "not_tested", limits: [], tested: null },
-          ask: { verdict: "passes_with_limits", limits: ["short_documents"], tested: null },
-        } as never,
+          ...each(PARTS, result("passes")),
+          draft: result("not_suitable", { below: ["grounding"] }),
+          check: UNTESTED,
+          interview: result("not_rated", { because: "unfinished" }),
+          ask: result("passes_with_limits", { limits: ["long_text"] }),
+        },
         plans: [reached(KEYS, stated(PRICES), { developer_origin: { known: false } })],
       });
       const w = await world(state, { list });
       const { account } = await w.account(w.fay, OWN);
       await w.done(w.fay, setAccountAis, { account, ais: [LARGE] });
-      const why = async (part: "ask" | "draft" | "check") =>
+      const requires = (whose: OwnerGiven, required: boolean) =>
+        w.done(w.fay, requireCheck, { for: whose, check: "developer_origin", required, acceptsExceptions: false });
+      await requires(TEAM, true);
+      const why = async (part: "ask" | "draft" | "check" | "interview") =>
         refusedWith(await w.choose(w.fay, w.asked("fay", { part })), "no_ai_offered").notOffered;
       const origin = { why: "check_unanswered", check: "developer_origin" };
       assert.deepEqual(await why("ask"), [{ ai: LARGE, why: [origin] }]);
       assert.deepEqual(await why("draft"), [{ ai: LARGE, why: [origin, { why: "part_not_passed", part: "draft" }] }]);
       assert.deepEqual(await why("check"), [{ ai: LARGE, why: [origin, { why: "part_not_tested", part: "check" }] }]);
-      await w.done(w.fay, requireCheck, { for: TEAM, check: "developer_origin", required: false });
-      assert.deepEqual(value(await w.choose(w.fay, w.asked("fay"))).partLimits, ["short_documents"]);
+      assert.deepEqual(await why("interview"), [
+        { ai: LARGE, why: [origin, { why: "part_not_rated", part: "interview", because: "unfinished" }] },
+      ]);
+      await requires(TEAM, false);
+      assert.deepEqual(value(await w.choose(w.fay, w.asked("fay"))).partLimits, ["long_text"]);
       // A member's own stricter check binds their work, and no other's.
-      await w.done(w.fay, requireCheck, { for: OWN, check: "developer_origin", required: true });
+      await requires(OWN, true);
       assert.deepEqual(await why("ask"), [{ ai: LARGE, why: [origin] }]);
     },
 
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
   // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
   "a project's narrower AIs and stricter checks bind the work done in it, a member's own account included": async (
     state,
   ) => {
     const w = await world(state, {
       list: withAi(LARGE, {
-        plans: [reached(KEYS, stated(PRICES), { no_training: stated(false) })],
+        plans: [reached(KEYS, stated(PRICES), { no_training: stated(UNMET) })],
       }),
     });
     const ann = await w.member("ann");
     const project = await w.project(ann, "The Harbor");
     const owner = { kind: "project", project } as const;
-    await w.done(w.fay, requireCheck, { for: TEAM, check: "no_training", required: false });
     await w.account(ann, OWN);
     const ai = async (where: typeof project | null) => {
       const chosen = await w.choose(ann, w.asked("ann", { project: where }));
       return chosen.ok ? chosen.value.ai : chosen.code;
     };
     assert.deepEqual([await ai(project), await ai(null)], [LARGE, LARGE]);
-    await w.done(ann, requireCheck, { for: owner, check: "no_training", required: true });
+    await w.done(ann, requireCheck, {
+      for: owner,
+      check: "no_training",
+      required: true,
+      acceptsExceptions: true,
+    });
     assert.deepEqual([await ai(project), await ai(null)], [SMALL, LARGE]);
     await w.done(ann, allowAis, { for: owner, ais: [LARGE] });
     assert.equal(await ai(project), "no_ai_offered");
@@ -574,7 +586,7 @@ export const Cases = casesObject({
     assert.deepEqual([await ai(project), await ai(null)], ["no_ai_offered", SMALL]);
   },
 
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
   "one AI is judged by what its provider answers for the plan that reaches it, so one account may serve it and another not":
     async (state) => {
       const unread = { no_human_reading: { known: false } } as const;
@@ -584,7 +596,9 @@ export const Cases = casesObject({
       const w = await world(state, { list });
       const { account } = await w.account(w.fay, OWN);
       await w.done(w.fay, setAccountAis, { account, ais: [LARGE] });
-      const why = { why: "check_unanswered", check: "no_human_reading" };
+      const check = "no_human_reading";
+      await w.done(w.fay, requireCheck, { for: TEAM, check, required: true, acceptsExceptions: true });
+      const why = { why: "check_unanswered", check };
       assert.deepEqual(refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered").notOffered, [
         { ai: LARGE, why: [why] },
       ]);

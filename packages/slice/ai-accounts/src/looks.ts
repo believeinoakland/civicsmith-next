@@ -6,15 +6,16 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountToSet, shown } from "./access.ts";
 import { type Account, lineOf, openedTo, orderOf, ownersList, removedAccounts } from "./account.ts";
-import { checksOf, chosenNow } from "./acts.ts";
+import { chosenNow } from "./acts.ts";
 import { catalogNow } from "./catalog.ts";
+import { checksFor, checksOf, teamChecks } from "./checks.ts";
 import { barred, benchOf, decide, ready, type Work } from "./choose.ts";
 import { type Days, daysApart, daysFor } from "./days.ts";
 import { allowedAt, reasonsAnywhere, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, maySet, ownersNow, placeIn, sameOwner, TEAM } from "./owners.ts";
 import { myBudgets, sequenceFor } from "./ranking.ts";
-import { changesOf, checksFor, keptAway, setting } from "./settings.ts";
+import { changesOf, keptAway, setting } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, TOLD } from "./tables.ts";
@@ -64,6 +65,7 @@ export async function aiCatalog(state: AiState, ctx: CallContext, { project }: {
       })),
     ],
     plans: catalog.plans,
+    teamChecks: teamChecks(state),
     entries: catalog.views.map((view) => ({
       ai: view.entry,
       notOffered: byName(PARTS, (part) => reasonsAnywhere(catalog, view, part, terms)),

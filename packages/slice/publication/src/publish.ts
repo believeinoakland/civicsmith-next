@@ -17,6 +17,7 @@ import type * as Contract from "../contract.ts";
 import type { EditionRef, Move, PublishedLink, PublishedReceipt } from "../contract.ts";
 import { findingText, keysOf, namesOf, restsOf } from "./contents.ts";
 import { type EditionAct, readyEditionOf } from "./crossing.ts";
+import { deletedBy, destroyedSoFar } from "./deletion.ts";
 import { judgeEdition } from "./judge.ts";
 import { add, type CasePart, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
 import { documentAt } from "./orders.ts";
@@ -221,7 +222,7 @@ function keepNamings(tx: Transaction, document: CaseDocument): void {
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 export const publishEdition: typeof Contract.publishEdition = (publication, edition) => {
   const kernel = Kernel.of(publication);
-  const { act, signedAct, sizes } = readyEditionOf(kernel, edition);
+  const { act, signedAct, sizes, destroyed } = readyEditionOf(kernel, edition);
   if (signedAct === null) throw new Error("publication: an edition is ready with no signing");
   const { document, key } = act;
   const ref: EditionRef = { case: document.case, edition: document.edition };
@@ -235,6 +236,8 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
       detail = rest;
       return refuse(code);
     }
+    // A file it counts on may have gone with an edition destroyed since the store was asked for it.
+    if (act.owed.length > 0 && destroyedSoFar(kernel) !== destroyed) return refuse("file_being_destroyed");
     const now = kernel.now();
     const displayName = kernel.start.displayName();
     const { complete, listed, manifest, byPath } = caseFileOf(act, sizes, displayName, kernel.part);
@@ -313,6 +316,8 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
 export const linkPublished: typeof Contract.linkPublished = (publication, link) => {
   const kernel = Kernel.of(publication);
   const { at, finding, as, to } = link;
+  const gone = deletedBy(kernel, at);
+  if (gone !== null) return refuse("edition_deleted", { order: gone });
   const document = documentAt(kernel, at);
   if (document === null) return refuse("edition_unknown");
   const stated = document.chain.find((one) => one.inquiry === finding);

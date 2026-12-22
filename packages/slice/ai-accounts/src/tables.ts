@@ -34,12 +34,47 @@ const SETTING_SHAPE: Migration["statements"] = (t) => [
   sql`CREATE TABLE ${t} (owner TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, set_by TEXT NOT NULL, set_at TEXT NOT NULL, PRIMARY KEY (owner, name))`,
 ];
 
+/** The checks Civicsmith suggested when what is kept of one last changed its form. */
+const SUGGESTED = [
+  "no_training",
+  "no_human_reading",
+  "retention_stated",
+  "place_and_law_stated",
+  "no_onward_passing",
+  "limits_and_notice_hold",
+  "developer_origin",
+] as const;
+
+/** A suggested check was kept as required or not, and one with nothing kept was required. Now a row is a level's
+ *  requiring it, with whether stated exceptions are enough, which none was asked before. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+const REQUIRED_AS_CHOSEN: Migration["statements"] = (t) => [
+  ...SUGGESTED.map((check) => sql`DELETE FROM ${t} WHERE value = 'false' AND name = ${check}`),
+  ...SUGGESTED.map((check) => sql`UPDATE ${t} SET value = '{"acceptsExceptions":false}' WHERE name = ${check}`),
+];
+
 /** The team's own settings, its keeping away from AI among them, each by name with its JSON value, who set it, when. */
-export const TEAM_SETTING = table("team_setting", { exportClass: "administrators_only" }, SETTING_SHAPE);
+export const TEAM_SETTING = table(
+  "team_setting",
+  { exportClass: "administrators_only" },
+  SETTING_SHAPE,
+  REQUIRED_AS_CHOSEN,
+);
 /** A project's settings, by its id. */
-export const PROJECT_SETTING = table("project_setting", { project: "owner" }, SETTING_SHAPE);
+export const PROJECT_SETTING = table("project_setting", { project: "owner" }, SETTING_SHAPE, REQUIRED_AS_CHOSEN);
 /** A member's settings, by their handle. */
-export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
+export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE, REQUIRED_AS_CHOSEN);
+
+/** The privacy checks the team wrote. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export const TEAM_CHECK = table("team_check", { exportClass: "administrators_only" }, (t) => [
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, words TEXT NOT NULL, made_by TEXT NOT NULL, made_at TEXT NOT NULL)`,
+]);
+/** What an administrator recorded of each AI against each of them. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export const TEAM_CHECK_ANSWER = table("team_check_answer", { exportClass: "administrators_only" }, (t) => [
+  sql`CREATE TABLE ${t} (id TEXT NOT NULL, ai TEXT NOT NULL, answer TEXT NOT NULL, basis TEXT NOT NULL, answered_by TEXT NOT NULL, answered_at TEXT NOT NULL, PRIMARY KEY (id, ai))`,
+]);
 
 /** Every account, the removed ones among them. `owner` is the owner's key; `generation` counts its connectings, so that
  *  what a provider said of an earlier one is not taken of the present; `first_on_at` is when it was first turned on;
@@ -84,6 +119,13 @@ export const ACCOUNT = table(
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export const LISTED = table("listed", {}, (t) => [
   sql`CREATE TABLE ${t} (owner TEXT NOT NULL, account TEXT NOT NULL, place INTEGER NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (owner, account))`,
+]);
+
+/** Each member's account lent to a project, since when, and the limit on what teammates' work there may take of it. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export const LOAN = table("loan", { project: "project" }, (t) => [
+  sql`CREATE TABLE ${t} (account TEXT NOT NULL, project TEXT NOT NULL, lent_at TEXT NOT NULL, spends TEXT NOT NULL, PRIMARY KEY (account, project))`,
+  sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
 ]);
 
 /** The owners who have ordered their list. */
@@ -215,17 +257,49 @@ export const GONE_MODEL = table("gone_model", {}, (t) => [
   sql`CREATE TABLE ${t} (plan TEXT NOT NULL, ai TEXT NOT NULL, PRIMARY KEY (plan, ai))`,
 ]);
 
-/** The team's own AIs: what an administrator stated, the recipient members are told of, and the test it rests on. */
+/** The team's own AIs: what an administrator stated, the recipient members are told of, and what its tests measured, each
+ *  part by the newest test that rated it. */
 // canon:jg6v82 — Test an AI that isn't listed
-export const OWN_AI = table("own_ai", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (ai TEXT PRIMARY KEY, plan TEXT NOT NULL UNIQUE, own TEXT NOT NULL, recipient TEXT NOT NULL, result TEXT, saved_at TEXT NOT NULL, removed_at TEXT)`,
-]);
+export const OWN_AI = table(
+  "own_ai",
+  { exportClass: "administrators_only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (ai TEXT PRIMARY KEY, plan TEXT NOT NULL UNIQUE, own TEXT NOT NULL, recipient TEXT NOT NULL, result TEXT, saved_at TEXT NOT NULL, removed_at TEXT)`,
+  ],
+  // A result kept no measure to judge it by, so its AI is tested again; and what was stated of a check was yes or no.
+  (t) => [
+    sql`UPDATE ${t} SET result = NULL`,
+    ...SUGGESTED.map(
+      (check) =>
+        sql`UPDATE ${t} SET own = json_set(own, ${`$.checks.${check}.value`}, json(CASE WHEN json_extract(own, ${`$.checks.${check}.value`}) THEN '{"met":"yes","exceptions":[]}' ELSE '{"met":"no","exceptions":[]}' END)) WHERE json_extract(own, ${`$.checks.${check}.known`})`,
+    ),
+  ],
+);
 
-/** The team's tests. `rests_on` is what the test was of, so a result is not taken for an AI changed since; `sealed` is
- *  the results as the tester sealed them. */
+/** The team's tests. `rests_on` is what the test was of, so a result is not taken for an AI changed since; `parts` what
+ *  it found, by the marks then. What its sealed results hold is longer than a row may be, and stands in `TEST_TEXT`. */
 // canon:jg6v82 — Test an AI that isn't listed
-export const OWN_AI_TEST = table("own_ai_test", { exportClass: "administrators_only" }, (t) => [
-  sql`CREATE TABLE ${t} (test TEXT PRIMARY KEY, ai TEXT NOT NULL, rests_on TEXT NOT NULL, made_by TEXT NOT NULL, at TEXT NOT NULL, made_ms INTEGER NOT NULL, ceiling TEXT NOT NULL, state TEXT NOT NULL, parts_done TEXT NOT NULL, spent TEXT NOT NULL, parts TEXT, holds TEXT NOT NULL, sealed TEXT, sent INTEGER)`,
+export const OWN_AI_TEST = table(
+  "own_ai_test",
+  { exportClass: "administrators_only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (test TEXT PRIMARY KEY, ai TEXT NOT NULL, rests_on TEXT NOT NULL, made_by TEXT NOT NULL, at TEXT NOT NULL, made_ms INTEGER NOT NULL, ceiling TEXT NOT NULL, state TEXT NOT NULL, parts_done TEXT NOT NULL, spent TEXT NOT NULL, parts TEXT, holds TEXT NOT NULL, sealed TEXT, sent INTEGER)`,
+  ],
+  // No release before this could reach a tester, so no row of theirs has a result to bring over.
+  (t) => [
+    sql`UPDATE ${t} SET state = 'failed', parts = NULL WHERE state <> 'stopped'`,
+    sql`ALTER TABLE ${t} DROP COLUMN holds`,
+    sql`ALTER TABLE ${t} DROP COLUMN sealed`,
+    sql`ALTER TABLE ${t} ADD COLUMN named TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN because TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN disclosure TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN unsealed TEXT`,
+  ],
+);
+/** What each test's sealed results hold, and those results as the tester sealed them, in pieces a row can hold. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const TEST_TEXT = table("own_ai_test_text", { exportClass: "administrators_only" }, (t) => [
+  sql`CREATE TABLE ${t} (test TEXT NOT NULL, what TEXT NOT NULL, piece INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (test, what, piece))`,
 ]);
 
 /** What each consumer last did, and what was done once and is not done again. */
@@ -235,8 +309,11 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TEAM_SETTING,
   PROJECT_SETTING,
   MEMBER_SETTING,
+  TEAM_CHECK,
+  TEAM_CHECK_ANSWER,
   ACCOUNT,
   LISTED,
+  LOAN,
   ORDER_RULE,
   KEY_PLACE,
   KEYHOLDER_CONNECTION,
@@ -254,5 +331,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   GONE_MODEL,
   OWN_AI,
   OWN_AI_TEST,
+  TEST_TEXT,
   MARK,
 ]);

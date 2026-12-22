@@ -59,7 +59,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 8. **A version is compared only with one from the same address.** A request answered by a mirror after its publisher reads `other_address`, since `compareCaptures` refuses the pair.
 9. **Findings on fields are told by `checkStanding`,** because an op's refusal carries a code and ids alone.
 10. **News is a feed, not calls into the packages above,** so each is told once for each look (`8gg67j`) though it was away.
-11. **A watched investigation's watches are made in the member's own act:** `slice/understanding` calls `watchInvestigation` in the transaction by which an investigation is watched, its sources change, or it is watched no longer. The record takes a binding transition from a member's call alone (`97q32s`), so a consumer could not make them. *Against:* that package must call at each of the three.
+11. **A watched investigation's watches are made in the member's own act:** `slice/projects` calls `watchInvestigation` in the act by which an investigation is watched, its sources change, or it is watched no longer. Its record is in the project's own scope, so the two writes follow one another (`p832q6`) and the call can be repeated. Such a watch waits while its project is closed or deactivated, as a sweep does. The record takes a binding transition from a member's call alone (`97q32s`), so a consumer could not make them. *Against:* that package must call at each of the three.
 12. **`project_unread` stops sweeps.** An unfilled slot never lets through.
 13. **Dropped:** the gathering file's own switches and its tick budget; the list of Drive addresses that hold a shell (`takeVersion` and `checkNow` are the remedy of `x9n757`); the docket watch (`slice/import`) and action deadlines (`slice/action`); `closed`, `idle` and credential tests.
 14. **Not kept:** a question as what an act is for. A project alone can be named, since a question in a member's private matter has no sight the corpus can apply.
@@ -87,7 +87,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 
 **What the packages above give and take**
 - `slice/following`: `registerAlsoWatched` (policies), `registerMeetingClock`, its half of the pause reader; it uses `setWatchEnd`, `watches`, `newsAfter`, `fetchingPause`, `addressClosed`, `watchReader`. Its watched reader is joined with `watchedReader` by the root, since capture has one slot. Its fetches stop with the same gate, which is fetch's.
-- `slice/publication`: `restingDocuments` fits `registerRestingSources("finding", …)` through the root, one entry for each project. `slice/understanding`: the same for objectives, `watchInvestigation`, `registerWorkOrder`; it reads `newsAfter`. `slice/steps`: `newsAfter`.
+- `slice/publication`: `restingDocuments` fits `registerRestingSources("finding", …)` through the root, one entry for each project. `slice/projects`: the same for objectives, and `watchInvestigation`; it reads `newsAfter`. `slice/understanding`: `workServes`, with which the root fills `registerWorkOrder`; it takes nothing from `newsAfter`. `slice/steps`: `newsAfter`.
 - The root: `CaptureStart.forgetters` names this package.
 - The linear-time matcher of a sweep's terms lives in this package: old `link-sweep/sweep-match.mjs` is pure and can be lifted.
 

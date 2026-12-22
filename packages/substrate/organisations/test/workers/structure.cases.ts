@@ -1,6 +1,7 @@
 // The reads of structure as of a date, and the dimension read the one exploration walks.
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   careerOf,
@@ -15,6 +16,7 @@ import {
   partiesOf,
   personAt,
   proceedingLinks,
+  readLine,
   recordPersonFact,
   type Staffing,
   staffingAt,
@@ -25,6 +27,7 @@ import {
   days,
   document,
   entity,
+  event,
   line,
   looked,
   onPage,
@@ -302,4 +305,31 @@ export const Cases = casesObject({
       const at = value(neighbours(w.reader, w.ctx.admin, owner, { ...ask, at: "2030-01-01T00:00:00.000Z" as never }));
       assert.equal(at.items.length, 0, "out at a moment after its end");
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a post bounded by an event put off has no date there, so who holds it is undetermined": async (s) => {
+    const w = await world(s);
+    const pat = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const leaving = await event(w, "departure", "2021-01-01");
+    const to = { event: leaving.id, edge: "end" };
+    const held = await line(w, pat, office, {
+      valid: { valid: { from: "2018-01-01", to, precision: "day", zone: ZONE } },
+    });
+    const at = (date: string) => looked<unknown, Holder, string>(w, holderAt, { office, at: date });
+    assert.equal((await at("2020-06-01")).holder, pat);
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: leaving.id, status: "postponed", attestation: said });
+    assert.deepEqual((await looked<unknown, Line, string>(w, readLine, { line: held })).valid.valid.to, {
+      ...to,
+      at: null,
+    });
+    assert.deepEqual(
+      [(await at("2022-06-01")).holder, (await at("2022-06-01")).undetermined],
+      [null, "line_undetermined"],
+    );
+    // A bound that is put off is no date to be before the start.
+    await line(w, pat, office, { valid: { valid: { from: "2023-01-01", to, precision: "day", zone: ZONE } } });
+  },
 });

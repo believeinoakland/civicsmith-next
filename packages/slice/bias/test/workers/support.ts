@@ -38,6 +38,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type NotCitable,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -223,7 +224,7 @@ export type World = {
   readonly measures: Measures;
   /** The digests of captured files withdrawn from use, and what the passage reader answers. */
   readonly withdrawn: Set<string>;
-  readonly passages: { answer: "inside" | "outside" | "undetermined" };
+  readonly passages: { answer: "inside" | "outside" | "undetermined" | NotCitable["why"] };
   readonly inactive: Set<string>;
   /** The requests the member's route has taken. */
   readonly requests: WorkRequest[];
@@ -263,7 +264,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
           ? { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 }
           : passages.answer === "undetermined"
             ? { ok: true, within: "undetermined", level: "page_count", why: "not_held" }
-            : { ok: true, within: "inside" },
+            : passages.answer === "inside"
+              ? { ok: true, within: "inside" }
+              : { citable: false, why: passages.answer },
       ),
     );
   const withdrawn = new Set<string>();
@@ -432,9 +435,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
 }
 
-/** The object's state with every statement run over its storage counted: how many rows they read. */
-export function metered(state: DurableObjectState): { readonly state: DurableObjectState; rowsRead(): number } {
-  const cursors: { readonly rowsRead: number }[] = [];
+/** The object's state with every statement run over its storage counted: how many rows they read, and wrote. */
+export function metered(state: DurableObjectState): {
+  readonly state: DurableObjectState;
+  rowsRead(): number;
+  rowsWritten(): number;
+} {
+  const cursors: { readonly rowsRead: number; readonly rowsWritten: number }[] = [];
   const over = <T extends object>(target: T, own: Record<PropertyKey, unknown>): T =>
     new Proxy(target, {
       get(held, key) {
@@ -454,6 +461,7 @@ export function metered(state: DurableObjectState): { readonly state: DurableObj
   return {
     state: over(state, { storage: over(storage, { sql }) }),
     rowsRead: () => cursors.reduce((sum, one) => sum + one.rowsRead, 0),
+    rowsWritten: () => cursors.reduce((sum, one) => sum + one.rowsWritten, 0),
   };
 }
 

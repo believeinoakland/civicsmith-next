@@ -41,6 +41,7 @@ import {
   beginFile as beginFileImpl,
   completeFile as completeFileImpl,
   deleteFile as deleteFileImpl,
+  deletePublishedFile as deletePublishedFileImpl,
   FILE_PART_MIN as FILE_PART_MINImpl,
   fileKeeperOf as fileKeeperOfImpl,
   fileKey as fileKeyImpl,
@@ -764,8 +765,9 @@ export const askHold: <T>(
  *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
  *  keeps the holds, since only it knows who placed one; it finds such acts among the tombstones. The key names some of
  *  the table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table
- *  that declares neither cannot be expunged. The published scope's past editions are beyond expunging: there every
- *  table is unreachable. The tombstone is append-only and outlives every purge and every later expunging. The act is
+ *  that declares neither cannot be expunged. In the published scope an edition stands, and its tables are unreachable,
+ *  but on the two grounds an edition may be deleted for: that a court orders it, or that its material is unlawful to
+ *  hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
  *  admitted as a member's before it reaches here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1400,7 +1402,8 @@ export const readFile: (
   Outcome<{ readonly bytes: Uint8Array; readonly size: number }, FileAbsent | RangeMalformed | FilesUnavailable>
 > = readFileImpl;
 
-/** The store is of published files, which stay. */
+/** The store is of published files, which stay, but for those of an edition deleted for cause
+ *  (`deletePublishedFile`). */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
 
@@ -1416,3 +1419,16 @@ export const deleteFile: (
   files: FileStore,
   digest: Sha256Hex,
 ) => Promise<Outcome<boolean, FilesStand | FilesUnavailable>> = deleteFileImpl;
+
+/** Takes the published files, a digest and the ground, and removes the file, returning whether one was held. It is for the
+ *  one package that keeps published editions, and for the files of an edition deleted on that ground alone. The caller has
+ *  the owner's signed act, has seen that no edition or docket entry that still stands carries the bytes, and abandons
+ *  every open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other
+ *  files is a defect and throws. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export const deletePublishedFile: (
+  files: FileStore,
+  digest: Sha256Hex,
+  ground: UnlawfulToHold | CourtOrder,
+) => Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> = deletePublishedFileImpl;

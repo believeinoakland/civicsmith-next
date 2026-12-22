@@ -11,7 +11,9 @@ import {
   type PartMeasure,
   type PassMarks,
   partResults,
+  partResultsApart,
   type Run,
+  readMeasure,
 } from "../contract.ts";
 import { askAll, drawn, marksAt, measured, reply, SECRET } from "./support.ts";
 
@@ -263,4 +265,54 @@ test("a measure has moved only where the intervals do not meet, and the way it m
   const without = { ...good, parts: { ...good.parts, draft: { ...draft, figures } } };
   assert.deepEqual(movedApart(without, far), { ok: true, moved: [] }, "an ability in one only");
   assert.deepEqual(movedApart(good, { ...good, version: "0" }), { ok: false, code: "measures_differ" });
+});
+
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+test("each part is judged by a test of its own, and exploring still waits for investigating to pass by its own", () => {
+  const one = (measured: Measure, day = DAY) => ({ measure: measured, day, matters: null });
+  const failed = withFigure("investigate", "true_alarms", { met: 1, of: 10, low: 0, high: 1 });
+  const only = (part: "explore" | "investigate", from: Measure): Measure => ({
+    ...from,
+    parts: { [part]: from.parts[part] },
+  });
+  const explore = one(only("explore", good), "2026-12-01");
+  const both = partResultsApart({ explore, investigate: one(only("investigate", good)) }, every);
+  assert.deepEqual([both.explore.verdict, both.explore.tested?.day], ["passes", "2026-12-01"]);
+  assert.deepEqual([both.investigate.tested?.day, both.ask.verdict], [DAY, "not_tested"]);
+  assert.equal(partResultsApart({ explore }, every).explore.because, "after_investigating");
+  assert.equal(partResultsApart({ explore, investigate: one(failed) }, every).explore.because, "after_investigating");
+});
+
+test("a measure from outside is read as it was made, its intervals worked out again, and each fault is named", () => {
+  const sent = JSON.parse(JSON.stringify(good)) as { [name: string]: never };
+  assert.deepEqual(readMeasure(sent), { ok: true, measure: good });
+  const lying = withFigure("ask", "restraint", { met: 1, of: 10, low: 0.9, high: 1 });
+  const read = readMeasure(lying);
+  assert.ok(read.ok);
+  near(read.measure.parts.ask?.figures.restraint, 0.018, 0.404);
+  const ask = good.parts.ask as PartMeasure;
+  const [set] = ask.sets;
+  for (const [at, part] of [
+    ["parts.ask.figures.restraint.met", { figures: { restraint: { met: 11, of: 10, low: 0, high: 1 } } }],
+    ["parts.ask.figures.restraint.of", { figures: { restraint: { met: 1, of: 2 ** 40, low: 0, high: 1 } } }],
+    ["parts.ask.figures.charm", { figures: { charm: { met: 1, of: 1, low: 0, high: 1 } } }],
+    ["parts.ask.sets", { sets: [set, set] }],
+    ["parts.ask.sets", { sets: [] }],
+    ["parts.ask.took.calls", { took: { ...ask.took, calls: { low: 2, high: 1 } } }],
+    ["parts.ask.asked", { asked: -1 }],
+    ["parts.ask.transcript", { transcript: "what the AI said" }],
+  ] as const)
+    assert.deepEqual(readMeasure({ ...good, parts: { ask: { ...ask, ...part } } }), {
+      ok: false,
+      code: "measure_malformed",
+      at,
+    });
+  for (const [at, given] of [
+    ["", null],
+    ["version", { ...good, version: " " }],
+    ["source", { ...good, source: "hearsay" }],
+    ["partial", { ...good, partial: null }],
+    ["parts.sing", { ...good, parts: { sing: ask } }],
+  ] as const)
+    assert.deepEqual(readMeasure(given), { ok: false, code: "measure_malformed", at });
 });

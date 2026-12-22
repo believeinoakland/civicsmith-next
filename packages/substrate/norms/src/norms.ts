@@ -16,11 +16,12 @@ import { json, text, textOrNull, within } from "./shapes.ts";
 import { fullySees, isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
 
-/** Whether the caller may read a text the norm's kind keeps inside the team: only a member may. */
+/** Whether the caller may read a text the norm's kind keeps inside the team: only a member may, in their own session or
+ *  while away. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function textReadable(state: NormsState, ctx: CallContext, kind: string, detail: unknown): boolean {
   const kept = state.kinds.get(kind as C.NormKind)?.registration.textKeptInTeam ?? null;
-  return kept === null || isMember(ctx) || !kept(detail as never);
+  return kept === null || isMember(ctx) || ctx.away || !kept(detail as never);
 }
 
 /** A period's bound as the call may read it: one resting on a passage or an event it may not see reads not stated. */

@@ -173,6 +173,9 @@
       "path": "packages/dist/ai-list/test"
     },
     {
+      "path": "packages/dist/ai-scorer/test"
+    },
+    {
       "path": "packages/slice/guides/test"
     },
     {
@@ -255,6 +258,15 @@
     },
     {
       "path": "packages/slice/steps/test"
+    },
+    {
+      "path": "packages/slice/understanding/test"
+    },
+    {
+      "path": "packages/slice/docket/test"
+    },
+    {
+      "path": "packages/slice/projects/test"
     }
   ]
 }
