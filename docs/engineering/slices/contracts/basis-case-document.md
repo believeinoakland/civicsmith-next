@@ -14,8 +14,8 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309, 311; surveys D §2
 5. **A letter is given as its bounds** (`Bound`), and the method takes the weakest, so anyone can redo it by hand. This settles T3 (a derived connection: its assertion and its weaker end) and T4 (a calculation's inputs on capture; its parties as `edge` bounds on connection).
 6. **A bound the record cannot tell**: a content leg goes inert and is named (`e4bb4x`); a calculation, standard, occurrence or derived connection goes undetermined and holds up what needs it. This is the old behaviour.
 7. **A leg on a finding that is unrated on an axis is inert there**, whatever connection letter the leg itself has ("never stronger than what lies beneath it", `656z9m`). The old code let the leg's own letter count. Stricter.
-8. **A withheld source lowers every letter the leg has of its own by one**, connection included, so no letter equals what the same evidence earns from a named source (`0ntazy`); `SUMMARY.md` tells Bob "counts one grade lower". C on capture becomes D, a letter the capture scale lacks but strength already gives (`8t6pj7`). At D it stands and is marked.
-9. **An anonymous tip is borne out only by a supporting leg that shares no origin of any kind.** The old test compared document, capture and address only. Stricter; `83qa0p` says "no origin".
+8. **A withheld source lowers every letter the leg has of its own by one**, connection included, so no letter equals what the same evidence earns from a named source (`0ntazy`); `SUMMARY.md` tells Bob "counts one grade lower". C on capture becomes D, a letter the capture scale lacks but strength already gives (`8t6pj7`). At D it stands, is marked, and counts only beside independent evidence; that case is provisional.
+9. **An anonymous tip is borne out by a supporting leg unless the two are one piece of evidence**: the same document, capture, address, table, calculation, or the same person's word. A shared event, issuer or participant does not count against it. `independenceOf` keeps the whole list of origins and stays advisory.
 10. **A basis with any fault is refused whole**, with every fault. Dropping one bad leg could make a finding read stronger.
 11. **The grounds carry the relationship among legs**; the old stored "and/or" word, the "nobody claimed it" value and legacy field names are gone.
 12. **Version states and moves stay with `slice/inquiry`**; nothing outside it needs them.
@@ -26,7 +26,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309, 311; surveys D §2
 15. **One list of publication checks**, `CHECKS`, split into those judged from the document and those that need the record. Preparation must supply every record check to compile, so one version names one set (`zsn27p`). *Cost:* preparation's contract may move the list; harmless until a case is published.
 16. **Materials are keyed by the capture's digest**, so two captures of one document no longer need a second path form.
 17. **No bias-framed sentence** in a case (`vkwbhb`), which the old account allowed when marked. A sentence may be opinion or a question, shown as such and still held to every figure, date, name and quotation in it (`x4f8n3`).
-18. **A statement of fact that cites nothing is unsupported wherever it stands**, the case's statements about itself included (`pemzc2`). The old check excused those.
+18. **A statement of fact that cites nothing is unsupported wherever it stands**, the case's statements about itself included (`pemzc2`). The old check excused those. They may cite the team's own acts, and a team's own reason stands without a citation, marked so.
 19. **The assistant's part is structured facts** (`machineDrafts`, `711200`); the line is written from them.
 20. **Hostile input:** readers refuse past `CASE_LIMITS`, parse once and never throw.
 
@@ -56,7 +56,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309, 311; surveys D §2
 - **`substrate/analysis`**: `gradeFactsOf` also answers its inputs' weaker party letter (T4).
 - **`slice/publication`** declares the opaque `CASE` id kind; **`slice/import`** the id of an imported edition.
 - **`slice/bias`**: applied statements in the form `AppliedStatement`.
-- **`slice/case-preparation`**: every `RecordCheck`; opaque tokens for `Origin.ref` and `voice`; it never puts an unpublished id in the document. The unsigned case's stored bundle holds the signed text as a file, not as its own front matter, whose core fields change.
+- **`slice/case-preparation`**: every `RecordCheck`; which legs are independent (`independentLegs`) and never an origin or a token for one; it never puts an unpublished id in the document. The unsigned case's stored bundle holds the signed text as a file, not as its own front matter, whose core fields change.
 - **`tool/case-checker`**: reads the archive and checks bytes against digests; writes the format's open specification (`ndm7nh`) from this contract.
 - **`edge/words`** never copies the format's fixed words; the page around a case has its own.
 

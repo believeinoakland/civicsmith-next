@@ -1,9 +1,10 @@
 // The contract of `slice/basis`: what a claim rests on, as data, and the one arithmetic that says what it is worth.
-// The eight kinds of leg and their form; roles, axes and grounds; a version of a basis and its composition; the
-// falsifier; how all of them are written in a question's document, read back and checked; whether grounds share an
-// origin; and the versioned grading method, with the recompute a stranger's checker runs over the facts a case file
-// states. Pure: no storage, no clock, no words. A package that holds the record resolves each leg against it and hands
-// the facts in; the method here is the only place they are combined, so a grade recomputes the same with no store.
+// The eight kinds of leg and their form; roles, axes and grounds; a version of a basis and its composition; how they
+// are written in a question's document, read back and checked; the form of a falsifier; whether grounds share an
+// origin, and which legs are independent evidence; and the versioned grading method, with the recompute a stranger's
+// checker runs over the facts a case file states. Pure: no storage, no clock, no words. A package that holds the record
+// resolves each leg against it and hands the facts in; the method here is the only place they are combined, so a grade
+// recomputes the same with no store.
 
 import type { ContentAddress, PortionPath } from "@civicsmith/found-passages";
 import type {
@@ -157,7 +158,9 @@ export type FalsifierUnaccounted = "falsifier_unaccounted";
 // canon:wkn4yw — An override missing its member or its date is refused
 export type FalsifierUnattributed = "falsifier_unattributed";
 
-/** Takes a value from outside, an act's argument or a document's field, and returns it as a falsifier, or refuses it. */
+/** Takes a value from outside, an act's argument or a document's field, and returns it as a falsifier, or refuses it. A
+ *  falsifier belongs to a conclusion and not to a basis, so whoever keeps the conclusion names the field; the type is a
+ *  front-matter value as it stands, and is written so and read back here. Never throws. */
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:wkn4yw — An override missing its member or its date is refused
 export declare function readFalsifier(value: unknown): Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed>;
@@ -175,8 +178,10 @@ export type Basis = { readonly legs: readonly Leg[]; readonly grounds: readonly 
  *  account is and why it differs; the claim, or `null` while it states none; the version it was derived from; its
  *  basis; who wrote it and when; and, where it groups the legs of the version it came from differently, who did so,
  *  when and why. A version the assistant wrote is a suggestion whole: the roles its legs carry are part of what it
- *  proposes, authored by nobody until a member takes the version up, and it declares no ground. Which state a version
- *  is in, and what moved it there, is `slice/inquiry`'s. */
+ *  proposes, authored by nobody until a member takes the version up. It declares no ground: whatever the version it
+ *  is derived from grouped, all its legs stand in no ground, so every one is needed and it reads no stronger for
+ *  want of a grouping. That is no regrouping, and `regrouped` is `null`; the member who takes it up groups its legs
+ *  in a version of their own. Which state a version is in, and what moved it there, is `slice/inquiry`'s. */
 // canon:p99pbn — Basis version
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -221,7 +226,8 @@ export type LegNever = "leg_never";
 /** The leg rests on the question that holds it. A longer circle is the store's to find. */
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
 export type LegOnItself = "leg_on_itself";
-/** A capture or testimony letter is stated on a leg that rests on a finding, which is no document. */
+/** A capture or testimony letter is stated on a leg that rests on a finding, which is no document. Refused of a basis
+ *  being written, and never of one the record already holds: there the letter is named and not counted. */
 // canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
 export type LetterWithoutReferent = "letter_without_referent";
 /** A letter is stated on a hunch. */
@@ -243,10 +249,16 @@ export type GroundEmpty = "ground_empty";
 /** A ground names no member who asserts it, or no date. */
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
 export type GroundUnasserted = "ground_unasserted";
-/** A version the assistant wrote declares a ground. The assistant groups nothing: a member who takes the version up
- *  groups its legs in a version of their own. */
+/** A version the assistant wrote declares a ground, puts a leg in one, or states a regrouping. */
 // canon:g2e3qw — A machine authors no division, no grouping and no leg role
 export type GroundByMachine = "ground_by_machine";
+/** A leg the assistant wrote stands in the live basis or in a member's version, where its role would be authored by
+ *  nobody. A member who takes a leg up writes it as theirs. */
+// canon:g2e3qw — A machine authors no division, no grouping and no leg role
+export type LegByMachine = "leg_by_machine";
+/** A leg the assistant wrote states a letter, which is a member's to state. */
+// canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
+export type LetterByMachine = "letter_by_machine";
 /** A version's name is not 1 to 64 letters, digits, spaces, `.`, `-` or `_`, or another version has it. */
 export type VersionNameRefused = "version_name_refused";
 /** A version does not say what account it is. */
@@ -255,7 +267,7 @@ export type VersionUndescribed = "version_undescribed";
 /** A version is derived from one the document does not hold, or from itself through others. */
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 export type VersionOriginRefused = "version_origin_refused";
-/** A version groups its origin's legs differently and does not say who did so, when and why. */
+/** A version a member wrote groups its origin's legs differently and does not say who did so, when and why. */
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 export type RegroupUnattributed = "regroup_unattributed";
 /** A leg or a ground belongs to a version the document does not hold. */
@@ -276,6 +288,8 @@ export type BasisFaultCode =
   | GroundEmpty
   | GroundUnasserted
   | GroundByMachine
+  | LegByMachine
+  | LetterByMachine
   | VersionNameRefused
   | VersionUndescribed
   | VersionOriginRefused
@@ -294,21 +308,29 @@ export type BasisFault = {
 /** The document's basis is refused whole; the detail is every fault found, never only the first. */
 export type BasisRefused = "basis_refused";
 
-/** Takes a question's id and its document's front matter, and returns the basis and versions it holds, or refuses them
- *  whole: a basis with one leg left out could read stronger than it is. Fields that are absent are an empty basis, which
- *  is no fault. This is the one check of a basis's form: a rule that needs the record (a target held and not retired, a
- *  circle through other questions, a letter above its ceiling) is `slice/inquiry`'s. Never throws. */
+/** Whether a basis is judged as one about to be written, or as one the record already holds. They differ in one fault,
+ *  `letter_without_referent`. */
+// canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
+export type BasisReading = "being_written" | "held";
+
+/** Takes a question's id, its document's front matter and which reading this is, and returns the basis and versions
+ *  it holds, or refuses them whole: a basis with one leg left out could read stronger than it is. Fields that are
+ *  absent are an empty basis, which is no fault. This is the one check of a basis's form: a rule that needs the
+ *  record (a target held and not retired, a circle through other questions, a letter above its ceiling) is
+ *  `slice/inquiry`'s. Never throws. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
+// canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
 export declare function readQuestionBasis(
   question: Id<"INQ">,
   fields: FrontMatterFields,
+  reading: BasisReading,
 ): Outcome<QuestionBasis, BasisRefused, { readonly faults: readonly BasisFault[] }>;
 
 /** Takes a value from outside, such as an act's argument, and returns what it names as a leg's target, judged as
- *  `readQuestionBasis` judges one, or refuses it; `never` names what may not be a leg, and `field` the field a malformed
- *  one is refused for. Never throws. */
+ *  `readQuestionBasis` judges one, or refuses it; `never` names what may not be a leg, and `field` the field a
+ *  malformed one is refused for. Never throws. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
 export declare function readLegTarget(
@@ -325,8 +347,9 @@ export declare function readLegTarget(
 export declare function writeQuestionBasis(basis: QuestionBasis): { readonly [field: string]: FrontMatterValue };
 
 /** Takes a version and returns the SHA-256 of its composition: every field of it, in one canonical form, so two
- *  versions that differ in anything differ here. A version is frozen when this is what it was at writing, and a
- *  project's stance and a case pin a version by its name and this digest. */
+ *  versions that differ in anything differ here. A version is frozen when this is what it was at writing, and
+ *  inside the record a project's stance and a prepared case pin a version by its name and this digest. It is never
+ *  published: a stranger could not make it again, and it would confirm a guess at the member who wrote the version. */
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 export declare function compositionDigest(version: BasisVersion): Sha256Hex;
 
@@ -363,11 +386,12 @@ export type OriginKind =
   | "standard"
   | "obligation";
 
-/** One origin: its kind and a reference two legs share when they share it. The reference is only ever compared: a
- *  case states an opaque token in its place where the thing itself is not published. `undetermined` says the record
- *  cannot tell whether the leg truly comes from it on the document's date, which is never read as independence. */
+/** One origin: its kind and a reference two legs share when they share it. The reference is only ever compared, inside
+ *  the record, and is never published, by itself or as a token in its place: legs that carry equal tokens name a
+ *  withheld person as surely as the name would. `undetermined` says the record cannot tell whether the leg truly comes
+ *  from it on the document's date, which is never read as independence. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
-// canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type Origin = { readonly kind: OriginKind; readonly ref: string; readonly undetermined: boolean };
 
 /** The origins of one leg, and whether they are all of them: a list cut short never shows independence. */
@@ -375,7 +399,8 @@ export type Origins = { readonly found: readonly Origin[]; readonly complete: bo
 
 /** Whether the grounds of a basis share an origin: every pair that does, with every origin the pair shares; and the
  *  answer as a whole. `not_asked` where there are fewer than two grounds; `undetermined` where nothing certain is
- *  shared and something uncertain is, or a list was cut short. It is said beside the strength and never changes it. */
+ *  shared and something uncertain is, or a list was cut short. It is said beside the strength and never changes it,
+ *  and it is wider than what keeps a leg from bearing out another, which `independentLegs` answers. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 export type Independence = {
   readonly state: "not_asked" | "independent" | "shared" | "undetermined";
@@ -392,6 +417,45 @@ export type Independence = {
 export declare function independenceOf(
   legs: readonly { readonly ground: string | null; readonly origins: Origins }[],
 ): Independence;
+
+/** Where the evidence of a leg is itself taken from: the kinds of source that, shared, make two legs one piece of
+ *  evidence and not two. A closed list, narrower than `OriginKind`: an event, an issuer, a standard, an obligation
+ *  and a person who only took part are shared by evidence that is truly separate, so official minutes may bear out
+ *  an account of their meeting, and a city's own published record a memo that came from inside it. */
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+export type EvidenceSourceKind =
+  | "document"
+  | "capture"
+  /** The web address a capture was fetched from. */
+  | "address"
+  /** The declared table a figure was drawn from. */
+  | "table"
+  | "calculation"
+  /** Whoever's word it is: the person who wrote or spoke what is cited, the source it came from in confidence, the
+   *  member whose own account it is, or the member who vouches for that source. */
+  | "speaker";
+
+/** One source of a leg's evidence, compared as an `Origin` is and as little to be published; `undetermined` where the
+ *  record cannot tell whether the evidence truly comes from it. */
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+export type EvidenceSource = {
+  readonly kind: EvidenceSourceKind;
+  readonly ref: string;
+  readonly undetermined: boolean;
+};
+
+/** The sources of one leg's evidence, and whether they are all of them. The list is not complete where the record
+ *  cannot tell whose word the evidence is. A document an office or body issued that names no writer is that body's word:
+ *  it has no speaker, which leaves its list complete. */
+export type EvidenceSources = { readonly found: readonly EvidenceSource[]; readonly complete: boolean };
+
+/** Takes the sources of each leg of a basis, in the legs' order, and returns for each leg the places of the others that
+ *  are independent evidence beside it: both lists are complete, and no source is in both, not even one undetermined in
+ *  either. Doubt is never independence. The answer is the same both ways round. */
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+export declare function independentLegs(legs: readonly EvidenceSources[]): readonly (readonly number[])[];
 
 // ---- the grading method: what it reads ----
 
@@ -465,9 +529,11 @@ export type LegFacts = {
   readonly role: LegRole;
   readonly ground: string | null;
   readonly hunch: boolean;
-  /** The bounds of the letter the leg has of its own on each axis; none where it has no grade there. */
+  /** The bounds of the letter the leg has of its own on each axis; none where it has no grade there. A capture bound on
+   *  a leg on a finding refers to nothing: it is given, so that it can be named, and never counted. */
   readonly own: { readonly capture: readonly Bound[]; readonly connection: readonly Bound[] };
-  /** Whether the leg is someone's own firsthand account. */
+  /** Whether the leg is a member's own firsthand account; on a leg on a finding, whether a testimony letter is held
+   *  there, which refers to nothing. */
   // canon:6dyrxm — Testimony is the lowest grade and no other
   readonly testimony: boolean;
   /** For a leg on a finding, the strength it inherits: another finding of the same chain, by its key; an edition's
@@ -484,12 +550,13 @@ export type LegFacts = {
    *  `null` where no level is chosen, as outside a published case, or none applies. */
   // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
   readonly credit: CreditLevel | null;
-  /** A token equal for legs that rest on one member's word and different otherwise, never the member; or `null`. */
-  readonly voice: string | null;
   /** Whether the case withholds who the source is. */
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   readonly sourceWithheld: boolean;
-  readonly origins: Origins;
+  /** The places, among this finding's legs, of those that are independent evidence beside this one, as
+   *  `independentLegs` answers. It says that they are, and nothing of why another is not. */
+  // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+  readonly independentOf: readonly number[];
   readonly applied: readonly AppliedStatement[];
 };
 
@@ -515,8 +582,10 @@ export type InertWhy =
   /** It rests on a finding that is itself unrated there, and is never stronger than what lies beneath it. */
   // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
   | "beneath_unrated"
-  /** It is an anonymous tip, and nothing independent in the basis bears it out. */
+  /** It is an anonymous tip, or is at the lowest letter from a source whose identity is withheld, and nothing
+   *  independent in the basis bears it out. */
   // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+  // canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
   | "uncorroborated"
   /** A bias statement set it aside, or refused its inference. */
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
@@ -531,7 +600,8 @@ export type UndeterminedWhy =
   | "unread"
   /** What it rests on is itself undetermined on this axis. */
   | "inherited"
-  /** A bound of a calculation, a standard, an occurrence or a derived connection is one the record cannot tell. */
+  /** A bound of a calculation, a standard, an occurrence or a derived connection, or of the connection of a leg on a
+   *  finding, is one the record cannot tell. */
   | "bound_unknown";
 
 /** Why a counted leg reads lower than its bounds. */
@@ -597,26 +667,31 @@ export type GradingVersionUnknown = "grading_version_unknown";
 /** The facts given hold no finding under the key asked for. */
 export type FindingNotGiven = "finding_not_given";
 
-/** Takes a method version, the facts of a chain and the key of one finding, and returns its strength, reading nothing
- *  but its arguments. The record's reading and a stranger's recompute are this one call. Version 1:
+/** Takes a method version, the facts of a chain and the key of one finding, and returns its strength, reading
+ *  nothing but its arguments. The record's reading and a stranger's recompute are this one call. Version 1:
  *
- *  1. A leg's own letter on capture and on connection is the weakest of its bounds there; its letter on testimony, where
- *     it is someone's own account, is D. A bound the record cannot tell leaves a content leg inert there, and a
- *     calculation, a standard, an occurrence or a derived connection undetermined. A hunch counts nowhere.
+ *  1. A leg's own letter on capture and on connection is the weakest of its bounds there; its letter on testimony,
+ *     where it is a member's own account, is D. A bound the record cannot tell leaves a content leg inert there, and
+ *     a leg of any other kind undetermined there. A hunch counts nowhere.
  *  2. Where the source is withheld, each letter the leg has of its own is one below what the same facts earn from a
- *     named source: A becomes B, B becomes C, C becomes D. At D there is no lower letter: D stands, marked as lowered.
- *  3. A leg on a finding takes that finding's answer on each axis, worked out the same way or as its edition froze it:
- *     inert where that is unrated, undetermined where that is, and otherwise at the weaker of that letter and its own
- *     connection letter, where it has one. Its own capture or testimony letter refers to nothing and is not counted.
+ *     named source: A becomes B, B becomes C, C becomes D. At D there is no lower letter: D stands, marked as
+ *     lowered, and counts only as step 5 says. What is said here of D is provisional.
+ *  3. A leg on a finding takes that finding's answer on each axis by itself, worked out the same way or as its
+ *     edition froze it: inert where that is unrated, undetermined where that is, and otherwise at that letter. On
+ *     connection alone, the leg's own connection letter bounds it too: it counts at the weaker of the two, and is
+ *     undetermined where a bound of its own is one the record cannot tell. The leg's connection never touches
+ *     capture or testimony. Its own capture or testimony letter refers to nothing and is not counted.
  *  4. A statement applied to the leg lowers its letter to the one named, never raises it, or sets the leg aside.
- *  5. A leg credited to the team or the project (its account, or its attestation of an off-the-record source) counts
- *     only where another leg of the same basis bears it out: a supporting content leg that counts on some axis by the
- *     steps above, is not itself credited so, shares no origin with it, not even an uncertain one, with both lists of
- *     origins complete, and, where that other leg is testimony, is another member's.
- *  6. On each axis, supporting legs in no ground are one set and each ground is one set, read at its weakest counted leg;
- *     the answer is the weaker of the first and the strongest ground. A set with an undetermined leg is undetermined, and
- *     so is an answer whose first set is, or whose grounds are none graded and one undetermined. An undetermined ground
- *     beside a graded one could only be stronger, and leaves the answer graded. A set that is unrated is left out.
+ *  5. Two kinds of letter count only where another leg of the same basis bears the leg out: every letter of a leg
+ *     credited to the team or the project (its account, or its attestation of an off-the-record source), and each
+ *     letter that was D before step 2, where the source is withheld. A leg bears it out that is a supporting content
+ *     leg, is among its `independentOf`, and counts on some axis by the steps above without itself having to be
+ *     borne out there. A letter not borne out is inert, as uncorroborated.
+ *  6. On each axis, supporting legs in no ground are one set and each ground is one set, read at its weakest counted
+ *     leg; the answer is the weaker of the first and the strongest ground. A set with an undetermined leg is
+ *     undetermined, and so is an answer whose first set is, or whose grounds are none graded and one undetermined.
+ *     An undetermined ground beside a graded one could only be stronger, and leaves the answer graded. A set that is
+ *     unrated is left out.
  *
  *  Any leg may be missing a fact and none is guessed. The same facts give the same answer. Never throws. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
@@ -624,8 +699,9 @@ export type FindingNotGiven = "finding_not_given";
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
 // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-// canon:qbvmsv — How a confidential source's grade in a published case is computed to fall below a named source's
+// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+// canon:fp5ec8 — Strength is one answer per axis, over two populations, reported side by side and never composed
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export declare function gradeFinding(
@@ -640,21 +716,26 @@ export declare function freezeStrength(strength: Strength): FrozenStrength;
 
 // ---- the bar ----
 
-/** The standard of evidence a project declares: a letter for capture and one for connection, `null` where it sets none,
- *  which is an absence and never a lowest letter. */
+/** The standard of evidence a project declares: a letter for capture and one for connection, `null` on an axis it
+ *  leaves unset, which is an absence and never a lowest letter. It sets at least one, and capture has no D. A
+ *  project that declares no bar has `null` in place of a bar, the one form of having none. */
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 // canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
-export type Bar = { readonly capture: GradeLetter | null; readonly connection: GradeLetter | null };
+// canon:8399w9 — Capture grade
+export type Bar =
+  | { readonly capture: Exclude<GradeLetter, "D">; readonly connection: GradeLetter | null }
+  | { readonly capture: null; readonly connection: GradeLetter };
 
-/** How a strength stands to a bar: it meets it on every axis the bar sets, it falls short on those named, or the bar
- *  sets nothing. */
+/** How a strength stands to a bar: it meets it on every axis the bar sets, it falls short on those named, or there
+ *  is no bar. */
 export type AgainstBar =
   | { readonly stands: "meets" }
   | { readonly stands: "short"; readonly on: readonly ("capture" | "connection")[] }
   | { readonly stands: "no_bar" };
 
-/** Takes a bar and a strength and returns how the strength stands to it. An axis the bar sets and the strength does not
- *  grade, unrated or undetermined, falls short. It decides nothing: what falling short refuses is its caller's. */
+/** Takes a bar, or `null` for none, and a strength, and returns how the strength stands to it. An axis the bar sets
+ *  and the strength does not grade, unrated or undetermined, falls short. It decides nothing: what falling short
+ *  refuses is its caller's. */
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
-export declare function againstBar(bar: Bar, strength: FrozenStrength): AgainstBar;
+export declare function againstBar(bar: Bar | null, strength: FrozenStrength): AgainstBar;
