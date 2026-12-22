@@ -573,3 +573,62 @@ export function cssReferences(css: string, work?: Work): { url: string; kind: "s
     if (m.url.trim()) out.push({ url: m.url.trim(), kind: m.form === "import" ? "stylesheet" : "css-asset" });
   return out;
 }
+
+/** Where a `style` attribute's text ends its last declaration that would beat an important `background-image` written
+ *  before it: an important `background`, `background-image` or `all`. 0 where it has none. Everything before the place
+ *  is closed, so what is written there stands. */
+export function pastImportantBackground(t: string, work?: Work): number {
+  spend(work, t.length);
+  if (!t.includes("!")) return 0;
+  const closers: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}" };
+  const open: string[] = [];
+  let cut = 0;
+  // The declaration being read, less its comments, and where its unread text begins.
+  let text = "";
+  let from = 0;
+  const ends = (at: number, next: number): void => {
+    text += t.slice(from, at);
+    if (/^\s*(?:background(?:-image)?|all)\s*:[^]*!\s*important\s*$/i.test(text)) cut = next;
+    text = "";
+    from = next;
+  };
+  let i = 0;
+  while (i < t.length) {
+    const c = t[i] as string;
+    if (c === "\\") i += 2;
+    else if (c === "/" && t[i + 1] === "*") {
+      const e = t.indexOf("*/", i + 2);
+      // A comment never closed ends the style, and the declaration before it.
+      if (e === -1) {
+        if (!open.length) ends(i, i);
+        return cut;
+      }
+      text += t.slice(from, i);
+      i = e + 2;
+      from = i;
+    } else if (c === '"' || c === "'") {
+      // A line break ends a string left open, as CSS reads it.
+      i++;
+      while (i < t.length && t[i] !== c && t[i] !== "\n") i += t[i] === "\\" ? 2 : 1;
+      i++;
+    } else if (
+      c === "(" &&
+      t.slice(Math.max(0, i - 3), i).toLowerCase() === "url" &&
+      !/["']/.test(t[skipWs(t, i + 1)] ?? "")
+    ) {
+      // An unquoted address runs to its bracket, whatever it holds.
+      i++;
+      while (i < t.length && t[i] !== ")") i += t[i] === "\\" ? 2 : 1;
+      if (i >= t.length) return cut;
+      i++;
+    } else {
+      const closer = closers[c];
+      if (closer) open.push(closer);
+      else if (c === open[open.length - 1]) open.pop();
+      else if (c === ";" && !open.length) ends(i, i + 1);
+      i++;
+    }
+  }
+  if (!open.length) ends(t.length, t.length);
+  return cut;
+}

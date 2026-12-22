@@ -89,6 +89,16 @@ const table: ReadBoundsTable = {
     xmp: same(2 * mib, "pdf", "xmp"),
     // The most of a PDF one member request reads; above it the work is deferred, never refused.
     request_bytes: same(2 * mib, "pdf", "request_bytes"),
+    // The structure of a file, each figure at or beyond what ordinary programs write: the links a cross-reference
+    // chain is followed through, how deep Form XObjects are entered, the hops a named destination and a reference are
+    // followed through, the arithmetic ranges one code map keeps once `bfrange_codes` is spent, and the image
+    // placements one reading lists, each held as an answer.
+    xref_links: same(64, "pdf", "xref_links"),
+    form_depth: same(8, "pdf", "form_depth"),
+    destination_hops: same(8, "pdf", "destination_hops"),
+    reference_hops: same(64, "pdf", "reference_hops"),
+    cmap_ranges: same(64, "pdf", "cmap_ranges"),
+    image_placements: same(65_536, "pdf", "image_placements"),
   },
   image: {
     pixels: same(120_000_000, "image", "pixels"),
@@ -119,6 +129,13 @@ const table: ReadBoundsTable = {
   capture: {
     keep_bytes: same(32 * mib, "capture", "keep_bytes"),
     profile_text_bytes: same(8 * mib, "capture", "profile_text_bytes"),
+    // What one page's capture spends on its parts: the fetches, their bytes together, and the depth its stylesheets
+    // are followed to. Appetite, not the platform's limit: a page naming thousands of addresses is not fetched whole.
+    part_count: same(400, "capture", "part_count"),
+    part_budget_bytes: same(64 * mib, "capture", "part_budget_bytes"),
+    stylesheet_depth: same(2, "capture", "stylesheet_depth"),
+    // The oldest an earlier fetch may be and stand in for a fetch now: 24 hours.
+    reuse_age_ms: same(86_400_000, "capture", "reuse_age_ms"),
   },
   document: {
     clean_bytes: heavy(16 * mib, mb100, "document", "clean_bytes"),
