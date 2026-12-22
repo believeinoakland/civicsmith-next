@@ -1725,15 +1725,15 @@ export declare const shareNote: Op<
   ActRefused | NoteUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
 >;
-/** The account is another member's, who may still withdraw it, or is of a kind nobody withdraws. */
+/** The account is another member's, who alone may withdraw it, still here or not; or is of a kind nobody withdraws. */
 export type NotYoursToWithdraw = "not_yours_to_withdraw";
 /** The account was withdrawn already. */
 export type WithdrawnAlready = "withdrawn_already";
 /** Takes a project and a shared note, an interview or a claim, and withdraws it: its words are shown to nobody from then
  *  on, nor are they in any claim quoted from it, whoever recorded that, which stands without them; and the project's
- *  record says that it was given and withdrawn, by whom and when. Its author alone may; once they
- *  have left the team or the project, an owner of the project may in their place. It needs no capability. Withdrawing
- *  destroys nothing: what may not be held is expunged. Rung: reversible, since its author may give it again. */
+ *  record says that it was given and withdrawn, by whom and when. Its author alone may: no owner and no administrator
+ *  does, and once the author has left the team or the project nobody does. It needs no capability. Withdrawing destroys
+ *  nothing: what may not be held is expunged (`expungeFromProject`), whoever wrote it. Rung: reversible, since its author may give it again. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
 export declare const withdrawAccount: Op<
@@ -1938,7 +1938,7 @@ export declare const startFrom: Op<
 // ---- when a member leaves ----
 
 /** What a project is left with if a member goes, from it or from the team: whether they are its only active owner; how
- *  many accounts they may withdraw that an owner could withdraw in their place; which of the project's watches, named
+ *  many accounts of theirs still stand that they alone may withdraw, and nobody could once they are gone; which of the project's watches, named
  *  requests and sweeps present as them, a request under the kind `watch`, as authority names the two; and how many
  *  pieces of confidential material limited to this project they alone can open, as a count, for them to hand to another
  *  of its members first. The last two are `null` where they cannot be read, which is said and never taken for none.
@@ -1962,7 +1962,7 @@ export type MemberNotJoined = "member_not_joined";
  *
  *  Nothing kept here changes when a member leaves the team or the project. What they wrote stays, under their handle;
  *  a conclusion, a bar, a milestone or a closing of theirs stands until somebody still there changes it. Their reminders
- *  end (`remindersLeft`). What only they could withdraw, an owner may. No item here is told to owners alone, so a
+ *  end (`remindersLeft`). What only they could withdraw, nobody does from then on. No item here is told to owners alone, so a
  *  project with no active owner is told all that another is. Admitted to the member themself, and to an owner of the
  *  project about another, in a session. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -2125,6 +2125,7 @@ export declare const registerEvaluations: (projects: Projects, reader: Evaluatio
 
 /** Answers the records requests, of those the call may see, that were answered that no record exists for a stage of an
  *  entity's flow, the first answered first; or `null` where they cannot be read. */
+// canon:jh2h1e — A gap closes when a records request for it was answered that no such record exists, and progress says so
 export type NoneExistsReader = (
   ctx: CallContext,
   asked: { readonly progression: ProgressionKey; readonly of: EntityId; readonly stage: string },

@@ -31,14 +31,14 @@
 The tables of `understanding.md`, `contradiction.md` and `projects.md` say what is made.
 
 ## Notices taken, to close with this pull request
-- `slice/inquiry`, all 18: `nbrfrqw0s` `neej8xysf` `nwqbzkcr4` `nje0w7n1j` `nswwpt70p` `nwets6ct3` `nyncrdjzg` `nz2btwn22` `naphm266j` `nvj7srpts` `n3tx4b1y7` `nyjryj9et` `nhcc6qcwx` `nc09g64er` `nrzc1kad8` `nqdm8wz15` `nj57qbnby` `ny5jg4tb9`
+- `slice/inquiry`, all 20 (the last two came with harvest map §6 item 368): `nbrfrqw0s` `neej8xysf` `nwqbzkcr4` `nje0w7n1j` `nswwpt70p` `nwets6ct3` `nyncrdjzg` `nz2btwn22` `naphm266j` `nvj7srpts` `n3tx4b1y7` `nyjryj9et` `nhcc6qcwx` `nc09g64er` `nrzc1kad8` `nqdm8wz15` `nj57qbnby` `ny5jg4tb9` `nd8w7bzrc` `nnfvrrtj6`
 - `slice/operations`, all 12: `ncjd4s493` `n6xbn7baf` `ngess6g7g` `nypq1jtdd` `nfynvbqfa` `nkn4p65rv` `nr0mkx7tn` `n4gh8pkfr` `ncj9hv35a` `nf6y0axjk` `n4rgef45k` `nxrkhhjdy`
 
 Read, and nothing to change: the registry's hold, positions, the export's group, the id grammar, a step for the team, what hangs on the alarm, a page's link, hypotheses of a project made discoverable, a register's part chosen before the verdict, the two shapes of proposals (neither package has a project's scope), a remembered sign-in's identification, and the watched reader, which already read team watches alone. For `away`, each contract now says that nothing is written for such a call.
 
 ## What others owe
 - **`intake/fetch`** (on `claude/s-fetch-browser`): the fallback's figures; `http`. **`intake/acquisition`, `intake/file-safety`:** code. **`slice/content`:** code, and the law's notice beside a register's row. **`slice/basis`:** a withheld source's document shown to be genuine keeps its letter.
-- **`slice/following`:** `FollowOrder` says what a follow is over.
+- **`slice/following`:** nothing now. `FollowOrder` says what a follow is over (`over`), made on landing.
 - **`hgsrwd`'s monthly figure** has no owner; `operations.md` says why it isn't here.
 
 ## Questions
@@ -75,3 +75,27 @@ From the blind check (`contract-inquiry-operations-verify.md`): 9 findings, 9 fi
 | understanding `Cause` | `edition_deleted`, `record_flagged` new | its own `CauseCode`; no other contract names them |
 | operations `resumeRequest`, `takeVersion` | refuse `DocumentLimited` | none |
 | publication `findingAt` | comment | inquiry, by words |
+
+## Landing
+
+22 December 2026. `origin/main` merged in without a conflict (pull requests 240 and 241); the lockfile needed nothing new. The whole tree type-checks, `biome check` is clean, and no citation of either package is stale. No test was run: neither package has code, no package with tests was changed on both sides, and `slice/publication`'s change is a comment.
+
+- **Made here:** `slice/following`'s `FollowOrder` is asked with what the follow is over (`over`): the body, standard, proceeding, entity or policy it names, or `null`. `slice/understanding`'s `workServes` says that the root passes it on. Neither has code, and nothing else uses the type.
+- **Left listed, with why:** `intake/fetch` (pull request 242, open), `intake/acquisition`, `intake/file-safety` and `slice/content` owe code. `slice/basis`' fact that a withheld source's document was shown to be genuine waits for a package to record it. `hgsrwd` has no owner.
+- **Read against what main brought** (harvest map §6 items 368, 370 and 371): nothing here moves. `ws55pr` now says that a stance is the project's own record and moves neither the question nor another project's: inquiry keeps only the copy `receiveDrawings` is given. `hf783n` gained a link to this package, already in its key list. A watch for an investigation already waits while its project is closed.
+- **For Bob:** nothing, so there is no `FOR-BOB` file.
+
+**Promises that rest on others, and takers, by package**, for the order of the code:
+
+| Package | What |
+|---|---|
+| `slice/content`, over `intake/acquisition` and `intake/file-safety` | before inquiry: passages, what they earn, newer copies. Acquisition and file safety also come before operations |
+| `intake/fetch` | before operations: the archive fallback's figures, and `http` |
+| `slice/understanding`, `slice/contradiction` | after inquiry: `LegCondition`, `LegShown.cited`, `flagOf`, `settleFlag` and `basesHeld` have their taker in understanding; `readyLegs`, `openFor`, `concludeFor`, `basesHeld`, `projectsDrawing` and `drawingsMovedAfter` in contradiction |
+| `slice/steps` | after inquiry: `projectsDrawing`. **`slice/import`** fills `registerAcceptedFindings`, now with `since` |
+| `slice/projects` | after both: fills `receiveDrawings` and its reader; calls `watchInvestigation`. Until then no sweep runs |
+| `slice/following` | after operations. Its `FollowOrder` and operations' `WorkOrder` are filled from understanding's `workServes`; until then waiting alone orders the work |
+
+## Technical decisions, for harvest map §6
+
+> **The contracts of inquiry and of operations, brought up to date before their code** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/inquiry.md`, points 51 to 59 and structure 17 to 24, and `../engineering/slices/contracts/operations.md`, points 36 to 39, which hold every other point with its tradeoff). (a) *A leg on a published edition since deleted is undetermined until a member cites something else, and nothing newly cites that edition* (`mtb4xp`, `t5sg25`). *Tradeoff:* a finding that needs it reads undetermined though its old letter is known, against counting what nobody can check. (b) *An edition an order withholds still counts, unless the whole edition, its text, that finding or its strength is withheld* (`t5w5rx`). *Tradeoff:* an order on one field may take a letter away. (c) *A question whose only edition was withdrawn or deleted still counts as published: it is reopened before it is divided, and never set aside* (`ddfese`). *Tradeoff:* a question nobody can read about in public can't be put away. (d) *What moved under a leg is said with when, and a question cited is remembered as it then read* (`zj8j2j`). *Tradeoff:* a second letter stands on the leg, labeled with its day. (e) *A superseded law or a revised duty is said beside the leg and changes no letter; only a withdrawn duty makes it undetermined.* *Tradeoff:* a finding on a repealed law keeps its letter, with that said. (f) *A document can't be limited to projects while a question about it, or a watch or request judged against it, stands outside them* (`72kdx3`). *Tradeoff:* the member stops those they see first, and of the others is told only that something may rest on it. (g) *A lawful demand of a kind no active profile lists is no ground for expunging a question's words* (`9vk4q9`, item 350 (b)). *Tradeoff:* a team with no profile has the other three grounds. (h) *A move of one edition flags every question that cites its case, and the flag says which edition moved; a flag nothing else explains is told as one, so that a member can close it.* *Tradeoff:* a member is sometimes asked to look where nothing under the finding moved. (i) *What a project makes of a question is told to `slice/contradiction` by a feed of its own, never by the feed of questions* (`m3nb22`). *Tradeoff:* one more feed, against another project's review copy telling of a hidden project. (j) *A list read only in part is watched for its substance alone, and says so* (`602wa6`). *Tradeoff:* a new entry in a very long list may be told as a difference nobody can name. (k) *A stopped request isn't found by a search, and one for the team can't be set going again over a document since limited.* *Tradeoff:* it is found in the list of requests alone. (l) *An aspiration orders the work of a watch, request or follow by what it is over* (`pnt2q9`). *Tradeoff:* a sweep, a dataset and a policy portal are over nothing it can name. Still to fold, beside `t5sg25`: "A leg on an edition since deleted is undetermined until a member cites something else." `hgsrwd`'s monthly figure of the larger machines has no package yet.

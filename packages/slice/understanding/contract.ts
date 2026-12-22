@@ -1824,9 +1824,9 @@ export declare const registerOpenGaps: (
  *
  *  The composition root gives it, in each one's own shape, to every package that asks for an order of work: over a
  *  question to inquiry and steps, over a document to acquisition, over a watch's or a request's document to operations
- *  as well as over the act itself, the stronger answer standing, and as asked to bias. Following asks by the follow,
- *  whose own id serves no aspiration: until it offers what one is over, its work is ordered by gaps alone. Internal: it
- *  applies no sight, orders work alone, and is told to nobody. */
+ *  and over the body, standard, entity or policy followed to following, for each as well as over the act itself, the
+ *  stronger answer standing, and as asked to bias. Internal: it applies no sight, orders work alone, and is told to
+ *  nobody. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations

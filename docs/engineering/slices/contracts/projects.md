@@ -24,7 +24,7 @@ Written 22 December 2026 (harvest map §6 items 109, 200-202, 208, 221, 243, 301
 
 ### Decided by the session, with the tradeoff
 13. **A condition may also ask that the evidence on a question reach a letter,** whatever the question's answer. Many investigations follow no declared flow (`r56p84`). *Against:* a second kind to explain. It reads the evidence and never the conclusion, which would let members declare themselves done.
-14. **A stage counts as met where a records request was answered that no such record exists,** and the instance says so (old intent R33, from the design Bob approved, K2417). The canon has no words for it (T3). *Against:* an agency's word that there is none stands for the record.
+14. **A stage counts as met where a records request was answered that no such record exists,** and the instance says so (old intent R33, from the design Bob approved, K2417). Now `jh2h1e` (T3). *Against:* an agency's word that there is none stands for the record.
 15. **Closing stops what runs for the project by itself, and says what goes on.** Sweeps, the watching of its work, and notices end. What goes on, until a member stops it: watches and named requests that members asked for, steps under way, and a run of the assistant already begun. The page shows an owner before closing, and the act answers after, whether steps are open and whether anything still fetches; it cannot tell of the assistant's runs. Members can still write, but not watch the project afresh, and the page says that something changed since. *Against:* work, and some cost, can go on in a closed project. Stopping a member's own request would undo their act without them, and refusing every act would ask an owner to reopen it for each small correction.
 16. **A project may be worked in before it has an objective.** The old code refused to create one. Creating and stating are two writes in two places. *Against:* a project can drift without one; its page says that there is none.
 17. **Leaving a question is an act with a reason,** apart from setting it aside. *Against:* one more choice.
@@ -35,7 +35,7 @@ Written 22 December 2026 (harvest map §6 items 109, 200-202, 208, 221, 243, 301
 22. **An invited member sees the questions and documents, never the objective.** `9k444v` lists questions, material and actions alone. *Against:* they join knowing less.
 22a. **A stage, a milestone or progress that something withheld could change reads "cannot be told"** to the member it is withheld from, whether or not it would. *Against:* two members can read different stages of one project. Telling either way would tell of what one of them can't see.
 23. **An administrator reads a discoverable project's accounts,** interviews and shared notes included, since they see such a project in full (`cpep47`). *Against:* a member may not expect it. The screen that shares a note should say who reads it.
-24. **Only its author withdraws a shared note, an interview or a claim; once they have left, an owner may.** *Against:* an owner can take away words their author wanted kept. Without it nobody could. A claim quoted from a note goes with the note, whoever recorded it.
+24. **Only its author withdraws a shared note, an interview or a claim; no owner does, and once the author has left nobody does.** Read by the discussion session from item 304, not Bob's words on these: his "Author alone" names connections, sources and placements. The reason he accepted, that no person gates a member's work, covers these too, and so does the cost put to him: "a departed member's mistake stays on the record". Words that must not be held can still be expunged on the four grounds. A claim quoted from a note goes with the note, whoever recorded it. *Against:* what a member shared by mistake and left behind stays readable to the project. `ifTheyLeave` tells them how many such accounts still stand.
 25. **Nothing else changes when a member leaves.** Their conclusions, milestones and reports stand under their handle, and their reminders end. *Against:* a project may stand on the conclusion of somebody nobody can ask.
 26. **Leaving a project is shown the same way as leaving the team:** what they alone hold is counted, to them and to an owner who would remove them. The canon speaks of the team alone. *Against:* an owner learns that number of a colleague. Without it the material could be closed for good by a removal.
 27. **Nothing here is told to owners alone,** so a project with no active owner misses nothing. *Against:* nobody in particular is asked.
@@ -53,7 +53,7 @@ Written 22 December 2026 (harvest map §6 items 109, 200-202, 208, 221, 243, 301
 36. **Limits:** 5,000 things selected, 500 at once; 100 milestones and 100 things each; 20 needs and 50 entries an objective; 1,000 instances a need (the old figure); a milestone nears 7 days ahead (the old figure). *Against:* chosen, not measured.
 
 ### Truly Bob's
-None found. The nearest are 24 and 26, both readings of what he said on members who leave (item 357 (c)), and 14, which follows a design he approved. Each can be changed without touching what is kept.
+None found. The nearest are 24, read from what he said of connections (item 304); 26, read from what he said on members who leave (item 357 (c)); and 14, which follows a design he approved. Each can be changed without touching what is kept.
 
 ## Choices of structure, with tradeoffs
 
@@ -111,11 +111,11 @@ Made with this contract: `watchInvestigation` takes a transaction or `null`, and
 
 ## Technical questions, each with the recommendation followed
 
-- **T1. `pzvntd` against `y830vm`.** An administrator sets the team's default bar, and the closed list of an administrator's powers leaves it out. *Recommend:* add it to the list. The use case and `962bct` both need it.
+- **T1. `pzvntd` against `y830vm`.** An administrator sets the team's default bar, and the closed list of an administrator's powers leaves it out. *Recommend:* add it to the list. The use case and `962bct` both need it. Folded, as are T2, T3, T5, T6 and T7 (harvest map §6 item 368).
 - **T2. `ws55pr` against `vkf4bz`.** The first calls a stance "a team-scoped record that names the project as its focus"; the second keeps it in the project's scope. *Recommend:* the second, by its own words "where it is stored is design" and item 311; reword the first.
 - **T3. A record answered to be missing** (14) has no entry. *Recommend:* add beside `erj0js`: "A gap closes when a records request for it was answered that no such record exists, and progress says so."
 - **T4. `mdtadz`** leaves out "changes to the project's settings". *Read:* the bar and a closing are settings, an objective is work.
 - **T5. `hcfewr`** lists "notes" among what a publisher may open, to the team or the public. *Read:* a shared note, a report and a recollection open to the team alone (34a), and the screen that shares one says so. *Recommend:* say so in `hcfewr` and `50fjkk`.
 - **T6. `zfxwwe`** speaks of leaving the team. *Recommend:* add "or a project it is limited to" (26).
-- **T7. Links.** `pzvntd`, `xn8hzq`, `y4pt33` and `hf783n` have no implementing package. *Recommend:* the first to `kernel/instance` and here, the second to `kernel/authority` and here, the third here and to `slice/understanding`.
+- **T7. Links.** `pzvntd`, `xn8hzq`, `y4pt33` and `hf783n` have no implementing package. *Recommend:* the first to `kernel/instance` and here, the second to `kernel/authority` and here, the third here and to `slice/understanding`. The fourth, left out here at first, is linked to this package, whose objective gives the warning of `q7x94s`, and to `slice/inquiry`, which keeps a question of a member's own matter (`m9mq7p`).
 - **T8. `e686gm`, `h0wn1x`** stay open: names for the interface, and the width of the focus. Nothing here depends on either.

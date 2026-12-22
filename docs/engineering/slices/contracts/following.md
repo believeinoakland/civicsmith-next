@@ -71,7 +71,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.5, §
 
 **Blocks a part**
 - **The active profiles** (`found/jurisdictions`): for each legislative system read here, how a body is addressed (the system's client name and the identifier's space). The old code worked the client out from the site's host; the systems of one profile alone name the Web API today.
-- **The package that keeps plans** fills `registerPlanReader`; the one that keeps standing questions `registerStandingQuestions`; the owners of questions, actions and plans `registerMarkable`, saying a change in the three codes of `MarkableChange`; the one that keeps objectives `registerFollowOrder`. Until then no watch is linked and those kinds can't be marked.
+- **The package that keeps plans** fills `registerPlanReader`; the one that keeps standing questions `registerStandingQuestions`; the owners of questions, actions and plans `registerMarkable`, saying a change in the three codes of `MarkableChange`; the one that keeps objectives `registerFollowOrder`, asked for the follow and for the entry it is over (`over`). Until then no watch is linked and those kinds can't be marked.
 
 **Comments only**
 - `kernel/provenance` (`DirectedByFollow`) already fits. `substrate/time`: `registerFollowReader` is filled at this package's start, and `importSourceRows`' `body` may be a proceeding.
