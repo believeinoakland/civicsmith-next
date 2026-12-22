@@ -22,6 +22,8 @@ export type Run = {
   readonly manifest: ExportManifest;
   readonly fingerprint: Sha256Hex;
   readonly known: boolean;
+  /** Whether the copy states every table as this Civicsmith declares it. */
+  readonly alike: boolean;
   readonly step: RestoreStep;
   readonly had: number;
   /** How far the step has come, as the step itself writes it. */
@@ -47,6 +49,7 @@ export function openRun(query: Query): Outcome<Run, RestorationUnbegun> {
     manifest: readJson(row.manifest) as ExportManifest,
     fingerprint: row.fingerprint as Sha256Hex,
     known: row.known === 1,
+    alike: row.alike === 1,
     step: String(row.step) as RestoreStep,
     had: Number(row.had),
     at: readJson(row.at) as JsonValue,
@@ -102,7 +105,10 @@ export function closeCheck(query: Query, run: Run): ExportVerdict {
   const remarks = listed<RemarkCode>(0);
   const told = {
     fingerprint: run.fingerprint,
-    unchecked: run.known ? [] : (["fingerprint_unknown"] as const),
+    unchecked: [
+      ...(run.known ? [] : (["fingerprint_unknown"] as const)),
+      ...(run.alike ? [] : (["tables_unknown"] as const)),
+    ],
     remarks,
   };
   const verdict: ExportVerdict =

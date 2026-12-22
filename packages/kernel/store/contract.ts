@@ -1030,11 +1030,13 @@ export const nameRestorer: (
   consumer: PackageName,
 ) => Outcome<Restorer, RestorerNamed, { readonly heldBy?: PackageName }> = nameRestorerImpl;
 
-/** Takes the restorer, and returns whether the copy is new and empty: no declared table whose class is not `never`
- *  holds a row in any scope, the ledger holds no id, and nothing was ever expunged or purged. A table whose rows never
- *  leave is passed over, since a package may write one as it starts, such as a key of its own. */
+/** Takes the restorer and the tables whose rows are to be put back, and returns whether the copy is new and empty for
+ *  them: no declared table whose class is not `never`, and none of those given, holds a row in any scope, the ledger
+ *  holds no id, and nothing was ever expunged or purged. Any other table whose rows never leave is passed over, since a
+ *  package may write one as it starts, such as a key of its own. One given is not, its class having become `never` since
+ *  the copy was taken: what its owner wrote there is neither lost under the rows put back nor mixed with them. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
-export const isNewCopy: (restorer: Restorer) => boolean = isNewCopyImpl;
+export const isNewCopy: (restorer: Restorer, tables: readonly Omit<RestoredTable, "step">[]) => boolean = isNewCopyImpl;
 
 /** A declared table as the restorer sees it: its scope and what an export states of it here, and whether the store makes
  *  it again by itself, as it does a full-text index of another table's rows. */
@@ -1053,7 +1055,7 @@ export type RestoredTable = {
   readonly step: number;
 };
 
-/** The copy is not new and empty (`isNewCopy`), or a restoration was opened in it already. */
+/** The copy is not new and empty for the tables given (`isNewCopy`), or a restoration was opened in it already. */
 export type CopyNotEmpty = "copy_not_empty";
 /** The table's rows are in the shape of a step its owner does not declare yet: they were taken by a later release. The
  *  detail names the table. */
@@ -1124,12 +1126,14 @@ export type RestoredSoFar = {
 /** Takes the restorer, and returns how far the open restoration has come, or `null` when none is open. */
 export const restoredSoFar: (restorer: Restorer) => RestoredSoFar | null = restoredSoFarImpl;
 
-/** A table, or a scope's tombstones, holds another number of rows than were put back, so something else wrote in the
- *  copy meanwhile. The restoration stays open: the copy is to be discarded, and another made. */
+/** Something else wrote in the copy meanwhile: in a table that travels or takes rows, a row was added, changed or
+ *  removed, whether or not as many are held as were put back; or a scope's tombstones are not as many. Of a full-text
+ *  table that keeps its own text only the number of rows tells. The restoration stays open: the copy is to be
+ *  discarded, and another made. */
 export type CopyDisturbed = "copy_disturbed";
 
-/** Takes the restorer, and closes the restoration: it holds every table that travels, and every scope's tombstones, to
- *  what was put back, runs each table's outstanding migrations over its rows, and makes every full-text index again;
+/** Takes the restorer, and closes the restoration: it holds every table that travels or took rows, and every scope's
+ *  tombstones, to what was put back, runs each table's outstanding migrations over its rows, and makes every full-text index again;
  *  all in one commit, or none of it. Tables rebuilt from others, but for such indexes, are empty until their owners
  *  rebuild them (`OwnerRebuild`). */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration

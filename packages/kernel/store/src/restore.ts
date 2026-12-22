@@ -39,6 +39,7 @@ import {
   IDS,
   MIGRATIONS,
   type PackageEntry,
+  PERMIT,
   physicalName,
   prepare,
   purgesOf,
@@ -159,14 +160,18 @@ export function restoredSoFar(restorer: Restorer): RestoredSoFar | null {
 
 // ---- opening ----
 
+/** Whether a table's rows are held to what is put back: every table that travels, and one that takes rows. */
+const isHeld = (kept: Kept, tables: readonly Omit<RestoredTable, "step">[]): boolean =>
+  kept.table.exportClass !== "never" || tables.some((one) => sameTable(kept, one));
+
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
-export function isNewCopy(restorer: Restorer): boolean {
+export function isNewCopy(restorer: Restorer, tables: readonly Omit<RestoredTable, "step">[]): boolean {
   const { store: state } = RestorerState.of(restorer);
   return (
     !isOpen(state) &&
     !holdsRow(state, IDS) &&
     SCOPES.every((scope) => !holdsRow(state, tombstonesOf(scope)) && !holdsRow(state, purgesOf(scope))) &&
-    keptTables(state).every(({ table, physical }) => table.exportClass === "never" || !holdsRow(state, physical))
+    keptTables(state).every((kept) => !isHeld(kept, tables) || !holdsRow(state, kept.physical))
   );
 }
 
@@ -185,6 +190,34 @@ function makeAt(state: StoreState, { entry, scope, table, physical }: Kept, step
   migrateTable(state, entry, scope, table, step);
 }
 
+// ---- what else writes ----
+
+const EVENTS = ["insert", "update", "delete"] as const;
+const watcherOf = (physical: string, event: string): string => `${physical}__restoring_${event}`;
+
+// Has the engine note in the scope's tombstones' row that a table was written in by another hand than the restorer's,
+// which writes with the store's permit to insert. A keyed append holds that permit too, and is found by the number of
+// rows, which nothing brings down again unnoted. The engine watches no virtual table.
+function watch(state: StoreState, tables: readonly RestoredTable[]): void {
+  for (const kept of keptTables(state)) {
+    const { scope, physical } = kept;
+    if (!isHeld(kept, tables) || !tableExists(state, physical) || isVirtual(state, physical)) continue;
+    const permitted = `SELECT 1 FROM ${PERMIT} WHERE target = '${physical}' AND act = 'insert'`;
+    for (const event of EVENTS)
+      state.exec(
+        `CREATE TRIGGER ${watcherOf(physical, event)} AFTER ${event} ON ${physical}${event === "insert" ? ` WHEN NOT EXISTS (${permitted})` : ""} BEGIN UPDATE ${restoredOf(scope)} SET disturbed = 1 WHERE owner = '${TOMBSTONES.owner}'; END`,
+      );
+  }
+}
+
+function unwatch(state: StoreState): void {
+  for (const { physical } of keptTables(state))
+    for (const event of EVENTS) state.exec(`DROP TRIGGER IF EXISTS ${watcherOf(physical, event)}`);
+}
+
+const isNoted = (state: StoreState): boolean =>
+  SCOPES.some((scope) => state.exec(`SELECT 1 FROM ${restoredOf(scope)} WHERE disturbed = 1 LIMIT 1`).length > 0);
+
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:bj5zn3 — An id is unique within one instance and never reissued
 export function openRestoration(
@@ -193,7 +226,7 @@ export function openRestoration(
   floors: readonly IdFloor[],
 ): Outcome<true, CopyNotEmpty | TableUnknown | TableNewer | TableDerived, { readonly table?: RestoredTable }> {
   const { store: state } = RestorerState.of(restorer);
-  if (!isNewCopy(restorer)) return refuse("copy_not_empty");
+  if (!isNewCopy(restorer, tables)) return refuse("copy_not_empty");
   const kept = keptTables(state);
   const planned: { readonly at: Kept; readonly step: number }[] = [];
   for (const table of tables) {
@@ -222,6 +255,7 @@ export function openRestoration(
         TOMBSTONES.owner,
         TOMBSTONES.table,
       );
+    watch(state, tables);
     for (const { prefix, year, from } of floors) countFrom(state, prefix, year, from);
   });
   return accept(true);
@@ -365,15 +399,15 @@ export function restoreTombstones(
 
 // ---- closing ----
 
-// Whether every table that travels, and every scope's tombstones, holds as many rows as were put back, and none where
-// none were.
+// Whether no other hand was noted, and every table that travels, and every scope's tombstones, holds as many rows as
+// were put back, and none where none were.
 function isAsPutBack(state: StoreState, so: RestoredSoFar): boolean {
   const put = (kept: Kept): number => so.tables.find((one) => sameTable(kept, one))?.rows ?? 0;
   return (
+    !isNoted(state) &&
     so.tombstones.every(({ scope, held }) => countIn(state, tombstonesOf(scope)) === held) &&
     keptTables(state).every((kept) => {
-      const isPlanned = so.tables.some((one) => sameTable(kept, one));
-      if (kept.table.exportClass === "never" && !isPlanned) return true;
+      if (!isHeld(kept, so.tables)) return true;
       // An index over another table's rows counts those as its own.
       if (isIndex(state, kept.physical)) return true;
       return countIn(state, kept.physical) === put(kept);
@@ -389,6 +423,7 @@ export function closeRestoration(given: Restorer): Outcome<true, RestorationClos
   if (!isAsPutBack(state, so)) return refuse("copy_disturbed");
   try {
     state.engine.transactionSync(() => {
+      unwatch(state);
       for (const { entry, scope, table } of keptTables(state)) migrateTable(state, entry, scope, table);
       const scopesOf = (entry: PackageEntry): readonly Scope[] => (entry.scope === "every" ? SCOPES : [entry.scope]);
       for (const entry of state.bound) for (const scope of scopesOf(entry)) judgeFullText(state, entry, scope);

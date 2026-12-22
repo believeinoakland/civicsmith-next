@@ -35,11 +35,11 @@ export const LOG = table(
   ],
 );
 
-/** The one restoration of this copy: its manifest's text, how many parts of that are had, the step it is at and how far
- *  that has come (JSON, or `NULL`); what the parts had count (JSON); whether some row was not read, so that what it
+/** The one restoration of this copy: its manifest's text, whether that states every table as this Civicsmith declares
+ *  it, how many parts of it are had, the step it is at and how far that has come (JSON, or `NULL`); what the parts had count (JSON); whether some row was not read, so that what it
  *  names is not known; and the verdict (JSON) once there is one. */
 export const RUN = table("run", WORKING, (t) => [
-  sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), manifest TEXT NOT NULL, fingerprint TEXT NOT NULL, known INTEGER NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, step TEXT NOT NULL, had INTEGER NOT NULL, at TEXT, counted TEXT NOT NULL, blind INTEGER NOT NULL, verdict TEXT, completed TEXT)`,
+  sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), manifest TEXT NOT NULL, fingerprint TEXT NOT NULL, known INTEGER NOT NULL, alike INTEGER NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, step TEXT NOT NULL, had INTEGER NOT NULL, at TEXT, counted TEXT NOT NULL, blind INTEGER NOT NULL, verdict TEXT, completed TEXT)`,
 ]);
 
 /** Each table whose rows the copy carries, and each scope's markers (`owner` and `name` empty): how many pages it has,
@@ -54,12 +54,16 @@ export const PAGES = table("page", WORKING, (t) => [
 ]);
 
 /** Each file the manifest lists, or a row names: how it was held and its size; where it is to be given next, and the
- *  upload open for it (JSON); whether it is held here; whether a row names it, the first place one does (JSON), and the
+ *  upload open for it (JSON); whether any of it was given, and whether it is held here; whether a row names it, the first place one does (JSON), and the
  *  smallest and largest size a row states. */
 export const FILES = table("file", WORKING, (t) => [
-  sql`CREATE TABLE ${t} (files TEXT NOT NULL, sha256 TEXT NOT NULL, holding TEXT, size INTEGER, next INTEGER NOT NULL DEFAULT 0, upload TEXT, held INTEGER NOT NULL DEFAULT 0, named INTEGER NOT NULL DEFAULT 0, place TEXT, least INTEGER, most INTEGER, PRIMARY KEY (files, sha256))`,
+  sql`CREATE TABLE ${t} (files TEXT NOT NULL, sha256 TEXT NOT NULL, holding TEXT, size INTEGER, next INTEGER NOT NULL DEFAULT 0, upload TEXT, given INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, named INTEGER NOT NULL DEFAULT 0, place TEXT, least INTEGER, most INTEGER, PRIMARY KEY (files, sha256))`,
   sql`CREATE INDEX ${t}_by_held ON ${t} (holding, held, files, sha256)`,
 ]);
+
+/** The captured files given for the copies this restoration was begun with before, which may lie in their store: those
+ *  the copy at last put back does not hold are removed before a row of it is written. */
+export const LEFT = table("left", WORKING, (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY)`]);
 
 /** Each text a row names, holds, or a marker accounts for, and the first place one is named from (JSON). */
 export const TEXTS = table("text", WORKING, (t) => [
@@ -91,7 +95,7 @@ export const FOUND = table("found", WORKING, (t) => [
 /** The tables a restoration's check is noted in. */
 export const NOTES: readonly TableDeclaration[] = Object.freeze([PAGES, FILES, TEXTS, WHOLES, HISTORY, GONE, FOUND]);
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([LOG, RUN, PARTS, ...NOTES]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([LOG, RUN, PARTS, LEFT, ...NOTES]);
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const RESTORE_READINGS: OwnerReadings = Object.freeze({

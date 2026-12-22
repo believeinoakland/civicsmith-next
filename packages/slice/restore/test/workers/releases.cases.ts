@@ -11,11 +11,21 @@ import {
   sql,
   transact,
 } from "@civicsmith/kernel-store";
+import { EXPORT_READINGS, verifyExport } from "@civicsmith/slice-export";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { beginRestoration, type CopyRead, completeRestoration, readCopy, writePage } from "../../contract.ts";
+import {
+  beginRestoration,
+  type CopyRead,
+  completeRestoration,
+  RESTORE_READINGS,
+  readCopy,
+  restorationLog,
+  writePage,
+} from "../../contract.ts";
 import {
   act,
   type Copy,
+  copyOf,
   emptied,
   fingerprintOf,
   Giver,
@@ -50,6 +60,11 @@ const LOG_2 = table("log", "exported", ["id"], {}, first, (t) => [
 ]);
 const simple = (name: string, exportClass: "exported" | "never" = "exported", derivedFrom: readonly string[] = []) =>
   table(name, exportClass, ["id"], { derivedFrom }, (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`]);
+
+/** `noted` again, its rows for administrators alone. */
+const NOTED_FOR_ADMINISTRATORS = table("noted", "administrators_only", ["id"], {}, (t) => [
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`,
+]);
 
 /** Rebuilds a table as the ids of another, noting when it was asked. */
 const copies =
@@ -189,9 +204,96 @@ export const Cases = casesObject({
       sql`INSERT INTO ${open} (id) VALUES ('n')`,
     );
     const closed = simple("noted", "never");
-    const w = await world(s, env, { tables: [closed], readings: null, rebuilds: () => [] });
+    const w = await world(s, env, { tables: [closed], readings: says("noted"), rebuilds: () => [] });
     await new Giver(copy, w).all();
     assert.deepEqual(rowsOf(w, closed), [{ id: "n" }]);
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "rows of a class that never leaves today, with no reading here, are a fault, and none of the copy is written": async (
+    s,
+    env,
+  ) => {
+    const open = simple("noted");
+    const old = { tables: [open], readings: says("noted"), rebuilds: () => [] };
+    const copy = await takenFrom(s, env, old, sql`INSERT INTO ${open} (id) VALUES ('n')`);
+    const closed = simple("noted", "never");
+    const w = await world(s, env, { tables: [closed], readings: null, rebuilds: () => [] });
+    const verdict = await new Giver(copy, w).checked();
+    const whole = value(
+      await verifyExport({
+        copy: copyOf(copy),
+        readings: [EXPORT_READINGS, RESTORE_READINGS],
+        expects: null,
+        fingerprint: fingerprintOf(copy),
+      }),
+    );
+    assert.ok(verdict.verdict === "not_verified" && whole.verdict === "not_verified");
+    assert.deepEqual(verdict.findings, whole.findings);
+    assert.deepEqual(verdict.findings.listed, [
+      { code: "table_unread", at: { scope: "corpus", owner: PROBE, table: "noted" } },
+    ]);
+    assert.deepEqual(rowsOf(w, closed), []);
+  },
+
+  // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+  "a copy that would fill a table its owner has written a key of its own in is refused before anything is given":
+    async (s, env) => {
+      const open = simple("noted");
+      const old = { tables: [open], readings: says("noted"), rebuilds: () => [] };
+      const copy = await takenFrom(s, env, old, sql`INSERT INTO ${open} (id) VALUES ('n')`);
+      const closed = simple("noted", "never");
+      const w = await world(s, env, { ...old, tables: [closed] });
+      write(w, sql`INSERT INTO ${closed} (id) VALUES ('its own key')`);
+      const args = { manifest: textOf(copy), fingerprint: fingerprintOf(copy), reason: "Moved." };
+      refusedWith(await act(w, beginRestoration, args), "copy_not_empty");
+      assert.deepEqual(rowsOf(w, closed), [{ id: "its own key" }]);
+    },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a table that comes back empty is named, whether its rows never leave today or the copy kept them back": async (
+    s,
+    env,
+  ) => {
+    const [source, cache, kept] = [simple("source"), simple("cache", "exported", ["source"]), simple("kept", "never")];
+    const copy = await takenFrom(s, env, {
+      tables: [source, cache, kept],
+      readings: says("source"),
+      rebuilds: (probe) => [copies([], source, cache)(probe)],
+    });
+    const w = await world(s, env, {
+      tables: [source, simple("cache", "never"), simple("kept")],
+      readings: says("source", "kept"),
+      rebuilds: () => [],
+    });
+    const { misfits, empty } = await looked(w, readCopy, { manifest: textOf(copy) });
+    assert.deepEqual(named(misfits), []);
+    assert.deepEqual(named(empty), [
+      ["cache", "never_leaves"],
+      ["kept", "withheld"],
+    ]);
+    const verdict = await new Giver(copy, w).all();
+    assert.deepEqual([verdict.verdict, verdict.unchecked], ["verified", ["tables_unknown"]]);
+    const [entry] = (await looked(w, restorationLog, {}, "admin")).entries;
+    assert.deepEqual(named(entry?.empty ?? []), named(empty));
+    // A table rebuilt here does not come back empty, whatever the copy says of it.
+    const rebuilt = await world(s, env, {
+      tables: [source, cache, simple("kept", "never", ["source"])],
+      readings: says("source"),
+      rebuilds: (probe) => [copies([], source, cache, simple("kept", "never", ["source"]))(probe)],
+    });
+    assert.deepEqual(named((await looked(rebuilt, readCopy, { manifest: textOf(copy) })).empty), []);
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "a copy that states a table of another class than it has here says that its tables were not checked": async (
+    s,
+    env,
+  ) => {
+    const more = { readings: says("noted"), rebuilds: () => [] };
+    const copy = await takenFrom(s, env, { ...more, tables: [simple("noted")] });
+    const w = await world(s, env, { ...more, tables: [NOTED_FOR_ADMINISTRATORS] });
+    assert.deepEqual((await new Giver(copy, w).checked()).unchecked, ["tables_unknown"]);
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration

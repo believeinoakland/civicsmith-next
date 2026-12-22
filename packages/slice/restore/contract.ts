@@ -104,7 +104,9 @@ export const startRestore: (start: RestoreStart) => Outcome<Restoring, OpNotOwne
   startRestoreImpl;
 
 /** Takes the handle and a package's readings, the same its contract offers for sending an export, and registers them:
- *  what a copy's rows name is read by this Civicsmith's own readers and never by what came with the copy. */
+ *  what a copy's rows name is read by this Civicsmith's own readers and never by what came with the copy. They may
+ *  state more than travels today: a table whose class has become `never` is still read in the copies that carry its
+ *  rows, by the reading its owner had for it, and without one no such copy is verified. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const registerRestoredReadings: (
   restoring: Restoring,
@@ -174,9 +176,11 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
 
 /** Why a table comes back empty: its rows never leave a team's copy, so what it held is to be entered again; or the copy
- *  does not state it, as one an earlier release took does not state a table added since. */
+ *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
+ *  stating that they never leave, though here they travel: an earlier release may have kept them back, or whoever made
+ *  the copy left them out, and nothing here can tell which. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export type NotCarried = "never_leaves" | "unstated";
+export type NotCarried = "never_leaves" | "unstated" | "withheld";
 
 /** What a copy is, and what putting it back would bring: the export it is, the team that made it, when it was begun and
  *  its manifest made, and how much it carries; the tables that cannot be put back, any of which stops it; and the
@@ -211,9 +215,10 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
 /** Takes a copy's manifest as its canonical JSON text, the fingerprint that manifest should have, as the log of the copy
  *  it was taken from states it (`null` when that is not known, which the verdict then says), and a reason, and begins
  *  putting the copy back; or refuses, and nothing is changed. It begins only in a new copy: no row of any table that
- *  travels, no id issued, nothing expunged or purged, no founder's claim taken. Begun again before the first row is
- *  written, it starts over with the manifest then given, and forgets the pages noted of the one before. The act is
- *  reasoned, no rung being assigned it. */
+ *  travels, no id issued, nothing expunged or purged, no founder's claim taken. A table whose class has become
+ *  `never` since the copy was taken is to be as empty, where the copy carries its rows. Begun again before the copy is
+ *  found verified, it starts over with the manifest then given, and forgets the pages noted of the one before. The act
+ *  is reasoned, no rung being assigned it. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
@@ -275,8 +280,11 @@ export const checkPage: Op<
 /** Takes a file the manifest lists as held whole, an offset and the bytes from there in base64, holds the file under its
  *  digest once its last range is had, and answers the offset to give next, or `null` when it is held. Ranges are given
  *  in order from 0; a file of no bytes is given as one empty range. Bytes that are not the file's are refused, and it is
- *  given again from 0. A file held stays held though the restoration be begun again or refused: no row names it, and it
- *  goes with the copy when that is discarded. */
+ *  given again from 0. A file held stays held though the restoration be refused or begun again, and no row names it. A
+ *  captured one that the copy at last put back does not hold is removed before a row of that is written, as it may hold
+ *  what was expunged since; a published one stays, as every published file does. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const giveFile: Op<
   { readonly files: string; readonly sha256: string; readonly offset: number; readonly bytes: string },
@@ -311,8 +319,11 @@ export const filesWanted: Op<
 
 /** Takes nothing, and judges the copy once every page and file was given, as much as one call may; it is called until
  *  it answers the verdict, whose findings and remarks are those `verifyExport` gives of the same copy, in an order of
- *  their own, but that a table this Civicsmith does
- *  not declare, or declares and the copy does not state, is told by `readCopy`. A file is judged by the digest it was
+ *  their own, but for two things. That a table is not declared here, or is not stated, or is stated otherwise than it is
+ *  declared, is told by `readCopy` where it carries no rows, since another release may have stated it so; and where any
+ *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). And
+ *  rows of a table that is rebuilt here from others are not put back, so with no reading they are not read, and then no
+ *  file is said to be named by no row. A file is judged by the digest it was
  *  held under, and one held in parts by its parts read in order. A copy not verified is `refused`, and no row of it is
  *  ever written: what is at fault is mended in the copy, and the restoration begun again. One verified, with remarks or
  *  without, is ready to be written, and from then on the new copy takes no other. */
@@ -351,11 +362,12 @@ export const writePage: Op<
 > = writePageImpl;
 
 /** Takes nothing, and completes the restoration once every page is written, as much as one call may; it is called until
- *  it answers when it was completed. It finds whether anything else wrote in the copy meanwhile, brings rows of an
- *  earlier release forward, and has every owner rebuild what is rebuilt, each after the packages it rebuilds from. Every
- *  id the copy carries is in the ledger, and sequential ids go on past every number the old copy issued, so none is
- *  issued a second time. It writes the log's entry last. A copy it finds disturbed, or whose rows cannot be brought
- *  forward, is never completed: it is discarded, and another made. Asked again once completed, it answers the same. */
+ *  it answers when it was completed. It finds whether anything else wrote in the copy while its rows were written,
+ *  brings rows of an earlier release forward, and has every owner rebuild what is rebuilt, each after the packages it
+ *  rebuilds from. Every id the copy carries is in the ledger, and sequential ids go on past every number the old copy
+ *  issued, so none is issued a second time. It writes the log's entry last. A copy it finds disturbed, or whose rows
+ *  cannot be brought forward, is never completed: it is discarded, and another made. Asked again once completed, it
+ *  answers the same. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:bj5zn3 — An id is unique within one instance and never reissued
 // canon:h6t7f0 — Every change to a package's tables ships with its migration

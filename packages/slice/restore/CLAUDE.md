@@ -21,7 +21,7 @@ Two slots, one entry per package: `registerRestoredReadings`, the readings each 
 
 ## How it checks
 
-What a check judges by is `slice/export`'s (`readManifest`, `readManifestPart`, `readPage`, `readMarkers`, `rowsInOrder`, `namesOf`, `isWholeHistory`, `countEntries`). Only what it remembers is this package's: `verifyExport` keeps it in memory, and here it is in tables, so that a record of any size is checked in small calls. A new finding there needs its place here, and the case that gives both the same copies (`checking.cases.ts`) finds it missing.
+What a check judges by is `slice/export`'s (`readManifest`, `readManifestPart`, `readPage`, `readMarkers`, `rowsInOrder`, `namesOf`, `isWholeHistory`, `countEntries`). Only what it remembers is this package's: `verifyExport` keeps it in memory, and here it is in tables, so that a record of any size is checked in small calls. A new finding there needs its place here, and the case that gives both the same copies (`checking.cases.ts`) finds it missing. Tables stated otherwise than they are declared here are told and not refused, since another release may have stated them so: by `readCopy`, and in the verdict as `tables_unknown`. The captured files given for copies since given up are noted (`LEFT`) and removed once another is verified, before it is written.
 
 ## Where things are
 

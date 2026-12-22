@@ -1,6 +1,6 @@
 // Giving a copy in a folder to a new Civicsmith: checked here first, then given there to be checked, and written once
 // it is found whole. Every step goes on from how far that Civicsmith says it has come.
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type ExportManifest,
   type ExportVerdict,
@@ -28,13 +28,13 @@ import { ask, placeText, type Session } from "./session.ts";
 export type PutBackAsked = {
   readonly address: string;
   readonly reason: string;
-  readonly fingerprint: string | null;
+  readonly fingerprint: Sha256Hex | null;
 };
 
 const giveRange = (
   civicsmith: Civicsmith,
   args: { readonly files: string; readonly sha256: string; readonly offset: number; readonly bytes: string },
-) => ask(civicsmith, giveFile, args, { next: "any" });
+) => ask(civicsmith, giveFile, args, { next: "offset" });
 
 class Giver {
   readonly #session: Session;
@@ -58,7 +58,15 @@ class Giver {
 
   /** How far the restoration there has come, or `null` where none was begun. */
   async progress() {
-    const shape = { fingerprint: "text", step: "text", parts: "object", pages: "list" } as const;
+    const page = {
+      scope: "text",
+      owner: "mark",
+      table: "mark",
+      of: "count",
+      checked: "count",
+      written: "count",
+    } as const;
+    const shape = { fingerprint: "text", step: "text", parts: "object", pages: [page] } as const;
     const asked = await ask(this.#civicsmith, restorationProgress, {}, shape);
     return !asked.ok && asked.code === "restoration_unbegun" ? null : this.must(asked);
   }
@@ -83,15 +91,23 @@ class Giver {
   }
 
   async files(): Promise<void> {
+    const file = { files: "text", sha256: "text", size: "count", next: "count" } as const;
+    const given = new Set<string>();
     for (;;) {
-      const { files: wanted } = this.must(await ask(this.#civicsmith, filesWanted, {}, { files: "list" }));
+      const { files: wanted } = this.must(await ask(this.#civicsmith, filesWanted, {}, { files: [file] }));
       if (wanted.length === 0) return;
       for (const { files, sha256, size, next } of wanted) {
+        // One it said it held is not asked for again, so an answer that asks would never end.
+        if (given.has(`${files} ${sha256}`)) return this.#session.refused("unreachable");
+        given.add(`${files} ${sha256}`);
         let offset: number | null = next;
         while (offset !== null) {
           const bytes = toBase64(await this.#range(fileName(files, sha256), offset, size));
           const args: Parameters<typeof giveRange>[1] = { files, sha256, offset, bytes };
-          offset = this.must(await giveRange(this.#civicsmith, args)).next;
+          const went: number | null = this.must(await giveRange(this.#civicsmith, args)).next;
+          // Each range begins past the one before and within the file, for the same reason.
+          if (went !== null && !(went > offset && went < size)) return this.#session.refused("unreachable");
+          offset = went;
         }
       }
     }
@@ -111,14 +127,14 @@ class Giver {
 
   async judge(): Promise<ExportVerdict> {
     for (;;) {
-      const { verdict } = this.must(await ask(this.#civicsmith, judgeCopy, {}, { verdict: "any" }));
+      const { verdict } = this.must(await ask(this.#civicsmith, judgeCopy, {}, { verdict: "verdict" }));
       if (verdict !== null) return verdict;
     }
   }
 
   async complete(): Promise<void> {
     for (;;) {
-      const { completed } = this.must(await ask(this.#civicsmith, completeRestoration, {}, { completed: "any" }));
+      const { completed } = this.must(await ask(this.#civicsmith, completeRestoration, {}, { completed: "mark" }));
       if (completed !== null) return;
     }
   }
@@ -131,7 +147,7 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   const { reason, fingerprint } = asked;
   // A copy an earlier release took states other tables than this program knows, which is for that Civicsmith to judge.
   const given = { copy: copyIn(folder), readings: session.own.readings, expects: null };
-  const checked = await verifyExport({ ...given, fingerprint: fingerprint as never });
+  const checked = await verifyExport({ ...given, fingerprint });
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   if (checked.value.verdict === "not_verified") {
     session.verdict(checked.value);
@@ -142,10 +158,13 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   const read = readManifest(JSON.parse(await giver.text(MANIFEST)));
   if (!read.ok) return session.end(2, "program.copy_unreadable");
   const manifest = canonicalJson(read.value.manifest as unknown as JsonValue);
-  const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: "list", empty: "list" }));
-  for (const { why, ...place } of found.misfits) session.say(`misfit.${why}`, { what: placeText(place) });
+  const named = [{ scope: "text", owner: "text", table: "text", why: "text" }] as const;
+  const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named }));
+  for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
   if (found.misfits.length > 0) return 1;
-  for (const { why, ...place } of found.empty) session.say(`empty.${why}`, { what: placeText(place) });
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  session.say("program.taken", { what: read.value.manifest.export, at: read.value.manifest.made });
+  for (const { why, ...place } of found.empty) session.tell("empty", why, placeText(place));
 
   const before = await giver.progress();
   const isSame = before?.fingerprint === read.value.fingerprint && before.step !== "refused";
@@ -158,7 +177,7 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
 
 async function goOn(session: Session, giver: Giver, { export: id, parts }: ExportManifest): Promise<ProgramStatus> {
   const at = await giver.progress();
-  if (at === null) return session.refused("unreachable");
+  if (at === null || !Number.isSafeInteger(at.parts.had)) return session.refused("unreachable");
   if (at.step === "parts") await giver.parts(at.parts.had, parts.length);
   const step = (await giver.progress())?.step;
   if (step === "copy") {
@@ -166,12 +185,11 @@ async function goOn(session: Session, giver: Giver, { export: id, parts }: Expor
     await giver.pages(checkPage, "checked");
     await giver.files();
   }
+  // Its verdict is the one that counts, and is told whichever it is, with what it could not check.
+  const verdict = await giver.judge();
+  session.verdict(verdict);
+  if (verdict.verdict === "not_verified") return 1;
   if (step !== "rebuilt" && step !== "completed") {
-    const verdict = await giver.judge();
-    if (verdict.verdict === "not_verified") {
-      session.verdict(verdict);
-      return 1;
-    }
     session.say("program.writing", { what: id });
     await giver.pages(writePage, "written");
   }

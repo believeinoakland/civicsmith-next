@@ -1,5 +1,5 @@
 // The program but for its entry: what the arguments ask for, and doing it.
-import { parseSha256 } from "@civicsmith/kernel-grammar";
+import { parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { RENDERING_FORMATS, type RenderingFormat, verifyExport } from "@civicsmith/slice-export";
 import type { OwnCivicsmith, ProgramHost, ProgramStatus, TeamCopyWords } from "../contract.ts";
 import { copyIn } from "./folder.ts";
@@ -9,7 +9,7 @@ import { type TakeAsked, take } from "./take.ts";
 
 type Asked =
   | { readonly does: "take"; readonly folder: string; readonly asked: TakeAsked }
-  | { readonly does: "check"; readonly folder: string; readonly fingerprint: string | null }
+  | { readonly does: "check"; readonly folder: string; readonly fingerprint: Sha256Hex | null }
   | { readonly does: "put-back"; readonly folder: string; readonly asked: PutBackAsked };
 
 /** The options each command takes; `render` may be given again. */
@@ -31,8 +31,10 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
     given.set(option, [...(given.get(option) ?? []), value]);
   }
   const one = (option: string): string | null => given.get(option)?.[0] ?? null;
-  const fingerprint = one("fingerprint");
-  if (fingerprint !== null && !parseSha256(fingerprint).ok) return null;
+  const typed = one("fingerprint");
+  const parsed = typed === null ? null : parseSha256(typed);
+  if (parsed?.ok === false) return null;
+  const fingerprint = parsed === null ? null : parsed.value;
   if (does === "check") return { does, folder, fingerprint };
   const address = one(does === "take" ? "from" : "to");
   const reason = one("reason");
@@ -44,16 +46,10 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
 }
 
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-async function check(session: Session, path: string, fingerprint: string | null): Promise<ProgramStatus> {
+async function check(session: Session, path: string, fingerprint: Sha256Hex | null): Promise<ProgramStatus> {
   const folder = await session.folder(path, false);
   const { readings, tables: expects } = session.own;
-  const given = fingerprint === null ? null : parseSha256(fingerprint);
-  const checked = await verifyExport({
-    copy: copyIn(folder),
-    readings,
-    expects,
-    fingerprint: given?.ok === true ? given.value : null,
-  });
+  const checked = await verifyExport({ copy: copyIn(folder), readings, expects, fingerprint });
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   session.verdict(checked.value);
   return checked.value.verdict === "not_verified" ? 1 : 0;

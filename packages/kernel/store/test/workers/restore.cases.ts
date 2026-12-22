@@ -188,7 +188,7 @@ export const Cases = casesObject({
     const refused = nameRestorer(store, pkg("app-other"));
     refusedWith(refused, "restorer_named");
     assert.equal(refused.ok ? null : refused.heldBy, RESTORE);
-    assert.throws(() => isNewCopy({} as Restorer), TypeError);
+    assert.throws(() => isNewCopy({} as Restorer, []), TypeError);
   },
 
   // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
@@ -223,6 +223,7 @@ export const Cases = casesObject({
     putAll(restorer, copy);
     value(closeRestoration(restorer));
     assert.deepEqual(carried(to.store), copy);
+    assert.deepEqual(raw(state, "SELECT name FROM sqlite_master WHERE name LIKE '%restoring%'"), []);
     for (const [i, table] of tables.entries())
       assert.deepEqual(new Set(rowsIn(to.handle, table)), new Set(before[i]), table.name);
     add(to.handle, entries, { bundle: "B9", entry: "e1", body: "after" });
@@ -262,13 +263,18 @@ export const Cases = casesObject({
     };
     for (const [label, make] of Object.entries(ways)) {
       const made = await fresh();
-      assert.equal(isNewCopy(made.restorer), true, label);
+      assert.equal(isNewCopy(made.restorer, []), true, label);
       await make(made);
-      assert.equal(isNewCopy(made.restorer), false, label);
+      assert.equal(isNewCopy(made.restorer, []), false, label);
       refusedWith(openRestoration(made.restorer, [], []), "copy_not_empty", label);
     }
     const made = await fresh();
     write(made.handle, sql`INSERT INTO ${secret} (id) VALUES ('its own key')`);
+    const carriedOnce = { ...NOTE, table: "secret", step: 0 };
+    assert.equal(isNewCopy(made.restorer, [carriedOnce]), false, "a table that is to take rows holds one of its own");
+    for (const step of [0, 1])
+      refusedWith(openRestoration(made.restorer, [{ ...carriedOnce, step }], []), "copy_not_empty");
+    assert.deepEqual(rowsIn(made.handle, secret), [{ id: "its own key" }]);
     value(openRestoration(made.restorer, [], []));
     refusedWith(openRestoration(made.restorer, [], []), "copy_not_empty", "one is opened once");
   },
@@ -294,7 +300,7 @@ export const Cases = casesObject({
       assert.deepEqual(refused.ok ? null : refused.table, table);
     }
     assert.equal(restoredSoFar(restorer), null);
-    assert.equal(isNewCopy(restorer), true);
+    assert.equal(isNewCopy(restorer, []), true);
     refusedWith(restoreRows(restorer, BY, NOTE, 0, []), "restoration_closed");
     refusedWith(restoreTombstones(restorer, BY, "corpus", 0, []), "restoration_closed");
     refusedWith(closeRestoration(restorer), "restoration_closed");
@@ -512,6 +518,31 @@ export const Cases = casesObject({
       write(handle, sql`INSERT INTO ${table} (id) VALUES ('from elsewhere')`);
       refusedWith(closeRestoration(restorer), "copy_disturbed", table.name);
     }
+    const ways: Record<string, (table: TableDeclaration) => readonly Statement[]> = {
+      "a row changed": (table) => [sql`UPDATE ${table} SET body = 'forged'`],
+      "a row removed and one added": (table) => [
+        sql`DELETE FROM ${table}`,
+        sql`INSERT INTO ${table} (id) VALUES ('n2')`,
+      ],
+      "a row replaced": (table) => [sql`INSERT OR REPLACE INTO ${table} (id, body) VALUES ('n1', 'forged')`],
+    };
+    const closed = plain("notes", (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, body TEXT, bundle TEXT)`], {
+      exportClass: "never",
+    });
+    for (const table of [notes, closed])
+      for (const [label, statements] of Object.entries(ways)) {
+        await emptied(state);
+        const made = bound(state, [table]);
+        const restoring = opened(made.store, {
+          tables: [{ ...NOTE, step: 1, pages: [] }],
+          tombstones: [],
+          floors: [],
+        });
+        value(restoreRows(restoring, BY, NOTE, 0, [{ id: "n1", body: null, bundle: null }]));
+        write(made.handle, ...statements(table));
+        assert.equal(rowsIn(made.handle, table).length, 1, label);
+        refusedWith(closeRestoration(restoring), "copy_disturbed", label);
+      }
     const { store, handle, restorer } = await open([{ ...NOTE, step: 1 }]);
     value(registerHoldCheck(store, async () => false));
     write(handle, sql`INSERT INTO ${notes} (id) VALUES ('n1')`);

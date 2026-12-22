@@ -107,8 +107,9 @@ export type ToldRefusal =
  *  rendering; `taking_again` what a check found torn; `restless`, where the record changed faster than it was taken;
  *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
- *  destroyed; `more` findings than are listed; `comes_back_empty`; `checking_there`, `writing` and `put_back`; and
- *  `enter_again`, what no copy carries. */
+ *  destroyed; `more` findings than are listed; `other`, a code with no word here, as a newer Civicsmith may
+ *  answer, by the code; `taken`, when the copy being put back was made, since whatever was removed from the record after
+ *  that comes back with it; `checking_there`, `writing` and `put_back`; and `enter_again`, what no copy carries. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWordKey =
   | `verdict.${ExportVerdict["verdict"]}`
@@ -134,14 +135,17 @@ export type TeamCopyWordKey =
   | "program.destroyed"
   | "program.outdated"
   | "program.more"
+  | "program.other"
+  | "program.taken"
   | "program.checking_there"
   | "program.writing"
   | "program.put_back"
   | "program.enter_again";
 
 /** The program's words, a sentence for each key, `{name}` in one filled from what the program has to tell: `{what}`, the
- *  thing by its place in the copy; `{count}`; `{code}`; `{fingerprint}`; and `{ends}`, an instant. The edge that builds
- *  the program binds them, so a code without words does not compile. */
+ *  thing by its place in the copy; `{count}`; `{code}`; `{fingerprint}`; `{ends}`, the instant an export ends; and
+ *  `{at}`, the instant a copy was made. The edge that builds the program binds them, so a code without words does not
+ *  compile. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWords = Readonly<Record<TeamCopyWordKey, string>>;
 
@@ -178,7 +182,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  without it the program says that it cannot tell whether this is the copy the team took.
  *
  *  `put-back` checks the copy here first, says which tables will come back empty, and gives it to a new Civicsmith,
- *  which checks it again whole before it writes any of it, and completes it. A copy an earlier release took may state
+ *  which checks it again whole before it writes any of it, and completes it. It says when the copy was made, and the
+ *  verdict given there, with every remark and what was not checked. A copy an earlier release took may state
  *  fewer tables than this program knows; that Civicsmith tells which.
  *
  *  It asks for no credential, holds none and prints none, and prints nothing the record holds but the names of tables,

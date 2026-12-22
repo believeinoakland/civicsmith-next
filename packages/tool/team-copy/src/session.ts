@@ -25,7 +25,7 @@ export class Ended extends Error {
   }
 }
 
-type Filled = Readonly<Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends", string | number>>>;
+type Filled = Readonly<Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at", string | number>>>;
 
 const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "unreachable",
@@ -66,6 +66,15 @@ export class Session {
     this.host.print(shown(line));
   }
 
+  /** Says a code of one of the closed lists; one with no word, as a newer Civicsmith may answer, by the code itself. */
+  tell(list: "misfit" | "empty" | "verdict" | "found" | "remark" | "unchecked", code: string, what?: string): void {
+    const key = `${list}.${code}`;
+    const filled: Filled = what === undefined ? {} : { what };
+    if ((this.#words as Readonly<Record<string, string | undefined>>)[key] !== undefined)
+      return this.say(key as TeamCopyWordKey, filled);
+    this.say("program.other", { what: "-", ...filled, code: isPlain(code) ? code : "-" });
+  }
+
   /** Says a line and ends the program. */
   end(status: ProgramStatus, key: TeamCopyWordKey, filled: Filled = {}): never {
     this.say(key, filled);
@@ -96,14 +105,14 @@ export class Session {
   /** Prints a verdict: what it is, every finding and remark listed, what was not checked, and the fingerprint. */
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
   verdict(verdict: ExportVerdict): void {
-    this.say(`verdict.${verdict.verdict}`);
+    this.tell("verdict", verdict.verdict);
     if (verdict.verdict === "not_verified") {
-      for (const { code, at } of verdict.findings.listed) this.say(`found.${code}`, { what: placeText(at) });
+      for (const { code, at } of verdict.findings.listed) this.tell("found", code, placeText(at));
       this.#more(verdict.findings);
     }
-    for (const { code, at } of verdict.remarks.listed) this.say(`remark.${code}`, { what: placeText(at) });
+    for (const { code, at } of verdict.remarks.listed) this.tell("remark", code, placeText(at));
     this.#more(verdict.remarks);
-    for (const code of verdict.unchecked) this.say(`unchecked.${code}`);
+    for (const code of verdict.unchecked) this.tell("unchecked", code);
     if (verdict.fingerprint !== null) this.say("program.fingerprint", { fingerprint: verdict.fingerprint });
   }
 
@@ -115,18 +124,41 @@ export class Session {
 /** Where something lies in a copy, as the program names it: never what a row holds, but an item's id. */
 export const placeText = (at: CheckPlace | Place): string =>
   Object.values(at)
-    .filter((part) => part !== null && part !== undefined)
-    .map(String)
+    .filter((part) => typeof part === "string" || typeof part === "number")
     .join(" ") || "-";
 
 /** What a field of an answer is, as far as the program goes by it before a check has read it. */
-type Kind = "text" | "count" | "flag" | "list" | "object" | "any";
+type Kind = "text" | "mark" | "count" | "offset" | "flag" | "list" | "object" | "verdict" | "any";
+/** The fields of an answer, or, in a list of one, of each item of a list it holds. */
+type Shape = Readonly<Record<string, Kind | readonly [Shape]>>;
+
+const isText = (value: unknown): value is string => typeof value === "string";
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+const VERDICTS: readonly unknown[] = [
+  "verified",
+  "verified_with_remarks",
+  "not_verified",
+] satisfies readonly ExportVerdict["verdict"][];
+const LISTED: Shape = { listed: [{ code: "text", at: "object" }], total: "count" };
+
+// A verdict as far as it is told: a finding or a remark of any code is one, since a newer Civicsmith may know more.
+function isVerdict(value: unknown): boolean {
+  if (!isShaped(value, { verdict: "text", fingerprint: "mark", unchecked: "any", remarks: "object" })) return false;
+  const { verdict, unchecked, remarks, findings } = value as { readonly [field: string]: unknown };
+  if (!VERDICTS.includes(verdict) || !Array.isArray(unchecked) || !unchecked.every(isText)) return false;
+  return isShaped(remarks, LISTED) && (verdict !== "not_verified" || isShaped(findings, LISTED));
+}
+
 const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
-  text: (value) => typeof value === "string",
-  count: (value) => Number.isSafeInteger(value) && (value as number) >= 0,
+  text: isText,
+  mark: (value) => value === null || isText(value),
+  count: isCount,
+  offset: (value) => value === null || isCount(value),
   flag: (value) => typeof value === "boolean",
   list: Array.isArray,
   object: (value) => typeof value === "object" && value !== null,
+  verdict: (value) => value === null || isVerdict(value),
   any: () => true,
 };
 
@@ -141,18 +173,20 @@ function isNamed(item: unknown): boolean {
   const { scope, owner, table, files, sha256 } = item as { readonly [field: string]: unknown };
   if (scope !== undefined && !SCOPES.includes(scope)) return false;
   if (owner !== undefined && owner !== null && !parsePackageName(owner).ok) return false;
-  if (table !== undefined && table !== null && !/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(String(table))) return false;
+  if (table !== undefined && table !== null && !(isText(table) && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(table)))
+    return false;
   if (files !== undefined && !STORES.includes(files)) return false;
-  return sha256 === undefined || DIGEST.test(String(sha256));
+  return sha256 === undefined || (isText(sha256) && DIGEST.test(sha256));
 }
 
-const isShaped = (value: unknown, shape: Readonly<Record<string, Kind>>): boolean =>
-  typeof value === "object" &&
-  value !== null &&
-  Object.entries(shape).every(([field, kind]) => {
+function isShaped(value: unknown, shape: Shape): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  return Object.entries(shape).every(([field, kind]) => {
     const held = (value as { readonly [name: string]: unknown })[field];
-    return KINDS[kind](held) && (kind !== "list" || (held as readonly unknown[]).every(isNamed));
+    if (typeof kind === "string") return KINDS[kind](held) && (kind !== "list" || (held as unknown[]).every(isNamed));
+    return Array.isArray(held) && held.every((item) => isNamed(item) && isShaped(item, kind[0]));
   });
+}
 
 /** Calls an op, and answers what it answered: an authored op's written value, or a look's. One that is not of the
  *  shape the program goes by came from no Civicsmith. */
@@ -160,7 +194,7 @@ export async function ask<A, T extends JsonValue, C extends string, N extends Au
   civicsmith: Civicsmith,
   op: Op<A, T, C, N>,
   args: A,
-  shape: Readonly<Partial<Record<keyof T & string, Kind>>>,
+  shape: Readonly<Partial<Record<keyof T & string, Kind | readonly [Shape]>>>,
 ): Promise<Outcome<T, string>> {
   const { name, nature } = describeOp(op);
   const answered = await civicsmith(name, args as JsonValue);
@@ -168,7 +202,5 @@ export async function ask<A, T extends JsonValue, C extends string, N extends Au
   const { value } = answered;
   // An authored op answers a receipt, which holds what was written.
   const told = nature === "look" ? value : (value as { readonly written?: JsonValue } | null)?.written;
-  return isShaped(told, shape as Readonly<Record<string, Kind>>)
-    ? { ok: true, value: told as T }
-    : { ok: false, code: "unreachable" };
+  return isShaped(told, shape as Shape) ? { ok: true, value: told as T } : { ok: false, code: "unreachable" };
 }

@@ -77,6 +77,14 @@ export async function giveFileRun(
   const bytes = fromBase64(text);
   const isNext = offset === wanted.next && bytes?.length === Math.min(RESTORE_RANGE_BYTES, wanted.size - offset);
   if (!isNext || bytes === null) return refuse("range_other");
+  // Kept before the bytes go, so that what a call broken off left in the store is known.
+  if (offset === 0) {
+    const noted = state.write(ctx, (_tx, query) => {
+      query(sql`UPDATE ${FILES} SET given = 1 WHERE files = ${files} AND sha256 = ${sha256}`);
+      return accept(true);
+    });
+    must(noted, "a file's row");
+  }
   const went = await take(storeOf(state, wanted.files), wanted, bytes);
   if (!went.ok && went.code === "files_unavailable") return went;
   // The bytes went up between two reads of the file's row: where the row moved on meanwhile, what it says now stands.

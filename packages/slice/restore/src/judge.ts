@@ -12,6 +12,7 @@ import {
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type CopyNotEmpty,
+  deleteFile,
   type FilesUnavailable,
   openRestoration,
   readFile,
@@ -24,9 +25,9 @@ import { RESTORE_RANGE_BYTES } from "./constants.ts";
 import { planOf } from "./fit.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isEveryPage } from "./pages.ts";
-import { addFault, addRemark, closeCheck, moveTo, type Run, runAt } from "./run.ts";
+import { addFault, addRemark, closeCheck, moveTo, openRun, type Run, runAt } from "./run.ts";
 import type { Query, RestoreState } from "./state.ts";
-import { FILES, FOUND, GONE, HISTORY, TEXTS, WHOLES } from "./tables.ts";
+import { FILES, FOUND, GONE, HISTORY, LEFT, TEXTS, WHOLES } from "./tables.ts";
 
 /** How far the judging has come: the last item whose history was judged; or the file held in parts being read, or read
  *  last, with which of its parts, from where in it, and what was read of it so far. */
@@ -56,7 +57,7 @@ export async function judgeCopyRun(state: RestoreState, ctx: CallContext): Promi
   const run = opened.value;
   if (run.step === "copy") return begin(state, ctx);
   if (run.step !== "judged") return accept({ verdict: run.verdict });
-  if (run.verdict !== null) return open(state, ctx, run, run.verdict);
+  if (run.verdict !== null) return ready(state, ctx, run, run.verdict);
   const at = run.at as At;
   if (at.of === "histories") {
     must(
@@ -85,7 +86,7 @@ export async function judgeCopyRun(state: RestoreState, ctx: CallContext): Promi
   const closed = must(verdict, "the judging");
   return closed === null || closed.verdict === "not_verified"
     ? accept({ verdict: closed })
-    : open(state, ctx, run, closed);
+    : ready(state, ctx, run, closed);
 }
 
 function begin(state: RestoreState, ctx: CallContext): Answer {
@@ -95,6 +96,31 @@ function begin(state: RestoreState, ctx: CallContext): Answer {
     state.write(ctx, (_tx, query) => accept(moveTo(query, "judged", HISTORIES as JsonValue))),
     "the judging's beginning",
   );
+  return accept({ verdict: null });
+}
+
+const REMOVED_AT_ONCE = 200;
+
+// Removes what the copies given up on the way left and this one does not hold, so much at a time, then opens the copy.
+// A published file stays: it is of an edition, which nothing removes.
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+async function ready(state: RestoreState, ctx: CallContext, run: Run, verdict: ExportVerdict): Promise<Answer> {
+  const left = state.query(
+    sql`SELECT sha256 FROM ${LEFT} AS l WHERE NOT EXISTS (SELECT 1 FROM ${FILES} AS f WHERE f.files = 'captured' AND f.sha256 = l.sha256 AND f.holding = 'whole') ORDER BY sha256 LIMIT ${REMOVED_AT_ONCE}`,
+  );
+  if (left.length === 0) return open(state, ctx, run, verdict);
+  for (const { sha256 } of left) {
+    // Begun again meanwhile with another copy, that one judges for itself what it holds.
+    const now = openRun(state.query);
+    if (!now.ok || now.value.fingerprint !== run.fingerprint) break;
+    const removed = await deleteFile(state.start.captured, sha256 as Sha256Hex);
+    if (!removed.ok) return refuse("files_unavailable");
+    must(
+      state.write(ctx, (_tx, query) => accept(query(sql`DELETE FROM ${LEFT} WHERE sha256 = ${String(sha256)}`))),
+      "a file removed",
+    );
+  }
   return accept({ verdict: null });
 }
 
@@ -111,7 +137,10 @@ function open(state: RestoreState, ctx: CallContext, { manifest }: Run, verdict:
     }
   }
   must(
-    state.write(ctx, (_tx, query) => accept(moveTo(query, "written"))),
+    state.write(ctx, (_tx, query) => {
+      query(sql`DELETE FROM ${LEFT}`);
+      return accept(moveTo(query, "written"));
+    }),
     "the restoration's opening",
   );
   return accept({ verdict });

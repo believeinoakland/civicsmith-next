@@ -2,7 +2,7 @@
 // it lies; and a copy at fault is refused whole.
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import { hasFile, sql } from "@civicsmith/kernel-store";
 import { EXPORT_READINGS, type ExportVerdict, verifyExport } from "@civicsmith/slice-export";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -12,16 +12,19 @@ import {
   judgeCopy,
   RESTORE_RANGE_BYTES,
   RESTORE_READINGS,
+  readCopy,
   restorationProgress,
   writePage,
 } from "../../contract.ts";
 import {
   act,
   BULK,
+  bytesOf,
   type Copy,
   copyOf,
   digestOf,
   emptied,
+  fileIn,
   fill,
   fingerprintOf,
   Giver,
@@ -267,12 +270,127 @@ export const Cases = casesObject({
       if (stops === undefined) assert.deepEqual(told(verdict), told(whole.value), label);
       else {
         // What the manifest lists is judged before any page is given, so what the pages would add is not found.
+        assert.ok(verdict.verdict === "not_verified" && whole.value.verdict === "not_verified", label);
+        const all = whole.value.findings.listed.map((one) => canonicalJson(one));
+        for (const one of verdict.findings.listed) assert.ok(all.includes(canonicalJson(one)), label);
         const found = codesOf(verdict);
         assert.ok(found.length > 0 && found.every((code) => codes.includes(code)), `${label}: ${found.join()}`);
       }
       const { step } = await progress(w);
       assert.equal(step, verdict.verdict === "not_verified" ? "refused" : "written", label);
     }
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "every gap in a table's sequence of pages is found, as in a copy checked whole": async (s, env) => {
+    const honest = await filled(s, env, "gaps");
+    const at = new Map([
+      [0, 1],
+      [1, 4],
+    ]);
+    const copy = rewritten(honest, {
+      entries: mapped(
+        (one) => one.table === "bulk",
+        (one) => ({ ...one, index: at.get(Number(one.index)) ?? null }),
+      ),
+    });
+    const w = await world(s, env, { name: "gaps-new" });
+    const verdict = await new Giver(copy, w).checked();
+    const place = { scope: "corpus", owner: PROBE, table: "bulk" };
+    const missing = [0, 2].map((index) => ({ code: "page_missing", at: { ...place, index } }));
+    assert.ok(verdict.verdict === "not_verified");
+    assert.deepEqual(verdict.findings, { listed: missing, total: 2 });
+    const given = { copy: copyOf(copy), readings: READINGS, expects: null, fingerprint: fingerprintOf(copy) };
+    const whole = await verifyExport(given);
+    assert.ok(whole.ok && whole.value.verdict === "not_verified");
+    assert.deepEqual(whole.value.findings.listed.slice(0, 2), missing);
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a table that travels here and that the copy says never leaves is told as withheld, and its tables as unchecked":
+    async (s, env) => {
+      const honest = await filled(s, env, "restated");
+      const restated = rewritten(honest, {
+        entries: (all) => all.filter((one) => one.table !== "bulk"),
+        manifest: (manifest) => ({
+          ...manifest,
+          tables: (manifest.tables as Loose[]).map((one) =>
+            one.table === "bulk"
+              ? { scope: "corpus", owner: PROBE, table: "bulk", carried: "none", class: "never" }
+              : one,
+          ),
+        }),
+      });
+      const pages = restated.pages.filter(({ entry }) => entry.entry !== "page" || entry.table !== "bulk");
+      const copy = { ...restated, pages };
+      const w = await world(s, env, { name: "restated-new" });
+      const { empty } = await looked(w, readCopy, { manifest: textOf(copy) });
+      assert.deepEqual(
+        empty.filter((one) => one.owner === PROBE).map((one) => [one.table, one.why]),
+        [
+          ["bulk", "withheld"],
+          ["secret", "never_leaves"],
+        ],
+      );
+      assert.deepEqual((await new Giver(copy, w).checked()).unchecked, ["tables_unknown"]);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "a captured file given for a copy given up is gone before another is put back that does not hold it": async (
+    s,
+    env,
+  ) => {
+    const old = await world(s, env, { name: "given-up" });
+    await fill(old);
+    const [scan, edition] = ["Unlawful scan.", "A page once published."];
+    await store(old, bytesOf(scan));
+    await store(old, bytesOf(edition), "published");
+    write(
+      old,
+      version("DOC-2026-0007", 1, [
+        ["captured", digestOf(scan), null],
+        ["published", digestOf(edition), null],
+      ]),
+    );
+    const first = await taken(old);
+    await emptied(s);
+    const second = await filled(s, env, "given-up");
+    let isDown = false;
+    const files = new Proxy(env.FILES, {
+      get: (bucket, name) => {
+        const held = Reflect.get(bucket, name) as unknown;
+        if (typeof held !== "function") return held;
+        return (...args: unknown[]) =>
+          isDown && name === "delete"
+            ? Promise.reject(new Error("down"))
+            : (held as (...given: unknown[]) => unknown).apply(bucket, args);
+      },
+    });
+    const w = await world(s, env, { name: "given-up-new", files });
+    const abandoned = new Giver(first, w);
+    await abandoned.begin();
+    await abandoned.parts();
+    await abandoned.files();
+    assert.equal(await fileIn(w, "captured", digestOf(scan)), scan);
+    // Begun twice more: what the first left is still known.
+    await abandoned.begin();
+    const giver = new Giver(second, w);
+    await giver.begin();
+    await giver.parts();
+    await giver.pages();
+    await giver.files();
+    isDown = true;
+    await assert.rejects(giver.judge(), /files_unavailable/);
+    assert.equal((await progress(w)).step, "judged", "nothing is written while it may still be held");
+    isDown = false;
+    assert.equal((await giver.judge()).verdict, "verified");
+    assert.equal(await hasFile(w.files.captured, digestOf(scan)), false);
+    assert.equal(await fileIn(w, "published", digestOf(edition)), edition, "a published file stays");
+    assert.equal(await fileIn(w, "captured", digestOf(LETTER)), LETTER);
+    await giver.pages(writePage);
+    await giver.complete();
   },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides

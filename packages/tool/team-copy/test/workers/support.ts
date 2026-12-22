@@ -51,6 +51,7 @@ import {
   type CopyFolder,
   type OwnCivicsmith,
   runProgram,
+  type TeamCopyWordKey,
   type TeamCopyWords,
 } from "../../contract.ts";
 
@@ -292,10 +293,86 @@ export class MemoryFolder implements CopyFolder {
 
 // ---- a run ----
 
-/** Each word is its key, with every value it could be filled with, so that a case reads codes. */
-const WORDS = new Proxy({} as TeamCopyWords, {
-  get: (_, key) => `${String(key)} {what}|{count}|{code}|{fingerprint}|{ends}`,
-});
+const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
+  "verdict.verified": true,
+  "verdict.verified_with_remarks": true,
+  "verdict.not_verified": true,
+  "found.manifest_malformed": true,
+  "found.form_unknown": true,
+  "found.manifest_altered": true,
+  "found.part_fault": true,
+  "found.page_missing": true,
+  "found.page_malformed": true,
+  "found.page_altered": true,
+  "found.page_misplaced": true,
+  "found.withheld_carried": true,
+  "found.table_unstated": true,
+  "found.table_misstated": true,
+  "found.table_unread": true,
+  "found.counts_differ": true,
+  "found.row_unreadable": true,
+  "found.row_misplaced": true,
+  "found.file_unlisted": true,
+  "found.file_stray": true,
+  "found.file_missing": true,
+  "found.file_altered": true,
+  "found.text_missing": true,
+  "found.text_altered": true,
+  "found.history_broken": true,
+  "remark.absent_at_source": true,
+  "remark.size_misstated": true,
+  "remark.table_unexpected": true,
+  "unchecked.fingerprint_unknown": true,
+  "unchecked.tables_unknown": true,
+  "refused.unreachable": true,
+  "refused.class_refused": true,
+  "refused.reason_malformed": true,
+  "refused.readings_unready": true,
+  "refused.export_unknown": true,
+  "refused.export_ended": true,
+  "refused.files_unavailable": true,
+  "refused.restore_unready": true,
+  "refused.copy_not_empty": true,
+  "refused.copy_disturbed": true,
+  "refused.migration_failed": true,
+  "refused.row_malformed": true,
+  "refused.other": true,
+  "misfit.table_unknown": true,
+  "misfit.table_newer": true,
+  "misfit.table_not_rebuilt": true,
+  "misfit.table_repeated": true,
+  "empty.never_leaves": true,
+  "empty.unstated": true,
+  "empty.withheld": true,
+  "program.usage": true,
+  "program.folder_unopened": true,
+  "program.folder_unwritten": true,
+  "program.folder_other": true,
+  "program.copy_unreadable": true,
+  "program.unconnected": true,
+  "program.begun": true,
+  "program.goes_on": true,
+  "program.took": true,
+  "program.taking_again": true,
+  "program.restless": true,
+  "program.completed": true,
+  "program.fingerprint": true,
+  "program.destroyed": true,
+  "program.outdated": true,
+  "program.more": true,
+  "program.other": true,
+  "program.taken": true,
+  "program.checking_there": true,
+  "program.writing": true,
+  "program.put_back": true,
+  "program.enter_again": true,
+};
+
+/** Each word is its key, with every value it could be filled with, so that a case reads codes; a key of none has no
+ *  word, as where the edge binds them. */
+const WORDS = Object.fromEntries(
+  Object.keys(KEYS).map((key) => [key, `${key} {what}|{count}|{code}|{fingerprint}|{ends}|{at}`]),
+) as TeamCopyWords;
 
 export type Ran = {
   readonly status: number;

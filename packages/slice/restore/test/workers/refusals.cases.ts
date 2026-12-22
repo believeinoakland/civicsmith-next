@@ -311,6 +311,47 @@ export const Cases = casesObject({
       assert.deepEqual(await wanted(), []);
     },
 
+  "a large file whose upload the bucket has dropped is given again from its start": async (s, env) => {
+    const old = await world(s, env, { name: "lost" });
+    const large = new Uint8Array(RESTORE_RANGE_BYTES + 5).fill(9);
+    const digest = await store(old, large);
+    write(old, version("DOC-2026-0001", 1, [["captured", digest, large.length]]));
+    const copy = await taken(old);
+    await emptied(s);
+    const uploads: R2MultipartUpload[] = [];
+    const files = new Proxy(env.FILES, {
+      get: (bucket, name) => {
+        const held = Reflect.get(bucket, name) as unknown;
+        if (typeof held !== "function") return held;
+        if (name !== "createMultipartUpload") return held.bind(bucket) as unknown;
+        return async (key: string) => {
+          const upload = await bucket.createMultipartUpload(key);
+          uploads.push(upload);
+          return upload;
+        };
+      },
+    });
+    const w = await world(s, env, { name: "lost-new", files });
+    const giver = new Giver(copy, w);
+    await giver.begin();
+    await giver.parts();
+    const give = (offset: number) => {
+      const bytes = toBase64(large.subarray(offset, offset + RESTORE_RANGE_BYTES));
+      return act(w, giveFile, { files: "captured", sha256: digest, offset, bytes });
+    };
+    assert.ok((await give(0)).ok);
+    await uploads[0]?.abort();
+    refusedWith(await give(RESTORE_RANGE_BYTES), "upload_lost");
+    assert.deepEqual(
+      (await looked(w, filesWanted)).files.map((one) => one.next),
+      [0],
+    );
+    refusedWith(await give(RESTORE_RANGE_BYTES), "range_other", "it begins again");
+    assert.ok((await give(0)).ok);
+    const held = await give(RESTORE_RANGE_BYTES);
+    assert.deepEqual(held.ok ? held.value.written : held, { next: null });
+  },
+
   "a small file altered is refused, one held apart is not taken, and a bucket that fails leaves it to be given": async (
     s,
     env,

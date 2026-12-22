@@ -60,3 +60,39 @@ A reason is asked. A copy with one row its owner cannot read is not verified, so
 
 1. **Who signs in first after a copy is put back?** (`hsk2aa`, `ghdev7`; for Bob if the canon does not settle it.) Passwords never travel, and only an administrator with a password issues reset links, so no existing member can get in. *Recommend* the founder's one-time password from the installer lets the founder, already a member, choose a password again. `kernel/authority`'s claim now refuses a handle already held, and with another handle would make a second founder of a team that has one; so no claim should be installed there until this is settled. Nothing is built for it.
 2. **`hsk2aa` lists what the operator may do** and not putting a copy back (technical, following Q13). *Recommend* adding it; a rule in `z5v5c4` should also state how a copy is put back. Not folded: both go past the package entries.
+
+## Fixes
+
+22 December 2026, for `restore-verify.md`. 12 fixed, none rejected; each has a test but V11 (a comment) and V12 (held by the compiler).
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | `isNewCopy` is given the tables to be put back, and one of them that holds a row makes the copy not new, whatever its class. `beginRestoration` refuses `copy_not_empty` before anything is given, and no row is lost |
+| V2 | fixed | Rows carried with no reading here are `table_unread`, as `verifyExport` finds. Only a table rebuilt here from others is still passed over, which the contract now says. An owner whose table's class becomes `never` keeps a reading for the copies that carry it |
+| V3 | fixed | Captured files given for a copy given up are noted before their bytes go, and removed once another copy is verified, before a row is written. Published files stay (`7jqj2r`; the store deletes none) |
+| V4 | fixed | Such a table is told as `withheld`, and the verdict says `tables_unknown` wherever a table declared here is stated otherwise, or not at all. Not a fault: an earlier release may truly have kept the rows back, and refusing would strand its copies |
+| V5 | fixed | It is named among the empty tables as `never_leaves`. A table rebuilt here is no longer named as empty when the copy says `none` of it |
+| V6 | fixed | While a restoration is open, triggers on every table held note a write by any other hand, so an update, a replacement, or a removal with an addition is `copy_disturbed` |
+| V7 | fixed | Every answer `put-back` goes on by is held to a shape, or ends the run as `unreachable`; a code with no word is told as `program.other`; a range or a file that does not advance ends the run. The tests' words are now a plain record of every key |
+| V8 | fixed | It prints when the copy was made (`program.taken`), and the verdict given there with its remarks and what was not checked, also when the copy was already put back |
+| V9 | fixed | Every gap is found where it begins. The test now asks that each finding, with its place, is one `verifyExport` gives |
+| V10 | fixed | A case drops the upload in the bucket: `upload_lost`, then the file is given again from 0 |
+| V11 | fixed | The comment now says until the copy is found verified |
+| V12 | fixed | The fingerprint is a `Sha256Hex` from the argument on; the cast is gone |
+
+Contract changes:
+
+| Item | Change | Why | Used by |
+|---|---|---|---|
+| `kernel/store` `isNewCopy` | takes the tables to be put back | V1 | `slice/restore` (done) |
+| `kernel/store` `CopyNotEmpty`, `CopyDisturbed`, `closeRestoration` | comments: what each now finds | V1, V6 | `slice/restore` |
+| `slice/restore` `NotCarried` | `withheld` added | V4 | `tool/team-copy` (`empty.withheld`) |
+| `slice/restore` `registerRestoredReadings`, `beginRestoration`, `giveFile`, `judgeCopy`, `completeRestoration` | comments | V1 to V4, V6, V11 | `tool/team-copy`, nothing to do |
+| `tool/team-copy` `TeamCopyWordKey`, `TeamCopyWords` | `program.other`, `program.taken`, `empty.withheld`; `{at}` | V4, V7, V8 | none yet; the edge binds the words |
+
+Tradeoffs:
+
+1. **V1.** Where an owner's table has become `never` and the owner writes a row in it at every start, an old copy that carries that table is refused until the owner writes it later. The other way, replacing the row, would lose it. No package is in this state.
+2. **V2.** `readingsUnready` calls a reading for a `never` table `undeclared`, so the extra reading is registered with restore and given to the program, and not with the export.
+3. **V6.** The engine puts no trigger on a full-text table; one that keeps its own text is held by its number of rows alone, and the contract says so.
+4. **V3.** A copy given up with no other put back leaves its files, as before: they go when that Civicsmith is discarded.

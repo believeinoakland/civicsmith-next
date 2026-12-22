@@ -142,7 +142,9 @@ function noteRows(
   for (let i = 0; i < misplaced; i++) addFault(query, "row_misplaced", at);
   const reading = state.reading(owner, table);
   if (reading === null) {
-    // Its rows are not written, so what they name is not followed; what only they name cannot be told from a stray.
+    // What its rows name is not followed, so what only they name cannot be told from a stray. That is a fault unless
+    // the table is rebuilt here from others, its rows then never being written. Pages come in order, so the first tells.
+    if (!part.passed && index === 0) addFault(query, "table_unread", { scope, owner, table });
     goBlind(query);
     return last;
   }

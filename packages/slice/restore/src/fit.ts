@@ -2,7 +2,7 @@
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RestorableTable, RestoredTable } from "@civicsmith/kernel-store";
 import type { ExportManifest, TableStated } from "@civicsmith/slice-export";
-import type { CopyRead, Misfit, TableAt } from "../contract.ts";
+import type { CopyRead, Misfit, NotCarried, TableAt } from "../contract.ts";
 
 const keyOf = ({ scope, owner, table }: TableAt): string => `${scope} ${owner} ${table}`;
 const placeOf = ({ scope, owner, table }: TableAt): TableAt => ({ scope, owner, table });
@@ -22,6 +22,26 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
   return stated.carried === "rule" && isKept ? "table_not_rebuilt" : null;
 }
 
+// Why a table that fits comes back empty, or `null` for one that holds rows again, put back or rebuilt.
+function lackOf({ carried }: TableStated, own: RestorableTable | undefined): NotCarried | null {
+  if (carried === "rows" || (own !== undefined && own.derivedFrom.length > 0)) return null;
+  if (own === undefined) return carried === "none" ? "never_leaves" : null;
+  return own.exportClass === "never" ? "never_leaves" : "withheld";
+}
+
+const carriedHere = ({ exportClass, derivedFrom }: RestorableTable): TableStated["carried"] =>
+  exportClass === "never" ? "none" : derivedFrom.length > 0 ? "rule" : "rows";
+
+/** Whether a copy states every table this Civicsmith declares, each carried as it would be here and of its class. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export function isStatedAlike(manifest: ExportManifest, own: readonly RestorableTable[]): boolean {
+  const stated = new Map(manifest.tables.map((table) => [keyOf(table), table]));
+  return own.every((table) => {
+    const found = stated.get(keyOf(table));
+    return found?.carried === carriedHere(table) && found.class === table.exportClass;
+  });
+}
+
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function fitOf(manifest: ExportManifest, own: readonly RestorableTable[]): Pick<CopyRead, "misfits" | "empty"> {
   const here = new Map(own.map((table) => [keyOf(table), table]));
@@ -32,8 +52,12 @@ export function fitOf(manifest: ExportManifest, own: readonly RestorableTable[])
     const key = keyOf(stated);
     const why = seen.has(key) ? "table_repeated" : misfitOf(stated, here.get(key));
     seen.add(key);
-    if (why !== null) misfits.push({ ...placeOf(stated), why });
-    else if (stated.carried === "none") empty.push({ ...placeOf(stated), why: "never_leaves" });
+    if (why !== null) {
+      misfits.push({ ...placeOf(stated), why });
+      continue;
+    }
+    const lack = lackOf(stated, here.get(key));
+    if (lack !== null) empty.push({ ...placeOf(stated), why: lack });
   }
   for (const table of own)
     if (!seen.has(keyOf(table)) && table.derivedFrom.length === 0) empty.push({ ...placeOf(table), why: "unstated" });

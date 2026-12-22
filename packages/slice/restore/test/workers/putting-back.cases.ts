@@ -256,6 +256,13 @@ export const Cases = casesObject({
     write(w, sql`INSERT INTO ${AUDIT} (id, act) VALUES ('A-2', 'from elsewhere')`);
     refusedWith(await act(w, completeRestoration), "copy_disturbed");
     assert.equal(restorationUnderway(w.restoring), true);
+    await emptied(s);
+    const other = await world(s, env, { name: "disturbed-other" });
+    const again = new Giver(copy, other);
+    await again.checked();
+    await again.pages(writePage);
+    write(other, sql`UPDATE ${AUDIT} SET act = 'forged'`);
+    refusedWith(await act(other, completeRestoration), "copy_disturbed", "as many rows, one of them changed");
   },
 
   // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import

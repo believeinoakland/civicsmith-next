@@ -30,11 +30,11 @@ import {
 } from "@civicsmith/slice-export";
 import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther } from "../contract.ts";
 import { REASON_MAX } from "./constants.ts";
-import { fitOf, readOf } from "./fit.ts";
+import { fitOf, isStatedAlike, planOf, readOf } from "./fit.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addFault, addRemark, closeCheck, hasFault, moveTo, openRun, type Run } from "./run.ts";
 import { type Query, type RestoreState, unreadyIn } from "./state.ts";
-import { FILES, NOTES, PAGES, PARTS, RUN } from "./tables.ts";
+import { FILES, LEFT, NOTES, PAGES, PARTS, RUN } from "./tables.ts";
 
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 
@@ -73,19 +73,23 @@ export async function beginRestorationRun(
 ): Promise<Outcome<{ readonly export: ExportId; readonly parts: number }, BeginRefusal>> {
   if (reason.trim() === "" || reason.length > REASON_MAX) return refuse("reason_malformed");
   if (unreadyIn(state).length > 0) return refuse("restore_unready");
-  if (!isNewCopy(state.start.restorer)) return refuse("copy_not_empty");
   const read = manifestIn(text);
   if (!read.ok) return read;
   const { manifest, fingerprint } = read.value;
   if (expected !== null && expected !== fingerprint) return refuse("manifest_altered");
   const own = state.tables();
   if (fitOf(manifest, own).misfits.length > 0) return refuse("copy_misfits");
+  if (!isNewCopy(state.start.restorer, planOf(manifest, own))) return refuse("copy_not_empty");
   const uploads = state.query(sql`SELECT files, upload FROM ${FILES} WHERE upload IS NOT NULL`);
   const begun = state.write<{ readonly export: ExportId; readonly parts: number }, never>(ctx, (_tx, query) => {
+    // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+    query(
+      sql`INSERT OR IGNORE INTO ${LEFT} (sha256) SELECT sha256 FROM ${FILES} WHERE files = 'captured' AND given = 1`,
+    );
     for (const table of [RUN, PARTS, ...NOTES]) query(sql`DELETE FROM ${table}`);
     const counted = canonicalJson(countEntries([]));
     query(
-      sql`INSERT INTO ${RUN} (only, manifest, fingerprint, known, reason, by_actor, step, had, counted, blind) VALUES (1, ${text}, ${fingerprint}, ${expected === null ? 0 : 1}, ${reason}, ${ctx.caller}, 'parts', 0, ${counted}, 0)`,
+      sql`INSERT INTO ${RUN} (only, manifest, fingerprint, known, alike, reason, by_actor, step, had, counted, blind) VALUES (1, ${text}, ${fingerprint}, ${expected === null ? 0 : 1}, ${isStatedAlike(manifest, own) ? 1 : 0}, ${reason}, ${ctx.caller}, 'parts', 0, ${counted}, 0)`,
     );
     layOut(query, manifest, own);
     if (manifest.parts.length === 0) closeParts(query, { ...must(query), had: 0 });
@@ -198,7 +202,7 @@ function closeParts(query: Query, run: Run): void {
     sql`UPDATE ${PARTS} AS p SET pages = (SELECT count(*) FROM ${PAGES} AS g WHERE g.scope = p.scope AND g.owner = p.owner AND g.name = p.name)`,
   );
   const gaps = query(
-    sql`SELECT p.scope, p.owner, p.name, (SELECT min(n) FROM (SELECT 0 AS n UNION ALL SELECT g.page + 1 FROM ${PAGES} AS g WHERE g.scope = p.scope AND g.owner = p.owner AND g.name = p.name) WHERE NOT EXISTS (SELECT 1 FROM ${PAGES} AS h WHERE h.scope = p.scope AND h.owner = p.owner AND h.name = p.name AND h.page = n)) AS lacks FROM ${PARTS} AS p WHERE p.pages = 0 OR p.pages <> (SELECT max(g.page) + 1 FROM ${PAGES} AS g WHERE g.scope = p.scope AND g.owner = p.owner AND g.name = p.name) ORDER BY p.n`,
+    sql`WITH g AS (SELECT scope, owner, name, page, lag(page, 1, -1) OVER (PARTITION BY scope, owner, name ORDER BY page) + 1 AS lacks FROM ${PAGES}) SELECT p.scope, p.owner, p.name, coalesce(g.lacks, 0) AS lacks FROM ${PARTS} AS p LEFT JOIN g ON g.scope = p.scope AND g.owner = p.owner AND g.name = p.name WHERE g.page IS NULL OR g.page <> g.lacks ORDER BY p.n, lacks`,
   );
   for (const { scope, owner, name, lacks } of gaps) {
     const of = owner === "" ? {} : { owner: String(owner), table: String(name) };
