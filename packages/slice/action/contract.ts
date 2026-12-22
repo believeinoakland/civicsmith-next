@@ -165,7 +165,8 @@ export type LitigationHoldId = Id<"LHOLD">;
 // canon:59z3wa — An action's states
 export type ActionState = "planned" | "active" | "awaiting" | "resolved" | "abandoned";
 /** An action's bundle type, with those states. It moves from `planned` to `active` or `awaiting`, between those two
- *  either way, from any of the three to an end, and from an end back to `active`. */
+ *  either way, from any of the three to an end, from an end back to `active`, and back to `planned` when the one thing
+ *  sent is taken back. */
 // canon:59z3wa — An action's states
 export declare const ACTION_TYPES: readonly BundleType[];
 
@@ -178,10 +179,21 @@ export declare const ACTION_TEAM_TEXTS: readonly TeamText[];
 /** Action's handle, given by the composition root to the packages that depend on it. */
 export type Actions = Branded<object, "Actions">;
 
+/** Answers the case an id names, with its project, where the call may see it, or `null`: one published, or one prepared
+ *  for publication in the project named. The composition root makes it from `slice/publication` and
+ *  `slice/case-preparation`. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type CaseReader = (
+  ctx: CallContext,
+  project: unknown,
+  id: unknown,
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
+
 /** What action is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound with
- *  `ACTION_WORK`, and items, bound with `ACTION_ITEMS`; its hold on questions it opens; the handles it reads by;
- *  authority's readers; the active profiles read as one; the team's jurisdiction, in whose zone a day is read where no
- *  office gives one; the kinds of lawful demand; the clock and the randomness. */
+ *  `ACTION_WORK`, and items, bound with `ACTION_ITEMS`; its hold on questions it opens; the handles it reads by; the
+ *  reader of cases; authority's readers; the active profiles read as one; the team's jurisdiction, in whose zone a day
+ *  is read where no office gives one; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ActionStart = {
   readonly store: PackageStore;
@@ -200,6 +212,7 @@ export type ActionStart = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly obligations: Obligations;
+  readonly cases: CaseReader;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly joined: JoinedReader;
@@ -289,7 +302,8 @@ export declare const ACTION_MAX: {
 };
 /** One of those bounds is passed, or something is given twice; the detail names which. */
 export type TooMany = "too_many";
-/** A text is blank, longer than its bound, or not one a document can carry. It is never cut. */
+/** A text is blank, longer than its bound, or not one a document can carry; or none is given where the act needs a
+ *  reason. It is never cut. */
 export type TextMalformed = "text_malformed";
 /** A day is not a calendar day, `YYYY-MM-DD`, or lies on the wrong side of today for the act. */
 export type DayMalformed = "day_malformed";
@@ -305,7 +319,8 @@ export type Written = { readonly act: ActionActId; readonly words: string | null
 /** No action has the id, or the call may not see it; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ActionUnknown = "action_unknown";
-/** How an action read when a member looked at it, opaque; given back with an act that changes what it says. */
+/** How an action read when a member looked at it, how its replies are laid out with it, opaque; given back with an act
+ *  that puts something in the place of what stood. */
 // canon:343836 — A write over a stale base is never silently applied
 export type ActionSeen = Branded<string, "ActionSeen">;
 /** The action changed since the member read it. Nothing is written: they read it again. An act that only adds an entry,
@@ -347,8 +362,8 @@ export type AddresseeAsked =
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 export type Addressee =
   | { readonly is: "office"; readonly office: EntityId; readonly heldBy: EntityId | null }
-  | { readonly is: "press"; readonly role: string; readonly outlet: EntityId; readonly name: string | null }
-  | { readonly is: "organization" | "civic_team"; readonly role: string; readonly of: EntityId }
+  | { readonly is: "press"; readonly role: Written; readonly outlet: EntityId; readonly name: Written | null }
+  | { readonly is: "organization" | "civic_team"; readonly role: Written; readonly of: EntityId }
   | { readonly is: "audience"; readonly described: Written }
   | { readonly is: "undetermined"; readonly why: Written };
 /** What is named is not what its place takes: an office that is no office, an outlet or a partner that is a person,
@@ -356,7 +371,8 @@ export type Addressee =
 // canon:01a54q — An action is addressed to a role, never to a private individual
 // canon:gp7765 — Partners on a joint action are organizations by role
 export type AddresseeRefused = "addressee_refused";
-/** Something was sent already, so whom it is addressed to stands. Another office is another action. */
+/** Something was sent and not taken back, so whom it is addressed to stands. Another office is another action. One
+ *  still undetermined may be named all the same. */
 // canon:d730yd — One action is made per office addressed, and a venue's delivery point is held on the venue
 export type AddresseeFixed = "addressee_fixed";
 
@@ -416,9 +432,9 @@ export declare const actionKinds: Op<
 >;
 
 /** How much lasting harm a wrong filing could do: what the kind's profile says; what a member stated of this action,
- *  `undetermined` while nobody has; and what governs a filing, the stricter of the two, the member's alone where the
- *  profile is silent, and `undetermined` while the member's is. It is never read as the first tier for want of a
- *  statement. */
+ *  `undetermined` while nobody has; and what governs a filing: `not_without_counsel` where either says so, since
+ *  nothing is stricter; else `undetermined` while the member's is; else the stricter of the two, the member's alone
+ *  where the profile is silent. It is never read as the first tier for want of a statement. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
 export type TierShown = {
@@ -430,13 +446,13 @@ export type TierShown = {
 /** A law that governs an action, unchecked: its level, its citation as the member writes it, and the norm the record
  *  holds of it, or `null`. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
-export type LawAsked = { readonly level: LawLevel; readonly citation: string; readonly norm: string | null };
+export type LawAsked = { readonly level: LawLevel; readonly citation: Wording; readonly norm: string | null };
 /** The same as it is read: with it, the key by which an entry names it. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawShown = {
   readonly law: LawKey;
   readonly level: LawLevel;
-  readonly citation: string;
+  readonly citation: Written;
   readonly norm: NormId | null;
 };
 /** A law's key within its action, the same for as long as the law is on it. */
@@ -472,15 +488,20 @@ export type BasisShown = {
 
 /** Why an action claims a breach though no determination of one stands: a legal deadline that falls before one could be
  *  made, with its citation and day; or an act about to happen that can't be undone, with what and when. There is no
- *  third. */
+ *  third. Unchecked. */
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 // canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+export type OverrideGroundAsked =
+  | { readonly ground: "legal_deadline"; readonly cites: Wording; readonly day: string }
+  | { readonly ground: "irreversible_act"; readonly what: Wording; readonly when: Wording };
+/** The same as it is read. */
+// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 export type OverrideGround =
-  | { readonly ground: "legal_deadline"; readonly cites: string; readonly day: string }
-  | { readonly ground: "irreversible_act"; readonly what: string; readonly when: string };
+  | { readonly ground: "legal_deadline"; readonly cites: Written; readonly day: string }
+  | { readonly ground: "irreversible_act"; readonly what: Written; readonly when: Written };
 /** That ground with the member's reason, unchecked. */
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export type OverrideAsked = { readonly ground: OverrideGround; readonly reason: Wording };
+export type OverrideAsked = { readonly ground: OverrideGroundAsked; readonly reason: Wording };
 /** The same as it is read: who, when, and whether a determination made since carries the claim, when it stays as
  *  history. */
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
@@ -503,9 +524,6 @@ export type BreachUngrounded = "breach_ungrounded";
 /** An action that claims a breach is addressed to an office. */
 // canon:e75rf0 — An action asserting a breach is addressed to an office, and one about a person's statutory duty to the office that enforces it
 export type BreachNeedsOffice = "breach_needs_office";
-/** A kind that seeks evidence, or that thanks, claims no breach. */
-// canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-export type KindClaimsNothing = "kind_claims_nothing";
 
 /** What everything prepared from an action says of what it rests on: the ground and reason of an override; that a
  *  finding was checked for publication on a day and is not yet published; or that a finding is another team's, with
@@ -527,22 +545,25 @@ export type SeeksAsked = { readonly progression: string; readonly of: string; re
 export type Seeks = { readonly progression: ProgressionKey; readonly of: EntityId; readonly stage: string };
 
 /** What an action states when it is started, unchecked: the project it is made in, or `null`; its kind; a name for it;
- *  what it asks, or `null`; its addressee; what it rests on; whether it claims that a norm was broken, with the ground
- *  where no determination says so; the action, and the reply, it follows, or `null`; and the step it is started for, or
- *  `null`. Its risk is undetermined and its laws are none until a member states them. */
+ *  what it asks, or `null`; its addressee; what it rests on; whether its text claims that a norm was broken, which one
+ *  of any kind may, with the ground where no determination says so; whether whoever it is addressed to owes the team a
+ *  reply, or `null` where the member doesn't say; the action, and the reply, it follows, or `null`; and the step it is
+ *  started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */
 // canon:mydh7q — Action
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
 // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 export type ActionAsked = {
   readonly project: string | null;
   readonly kind: string;
-  readonly name: string;
+  readonly name: Wording;
   readonly asks: Wording | null;
   readonly to: AddresseeAsked;
   readonly rests: readonly BasisAsked[];
   readonly claimsBreach: boolean;
   readonly override: OverrideAsked | null;
+  readonly replyOwed: boolean | null;
   readonly follows: { readonly action: string; readonly entry: string | null } | null;
   readonly forStep: string | null;
 };
@@ -554,21 +575,24 @@ export type StatedRefused =
   | BasisRefused
   | BreachUngrounded
   | BreachNeedsOffice
-  | KindClaimsNothing
   | DayMalformed
   | EntryUnknown
   | StepUnknown
   | StepNotStarted
   | TooMany;
 
-/** Takes what an action states and answers what starting it would do, before anything is written: every code it
- *  would be refused with, not the first alone; its kind; each date a profile's rule would propose, which for a claim
- *  of a breach with no determination shows how long the law leaves, beside the quick way to one; how each thing it
+/** Takes what an action states, and the day or the event the law's time counts from, or `null` where the member names
+ *  none, and answers what starting it would do, before anything is written: every code it would be refused with, not
+ *  the first alone; its kind; each date a profile's rule would propose, counted from there, which for a claim of a
+ *  breach with no determination shows how long the law leaves, beside the quick way to one; how each thing it
  *  rests on stands; what everything prepared from it would disclose; and the open actions with the same office. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 export declare const beforeStarting: Op<
-  ActionAsked,
+  {
+    readonly states: ActionAsked;
+    readonly countedFrom: { readonly at: When } | { readonly event: string } | null;
+  },
   {
     readonly refusedFor: readonly StatedRefused[];
     readonly kind: KindShown | null;
@@ -577,7 +601,7 @@ export declare const beforeStarting: Op<
     readonly discloses: readonly Disclosure[];
     readonly openWithOffice: readonly ActionId[];
   },
-  ArgumentsMalformed | ActionUnknown | PositionCode | TextMalformed,
+  ArgumentsMalformed | ActionUnknown | PositionCode | TextMalformed | EventUnknown,
   "look"
 >;
 
@@ -607,7 +631,7 @@ export declare const createAction: Op<
 // canon:63yjks — No member is named spokesperson
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type ActionChange =
-  | { readonly set: "name"; readonly name: string }
+  | { readonly set: "name"; readonly name: Wording }
   | { readonly set: "asks"; readonly asks: Wording | null }
   | { readonly set: "to"; readonly to: AddresseeAsked }
   | { readonly set: "copied"; readonly copied: readonly string[] }
@@ -657,7 +681,7 @@ export declare const changeAction: Op<
  *  `laws`, the whole list of those that govern it. `claims_breach`, whether its text says that a norm was broken,
  *  with a ground where no determination does. `confidential`, whether it is kept inside the team: it is then in
  *  nothing published from then on, and what was published stays. `reply_owed`, whether whoever it is addressed to
- *  owes the team a reply: while they owe none, their silence is never recorded as a refusal to answer. */
+ *  owes the team a reply: until a member says that they do, their silence is never recorded as a refusal to answer. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:4fg23w — Three scopes of confidentiality, each set and removed by a member's act with a reason, never retroactive
@@ -666,7 +690,7 @@ export declare const changeAction: Op<
 export type ReasonedChange =
   | { readonly set: "tier"; readonly tier: RiskTier }
   | { readonly set: "laws"; readonly laws: readonly LawAsked[] }
-  | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGround | null }
+  | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGroundAsked | null }
   | { readonly set: "confidential"; readonly confidential: boolean }
   | { readonly set: "reply_owed"; readonly owed: boolean };
 /** It is so already. */
@@ -690,7 +714,6 @@ export declare const changeWithReason: Op<
   | LawCited
   | BreachUngrounded
   | BreachNeedsOffice
-  | KindClaimsNothing
   | DayMalformed
   | TooMany,
   "authored"
@@ -714,8 +737,11 @@ export type MoveAsked =
 // canon:c9dcdt — State and its transitions are legal for the type
 export type MoveIllegal = "move_illegal";
 /** Takes an action, how it read, where to and why, and moves it. Recording what was sent, or what came back, moves it
- *  between `active` and `awaiting` by itself, so this is for the rest. Ending it leaves its dates as they stand and
- *  reminds of none of them. Rung: reasoned. */
+ *  between `active` and `awaiting` by itself, so this is for the rest; one that has ended moves by this alone. Ending
+ *  it leaves its dates as they stand, and none that passes is told of; a member's own reminder still comes as they
+ *  asked. Rung: reasoned. */
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+// canon:mqv3vn — What the team chose changes only by a member's act
 // canon:59z3wa — An action's states
 // canon:6yerxn — A member takes every act that commits the team
 export declare const moveAction: Op<
@@ -755,8 +781,9 @@ export type EntryHeld = "entry_held";
 /** Takes an action, the day or moment something was sent, by what means, what was sent, its stage or `null`, the member
  *  who spoke or signed for the team or `null`, the entry it answers or `null`, when it was received where the
  *  member knows, else `null`, and the date the next stage is due by, or
- *  `null`; and records that a member sent it. The first moves the action to `awaiting` where a reply is owed, else to
- *  `active`. Nothing refuses it for what was sent: it happened. Rung: reversible. */
+ *  `null`; and records that a member sent it. It moves an action that has not ended to `awaiting` where a member said
+ *  that a reply is owed; else the first moves it to `active`. Nothing refuses it for what was sent or to whom: it
+ *  happened. Rung: reversible. */
 // canon:1j8n2m — A records request and its reply are one round trip
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
 // canon:30y5b7 — At a meeting a member speaks for the team, held to every rule here, or as themselves in their own notes
@@ -774,24 +801,18 @@ export type SentAsked = {
   readonly receipt: ReceiptAsked | null;
   readonly next: ClockAsked | null;
 };
-/** When what was sent was received or served, unchecked: the moment; which; by what means; and on whom, or `null`. */
+/** When what was sent was received or served, unchecked: the moment; which; by what means; on whom, or `null`; and what
+ *  shows it, which may be the member's own account. */
 // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
 export type ReceiptAsked = {
   readonly at: When;
   readonly how: "received" | "served";
   readonly means: string;
   readonly on: string | null;
+  readonly held: HeldAsAsked;
 };
 /** Why a sending is refused. */
-export type SentRefused =
-  | DocumentUnknown
-  | EntryHeld
-  | EntryUnknown
-  | StageRefused
-  | ContactUnknown
-  | AddresseeRefused
-  | DayMalformed
-  | ClockRefused;
+export type SentRefused = DocumentUnknown | EntryHeld | StageRefused | ContactUnknown | DayMalformed | ClockRefused;
 
 /** What an office decided, in the fixed words, with its own words beside; `none_stated` where it said nothing of it. */
 // canon:23vax9 — Three vocabularies kept distinct: an action's resolution, a correspondence outcome, an escalation's evaluation
@@ -823,16 +844,25 @@ export type FeeQuote = {
 /** The amount is no exact decimal, or the currency no code. */
 export type AmountMalformed = "amount_malformed";
 
-/** What came back, unchecked: the action it answers; when it came; whether it came to the team or was found elsewhere,
- *  as in the press, a report or a decision; how it is held, which for one found elsewhere is a document; the entry it
- *  answers, or `null` for the last sent; its stage; what it decided, or `null`; a fee quoted, or `null`; whether it is
- *  pressure; and the date of the next stage, or `null`. */
+/** Whose words a reply is, unchecked: those of whoever the action is addressed to, a press quote of them included;
+ *  somebody else's, by their entity; or that it can't be told, with why. */
+// canon:jz96b0 — Response
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type SaidByAsked = "addressee" | { readonly other: string } | { readonly undetermined: Wording };
+/** The same as it is read, the entity `null` where the call may not see it. */
+// canon:jz96b0 — Response
+export type SaidBy = "addressee" | { readonly other: EntityId | null } | { readonly undetermined: Written };
+/** What came back, unchecked: the action it answers; when it came; whose words it is; whether it came to the team or
+ *  was found elsewhere, as in the press, a report or a decision; how it is held, which for one found elsewhere is a
+ *  document; the entry it answers, or `null` for the last sent; its stage; what it decided, or `null`; a fee quoted, or
+ *  `null`; whether it is pressure; and the date of the next stage, or `null`. */
 // canon:jz96b0 — Response
 // canon:j7jxx2 — A response is recorded wherever it is found
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
 export type ReceivedAsked = {
   readonly action: string;
   readonly at: When;
+  readonly saidBy: SaidByAsked;
   readonly came: "to_us" | "found_elsewhere";
   readonly held: HeldAsAsked;
   readonly answers: string | null;
@@ -844,15 +874,16 @@ export type ReceivedAsked = {
     readonly basis: string | null;
     readonly revises: string | null;
   } | null;
-  readonly pressure: { readonly kind: PressureKind; readonly note: string } | null;
+  readonly pressure: PressureAsked | null;
   readonly next: ClockAsked | null;
 };
 /** Something found elsewhere is held as a document. */
 export type DocumentMissing = "document_missing";
 /** Takes what came back and records it as evidence, whoever said it and wherever it was found. A reply to a request
- *  that a step started is tied to the step. It moves the action to `active`, changes no option, and moves no
- *  finding: it is told to whoever re-examines (`responsesAfter`), and a member cites it, puts it on the docket or
- *  opens a question of it. Rung: reversible. */
+ *  that a step started is tied to the step. One by whoever the action is addressed to moves it from `awaiting` to
+ *  `active`; an action that has ended stays so until a member moves it. It changes no option, and moves no finding:
+ *  it is told to whoever re-examines (`responsesAfter`), and a member cites it, puts it on the docket or opens a
+ *  question of it. Rung: reversible. */
 // canon:j7jxx2 — A response is recorded wherever it is found
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
@@ -865,7 +896,6 @@ export declare const recordReceived: Op<
   | DocumentUnknown
   | DocumentMissing
   | EntryHeld
-  | EntryUnknown
   | StageRefused
   | StatusUnknown
   | AmountMalformed
@@ -874,7 +904,8 @@ export declare const recordReceived: Op<
   "authored"
 >;
 
-/** Whoever the action is addressed to owes the team no reply, so their silence is not recorded as one refused. */
+/** Whoever the action is addressed to owes the team no reply, or no member has said that they do, so their silence is
+ *  not recorded as one refused. */
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export type NoReplyOwed = "no_reply_owed";
 /** Takes an action, the day of it, the sending nobody answered and a note or `null`, and records that no reply came. It
@@ -888,18 +919,21 @@ export declare const recordNoResponse: Op<
   ActRefused | EntryUnknown | NoReplyOwed | DayMalformed,
   "authored"
 >;
-/** Takes a sending, its receipt and what shows it, and records that as a fact, from which the law may count. A later
+/** Takes a sending and its receipt, and records that as a fact, from which the law may count. A later
  *  one stands in place of an earlier. Rung: reversible. */
 // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
 export declare const recordReceipt: Op<
-  { readonly entry: string; readonly receipt: ReceiptAsked; readonly held: HeldAsAsked },
+  { readonly entry: string; readonly receipt: ReceiptAsked },
   { readonly entry: EntryShown },
   ActRefused | EntryUnknown | DocumentUnknown | DayMalformed,
   "authored"
 >;
 /** Takes an entry recorded by mistake and why, and marks it so. It stays readable, and counts for nothing from then on:
- *  no date runs from it, and nothing published says it. Rung: reasoned. */
+ *  nothing published says it, and the dated entry it carries, or the day it states for the other side, reads
+ *  `taken_back`. An action that has not ended stands as the entries left put it: `planned` again where nothing sent is
+ *  left, when it may be addressed anew. Rung: reasoned. */
+// canon:59z3wa — An action's states
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const takeBackEntry: Op<
   { readonly entry: string; readonly reason: Wording },
@@ -920,13 +954,13 @@ export type NotAReplyToComment = "not_a_reply_to_comment";
 /** A claim is not one of the questions the action rests on or advances. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export type ClaimUnknown = "claim_unknown";
-/** Takes a reply to a request for comment and each claim as the member finds it, and lays the reply out so, in place of
- *  any layout before. It rates nothing. Rung: reversible. */
+/** Takes a reply to a request for comment, how its action read, and each claim as the member finds it, and lays the
+ *  reply out so, in place of any layout before. It rates nothing. Rung: reversible. */
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 export declare const layOutReply: Op<
-  { readonly entry: string; readonly claims: readonly ClaimAsked[] },
+  { readonly entry: string; readonly seen: string; readonly claims: readonly ClaimAsked[] },
   { readonly entry: EntryShown },
-  ActRefused | EntryUnknown | NotAReplyToComment | ClaimUnknown | TooMany,
+  ActRefused | ActionMoved | EntryUnknown | NotAReplyToComment | ClaimUnknown | TooMany,
   "authored"
 >;
 /** Takes a reply to a request for comment, and the reply's own words that say it may not be quoted, or `null` that
@@ -954,29 +988,32 @@ export declare const linkArisen: Op<
   ActRefused | EntryUnknown | QuestionUnknown,
   "authored"
 >;
-/** Takes an entry or, for `null`, an action, the words of a question, and the persons in no public role the member
- *  means to name, and opens it as a question of the action's project, linked to the entry, in one commit. It is how
- *  silence past a date, or a reply that may break a norm itself, becomes something to look into. Rung: reversible. */
+/** Takes an action with one entry of it or `null`, or pressure recorded outside any action, the words of a question,
+ *  and the persons in no public role the member means to name, and opens it as a question of the same project, or of
+ *  none, linked to the entry or the pressure, in one commit. It is how silence past a date, a reply that may break a
+ *  norm itself, or pressure becomes something to look into. Rung: reversible. */
+// canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export declare const askFromAction: Op<
   {
-    readonly action: string;
-    readonly entry: string | null;
+    readonly from: { readonly action: string; readonly entry: string | null } | { readonly pressure: string };
     readonly asks: Wording;
     readonly acknowledged: readonly string[];
   },
   { readonly question: QuestionId },
-  ActRefused | EntryUnknown | PersonUnacknowledged,
+  ActRefused | EntryUnknown | PressureUnknown | PersonUnacknowledged,
   "authored"
 >;
 
 /** Whether an entry was sent by the team, was received, or says that nothing came. */
 export type EntryIs = "sent" | "received" | "no_response";
-/** One entry of an action's correspondence as it is read. `came`, `decided`, `fee`, `pressure`, `claims` and
- *  `notQuotable` are of a reply; `receipt`, `spokenBy` and `by` of a sending; each `null` where it does not apply or
- *  nothing was stated. `next` is the dated entry it carries. `stands` is `false` for one taken back. */
+/** One entry of an action's correspondence as it is read. `saidBy`, `came`, `decided`, `fee`, `pressure`, `claims` and
+ *  `notQuotable` are of a reply; `receipt`, `spokenBy` and `by`, the means, of a sending; each `null` where it does not
+ *  apply or nothing was stated. `next` is the dated entry it carries. `stands` is `false` for one taken back. Once
+ *  `expunged`, every quoted word and name of it reads `null`, which then says that it was removed. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
 // canon:5we7sp — A fee quote is held as evidence and stays the team's correspondence
@@ -995,10 +1032,11 @@ export type EntryShown = {
   readonly receipt: {
     readonly at: AsJson<When>;
     readonly how: "received" | "served";
-    readonly means: string;
+    readonly means: string | null;
     readonly on: string | null;
     readonly held: HeldAs;
   } | null;
+  readonly saidBy: SaidBy | null;
   readonly came: "to_us" | "found_elsewhere" | null;
   readonly decided: DecidedAsked | null;
   readonly fee: FeeQuote | null;
@@ -1019,6 +1057,7 @@ export type EntryShown = {
   readonly next: ClockId | null;
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
+  readonly expunged: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;
 };
@@ -1032,7 +1071,7 @@ export declare const correspondence: Op<
 >;
 
 /** One reply as it stands among those of an office: its entry and action, when the team asked and when it came, what it
- *  decided and the fee it quoted. */
+ *  decided, the fee it quoted, and what arose from it. */
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 export type ResponseShown = {
   readonly entry: EntryId;
@@ -1041,10 +1080,12 @@ export type ResponseShown = {
   readonly came: AsJson<When>;
   readonly decided: DecidedAsked | null;
   readonly fee: FeeQuote | null;
+  readonly arisen: EntryShown["arisen"];
 };
-/** Takes an office, a position (or `null`) and a limit, and answers every reply of that office to the team's actions
- *  the call may see, newest first; with how many there are, how many sendings still wait and how many were recorded
- *  as unanswered. They are facts: nothing says that they make a pattern, and what one reply led to is shown and not
+/** Takes an office, a position (or `null`) and a limit, and answers every reply to the team's actions in that office's
+ *  own words that the call may see, newest first; with how many there are, how many replies to actions addressed to it
+ *  are in words that can't be told to be its own, how many sendings still wait and how many were recorded as
+ *  unanswered. They are facts: nothing says that they make a pattern, and what one reply led to is shown and not
  *  counted. A counsel matter's are answered to those who take part in it alone. */
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
@@ -1053,6 +1094,7 @@ export declare const responsesOf: Op<
   { readonly office: string; readonly after: string | null; readonly limit: number },
   ActionPage<ResponseShown> & {
     readonly replies: number;
+    readonly speakerUndetermined: number;
     readonly waiting: number;
     readonly unanswered: number;
   },
@@ -1082,7 +1124,7 @@ export type OwedBy = "them" | "us" | "undetermined";
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 export type ClockAsked = {
-  readonly says: string;
+  readonly says: Wording;
   readonly basis: unknown;
   readonly owedBy: OwedBy;
   readonly law: string | null;
@@ -1090,7 +1132,8 @@ export type ClockAsked = {
 };
 /** The basis is not of a shape above. */
 export type BasisMalformed = "basis_malformed";
-/** The date rests on a rule, and names no law on the action's list. The law is added first. */
+/** The date is a records request's, rests on a rule and names no law; or the law it names is not on the action's list,
+ *  where it is added first. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawMissing = "law_missing";
 /** Why a dated entry is refused. */
@@ -1112,20 +1155,22 @@ export type ClockRefused =
 export declare const stateClock: Op<
   { readonly action: string; readonly entry: string | null; readonly states: ClockAsked },
   { readonly clock: ClockShown },
-  ActRefused | EntryUnknown | ClockRefused | TextMalformed,
+  ActRefused | ClockRefused,
   "authored"
 >;
 /** No such dated entry is held that the call may see. */
 export type ClockUnknown = "clock_unknown";
-/** The entry was met or waived already. */
+/** The entry was met or waived already, or it is to be open again and was not settled. */
 export type ClockSettled = "clock_settled";
-/** Takes a dated entry and how it ended: met, on a day, or waived, as no longer due or stated wrongly; with why or
- *  `null`, which a waiver needs. A date met late is recorded as met on its day, with as much care. Rung: reversible. */
+/** Takes a dated entry and how it ended: met, on a day; waived, as no longer due or stated wrongly; or open again, one
+ *  settled by mistake; with why or `null`, which the last two need. A date met late is recorded as met on its day, with
+ *  as much care. Rung: reversible. */
 // canon:fjz8my — A date that was met is shown with the same care as one that was missed
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const settleClock: Op<
   {
     readonly clock: string;
-    readonly as: { readonly met: string } | { readonly waived: true };
+    readonly as: { readonly met: string } | { readonly waived: true } | { readonly open: true };
     readonly why: Wording | null;
   },
   { readonly clock: ClockShown },
@@ -1135,14 +1180,26 @@ export declare const settleClock: Op<
 
 /** How a dated entry stands, worked out at each read in the office's or the venue's own local day: it is pending;
  *  its date passed with nothing recorded, which is a question and no violation; it was met, or met late; it was
- *  waived; nothing is owed, since what it depended on was canceled; or its date can't be told, with why in `due`.
- *  Where the date is uncertain it has passed only once the latest it may be has. */
+ *  waived; nothing is owed, since what it depended on was canceled; the correspondence that carries or states it was
+ *  taken back; or its date can't be told, with why in `due`. Where the date is uncertain it is overdue only once the
+ *  latest it may be has passed; from the earliest until then it is `possibly_overdue`, which can't be told, and `due`
+ *  says why. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
 // canon:7m3k4f — Dates are computed in the office's local day
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export type ClockStands = "pending" | "overdue" | "met" | "met_late" | "waived" | "nothing_owed" | "undetermined";
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ClockStands =
+  | "pending"
+  | "possibly_overdue"
+  | "overdue"
+  | "met"
+  | "met_late"
+  | "waived"
+  | "nothing_owed"
+  | "taken_back"
+  | "undetermined";
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it; whose it is; the law it cites; how
  *  it stands, and on what day it was met; the step whose day it stands for, or `null`; the occurrence of an adopted
@@ -1157,7 +1214,7 @@ export type ClockShown = {
   readonly clock: ClockId;
   readonly action: ActionId;
   readonly entry: EntryId | null;
-  readonly says: string;
+  readonly says: Written;
   readonly basis: AsJson<ClockBasis>;
   readonly due: AsJson<DueDate> | null;
   readonly lawSets: boolean;
@@ -1232,9 +1289,16 @@ export declare const remindMe: Op<
   "authored"
 >;
 /** Takes some actions, or `null` for those the caller started, answers for or set a reminder on, and answers one
- *  calendar file of their pending dates, as text in the iCalendar form, which states the instant it was made. It is a
- *  file the member saves: there is no address to subscribe to. */
+ *  calendar file of their dates that are pending or possibly overdue, as text in the iCalendar form, which states the
+ *  instant it was made. Each says in its own words what it is due by: the law, with its citation; the body's own
+ *  commitment; what it must come before; the team's own window; or the day the other side stated, never as the law's.
+ *  One counted in business days says whether a member confirmed the calendar. An uncertain one stands over every day it
+ *  may fall on, and says that it is uncertain and why. It is a file the member saves: there is no address to subscribe
+ *  to. */
 // canon:hjf749 — A member may download a one-off file of their own deadlines; a subscription feed is rejected
+// canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+// canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 export declare const deadlinesFile: Op<
   { readonly actions: readonly string[] | null },
   { readonly file: string; readonly asOf: Instant; readonly undated: number },
@@ -1283,8 +1347,9 @@ export declare const endPromise: Op<
 export type WhoseMove = "ours" | "theirs" | "nobody";
 /** An action as it is listed: its id; its project, or `null`; its kind and name; whom it speaks to; how it stands
  *  and whose move it is; how it was resolved, or `null`; its risk; the dated entry that comes next or passed longest
- *  ago, or `null`; whether it is confidential; whether something it rests on is undetermined, superseded or no
- *  longer finds a breach; whether a hold stands on it; whether any part is withheld; and who started it, and when. */
+ *  ago, or `null`; whether it is confidential; whether something it rests on, that the call may see, is undetermined,
+ *  superseded or no longer finds a breach, of anything else `withheld` alone being said; whether a hold stands on it;
+ *  whether any part is withheld; and who started it, and when. */
 // canon:mydh7q — Action
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:9egx2d — The Action dashboard
@@ -1292,7 +1357,7 @@ export type ActionListed = {
   readonly action: ActionId;
   readonly project: Id<string> | null;
   readonly kind: ActionKind;
-  readonly name: string;
+  readonly name: Written;
   readonly to: Addressee;
   readonly state: ActionState;
   readonly move: WhoseMove;
@@ -1309,16 +1374,17 @@ export type ActionListed = {
 /** An action as its page reads it: what a list shows; what it asks; whom it copies, its partners, its contact and its
  *  press terms; its laws; what it rests on; whether it claims a breach, with the override or `null`; what everything
  *  prepared from it discloses; for a kind that thanks, whether it rests on a compliant determination, a success record
- *  or only what was promised; what a records request seeks; whether a reply is owed; its stake; the action it follows
- *  and those that follow it; the step it was started for; the plan and option it came from; its promises; what came of
- *  it, in words; and how it read. Its correspondence and dates have reads of their own. */
+ *  or only what was promised; what a records request seeks; whether a reply is owed, `null` until a member says; its
+ *  stake; the action it follows and those that follow it; the step it was started for; the plan and option it came
+ *  from; its promises; what came of it, in words; and how it read. Its correspondence and dates have reads of their
+ *  own. */
 // canon:xh9rrm — Action
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
 export type ActionShown = ActionListed & {
   readonly asks: Written | null;
   readonly copied: readonly EntityId[];
-  readonly partners: readonly { readonly role: string; readonly of: EntityId }[];
+  readonly partners: readonly { readonly role: Written; readonly of: EntityId }[];
   readonly contact: Actor | null;
   readonly press: Extract<ActionChange, { readonly set: "press" }>["terms"];
   readonly laws: readonly LawShown[];
@@ -1328,7 +1394,7 @@ export type ActionShown = ActionListed & {
   readonly discloses: readonly Disclosure[];
   readonly thanksFor: "compliant" | "success" | "promise_only" | null;
   readonly seeks: readonly Seeks[];
-  readonly replyOwed: boolean;
+  readonly replyOwed: boolean | null;
   readonly stake: Written | null;
   readonly follows: { readonly action: ActionId; readonly entry: EntryId | null } | null;
   readonly followedBy: readonly ActionId[];
@@ -1349,8 +1415,9 @@ export declare const readAction: Op<
 /** Takes what to list by, each `null` for any: a project, a kind, a state, whose move it is, an office or
  *  organization it speaks to, something it rests on; whether only those whose basis moved; a position (or `null`)
  *  and a limit; and answers the actions the call may see, the newest first. The open ones with one office are found
- *  so. */
+ *  so. To list by something the call may not see answers none, as by an id that names nothing. */
 // canon:9egx2d — The Action dashboard
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
 export declare const actions: Op<
   {
@@ -1369,8 +1436,8 @@ export declare const actions: Op<
   "look"
 >;
 /** Takes a project or `null` for all, and answers how the actions the call may see stand together: how many dated
- *  entries are pending, by whose they are; how many open actions wait for each side; and how many have a reply as their
- *  last entry. */
+ *  entries are pending or possibly overdue, by whose they are; how many open actions wait for each side; and how many
+ *  have a reply as their last entry. */
 // canon:9egx2d — The Action dashboard
 // canon:m3nb22 — A count is a disclosure
 export declare const actionsAtAGlance: Op<
@@ -1384,18 +1451,22 @@ export declare const actionsAtAGlance: Op<
   ArgumentsMalformed | PositionCode,
   "look"
 >;
-/** An action as a member who is invited to its project, and has not joined, sees it. */
+/** An action as a member who is invited to its project, and has not joined, sees it: its kind; the office, outlet or
+ *  organization it speaks to, with no word a member wrote; and how it stands. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 export type ActionOutline = {
   readonly action: ActionId;
   readonly kind: ActionKind;
-  readonly to: Exclude<Addressee, { readonly is: "press" }> | { readonly is: "press"; readonly outlet: EntityId };
-  readonly state: ActionState;
+  readonly to:
+    | Extract<Addressee, { readonly is: "office" }>
+    | { readonly is: "press" | "organization" | "civic_team"; readonly of: EntityId }
+    | { readonly is: "audience" | "undetermined" };
+  readonly state: Exclude<ActionState, "planned">;
 };
 /** Takes a project the caller is invited to or may read, a position (or `null`) and a limit, and answers the actions it
- *  initiates in that short form: none that is confidential or a counsel matter's, and nothing prepared, weighed or
- *  planned. */
+ *  initiated in that short form, each from the first thing sent under it: none that is confidential or a counsel
+ *  matter's, and nothing prepared, weighed or planned. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 export declare const projectActions: Op<
@@ -1452,7 +1523,11 @@ export declare const actionHistory: Op<
 // canon:edrpre — Who does what in Action: the member, the assistant and the system
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 export type ActionProposal = { readonly action: string } & (
-  | { readonly propose: "laws"; readonly laws: readonly LawAsked[]; readonly why: string }
+  | {
+      readonly propose: "laws";
+      readonly laws: readonly (Omit<LawAsked, "citation"> & { readonly citation: string })[];
+      readonly why: string;
+    }
   | { readonly propose: "tier"; readonly tier: Exclude<RiskTier, "undetermined">; readonly why: string }
   | { readonly propose: "seeks"; readonly seeks: readonly SeeksAsked[]; readonly why: string }
   | {
@@ -1494,7 +1569,6 @@ export declare const proposeForAction: Op<
   ProposalHeld,
   | ArgumentsMalformed
   | ActionUnknown
-  | EntryUnknown
   | LevelUnknown
   | NormUnknown
   | ProgressionUnknown
@@ -1517,17 +1591,17 @@ export declare const openActionProposals: Op<
 >;
 /** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
-/** Takes a proposal, how it is taken up, and the member's own reason, which the laws and the risk need, and does
- *  what the act for that thing does, as the member's, keeping that it was proposed and how it was taken up. Rung:
- *  reasoned. */
+/** Takes a proposal, how it is taken up, how its action read, and the member's own reason, which the laws and the risk
+ *  need, else `null`, and does what the act for that thing does, as the member's, keeping that it was proposed and how
+ *  it was taken up. A dated entry only adds, and is taken up though the action moved. Rung: reasoned. */
+// canon:343836 — A write over a stale base is never silently applied
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export declare const acceptForAction: Op<
-  Acceptance<ActionProposal> & { readonly reason: Wording | null },
+  Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Wording | null },
   { readonly action: ActionShown },
   | ActRefused
-  | ProposalUnknown
-  | EntryUnknown
+  | ActionMoved
   | NothingChanged
   | LevelUnknown
   | NormUnknown
@@ -1552,22 +1626,30 @@ export declare const setActionProposalAside: Op<
 
 // ---- pressure ----
 
+/** What a member says of something as pressure, unchecked: its kind and a note. */
+// canon:nvz8ed — Pressure
+export type PressureAsked = { readonly kind: PressureKind; readonly note: Wording };
 /** That something was marked or recorded as pressure: of what kind, with what note, who and when. */
 // canon:nvz8ed — Pressure
 export type PressureShown = {
   readonly kind: PressureKind;
-  readonly note: string;
+  readonly note: Written;
   readonly by: Actor;
   readonly at: Instant;
 };
-/** Takes a reply, and the kind of pressure it is with a note, or `null` that it is none after all, and marks it. The
- *  reply stays evidence as it was. Rung: reversible. */
+/** Takes a reply, or pressure recorded outside any action, and the kind of pressure it is with a note, or `null` that
+ *  it is none after all, and marks it, in place of any mark before, which stays in the history. What came stays
+ *  evidence as it was; one recorded outside any action is listed as pressure no more while it is said to be none, and
+ *  may be marked again. Rung: reversible. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:2ch1t7 — Pressure is evidence
 export declare const markPressure: Op<
-  { readonly entry: string; readonly pressure: { readonly kind: PressureKind; readonly note: string } | null },
-  { readonly entry: EntryShown },
-  ActRefused | EntryUnknown,
+  {
+    readonly on: { readonly entry: string } | { readonly pressure: string };
+    readonly pressure: PressureAsked | null;
+  },
+  { readonly marked: PressureShown | null },
+  ActRefused | EntryUnknown | PressureUnknown,
   "authored"
 >;
 /** Takes a project the member has joined, or `null` for the whole team, the day, the kind, a note and how it is held,
@@ -1579,8 +1661,7 @@ export declare const recordPressure: Op<
   {
     readonly project: string | null;
     readonly on: string;
-    readonly kind: PressureKind;
-    readonly note: string;
+    readonly pressure: PressureAsked;
     readonly held: HeldAsAsked;
   },
   { readonly pressure: PressureId },
@@ -1594,13 +1675,16 @@ export type PressureAt =
   | { readonly entry: EntryId; readonly action: ActionId }
   | { readonly filing: FilingId; readonly case: Id<"CASE"> }
   | { readonly pressure: PressureId; readonly held: HeldAs };
-/** Pressure as it is listed: where it came; its kind, note, who said so and when; its project, or `null`; and, for a
- *  legal threat, what a member did about a litigation hold: one stands, it was released, a member said that none is
- *  needed, or nobody has said. */
+/** Pressure as it is listed: where it came; its kind, note, who said so and when; the marks it had before, newest
+ *  first, `null` in the place of one that said it was none; the questions opened from it; its project, or `null`; and,
+ *  for a legal threat, what a member did about a litigation hold: one stands, it was released, a member said that none
+ *  is needed, or nobody has said. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:7vkb7r — Litigation hold
 export type PressureListed = PressureShown & {
   readonly came: PressureAt;
+  readonly before: readonly (PressureShown | null)[];
+  readonly opened: readonly QuestionId[];
   readonly project: Id<string> | null;
   readonly hold: "stands" | "released" | "not_needed" | "nobody_said" | null;
 };
@@ -1622,11 +1706,15 @@ export declare const pressures: Op<
 
 // ---- litigation holds ----
 
-/** What a member places a litigation hold on, unchecked: an action; one entry of it; a published case or one being
- *  drafted, by its id; or a project. */
+/** What a member places a litigation hold on, unchecked: an action; one entry of it; a case published or prepared for
+ *  publication, with its project; or a project. A case still being drafted has no id of its own: its project is held,
+ *  which covers as much. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export type HoldOnAsked =
-  { readonly action: string } | { readonly entry: string } | { readonly case: string } | { readonly project: string };
+  | { readonly action: string }
+  | { readonly entry: string }
+  | { readonly case: string; readonly project: string }
+  | { readonly project: string };
 /** The same as it is read. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export type HoldOn =
@@ -1657,11 +1745,13 @@ export type LitigationHold = {
 };
 
 /** What a hold covers. On an action or an entry: the action whole, with every document its correspondence names. On a
- *  project: every record that names it as its focus, all that is limited to it, and a policy captured from its
- *  confidential material. On a case: what a hold on its project covers, since nothing can tell apart what the case may
- *  come to rest on. Something of a counsel matter's is covered like any other. While it stands, nothing it covers is
- *  purged or published at a set time, no discarded item in the inbox is cleared, and nothing it covers is expunged as
- *  confidential; the other grounds go on, and the hold is written on the act.
+ *  project: every record that names it as its focus, each of its actions as if it were held itself, all that is limited
+ *  to it, and a policy captured from its confidential material. On a case: what a hold on its project covers, since
+ *  nothing can tell apart what the case may come to rest on. Something of a counsel matter's is covered like any other.
+ *  While it stands, nothing it covers is purged, no discarded item in the inbox is cleared, and nothing it covers is
+ *  expunged as confidential; the other grounds go on, and the hold is written on the act. A hold on a project stops
+ *  every edition of its cases set to publish at a time; a hold on a case stops that case's alone, since no other is
+ *  named in it.
  *
  *  Takes what to hold, why, and what prompted it or `null`, and places the hold, at once and alone. Any member who may
  *  see it may, in a project they have not joined too. Several may stand on one thing, each released by itself. Rung:
@@ -1689,18 +1779,22 @@ export declare const placeHold: Op<
 export type LitigationHoldUnknown = "hold_not_found";
 /** The hold was released already. */
 export type HoldReleased = "hold_released";
-/** Takes a hold, and answers what releasing it would leave open to removal again: what it covers that no other hold
- *  covers, by kind and as far as the call may see; and whether discarded items in the inbox would be cleared, there
- *  being no other hold anywhere. `elsewhere` says that another hold the call may not see covers some of it, and nothing
- *  of which. Any hold that stands is read so, to be released with open eyes. */
+/** A kind of thing a hold keeps: actions with their correspondence; documents; determinations with what follows from
+ *  them; what the project's own scope holds, its cases among it; policies; or anything else limited to the project. */
+export type KeptByHold = "actions" | "documents" | "determinations" | "project_work" | "policies" | "other";
+/** Takes a hold, and answers what releasing it would leave open to removal again, as far as the call may see: the kinds
+ *  of thing it keeps that no other hold the call may see keeps; and whether discarded items in the inbox could be
+ *  cleared, no other hold the call may see standing. That a hold the caller can't see may still keep some of it is said
+ *  with every answer alike, and never whether one does. Any hold that stands is read so, to be released with open
+ *  eyes. */
 // canon:7vkb7r — Litigation hold
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const beforeReleasing: Op<
   { readonly hold: string },
   {
     readonly hold: LitigationHold;
-    readonly frees: readonly HoldOn[];
+    readonly frees: readonly KeptByHold[];
     readonly freesInbox: boolean;
-    readonly elsewhere: boolean;
   },
   ArgumentsMalformed | LitigationHoldUnknown | HoldReleased,
   "look"
@@ -1768,8 +1862,9 @@ export declare const recordHoldNotice: Op<
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export declare const holdCheck: (actions: Actions) => HoldCheck;
-/** Takes the handle, a project and a case, and returns whether a hold on either stands, or `null` where that can't be
- *  read, which the package that publishes at a set time takes as standing. Internal: it applies no sight. */
+/** Takes the handle, a project and a case of it, and returns whether a hold on either stands, or `null` where that
+ *  can't be read, which the package that publishes at a set time takes as standing. A hold on another case of the
+ *  project is not one. Internal: it applies no sight. */
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 export declare const publicationHeld: (actions: Actions, project: Id<string>, of: Id<"CASE"> | null) => boolean | null;
 
@@ -1811,8 +1906,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes the acts that wrote what is to go, a proposal held apart, an entry, whose quoted words and names go with
  *  it, or pressure recorded, the ground and why, and removes those words for good wherever they show, leaving a
  *  tombstone. That something was sent or came, and when, stays. A document goes by its own package's act. While a
- *  litigation hold covers the action the confidential ground waits, and the other three go on. The words of a hold
- *  are never removed as confidential while it stands. Rung: terminal; it can never be undone. */
+ *  litigation hold covers the action, by itself, an entry or its project, or covers the pressure's project, the
+ *  confidential ground waits, and the other three go on; for pressure recorded for the whole team it waits while any
+ *  hold stands in the team. The words of a hold are never removed as confidential while it stands. Rung: terminal; it
+ *  can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1870,10 +1967,12 @@ export type MemberLeftCode = "dates_of_one_who_left";
  *  an action that has ended, or where the date can't be told. It offers `recordReceived`, `recordNoResponse`,
  *  `settleClock` and `askFromAction`. It stands for a step's own day too, which is then told once.
  *
- *  A To-do for each reminder whose day has come, to the member who asked for it alone. It leaves by `remindMe`.
+ *  A To-do for each reminder whose day has come, to the member who asked for it alone, though its action has ended. It
+ *  leaves by `remindMe`.
  *
- *  A Status for an open action whose basis moved, to the same members as a date that passed. It leaves by
- *  `changeAction`, `changeWithReason` or `moveAction`, or by itself once the determination reads as it did.
+ *  A Status for an open action whose basis moved, to the same members as a date that passed, of those who may see what
+ *  moved. It leaves by `changeAction`, `changeWithReason` or `moveAction`, or by itself once the determination reads as
+ *  it did.
  *
  *  A To-do for each legal threat on which nobody has said anything of a hold, wherever it came, to whoever marked it
  *  and the project's owners. It leaves by `placeHold` or `sayNoHoldNeeded`.
@@ -1882,8 +1981,9 @@ export type MemberLeftCode = "dates_of_one_who_left";
  *  unlawful to hold: to whoever placed the hold and the administrators. One who may not see what was held is told only
  *  that it happened, by whom and when.
  *
- *  A Status, once, to a project's owners when a member has left it, or the team, who was the contact or the starter
- *  of open actions with pending dates: it names those dates. */
+ *  A Status, once, to a project's owners when a member has left it, or the team, who was the contact or the starter of
+ *  open actions with pending dates; for actions of no project, to the administrators, when the member has left the
+ *  team: it names those dates. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
 // canon:xenz0n — One date gives one reminder
@@ -2024,14 +2124,17 @@ export declare const registerOpened: (actions: Actions, reader: OpenedReader) =>
 // ---- readers the root hands on ----
 
 /** Takes the handle, and returns what `slice/case-preparation` asks for a case (`registerOutwardActs`): the
- *  project's outward acts, each sending and each action's end, with evidence-seeking ones as context, those of every
- *  source registered, and the strictest risk a member stated of its actions that claim a breach, `undetermined`
- *  where none did. None is confidential, a counsel matter's, never sent, or taken back, and no reporter's name,
- *  promise or pressure is in it. It is `null` where any part can't be read, and for a counsel matter. */
+ *  project's outward acts, each sending and each action's end, with evidence-seeking ones that claim no breach as
+ *  context, those of every source registered, and the risk of its actions that claim a breach. That is
+ *  `not_without_counsel` where it governs (`TierShown`) one whose risk a member stated; else `undetermined` where there
+ *  is none, or nobody stated the risk of one; else the strictest that governs any. No act is confidential, a counsel
+ *  matter's, never sent, or taken back, and no reporter's name, promise or pressure is in it. It is `null` where any
+ *  part can't be read, and for a counsel matter. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata
 // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
+// canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
@@ -2044,17 +2147,22 @@ export declare const outwardActs: (
 ) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier } | null;
 
 /** A request for comment still open, as the signer of a case is shown it, once: whom the team asked and when; when
- *  the time to answer ends, or `null` where none is stated; whether a reply came, and how many of the claims put it
- *  answers, `null` where nobody has laid it out; and whether the reply may be quoted. */
+ *  the time to answer ends, or `null` where none is stated; and each reply of whoever was asked, the oldest first, with
+ *  when it came, which claims it answers and how, `null` where nobody has laid it out, and whether it may be quoted. It
+ *  is no count and no score. */
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+// canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 export type OpenRequest = {
   readonly action: ActionId;
   readonly to: Addressee;
   readonly asked: AsJson<When>;
   readonly closes: AsJson<DueDate> | null;
-  readonly replied: boolean;
-  readonly answers: { readonly answered: number; readonly of: number } | null;
-  readonly quotable: boolean;
+  readonly replies: readonly {
+    readonly entry: EntryId;
+    readonly came: AsJson<When>;
+    readonly answers: readonly { readonly claim: QuestionId; readonly bearing: Bearing }[] | null;
+    readonly quotable: boolean;
+  }[];
 };
 /** Takes the handle, the call's context and the questions a case states as findings, and returns the requests for
  *  comment sent on any of them that have not ended and that the call may see; or `null` where they can't be read. It
@@ -2078,8 +2186,8 @@ export declare const noneExistsReader: (actions: Actions) => NoneExistsReader;
  *  requests made by projects that pursue an aspiration. */
 // canon:z0917b — Pursuit record
 export declare const requestsPursued: (actions: Actions) => PursuitSource;
-/** Takes the handle, and returns the reader `slice/determinations` asks (`registerOwnActs`): which evidence is the
- *  document of something the team sent. */
+/** Takes the handle, and returns the reader `slice/determinations` asks (`registerOwnActs`): which things of the record
+ *  are the team's own act, an action, an entry of what it sent, or the document of one. A reply never is. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
 export declare const ownActsReader: (actions: Actions) => OwnActsReader;

@@ -32,7 +32,7 @@ Written 22 December 2026 (harvest map §6 items 143, 200-202, 208, 243, 309-366;
 19. **A member's own note on a benchmark isn't searched for words like "violation".** The old code refused a list of English words. The row itself reads "below the benchmark". *Against:* a careless note stays, inside the team; what is published has its own check.
 20. **A figure is a calculation or a money fact.** One that isn't there is first made as a calculation, or assessed. The old code computed sums of passages here. *Against:* one more step for a simple sum; every figure then has its method, denominator and grade in one place.
 21. **An assessment may rest on nothing,** and says so (old code; the canon is silent). *Against:* a bare estimate; it is labeled and never added to a computed one.
-22. **"All put right" needs every part addressed, and none undetermined or unproven.** With no part recorded it says that none is, and never "addressed". A team that finds no harm records a part that measures zero. *Against:* an escalation can't end by saying nothing.
+22. **"All put right" needs every part addressed, and none undetermined or unproven.** Something said not to be addressed, or never spoken of, comes before what is undetermined. With no part recorded it says that none is, and never "addressed". A team that finds no harm records a part that measures zero, which needs no further statement. *Against:* an escalation can't end by saying nothing.
 23. **A cure is a compliant determination of a later act by the same office, for the same norm.** The canon has "a later act". *Against:* the later act must be determined too.
 24. **A success record needs a day, not a period.** *Against:* a slow change is dated by its end.
 25. **An outcome is carried to a case by one act and waits there;** the docket entry of `q97db6` is the docket's own act. *Against:* two acts where both are wanted.
@@ -41,6 +41,12 @@ Written 22 December 2026 (harvest map §6 items 143, 200-202, 208, 243, 309-366;
 28. **Limits:** 50 findings, 50 norms, 200 rows, 20 questions a norm, 50 pieces of evidence a statement, 20 figures; texts of 2,000 or 500 characters. All but the figures' are old ones; none is measured. *Against:* a very large comparison is split.
 29. **What a hidden project's publisher opens to the team can be read, and still not cited** from outside it: the record's own restriction is lifted only by a release. *Against:* a reader may see what they can't build on.
 
+30. **When a determination takes another's place, the harm recorded of the same breach, what was said of it and its cures go on under the new one.** The canon doesn't say. *Against:* a member who rewrites a determination should look over the harm it carries.
+31. **A cure is refused where it can't be told that the act came after the breach.** A member who knows the order states it between the two events first. *Against:* one more step where a date is vague.
+32. **An amount has its unit,** and only amounts with the same one are added: the same currency, the same unit of time, or the same words for what is counted. *Against:* two wordings of one thing make two totals.
+33. **A question shows a cause only through what its answer rests on.** One that rests on the team's own letters alone shows nothing (`6zes3v`). *Against:* the refusal must say which question fell short.
+34. **An outcome that stops holding stays on the list for the next edition, marked,** and no edition may state it. *Against:* the owner withdraws it by hand.
+
 ### Truly Bob's
 None found.
 
@@ -48,7 +54,7 @@ None found.
 
 1. **Three kinds of bundle, each with one state.** Actions, escalations and plans cite them, and the record's flags reach whoever does. *Against:* a consequence part is a small thing for a bundle.
 2. **Standing is derived, never stored; one consumer notes each move** for the feed and the To-do. *Against:* every read asks publication, import and the held case. For the build: batch by page.
-3. **`HeldCases` is given at start and made by the root,** in place of an import of `slice/case-preparation`, which has not merged. Its shapes match `heldFindings`, `heldStateOf` and `heldMovedAfter` on `claude/contract-case-preparation`. *Against:* one more thing to wire. It may become an import later with no other change.
+3. **`HeldCases` is given at start and made by the root,** in place of an import of `slice/case-preparation`, which had not merged when this was written. Its shapes, with whether others can't be told, match `heldFindings`, `heldStateOf` and `heldMovedAfter` on `claude/contract-case-preparation`. *Against:* one more thing to wire. It may become an import later with no other change.
 4. **`breachStands` and `breachEnded` are apart from the read,** with no sight, since a gate must not turn on who asks. *Against:* their callers must not tell what they say.
 5. **`cures` is an edge kind registered here; the rest are `cites`,** given at start since no package has registered it yet. *Against:* the root must name its owner.
 6. **A comparison is drawn on by naming it in `determine`,** which is its acceptance. *Against:* no separate "taken up".
@@ -63,7 +69,8 @@ None found.
 - **Who registers `cites`** in the record's kinds of edge (`x3ec1n`): no contract does. *Recommend:* `kernel/record` itself, since it is the plainest kind.
 
 **Smaller**
-- `slice/case-preparation`: a slot, or a read of `outcomesCarried`, so that an owner is shown what waits for the next edition (`c4q48b`), and a place for it in the case. Neither its contract nor `slice/case-document`'s has one. A determination has no published form in `case-document` either (`q97db6`: "the determination goes with the case's next edition"; `nh6ewp`).
+- `slice/case-signing`: call `outcomesPublished` once an edition that states carried outcomes is out.
+- `slice/case-preparation`: a slot, or a read of `outcomesCarried`, without those that no longer hold, so that an owner is shown what waits for the next edition (`c4q48b`), and a place for it in the case. Neither its contract nor `slice/case-document`'s has one. A determination has no published form in `case-document` either (`q97db6`: "the determination goes with the case's next edition"; `nh6ewp`).
 - `kernel/authority`, or whoever signs: `registerOpened` has three takers now (`slice/projects`, here, `slice/action`).
 
 **What the packages above do.** `slice/action`: `ownActsReader`, `breachStands`, the feed. `slice/escalation`: opens on `breachStands`, ends on `breachEnded`. `slice/plans`: the feed. Whoever keeps the holds, `slice/action`: `determinationsExpungedUnderHold`. The root: `HeldCases`, `cites`, `DETERMINATIONS_ITEMS`, `COMPARISON_WORK`, `DETERMINATIONS_TEAM_TEXTS`.
@@ -72,7 +79,7 @@ None found.
 
 ## Technical questions
 
-- **T1. Links.** The package registers a consumer, so by item 235 it implements `5mwm51` and `d9hd76` too; also `nh6ewp`, `537qee`'s half and `c4q48b`. *Recommend:* link them. Not folded, since this task folds nothing for a package the canon has.
+- **T1. Links.** The package registers a consumer, so by item 235 it implements `5mwm51` and `d9hd76` too; also `nh6ewp`, `537qee`'s half and `c4q48b`. *Recommend:* link them. Not folded, since this task folds nothing for a package the canon has. The fold is one change to `sevvc7`: add `implements` to `5mwm51` and `d9hd76`, as `w16ang` has them; then `canon package-keys packages/slice/determinations`.
 - **T2. `e2accy`** names held and accepted findings alone. *Recommend:* add "or the team's own edition is withdrawn or deleted" (13).
 - **T3. `gvzb94`,** "from a later act, to the determination it cures". *Read:* the later act's own determination holds the edge (23).
 - **T4. `yvg4gd`** on a person named in a carried outcome: judged by case preparation's check, not here. *Read,* not raised.

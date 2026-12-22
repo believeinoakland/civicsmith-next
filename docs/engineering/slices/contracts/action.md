@@ -13,12 +13,12 @@ Written 22 December 2026 (harvest map §6 items 118, 156, 200-202, 208, 235, 243
 ### Settled, with the source
 1. An action speaks to a role, never to a private person, and never to a typed name in an office's place (`01a54q`, `dw24zk`). One action for one office; others are copied (`d730yd`).
 2. Records requests, requests for comment and asking an office to look are never held back (`jehzrp`, `v54d2e`).
-3. A claim of a breach goes to an office and rests on a live noncompliant determination, or on a legal deadline or an irreversible act, with a reason that everything prepared from it discloses (`e75rf0`, `7tkt9r`, `5b700g`, `6k13t3`, `mdja54`).
-4. Kinds come from the place's profile, but for three (`d8jx0s`, `3c0nw4`). A risk nobody stated reads "undetermined", never "tier 1"; the stricter governs (`bdt86h`).
+3. Any kind of action may claim a breach, since what its text does decides, not its kind (`v54d2e`, `v0sc9r`). A claim goes to an office and rests on a live noncompliant determination, or on a legal deadline or an irreversible act, with a reason that everything prepared from it discloses (`e75rf0`, `7tkt9r`, `5b700g`, `6k13t3`, `mdja54`).
+4. Kinds come from the place's profile, but for three (`d8jx0s`, `3c0nw4`). A risk nobody stated reads "undetermined", never "tier 1"; the stricter governs, so a kind only counsel may file stays so whatever a member states (`bdt86h`). A case publishes the risk that governs its breach claims, and "undetermined" where nobody stated one (`pnhs15`).
 5. Civicsmith sends nothing. A member sends, and records it (`rdgm2h`, `edrpre`).
 6. A deadline names its basis, is worked out and never stored, and is a member's statement; one from a profile is only proposed (`3x3dej`, `qd7rb1`, `x7ct7b`). A records request's cites a law on its list (`70tr0q`).
-7. A passed date is a question, told once; only the member's own reminder repeats (`4vgeqc`, `m9b3rh`, `dt26kx`). One date gives one item, whether a step, an adopted duty or the action holds it (`xenz0n`).
-8. Silence isn't recorded against somebody who owes no reply (`5j4vm2`).
+7. An uncertain date reads "possibly overdue" between the first and the last day it may fall on (`rctqk2`). A passed date is a question, told once; only the member's own reminder repeats (`4vgeqc`, `m9b3rh`, `dt26kx`). One date gives one item, whether a step, an adopted duty or the action holds it (`xenz0n`).
+8. Silence isn't recorded against somebody who owes no reply, nor before a member has said that they owe one (`5j4vm2`, `3c0nw4`).
 9. A reply is evidence wherever it is found, in fixed words with the office's own beside. Nothing rates it (`j7jxx2`, `8sn115`, `37bgcp`). It changes nothing the team chose (`mqv3vn`).
 10. A confidential action, and anything of a counsel matter, is in nothing published; what was published before stays (`4fg23w`, `htx6k7`, `k8qf1p`). A reporter's name stays inside (`6rk4cv`).
 11. An invited member who hasn't joined sees a short form and acts on nothing in the project (`9k444v`, `7cvd5p`; Bob, K4557).
@@ -53,6 +53,16 @@ Written 22 December 2026 (harvest map §6 items 118, 156, 200-202, 208, 235, 243
 38. **The old index of the team's own lateness is not here:** no canon entry has it. *Against:* a team counts by reading its dates.
 39. **Limits:** 12 laws, 12 things sought, 20 copied offices, 20 partners, 50 things rested on, 50 claims in a reply; texts of 2,000, 500 and 200 characters. All old but the 50 rested on; none measured. *Against:* a longer request is a document, which is what is sent anyway.
 
+40. **Whose words a reply is gets asked each time,** and only the office's own count among its replies or answer the action. *Against:* one more question for each reply.
+41. **A case still being drafted is held by holding its project,** since it has no id of its own yet and the project's hold covers as much. *Against:* the screen must say so.
+42. **A hold on one case doesn't stop another case of the project from publishing at a set time,** though it keeps the whole project's material from removal. *Against:* two readings of one hold, and the screen must state both.
+43. **Before a hold is released, the member isn't told that a hold they can't see also covers something;** every answer says that one may (`yw3b6b`). *Against:* they learn less than an administrator does (31).
+44. **Taking back the only sending returns the action to "planned",** and it may be addressed anew. A late reply on an ended action leaves it ended. *Against:* a second way back, and a member must reopen by hand.
+45. **A member's own reminder comes even after the action ended,** as they asked (`dt26kx`). *Against:* one item that may be stale.
+46. **A date settled by mistake can be opened again, with a reason.** *Against:* a settled date is less final.
+47. **An invited member sees an action from its first sending on,** with the office or organization and none of the project's words (`7cvd5p`). *Against:* a project with nothing sent looks idle to them.
+48. **When a member leaves the team, dates of theirs on actions of no project are told to the administrators.** *Against:* they may know little of the matter.
+
 ### Truly Bob's
 None found. Survey G's one near question, a hold against an expunging, was settled since (`5qbxm3`).
 
@@ -72,12 +82,15 @@ None found. Survey G's one near question, a hold against an expunging, was settl
 ## What other packages must offer or change
 
 **Must change first, for part of the code**
+- **The case reader** (`CaseReader`, given at start by the root): from a project and a case's id, whether the call may see it. `slice/publication` (`publishedCases`) answers for a published one; `slice/case-preparation`'s `preparedCases` for a prepared one, but as an op that answers pages. It needs a read by the case's id, for whoever has joined; anyone else can't see the prepared case and holds the project.
+- **`slice/case-signing`** (its branch): `registerOpenRequests` asks by draft and wants each reply's answer in words; `openRequestsFor` takes the findings and answers claim by claim. The root turns the draft into its findings, and the words are the catalog's. `HoldsReader` is `publicationHeld` with the project and the case.
 - **`slice/steps`**: a way to start a step inside this package's commit, when a request is started for it. Until then the step must have been started (`step_not_started`), and the screen does so first.
 - **`slice/network`**: a week of entries and dates alone writes no bundle, so it isn't counted as work (`mdtadz`). It needs a slot, or a read of `actionsChangedAfter`, as `steps.md` asks for steps.
 - **`slice/case-preparation`** (its branch): its `OutwardActsReader` says `slice/action` fills it, escalation's acts too. They come through `registerOutwardActSource`. No change of type.
 - **`found/jurisdictions`**, data: no kind of the Oakland profile says that it thanks (`shape: recognition`), and the profile holds no templates and no phrasings (survey C6; its guides have been written since). Which kinds seek evidence is the product's own two requests; a profile's kind claims a breach only where the member says so.
 
 **Smaller**
+- `substrate/policies`: nothing changes; the root registers `ownSendingCheck` there as `team_sending`.
 - `substrate/obligations`: its comment on `stateKnownOn` and `arisingIn` names `slice/action`; the reader is `slice/plans`.
 - `kernel/store`: the comment on `expunge` says that such removals are found among the tombstones; each package tells its own by a feed.
 - `slice/projects`: `projectSkeleton`'s third part is `projectActions` here.
@@ -88,10 +101,20 @@ None found. Survey G's one near question, a hold against an expunging, was settl
 
 **What blocks the code.** The code of `slice/determinations`, `steps`, `docket` and `inquiry`. Holds and pressure on projects, dates, and correspondence can be written on merged packages with stand-ins for those four.
 
+## Rules of its groups that others meet
+
+The package's entry implements whole groups (`w16ang`). These of their rules are not met here:
+- **`slice/filings`**, when a text is prepared or approved: `fbybmj`, `n32n8k`, `y8zgab`, `mvz62j`, `a99j6g`, `w37m75`. It points out the sentences of `v0sc9r`; "treat the act as a breach claim" is then `changeWithReason` here, on any kind. It prints the disclosures this package answers (`00ss3p`). `x5da1t` is its counsel packet, with `slice/export`'s copy.
+- **`slice/plans`**: `dj0mga`; and `9m5wf6` for its options, as `slice/filings` for templates, `slice/guides` for guides and the assistant's packages for drafts.
+- **The profile's data** (`found/jurisdictions`): `gyxb5n` and `dt313m`, by each kind's tier; `p5wx7g`, `xhkyqk`, by holding no kind for policy advocacy or for a candidate. A kind called `other` is not checked for either: `slice/filings` points out the sentence.
+- **`kernel/authority`**: `1fheh6`, the declared kind of work, which this package never reads; `6hx4m9`, by a member's own hidden project.
+- **No package yet:** `rdj7v6` with `tanrdb`, the check of a member's own advocacy text. It fits `slice/filings`, which has the check against the record; its contract should say.
+- **Nothing to build here:** `m9aq1r`, `epyb3b`, `v15c7p`. No field states a policy position or calls anybody a bad actor, and a lawful demand is a stated ground of expunging.
+
 ## Technical questions
 
 - **T1. `k785yd`** (open: the rest of the fixed vocabularies). *Recommend, and written:* the stages, bearings, promises, press terms, whose deadline and how a date stands, as the contract lists them. It can then close.
-- **T2. `59z3wa`** has no way back from an end (20), and "an overdue entry is marked overdue" where the state is derived. *Recommend:* "an end that did not hold is reopened, with a reason".
+- **T2. `59z3wa`** has no way back from an end (20) or to "planned" (44), and "an overdue entry is marked overdue" where the state is derived. *Recommend:* "an end that did not hold is reopened, with a reason".
 - **T3. `23vax9`** lacks "no such record exists" (25), on which `slice/projects`' stages wait. *Recommend:* add the mark, not a seventh outcome.
 - **T4. `7vkb7r`** has no act "say that no hold is needed" (32). *Recommend:* add it.
 - **T5. `p61btm`** against 15. *Recommend:* "each naming the project it was made in, if any".
