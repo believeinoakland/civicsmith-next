@@ -44,6 +44,9 @@
       "path": "packages/found/formats-pdf/test"
     },
     {
+      "path": "packages/found/html-capture/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {
