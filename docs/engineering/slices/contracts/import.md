@@ -41,7 +41,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309-348; survey E §1 t
 28. **One watch for a case, however many set it;** the publisher is asked once a day, as the first of them still on the team. Each of them set it by their own act, so it passes to nobody unasked. *Against:* a day's delay; a member can read it at once.
 29. **A new edition is told when its docket entry or its own signed text verifies,** since a team may be slow to write the entry. *Against:* one or two more requests.
 30. **A docket entry withheld by a court order is shown as that and moves nothing.** *Against:* a withdrawal hidden so reaches only the watcher.
-31. **A court order on the publisher does not empty this team's copy.** The order is addressed to them (`0dzqr5`); the watcher is told, and a member can remove what may not be held. *Against:* this team may go on showing what that team no longer may.
+31. **A court order on the publisher does not empty this team's copy.** The order is addressed to them (`0dzqr5`), and Bob has since said that a court can't change what other teams already imported (harvest map §6 item 351 (a)); the watcher is told, and a member can remove what may not be held. *Against:* this team may go on showing what that team no longer may.
 32. **What may not be held is removed as elsewhere** (`9vk4q9`). A signed text can't be cut, so the edition goes whole, or one document of it through its own page. *Against:* one unlawful sentence costs the edition. Its other documents are listed for the member to remove one by one.
 33. **An import made by mistake stays listed.** Only the four grounds remove one. *Against:* clutter.
 34. **Own lens:** a statement of the case's stands where we hold one of the same kind, subject and words; ours bear only where a member applies them, with a reason (`e0bzrd`). *Against:* two statements worded differently count as different.
@@ -81,7 +81,7 @@ None found. 31 and 23 are the nearest; both keep to the canon's words and can be
 
 | Package | Change | Why |
 |---|---|---|
-| `kernel/store` | a file kind `imported`: `FileKind`, `fileKey`, `openFiles`, `NamedBytes.files` | choice 3 |
+| `kernel/store` | *Done with this contract:* the file kind `imported` (`FileKind`, `fileKey`, `openFiles`). *Left:* `NamedBytes.files`, in one change with `slice/export` and `slice/restore`, which hold a named file to be captured or published | choice 3 |
 | `kernel/provenance` | `DirectingActKind` gains `import`; `ImportedEdition` for a case given as files: `fetch` may be `null`, and `locator` is then the address the signed case gives | today it demands a fetch |
 | `kernel/provenance` | `ImportedEdition` says whether the edition was shown to be the publisher's (`PublisherShown`) | a document of a case not shown to be theirs must not state them as its publisher unqualified |
 | `slice/case-document` | `AcceptedWork` gains a place for what is not shown of the other team's work, that it is theirs at all among it | `acceptedWork` answers `shown` and `caveats`; a case has nowhere to disclose them |
@@ -93,9 +93,11 @@ None found. 31 and 23 are the nearest; both keep to the canon's words and can be
 
 **No change:** `slice/inquiry` (`registerAcceptedFindings`, its cascades), `slice/basis`, `slice/publication`, `slice/bias`, `slice/operations`.
 
+**Comes with `slice/publication`'s change for `mtb4xp`** (an edition deleted by its publisher, ruled after this contract was written): its docket gets an entry for a deletion, with a ground. This package then reads it, says on the edition that its publisher deleted it and why, and raises the acceptance as a withdrawal does. This team's copy stays, by the rule's own words; where the ground is that the material is unlawful to possess, whoever accepted or watches is told so, and a member may expunge it.
+
 **What packages above must do:** `slice/projects` fills `registerProjects` (bar, the team's default bar, a question as the project reads it). `slice/understanding` reads `importChangesAfter`. `slice/case-preparation` takes `acceptedWork`, adds the credit's name and the missing in the case's words, holds the case back while a gap or a caveat has no words, and discloses the caveats and open flags. `slice/determinations` and `slice/action` name accepted findings by the same (`zx7qjw`, `hy2tqr`). The package that keeps litigation holds reads `importsExpungedUnderHold`. The composition root joins `importsStandingBehind` and calls `armImports` at the edge. `edge/words`: every code here.
 
-**What blocks the code:** the changes of the first table, all but `slice/case-document`'s, and the code of `intake/capture`, `intake/file-safety`, `slice/operations` and `slice/inquiry`, which are contracts only. Opening, checking, acceptance, flags and the docket's verification can be written against fakes.
+**What blocks the code:** the changes of the first table, all but `slice/case-document`'s and the part of `kernel/store`'s that is done, and the code of `intake/capture`, `intake/file-safety`, `slice/operations` and `slice/inquiry`, which are contracts only. Opening, checking, acceptance, flags and the docket's verification can be written against fakes.
 
 ## Folds the coordinator may make
 
@@ -105,7 +107,3 @@ None found. 31 and 23 are the nearest; both keep to the canon's words and can be
 - `m7q03v`: add "bringing in, checking and filing another team's case; reading the dockets that are watched".
 - `vesff0`: link `pvj60k`, `72gswq`, `t036mr`, `jkcfra` and `e7763z` as implemented; add the docket watch and rerun to its text.
 - `ds9cqz` (open) asks whether filling a store from another instance needs a hold-off. This import takes nothing on trust: every file is held to a fingerprint and scanned, so none seems needed. Technical; recommend closing it so.
-
-## Technical decisions, as text for a harvest map §6 item
-
-> **Importing another team's case** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/import.md`, which holds every other point with its tradeoff). (a) *One read-only project for each case, all its editions in it; copies that disagree are kept apart, each naming the other* (`ctgmk2`). *Tradeoff:* two projects for one case until somebody looks, against a forged copy that keeps the true one out. (b) *It is no project of the kernel's.* *Tradeoff:* a second list to show, against a read-only kind every package must refuse. (c) *Flags follow Bob's answer of 1 October 2026* (`c0y74n`, DEC-96). (d) *An acceptance is suspended while a later check says its finding did not recreate* (`hb48e3`). *Tradeoff:* a question's answer turns undetermined with no member's act. (e) *One watch for a case, read once a day* (`pvj60k`). *Tradeoff:* a day's delay, against asking the publisher once for each member. (f) *A court order on the publisher does not empty this team's copy* (`0dzqr5`). *Tradeoff:* we may show what they no longer may, against obeying an order never addressed to us. (g) *Files of imported cases have a store of their own.* *Tradeoff:* a document is stored twice.

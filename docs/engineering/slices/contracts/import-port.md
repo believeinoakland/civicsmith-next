@@ -14,7 +14,7 @@
 - *Drop:* `words`, `voice`, `names`, `declared-ops`, the `fixtures-*` files, `group-fields`' shape checks, `accepted-work`'s `registration` and `promotion`.
 - *New:* copies that disagree; a link brought in with an archive unwritten, broken off, or withheld; a forged docket (each `EntryFault`); a withdrawal by an unlisted key; an acceptance suspended and resumed; a hidden project's rerun answered as unknown; a stop at every step of each consumer.
 
-**Contract changes elsewhere:** none made. Those needed before the code are in `import.md`: `kernel/store`, `kernel/provenance`, `intake/fetch`, `intake/capture`, `slice/public-read`; and, for what a case discloses, `slice/case-document`. Their users, by `grep` over contracts and `src`:
+**Contract changes elsewhere:** one, made at the landing (below). Those needed before the code are in `import.md`: `kernel/store`, `kernel/provenance`, `intake/fetch`, `intake/capture`, `slice/public-read`; and, for what a case discloses, `slice/case-document`. Their users, by `grep` over contracts and `src`:
 
 | Item | Used by |
 |---|---|
@@ -73,3 +73,17 @@ After the blind check (`import-verify.md`, 31 findings): 31 fixed, none rejected
 **Contract changes.** All in this package, which no other contract imports (`grep` over `packages/*/*/contract.ts`: only a comment in `slice/inquiry` names it), so no notice is owed. Ops added: `importedEditions`, `importedCheck`, `importedGaps`, `fileMaterials`, `takeOffStatement`; removed: `creditAcceptance`. Now asked of others too: `kernel/provenance` (`ImportedEdition` says whether the publisher was shown; `intake/capture` takes it) and `slice/case-document` (`AcceptedWork` has a place for the caveats; users by `grep`: this package and `slice/case-document` itself).
 
 **Left as it is.** `slice/inquiry`'s check that no question rests on itself can't see through another team's case; the caveat of V29 is what tells a member.
+
+## Landing
+
+22 December 2026. `origin/main` merged in without a conflict; the whole tree type-checks.
+
+- **Made here:** `kernel/store` has the file kind `imported`, with its tests (173 pass, that package's alone). It is new beside the others and changes none of them, so its users need nothing.
+- **Left listed, with why:** `kernel/provenance` and `intake/capture`, which the capture unit is changing now; `intake/fetch` (a directing act of the new kind comes with provenance's); `slice/public-read` (reading the case's page) and `slice/case-document` (a place for the caveats), which are more than small; `NamedBytes.files` with `slice/export` and `slice/restore`.
+- **New since the contract was written:** `mtb4xp`, an edition deleted by its publisher. What this package does then is in `import.md`; it waits for `slice/publication`'s docket entry.
+- **Notices:** none open on this package.
+- **For Bob:** nothing, so there is no `FOR-BOB-import.md`.
+
+## Technical decisions, as text for a harvest map §6 item
+
+> **Importing another team's case** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/import.md`, which holds every other point with its tradeoff). (a) *One read-only project for each case, all its editions in it; copies that disagree are kept apart, each naming the other* (`ctgmk2`). *Tradeoff:* two projects for one case until somebody looks, against a forged copy that keeps the true one out. (b) *It is no project of the kernel's.* *Tradeoff:* a second list to show, against a read-only kind every package must refuse. (c) *Flags follow Bob's answer of 1 October 2026* (`c0y74n`, DEC-96). (d) *An acceptance is suspended while a later check says its finding did not recreate* (`hb48e3`). *Tradeoff:* a question's answer turns undetermined with no member's act. (e) *One watch for a case, read once a day* (`pvj60k`). *Tradeoff:* a day's delay, against asking the publisher once for each member. (f) *A court order on the publisher does not empty this team's copy* (`0dzqr5`). *Tradeoff:* we may show what they no longer may, against obeying an order never addressed to us; Bob's words in item 351 (a) agree. (g) *Files of imported cases have a store of their own* (`kernel/store`, file kind `imported`). *Tradeoff:* a document is stored twice.
