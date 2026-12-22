@@ -110,6 +110,25 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/readers-civic:
+    dependencies:
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../id-spaces
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../runtime-limits
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/runtime-limits:
     devDependencies:
       '@types/node':
