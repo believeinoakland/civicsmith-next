@@ -288,6 +288,24 @@ export const REQUESTS = table({
   ]),
 });
 
+/** What a project declares of itself: a counsel matter, its kinds of work, its stake; the latest entry of a kind
+ *  governs. Exported whole, so that a copy restored from an export still knows a counsel matter for one. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export const MARKS = table({
+  name: "marks",
+  mode: "append-only",
+  key: ["project", "entry"],
+  purge: "clear",
+  exportClass: "exported",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, entry TEXT NOT NULL, kind TEXT NOT NULL, value TEXT, reason TEXT,
+      by TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_kind ON ${t} (project, kind)`,
+  ]),
+});
+
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
@@ -308,6 +326,7 @@ export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
     HISTORY,
     OWNER_VOTES,
     REQUESTS,
+    MARKS,
   ],
   idKinds: [PROJECT_ID],
   dependsOn: [],

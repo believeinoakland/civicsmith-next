@@ -64,7 +64,13 @@ export const deactivateMember: typeof C.deactivateMember = authoredOp({
   name: "deactivate_member",
   classes: ["interface", "operator"],
   weight: WHO_MAY_ACT,
-  parse: args.memberAndReason,
+  parse: args.deactivationArgs,
+});
+
+export const memberPauses: typeof C.memberPauses = lookOp({
+  name: "member_pauses",
+  classes: ["interface", "operator"],
+  parse: args.memberArg,
 });
 
 export const reactivateMember: typeof C.reactivateMember = authoredOp({
@@ -242,6 +248,42 @@ export const reactivateProject: typeof C.reactivateProject = authoredOp({
   weight: REASONED,
   target: "project",
   parse: args.projectArg,
+});
+
+export const setCounselMatter: typeof C.setCounselMatter = authoredOp({
+  name: "set_counsel_matter",
+  classes: SESSION,
+  weight: REASONED,
+  target: "project",
+  parse: args.counselArgs,
+});
+
+export const declareKindsOfWork: typeof C.declareKindsOfWork = authoredOp({
+  name: "declare_kinds_of_work",
+  classes: SESSION,
+  weight: REASONED,
+  target: "project",
+  parse: args.kindsArgs,
+});
+
+export const declareStake: typeof C.declareStake = authoredOp({
+  name: "declare_stake",
+  classes: SESSION,
+  weight: REASONED,
+  target: "project",
+  parse: args.stakeArgs,
+});
+
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+export const projectMarks: typeof C.projectMarks = lookOp({
+  name: "project_marks",
+  classes: ["interface", "assistant"],
+  parse: args.projectArg,
+  model: {
+    purpose:
+      "Read what your run's project declares of itself: its kinds of work, which shape what you suggest and nothing else; whether it is a counsel matter; and the team's stake in it.",
+    args: shapes.record("The project to read.", { project: shapes.text("The project's id.") }),
+  },
 });
 
 export const inviteToProject: typeof C.inviteToProject = authoredOp({
