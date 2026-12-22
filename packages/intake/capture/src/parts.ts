@@ -89,6 +89,15 @@ export type PartServedAs = {
 const HOLDS_MAX = 3;
 /** How many times in a row the team's browser may stop at a part before the part is given up. */
 const STOPS_MAX = 3;
+/** What a part is refused with that its source may have been asked for. */
+const REACHES: readonly string[] = [
+  "browser_down",
+  "sign_in_asked",
+  "source_refused",
+  "source_failed",
+  "body_too_large",
+  "redirect_refused",
+];
 /** How often a page's parts are written down as they come. */
 const WRITTEN_EVERY = 10;
 /** The places of what a page loaded and names nowhere, after every part it names. */
@@ -168,7 +177,9 @@ export async function takeParts(
   order: Order,
   given: PartsWork,
   until: number,
-  holder: string,
+  /** What the files are kept for until the page names them, and what is told once, where the order is signed in, after
+   *  the source was first asked for a part. */
+  { holder, answered }: { readonly holder: string; readonly answered: () => Promise<void> },
 ): Promise<PartsEnd> {
   const { fetching } = state.given;
   const read = given.plan === false ? null : readPlan(given.plan);
@@ -184,6 +195,7 @@ export async function takeParts(
   const served = new Map<string, PartServedAs>();
   let work: PartsWork = given;
   let since = 0;
+  let told = order.signIn === null;
 
   const note = (): number => {
     work = { ...work, plan: planJson(plan) };
@@ -244,6 +256,10 @@ export async function takeParts(
       mostBytes: captureLimits.partBytes,
       answerWithinMs: 15_000,
     });
+    if (!told && (part.ok || REACHES.includes(part.code))) {
+      told = true;
+      await answered();
+    }
     if (!part.ok) {
       switch (part.code) {
         case "visit_over": {

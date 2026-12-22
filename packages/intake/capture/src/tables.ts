@@ -375,7 +375,7 @@ export const UPLOAD = table("upload", { key: ["upload"], exportClass: "never", o
 /** Each request to capture an address: who asked, what for, which formats another package's act takes and whether an
  *  archive may be asked for it (`null` where it does not say), where it stands, what is left to do (`work`), when that is
  *  next due and whose claim it is; and how it ended first. `stood_at` is when it last came to a stand: its end, or
- *  the login it waits for. */
+ *  the login it waits for. `through` holds every sign-in its source was asked through, as JSON. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:amzw46 — A claim carries its time and expires by itself
 export const REQUEST = table(
@@ -393,6 +393,7 @@ export const REQUEST = table(
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN formats TEXT`, sql`ALTER TABLE ${t} ADD COLUMN archives TEXT`],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN browser_said TEXT`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN through TEXT`],
 );
 
 /** The feed of requests that ended, in the order they did. */

@@ -908,7 +908,8 @@ export type RunMissing = "run_missing";
 /** Takes an address, how a page is captured and how the fetch is signed in (`null` for not), and records the request
  *  for the call's own run, answering it, or the request the run already made of that address. It is judged at once by
  *  the run's owner, through fetch, and is refused `address_not_covered` unless the address stands word for word in what
- *  the system fetched during the run. The system then captures it in a call of its own: the assistant captures nothing,
+ *  the system fetched during the run, or in a document of the record that the run read and that is not confidential. The
+ *  system then captures it in a call of its own: the assistant captures nothing,
  *  whether an archive is asked to save the address follows the team's setting, no member's weighing is given, and the
  *  document enters at `collected`. It expires a day on, and never waits for a member's approval.
  *
@@ -2850,8 +2851,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
  *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
- *  tell whoever may act on the rest, as far as the ground allows. The reason is kept for good, so it never holds what
- *  was removed. The ids, its looks in the log and past published editions stay.
+ *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser
+ *  remembers of each place that it or its parts were asked for through is forgotten, and the member signs in there
+ *  again. The reason is kept for good, so it never holds what was removed. The ids, its looks in the log and past
+ *  published editions stay.
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
  *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it

@@ -199,6 +199,36 @@ export const Cases = casesObject({
   },
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a page given over https whose site offers only http is shown over it, with where its site leads or it moves itself":
+    async (state) => {
+      const { w } = await begun(state);
+      const page = "https://old.example.gov/index";
+      const [open, next, last] = ["index", "next", "last"].map((name) => `http://old.example.gov/${name}`);
+      w.net.on(/^http:\/\/old/, { body: "<p>x" });
+      w.net.on(/^https:\/\/old/, "unreachable");
+      w.net.on(open ?? "", { status: 302, headers: { location: "https://old.example.gov/next" } });
+      const visit = await visited(w, named(page));
+      w.net.sent.length = 0;
+      const shown = value((await render(w, visit, named(page))).answer);
+      assert.deepEqual(w.net.asked(), [open, next]);
+      assert.deepEqual([shown.unprotected, shown.servedFrom, shown.made.retrievedFrom], [true, next, next]);
+
+      w.net.on(open ?? "", { body: "<p>x" });
+      w.team.shown.set(open ?? "", { movesTo: "https://old.example.gov/last" });
+      w.net.sent.length = 0;
+      assert.equal(value((await render(w, visit, named(page))).answer).servedFrom, last);
+      assert.deepEqual(w.net.asked(), [open, last]);
+      // Another host it moves itself to is asked first whether it offers https.
+      w.net.on("https://moved.example.org/a", "unreachable");
+      w.net.on("http://moved.example.org/a", { body: "<p>x" });
+      w.team.shown.set(open ?? "", { movesTo: "https://moved.example.org/a" });
+      w.net.sent.length = 0;
+      const moved = value((await render(w, visit, named(page))).answer);
+      assert.deepEqual([moved.unprotected, moved.servedFrom], [true, "http://moved.example.org/a"]);
+      assert.deepEqual(w.net.asked(), [open, "https://moved.example.org/a", "http://moved.example.org/a"]);
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what a page over http names at another host goes over https unless that host offers none, asked once of each":
     async (state) => {
       const { w } = await begun(state);

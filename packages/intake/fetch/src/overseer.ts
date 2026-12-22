@@ -4,7 +4,7 @@
 import type { Leaving, Oversight, Ruling } from "@civicsmith/fleet-browser";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected, overHttps, readPublicAddress, shownAddress } from "./address.ts";
+import { heldOwn, hostOf, isUnprotected, overHttp, overHttps, readPublicAddress, shownAddress } from "./address.ts";
 import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";
@@ -42,14 +42,14 @@ export type Rules = {
    *  goes on what was booked before the visit. */
   readonly led: "admits" | "rides";
   readonly leads: Leads;
-  /** How what is asked for over http goes, in no one's browser and of no archived page; else `null`. */
+  /** How what a site may offer no https for goes, in no one's browser and of no archived page; else `null`. */
   readonly http: {
     /** Whether the page came over a protected connection, so that what it names and where it moves itself goes over one,
      *  as a browser asks for it. */
     readonly secures: boolean;
     /** The hosts found already to offer no https. */
     readonly open: readonly string[];
-    /** Whether the site of an http address offers https, found by asking it. */
+    /** Whether the site of an address offers https, found by asking it. */
     readonly offers: (address: PublicAddress) => Promise<boolean>;
   } | null;
   /** For a page an archive served: what copy it answers each request with, `null` for one it has none of, and whether
@@ -115,7 +115,7 @@ export class Overseer implements Oversight {
     return this.#open.has(address);
   }
 
-  /** Where the document's request for an address went: over https, for some that were given over http. */
+  /** Where the document's request for an address went: in the other scheme, for some. */
   wentTo(address: string): string {
     return this.#over.get(address) ?? address;
   }
@@ -145,7 +145,7 @@ export class Overseer implements Oversight {
       this.landed = copyAt(address)?.original ?? address;
     }
     if (archive !== null) return this.#fromArchive(address, true);
-    const to = await this.#secured(address, by !== "page");
+    const to = await this.#schemed(address, by === "page" ? "moved" : "led");
     const host = hostOf(address);
     const held = !begins && led === "admits" ? await admit(this.#state, host) : cooling(this.#state, host);
     if (held !== null) {
@@ -156,17 +156,20 @@ export class Overseer implements Oversight {
     return this.#goes(address, to);
   }
 
-  /** The https address an http one is asked at in its place, or `null` for one that goes as it is: where its site was
-   *  found to offer no https, and the page is not one that came over it and names the address itself. `isLed` says that
-   *  a source or the caller gave the address, and not the page. */
+  /** The address one is asked at in its place, or `null` for one that goes as it is: over http where its site was found
+   *  to offer no https, and the page is not one that came over it and names the address itself, and over https else.
+   *  An address is one a source or the caller `led` to, one the page `moved` itself to, or one it `named` as a part. A
+   *  part named over https is asked for so, as a browser asks, its host asked nothing first. */
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-  async #secured(given: string, isLed: boolean): Promise<string | null> {
+  async #schemed(given: string, how: "led" | "moved" | "named"): Promise<string | null> {
     const { http } = this.#rules;
-    if (http === null || !isUnprotected(given)) return null;
+    if (http === null) return null;
     const address = given as PublicAddress;
     const isOpen = http.open.includes(hostOf(address));
-    const goesOpen = http.secures ? isLed && isOpen : isOpen || !(await this.#offers(address));
-    return goesOpen ? null : overHttps(address);
+    const isAsked = isUnprotected(given) || how === "moved";
+    const goesOpen = http.secures ? how === "led" && isOpen : isOpen || (isAsked && !(await this.#offers(address)));
+    const to = goesOpen ? overHttp(address) : overHttps(address);
+    return to === given ? null : to;
   }
 
   /** Whether a site offers https, asked once for each host however many requests wait to know. */
@@ -195,7 +198,7 @@ export class Overseer implements Oversight {
         this.astray ??= refuse("redirect_refused", { target: shownAddress(address, this.#rules.signedIn), why: led });
       return STOP;
     }
-    const to = await this.#secured(address, false);
+    const to = await this.#schemed(address, "named");
     const held = cooling(this.#state, hostOf(led));
     if (held !== null) {
       if (own) this.held ??= held;

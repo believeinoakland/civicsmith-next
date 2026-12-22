@@ -116,8 +116,10 @@ async function askPublisher(
     pacing: { spends: "documents" },
     leads: (led: PublicAddress) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
   } as const;
+  // Drive offers https, so one that can't be reached over it is unreachable for now and is asked over nothing less.
+  const secureOnly = through.route === "drive";
   const reached = await (other || ready.session === null
-    ? reach(state, request)
+    ? reach(state, { ...request, secureOnly })
     : reachSignedIn(state, request, ready.session, bounds.mostBytes));
   if ("ok" in reached) return reached;
   const { answer, observed, session } = reached;

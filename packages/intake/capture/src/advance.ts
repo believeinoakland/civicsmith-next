@@ -10,6 +10,7 @@ import {
   type FetchRefusal,
   type FromArchive,
   fetchAddress,
+  forgetDocument,
   type NextStep,
   type Observed,
   type Order,
@@ -55,7 +56,7 @@ import {
   startParts,
   takeParts,
 } from "./parts.ts";
-import { actOf, endRequest, orderFor, requestRow } from "./requests.ts";
+import { actOf, endRequest, keepThrough, noteThrough, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
 import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
@@ -149,6 +150,8 @@ export async function advance(
   mark: string,
   going: Going,
 ): Promise<OrderCode | null> {
+  const begun = requestRow(state, request);
+  if (going.signIn !== null && begun !== null) noteThrough(state, ctx, begun, going.signIn.place);
   for (;;) {
     const row = requestRow(state, request);
     if (row === null || row.mark !== mark || row.work === null) return null;
@@ -658,6 +661,7 @@ async function filed(step: Step, given: Found): Promise<Next> {
     if (ours === undefined) return null;
     const files = must(fileArrival(state, tx, ctx, filing), "the filing of what was fetched");
     const { document, held, at } = files;
+    if (signedIn) keepThrough(state, tx, document, row);
     const parts = taken.page === null ? null : partsLeft(tx, document, found, member, at);
     const before = earlier.filter((version) => version.document !== document);
     look(step, tx, {
@@ -1073,6 +1077,19 @@ function look(step: Step, tx: Transaction, looked: Partial<Looked>): void {
 
 // ---- a page's parts ----
 
+/** Keeps with a page the sign-in its parts were asked for through, as soon as its source was asked for one. A page
+ *  removed meanwhile forgets it at once. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+async function reachedParts({ state, row }: Step, document: string): Promise<void> {
+  const isGone = state.write(null, (tx) => {
+    keepThrough(state, tx, document, row);
+    if (documentRow(state, document) !== null) return false;
+    forgetDocument(state.given.fetching, tx, document as Id<string>);
+    return true;
+  });
+  if (isGone) await armAttestations(state.given.fetching);
+}
+
 async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
   const { state, ctx, order, going } = step;
   const alive = state.row(sql`SELECT document FROM ${DOCUMENT} WHERE document = ${work.document}`);
@@ -1083,7 +1100,8 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
     });
     return "stop";
   }
-  const end = await takeParts(state, ctx, order, work, going.until, holderOf(step));
+  const answered = () => reachedParts(step, work.document);
+  const end = await takeParts(state, ctx, order, work, going.until, { holder: holderOf(step), answered });
   const { work: left, outstanding, wait: later, browser, refused } = end;
   if (refused !== undefined) {
     // What came before the refusal stays taken up.

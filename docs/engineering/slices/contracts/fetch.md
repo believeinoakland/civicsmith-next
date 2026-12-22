@@ -7,7 +7,7 @@ Written 22 December 2026 (harvest map §6 items 285-291, 309-311, 313; survey A 
 For the coordinator to bring to Bob.
 
 **Addresses**
-1. An address given as a number, or carrying a name and password, is refused. An `http` address is fetched over `https` where its site offers it, and over `http` only where it offers none; the copy then says that the connection was unprotected, and is graded no higher than an archive's (item 348). An `https` address is never asked over `http`.
+1. An address given as a number, or carrying a name and password, is refused. An address, in whichever scheme it was given, is fetched over `https` where its site offers it, and over `http` only where it offers none; the copy then says that the connection was unprotected, and is graded no higher than an archive's (item 348).
 2. A fetch follows at most ten redirects. Signed in, it stops at one that leads to `http`.
 3. Nothing is fetched from the team's own addresses. While Civicsmith cannot read which those are, nothing is fetched at all.
 4. An address whose name is kept for private networks or special use (ending in `.internal`, `.lan`, `.home.arpa` and the like) is refused, and so is any name that leads to a private address when it is asked.

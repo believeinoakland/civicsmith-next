@@ -18,7 +18,7 @@ import type {
   SourceReason,
   Validators,
 } from "../contract.ts";
-import { hostOf, isUnprotected, overHttps, shownAddress, withoutLogins } from "./address.ts";
+import { hostOf, isUnprotected, overHttp, overHttps, shownAddress, withoutLogins } from "./address.ts";
 import { Arriving, type BodyEnd, dropBody } from "./body.ts";
 import { headerOf, presentingHeaders } from "./headers.ts";
 import { replayed } from "./memento.ts";
@@ -130,7 +130,7 @@ export type Request = {
   readonly leads: Leads;
   /** Hosts found already to offer no https, which are asked over http at once. */
   readonly open?: readonly string[];
-  /** Whether nothing is asked over http, whatever its host offers. */
+  /** Whether nothing is asked over http: of a host known to offer https, and of a page that came over it. */
   readonly secureOnly?: boolean;
 };
 
@@ -183,51 +183,57 @@ const validatorsOf = (headers: readonly Header[]): Validators => ({
   lastModified: headerOf(headers, "last-modified"),
 });
 
+/** What has come of asking one address, in either scheme, so far: whether the admission it was asked over https on
+ *  still stands for http; whether it was asked over http; and what came of https where no connection could be made. */
+type Tried = { readonly stands: boolean; readonly open: boolean; readonly none: Unasked | null };
+
 /** Whether what came of asking an address over https is that no connection could be made. */
-const isUnconnected = (asked: Asked | Unasked): boolean =>
+const isUnconnected = (asked: Asked | Unasked): asked is Unasked =>
   "ok" in asked && asked.code === "source_failed" && asked.reason === "unreachable";
 
-/** Asks an address, over https first where it is given over http, and over http only where its site offers no https: no
+/** Asks an address, however it was given, over https first, and over http only where its site offers no https: no
  *  connection could be made, or it led back here. The two are one fetch, on one admission, or a slow host's gap would
- *  hold the second for ever. `tried` holds each address asked over https so far, and whether what it was admitted on
- *  still stands for http. */
+ *  hold the second for ever. An http answer that leads to the same address over https is followed there alone, and ends
+ *  the fetch where no connection could be made to it: the two would lead to each other for ever. `tried` holds what
+ *  came of each address so far, by its https form. */
 // canon:y0zxhv — How a fetch is admitted
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 async function askOffered(
   state: FetchState,
   request: Request,
   address: PublicAddress,
-  tried: Map<string, boolean>,
+  tried: Map<string, Tried>,
 ): Promise<{ readonly asked: Asked | Unasked; readonly address: PublicAddress }> {
-  const sent: OutgoingRequest = {
-    address,
+  const sent: Omit<OutgoingRequest, "address"> = {
     method: "GET",
     headers: [...presentingHeaders(request.presenting), ...plain(request)],
     body: null,
   };
-  const over = async (to: PublicAddress, pacing: Pacing = request.pacing) => ({
+  const over = async (to: PublicAddress, pacing: Pacing) => ({
     asked: await ask(state, { ...sent, address: to }, request.answerWithinMs, pacing),
     address: to,
   });
   const secure = overHttps(address);
-  if (!isUnprotected(address)) {
-    tried.set(address, true);
-    return over(address);
-  }
-  if (!tried.has(secure) && !request.open?.includes(hostOf(address))) {
-    tried.set(secure, true);
-    const first = await over(secure);
-    if (!isUnconnected(first.asked) || request.secureOnly === true) return first;
-  }
-  if (tried.get(secure) !== true) return over(address);
-  tried.set(secure, false);
-  return over(address, "visit");
+  const overOpen = (pacing: Pacing, none: Unasked | null) => {
+    tried.set(secure, { stands: false, open: true, none });
+    return over(overHttp(address), pacing);
+  };
+  const before = tried.get(secure);
+  if (isUnprotected(address) && before !== undefined)
+    return overOpen(before.stands ? "visit" : request.pacing, before.none);
+  const isLedBack = before?.open === true;
+  if (isLedBack && before.none !== null) return { asked: before.none, address: secure };
+  if (!isLedBack && request.open?.includes(hostOf(address))) return overOpen(request.pacing, null);
+  const first = await over(secure, request.pacing);
+  const none = isUnconnected(first.asked) ? first.asked : null;
+  tried.set(secure, { stands: true, open: isLedBack, none });
+  return none === null || isLedBack || request.secureOnly === true ? first : overOpen("visit", none);
 }
 
 /** How long a site may take to answer over https when it is asked only whether it does. */
 const OFFERS_WAIT_MS = 5000;
 
-/** Whether the site an http address is of offers https, found by asking the address over it on the visit's admission. */
+/** Whether the site an address is of offers https, found by asking the address over it on the visit's admission. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export async function offersHttps(state: FetchState, presenting: Presenting, address: PublicAddress): Promise<boolean> {
   const secure = overHttps(address);
@@ -255,7 +261,7 @@ const plain = ({ headers }: Request): readonly Header[] => [ANYTHING, ...headers
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export async function reach(state: FetchState, request: Request): Promise<Reached | Unasked | LedAstray> {
   const redirects: Redirect[] = [];
-  const tried = new Map<string, boolean>();
+  const tried = new Map<string, Tried>();
   let next = request.address;
   let unprotected = false;
   const shown = (address: string) => shownAddress(address, false) as PublicAddress;

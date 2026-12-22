@@ -250,6 +250,19 @@ export const Cases = casesObject({
         "https://files.example.org/b.css",
         "http://files.example.org/b.css",
       ]);
+      // A part named over https goes the same way: at once over http from the page's own host, and after https elsewhere.
+      const others = ["https://old.example.gov/d.css", "https://files.example.org/e.css"];
+      const secure = planned(others.map((href) => `<link rel="stylesheet" href="${href}">`).join(""), page);
+      for (const from of ["http://old.example.gov/d.css", "http://files.example.org/e.css"]) {
+        const answer: PartServed = value(await fetchPart(w.fetching, ctx, order, served.visit, secure, LIMITS));
+        assert.deepEqual([answer.observed.unprotected, answer.observed.servedFrom], [true, from]);
+        failedOne(secure);
+      }
+      assert.deepEqual(w.net.asked().slice(-3), [
+        "http://old.example.gov/d.css",
+        "https://files.example.org/e.css",
+        "http://files.example.org/e.css",
+      ]);
       // A visit opened later still knows how the page came.
       const again = value(await openVisit(w.fetching, ctx, order, served.visit));
       value(await fetchPart(w.fetching, ctx, order, again, planned('<img src="/c.png">', page), LIMITS));

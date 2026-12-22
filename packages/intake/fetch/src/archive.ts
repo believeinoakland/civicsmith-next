@@ -336,6 +336,7 @@ export async function fetchCopy(
     answerWithinMs: asked.answerWithinMs,
     pacing: asked.pacing ?? { spends: "documents" },
     leads: withinArchive,
+    secureOnly: true,
   });
   if ("ok" in reached) return reached;
   const { answer, address, observed } = reached;

@@ -17,7 +17,7 @@ import type {
   Visit,
   VisitOver,
 } from "../contract.ts";
-import { hostOf, isUnprotected, overHttps, shownAddress } from "./address.ts";
+import { hostOf, isUnprotected, overHttp, overHttps, shownAddress } from "./address.ts";
 import { mayBring } from "./archive.ts";
 import { offersHttps, refusalOf, unvisited } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
@@ -141,7 +141,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   const { session } = ready;
   const isOpen = session === null && served.open.includes(hostOf(address));
-  const asked = copied?.original ?? (isOpen ? address : overHttps(address));
+  const asked = copied?.original ?? (isOpen ? overHttp(address) : overHttps(address));
   const overseer = new Overseer(state, {
     of: "document",
     signedIn: session !== null,

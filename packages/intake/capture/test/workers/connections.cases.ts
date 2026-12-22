@@ -46,6 +46,9 @@ const DOWN = { ok: false, code: "browser-stopped" } as const;
 
 const mine = async (w: World, who: Parameters<World["done"]>[0]) =>
   (await w.done(who, captureRequests, { which: "all", after: null, limit: 20 })).items;
+/** How many places members are remembered at. */
+const placesLeft = (w: World): number =>
+  [...w.team.members.values()].reduce((count, { places }) => count + places.size, 0);
 const looks = async (w: World, who: CallerName) =>
   value(looksUnder(w.looks, await w.as(who), { kind: "capture", document: null, project: null }, null, 10)).items;
 
@@ -68,6 +71,15 @@ export const Cases = casesObject({
     assert.deepEqual([better.document, better.grade.letter, better.grade.unprotected], [document, "B", false]);
   },
 
+  "an address named over https whose site has only http is captured, says so and is held at C": async (state, env) => {
+    const w = await world(state, env);
+    w.net.on(OLD, { headers: TEXT, body: "as posted" });
+    const { grade } = await w.captured("ann", OLD_HTTPS);
+    assert.deepEqual([grade.letter, grade.rests, grade.unprotected], ["C", "fetched", true]);
+    assert.deepEqual(w.net.asked().slice(0, 2), [OLD_HTTPS, OLD]);
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what lies in, or was served with, what came unprotected is unprotected too, and stays so once that is gone": async (
     state,
     env,
@@ -327,6 +339,105 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(w.team.members.get(owner)?.places.size ?? 0, 0);
   },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a page whose parts were finished through a second sign-in forgets both places once removed, as does a part of it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const fay = await w.founder();
+      const parts = ["https://records.example.gov/a.png", "https://records.example.gov/b.png"];
+      w.net.on(PAGE, (request) =>
+        isSigned(request)
+          ? { headers: HTML, body: html(parts.map((part) => `<img src="${part}">`).join("")) }
+          : LOGIN_WANTED,
+      );
+      // Each part takes longer than a call may run, so each call brings one in.
+      for (const part of parts)
+        w.net.on(part, () => {
+          w.clock.advance(11 * MINUTE);
+          return { headers: { "content-type": "image/png" }, body: part };
+        });
+      const args = { address: PAGE, page: "as_served", weighing: FACT, purpose: NOTHING } as const;
+      const bySecond = async () => {
+        const own = await signedInAt(w, fay);
+        await w.done(fay, captureAddress, { ...args, archiveSave: "declined", signIn: own });
+        const [begun] = await mine(w, fay);
+        assert.equal(begun?.state, "needs_login");
+        const team = await signedInAt(w, fay, "team");
+        const went = await w.done(fay, retryCaptureRequest, { request: begun?.request ?? "", signIn: team });
+        assert.deepEqual([went.state, went.outstanding, placesLeft(w)], ["captured", 0, 2]);
+        return went.document ?? "";
+      };
+      const expunged = async (document: string) => {
+        await w.done(fay, expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason: "found out" });
+        await w.settle();
+        assert.equal(placesLeft(w), 0);
+      };
+      await expunged(await bySecond());
+      const page = await bySecond();
+      const part = await w.done(fay, fileOnItsOwn, { page, part: sha256(parts[1] ?? ""), weighing: FACT });
+      await expunged(part.document);
+    },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a page removed while its first part comes through a second sign-in forgets that place too": async (state, env) => {
+    const w = await world(state, env);
+    const fay = await w.founder();
+    const part = "https://records.example.gov/a.png";
+    w.net.on(PAGE, (request) => {
+      if (!isSigned(request)) return LOGIN_WANTED;
+      w.clock.advance(11 * MINUTE);
+      return { headers: HTML, body: html(`<img src="${part}">`) };
+    });
+    const args = { address: PAGE, page: "as_served", weighing: FACT, purpose: NOTHING } as const;
+    const own = await signedInAt(w, fay);
+    await w.done(fay, captureAddress, { ...args, archiveSave: "declined", signIn: own });
+    const [begun] = await mine(w, fay);
+    assert.deepEqual([begun?.state, begun?.outstanding], ["needs_login", 1]);
+    const team = await signedInAt(w, fay, "team");
+    const ground = { ground: "unlawful_to_hold" } as const;
+    let removed = false;
+    w.net.on(part, () => {
+      w.net.waits = (async () => {
+        await null;
+        w.net.waits = null;
+        await w.done(fay, expungeDocument, { document: begun?.document ?? "", ground, reason: "found out" });
+        removed = true;
+      })();
+      return { headers: { "content-type": "image/png" }, body: "a" };
+    });
+    await w.done(fay, retryCaptureRequest, { request: begun?.request ?? "", signIn: team });
+    assert.equal(removed, true);
+    await w.settle();
+    assert.equal(placesLeft(w), 0);
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a page fetched at one place, and fetched anew at another before it was filed, forgets both places once removed":
+    async (state, env) => {
+      const w = await world(state, env);
+      const fay = await w.founder();
+      const page = html("<p>one</p><p>two</p>");
+      w.net.on(PAGE, (request) => {
+        if (!isSigned(request)) return LOGIN_WANTED;
+        w.team.down = DOWN;
+        return { headers: HTML, body: page };
+      });
+      const args = { address: PAGE, page: "as_seen", weighing: FACT, purpose: NOTHING } as const;
+      const own = await signedInAt(w, fay);
+      await w.done(fay, captureAddress, { ...args, archiveSave: "declined", signIn: own });
+      const [begun] = await mine(w, fay);
+      assert.deepEqual([begun?.state, begun?.document], ["needs_login", null]);
+      w.team.down = null;
+      w.net.on(PAGE, (request) => (isSigned(request) ? { headers: HTML, body: page } : LOGIN_WANTED));
+      const team = await signedInAt(w, fay, "team");
+      const went = await w.done(fay, retryCaptureRequest, { request: begun?.request ?? "", signIn: team });
+      assert.deepEqual([went.state, placesLeft(w)], ["captured", 2]);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done(fay, expungeDocument, { document: went.document ?? "", ground, reason: "found out" });
+      await w.settle();
+      assert.equal(placesLeft(w), 0);
+    },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   "a file cut from an archive fetched signed in forgets the place too, once it is removed by itself": async (

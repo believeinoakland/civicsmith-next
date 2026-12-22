@@ -529,13 +529,71 @@ export const Cases = casesObject({
       assert.deepEqual([hop.observed.unprotected, hop.observed.servedFrom], [true, "https://new.example.gov/b"]);
     },
 
-  "an https address is never asked over http, and an act that names an address names it in either scheme": async (
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:y0zxhv — How a fetch is admitted
+  "an address given over https whose site offers only http is fetched over it on one admission, and says so": async (
     state,
   ) => {
+    // At four a minute a second admission would be refused.
+    const w = await world(state, { settings: { appetitePerMinute: 4 } });
+    const open = PAGE.replace("https:", "http:");
+    w.net.on(open, { body: "over http" });
+    const { observed, made, body } = await served(w);
+    assert.deepEqual(w.net.asked(), [PAGE, open]);
+    assert.deepEqual(
+      [observed.unprotected, observed.requested, observed.servedFrom, made.retrievedFrom],
+      [true, PAGE, open, open],
+    );
+    assert.equal(await read(body), "over http");
+    assert.deepEqual(attempts(w), [[PAGE, "publisher", "served", null, null]]);
+
+    // A redirect to such an address, from one that came protected, is followed so too.
+    w.clock.advance(HOUR);
+    const from = "https://moved.example.gov/a";
+    w.net.on(from, { status: 302, headers: { location: PAGE } });
+    const led = await served(w, named(from));
+    assert.deepEqual([led.observed.unprotected, led.observed.servedFrom], [true, open]);
+
+    // One that answers over https, whatever it says, is asked over nothing else; nor is one that is slow there.
+    for (const answers of [{ status: 404 }, { status: 503 }, "no_answer"] as const) {
+      w.clock.advance(HOUR);
+      w.net.on(PAGE, answers);
+      const asked = w.net.sent.length;
+      assert.equal((await get(w, named())).ok, false);
+      assert.deepEqual(w.net.asked().slice(asked), [PAGE]);
+    }
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a site reached in neither scheme, or whose http leads back to an https that can't be reached, is unreachable":
+    async (state) => {
+      const w = await world(state);
+      const open = PAGE.replace("https:", "http:");
+      for (const address of [PAGE, open]) {
+        for (const answers of ["unreachable", { status: 301, headers: { location: PAGE } }] as const) {
+          w.net.on(open, answers);
+          const asked = w.net.sent.length;
+          refusedWith(await get(w, named(address)), "source_failed", { reason: "unreachable" });
+          assert.deepEqual(w.net.asked().slice(asked), [PAGE, open]);
+          w.clock.advance(HOUR);
+        }
+      }
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "Drive's file and an archive's copy, whose hosts offer https, are asked over it alone": async (state) => {
     const w = await world(state);
-    w.net.on("http://records.example.gov/minutes/2026-03", { body: "x" });
-    refusedWith(await get(w), "source_failed", { reason: "unreachable" });
-    assert.deepEqual(w.net.asked(), [PAGE]);
+    w.net.on(/^http:/, { body: "x" });
+    for (const address of [
+      "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit",
+      "https://web.archive.org/web/20200102030405/https://old.example.gov/a",
+    ])
+      refusedWith(await get(w, named(address)), "source_failed", { reason: "unreachable" });
+    assert.ok(w.net.sent.length === 2 && w.net.asked().every((address) => address.startsWith("https:")));
+  },
+
+  "an act that names an address names it in either scheme": async (state) => {
+    const w = await world(state);
     keepBrowser(w.fetching, await w.as("ann"));
     stand(w, "sweep", "SWP-1", "ann", "http://old.example.gov/");
     w.net.on("https://old.example.gov/a", { status: 302, headers: { location: "https://old.example.gov/b" } });

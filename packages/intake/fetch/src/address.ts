@@ -66,6 +66,9 @@ export const isUnprotected = (address: string): boolean => /^http:/i.test(addres
 export const overHttps = (address: PublicAddress): PublicAddress =>
   address.replace(/^http:/, "https:") as PublicAddress;
 
+/** An address over http, whichever way it is given. */
+export const overHttp = (address: PublicAddress): PublicAddress => address.replace(/^https:/, "http:") as PublicAddress;
+
 /** An address in both its schemes, as given first. */
 export const inBothSchemes = (address: PublicAddress): readonly PublicAddress[] => [
   address,
