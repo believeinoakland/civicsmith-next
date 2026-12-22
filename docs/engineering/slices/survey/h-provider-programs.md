@@ -54,7 +54,7 @@ Surveyed 22 December 2026 for harvest map §6 items 332 to 334. Three read-only 
 | Factory | droid | Not "for the benefit of a third party" | Summary |
 | JetBrains | Junie CLI | Only where expressly permitted | Summary |
 | Warp | Warp and Oz CLI | The licensee only | Summary |
-| OpenCode | Go and Zen plans | Written approval needed for third parties; its program itself is free to use | Summary |
+| OpenCode | Go and Zen plans | "only use the Services for your own internal use, and not on behalf of or for the benefit of any third party"; no key or credits passed to a third party without written approval. A team using its own plan in its own copy may be "own internal use"; its program itself is free to use | Read |
 | Perplexity | Perplexity CLI | Automation barred by its consumer terms. Its agent also runs in Perplexity's own cloud, so it suits us poorly | Summary |
 
 Microsoft 365 Copilot runs only on Windows and macOS, so not in our containers.
