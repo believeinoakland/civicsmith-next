@@ -191,6 +191,7 @@ export async function world(
       value(bindPackage(store, INSTANCE_PACKAGE)),
       value(bindOpsPackage(ops, INSTANCE_PACKAGE)),
       async () => [],
+      clock,
     ),
   );
   let alarm: number | null = null;

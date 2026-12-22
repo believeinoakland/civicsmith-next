@@ -1,6 +1,6 @@
 // Instance at run time: its hold for the composition root, the install act, the reader of the producing team, and the
 // handlers of its ops. Every value is read from the store at the moment asked; nothing is kept between calls.
-import { type Outcome, parseTeamSlug, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type Outcome, parseTeamSlug, type TeamSlug } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
   type DryRunMismatch,
@@ -9,7 +9,17 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { type Actor, append, type PackageStore, parseActor, read, run, sql, transact } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  append,
+  type Clock,
+  type PackageStore,
+  parseActor,
+  read,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type {
   InstanceRoot,
   NotAnAdministrator,
@@ -20,12 +30,16 @@ import type {
   ProfileRepeated,
   ProfileUnknown,
   StatedFiscalYear,
+  TeamBar,
+  TeamBarSet,
+  TeamDefaultBarReader,
   TeamDescription,
   TeamDescriptionReader,
   TeamFiscalYearReader,
 } from "../contract.ts";
-import { checkChoice, checkFiscalYear, checkZone } from "./checks.ts";
+import { checkBar, checkChoice, checkFiscalYear, checkReason, checkZone } from "./checks.ts";
 import {
+  BARS_TABLE,
   DESCRIPTIONS_TABLE,
   FISCAL_YEARS_TABLE,
   INSTANCE_NAME,
@@ -42,9 +56,11 @@ import {
   producingTeam,
   profiles,
   recordTeam,
+  setTeamDefaultBar,
   setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
+  teamDefaultBar,
   teamDescription,
   teamFiscalYear,
   teamZone,
@@ -129,6 +145,18 @@ function recordedDescription(store: PackageStore): TeamDescription | null {
   return text === null ? null : (JSON.parse(text) as TeamDescription);
 }
 
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+function recordedBar(store: PackageStore): TeamBarSet | null {
+  const [row] = settled(
+    read(store, sql`SELECT * FROM ${BARS_TABLE} ORDER BY write_order DESC LIMIT 1`),
+    "a read of its own table",
+  );
+  if (row === undefined || (row.capture === null && row.connection === null)) return null;
+  // Written only by `checkBar`'s answer, or as a withdrawal with neither letter.
+  const bar = Object.freeze({ capture: row.capture, connection: row.connection }) as TeamBar;
+  return Object.freeze({ bar, by: row.by as Actor, at: row.at as Instant, reason: String(row.reason) });
+}
+
 /** Takes one part's report as the probe gives it, and returns only what `PartReport` names, so nothing else the probe
  *  carries, such as a secret, is answered. */
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
@@ -159,11 +187,13 @@ function writeChoice(store: PackageStore, actor: Actor, choice: ProfileChoice): 
   });
 }
 
-/** Takes instance's store handle, its ops hold and the probe of its parts, provides every op, and returns the hold. */
+/** Takes instance's store handle, its ops hold, the probe of its parts and the clock, provides every op, and returns the
+ *  hold. */
 export function startInstance(
   store: PackageStore,
   ops: PackageOps,
   parts: PartsProbe,
+  clock: Clock,
 ): Outcome<InstanceRoot, OpNotOwned | OpNameTaken | DryRunMismatch> {
   // Each op is provided in turn, and the first refusal stops the start.
   const provisions = [
@@ -281,6 +311,39 @@ export function startInstance(
         null,
       ),
     () =>
+      provideOp(ops, teamDefaultBar, async () => ({ ok: true, value: { standard: recordedBar(store) } }), null, null),
+    () =>
+      provideOp(
+        ops,
+        setTeamDefaultBar,
+        async (ctx, args) => {
+          const admin = administers(ctx);
+          if (!admin.ok) return admin;
+          const bar = args.bar === null ? null : checkBar(args.bar);
+          if (bar !== null && !bar.ok) return bar;
+          const reason = checkReason(args.reason);
+          if (!reason.ok) return reason;
+          const at = instantAt(clock.now(), "millisecond");
+          return transact(
+            store,
+            { producedBy: { component: INSTANCE_NAME, version: INSTANCE_VERSION }, actor: ctx.caller },
+            (tx) => {
+              appendNext(tx, BARS_TABLE, {
+                capture: bar?.value.capture ?? null,
+                connection: bar?.value.connection ?? null,
+                reason: reason.value,
+                by: ctx.caller,
+                at,
+              });
+              const standard = bar === null ? null : { bar: bar.value, by: ctx.caller, at, reason: reason.value };
+              return { ok: true, value: { standard } };
+            },
+          );
+        },
+        null,
+        null,
+      ),
+    () =>
       provideOp(
         ops,
         teamDescription,
@@ -368,6 +431,12 @@ export function teamReader(root: InstanceRoot): ProducingTeamReader {
 export function teamFiscalYearReader(root: InstanceRoot): TeamFiscalYearReader {
   const store = Root.storeOf(root);
   return () => recordedFiscalYear(store);
+}
+
+/** Returns the reader of the team's default bar, which reads the store at every call. */
+export function teamDefaultBarReader(root: InstanceRoot): TeamDefaultBarReader {
+  const store = Root.storeOf(root);
+  return () => recordedBar(store)?.bar ?? null;
 }
 
 /** Returns the reader of who the team says it is, which reads the store at every call. */

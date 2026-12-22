@@ -1,12 +1,20 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone and fiscal year, who the team says it is, and what the instance reports about itself. Its tables live in
+// time zone and fiscal year, the bar it offers a project, who the team says it is, and what the instance reports about itself. Its tables live in
 // the head. Installing the first administrator and arming the alarm are the owners' own install acts; this package
 // installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
-import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
+import type { Branded, GradeLetter, Instant, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { HeadScope, OwnerReadings, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  HeadScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
+import { BAR_REASON_MAX as BAR_REASON_MAXImpl } from "./src/checks.ts";
 import {
   INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl,
   INSTANCE_READINGS as INSTANCE_READINGSImpl,
@@ -21,6 +29,7 @@ import {
 import {
   installInstance as installInstanceImpl,
   startInstance as startInstanceImpl,
+  teamDefaultBarReader as teamDefaultBarReaderImpl,
   teamDescriptionReader as teamDescriptionReaderImpl,
   teamFiscalYearReader as teamFiscalYearReaderImpl,
   teamReader as teamReaderImpl,
@@ -31,9 +40,11 @@ import {
   producingTeam as producingTeamImpl,
   profiles as profilesImpl,
   recordTeam as recordTeamImpl,
+  setTeamDefaultBar as setTeamDefaultBarImpl,
   setTeamDescription as setTeamDescriptionImpl,
   setTeamFiscalYear as setTeamFiscalYearImpl,
   setTeamZone as setTeamZoneImpl,
+  teamDefaultBar as teamDefaultBarImpl,
   teamDescription as teamDescriptionImpl,
   teamFiscalYear as teamFiscalYearImpl,
   teamZone as teamZoneImpl,
@@ -86,12 +97,14 @@ export const INSTANCE_READINGS: OwnerReadings = INSTANCE_READINGSImpl;
  *  composition root alone. */
 export type InstanceRoot = Branded<object, "InstanceRoot">;
 
-/** Takes instance's store handle, its ops hold and the probe of its parts, provides every op below, and returns its
- *  hold, or refuses as `provideOp` does. Called once, at startup. */
+/** Takes instance's store handle, its ops hold, the probe of its parts and the clock, provides every op below, and
+ *  returns its hold, or refuses as `provideOp` does. Called once, at startup. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const startInstance: (
   store: PackageStore,
   ops: PackageOps,
   parts: PartsProbe,
+  clock: Clock,
 ) => Outcome<InstanceRoot, OpNotOwned | OpNameTaken | DryRunMismatch> = startInstanceImpl;
 
 // ---- codes ----
@@ -247,6 +260,69 @@ export type TeamFiscalYearReader = () => StatedFiscalYear | null;
  *  `substrate/money` at its start. A statement recorded after startup is read from the next call on. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export const teamFiscalYearReader: (root: InstanceRoot) => TeamFiscalYearReader = teamFiscalYearReaderImpl;
+
+// ---- the team's default bar ----
+
+/** The standard of evidence the team offers a project that declares none: a letter for capture and one for connection,
+ *  `null` on an axis it leaves unset. It sets at least one, and capture has no D. The same shape as `slice/basis`'
+ *  `Bar`, which instance does not import. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+export type TeamBar =
+  | { readonly capture: Exclude<GradeLetter, "D">; readonly connection: GradeLetter | null }
+  | { readonly capture: null; readonly connection: GradeLetter };
+
+/** The default bar as it was set: the letters, who set it, when and why. */
+export type TeamBarSet = {
+  readonly bar: TeamBar;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
+/** Takes nothing, and answers the team's default bar, or `null` where it has none. It is offered to an owner who
+ *  declares a project's bar, and is never a project's by itself. Admitted to every class but the stranger's. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+// canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
+export const teamDefaultBar: Op<
+  Record<never, never>,
+  { readonly standard: TeamBarSet | null },
+  never,
+  "look"
+> = teamDefaultBarImpl;
+
+/** The bar sets neither letter, or one that is none of its axis'. */
+export type BarMalformed = "bar_malformed";
+/** The reason is blank, longer than `BAR_REASON_MAX` characters, or holds half of a surrogate pair. */
+export type ReasonMalformed = "reason_malformed";
+
+/** The longest reason, in characters (Unicode code points). */
+export const BAR_REASON_MAX: 2_000 = BAR_REASON_MAXImpl;
+
+/** Takes a bar, or `null` to offer none any longer, and why; and records it as the team's default, as the caller's
+ *  act, every earlier one kept. No project's own bar changes. Admitted to an administrator's session alone. What is
+ *  given is checked after the caller is found to administer, so a caller refused as not administering learns nothing of
+ *  it. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+export const setTeamDefaultBar: Op<
+  {
+    readonly bar: { readonly capture: string | null; readonly connection: string | null } | null;
+    readonly reason: string;
+  },
+  { readonly standard: TeamBarSet | null },
+  ArgumentsMalformed | NotAnAdministrator | BarMalformed | ReasonMalformed,
+  "authored"
+> = setTeamDefaultBarImpl;
+
+/** Reads the team's default bar, answering `null` where it has none; read afresh at every call, never kept. It serves
+ *  as `slice/projects`' `DefaultBarReader`, which instance does not import. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+export type TeamDefaultBarReader = () => TeamBar | null;
+
+/** Takes instance's hold, and returns the reader of the team's default bar, for the packages the composition root gives
+ *  it to: a project's, and an imported finding's, shown against the importing team's own. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+// canon:962bct — An imported finding is shown against the importing team's own bar
+export const teamDefaultBarReader: (root: InstanceRoot) => TeamDefaultBarReader = teamDefaultBarReaderImpl;
 
 // ---- who the team is ----
 

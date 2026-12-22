@@ -1,13 +1,16 @@
-// The checks on what a caller or the install gives: a list of profile ids, a zone name and a fiscal year. Pure: they
+// The checks on what a caller or the install gives: a list of profile ids, a zone name, a fiscal year and a bar. Pure: they
 // read only the profiles `found/jurisdictions` holds and the runtime's zone database.
 import { governingZone, type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { GradeLetter, Outcome } from "@civicsmith/kernel-grammar";
 import type {
+  BarMalformed,
   FiscalYearMalformed,
   ProfileChoice,
   ProfileRepeated,
   ProfileUnknown,
+  ReasonMalformed,
   StatedFiscalYear,
+  TeamBar,
   ZoneUnknown,
 } from "../contract.ts";
 
@@ -55,4 +58,34 @@ export function checkFiscalYear(sent: {
   return held.getUTCMonth() === month - 1 && held.getUTCDate() === date
     ? { ok: true, value: Object.freeze({ start, namedBy }) }
     : { ok: false, code: "fiscal_year_malformed" };
+}
+
+export const BAR_REASON_MAX = 2_000 as const;
+
+const LETTERS: readonly GradeLetter[] = ["A", "B", "C", "D"];
+const isLetter = (value: string): value is GradeLetter => (LETTERS as readonly string[]).includes(value);
+
+/** Takes a bar as sent and returns it, or refuses one that sets neither letter or one that is none of its axis'. */
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+export function checkBar(sent: {
+  readonly capture: string | null;
+  readonly connection: string | null;
+}): Outcome<TeamBar, BarMalformed> {
+  const { capture, connection } = sent;
+  const refused = { ok: false, code: "bar_malformed" } as const;
+  if (connection !== null && !isLetter(connection)) return refused;
+  if (capture === null)
+    return connection === null ? refused : { ok: true, value: Object.freeze({ capture, connection }) };
+  return isLetter(capture) && capture !== "D" ? { ok: true, value: Object.freeze({ capture, connection }) } : refused;
+}
+
+/** Takes a reason and returns it, or refuses one the record can't keep as written. */
+export function checkReason(reason: string): Outcome<string, ReasonMalformed> {
+  const isKept =
+    reason.trim() !== "" &&
+    !/\p{Surrogate}/u.test(reason) &&
+    // A character is a code point, of two units at most: longer text is refused before its characters are counted.
+    reason.length <= BAR_REASON_MAX * 2 &&
+    [...reason].length <= BAR_REASON_MAX;
+  return isKept ? { ok: true, value: reason } : { ok: false, code: "reason_malformed" };
 }
