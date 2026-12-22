@@ -216,7 +216,7 @@ export type BoundNames = {
   readonly xlsx: "declared_text";
   readonly ods: "content_xml" | "repeat_units";
   readonly workbook: "cells" | "bytes" | "cells_json_bytes";
-  readonly sheet_worker: "cells" | "bytes" | "ms";
+  readonly sheet_worker: "cells" | "bytes" | "memory_bytes" | "ms";
 };
 
 /** A kind of reading that keeps ceilings. */

@@ -13,6 +13,8 @@ import {
 } from "@civicsmith/fleet-sheet-worker";
 import { type FormulaCell, readWorkbook } from "@civicsmith/found-formats";
 import { sheetWorker } from "../src/handler.ts";
+import { HELD_FUNCTIONS } from "../src/held-functions.ts";
+import { workbook } from "./workers/xlsx.ts";
 
 const read = (path: string) => new Uint8Array(readFileSync(new URL(path, import.meta.url)));
 const WASM = read("../src/engine/sheet-engine.wasm");
@@ -25,13 +27,14 @@ const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 /** The client over a worker running `engine`, its file store holding `bytes` for every capture. */
 function over(engine: unknown, bytes: Uint8Array) {
   const held = { size: bytes.byteLength, arrayBuffer: async () => new Uint8Array(bytes).buffer };
-  const handler = sheetWorker({ engine, now: () => 0, turn: async () => {} });
+  const handler = sheetWorker({ engine, now: () => 0, random: () => 0.25, turn: async () => {} });
   const env = { CAPTURES: { get: async () => held }, SHEET_RECOMPUTE: "on" };
   const binding: SheetWorkerBinding = { fetch: (url, init) => handler(new Request(url, init), env) };
   return sheetWorkerClient(binding);
 }
 
-const REQUEST = { capture: "ab".repeat(32), store: "bio" } as const;
+/** The request for `bytes`, by their digest. */
+const requestFor = (bytes: Uint8Array) => ({ capture: sha256(bytes), store: "bio" }) as const;
 
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 test("the wasm carried is the pinned build, and its source names the same commit", () => {
@@ -67,7 +70,7 @@ test("a worker whose module is not the pinned engine recomputes nothing and says
   ];
   for (const [engine, detail] of cases) {
     const client = over(engine, new Uint8Array([1, 2, 3]));
-    const answer = await client.recompute(REQUEST);
+    const answer = await client.recompute(requestFor(new Uint8Array([1, 2, 3])));
     assert.ok(!answer.ok && answer.code === "engine-absent", detail);
     assert.equal(answer.detail, detail);
     const version = await client.version();
@@ -75,10 +78,24 @@ test("a worker whose module is not the pinned engine recomputes nothing and says
   }
 });
 
+test("the engine holds every function it is said to hold, and lacks others", async () => {
+  const called = async (names: readonly string[]) => {
+    const bytes = workbook({ S: Object.fromEntries(names.map((name, i) => [`A${i + 1}`, `=${name}()`])) });
+    const answer = await over(compiled, bytes).recompute(requestFor(bytes));
+    assert.ok(answer.ok);
+    assert.equal(answer.cells.length, names.length);
+    return answer.cells.filter((one) => one.result.kind === "error" && one.result.cause === "unsupported-function");
+  };
+  const held = [...HELD_FUNCTIONS];
+  assert.equal(held.length, 496);
+  assert.deepEqual(await called(held), []);
+  assert.equal((await called(["WEBSERVICE", "PIVOTBY", "CUBEVALUE"])).length, 3);
+});
+
 /** A published workbook recomputed, each formula cell paired with the cell as `found/formats` reads it. */
 async function paired(name: string): Promise<(readonly [FormulaCell, RecomputedCell | undefined])[]> {
   const bytes = read(`./fixtures/${name}`);
-  const [file, answer] = [await readWorkbook(bytes), await over(compiled, bytes).recompute(REQUEST)];
+  const [file, answer] = [await readWorkbook(bytes), await over(compiled, bytes).recompute(requestFor(bytes))];
   assert.ok(file.ok && answer.ok, name);
   const computed = new Map(answer.cells.map((cell) => [`${cell.sheet}!${cell.cell}`, cell]));
   return file.formulas
@@ -118,13 +135,16 @@ for (const [name, formulas] of [
   });
 
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
-for (const [name, cause, least] of [
-  ["nofa-implicit-intersection.xlsx", "implicit-intersection", 300],
-  ["zoning-fees-iterating.xlsx", "circular", 312],
+for (const [name, causes] of [
+  ["nofa-implicit-intersection.xlsx", { "implicit-intersection": 1, "not-implemented": 335 }],
+  ["zoning-fees-iterating.xlsx", { circular: 312 }],
 ] as const)
-  test(`where ${name} is not computed, each cell says ${cause}, and no value differs`, async () => {
+  test(`where ${name} is not computed, each cell says why, and no value differs`, async () => {
     const apart = (await paired(name)).filter(([formula, cell]) => !agrees(formula, cell));
-    assert.ok(apart.length >= least, String(apart.length));
-    for (const [formula, cell] of apart)
-      assert.equal(cell?.result.kind === "error" && cell.result.cause, cause, `${formula.sheet}!${formula.cell}`);
+    const told: Record<string, number> = {};
+    for (const [formula, cell] of apart) {
+      assert.ok(cell?.result.kind === "error", `${formula.sheet}!${formula.cell}`);
+      told[cell.result.cause] = (told[cell.result.cause] ?? 0) + 1;
+    }
+    assert.deepEqual(told, causes);
   });

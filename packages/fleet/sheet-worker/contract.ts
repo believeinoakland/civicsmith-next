@@ -45,17 +45,23 @@ export type RecomputeRequest = { readonly capture: string; readonly store: Captu
 
 // ---- a workbook recomputed ----
 
-/** Why the engine could not compute a cell. */
+/** Why the engine could not compute a cell, by the error it gave; each is of the cell's own formula or of the one its
+ *  error came from. */
 export type CellCause =
-  /** The formula, or the one its error came from, calls a function the engine does not hold; `function` names it. */
+  /** The formula calls a function the engine does not hold; `function` names it. */
   | "unsupported-function"
-  /** The formula takes one cell of a range by implicit intersection, which the engine does not compute here. */
+  /** The formula uses a defined name that stands for something other than one cell, one range or a LAMBDA, such as a
+   *  constant or a formula, or names a whole table; the engine takes neither. */
+  | "unsupported-name"
+  /** The engine cannot read the formula, or cannot evaluate it as it is written: an error no other program gives. */
+  | "unsupported-formula"
+  /** The formula takes one cell of a range by implicit intersection, and the engine found none there. */
   | "implicit-intersection"
-  /** The formula depends on itself, as in a workbook built to iterate. */
+  /** The formula depends on itself, as in a workbook built to iterate, or on a cell that does. */
   | "circular"
   /** The engine holds the function and does not implement what is asked of it. */
   | "not-implemented"
-  /** The engine gave an error and nothing told why: it may be the error every spreadsheet program gives. */
+  /** Nothing marks the error as this engine's own: it may be the error every spreadsheet program gives. */
   | "undetermined";
 
 /** A value the engine computed, as text: a number as the shortest decimal that reads back to the engine's own value,
@@ -64,8 +70,9 @@ export type CellValue = { readonly kind: "number" | "text" | "boolean"; readonly
 
 /** A cell the engine could not compute: the engine's own error (`#NAME?`, `#CIRC!` and the like, `non-finite` for a
  *  number with no decimal form, or `unevaluated`), its cause, the function that is not held (`null` for any other
- *  cause), the cell the error came from where that is another cell (`Sheet!A1`), and the engine's own message, a
- *  diagnostic in its words (`null` for none). It is no disagreement with the file. */
+ *  cause), the cell the error came from where that is another cell (`Sheet!A1`; always `null` where the cause is
+ *  `circular` or `undetermined`), and the engine's own message, a diagnostic in its words (`null` for none). It is no
+ *  disagreement with the file, except that an `undetermined` error may be one. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 export type CellError = {
   readonly kind: "error";
@@ -76,22 +83,37 @@ export type CellError = {
   readonly message: string | null;
 };
 
-/** One formula cell: its sheet's name and A1 address, its formula as the engine read it, whether it calls a volatile
- *  function (`NOW`, `TODAY`, `RAND`, `RANDBETWEEN`, `OFFSET`, `INDIRECT`, `CELL` or `INFO`), and what the engine made
- *  of it. */
+/** Why a result may not be the workbook's own, though the engine gave it: the formula, or a cell it rests on, asks what
+ *  the engine does not compute, and the result was reached past that, as `IFERROR` does. It names the cause, the
+ *  function not held (`null` for any other cause), and the cell where it arose, where that is another. A doubted result
+ *  that agrees with the file agrees; one that differs is no disagreement, but a cell the engine cannot compute. One case
+ *  is not seen: a formula that passes over its own `not-implemented` error. */
+// canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+export type CellDoubt = {
+  readonly cause: Exclude<CellCause, "undetermined">;
+  readonly function: string | null;
+  readonly via: string | null;
+};
+
+/** One formula cell: its sheet's name and A1 address; its formula as the engine read it; whether it is volatile, which
+ *  it is when it, a defined name it uses or a cell it rests on, however far, calls `NOW`, `TODAY`, `RAND`,
+ *  `RANDBETWEEN`, `RANDARRAY`, `OFFSET`, `INDIRECT`, `CELL` or `INFO`; what the engine made of it; and why that is in
+ *  doubt (`null` for no doubt, and for an error whose cause is determined). */
 export type RecomputedCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly formula: string;
   readonly volatile: boolean;
   readonly result: CellValue | CellError;
+  readonly doubt: CellDoubt | null;
 };
 
-/** How many formula cells there are, how many of them are errors and how many volatile, and how many further cells hold
+/** How many formula cells there are, how many of them are errors, how many in doubt and how many volatile, and how many further cells hold
  *  an array formula's spilled values: those are not listed, their formula is, at its anchor. */
 export type RecomputeCounts = {
   readonly formulaCells: number;
   readonly errors: number;
+  readonly doubted: number;
   readonly volatile: number;
   readonly spillCells: number;
 };
@@ -124,6 +146,8 @@ export type RequestCode =
   | "capture-absent"
   /** The file store failed while the capture was read; the same request may succeed later. */
   | "capture-unreadable"
+  /** The bytes held under that digest do not have it: the file store's copy is not the capture. Nothing was recomputed. */
+  | "capture-altered"
   /** The worker answers no such method and path. */
   | "route-unknown";
 
@@ -146,19 +170,27 @@ export type NotAWorkbook =
   | "part-unreadable";
 
 /** A workbook over a limit of `found/runtime-limits`: what was measured (the captured file's bytes, before they are
- *  read; then the unzipped bytes of its parts, or the cells of its worksheets), the limit's code and figure, and the
+ *  read; then the unzipped bytes of its parts, the cells of its worksheets, or the memory, in bytes, that recomputing it
+ *  is estimated to need, from its formulas, cells and parts), the limit's code and figure, and the
  *  size, which is a floor where measuring stopped at the limit. Nothing of it was recomputed. */
 export type OverLimit = {
   readonly code: "over-limit";
-  readonly measure: "file-bytes" | "unzipped-bytes" | "cells";
+  readonly measure: "file-bytes" | "unzipped-bytes" | "cells" | "memory";
   readonly key: BoundKey;
   readonly limit: number;
   readonly size: number;
   readonly sizeIsFloor: boolean;
 };
 
-/** Why a workbook is not recomputed here. The worker checks for an absent engine, the file's size, a workbook, its
- *  other sizes and its external links, in that order, before the engine loads it, and answers the first that applies.
+/** A workbook's setting that changes what its formulas give, and that the engine does not follow. */
+export type UnsupportedSetting =
+  /** Its dates are counted from 1904, so every date function would be 1,462 days out. */
+  | "date-1904"
+  /** It calculates with each number as its cell displays it, rounded, not as it is. */
+  | "precision-as-displayed";
+
+/** Why a workbook is not recomputed here. The worker checks for an absent engine, the file's size, its digest, a
+ *  workbook, its other sizes, its external links and its settings, in that order, before the engine loads it, and answers the first that applies.
  *  A refused workbook is never partly recomputed. */
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 export type WorkbookRefusal =
@@ -167,8 +199,8 @@ export type WorkbookRefusal =
   | OverLimit
   /** The bytes are not a workbook the engine reads. */
   | { readonly code: "not-a-workbook"; readonly detail: NotAWorkbook }
-  /** The workbook refers to other workbooks, whose values are not here: how many external-link parts, formulas and
-   *  defined names do. No link is followed. */
+  /** The workbook refers to other workbooks, whose values are not here, by their index, file or path: how many
+   *  external-link parts, formulas and defined names do. No link is followed. */
   // canon:m378h9 — No macro in a workbook is run, and no external link is followed
   | {
       readonly code: "external-links";
@@ -176,6 +208,8 @@ export type WorkbookRefusal =
       readonly formulas: number;
       readonly definedNames: number;
     }
+  /** The workbook is set to calculate as the engine does not, so its results would differ for that alone. */
+  | { readonly code: "setting-unsupported"; readonly setting: UnsupportedSetting }
   /** The engine refused the workbook or failed on it, while reading it in or while evaluating it; `message` is
    *  the engine's own diagnostic. */
   | {
@@ -202,7 +236,12 @@ export type VersionAnswer = {
   readonly answeredBy: AnsweredBy;
   readonly engineAbsent: EngineAbsence | null;
   readonly enabled: boolean;
-  readonly limits: { readonly bytes: number; readonly cells: number; readonly loadMs: number };
+  readonly limits: {
+    readonly bytes: number;
+    readonly cells: number;
+    readonly memory: number;
+    readonly loadMs: number;
+  };
 };
 
 // ---- the client the main program uses ----
@@ -210,7 +249,7 @@ export type VersionAnswer = {
 /** Why a call over the binding brought no answer of the worker's. */
 export type NoAnswerCode =
   /** The call failed, or what came back was not the worker's: the worker is unreachable, or the platform ended it past
-   *  its memory or CPU limit. */
+   *  its CPU limit, or its memory limit where formulas make long texts or several large workbooks come at once. */
   | "no-answer"
   /** The worker answered something this contract does not describe: it is another build. */
   | "answer-malformed";

@@ -1,14 +1,14 @@
 // The engine over its compiled module. The module arrives compiled, since Workers compile wasm only at upload; this
 // file does not import it, so the same code runs over the module the platform compiled and one compiled elsewhere.
 
-import type { CellCause, EngineAbsence } from "../contract.ts";
+import type { EngineAbsence } from "../contract.ts";
 import { makeGlue } from "./engine/glue.mjs";
 import { pinnedEngine } from "./pinned-engine.ts";
 
-/** What the engine tells of a container without loading it (`inspect` in the crate). */
+/** What the engine tells of a container without loading it (`inspect` in the crate). Its counts of cells, formulas and
+ *  names see only what `survey.ts` says; the worker takes those from there. */
 export type Inspected =
-  | { readonly zip: false; readonly workbook: false; readonly why: string }
-  | { readonly zip: true; readonly workbook: false; readonly why: string }
+  | { readonly zip: boolean; readonly workbook: false; readonly why: string }
   | {
       readonly zip: true;
       readonly workbook: true;
@@ -20,12 +20,12 @@ export type Inspected =
       readonly macros: boolean;
     };
 
-/** One formula cell as the engine answers it (`evaluate` in the crate). */
+/** One formula cell as the engine answers it (`evaluate` in the crate). Its own guess at a volatile cell, a cause and an
+ *  origin goes by the formula's text alone, and is not used: `judge.ts` works them out. */
 export type EvaluatedCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly formula: string;
-  readonly volatile: boolean;
 } & (
   | { readonly type: "number"; readonly value: number }
   | { readonly type: "text"; readonly value: string }
@@ -33,17 +33,13 @@ export type EvaluatedCell = {
   | {
       readonly type: "error";
       readonly error: string;
-      /** The crate's own spelling of a cause, with underscores. */
-      readonly cause: string;
-      readonly function?: string;
-      readonly via?: string;
       readonly message?: string;
     }
 );
 
 /** Every formula cell of a workbook as the engine answers it. */
 export type Evaluated = {
-  readonly counts: { readonly formula_cells: number; readonly errors: number; readonly volatile: number };
+  readonly sheets: readonly string[];
   readonly spill_cells: number;
   readonly cells: readonly EvaluatedCell[];
 };
@@ -55,15 +51,6 @@ export type Engine = {
   load(bytes: Uint8Array): void;
   evaluate(): Evaluated;
   close(): void;
-};
-
-/** The crate's causes and the contract's. */
-export const CAUSES: Readonly<Record<string, CellCause>> = {
-  unsupported_function: "unsupported-function",
-  implicit_intersection: "implicit-intersection",
-  circular: "circular",
-  not_implemented: "not-implemented",
-  undetermined: "undetermined",
 };
 
 /** The custom section the build appends, and the exports the glue calls. */
@@ -99,12 +86,16 @@ function isPinned(module: WebAssembly.Module): boolean {
   return Number(facts.code_bytes) + 1 + lengthBytes(body) + body === pinnedEngine.wasmBytes;
 }
 
+/** The clock, in milliseconds since 1970, and the randomness, from 0 up to 1, that the engine's functions draw on. */
+export type Sources = { readonly now: () => number; readonly random: () => number };
+
 /** Takes what arrived as the engine's module and starts an instance of its own over it, or answers why there is none.
  *  An instance is never used twice: one workbook's trap leaves nothing broken for the next. */
-export function openEngine(module: unknown): Engine | EngineAbsence {
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export function openEngine(module: unknown, { now, random }: Sources): Engine | EngineAbsence {
   if (!(module instanceof WebAssembly.Module)) return "not-a-module";
   if (!isPinned(module)) return "other-build";
-  const glue = makeGlue();
+  let glue: ReturnType<typeof makeGlue> | null = makeGlue({ now, random });
   try {
     glue.initSync({ module });
     if (glue.engine_commit() !== pinnedEngine.version) return "other-build";
@@ -112,10 +103,14 @@ export function openEngine(module: unknown): Engine | EngineAbsence {
     return "not-started";
   }
   let book: ReturnType<typeof glue.Book.load> | null = null;
+  const running = () => {
+    if (glue === null) throw new TypeError("sheet-worker: the engine was used after it was closed");
+    return glue;
+  };
   return {
-    inspect: (bytes, maxUnzipped, maxCells) => JSON.parse(glue.inspect(bytes, maxUnzipped, maxCells)),
+    inspect: (bytes, maxUnzipped, maxCells) => JSON.parse(running().inspect(bytes, maxUnzipped, maxCells)),
     load: (bytes) => {
-      book = glue.Book.load(bytes);
+      book = running().Book.load(bytes);
     },
     evaluate: () => {
       if (book === null) throw new TypeError("sheet-worker: evaluated before a workbook was loaded");
@@ -125,9 +120,10 @@ export function openEngine(module: unknown): Engine | EngineAbsence {
       try {
         book?.free();
       } catch {
-        // The instance trapped; it is dropped whole, its memory with it.
+        // The instance trapped; it is dropped whole all the same, its memory with it.
       }
       book = null;
+      glue = null;
     },
   };
 }

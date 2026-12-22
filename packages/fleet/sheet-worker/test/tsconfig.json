@@ -5,14 +5,16 @@
     "rootDir": ".",
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["."],
+  "include": ["*.ts", "workers/xlsx.ts"],
   "references": [
     {
       "path": ".."
     },
     {
+      "path": "../src"
+    },
+    {
       "path": "../../../found/formats"
     }
-  ],
-  "exclude": ["workers"]
+  ]
 }

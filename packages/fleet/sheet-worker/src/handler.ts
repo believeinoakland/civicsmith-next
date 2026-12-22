@@ -3,7 +3,7 @@
 
 import type { AnsweredBy, CaptureStore, RecomputeRefused, RequestCode, VersionAnswer } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
-import { openEngine } from "./engine.ts";
+import { openEngine, type Sources } from "./engine.ts";
 import { pinnedEngine } from "./pinned-engine.ts";
 import { LIMITS, type Limits, type Outcome, overLimit, recompute, type Time } from "./recompute.ts";
 
@@ -20,9 +20,9 @@ export type Environment = {
   readonly SHEET_RECOMPUTE?: string;
 };
 
-/** What the worker runs on: the engine's module as it arrived, and the clock. The limits are given only to reach a
+/** What the worker runs on: the engine's module as it arrived, the clock and the randomness. The limits are given only to reach a
  *  refusal that a workbook cannot. */
-export type Running = Time & { readonly engine: unknown; readonly limits?: Limits };
+export type Running = Time & Sources & { readonly engine: unknown; readonly limits?: Limits };
 
 const STORES: readonly unknown[] = ["bio", "scratch"] satisfies readonly CaptureStore[];
 
@@ -33,6 +33,7 @@ const STATUS: Readonly<Record<RequestCode, number>> = {
   "store-not-bound": 503,
   "capture-absent": 404,
   "capture-unreadable": 502,
+  "capture-altered": 502,
   "route-unknown": 404,
 };
 
@@ -46,13 +47,19 @@ const answeredBy = (env: Environment): AnsweredBy => ({
   engine: pinnedEngine,
 });
 
-/** The key a request's capture is held under in the file store, or why the request names none. */
-async function keyOf(request: Request): Promise<{ readonly key: string } | RequestCode> {
+const digestOf = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+/** The digest a request's capture has and the key it is held under in the file store, or why the request names none. */
+async function captureOf(request: Request): Promise<{ readonly digest: string; readonly key: string } | RequestCode> {
   const body: unknown = await request.json().catch(() => null);
   const { capture, store } = (body ?? {}) as { readonly capture?: unknown; readonly store?: unknown };
   if (typeof capture !== "string" || !/^[0-9a-f]{64}$/i.test(capture)) return "capture-malformed";
   if (!STORES.includes(store)) return "store-unknown";
-  return { key: `${store}/captures/${capture.toLowerCase()}` };
+  const digest = capture.toLowerCase();
+  return { digest, key: `${store}/captures/${digest}` };
 }
 
 /** Takes what the worker runs on and returns its request handler. */
@@ -60,18 +67,18 @@ export function sheetWorker(running: Running): (request: Request, env: Environme
   const limits = running.limits ?? LIMITS;
 
   async function answer(request: Request, env: Environment): Promise<Outcome | RequestCode> {
-    const named = await keyOf(request);
+    const named = await captureOf(request);
     if (typeof named === "string") return named;
     if (!isEnabled(env)) return "not-enabled";
     const captures = env[workerConfiguration.captures];
     if (typeof captures?.get !== "function") return "store-not-bound";
     let engine: ReturnType<typeof openEngine> | null = null;
     try {
-      let bytes: Uint8Array;
+      let bytes: Uint8Array<ArrayBuffer>;
       try {
         const held = await captures.get(named.key);
         if (held === null) return "capture-absent";
-        engine = openEngine(running.engine);
+        engine = openEngine(running.engine, running);
         if (typeof engine === "string") return { ok: false, code: "engine-absent", detail: engine };
         const over = overLimit("file-bytes", held.size, limits);
         if (over !== null) return over;
@@ -79,6 +86,7 @@ export function sheetWorker(running: Running): (request: Request, env: Environme
       } catch {
         return "capture-unreadable";
       }
+      if ((await digestOf(bytes)) !== named.digest) return "capture-altered";
       return await recompute(engine, bytes, limits, running);
     } finally {
       if (engine !== null && typeof engine !== "string") engine.close();
@@ -88,7 +96,7 @@ export function sheetWorker(running: Running): (request: Request, env: Environme
   return async (request, env) => {
     const path = new URL(request.url).pathname;
     if (request.method === "GET" && path === "/version") {
-      const engine = openEngine(running.engine);
+      const engine = openEngine(running.engine, running);
       const absent = typeof engine === "string" ? engine : null;
       if (typeof engine !== "string") engine.close();
       return Response.json({

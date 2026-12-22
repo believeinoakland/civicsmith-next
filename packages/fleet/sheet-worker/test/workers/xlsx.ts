@@ -84,11 +84,15 @@ const rowOf = (address: string): number => Number(address.replace(/^[A-Z]+/, "")
 export const worksheet = (rows: string): string =>
   `<worksheet xmlns="${MAIN}"><sheetData>${rows}</sheetData></worksheet>`;
 
-/** What a workbook may have beside its sheets: names it defines, a macro project, parts added or replaced, the content
- *  types of those added, and a part whose checksum is wrong. */
+/** What a workbook may have beside its sheets: names it defines, a macro project, its settings (dates from 1904,
+ *  precision as displayed), its sheets' content type given by a default and not one by one, parts added or replaced, the
+ *  content types of those added, and a part whose checksum is wrong. */
 export type Extras = {
   readonly names?: Readonly<Record<string, string>>;
   readonly macros?: boolean;
+  readonly date1904?: boolean;
+  readonly asDisplayed?: boolean;
+  readonly typedByDefault?: boolean;
   readonly parts?: Parts;
   readonly types?: Readonly<Record<string, string>>;
   readonly damaged?: string;
@@ -97,13 +101,15 @@ export type Extras = {
 /** A workbook of these sheets, in order. */
 export function workbook(sheets: Readonly<Record<string, Cells>>, extras: Extras = {}): Uint8Array<ArrayBuffer> {
   const names = Object.keys(sheets);
-  const { macros = false } = extras;
+  const { macros = false, date1904 = false, asDisplayed = false, typedByDefault = false } = extras;
   const types = {
     "xl/workbook.xml": macros
       ? "application/vnd.ms-excel.sheet.macroEnabled.main+xml"
       : `${SPREADSHEET}.sheet.main+xml`,
     "xl/styles.xml": `${SPREADSHEET}.styles+xml`,
-    ...Object.fromEntries(names.map((_, i) => [`xl/worksheets/sheet${i + 1}.xml`, `${SPREADSHEET}.worksheet+xml`])),
+    ...(typedByDefault
+      ? {}
+      : Object.fromEntries(names.map((_, i) => [`xl/worksheets/sheet${i + 1}.xml`, `${SPREADSHEET}.worksheet+xml`]))),
     ...(macros ? { "xl/vbaProject.bin": "application/vnd.ms-office.vbaProject" } : {}),
     ...extras.types,
   };
@@ -115,14 +121,16 @@ export function workbook(sheets: Readonly<Record<string, Cells>>, extras: Extras
   const parts: Record<string, string | Uint8Array> = {
     "[Content_Types].xml":
       `<Types xmlns="${TYPES}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+      (typedByDefault ? `<Default Extension="xml" ContentType="${SPREADSHEET}.worksheet+xml"/>` : "") +
       `${Object.entries(types)
         .map(([part, type]) => `<Override PartName="/${part}" ContentType="${type}"/>`)
         .join("")}</Types>`,
     "_rels/.rels": `<Relationships xmlns="${PACKAGE}">${relationship(1, "officeDocument", "xl/workbook.xml")}</Relationships>`,
     "xl/workbook.xml":
-      `<workbook xmlns="${MAIN}" xmlns:r="${RELATIONSHIPS}"><sheets>` +
+      `<workbook xmlns="${MAIN}" xmlns:r="${RELATIONSHIPS}">${date1904 ? '<workbookPr date1904="1"/>' : ""}<sheets>` +
       names.map((name, i) => `<sheet name="${escaped(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") +
-      `</sheets>${defined === "" ? "" : `<definedNames>${defined}</definedNames>`}</workbook>`,
+      `</sheets>${defined === "" ? "" : `<definedNames>${defined}</definedNames>`}` +
+      `${asDisplayed ? '<calcPr fullPrecision="0"/>' : ""}</workbook>`,
     "xl/_rels/workbook.xml.rels":
       `<Relationships xmlns="${PACKAGE}">` +
       names.map((_, i) => relationship(i + 1, "worksheet", `worksheets/sheet${i + 1}.xml`)).join("") +

@@ -47,3 +47,33 @@ None to another package. Notices taken: none open.
 | `hh9c9q` | Technical, a defect | A date formula is compared as its date text (`found/formats`' `cached`, `2022-09-29`) with the engine's number (`44833`), so `analysis` would record it as differing; one city workbook here has such cells. | `FormulaCell` carries the stored number, as `ConstantCell` does, and `analysis` compares that. |
 | `6hh8mt`, `daq5hh` | Technical | `SheetEngine.identity` is fixed when bound, while the worker rolls out on its own. | `analysis` takes the identity from each answer (`answeredBy`). |
 | `63h1kb` | Technical | A workbook of 9 MB to 50 MB is within its kind's limit, but this engine cannot recompute it in one isolate. | It is held and read as any other, and disclosed as not recomputed here with the limit (`40mtmb`). |
+
+## Fixes
+
+From the blind verification (`sheet-worker-verify.md`): 18 fixed, none rejected. The wasm and the crate are unchanged, byte for byte; what the engine does not tell is worked out in TypeScript around it. Where this section and the text above differ, this one holds.
+
+- **V1 fixed.** The memory a workbook will need is estimated from its parts, formulas and cells before the engine loads it, and over 96 MB it is refused (`over-limit`, measure `memory`). The costs are fitted to the engine's measured memory. A text a formula makes (`REPT`) is not counted, and the contract says so.
+- **V2 fixed.** Each cell carries `doubt`: the cause, function and cell where a result was reached past what the engine cannot compute, followed through references, names and spilled cells. `counts.doubted` counts them. Not seen, and stated in the contract: a formula that absorbs its own `not-implemented` error.
+- **V3 fixed.** The bytes read are hashed; `capture-altered` where they are not the capture. The test that stored another workbook under a digest now expects the refusal.
+- **V4 fixed.** Sheets are told by their root element, not their content type.
+- **V5 fixed.** Formulas are read from the markup (CDATA, character references), and a reference by a file's name or path is seen.
+- **V6 fixed.** A cause is told from the engine's error and message. One fixture's test had called 335 cells `implicit-intersection` that are not: the engine refuses to match an empty cell. They are `not-implemented`, and the test now states each cause's count.
+- **V7 fixed.** New causes `unsupported-name` and `unsupported-formula`.
+- **V8 fixed.** `volatile` covers `RANDARRAY`, names, and every cell that rests on a volatile one.
+- **V9 fixed.** Both settings are refused: `setting-unsupported`.
+- **V10 fixed.** The row's standard is now 9,000,000, since over it a workbook is refused and nothing reads it in the background; the worker refuses on the standard.
+- **V11 fixed.** The client checks the limit's key, each value's form, the counts against the cells, and that a cause names a function exactly when it should.
+- **V12, V13, V14 fixed.** Near misses of the version answer and the refusals; `cpuMs`; every message in the case that lists errors.
+- **V15 fixed.** `makeGlue` takes the clock and the randomness. The changed recipe was run and gives the committed glue and the same wasm.
+- **V16 fixed.** `tsconfig.json` compiles the contract and the client without the Workers types; `src/tsconfig.json` the worker's files.
+- **V17 fixed.** `part-unreadable` or `not-xlsx` comes from the container's own reading. A cause still rests on the engine's message (V6), the only place it states one; the engine is pinned and tests hold each message used.
+- **V18 fixed.** The placeholder is removed.
+
+**Contract changes.** `found/runtime-limits`: a new ceiling, `sheet_worker.memory_bytes`, and the standard of `sheet_worker.bytes` (the figure `boundOf` gives is the same). `BoundKey` widens by one key; its users are `formats`, `formats-container`, `formats-pdf`, `html-capture`, `images`, `readers-civic` and this package. This package's own: `RecomputedCell.doubt`, `CellDoubt`, `RecomputeCounts.doubted`, two causes, `capture-altered`, the measure `memory`, `setting-unsupported` with `UnsupportedSetting`, `VersionAnswer.limits.memory`; no package uses it yet.
+
+**Decisions (technical).**
+
+1. A doubted result keeps its value, so a result that agrees still counts as agreeing. *Tradeoff:* the caller must read `doubt` before it records a difference; a result that did not in fact rest on the lacking part is listed as not computed where it differs.
+2. A cell that rests on `OFFSET` or `INDIRECT` is volatile too, though its value is often steady. *Tradeoff:* fewer cells compared, never a false difference.
+3. A workbook with dates from 1904 is refused whole, even if it uses no date function. *Tradeoff:* simple and never wrong, against sums that could have been recomputed.
+4. The memory limit admits about 30,000 short formulas, fewer long ones. *Tradeoff:* larger models are refused, not risked. Two workbooks near the limit at once may still pass the documented 128 MB, though not the 248 MB measured (`bxy03v`).

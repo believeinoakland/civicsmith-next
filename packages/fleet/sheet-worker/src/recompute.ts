@@ -1,23 +1,28 @@
 // One workbook recomputed: what is refused before the engine sees it, then the engine's load and evaluation, and its
 // cells in the contract's terms.
 
-import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
-import type { CellError, CellValue, Recomputed, RecomputedCell, WorkbookRefusal } from "../contract.ts";
-import { CAUSES, type Engine, type Evaluated, type EvaluatedCell, type Inspected } from "./engine.ts";
+import { readBounds } from "@civicsmith/found-runtime-limits";
+import type { NotAWorkbook, OverLimit, Recomputed, VersionAnswer, WorkbookRefusal } from "../contract.ts";
+import type { Engine } from "./engine.ts";
+import { judge } from "./judge.ts";
+import { survey, whyNoWorkbook } from "./survey.ts";
 
-/** The limits a workbook is held to: the most bytes, as captured and unzipped; the most cells; and the longest the
- *  engine may take to load it, in milliseconds. */
-export type Limits = { readonly bytes: number; readonly cells: number; readonly loadMs: number };
+/** The limits a workbook is held to: the most bytes, as captured and unzipped; the most cells; the most memory it is
+ *  estimated to need, in bytes; and the longest the engine may take to load it, in milliseconds. */
+export type Limits = VersionAnswer["limits"];
 
-/** The limits measured for this engine in one isolate. Its memory runs at three to seven times a workbook's unzipped
- *  bytes, so memory binds before CPU does. */
+const ROWS = readBounds.sheet_worker;
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+/** The limits of this engine in one isolate, each its row's standard, since a workbook over one is refused. */
 export const LIMITS: Limits = Object.freeze({
-  bytes: boundOf("sheet_worker", "bytes"),
-  cells: boundOf("sheet_worker", "cells"),
-  loadMs: boundOf("sheet_worker", "ms"),
+  bytes: ROWS.bytes.standard,
+  cells: ROWS.cells.standard,
+  memory: ROWS.memory_bytes.standard,
+  loadMs: ROWS.ms.standard,
 });
 
-/** The clock, and a wait until the next turn. */
+/** The clock, in milliseconds, and a wait until the next turn. */
 export type Time = { readonly now: () => number; readonly turn: () => Promise<void> };
 
 /** What recomputing a workbook comes to, before who answered is added. */
@@ -26,65 +31,21 @@ export type Outcome =
 
 /** The refusal of a size over a limit, or null. */
 export function overLimit(
-  measure: "file-bytes" | "unzipped-bytes" | "cells",
+  measure: OverLimit["measure"],
   size: number,
   limits: Limits,
   sizeIsFloor = false,
 ): Outcome | null {
   const [limit, { key }] =
-    measure === "cells" ? [limits.cells, readBounds.sheet_worker.cells] : [limits.bytes, readBounds.sheet_worker.bytes];
+    measure === "cells"
+      ? [limits.cells, ROWS.cells]
+      : measure === "memory"
+        ? [limits.memory, ROWS.memory_bytes]
+        : [limits.bytes, ROWS.bytes];
   return size > limit ? { ok: false, code: "over-limit", measure, key, limit, size, sizeIsFloor } : null;
 }
 
-/** Why a container is not a workbook. The engine tells the last two apart only in the sentence it answers, which opens
- *  with "part" where a part could not be read. */
-function notAWorkbook(seen: Exclude<Inspected, { workbook: true }>): Outcome {
-  const detail = !seen.zip ? "not-a-zip" : seen.why.startsWith("part ") ? "part-unreadable" : "not-xlsx";
-  return { ok: false, code: "not-a-workbook", detail };
-}
-
-function resultOf(cell: EvaluatedCell): CellValue | CellError {
-  switch (cell.type) {
-    case "number":
-      return { kind: "number", value: String(cell.value) };
-    case "text":
-      return { kind: "text", value: cell.value };
-    case "boolean":
-      return { kind: "boolean", value: cell.value ? "TRUE" : "FALSE" };
-    case "error":
-      return {
-        kind: "error",
-        error: cell.error,
-        cause: CAUSES[cell.cause] ?? "undetermined",
-        function: cell.function ?? null,
-        via: cell.via ?? null,
-        message: cell.message ?? null,
-      };
-  }
-}
-
-function recomputed(evaluated: Evaluated, macrosPresent: boolean): Outcome {
-  const { counts } = evaluated;
-  return {
-    ok: true,
-    macrosPresent,
-    counts: {
-      formulaCells: counts.formula_cells,
-      errors: counts.errors,
-      volatile: counts.volatile,
-      spillCells: evaluated.spill_cells,
-    },
-    cells: evaluated.cells.map(
-      (cell): RecomputedCell => ({
-        sheet: cell.sheet,
-        cell: cell.cell,
-        formula: cell.formula,
-        volatile: cell.volatile,
-        result: resultOf(cell),
-      }),
-    ),
-  };
-}
+const notAWorkbook = (detail: NotAWorkbook): Outcome => ({ ok: false, code: "not-a-workbook", detail });
 
 /** Recomputes the workbook in `bytes` with `engine`, or answers why not. An engine that throws, by its own error or by
  *  a trap, is a refusal of this workbook. */
@@ -93,13 +54,18 @@ export async function recompute(engine: Engine, bytes: Uint8Array, limits: Limit
   let stage: "load" | "evaluate" = "load";
   try {
     const seen = engine.inspect(bytes, limits.bytes, limits.cells);
-    if (!seen.workbook) return notAWorkbook(seen);
-    const over =
-      overLimit("unzipped-bytes", seen.unzipped_bytes, limits, true) ?? overLimit("cells", seen.cells ?? 0, limits);
+    if (!seen.workbook) return notAWorkbook(seen.zip ? await whyNoWorkbook(bytes) : "not-a-zip");
+    const long = overLimit("unzipped-bytes", seen.unzipped_bytes, limits, true);
+    if (long !== null) return long;
+    const held = await survey(bytes);
+    if (held === null) return notAWorkbook("part-unreadable");
+    const over = overLimit("cells", held.cells, limits) ?? overLimit("memory", held.memory, limits);
     if (over !== null) return over;
-    const { parts, formulas, defined_names: definedNames } = seen.external;
+    const { externalFormulas: formulas, externalNames: definedNames } = held;
+    const { parts } = seen.external;
     if (parts + formulas + definedNames > 0)
       return { ok: false, code: "external-links", parts, formulas, definedNames };
+    if (held.setting !== null) return { ok: false, code: "setting-unsupported", setting: held.setting };
 
     const began = time.now();
     engine.load(bytes);
@@ -107,12 +73,21 @@ export async function recompute(engine: Engine, bytes: Uint8Array, limits: Limit
     await time.turn();
     const elapsedMs = time.now() - began;
     if (elapsedMs > limits.loadMs) {
-      const { key } = readBounds.sheet_worker.ms;
+      const { key } = ROWS.ms;
       return { ok: false, code: "time-limit", key, limitMs: limits.loadMs, elapsedMs };
     }
 
     stage = "evaluate";
-    return recomputed(engine.evaluate(), seen.macros);
+    const { sheets, cells, spill_cells: spillCells } = engine.evaluate();
+    // Its memory can go before the answer is made.
+    engine.close();
+    const judged = judge(cells, sheets, held.names, held.filled);
+    return {
+      ok: true,
+      macrosPresent: seen.macros,
+      counts: { ...judged.counts, spillCells },
+      cells: judged.cells,
+    };
   } catch (error) {
     return { ok: false, code: "engine-failed", stage, message: error instanceof Error ? error.message : String(error) };
   }

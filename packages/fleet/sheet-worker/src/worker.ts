@@ -7,6 +7,7 @@ import { type Environment, sheetWorker } from "./handler.ts";
 const handler = sheetWorker({
   engine,
   now: () => Date.now(),
+  random: () => Math.random(),
   turn: () => new Promise((resolve) => setTimeout(resolve, 0)),
 });
 

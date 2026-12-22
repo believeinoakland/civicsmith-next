@@ -73,7 +73,6 @@ test("documents' whole-file rows stand at 100 MB, and spreadsheets' and images' 
   for (const [k, n] of [
     ["xlsx", "declared_text"],
     ["ods", "content_xml"],
-    ["sheet_worker", "bytes"],
     ["image", "cover_bytes"],
     ["workbook", "bytes"],
   ] as const) {
@@ -104,6 +103,8 @@ test("the heavy kinds' alpha figures are the ones read now", () => {
   assert.equal(boundOf("workbook", "cells"), 250_000);
   assert.equal(boundOf("sheet_worker", "cells"), 250_000);
   assert.equal(boundOf("sheet_worker", "bytes"), 9_000_000);
+  assert.equal(readBounds.sheet_worker.bytes.standard, 9_000_000);
+  assert.equal(boundOf("sheet_worker", "memory_bytes"), 96 * mib);
   assert.equal(boundOf("sheet_worker", "ms"), 120_000);
   assert.equal(boundOf("office", "retained_objects"), 250_000);
   assert.equal(readBounds.workbook.cells.standard, 250_000);
