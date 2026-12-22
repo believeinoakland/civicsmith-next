@@ -93,6 +93,7 @@ export async function assertRun(
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:xx89t3 — Every authored act is attributed
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export async function withdrawRun(
   state: TiesState,
   ctx: CallContext,
