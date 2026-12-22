@@ -6,10 +6,13 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b test",
+    "typecheck": "tsc -b test test/workers",
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@civicsmith/found-calc": "workspace:*",
+    "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
@@ -21,6 +24,10 @@
     "@civicsmith/slice-case-document": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/found-formats-container": "workspace:*",
+    "@civicsmith/found-runtime-limits": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

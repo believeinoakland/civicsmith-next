@@ -1,0 +1,354 @@
+// What a court order withholds: what each of its parts reaches when it is placed, what stands now, and how an edition
+// stands under it.
+import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import { type CaseDocument, caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-document";
+import type { EditionRef, EditionStanding, OrderedPart, OrderRef, Stamp, Withholding } from "../contract.ts";
+import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
+import { inJson, type Kernel, text, textOrNull, whole, wholeOrNull } from "./kernel.ts";
+import { covers, valueAt } from "./paths.ts";
+import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, STAMPS, WORDS } from "./tables.ts";
+import { factsOf, textOf } from "./texts.ts";
+import { type Said, wordsDigest, wordsOfDocument } from "./words.ts";
+
+// ---- the editions ----
+
+/** The facts of a published edition as it was signed, or `null` for one not published. */
+export function documentAt(kernel: Kernel, { case: of, edition }: EditionRef): CaseDocument | null {
+  const row = kernel.one(sql`SELECT document FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
+  return row === null ? null : factsOf(textOf(kernel, text(row, "document")));
+}
+
+export const newestOf = (kernel: Kernel, of: Id<"CASE">): number | null => {
+  const row = kernel.one(sql`SELECT max(edition) AS newest FROM ${EDITIONS} WHERE case_id = ${of}`);
+  return row === null ? null : wholeOrNull(row, "newest");
+};
+
+// ---- what an order reaches ----
+
+/** One thing an order's part reaches, as `REACH` keeps it. */
+export type Reached = { readonly place: number; readonly namesFinding: boolean } & (
+  | { readonly reached: "edition" | "text"; readonly in: EditionRef }
+  | { readonly reached: "field"; readonly in: EditionRef; readonly at: string }
+  | { readonly reached: "file"; readonly in: EditionRef | null; readonly sha256: Sha256Hex }
+  | { readonly reached: "entry"; readonly case: Id<"CASE">; readonly entry: number }
+  | { readonly reached: "words"; readonly sha256: Sha256Hex }
+);
+
+type Found = Reached extends infer R ? (R extends unknown ? Omit<R, "place" | "namesFinding"> : never) : never;
+
+/** Finds what one part of an order reaches, wherever the published record has it, or `null` for a part that the case,
+ *  the editions its entry concerns or the docket does not have. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export function reachOf(
+  kernel: Kernel,
+  of: Id<"CASE">,
+  concerned: readonly number[],
+  part: OrderedPart,
+  place: number,
+): readonly Reached[] | null {
+  const all = new Map<string, Reached>();
+  const reach = (found: Found, namesFinding = false): void => {
+    const one = { ...found, place, namesFinding } as Reached;
+    all.set(canonicalJson(one), one);
+  };
+  // One document is held at a time, since each may be large.
+  let last: { readonly key: string; readonly document: CaseDocument } | null = null;
+  const documentOf = (ref: EditionRef): CaseDocument => {
+    const key = `${ref.case} ${ref.edition}`;
+    if (last?.key !== key) {
+      const document = documentAt(kernel, ref);
+      if (document === null) throw new Error("publication: an edition it lists is not held");
+      last = { key, document };
+    }
+    return last.document;
+  };
+
+  /** A field, with each file that says what it says. */
+  const field = (ref: EditionRef, at: string): void => {
+    const document = documentOf(ref);
+    reach({ reached: "field", in: ref, at }, namesAFinding(document, at));
+    for (const finding of inFindingText(document, at))
+      reach({ reached: "file", in: null, sha256: findingText(document, finding).sha256 });
+    for (const digest of figureFilesAt(document, at)) reach({ reached: "file", in: null, sha256: digest });
+  };
+
+  const entryOf = (given: Id<"CASE">, row: Row): void => {
+    reach({ reached: "entry", case: given, entry: whole(row, "entry") });
+    reach({ reached: "file", in: null, sha256: text(row, "text_sha256") as Sha256Hex });
+  };
+
+  /** Fields of one edition, and the same words wherever else they are the whole of a field. */
+  const fields = (edition: number, paths: readonly string[]): void => {
+    const ref = { case: of, edition };
+    const document = documentOf(ref);
+    const words = new Map<string, Said>();
+    for (const said of wordsOfDocument(document))
+      if (paths.some((at) => covers(at, said.at))) words.set(wordsDigest(said.text), said);
+    // A role or a strength is stated again in what the next edition says of this one.
+    const restated: { readonly inquiry: string; readonly at: string; readonly of: "role" | "strength" }[] = [];
+    for (const [i, { key }] of document.findings.entries()) {
+      const inquiry = document.chain.find((one) => one.key === key)?.inquiry;
+      if (inquiry === undefined) continue;
+      for (const said of ["role", "strength"] as const)
+        for (const at of paths) {
+          const whereIt = `findings[${i}].${said}`;
+          if (covers(at, whereIt)) restated.push({ inquiry, at: said, of: said });
+          else if (covers(whereIt, at)) restated.push({ inquiry, at: `${said}${at.slice(whereIt.length)}`, of: said });
+        }
+    }
+    for (const at of paths) field(ref, at);
+    const next = { case: of, edition: edition + 1 };
+    if (
+      restated.length > 0 &&
+      kernel.one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${next.edition}`) !== null
+    ) {
+      const stated = documentOf(next).previous?.findings ?? [];
+      // One already said to be withheld says no more than that.
+      for (const { inquiry, at, of: said } of restated)
+        for (const [j, one] of stated.entries())
+          if (one.inquiry === inquiry && !(typeof one[said] === "object" && "withheldBy" in one[said]))
+            field(next, `previous.findings[${j}].${at}`);
+    }
+    for (const digest of words.keys()) reach({ reached: "words", sha256: digest as Sha256Hex });
+    const elsewhere = new Map<string, EditionRef>();
+    for (const json of inJson([...words.keys()]))
+      for (const row of kernel.rows(
+        sql`SELECT DISTINCT case_id, edition, entry FROM ${WORDS} WHERE word IN (SELECT value FROM json_each(${json}))`,
+      )) {
+        const holder = text(row, "case_id") as Id<"CASE">;
+        const entry = wholeOrNull(row, "entry");
+        if (entry === null) {
+          const found = { case: holder, edition: whole(row, "edition") };
+          elsewhere.set(`${found.case} ${found.edition}`, found);
+          continue;
+        }
+        const held = kernel.one(
+          sql`SELECT entry, text_sha256 FROM ${ENTRIES} WHERE case_id = ${holder} AND entry = ${entry}`,
+        );
+        if (held !== null) entryOf(holder, held);
+      }
+    for (const found of elsewhere.values())
+      for (const said of wordsOfDocument(documentOf(found)))
+        if (
+          words.has(wordsDigest(said.text)) &&
+          !(found.case === of && found.edition === edition && paths.some((at) => covers(at, said.at)))
+        )
+          field(found, said.at);
+  };
+
+  switch (part.part) {
+    case "edition":
+      for (const edition of concerned) reach({ reached: "edition", in: { case: of, edition } }, true);
+      break;
+    case "material": {
+      const { material } = part;
+      const named = kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`);
+      const placed = kernel.rows(
+        sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${material}`,
+      );
+      if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
+      reach({ reached: "file", in: null, sha256: material });
+      const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+      for (const row of kernel.rows(
+        sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
+      ))
+        reach({ reached: "file", in: null, sha256: text(row, "sha256") as Sha256Hex });
+      for (const row of named) {
+        const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+        for (const at of saidOfMaterial(documentOf(ref), material)) field(ref, at);
+        for (const digest of givenFrom(documentOf(ref), material)) reach({ reached: "file", in: null, sha256: digest });
+      }
+      // An entry has no part of its own that could be left out, so one that brings the document is withheld whole.
+      for (const row of placed) entryOf(text(row, "case_id") as Id<"CASE">, row);
+      break;
+    }
+    case "file": {
+      if (!concerned.includes(part.edition)) return null;
+      const file = kernel.one(
+        sql`SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${part.edition} AND path = ${part.path}`,
+      );
+      const entry = readCaseFilePath(part.path);
+      if (file === null || entry === null) return null;
+      const ref = { case: of, edition: part.edition };
+      if (entry.is === "case_document" || entry.is === "complete_edition") {
+        reach({ reached: "text", in: ref }, true);
+        break;
+      }
+      const digest = text(file, "sha256") as Sha256Hex;
+      for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`))
+        reach({
+          reached: "file",
+          in: { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") },
+          sha256: digest,
+        });
+      if (entry.is === "finding") {
+        // A finding's own text is stated in the case's text too, field by field.
+        const document = documentOf(ref);
+        const place = document.chain.findIndex(({ key }) => key === entry.finding);
+        const fieldsOfIt = wordsOfDocument(document)
+          .map(({ at }) => at)
+          .filter((at) => covers(`chain[${place}]`, at) && inFindingText(document, at).length > 0);
+        fields(part.edition, fieldsOfIt);
+      }
+      break;
+    }
+    case "field":
+      if (!concerned.includes(part.edition)) return null;
+      if (valueAt(documentOf({ case: of, edition: part.edition }), part.at) === undefined) return null;
+      fields(part.edition, [part.at]);
+      break;
+    case "entry": {
+      const row = kernel.one(
+        sql`SELECT entry, text_sha256, captured_sha256, captured_bytes FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${part.entry}`,
+      );
+      if (row === null) return null;
+      entryOf(of, row);
+      if (row["captured_bytes"] !== null)
+        reach({ reached: "file", in: null, sha256: text(row, "captured_sha256") as Sha256Hex });
+    }
+  }
+  return [...all.values()];
+}
+
+// ---- what stands now ----
+
+const orderOf = (row: Row): OrderRef => ({
+  case: text(row, "order_case") as Id<"CASE">,
+  entry: whole(row, "order_entry"),
+});
+
+/** One thing withheld from an edition now. */
+export type Standing = {
+  readonly reached: "edition" | "text" | "field" | "file";
+  readonly withholding: Withholding;
+};
+
+/** Everything an order withholds from an edition now, the earliest order first. */
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+export const withheldFrom = (kernel: Kernel, { case: of, edition }: EditionRef): readonly Standing[] =>
+  kernel
+    .rows(
+      sql`SELECT r.order_case, r.order_entry, r.reached, r.at, h.effect, h.part FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.case_id = ${of} AND r.edition = ${edition} AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) ORDER BY h.write_order, r.seq`,
+    )
+    .map((row) => ({
+      reached: text(row, "reached") as Standing["reached"],
+      withholding: {
+        part: JSON.parse(text(row, "part")) as OrderedPart,
+        at: textOrNull(row, "at"),
+        effect: text(row, "effect") as Withholding["effect"],
+        by: orderOf(row),
+      },
+    }));
+
+/** The order that withholds the whole of an edition's text, or `null`. */
+export const wholeWithheldBy = (standing: readonly Standing[]): OrderRef | null =>
+  standing.find(({ reached }) => reached === "edition" || reached === "text")?.withholding.by ?? null;
+
+/** The order that withholds what stands at a path of an edition's text, or `null`. */
+export const withheldAt = (standing: readonly Standing[], path: string): OrderRef | null =>
+  wholeWithheldBy(standing) ??
+  standing.find(({ withholding: { at } }) => at !== null && covers(at, path))?.withholding.by ??
+  null;
+
+/** The order that withholds any part of what stands at a path, or `null`. */
+export const withheldWithin = (standing: readonly Standing[], path: string): OrderRef | null =>
+  withheldAt(standing, path) ??
+  standing.find(({ withholding: { at } }) => at !== null && covers(path, at))?.withholding.by ??
+  null;
+
+/** The first of the digests an order now withholds, as a file or as words, or `null`. The order they are given in is
+ *  the one they are looked for in. */
+export function firstWithheld(
+  kernel: Kernel,
+  reached: "file" | "words",
+  digests: readonly string[],
+): { readonly place: number; readonly by: OrderRef } | null {
+  const held = new Map<string, OrderRef>();
+  for (const json of inJson([...new Set(digests)]))
+    for (const row of kernel.rows(
+      sql`SELECT r.order_case, r.order_entry, r.sha256 FROM ${REACH} r WHERE r.sha256 IN (SELECT value FROM json_each(${json})) AND r.reached = ${reached} AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) ORDER BY r.write_order`,
+    )) {
+      const digest = text(row, "sha256");
+      if (!held.has(digest)) held.set(digest, orderOf(row));
+    }
+  const place = digests.findIndex((digest) => held.has(digest));
+  const by = held.get(digests[place] ?? "");
+  return by === undefined ? null : { place, by };
+}
+
+/** The order that withholds a docket entry now, or `null`. */
+export function entryWithheldBy(kernel: Kernel, of: Id<"CASE">, entry: number): OrderRef | null {
+  const row = kernel.one(
+    sql`SELECT r.order_case, r.order_entry FROM ${REACH} r WHERE r.case_id = ${of} AND r.entry = ${entry} AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) ORDER BY r.write_order LIMIT 1`,
+  );
+  return row === null ? null : orderOf(row);
+}
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const anyFindingWithheld = (kernel: Kernel): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${REACH} r WHERE r.names_finding = 1 AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+  ) !== null;
+
+// ---- how an edition stands ----
+
+/** What a docket entry says, read again for the reason it put on a stamp. */
+const reasonOf = (kernel: Kernel, of: Id<"CASE">, entry: number): string => {
+  const row = kernel.one(sql`SELECT text_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`);
+  if (row === null) throw new Error("publication: a stamp's entry is not held");
+  return (JSON.parse(textOf(kernel, text(row, "text_sha256"))) as { readonly body: { readonly reason: string } }).body
+    .reason;
+};
+
+function stampOf(kernel: Kernel, row: Row): Stamp {
+  const at = text(row, "at") as Instant;
+  const by: OrderRef = { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
+  if (row["stamp"] === "withdrawn") {
+    const withheld = entryWithheldBy(kernel, by.case, by.entry);
+    return {
+      at,
+      is: "withdrawn",
+      entry: by.entry,
+      reason: withheld === null ? reasonOf(kernel, by.case, by.entry) : { withheld },
+    };
+  }
+  const places = text(row, "places");
+  const held = kernel.rows(
+    sql`SELECT h.effect, h.part, e.by_entry FROM ${HOLDS} h LEFT JOIN ${ENDS} e ON e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place WHERE h.order_case = ${by.case} AND h.order_entry = ${by.entry} AND h.place IN (SELECT value FROM json_each(${places})) ORDER BY h.place`,
+  );
+  const [first, ...rest] = held.map((one) => JSON.parse(text(one, "part")) as OrderedPart);
+  if (first === undefined || held[0] === undefined) throw new Error("publication: an order's stamp names no part");
+  const ended = held.map((one) => wholeOrNull(one, "by_entry")).filter((entry) => entry !== null);
+  return {
+    at,
+    is: "ordered",
+    by,
+    effect: text(held[0], "effect") as Withholding["effect"],
+    parts: [first, ...rest],
+    endedBy: [...new Set(ended)].sort((a, b) => a - b),
+  };
+}
+
+/** How an edition stands, with what is withheld from it where the caller has read that already. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+export function standingOf(
+  kernel: Kernel,
+  ref: EditionRef,
+  standing: readonly Standing[] = withheldFrom(kernel, ref),
+): EditionStanding {
+  const newest = newestOf(kernel, ref.case);
+  const stamps = kernel
+    .rows(
+      sql`SELECT stamp, by_case, by_entry, places, at FROM ${STAMPS} WHERE case_id = ${ref.case} AND edition = ${ref.edition} ORDER BY write_order`,
+    )
+    .map((row) => stampOf(kernel, row));
+  return {
+    newest: newest !== null && newest > ref.edition ? newest : null,
+    withdrawn: stamps.some(({ is }) => is === "withdrawn"),
+    stamps,
+    withheld: standing.map(({ withholding }) => withholding),
+  };
+}

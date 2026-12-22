@@ -1,0 +1,690 @@
+// Helpers shared by the cases run in workerd: the published record started over the case's own object as the composition
+// root starts it, with the one op of credentials it calls answered from a list; a sound case and its files; owners'
+// throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the five steps by which an act crosses.
+import assert from "node:assert/strict";
+import { contentAddress, readExtent } from "@civicsmith/found-passages";
+import {
+  caseRatifyStatement,
+  docketStatement,
+  NS_DOCKET,
+  NS_RATIFY,
+  normalizeKey,
+  ratifyStatement,
+  type SshPublicKey,
+  sha256Hex,
+} from "@civicsmith/found-signatures";
+import { CREDENTIALS_PACKAGE, type KeyUnaccepted, keyStanding } from "@civicsmith/kernel-credentials";
+import {
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+  type TeamSlug,
+} from "@civicsmith/kernel-grammar";
+import {
+  admitCaller,
+  bindOpsPackage,
+  type CallContext,
+  createOps,
+  provideOp,
+  registerClassResolver,
+  registerSightProducer,
+  type SessionId,
+} from "@civicsmith/kernel-ops";
+import { bindRecordPackage, createRecord, RECORD_PACKAGE, type RecordHold } from "@civicsmith/kernel-record";
+import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  type Scheduler,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  type Actor,
+  bindEveryScope,
+  bindPackage,
+  type Clock,
+  type FileStore,
+  openFiles,
+  openStore,
+  type PackageStore,
+  parseActor,
+  parseStoreName,
+  type Store,
+} from "@civicsmith/kernel-store";
+import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
+import {
+  CASE_FORMAT,
+  type CaseDocument,
+  type CaseLeg,
+  CHECKS_VERSION,
+  type ChainFinding,
+  type CitedPassage,
+  chainFacts,
+  type FindingRole,
+  lensFingerprint,
+  type Material,
+  type Sentence,
+  writeCaseDocument,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  appendDocketEntry,
+  type ClearedEdition,
+  type ClearedEntry,
+  carryFile,
+  clearEdition,
+  clearEntry,
+  type Delivered,
+  DOCKET_FORMAT,
+  type DocketEntry,
+  drawCaseId,
+  type EditionRef,
+  type EntryBody,
+  type EntryCapture,
+  filesOwed,
+  nextDocketEntry,
+  nextEdition,
+  type OrderedPart,
+  PUBLICATION_PACKAGE,
+  type Publication,
+  type PublicationStart,
+  type PublishedReceipt,
+  publishEdition,
+  readyEdition,
+  readyEntry,
+  type SignedEdition,
+  startPublication,
+  verifyDocketEntry,
+  verifyEdition,
+  writeDocketEntry,
+} from "../../contract.ts";
+
+export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
+  return outcome.value;
+}
+
+/** Asserts a refusal, with its whole detail. */
+export function refused(outcome: Outcome<unknown, string, object>, code: string, detail: object = {}, label?: string) {
+  assert.deepEqual(outcome.ok ? { ok: true } : { ...outcome }, { ok: false, code, ...detail }, label);
+}
+
+// ---- keys ----
+
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+const joined = (...all: readonly Uint8Array[]): Uint8Array => new Uint8Array(all.flatMap((one) => [...one]));
+const u32 = (n: number): Uint8Array => new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+const field = (given: string | Uint8Array): Uint8Array => {
+  const its = typeof given === "string" ? bytes(given) : given;
+  return joined(u32(its.length), its);
+};
+const base64 = (given: Uint8Array): string => btoa(String.fromCharCode(...given));
+
+export type Key = { readonly key: SshPublicKey; readonly wire: Uint8Array; readonly priv: CryptoKey };
+
+export async function newKey(): Promise<Key> {
+  const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  const raw = new Uint8Array((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
+  const wire = joined(field("ssh-ed25519"), field(raw));
+  const key = normalizeKey(base64(wire));
+  assert.ok(key !== null);
+  return { key, wire, priv: pair.privateKey };
+}
+
+/** An armored SSHSIG over a message, field by field as PROTOCOL.sshsig says. */
+export async function sign(by: Key, namespace: string, message: Uint8Array): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-512", message));
+  const over = joined(bytes("SSHSIG"), field(namespace), field(""), field("sha512"), field(hash));
+  const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", by.priv, over));
+  const blob = joined(
+    bytes("SSHSIG"),
+    u32(1),
+    field(by.wire),
+    field(namespace),
+    field(""),
+    field("sha512"),
+    field(joined(field("ssh-ed25519"), field(signature))),
+  );
+  return `-----BEGIN SSH SIGNATURE-----\n${base64(blob).replace(/(.{70})/g, "$1\n")}\n-----END SSH SIGNATURE-----\n`;
+}
+
+const overDigest = (digest: string) => {
+  const read = sha256Hex(digest);
+  assert.ok(read !== null);
+  return read;
+};
+
+// ---- the files of a case ----
+
+const FILES = new Map<Sha256Hex, Uint8Array>();
+
+/** The digest of a file of these words, whose bytes `carry` then finds. */
+export function file(text: string): Sha256Hex {
+  const its = bytes(text);
+  const digest = sha256(its);
+  FILES.set(digest, its);
+  return digest;
+}
+export const bytesOf = (digest: Sha256Hex): Uint8Array => {
+  const held = FILES.get(digest);
+  assert.ok(held !== undefined, "a file of no fixture");
+  return held;
+};
+
+// ---- a sound case ----
+
+export const id = <P extends string>(text: string) => text as Id<P>;
+export const PROJECT = id<string>("PROJ-2026-4k7m2p9qa3xtn6bw");
+export const OTHER_PROJECT = id<string>("PROJ-2026-0c0c0c0c0c0c0c0c");
+export const LEASE_Q = id<"INQ">("INQ-2026-0001-harbor-lease");
+export const DREDGING_Q = id<"INQ">("INQ-2026-0002-dredging-cost");
+export const MINUTES = file("the minutes of the port board");
+export const MINUTES_TEXT = file("the minutes, as text");
+export const LEASE = file("the lease of pier one");
+export const LEASE_TEXT = file("the lease, as text");
+export const MINUTES_ID = "INFO-2026-0001-port-minutes";
+export const LEASE_ID = "INFO-2026-0002-port-lease";
+export const CLAIM = "The lease was approved without a vote";
+export const QUOTED = "The Board approved the lease on March 3, 2024, for $4,200.";
+
+export const PREPARED = "2026-12-20T10:00:00Z" as Instant;
+const ANA = { level: "name", name: "Ana Ruiz" } as const;
+
+export const target = (given: object) => {
+  const read = readLegTarget(given);
+  assert.ok(read.ok);
+  return read.value as never;
+};
+
+const passage = (capture: Sha256Hex, quoted: string): CitedPassage => {
+  const extent = readExtent({ kind: "pdf-page", ref: "page 4", page: 3 });
+  assert.ok(extent.ok);
+  return {
+    capture,
+    extent: extent.extent,
+    chain: null,
+    quoted,
+    address: contentAddress(capture, extent.extent, null, sha256),
+  };
+};
+
+const legFacts: CaseLeg["facts"] = {
+  own: { capture: [{ kind: "document_capture", letter: "B" }], connection: [{ kind: "edge", letter: "B" }] },
+  hunch: false,
+  independentOf: [],
+  applied: [],
+};
+
+/** A leg on a passage of a document. */
+export const contentLeg = (capture: Sha256Hex, document: string, quoted: string): CaseLeg => {
+  const cited = passage(capture, quoted);
+  return {
+    target: target({ kind: "content", document, address: cited.address }),
+    version: { capture },
+    passages: [cited],
+    role: "supports",
+    ground: null,
+    facts: legFacts,
+  };
+};
+
+/** A leg on another question of the chain. */
+export const questionLeg = (inquiry: Id<"INQ">): CaseLeg => ({
+  target: target({ kind: "inquiry", inquiry }),
+  role: "supports",
+  ground: null,
+  facts: { ...legFacts, own: { capture: [], connection: [{ kind: "edge", letter: "B" }] } },
+});
+
+export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
+  text,
+  cites: [{ to: "finding", finding: "lease" }],
+  as: "fact",
+  ...over,
+});
+export const own = (text: string): Sentence => said(text, { cites: [], as: "own_reason" });
+
+export const document = (sha: Sha256Hex, its: string, over: object = {}): Material =>
+  ({
+    is: "document",
+    sha256: sha,
+    document: its,
+    title: `Title of ${its}`,
+    text: null,
+    custody: [{ who: { named: "City Clerk" }, did: "published it", at: PREPARED }],
+    travels: { as: "whole", container: null },
+    author: { named: "City Clerk" },
+    source: { named: "Port of Oakland", basis: "published_it" },
+    origin: `https://example.org/${its}`,
+    archivedCopy: null,
+    attestations: [{ by: "project", at: PREPARED }],
+    ...over,
+  }) as unknown as Material;
+
+export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
+  key: "lease",
+  inquiry: LEASE_Q,
+  question: "Was the harbor lease put to a vote?",
+  version: "first",
+  claim: CLAIM,
+  againstOffice: null,
+  falsifier: { stated: "Minutes that record a vote" },
+  legs: [contentLeg(MINUTES, MINUTES_ID, QUOTED), contentLeg(LEASE, LEASE_ID, "Signed for the Port of Oakland.")],
+  grounds: [],
+  independence: { state: "not_asked", shared: [] },
+  appliedToClaim: [],
+  dividedFrom: null,
+  ...over,
+});
+
+const searched = (count: number) =>
+  ({
+    outcome: count === 0 ? "never_looked" : "searched",
+    subjects: 1,
+    looked: count,
+    neverLooked: 1 - count,
+    undetermined: 0,
+    unidentified: 0,
+    lastLooked: count === 0 ? null : PREPARED,
+  }) as const;
+
+/** A case with the digests and strengths its own facts give; `roles` names the members of the case and their editions. */
+export function caseOf(
+  of: Id<"CASE">,
+  over: Partial<CaseDocument> = {},
+  roles: readonly { readonly key: string; readonly role?: FindingRole; readonly edition?: number }[] = [
+    { key: "lease" },
+  ],
+): CaseDocument {
+  const made: CaseDocument = {
+    format: CASE_FORMAT,
+    language: "en",
+    method: { grading: "civicsmith-grading/1", checks: CHECKS_VERSION },
+    team: { slug: "harbor-watch" as TeamSlug, address: "https://example.org/harbor-watch" },
+    case: of,
+    edition: 1,
+    project: PROJECT,
+    title: "The harbor lease",
+    addressed: { to: "the Port Board", for: "a public vote" },
+    area: "Port and harbor",
+    risk: "undetermined",
+    stakes: { team: null, matter: null },
+    relatedWork: [],
+    previous: null,
+    publisher: ANA,
+    preparedAt: PREPARED,
+    statementWriter: { by: ANA, from: "draft" },
+    acknowledgments: { read: [], leftOut: { writer: 1, publisher: 0, undetermined: 0 }, draft: null },
+    statements: {
+      says: [said("The lease was approved without a vote.")],
+      why_this_subject: [own("Nobody else was looking at it.")],
+      scope: [own("It covers one lease.")],
+      left_out: [own("We left out what we could not check.")],
+      acknowledgment: [own("We went in expecting carelessness.")],
+      what_changed: [],
+    },
+    account: [
+      said("The Board approved the lease on March 3, 2024.", { cites: [{ to: "leg", finding: "lease", leg: 0 }] }),
+    ],
+    machineDrafts: [],
+    exclusions: [],
+    bar: { capture: "B", connection: "C", declaredAt: PREPARED, reason: "Others must be able to check it" },
+    findings: [],
+    chain: [finding()],
+    materials: [document(MINUTES, MINUTES_ID, { text: MINUTES_TEXT }), document(LEASE, LEASE_ID, { text: LEASE_TEXT })],
+    calculations: [],
+    searched: {
+      at: PREPARED,
+      levels: { meaning: searched(0), content: searched(1), documents: searched(1), internet: searched(0) },
+      looks: [],
+    },
+    timeline: { theyDid: [], weDid: [] },
+    actions: [],
+    lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
+    contradictions: [],
+    people: [],
+    ties: [{ by: ANA, at: PREPARED, signs: true, ties: [] }],
+    comments: [],
+    thinking: [],
+    ...over,
+  };
+  const findings = roles.map(({ key, role = "relied_on", edition = 1 }) => {
+    const its = made.chain.find((one) => one.key === key);
+    assert.ok(its);
+    const read = gradeFinding(made.method.grading, chainFacts(made), key);
+    assert.ok(read.ok);
+    return {
+      key,
+      role,
+      edition,
+      sha256: sha256(writeFinding(its, made.format)),
+      strength: freezeStrength(read.value),
+    };
+  });
+  return { ...made, findings: over.findings ?? findings };
+}
+
+// ---- the world ----
+
+export type TestClock = Clock & { advance(milliseconds: number): void };
+export const DAY = 24 * 60 * 60_000;
+
+export const actor = (name: string): Actor => value(parseActor(name));
+/** Two owners of the project, and a member who owns nothing. */
+export const ANA_M = actor("ana");
+export const BO_M = actor("bo");
+export const CY_M = actor("cy");
+
+/** What each case may change of what the published record is given. */
+export type World = {
+  readonly state: DurableObjectState;
+  readonly env: CasesEnv;
+  readonly clock: TestClock;
+  readonly store: Store;
+  readonly given: PublicationStart;
+  readonly record: RecordHold;
+  readonly publication: Publication;
+  readonly scheduler: Scheduler;
+  readonly files: FileStore;
+  readonly name: string;
+  readonly ctx: CallContext;
+  readonly stranger: CallContext;
+  /** The key each member signs with. */
+  readonly keys: ReadonlyMap<Actor, Key>;
+  /** What is true now, which a case may change. */
+  readonly now: {
+    team: TeamSlug | null;
+    displayName: string | null;
+    owners: Map<string, readonly Actor[]>;
+    refusedKeys: Map<string, KeyUnaccepted>;
+    /** Whether the randomness gives the same bytes each time. */
+    randomStuck: boolean;
+  };
+};
+
+export async function world(state: DurableObjectState, env: CasesEnv, bucket: unknown = env.FILES): Promise<World> {
+  let at = Date.UTC(2026, 11, 21, 9, 30);
+  const clock: TestClock = {
+    now: () => at,
+    advance(milliseconds) {
+      at += milliseconds;
+    },
+  };
+  const now: World["now"] = {
+    team: "harbor-watch" as TeamSlug,
+    displayName: "Harbor Watch of Oakland",
+    owners: new Map([
+      [PROJECT, [ANA_M, BO_M]],
+      [OTHER_PROJECT, [ANA_M]],
+    ]),
+    refusedKeys: new Map(),
+    randomStuck: false,
+  };
+  const randomness = {
+    fill: (into: Uint8Array) => void (now.randomStuck ? into.fill(7) : crypto.getRandomValues(into)),
+  };
+  // Every case of a file shares one bucket, so each has a team's name of its own.
+  const name = `team-${crypto.randomUUID()}`;
+  const store = value(openStore(state.storage, value(parseStoreName(name)), clock, randomness));
+  const stores = value(bindEveryScope(store, RECORD_PACKAGE));
+  const recordKernel = createRecord(clock, randomness);
+  const own = value(bindPackage(store, PUBLICATION_PACKAGE)) as PackageStore;
+  const record = value(bindRecordPackage(recordKernel, stores.published, PUBLICATION_PACKAGE, []));
+
+  const keys = new Map<Actor, Key>();
+  for (const member of [ANA_M, BO_M, CY_M]) keys.set(member, await newKey());
+
+  const ops = createOps<never, never>(clock);
+  value(
+    registerClassResolver(ops, async (presented) => ({
+      ok: true as const,
+      value:
+        presented === undefined
+          ? { caller: actor("stranger"), class: "stranger", actsFor: null, session: null }
+          : presented === "scheduler"
+            ? { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null }
+            : { caller: ANA_M, class: "interface", actsFor: ANA_M, session: "s-1" as SessionId },
+    })),
+  );
+  value(
+    registerSightProducer(ops, () => ({
+      ok: true as const,
+      value: { projects: "all" as const, skeleton: [], administers: false },
+    })),
+  );
+  value(
+    provideOp(
+      value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
+      keyStanding,
+      async (_, { member, key }) => {
+        const mine = keys.get(member)?.key === (key as string);
+        const why = mine ? (now.refusedKeys.get(key) ?? null) : ("key_absent" as const);
+        return { ok: true, value: { accepted: why === null, why } };
+      },
+      null,
+      null,
+    ),
+  );
+  const publicationOps = value(bindOpsPackage(ops, PUBLICATION_PACKAGE));
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      {
+        get: async () => await state.storage.getAlarm(),
+        set: async (when) => await state.storage.setAlarm(when),
+        remove: async () => await state.storage.deleteAlarm(),
+      },
+      value(bindPackage(store, SCHEDULER_PACKAGE)) as PackageStore,
+      60_000,
+    ),
+  );
+  const files = value(openFiles(bucket, value(parseStoreName(name)), "published"));
+  const given: PublicationStart = {
+    store: own,
+    record,
+    ops: publicationOps,
+    scheduler: value(bindSchedulerPackage(scheduler, PUBLICATION_PACKAGE)),
+    files,
+    clock,
+    team: () => now.team,
+    displayName: () => now.displayName,
+    projects: (project) => {
+      const owners = now.owners.get(project);
+      return owners === undefined ? null : { owners };
+    },
+  };
+  const publication = value(startPublication(given));
+  await startScheduler(scheduler);
+  const ctx = value(await admitCaller(ops, "ana"));
+  const stranger = value(await admitCaller(ops, undefined));
+  return { state, env, clock, store, given, record, publication, scheduler, files, name, ctx, stranger, keys, now };
+}
+
+/** Fires the scheduler until the consumer has nothing left to do now. */
+export async function runCaseFiles(w: World): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await fire(w.scheduler);
+    w.clock.advance(1_000);
+  }
+}
+
+// ---- crossing ----
+
+export const keyOf = (w: World, member: Actor): Key => {
+  const key = w.keys.get(member);
+  assert.ok(key !== undefined);
+  return key;
+};
+
+/** Every signature of an edition, by one member's key. */
+export async function signed(w: World, doc: CaseDocument, by: Actor = ANA_M): Promise<SignedEdition> {
+  const key = keyOf(w, by);
+  const text = writeCaseDocument(doc);
+  const findings = [];
+  for (const one of doc.chain) {
+    const digest = overDigest(sha256(writeFinding(one, doc.format)));
+    findings.push({ finding: one.key, signature: await sign(key, NS_RATIFY, ratifyStatement(one.inquiry, digest)) });
+  }
+  const evidence = [];
+  for (const { sha256: material, document: its } of doc.materials)
+    evidence.push({
+      material,
+      signature: await sign(key, NS_RATIFY, ratifyStatement(its, overDigest(material))),
+    });
+  const statement = caseRatifyStatement(doc.case, doc.edition, overDigest(sha256(text)));
+  return { text, signature: await sign(key, NS_RATIFY, statement), findings, evidence };
+}
+
+export const now = (w: World): Instant => instantAt(w.clock.now(), "millisecond");
+
+/** Verifies and clears an edition, and answers what clearing it does. */
+export async function clearing(w: World, doc: CaseDocument, by: Actor = ANA_M, delivered: Delivered = "by_signer") {
+  const verified = value(await verifyEdition(w.publication, w.ctx, await signed(w, doc, by), by));
+  return clearEdition(w.publication, verified, { signedAt: now(w), delivered });
+}
+
+/** Carries every file an act owes. */
+export async function carry(w: World, crossing: ClearedEdition | ClearedEntry): Promise<void> {
+  for (const { sha256: digest } of filesOwed(crossing))
+    value(await carryFile(w.publication, crossing, digest, bytesOf(digest)));
+}
+
+/** Takes an edition through every step. */
+export async function publish(w: World, doc: CaseDocument, by: Actor = ANA_M): Promise<PublishedReceipt> {
+  const cleared = value(await clearing(w, doc, by));
+  await carry(w, cleared);
+  return value(publishEdition(w.publication, value(await readyEdition(w.publication, w.ctx, cleared))));
+}
+
+export const newCase = (w: World): Id<"CASE"> => value(drawCaseId(w.publication));
+
+/** The next edition of a case, stating the one before as the record gives it. */
+export function revised(
+  w: World,
+  of: Id<"CASE">,
+  over: Partial<CaseDocument> = {},
+  roles?: Parameters<typeof caseOf>[2],
+): CaseDocument {
+  const { edition, previous } = nextEdition(w.publication, of);
+  const first = caseOf(of);
+  return caseOf(
+    of,
+    {
+      edition,
+      previous,
+      preparedAt: now(w),
+      statements: { ...first.statements, what_changed: [own("We corrected how the dredging is described.")] },
+      ...over,
+    },
+    roles,
+  );
+}
+
+// ---- the docket ----
+
+export const today = (w: World): string => now(w).slice(0, 10);
+export const captured = (text: string, over: Partial<EntryCapture> = {}): EntryCapture & { readonly carried: true } =>
+  ({
+    sha256: file(text),
+    origin: "a letter to the team",
+    grade: null,
+    archived: null,
+    carried: true,
+    ...over,
+  }) as EntryCapture & { readonly carried: true };
+
+export const REPLY = "We put it to a vote in committee.";
+export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody => ({
+  kind: "response",
+  shelf: "listed",
+  from: { who: "subject", name },
+  received: "2026-12-21",
+  captured: captured(text),
+});
+export const order = (
+  effect: "remove" | "redact" | "seal",
+  parts: readonly [OrderedPart, ...OrderedPart[]],
+  says = "A judge ordered that part of this case be withheld.",
+): EntryBody => ({
+  kind: "court_order",
+  shelf: "listed",
+  captured: { ...captured(`an order to ${effect} ${JSON.stringify(parts)}`), carried: false },
+  order: { effect, parts },
+  says,
+});
+export const unseal = (earlier: number, parts: readonly [OrderedPart, ...OrderedPart[]] | null = null): EntryBody => ({
+  kind: "court_order",
+  shelf: "listed",
+  captured: captured(`an order that ends ${earlier}`),
+  order: { effect: "unseal", order: earlier, parts },
+  says: "The judge ended the earlier order.",
+});
+
+/** The next entry of a case's docket. */
+export function entryOf(
+  w: World,
+  of: Id<"CASE">,
+  body: EntryBody,
+  over: Partial<Omit<DocketEntry, "body">> = {},
+): DocketEntry {
+  const { entry, previous } = value(nextDocketEntry(w.publication, of));
+  return {
+    format: DOCKET_FORMAT,
+    team: "harbor-watch" as TeamSlug,
+    case: of,
+    entry,
+    previous,
+    date: today(w),
+    edition: 1,
+    body,
+    ...over,
+  } as DocketEntry;
+}
+
+export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
+  const text = writeDocketEntry(entry);
+  const statement = docketStatement(entry.case, entry.entry, overDigest(sha256(text)));
+  assert.ok(statement.ok);
+  return { text, signature: await sign(keyOf(w, by), NS_DOCKET, statement.bytes) };
+}
+
+/** Verifies an entry and answers what clearing it does. */
+export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
+  const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
+  return clearEntry(w.publication, value(verified), "by_signer");
+}
+
+/** Takes an entry through every step, and returns its number. */
+export async function place(
+  w: World,
+  of: Id<"CASE">,
+  body: EntryBody,
+  over: Partial<Omit<DocketEntry, "body">> = {},
+): Promise<number> {
+  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over)));
+  await carry(w, cleared);
+  const ready = value(await readyEntry(w.publication, w.ctx, cleared));
+  return value(appendDocketEntry(w.publication, ready)).entry;
+}
+
+/** Every row of every table the published scope has, as one text, to be searched for what must not be there. */
+export const everyRow = (w: World): string => {
+  const { sql } = w.state.storage;
+  const tables = sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'published%'")
+    .toArray()
+    .map((row) => String(row["name"]));
+  assert.ok(tables.length > 10);
+  return JSON.stringify(tables.map((table) => sql.exec(`SELECT * FROM "${table}"`).toArray()));
+};
+
+export const at = (of: Id<"CASE">, edition = 1): EditionRef => ({ case: of, edition });
+export const json = (given: unknown): string => JSON.stringify(given as JsonValue);

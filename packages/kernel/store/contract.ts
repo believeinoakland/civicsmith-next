@@ -42,6 +42,7 @@ import {
   deleteFile as deleteFileImpl,
   FILE_PART_MIN as FILE_PART_MINImpl,
   fileKey as fileKeyImpl,
+  fileKindOf as fileKindOfImpl,
   fileSize as fileSizeImpl,
   hasFile as hasFileImpl,
   openFiles as openFilesImpl,
@@ -1079,6 +1080,10 @@ export const fileKey: (name: StoreName, kind: FileKind, digest: Sha256Hex) => st
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 export const openFiles: (binding: unknown, name: StoreName, kind: FileKind) => Outcome<FileStore, BindingUnusable> =
   openFilesImpl;
+
+/** Takes a file store and returns which of the team's two it is, so that a package given the wrong one says so at
+ *  startup and not at the first file. */
+export const fileKindOf: (files: FileStore) => FileKind = fileKindOfImpl;
 
 /** The file was stored. */
 export type FileStored = "stored";
