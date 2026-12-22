@@ -16,6 +16,7 @@ test("the stated none, or a basis of none, is a confidence", () => {
   assert.deepEqual(confidenceOf({ basis: "none", value: 7 }), { ok: true, confidence: { basis: "none" } });
 });
 
+// canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
 test("anything that is neither the stated none nor an object is refused for its shape; absent is not none", () => {
   for (const c of [undefined, null, "None", "", 0.9, 1, true, "engine", [0.5]])
     assert.deepEqual(confidenceOf(c), { ok: false, code: "confidence_shape" }, String(c));
@@ -28,6 +29,7 @@ test("a basis other than the engine's own decode is refused as pseudo-confidence
       assert.deepEqual(confidenceOf({ basis, value }), { ok: false, code: "confidence_pseudo" });
 });
 
+// canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
 test("an engine's confidence needs a number from 0 to 1", () => {
   for (const value of [undefined, null, -0.01, 1.01, "0.5", Number.NaN, Number.POSITIVE_INFINITY])
     assert.deepEqual(confidenceOf({ basis: "engine", value }), { ok: false, code: "confidence_shape" });
@@ -36,17 +38,18 @@ test("an engine's confidence needs a number from 0 to 1", () => {
 });
 
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
-test("a region below the floor or with a refused confidence becomes undetermined, its text gone, all else kept", () => {
+test("a region below the floor or with a refused confidence becomes undetermined, its text gone, its anchor kept", () => {
   const src = anchor(2);
   const regions: Region[] = [
-    { text: "low", confidence: { basis: "engine", value: 0.4 }, source: src, id: 1 } as Region,
-    { text: "pseudo", confidence: { basis: "model", value: 0.99 }, source: src, id: 2 } as Region,
+    { text: "low", confidence: { basis: "engine", value: 0.4 }, source: src, id: 1, words: ["low"] } as Region,
+    { text: "pseudo", confidence: { basis: "model", value: 0.99 }, source: src, id: 2, words: ["pseudo"] } as Region,
     { text: "ok", confidence: { basis: "engine", value: 0.8 }, source: src, id: 3 } as Region,
     { text: "edge", confidence: { basis: "engine", value: 0.5 }, id: 4 } as Region,
     { text: "absent", id: 5 } as Region,
   ];
   const before = JSON.stringify(regions);
   const r = applyConfidenceFloor(regions, 0.5);
+  assert.ok(r.ok);
   assert.equal(JSON.stringify(regions), before);
   const gone = (fields: object, why: object) => ({
     ...fields,
@@ -56,21 +59,51 @@ test("a region below the floor or with a refused confidence becomes undetermined
     why,
   });
   assert.deepEqual(r.regions, [
-    gone({ source: src, id: 1 }, { code: "below_floor", value: 0.4, floor: 0.5 }),
-    gone({ source: src, id: 2 }, { code: "confidence_pseudo" }),
+    gone({ source: src }, { code: "below_floor", value: 0.4, floor: 0.5 }),
+    gone({ source: src }, { code: "confidence_pseudo" }),
     regions[2],
     regions[3],
-    gone({ id: 5 }, { code: "confidence_shape" }),
+    gone({}, { code: "confidence_shape" }),
   ]);
   assert.notEqual(r.regions[2], regions[2]);
   assert.equal(r.undetermined, 3);
-  assert.equal(applyConfidenceFloor([regions[0] as Region], null).undetermined, 0);
-  assert.deepEqual(applyConfidenceFloor([], 0.5), { regions: [], undetermined: 0 });
+  assert.deepEqual(applyConfidenceFloor([regions[0] as Region], null), {
+    ok: true,
+    regions: [regions[0]],
+    undetermined: 0,
+  });
+  assert.deepEqual(applyConfidenceFloor([], 0.5), { ok: true, regions: [], undetermined: 0 });
+});
+
+// canon:r90enf — A region read below the floor is undetermined, and its text is discarded
+test("a floor is a number from 0 to 1, and a region that is not an object is undetermined", () => {
+  const region = { text: "t", confidence: { basis: "engine", value: 0.5 } };
+  for (const floor of [Number.NaN, -0.1, 1.5, Number.POSITIVE_INFINITY, "0.5"])
+    assert.deepEqual(
+      applyConfidenceFloor([region], floor as number),
+      { ok: false, code: "floor_invalid" },
+      String(floor),
+    );
+  assert.deepEqual(applyConfidenceFloor([region], 0), { ok: true, regions: [region], undetermined: 0 });
+  assert.deepEqual(applyConfidenceFloor([region], 1), {
+    ok: true,
+    regions: [
+      { text: null, confidence: "none", undetermined: true, why: { code: "below_floor", value: 0.5, floor: 1 } },
+    ],
+    undetermined: 1,
+  });
+  for (const bad of [null, undefined, 3, "t", [region]])
+    assert.deepEqual(applyConfidenceFloor([bad as never], 0.5), {
+      ok: true,
+      regions: [{ text: null, confidence: "none", undetermined: true, why: { code: "confidence_shape" } }],
+      undetermined: 1,
+    });
 });
 
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
 test("a stated none is never floored, having no number to compare", () => {
   assert.deepEqual(applyConfidenceFloor([{ text: "t", confidence: "none" }], 1), {
+    ok: true,
     regions: [{ text: "t", confidence: "none" }],
     undetermined: 0,
   });

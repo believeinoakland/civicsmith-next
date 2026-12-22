@@ -4,6 +4,7 @@ import type {
   ConfidencePseudo,
   ConfidenceShape,
   FlooredRegions,
+  FloorInvalid,
   Region,
   RegionUndetermined,
   UndeterminedRegion,
@@ -32,29 +33,28 @@ export function confidenceOf(
   return { ok: true, confidence: { basis: "engine", value: figure } };
 }
 
-/** The region with its text discarded, every other field kept. */
-function undetermined<R extends Region>(region: R, why: RegionUndetermined): UndeterminedRegion<R> {
-  const {
-    text: _text,
-    confidence: _confidence,
-    undetermined: _u,
-    why: _w,
-    ...rest
-  } = region as R & {
-    readonly undetermined?: unknown;
-    readonly why?: unknown;
-  };
-  return { ...rest, text: null, confidence: "none", undetermined: true, why } as unknown as UndeterminedRegion<R>;
+/** The region made undetermined: its anchor kept, every other field dropped, since a reader's field may carry the
+ *  text. */
+function undetermined<R extends Region>(region: unknown, why: RegionUndetermined): UndeterminedRegion<R> {
+  const source = isRecord(region) && Object.hasOwn(region, "source") ? { source: region.source } : {};
+  return { ...source, text: null, confidence: "none", undetermined: true, why } as UndeterminedRegion<R>;
 }
 
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
-export function applyConfidenceFloor<R extends Region>(regions: readonly R[], floor: number | null): FlooredRegions<R> {
+export function applyConfidenceFloor<R extends Region>(
+  regions: readonly R[],
+  floor: number | null,
+): FlooredRegions<R> | FloorInvalid {
+  if (floor !== null && !(typeof floor === "number" && floor >= 0 && floor <= 1))
+    return { ok: false, code: "floor_invalid" };
   const out: (R | UndeterminedRegion<R>)[] = [];
   let count = 0;
   for (const region of regions) {
-    const read = confidenceOf(region.confidence);
+    const read = isRecord(region)
+      ? confidenceOf(region.confidence)
+      : ({ ok: false, code: "confidence_shape" } as const);
     if (!read.ok) {
-      out.push(undetermined(region, { code: read.code }));
+      out.push(undetermined<R>(region, { code: read.code }));
       count++;
       continue;
     }
@@ -62,11 +62,11 @@ export function applyConfidenceFloor<R extends Region>(regions: readonly R[], fl
     // A stated `none` has no number to compare: flooring it would invent a judgment. The engine's measured letter
     // carries such a reading.
     if (confidence !== "none" && "value" in confidence && floor !== null && confidence.value < floor) {
-      out.push(undetermined(region, { code: "below_floor", value: confidence.value, floor }));
+      out.push(undetermined<R>(region, { code: "below_floor", value: confidence.value, floor }));
       count++;
       continue;
     }
     out.push({ ...region });
   }
-  return { regions: out, undetermined: count };
+  return { ok: true, regions: out, undetermined: count };
 }

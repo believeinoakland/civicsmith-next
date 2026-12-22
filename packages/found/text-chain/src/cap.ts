@@ -1,7 +1,7 @@
 // The derivation cap: computed from the steps, for the whole document or for one page of it.
 import type { Extent } from "@civicsmith/found-passages";
 import type { Cap, CapLetter, Coverage, Step } from "../contract.ts";
-import { isDerivation, stepKinds } from "./kinds.ts";
+import { isDerivation } from "./kinds.ts";
 import { isCapLetter, weaker } from "./letters.ts";
 import { isRecord } from "./read.ts";
 
@@ -46,33 +46,6 @@ export function pageOf(at: Extent | undefined): number | null {
   return null;
 }
 
-/** The weakest letter over the steps that bound what was asked: those covering every page, and the parts the rest
- *  fall in, each part's own weakest; undetermined while a part has none. */
-function capOver(steps: readonly Step[]): Cap {
-  let whole: CapLetter | null = null;
-  const parts = new Map<string, CapLetter | null>();
-  let measured = false;
-  for (const step of steps) {
-    const coverage = coverageOf(step);
-    const letter = letterOf(step);
-    if (letter) measured = true;
-    if (coverage === "all") {
-      if (letter) whole = whole === null ? letter : weaker(whole, letter);
-      continue;
-    }
-    if (coverage === "unreadable") continue;
-    const key = partKeyOf(step, coverage);
-    const had = parts.get(key) ?? null;
-    parts.set(key, letter === null ? had : had === null ? letter : weaker(had, letter));
-  }
-  if (!measured) return { letter: null, undetermined: "none_measured" };
-  // canon:xzdsjw — A mixed document's cap is undetermined unless every part is measured
-  if ([...parts.values()].some((letter) => letter === null)) return { letter: null, undetermined: "unmeasured_part" };
-  let cap = whole;
-  for (const letter of parts.values()) if (letter) cap = cap === null ? letter : weaker(cap, letter);
-  return cap === null ? { letter: null, undetermined: "none_measured" } : { letter: cap };
-}
-
 // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
 // canon:1dsype — A document read by more than one method has a chain in parts, and its cap as a whole is undetermined while any part is unmeasured
 export function derivationCap(chain: readonly Step[], at?: Extent): Cap {
@@ -84,9 +57,20 @@ export function derivationCap(chain: readonly Step[], at?: Extent): Cap {
   const page = pageOf(at);
   const bounding = page === null ? derivations : derivations.filter((step) => stepCovers(step, page) === true);
   if (page !== null && bounding.length === 0) return { letter: null, undetermined: "not_covered" };
-  // canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
-  // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
-  const unmeasured = bounding.find((step) => stepKinds[step.step].unmeasured === "undetermined" && !letterOf(step));
-  if (unmeasured) return { letter: null, undetermined: "unmeasured_step", step: unmeasured.step };
-  return capOver(bounding);
+  let cap: CapLetter | null = null;
+  for (const step of bounding) {
+    const letter = letterOf(step);
+    if (letter) {
+      cap = cap === null ? letter : weaker(cap, letter);
+      continue;
+    }
+    // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+    // canon:xzdsjw — A mixed document's cap is undetermined unless every part is measured
+    // canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
+    // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
+    return page === null && coverageOf(step) !== "all"
+      ? { letter: null, undetermined: "unmeasured_part" }
+      : { letter: null, undetermined: "unmeasured_step", step: step.step };
+  }
+  return cap === null ? { letter: null, undetermined: "none_measured" } : { letter: cap };
 }

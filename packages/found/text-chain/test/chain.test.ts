@@ -13,12 +13,16 @@ import {
   type Step,
   stepKinds,
 } from "../contract.ts";
-import { chain, kinds, L, letters, O, ok, pages } from "./support.ts";
+import { chain, kinds, L, letters, O, ok, P, page, pages } from "./support.ts";
 
 const refused = (r: unknown, code: string, extra: object = {}) => {
   assert.equal((r as { ok: boolean }).ok, false, JSON.stringify(r));
   assert.deepEqual(r, { ok: false, code, ...extra });
 };
+
+/** The step where its kind may stand: a conversion first, anything else after a text layer. */
+const placed = (step: { readonly step: string; readonly [field: string]: unknown }): readonly unknown[] =>
+  step.step === "convert" ? [step] : [ok.layer, step];
 
 // ---- the kinds ----
 
@@ -30,7 +34,12 @@ test("every kind derives or verifies, only an attestation verifies, and it neith
     ["attested"],
   );
   for (const cap of letters) assert.deepEqual(derivationCap(chain(O(cap), ok.attested)), { letter: cap });
-  assert.deepEqual(derivationCap(chain(L(null), ok.attested)), { letter: null, undetermined: "none_measured" });
+  assert.deepEqual(derivationCap(chain(L(null), ok.attested)), {
+    letter: null,
+    undetermined: "unmeasured_step",
+    step: "layer",
+  });
+  assert.deepEqual(derivationCap(chain(ok.attested)), { letter: null, undetermined: "none_measured" });
 });
 
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
@@ -45,19 +54,21 @@ test("a text layer states its own rung, pixels and OCR are rung 3, an AI's readi
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
 // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
-test("each kind declares what it must name, what its unmeasured step does to the cap, and how it may carry a letter", () => {
+// canon:ka42q5 — A conversion made at fetch time is a step in the chain, ahead of the text layer
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+test("each kind declares what it must name, where it may stand, and how it may carry a letter", () => {
   const declared = Object.fromEntries(
-    kinds.map((k) => [k, [stepKinds[k].names, stepKinds[k].unmeasured, stepKinds[k].letter]]),
+    kinds.map((k) => [k, [stepKinds[k].names, stepKinds[k].place, stepKinds[k].letter]]),
   );
   assert.deepEqual(declared, {
-    layer: [[], "sequence", "measured"],
-    pixels: [[], "sequence", "measured"],
-    ocr: [["engine", "version"], "sequence", "measured"],
-    ai: [["engine", "version"], "sequence", "measured"],
-    ai_transcription: [["engine", "version"], "undetermined", "calibrated"],
-    convert: [["engine", "format"], "undetermined", "calibrated"],
-    typed: [["member"], "undetermined", "never"],
-    attested: [["member"], "sequence", "measured"],
+    layer: [[], "anywhere", "measured"],
+    pixels: [[], "anywhere", "measured"],
+    ocr: [["engine", "version"], "anywhere", "measured"],
+    ai: [["engine", "version"], "after_derivation", "measured"],
+    ai_transcription: [["engine", "version"], "anywhere", "calibrated"],
+    convert: [["engine", "format"], "first", "calibrated"],
+    typed: [["member"], "anywhere", "never"],
+    attested: [["member"], "anywhere", "never"],
   });
   assert.ok(Object.isFrozen(stepKinds) && Object.isFrozen(stepKinds.ocr));
 });
@@ -72,8 +83,8 @@ test("the machine readings are OCR, an AI's rewrite and an AI's reading, every o
 
 // canon:60vvqp — Chain
 test("a non-empty list of steps, each of a known kind naming what it must, reads as a chain", () => {
-  for (const k of kinds) assert.equal(readChain([ok[k]]).ok, true, k);
-  assert.equal(readChain(kinds.map((k) => ok[k])).ok, true);
+  for (const k of kinds) assert.equal(readChain(placed(ok[k])).ok, true, k);
+  assert.equal(readChain([ok.convert, ...kinds.filter((k) => k !== "convert").map((k) => ok[k])]).ok, true);
   assert.equal(readChain([L(null), O("C"), ok.attested]).ok, true);
 });
 
@@ -82,19 +93,118 @@ test("a single label is refused as collapsed, before anything is said of its sha
   for (const s of ["ocr", "layer", "", "anything"]) refused(readChain(s), "chain_collapsed");
 });
 
+// canon:60vvqp — Chain
 test("a value that is no list of steps, or an empty one, is refused as empty", () => {
   for (const c of [null, undefined, [], 0, 1, true, {}, { 0: ok.layer, length: 1 }])
     refused(readChain(c), "chain_empty");
-  const cyclic: unknown[] = [];
-  cyclic.push(cyclic);
-  refused(readChain(cyclic), "chain_empty");
+  const hostile = new Proxy([ok.layer], {
+    get: () => {
+      throw new Error("hostile");
+    },
+  });
+  refused(readChain(hostile), "chain_empty");
 });
 
+// canon:60vvqp — Chain
 test("a step that is not an object, or of no listed kind, is refused with its place", () => {
   for (const s of [null, undefined, "layer", 3, [], [ok.layer], true])
     refused(readChain([ok.layer, s]), "step_shape", { index: 1 });
   for (const s of [{}, { step: "mixed" }, { step: "OCR" }, { step: "toString" }, { step: "__proto__" }, { step: 1 }])
     refused(readChain([s]), "step_unknown", { index: 0 });
+  const cyclic: unknown[] = [];
+  cyclic.push(cyclic);
+  refused(readChain(cyclic), "step_shape", { index: 0 });
+});
+
+/** Well-formed steps that a stored row would not hold as given. */
+function unstorable(): readonly object[] {
+  const cyclic: { [key: string]: unknown } = { kind: "pages", pages: [0] };
+  cyclic.self = cyclic;
+  return [
+    { ...ok.layer, extent: cyclic },
+    { ...ok.layer, extra: 10n },
+    { ...ok.layer, extra: () => 1 },
+    { ...ok.layer, extra: Symbol.for("s") },
+    { ...ok.layer, extent: { kind: "pages", pages: [0, Number.NaN] } },
+    { ...ok.layer, extra: [1, undefined] },
+    { ...ok.layer, extra: new Date(0) },
+    { ...ok.layer, toJSON: () => ({ step: "typed", cap: "A" }) },
+    {
+      ...ok.layer,
+      get extent(): never {
+        throw new Error("hostile");
+      },
+    },
+  ];
+}
+
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+// canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
+test("a step a stored row would not hold as given is refused for its shape, with its place, by every builder", () => {
+  const c = chain(ok.layer);
+  for (const step of unstorable()) {
+    refused(readChain([ok.layer, step]), "step_shape", { index: 1 });
+    refused(appendStep(c, step as Step), "step_shape", { index: 1 });
+  }
+  const conversions = [
+    { ...ok.convert, extra: 10n },
+    { ...ok.convert, toJSON: () => ({ step: "convert" }) },
+    {
+      ...ok.convert,
+      get format(): never {
+        throw new Error("hostile");
+      },
+    },
+  ];
+  for (const step of conversions) refused(convertedChain(step as unknown as Step, c), "step_shape", { index: 0 });
+  // A step with its own JSON form is judged as given, never as the form it would be stored in.
+  refused(appendStep(c, { ...ok.typed, cap: "A", toJSON: () => ok.typed } as unknown as Step), "letter_on_person", {
+    index: 1,
+  });
+});
+
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+// canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
+test("a step's fields are judged as given, so a number that is not finite is refused as reading the field would", () => {
+  for (const tier of [Number.NaN, Number.POSITIVE_INFINITY]) {
+    refused(readChain([{ ...ok.layer, tier }]), "step_field_invalid", { index: 0, field: "tier" });
+    refused(layerChain({ tier }), "step_field_invalid", { index: 0, field: "tier" });
+  }
+  refused(readChain([{ ...ok.typed, cap: Number.NaN }]), "letter_on_person", { index: 0 });
+  refused(readChain([{ ...ok.layer, cap: Number.NaN }]), "step_field_invalid", { index: 0, field: "cap" });
+  refused(readChain([{ ...ok.layer, engine: () => "e" }]), "step_field_invalid", { index: 0, field: "engine" });
+});
+
+// canon:ka42q5 — A conversion made at fetch time is a step in the chain, ahead of the text layer
+// canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+test("a conversion stands only first, and an AI's rewrite only after a derivation, however the chain is made", () => {
+  refused(readChain([ok.layer, ok.convert]), "step_misplaced", { index: 1 });
+  refused(readChain([ok.convert, ok.layer, ok.convert]), "step_misplaced", { index: 2 });
+  refused(readChain([ok.ai]), "step_misplaced", { index: 0 });
+  refused(readChain([ok.attested, ok.ai]), "step_misplaced", { index: 1 });
+  assert.equal(readChain([ok.convert, ok.ai]).ok, true);
+  assert.equal(readChain([ok.typed, ok.attested, ok.ai]).ok, true);
+  refused(appendStep(chain(ok.layer), ok.convert as Step), "step_misplaced", { index: 1 });
+  refused(appendStep(chain(ok.attested), ok.ai as Step), "step_misplaced", { index: 1 });
+  assert.equal(appendStep(chain(ok.attested, ok.layer), ok.ai as Step).ok, true);
+  for (const k of kinds.filter((x) => x !== "convert"))
+    refused(convertedChain(ok[k] as Step, chain(ok.layer)), "step_misplaced", { index: 0 });
+  refused(convertedChain(ok.convert as Step, chain(ok.convert, ok.layer)), "step_misplaced", { index: 1 });
+  assert.equal(convertedChain(ok.convert as Step, chain(ok.ai_transcription)).ok, true);
+  const later = mergedChain([
+    { chain: chain(ok.convert, L("C")), pages: [0] },
+    { chain: chain(ok.convert, L("C")), pages: [1] },
+  ]);
+  refused(later, "step_misplaced", { index: 2 });
+  const first = mergedChain([
+    { chain: chain(ok.convert, L("C")), pages: [0] },
+    { chain: chain(O("C")), pages: [1] },
+  ]) as Chain;
+  assert.deepEqual(
+    first.map((s) => s.step),
+    ["convert", "layer", "ocr"],
+  );
 });
 
 // canon:e9kdw0 — A chain, never a token
@@ -130,7 +240,7 @@ test("a field of the wrong form is refused, naming the field; null stands for ab
     refused(readChain([L(cap as never)]), "step_field_invalid", { index: 0, field: "cap" });
   for (const field of ["engine", "tier", "cap", "calibration", "measured_by", "container"])
     assert.equal(readChain([{ ...ok.layer, [field]: null }]).ok, true, field);
-  for (const k of kinds) assert.equal(readChain([{ ...ok[k], calibration: "cal-1" }]).ok, true);
+  for (const k of kinds) assert.equal(readChain(placed({ ...ok[k], calibration: "cal-1" })).ok, true, k);
 });
 
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
@@ -142,15 +252,19 @@ test("a conversion or an AI's reading stating a letter with no calibration is re
     }
     assert.equal(readChain([{ ...ok[k], cap: null }]).ok, true);
   }
-  for (const k of ["layer", "pixels", "ocr", "ai"] as const) assert.equal(readChain([{ ...ok[k], cap: "C" }]).ok, true);
+  for (const k of ["layer", "pixels", "ocr", "ai"] as const)
+    assert.equal(readChain(placed({ ...ok[k], cap: "C" })).ok, true, k);
 });
 
 // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
-test("a member's typing stating a letter is refused, calibration or not", () => {
-  for (const cap of [...letters, "Z"]) {
-    refused(readChain([{ ...ok.typed, cap }]), "letter_on_person", { index: 0 });
-    refused(readChain([{ ...ok.typed, cap, calibration: "cal-1" }]), "letter_on_person", { index: 0 });
-  }
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+test("a member's typing or check stating a letter is refused, calibration or not", () => {
+  for (const k of ["typed", "attested"] as const)
+    for (const cap of [...letters, "Z"]) {
+      refused(readChain([{ ...ok[k], cap }]), "letter_on_person", { index: 0 });
+      refused(readChain([{ ...ok[k], cap, calibration: "cal-1" }]), "letter_on_person", { index: 0 });
+      refused(appendStep(chain(O("A")), { ...ok[k], cap } as Step), "letter_on_person", { index: 1 });
+    }
 });
 
 test("stored field names are read into the step's names, and fields the grammar does not name are kept", () => {
@@ -315,7 +429,7 @@ test("a document of one part has that part's chain, unscoped and unchanged", () 
 test("several parts join in order, each derivation stamped with its part's pages, verification unstamped", () => {
   const att = { ...ok.attested, extent: { kind: "document" } };
   const r = mergedChain([
-    { chain: chain(L(null), att), pages: [3, 1, 1, -1, 2.5, 2] },
+    { chain: chain(L(null), att), pages: [3, 1, 1, 2] },
     { chain: chain(O("C")), pages: [] },
     { chain: chain(ok.pixels, { ...ok.ai, cap: "C" }), pages: [4] },
   ]) as Chain;
@@ -335,5 +449,70 @@ test("several parts join in order, each derivation stamped with its part's pages
   assert.deepEqual(
     shared.map((s) => s.extent),
     [pages([0, 1], 0), pages([0, 1], 1), pages([0, 1], 1)],
+  );
+});
+
+// canon:nbsz1g — A step whose pages cannot be read off makes the cap undetermined
+test("a part naming a page that cannot be read off covers pages that cannot be read off, never fewer", () => {
+  const r = mergedChain([
+    { chain: chain(L("B")), pages: [0, -1, 2.5, Number.NaN] },
+    { chain: chain(O("C")), pages: [1] },
+  ]) as Chain;
+  assert.deepEqual(r, [
+    { ...L("B"), extent: { kind: "pages", pages: [0, -1, 2.5, null] } },
+    { ...O("C"), extent: pages([1]) },
+  ]);
+  assert.deepEqual(derivationCap(r), { letter: null, undetermined: "unreadable_pages" });
+  assert.deepEqual(derivationCap(r, page(0)), { letter: null, undetermined: "unreadable_pages" });
+  const back = readChain(JSON.parse(canonicalChain(r)));
+  assert.ok(back.ok);
+  assert.deepEqual(back.chain, r);
+});
+
+// canon:xzdsjw — A mixed document's cap is undetermined unless every part is measured
+// canon:1dsype — A document read by more than one method has a chain in parts, and its cap as a whole is undetermined while any part is unmeasured
+// canon:nbsz1g — A step whose pages cannot be read off makes the cap undetermined
+test("a part whose own chain is in parts, or names pages that cannot be read off, keeps what it said when merged", () => {
+  const inner = mergedChain([
+    { chain: chain(L(null)), pages: [0] },
+    { chain: chain(P("C"), O("C")), pages: [1] },
+  ]) as Chain;
+  assert.deepEqual(derivationCap(inner), { letter: null, undetermined: "unmeasured_part" });
+  const outer = mergedChain([
+    { chain: inner, pages: [0, 1] },
+    { chain: chain(L("C")), pages: [2] },
+  ]) as Chain;
+  assert.deepEqual(
+    outer.map((s) => s.extent),
+    [pages([0]), pages([1]), pages([1]), pages([2])],
+  );
+  assert.deepEqual(derivationCap(outer), { letter: null, undetermined: "unmeasured_part" });
+  assert.deepEqual(derivationCap(outer, page(0)), { letter: null, undetermined: "unmeasured_step", step: "layer" });
+  assert.deepEqual(derivationCap(outer, page(1)), { letter: "C" });
+  // An inner part's pages outside the part it joins cover nothing that can be read off.
+  const narrowed = mergedChain([
+    { chain: inner, pages: [1, 5] },
+    { chain: chain(L("C")), pages: [2] },
+  ]) as Chain;
+  assert.deepEqual(
+    narrowed.map((s) => s.extent),
+    [pages([]), pages([1]), pages([1]), pages([2])],
+  );
+  assert.deepEqual(derivationCap(narrowed), { letter: null, undetermined: "unreadable_pages" });
+  // A step whose pages cannot be read off is never stamped readable.
+  const unreadable = mergedChain([
+    { chain: chain(O("C", { extent: { kind: "range" } })), pages: [0] },
+    { chain: chain(L("C")), pages: [1] },
+  ]) as Chain;
+  assert.deepEqual(unreadable[0]?.extent, { kind: "range" });
+  assert.deepEqual(derivationCap(unreadable), { letter: null, undetermined: "unreadable_pages" });
+  // An inner part and an outer part over one page stay two parts.
+  const sharing = mergedChain([
+    { chain: inner, pages: [0, 1] },
+    { chain: chain(L("C")), pages: [1] },
+  ]) as Chain;
+  assert.deepEqual(
+    sharing.map((s) => s.extent),
+    [pages([0], 0), pages([1], 1), pages([1], 1), pages([1], 2)],
   );
 });

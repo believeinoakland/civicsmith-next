@@ -29,6 +29,7 @@ export const ok: { readonly [K in StepKind]: { readonly step: K; readonly [field
 };
 
 export const L = (cap: CapLetter | null, extra: object = {}) => ({ step: "layer", cap, ...extra });
+export const P = (cap: CapLetter | null, extra: object = {}) => ({ step: "pixels", cap, ...extra });
 export const O = (cap: CapLetter | null, extra: object = {}) => ({ ...ok.ocr, cap, ...extra });
 export const pages = (ps: readonly number[], part?: number) =>
   part === undefined ? { kind: "pages", pages: ps } : { kind: "pages", pages: ps, part };

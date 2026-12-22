@@ -1,7 +1,8 @@
 // Reading a chain from outside, and judging one step: the shape of the whole before any step, a step's kind before its
-// fields, the fields its kind must name before the form of any field, and the letter's rules before the letter.
-import type { Chain, ChainResult, Step, StepRefused } from "../contract.ts";
-import { isStepKind, stepKinds } from "./kinds.ts";
+// fields, the fields its kind must name before the form of any field, the letter's rules before the letter, and its
+// place last.
+import type { Chain, ChainResult, Step, StepMisplaced, StepRefused } from "../contract.ts";
+import { isDerivation, isStepKind, stepKinds } from "./kinds.ts";
 import { isCapLetter } from "./letters.ts";
 
 export type Loose = { readonly [key: string]: unknown };
@@ -28,7 +29,32 @@ export function plainCopy(value: unknown): unknown {
   }
 }
 
-/** Judges one step, already copied and named as in `Step`, at `index`; returns the refusal or `null`. */
+/** Whether JSON stores the value exactly as given: text, a boolean, `null`, a finite number, and lists and plain
+ *  objects of those, with no cycle; `undefined` only as an object's field, which storing leaves out. A value that
+ *  passes is what `plainCopy` gives back, so a step judged as given is the step kept. May throw where a field's
+ *  getter does. */
+function storable(value: unknown, within: readonly object[] = []): boolean {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object") return false;
+  if (within.includes(value)) return false;
+  const path = [...within, value];
+  if (Array.isArray(value)) {
+    if (Object.getPrototypeOf(value) !== Array.prototype) return false;
+    for (let i = 0; i < value.length; i++) if (!storable(value[i], path)) return false;
+    return true;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
+  const record = value as Loose;
+  for (const key of Object.keys(record)) {
+    const field = record[key];
+    if (field !== undefined && !storable(field, path)) return false;
+  }
+  return true;
+}
+
+/** Judges one step, named as in `Step`, at `index`; returns the refusal or `null`. Its place is judged apart. */
 export function stepRefusal(step: unknown, index: number): StepRefused | null {
   if (!isRecord(step)) return { ok: false, code: "step_shape", index };
   const kind = step.step;
@@ -49,6 +75,7 @@ export function stepRefusal(step: unknown, index: number): StepRefused | null {
     return { ok: false, code: "step_field_invalid", index, field: "calibration" };
   if (!absent(step.cap)) {
     // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
+    // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
     if (declared.letter === "never") return { ok: false, code: "letter_on_person", index };
     // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
     if (declared.letter === "calibrated" && absent(step.calibration))
@@ -58,10 +85,40 @@ export function stepRefusal(step: unknown, index: number): StepRefused | null {
   return null;
 }
 
+/** Whether a well-formed step may stand at `index`, after the steps `before`; returns the refusal or `null`. */
+// canon:ka42q5 — A conversion made at fetch time is a step in the chain, ahead of the text layer
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export function placeRefusal(before: readonly Step[], step: Step, index: number): StepMisplaced | null {
+  const place = stepKinds[step.step].place;
+  const misplaced =
+    (place === "first" && index > 0) ||
+    (place === "after_derivation" && !before.some((earlier) => isDerivation(earlier.step)));
+  return misplaced ? { ok: false, code: "step_misplaced", index } : null;
+}
+
+/** Takes a step from outside at `index`, named by `named` into `Step`'s form: judged as given, then kept as its copy,
+ *  which a step that passes is exactly. A step that cannot be read, or would not be stored as given, is refused for
+ *  its shape. Never throws. */
+export function takenStep(
+  value: unknown,
+  index: number,
+  named: (step: Loose) => unknown,
+): { readonly step: Step } | StepRefused {
+  const shape: StepRefused = { ok: false, code: "step_shape", index };
+  try {
+    if (!isRecord(value)) return shape;
+    const refused = stepRefusal(named(value), index);
+    if (refused) return refused;
+    if (!storable(value)) return shape;
+    return { step: named(plainCopy(value) as Loose) as Step };
+  } catch {
+    return shape;
+  }
+}
+
 /** The stored step's fields renamed as in `Step`; a stored step already holding a name of `Step`'s form for a renamed
  *  field is returned unrenamed, for `stepRefusal` to refuse. */
-function renamed(step: unknown): unknown {
-  if (!isRecord(step)) return step;
+function renamed(step: Loose): unknown {
   if (Object.keys(storedNames).some((name) => Object.hasOwn(step, name)))
     return { ...step, [storedNames.measuredBy]: 0 };
   const out: { [key: string]: unknown } = {};
@@ -75,12 +132,20 @@ function renamed(step: unknown): unknown {
 export function readChain(value: unknown): ChainResult {
   // canon:e9kdw0 — A chain, never a token
   if (typeof value === "string") return { ok: false, code: "chain_collapsed" };
-  const copy = Array.isArray(value) ? plainCopy(value) : undefined;
-  if (!Array.isArray(copy) || copy.length === 0) return { ok: false, code: "chain_empty" };
-  const steps = copy.map(renamed);
-  for (const [index, step] of steps.entries()) {
-    const refused = stepRefusal(step, index);
-    if (refused) return refused;
+  let items: readonly unknown[];
+  try {
+    if (!Array.isArray(value) || value.length === 0) return { ok: false, code: "chain_empty" };
+    items = Array.from(value as readonly unknown[]);
+  } catch {
+    return { ok: false, code: "chain_empty" };
+  }
+  const steps: Step[] = [];
+  for (const [index, item] of items.entries()) {
+    const taken = takenStep(item, index, renamed);
+    if ("ok" in taken) return taken;
+    const misplaced = placeRefusal(steps, taken.step, index);
+    if (misplaced) return misplaced;
+    steps.push(taken.step);
   }
   return { ok: true, chain: steps as readonly Step[] as Chain };
 }

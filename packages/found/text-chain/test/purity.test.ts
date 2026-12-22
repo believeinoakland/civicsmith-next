@@ -3,9 +3,11 @@ import { test } from "node:test";
 import {
   anchorOf,
   appendStep,
+  applyConfidenceFloor,
   type Chain,
   canonicalChain,
   confidenceOf,
+  convertedChain,
   derivationCap,
   layerChain,
   readChain,
@@ -59,6 +61,25 @@ test("the readers of values from outside never throw, and answer the same twice"
     }
 });
 
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("the builders never throw on a step from outside, and refuse it with a code", () => {
+  const base = layerChain({});
+  assert.ok(base.ok);
+  for (const value of JUNK) {
+    const appended = appendStep(base.chain, value as Step);
+    assert.equal(appended.ok, false, typeof value);
+    assert.equal(typeof (appended as { code: unknown }).code, "string");
+    const converted = convertedChain(value as Step, base.chain);
+    assert.equal(converted.ok, false, typeof value);
+    assert.equal(typeof (converted as { code: unknown }).code, "string");
+  }
+  for (const value of JUNK) {
+    const floored = applyConfidenceFloor([value as never], 0.5);
+    assert.ok(floored.ok);
+    assert.equal(floored.undetermined, 1);
+  }
+});
+
 /** A fixed-seed generator, so every run draws the same sequence. */
 function seeded(seed: number): () => number {
   let a = seed >>> 0;
@@ -108,7 +129,7 @@ test("a chain built step by step reads back from its stored form as the same cha
     const step = { ...pick(makers)(), ...(extent ? { extent } : {}) } as Step;
     const got = appendStep(base, step);
     if (!got.ok) {
-      assert.equal(got.code, "chain_strengthens");
+      assert.ok(got.code === "chain_strengthens" || got.code === "step_misplaced", got.code);
       refused++;
       continue;
     }

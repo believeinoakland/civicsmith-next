@@ -48,3 +48,30 @@ None open (`canon notices`: none for `found/text-chain`, none for `found/passage
 2. Technical, `xxh3eq`: may a fidelity cap be `D`? Recommend no, A-C only.
 3. Technical, `w0fgpv` (`23q1dy`, `cpp0gx`, `bjhded`): the pure rules of recording a calibration (which is live for a version, when a probe is due) are not here; recommend `intake/acquisition`, beside the stored calibrations (harvest map row `calibration`).
 4. Technical, `4s7mpn`/`zzyyeh`: the chain's `attested` step names its member but not its extent; the attestation record with its extent is `slice/content`'s. Recommend leaving it so.
+
+## Fixes
+
+From the blind verifier's findings (`text-chain-verify.md`). Checks after: `pnpm turbo run typecheck test --filter=...@civicsmith/found-text-chain` (5 tasks, 64 tests pass); `biome check` clean; `canon stale --local` none.
+
+- **V1 fixed.** No canon entry holds the old sequence rule and `hcymyz`, `8g2e71` state it unconditionally: every derivation step that bounds what was asked and carries no letter now makes the cap undetermined (`unmeasured_step`, or `unmeasured_part` for a scoped step asked of the whole document); the `unmeasured` declaration is gone. Tests that relied on unmeasured pixels now measure them.
+- **V2 fixed.** `mergedChain` keeps a step's own pages within its part's (a part whose chain is in parts counts as its parts), keeps an unreadable extent as given, and stamps an empty, unreadable extent where none of a step's pages is its part's.
+- **V3 fixed.** A step is judged as given and kept only where JSON stores it exactly; one with `toJSON`, or any field the copy would change, is `step_shape`.
+- **V4 fixed.** `appendStep`, `convertedChain` and `layerChain` take steps through one reader that never throws: a cycle, a big integer or a throwing getter is `step_shape` at the step's place.
+- **V5 fixed.** `readChain` judges each step before copying it: a NaN or infinite tier is `step_field_invalid` (`tier`) as in `layerChain`, a NaN cap on a typing `letter_on_person`, a function field `step_field_invalid` or `step_shape`.
+- **V6 fixed.** A step that cannot be stored is refused as `step_shape` with its index; `chain_empty` is kept for a value that is no list or names no step.
+- **V7 fixed.** A part naming a page that is not a whole number at or above zero covers pages that cannot be read off (`nbsz1g`): its steps are stamped with its pages as given (a non-finite one stored as `null`), so the cap is undetermined.
+- **V8 fixed.** New declaration `place` and code `step_misplaced`: a conversion stands only first (`ka42q5`, `0eq63q`), in `readChain`, `appendStep`, `convertedChain` (which also refuses a non-conversion head) and `mergedChain` (a later part's conversion).
+- **V9 fixed.** A floor that is not a number from 0 to 1 is refused (`floor_invalid`); an undetermined region keeps only its anchor (`source`), since a reader's field such as `words` may carry the text (`r90enf`); a region that is not an object is undetermined.
+- **V10 fixed.** An attestation's letter is refused as `letter_on_person`: verification is outside the cap arithmetic (`4s7mpn`), so the letter would mean nothing.
+- **V11 fixed.** An AI rewrite's `place` is `after_derivation`: a chain cannot begin with one, so `isTranscribed` is never true on a rewrite alone (`y8tgfr`: a further derivation).
+- **V12 fixed.** The contract now orders the clauses: an unscoped step covers every page whatever the other covers (the unreadable step is then taken to cover neither nothing nor everything, `nbsz1g`); the test asserts both orders.
+- **V13 fixed.** The two history comments are rewritten.
+- **V14 fixed.** `terminalStep` states the invariant (a chain names one step at least) instead of inventing a kind.
+- **V15 fixed.** Citations added above the five tests (`1dsype`/`wmpx5f`, `60vvqp` x2, `yjehwf` x2).
+
+### Contract changes (none used elsewhere: no `packages/*/*/contract.ts` imports `found/text-chain`)
+
+- `StepKindDeclaration.unmeasured` removed and `place` added (V1, V8, V11); `attested.letter` is `never` (V10).
+- `StepMisplaced` (`step_misplaced`) added to `StepRefused`; `mergedChain` may return it (V8).
+- `StepShape`, `LetterOnPerson`, `CapUndetermined`, `readChain`, `appendStep`, `convertedChain`, `mergedChain`, `derivationCap` and `tiersEvidenced` docs say what the code now does (V1-V8, V12).
+- `Region.source` named; `UndeterminedRegion` keeps only `source`; `FlooredRegions.ok`; `FloorInvalid` (`floor_invalid`) returned by `applyConfidenceFloor` (V9).

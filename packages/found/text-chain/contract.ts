@@ -60,16 +60,15 @@ export type NamedField = "engine" | "version" | "format" | "member";
  *  or changed the text and only ever weakens it; a verification checked it and takes no part in the cap. `tier`: the
  *  rung of the extraction ladder the kind is (`step` where the step states its own, `null` where the kind is no
  *  rung). `machine`: an engine read or rewrote the text. `names`: the fields a step of the kind must name, each a
- *  non-blank text. `unmeasured`: `sequence` where an unmeasured step neither raises nor lowers the cap, because a
- *  measured step still bounds the text it touched; `undetermined` where an unmeasured step makes the cap over what it
- *  covers undetermined. `letter`: `measured` where a letter may be stated, `calibrated` only beside the calibration it
- *  rests on, `never` where a letter is refused. */
+ *  non-blank text. `place`: `first` where a step of the kind stands only at the head of a chain, `after_derivation`
+ *  where it works on text a derivation step before it produced, `anywhere` otherwise. `letter`: `measured` where a
+ *  letter may be stated, `calibrated` only beside the calibration it rests on, `never` where a letter is refused. */
 export interface StepKindDeclaration {
   readonly role: "derivation" | "verification";
   readonly tier: number | "step" | null;
   readonly machine: boolean;
   readonly names: readonly NamedField[];
-  readonly unmeasured: "sequence" | "undetermined";
+  readonly place: "first" | "after_derivation" | "anywhere";
   readonly letter: "measured" | "calibrated" | "never";
 }
 
@@ -147,7 +146,9 @@ export interface ChainEmpty {
   readonly code: "chain_empty";
 }
 
-/** The step at `index` is not an object. */
+/** The step at `index` is not an object, or not one a stored row holds as given: it holds a cycle, a number that is
+ *  not finite, a value JSON cannot hold (a function, a symbol, a big integer, `undefined` in a list), an object of a
+ *  class, or a field that throws when read. */
 export interface StepShape {
   readonly ok: false;
   readonly code: "step_shape";
@@ -189,11 +190,23 @@ export interface LetterUncalibrated {
   readonly index: number;
 }
 
-/** The step at `index` is a member's typing and states a letter. */
+/** The step at `index` is a member's act, a typing or a check against the page, and states a letter. */
 // canon:aavje3 — A member's typing is a step of its own kind in the chain: its cap undetermined by declaration, and a letter on it refused
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
 export interface LetterOnPerson {
   readonly ok: false;
   readonly code: "letter_on_person";
+  readonly index: number;
+}
+
+/** The step at `index` stands where its kind may not: a kind whose place is `first` anywhere but the head of the
+ *  chain, or one whose place is `after_derivation` with no derivation step before it. */
+// canon:ka42q5 — A conversion made at fetch time is a step in the chain, ahead of the text layer
+// canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export interface StepMisplaced {
+  readonly ok: false;
+  readonly code: "step_misplaced";
   readonly index: number;
 }
 
@@ -208,13 +221,15 @@ export interface ChainStrengthens {
 
 /** Why a step is refused; `index` is the step's place, from zero, in the chain read or the chain it would join. */
 export type StepRefused =
-  StepShape | StepUnknown | StepUnnamed | StepFieldInvalid | LetterUncalibrated | LetterOnPerson;
+  StepShape | StepUnknown | StepUnnamed | StepFieldInvalid | LetterUncalibrated | LetterOnPerson | StepMisplaced;
 
 /** A chain read or built, or why not. */
 export type ChainResult = { readonly ok: true; readonly chain: Chain } | ChainCollapsed | ChainEmpty | StepRefused;
 
 /** Takes a value from outside (a stored row, a reader's output) and returns it as a chain, the shape of the whole
- *  judged before any step, each step's kind before its fields; or refuses it. Field names are read as stored
+ *  judged before any step, each step's kind before its fields and its fields before its place; or refuses it. Each
+ *  step is judged as given, before it is copied, and is refused as `step_shape` where the copy would not hold it as
+ *  given. Field names are read as stored
  *  (`measured_by`, `text_sha256`) and returned as `measuredBy` and `textSha256`. It does not judge the order of the
  *  steps' letters: a chain written whole is read as written. Never throws. */
 // canon:e9kdw0 — A chain, never a token
@@ -234,7 +249,7 @@ export type CanonicalChain = string & { readonly [canonicalChainBrand]: true };
 export const canonicalChain: (chain: Chain) => CanonicalChain = canonicalChainImpl;
 
 /** Takes a chain and a step and returns a new chain with the step appended, neither input changed; or refuses the
- *  step as `readChain` would, or a derivation step whose letter is stronger than the chain's cap over the whole
+ *  step as `readChain` would at its place, or a derivation step whose letter is stronger than the chain's cap over the whole
  *  document. A verification step, and a step with no letter, are appended whatever the chain's cap. */
 // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
@@ -255,8 +270,9 @@ export interface LayerFields {
 export const layerChain: (fields: LayerFields) => ChainResult = layerChainImpl;
 
 /** Takes a conversion step and the chain read from the converted bytes and returns a new chain with the conversion
- *  first, neither input changed; or refuses the step as `readChain` would, or a derivation step of the chain whose
- *  letter is stronger than the conversion's. */
+ *  first, neither input changed; or refuses the step as `readChain` would, a step given as the conversion whose
+ *  kind's place is not `first` (`step_misplaced` at 0), a step of the chain whose kind's place is `first` (at its
+ *  place in the new chain), or a derivation step of the chain whose letter is stronger than the conversion's. */
 // canon:ka42q5 — A conversion made at fetch time is a step in the chain, ahead of the text layer
 // canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
 // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
@@ -271,11 +287,15 @@ export interface ChainPart {
 /** Takes the parts of a document and returns its chain: `null` for no parts, since a document that never reached a
  *  text surface has no chain; the one part's chain unchanged for one part; otherwise the parts' steps in order, each
  *  derivation step stamped with its part's pages (whole numbers at or above zero, once each, ascending) and, where
- *  two parts share a page, its part's index. Verification steps are copied unstamped. A part whose pages are none
- *  covers pages that cannot be read off. */
+ *  two parts share a page, its part's index, the parts counted in order and a part whose own chain is in parts
+ *  counting as its parts. A derivation step that already names pages keeps those of them within its part's; one
+ *  whose pages cannot be read off keeps its extent as given. Verification steps are copied unstamped. A part whose
+ *  pages are none, or name one that is not a whole number at or above zero, covers pages that cannot be read off,
+ *  stamped as given with a number that is not finite stored as `null`; so does a step none of whose own pages is
+ *  its part's. Refuses a step of a later part whose kind's place is `first`, at its place in the joined chain. */
 // canon:1dsype — A document read by more than one method has a chain in parts, and its cap as a whole is undetermined while any part is unmeasured
 // canon:33jd38 — A document that never reached a text surface carries no chain
-export const mergedChain: (parts: readonly ChainPart[]) => Chain | null = mergedChainImpl;
+export const mergedChain: (parts: readonly ChainPart[]) => Chain | StepMisplaced | null = mergedChainImpl;
 
 // ---- the cap ----
 
@@ -283,11 +303,11 @@ export const mergedChain: (parts: readonly ChainPart[]) => Chain | null = merged
 export type CapUndetermined =
   /** A derivation step covers pages that cannot be read off. */
   | "unreadable_pages"
-  /** A step of a kind whose unmeasured step makes the cap undetermined (`step`) is unmeasured over what was asked. */
+  /** A derivation step (`step`) over what was asked carries no letter. */
   | "unmeasured_step"
-  /** A part of a document in parts has no measured step. */
+  /** Asked of the whole document, a derivation step scoped to some of its pages, a part's, carries no letter. */
   | "unmeasured_part"
-  /** No derivation step that bounds what was asked carries a letter. */
+  /** No derivation step bounds what was asked. */
   | "none_measured"
   /** No derivation step covers the page asked about. */
   | "not_covered";
@@ -304,9 +324,10 @@ export type Cap =
     };
 
 /** Takes a chain and, optionally, the extent asked about, and returns the cap its derivation steps support there:
- *  for the whole document, the weakest letter over its unscoped steps and its parts, undetermined while any part has
- *  no letter; for an extent on one page (a page or region of a PDF, an image painted on one), the weakest letter of
- *  the steps covering that page. For any other extent the whole document's cap is answered, which is a floor and
+ *  for the whole document, the weakest letter over its unscoped steps and its parts; for an extent on one page (a
+ *  page or region of a PDF, an image painted on one), the weakest letter of the steps covering that page. Every
+ *  derivation step that bounds what was asked must carry a letter: one that carries none makes the cap undetermined,
+ *  whatever the others measured, the first such step in chain order naming the reason. For any other extent the whole document's cap is answered, which is a floor and
  *  says nothing of any one place. Verification steps take no part. */
 // canon:cbkx1t — Every derivation step weakens and none strengthens; the cap is the minimum over the steps
 // canon:h12s7h — The cap is computed; a caller never declares it
@@ -361,8 +382,9 @@ export interface TierEvidence {
 }
 
 /** Takes a chain and returns the rungs of the extraction ladder its steps evidence, in the order each first
- *  appeared; a kind that is no rung adds none. Two steps of one rung cover the union of their pages, every page where
- *  either is unscoped, and pages that cannot be read off where either's cannot. */
+ *  appeared; a kind that is no rung adds none. Two steps of one rung cover every page where either is unscoped,
+ *  whatever the other covers; otherwise pages that cannot be read off where either's cannot; otherwise the union of
+ *  their pages. */
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
 export const tiersEvidenced: (chain: Chain) => readonly TierEvidence[] = tiersEvidencedImpl;
 
@@ -394,10 +416,12 @@ export const confidenceOf: (
   value: unknown,
 ) => { readonly ok: true; readonly confidence: Confidence } | ConfidencePseudo | ConfidenceShape = confidenceOfImpl;
 
-/** A region a machine read: its text and its confidence as the engine gave it; any other field is the reader's. */
+/** A region a machine read: its text, its confidence as the engine gave it, and `source`, the anchor of the image it
+ *  read; any other field is the reader's. */
 export interface Region {
   readonly text?: string | null;
   readonly confidence?: unknown;
+  readonly source?: unknown;
 }
 
 /** Why a region was made undetermined: its engine-computed `value` fell below `floor`, or its confidence was
@@ -407,8 +431,12 @@ export type RegionUndetermined =
   | { readonly code: "confidence_pseudo" }
   | { readonly code: "confidence_shape" };
 
-/** A region made undetermined: every other field kept, its text discarded, its confidence the stated `none`, and why. */
-export type UndeterminedRegion<R extends Region> = Omit<R, "text" | "confidence" | "undetermined" | "why"> & {
+/** A region made undetermined: its anchor kept where it had one, so a reader can be pointed at the pixels nobody
+ *  could read; every other field dropped, since a reader's field may carry the text; its text discarded, its
+ *  confidence the stated `none`, and why. */
+// canon:r90enf — A region read below the floor is undetermined, and its text is discarded
+export type UndeterminedRegion<R extends Region> = {
+  readonly source?: R["source"];
   readonly text: null;
   readonly confidence: "none";
   readonly undetermined: true;
@@ -417,19 +445,27 @@ export type UndeterminedRegion<R extends Region> = Omit<R, "text" | "confidence"
 
 /** The regions after the floor, in order, and how many were made undetermined. */
 export interface FlooredRegions<R extends Region> {
+  readonly ok: true;
   readonly regions: readonly (R | UndeterminedRegion<R>)[];
   readonly undetermined: number;
 }
 
+/** The floor is neither `null` nor a number from 0 to 1. */
+export interface FloorInvalid {
+  readonly ok: false;
+  readonly code: "floor_invalid";
+}
+
 /** Takes a machine reading's regions and the floor (`null` for none) and returns each region as a new object:
  *  unchanged where its confidence is the stated `none` or at or above the floor, otherwise undetermined, its text
- *  discarded rather than kept beside a flag. A region whose confidence is refused is undetermined too. */
+ *  discarded rather than kept beside a flag. A region whose confidence is refused, or that is not an object, is
+ *  undetermined too. Refuses a floor that is not a number from 0 to 1. */
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
 // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
 export const applyConfidenceFloor: <R extends Region>(
   regions: readonly R[],
   floor: number | null,
-) => FlooredRegions<R> = applyConfidenceFloorImpl;
+) => FlooredRegions<R> | FloorInvalid = applyConfidenceFloorImpl;
 
 /** Where on a page image a machine read its text: the page of the PDF by index from zero, and the rectangle of the
  *  image read, in the space it is stated in (`user`, PDF default user space, where unstated; the frame's pixels where

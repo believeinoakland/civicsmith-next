@@ -1,7 +1,7 @@
 // What a chain says: the calibrations it rests on, whether it is a transcription, its last step, how a page was
 // read, and the rungs of the extraction ladder it evidences.
 import type { Extent } from "@civicsmith/found-passages";
-import type { Chain, ChainKind, Coverage, StepKind, TierEvidence } from "../contract.ts";
+import type { Chain, ChainKind, Coverage, Step, StepKind, TierEvidence } from "../contract.ts";
 import { coverageOf, pageOf, partKeyOf } from "./cap.ts";
 import { isDerivation, stepKinds } from "./kinds.ts";
 
@@ -14,7 +14,8 @@ export function calibrationsOf(chain: Chain): readonly string[] {
 
 export const isTranscribed = (chain: Chain): boolean => chain.some((step) => isDerivation(step.step));
 
-export const terminalStep = (chain: Chain): StepKind => (chain[chain.length - 1] ?? { step: "layer" }).step;
+// A chain names one step at least, so its last entry is always a step.
+export const terminalStep = (chain: Chain): StepKind => (chain[chain.length - 1] as Step).step;
 
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
 export function chainKindFor(chain: Chain, at: Extent): ChainKind | null {
@@ -43,8 +44,8 @@ export function chainKindFor(chain: Chain, at: Extent): ChainKind | null {
   return kinds.size === 1 ? ([...kinds][0] as StepKind) : "mixed";
 }
 
-/** Two coverages of one rung together: every page absorbs all, and pages that cannot be read off absorb a list, so a
- *  rung never narrows to what happened to read. */
+/** Two coverages of one rung together: a step over every page covers every page whatever the other covers, and pages
+ *  that cannot be read off absorb a list, so a rung never narrows to what happened to read. */
 function union(a: Coverage, b: Coverage): Coverage {
   if (a === "all" || b === "all") return "all";
   if (a === "unreadable" || b === "unreadable") return "unreadable";

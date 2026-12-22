@@ -25,14 +25,19 @@ test("the calibrations a chain rests on are named once each, in the order first 
   assert.deepEqual(calibrationsOf(chain(ok.layer)), []);
 });
 
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 test("a chain is a transcription exactly when a step derived the text, a text layer included", () => {
-  for (const k of kinds) assert.equal(isTranscribed(chain(ok[k])), stepKinds[k].role === "derivation", k);
+  for (const k of kinds.filter((x) => x !== "ai"))
+    assert.equal(isTranscribed(chain(ok[k])), stepKinds[k].role === "derivation", k);
   assert.equal(isTranscribed(chain(ok.attested, ok.attested)), false);
   assert.equal(isTranscribed(chain(ok.attested, ok.layer)), true);
+  // An AI's rewrite is never alone: it follows the derivation that made the text it cleaned.
+  assert.equal(isTranscribed(chain(ok.layer, ok.ai)), true);
 });
 
 test("the last step is the last entry's kind, never mixed", () => {
-  for (const k of kinds) assert.equal(terminalStep(chain(ok.layer, ok[k])), k);
+  for (const k of kinds.filter((x) => x !== "convert")) assert.equal(terminalStep(chain(ok.layer, ok[k])), k);
+  assert.equal(terminalStep(chain(ok.convert)), "convert");
   const shared = mergedChain([
     { chain: chain(L(null)), pages: [0] },
     { chain: chain(ok.pixels, O("C")), pages: [0] },
@@ -63,10 +68,11 @@ test("rungs group by the kind's rung or the layer's own, list their steps and th
     "unreadable",
   );
   assert.equal(covers({ step: "layer", tier: 1, extent: pages([]) }, { step: "layer", tier: 1 }), "all");
+  assert.equal(covers({ step: "layer", tier: 1 }, { step: "layer", tier: 1, extent: pages([]) }), "all");
 });
 
 test("kinds that are no rung add none, and rungs come in the order they first ran", () => {
-  assert.deepEqual(tiersEvidenced(chain(ok.ai, ok.attested, ok.typed, ok.convert)), []);
+  assert.deepEqual(tiersEvidenced(chain(ok.convert, ok.attested, ok.typed, ok.ai)), []);
   assert.deepEqual(
     tiersEvidenced(chain(O("C"), { step: "layer", tier: 2 }, { step: "layer", tier: 1 }, ok.pixels)).map((t) => t.tier),
     [3, 2, 1],
@@ -75,8 +81,9 @@ test("kinds that are no rung add none, and rungs come in the order they first ra
 
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
 test("a page reads as its covering parts' last kind, mixed where they differ, unknown where it cannot be told", () => {
-  for (const k of kinds.filter((x) => stepKinds[x].role === "derivation"))
+  for (const k of kinds.filter((x) => stepKinds[x].role === "derivation" && x !== "convert"))
     assert.equal(chainKindFor(chain(ok.layer, ok[k], ok.attested), page(4)), k);
+  assert.equal(chainKindFor(chain(ok.convert, ok.attested), page(4)), "convert");
   const part = mergedChain([
     { chain: chain(L(null)), pages: [0, 2] },
     { chain: chain(ok.pixels, O("C")), pages: [1] },
@@ -105,7 +112,7 @@ test("a page reads as its covering parts' last kind, mixed where they differ, un
   assert.equal(chainKindFor(chain(...part, ok.attested), page(1)), "ocr");
   assert.equal(chainKindFor(chain(ok.attested), page(0)), null);
   assert.equal(chainKindFor(chain(...part, { ...ok.ai, extent: pages([]) }), page(0)), null);
-  assert.equal(chainKindFor(chain({ ...ok.ai, extent: pages([]) }, ...part), page(0)), null);
+  assert.equal(chainKindFor(chain(ok.layer, { ...ok.ai, extent: pages([]) }, ...part), page(0)), null);
   assert.equal(chainKindFor(part, whole), null);
   assert.equal(chainKindFor(part, { kind: "sheet-cell", ref: "A1", sheet: "S", cell: "A1" }), null);
 });
