@@ -4,7 +4,8 @@ import type { UseTotals } from "../contract.ts";
 import { Purse } from "./money.ts";
 
 /** Takes rows of calls grouped by their cost at least (`calls`; `tokens`, and `untold`, the calls that stated none;
- *  `cost`; `currency`), adds up those that share a key, and answers each key's first row and totals, in the order met. */
+ *  `cost`; `currency`), adds up those that share a key, and answers each key's first row and totals, in the order
+ *  met. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export function totalsOf(
   rows: readonly Row[],

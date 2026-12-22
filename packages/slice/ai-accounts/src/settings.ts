@@ -18,6 +18,7 @@ type Settings = {
   readonly retests: boolean;
   readonly kept_away: { readonly on: boolean; readonly reason: string | null };
   readonly prefers: C.AiId | null;
+  readonly ranking: readonly C.AiAccountId[] | null;
   readonly suggestions: boolean;
 } & { readonly [K in C.PrivacyCheck]: boolean };
 
