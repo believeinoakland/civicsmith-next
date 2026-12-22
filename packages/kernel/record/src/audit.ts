@@ -116,6 +116,7 @@ async function auditOne(
   if (version === null) throw new Error("record: a live bundle's version is held");
   const text = textReader(reach, row.id, version.files, new Map());
   const documentText = text(DOCUMENT) ?? "";
+  const restriction = restrictionOf(reach, row.id);
   const subject = subjectOf(
     row.id,
     row.type,
@@ -127,6 +128,7 @@ async function auditOne(
     version.files,
     text,
     null,
+    restriction !== null,
   );
   const reader = readerFor(kernel, reach, sight);
   const own = ownContext(
@@ -145,6 +147,6 @@ async function auditOne(
     const judged = await entry.judge.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
     for (const one of judged) found.push(findingOf(entry, one));
   }
-  const restrictedTo = shownTo(sight, restrictionOf(reach, row.id));
+  const restrictedTo = shownTo(sight, restriction);
   return found.map((finding) => Object.freeze({ bundle: row.id, finding, restrictedTo }));
 }

@@ -21,6 +21,7 @@ import type {
   Actor,
   Clock,
   FilesUnavailable,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
   PublishedScope,
@@ -51,16 +52,75 @@ import type {
 } from "@civicsmith/slice-publication";
 import type { SealFormat, SealWeek } from "@civicsmith/slice-seal-format";
 import type { CheckerVersion } from "@civicsmith/tool-case-checker";
+import {
+  claimedHost as claimedHostImpl,
+  DOMAIN_FILE_MAX as DOMAIN_FILE_MAXImpl,
+  DOMAIN_FILE_PATHS as DOMAIN_FILE_PATHSImpl,
+  DOMAIN_STANDS_DAYS as DOMAIN_STANDS_DAYSImpl,
+  domainFile as domainFileImpl,
+} from "./src/domain.ts";
+import { openPublic as openPublicImpl } from "./src/door.ts";
+import {
+  displayNameOf as displayNameOfImpl,
+  IDENTITY_LIMITS as IDENTITY_LIMITSImpl,
+  showMatterStake as showMatterStakeImpl,
+  stampRendering as stampRenderingImpl,
+  teamIdentityOf as teamIdentityOfImpl,
+} from "./src/face.ts";
+import { writeFeed as writeFeedImpl } from "./src/feed.ts";
+import { PUBLIC_READ_ITEMS as PUBLIC_READ_ITEMSImpl } from "./src/items.ts";
+import { writePublishedKeys as writePublishedKeysImpl } from "./src/keys.ts";
+import { LOGO_MAX_BYTES as LOGO_MAX_BYTESImpl } from "./src/logo.ts";
+import {
+  checkDomain as checkDomainImpl,
+  checkFingerprint as checkFingerprintImpl,
+  claimDomain as claimDomainImpl,
+  declareStake as declareStakeImpl,
+  identitySettings as identitySettingsImpl,
+  listCases as listCasesImpl,
+  readCase as readCaseImpl,
+  readCheckerPage as readCheckerPageImpl,
+  readDocketEntry as readDocketEntryImpl,
+  readDocket as readDocketImpl,
+  readOpenedSeals as readOpenedSealsImpl,
+  readPublishedFinding as readPublishedFindingImpl,
+  readTeamPage as readTeamPageImpl,
+  setDisplayName as setDisplayNameImpl,
+  setLogo as setLogoImpl,
+  showAccount as showAccountImpl,
+} from "./src/ops.ts";
+import {
+  PUBLIC_FORMAT as PUBLIC_FORMATImpl,
+  PUBLIC_PAGE_BYTES as PUBLIC_PAGE_BYTESImpl,
+  PUBLIC_PAGE_DEPTH as PUBLIC_PAGE_DEPTHImpl,
+  PUBLIC_PAGE_MOST as PUBLIC_PAGE_MOSTImpl,
+} from "./src/pages.ts";
+import {
+  publicAddressOf as publicAddressOfImpl,
+  publicDataPath as publicDataPathImpl,
+  publicPath as publicPathImpl,
+  readPublicPath as readPublicPathImpl,
+} from "./src/paths.ts";
+import { readPulledPage as readPulledPageImpl } from "./src/pulled.ts";
+import { PUBLIC_READ_READINGS as PUBLIC_READ_READINGSImpl } from "./src/readings.ts";
+import { startPublicRead as startPublicReadImpl } from "./src/start.ts";
+import { PUBLIC_READ_PACKAGE as PUBLIC_READ_PACKAGEImpl } from "./src/tables.ts";
 
 // ---- what it is given ----
 
 /** What public-read declares to the store, to ops and to the scheduler: its name, the published scope, its tables, no
- *  id kind, and its dependencies. It adds rows and changes none but the copies it makes again. A purge clears none of
- *  its tables: an opened seal is public, and stays so. The history of what administrators set names them, and is the
- *  one thing here that is not public: it is exported for administrators only, and no public read answers any of it. */
+ *  id kind, and its dependencies. It adds rows and changes none but the copies it makes again and what its consumers
+ *  note of when to ask next. A purge clears none of its tables: an opened seal is public, and stays so. The history of
+ *  what administrators set names them, and is the one thing here that is not public: it is exported for administrators
+ *  only, and no public read answers any of it. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PUBLIC_READ_PACKAGE: PackageDeclaration<PublishedScope>;
+export const PUBLIC_READ_PACKAGE: PackageDeclaration<PublishedScope> = PUBLIC_READ_PACKAGEImpl;
+
+/** What public-read's rows name, for an export: each opened seal by its own text, and of the public face nothing that is
+ *  held elsewhere. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const PUBLIC_READ_READINGS: OwnerReadings = PUBLIC_READ_READINGSImpl;
 
 /** Reads the owners' signing keys as they stand now, from the packages that keep keys and projects. `owners` takes
  *  the projects that have published, by opaque id (a case now; a "working on" notice too, once they are built), and
@@ -153,9 +213,10 @@ export type RegistrationRefused = "registration_refused";
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:18xbfb — An idle instance holds no alarm and spends nothing
-export declare function startPublicRead(
+export const startPublicRead: (
   start: PublicReadStart,
-): Outcome<PublicRead, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }>;
+) => Outcome<PublicRead, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> =
+  startPublicReadImpl;
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
@@ -202,13 +263,13 @@ export type TeamIdentity = {
 
 /** Takes the handle and returns the team's public face as it stands, for whatever the packages above send or show. */
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
-export declare function teamIdentityOf(publicRead: PublicRead): TeamIdentity;
+export const teamIdentityOf: (publicRead: PublicRead) => TeamIdentity = teamIdentityOfImpl;
 
 /** Takes the handle and returns the team's display name as it stands, or `null` where it set none, whether or not the
  *  slug can be told: for the composition root, which gives it to `slice/publication` for what an edition is published
  *  under. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
-export declare function displayNameOf(publicRead: PublicRead): string | null;
+export const displayNameOf: (publicRead: PublicRead) => string | null = displayNameOfImpl;
 
 /** A kind of team, one of those named or in the team's own words. */
 // canon:tb8wcx — Kinds of team
@@ -255,7 +316,7 @@ export type TeamKeys = {
  *  the checker: one key a line, as `readPublishedKeys` reads it. A line that opens with `#` comes first, with the slug
  *  and what `owners` says, and another above each key whose revocation cannot be told, saying so. Pure. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
-export declare function writePublishedKeys(team: TeamSlug | null, keys: TeamKeys): string;
+export const writePublishedKeys: (team: TeamSlug | null, keys: TeamKeys) => string = writePublishedKeysImpl;
 
 // ---- setting the public face ----
 
@@ -263,13 +324,13 @@ export declare function writePublishedKeys(team: TeamSlug | null, keys: TeamKeys
  *  team says of itself; and of why it exists, which may be as long as the team likes, so that its bound only keeps a
  *  page that can be loaded; and the most items the lists hold. */
 // canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
-export declare const IDENTITY_LIMITS: {
+export const IDENTITY_LIMITS: {
   readonly displayName: 120;
   readonly stake: 1000;
   readonly accountText: 10000;
   readonly accountWhy: 100000;
   readonly accountItems: 50;
-};
+} = IDENTITY_LIMITSImpl;
 
 /** The text is empty, is past its bound in `IDENTITY_LIMITS`, or holds a control character. A line break is refused so
  *  too, but in a declared stake and in why the team exists, which may have as many lines as they like. A text is never
@@ -284,12 +345,12 @@ export type TextRefused = "text_refused";
  *  the same act sets it back, and a name tells a reader nothing of the team that it could wish unread. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export declare const setDisplayName: Op<
+export const setDisplayName: Op<
   { readonly name: string | null },
   TeamIdentity,
   ArgumentsMalformed | NotAnAdministrator | TextRefused,
   "authored"
->;
+> = setDisplayNameImpl;
 
 /** Takes what the team has at stake in the matters it works on, or `null` to declare none, and sets it. It is shown
  *  from now on, with its date, with everything the team publishes, cases already published included; nothing signed
@@ -299,12 +360,12 @@ export declare const setDisplayName: Op<
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:pqs6pj — Any team may use Civicsmith, and a team with a stake in a matter discloses it
-export declare const declareStake: Op<
+export const declareStake: Op<
   { readonly says: string | null },
   TeamIdentity,
   ArgumentsMalformed | NotAnAdministrator | TextRefused,
   "authored"
->;
+> = declareStakeImpl;
 
 /** The administrator was not shown that those the team examines will see what it says. */
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
@@ -317,22 +378,28 @@ export type WarningUnshown = "warning_unshown";
  *  the page by the same act, but not out of the hands of whoever read it, and its weight says so (`effectOutside`). */
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
 // canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
-export declare const showAccount: Op<
+export const showAccount: Op<
   { readonly account: TeamAccount | null; readonly warned: boolean },
   { readonly account: TeamAccount | null },
   ArgumentsMalformed | NotAnAdministrator | WarningUnshown | TextRefused,
   "authored"
->;
+> = showAccountImpl;
 
 /** The kinds of picture a logo may be. */
 export type LogoMedia = "image/png" | "image/jpeg";
 
 /** The most bytes of a logo. */
-export declare const LOGO_MAX_BYTES: 200000;
+export const LOGO_MAX_BYTES: 200000 = LOGO_MAX_BYTESImpl;
 
-/** The picture cannot be the logo; the detail says why: it is past `LOGO_MAX_BYTES`, is neither kind, or does not
- *  open. */
-export type LogoRefused = "logo_refused";
+/** The picture is past `LOGO_MAX_BYTES`. */
+export type LogoTooLarge = "logo_too_large";
+/** The picture is of neither kind a logo may be. */
+export type LogoNotAKind = "logo_not_a_kind";
+/** The picture is of a kind a logo may be, and does not open. */
+export type LogoDoesNotOpen = "logo_does_not_open";
+
+/** Why a picture cannot be the logo. */
+export type LogoRefused = LogoTooLarge | LogoNotAKind | LogoDoesNotOpen;
 
 /** Takes a picture as base64, or `null` for no logo, and sets the team's logo, kept inside the team's copy without any
  *  detail of who made it or where. It is never shown without the team's name beside it: every answer that gives the one
@@ -341,12 +408,12 @@ export type LogoRefused = "logo_refused";
 // canon:1s6rpv — An administrator may add the team's logo, always with the name in words beside it
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const setLogo: Op<
+export const setLogo: Op<
   { readonly picture: string | null },
   TeamIdentity,
   ArgumentsMalformed | NotAnAdministrator | LogoRefused,
   "authored"
->;
+> = setLogoImpl;
 
 // ---- the web domain ----
 
@@ -383,24 +450,22 @@ export type DomainCheck = { readonly at: Instant } & (
 
 /** The days a verdict stands while no further check could begin. */
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
-export declare const DOMAIN_STANDS_DAYS: 3;
+export const DOMAIN_STANDS_DAYS: 3 = DOMAIN_STANDS_DAYSImpl;
 
 /** The path of the team's file on its own domain, and the one a team used before Civicsmith's name changed, asked only
  *  where the first is absent. */
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
-export declare const DOMAIN_FILE_PATHS: readonly [
-  "/.well-known/civicsmith-group.json",
-  "/.well-known/civicos-group.json",
-];
+export const DOMAIN_FILE_PATHS: readonly ["/.well-known/civicsmith-group.json", "/.well-known/civicos-group.json"] =
+  DOMAIN_FILE_PATHSImpl;
 
 /** The most bytes of the file; a longer one is not the file. */
-export declare const DOMAIN_FILE_MAX: 16384;
+export const DOMAIN_FILE_MAX: 16384 = DOMAIN_FILE_MAXImpl;
 
 /** Takes the copy's address and the team's slug, and returns the text to put at the first of `DOMAIN_FILE_PATHS`: a
  *  JSON object whose `instance` is the address and whose `group` is the slug. Pure. */
 // canon:5ckr3n — If your team has a website of its own, choose “Yes” and verify its address
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
-export declare function domainFile(origin: string, team: TeamSlug): string;
+export const domainFile: (origin: string, team: TeamSlug) => string = domainFileImpl;
 
 /** The value is not a bare host's name: it has a scheme, a port, a path or a user, is a number's address, or is not a
  *  public name of two parts or more. */
@@ -443,12 +508,12 @@ export type DomainAsked<Claim extends DomainClaim | null> = {
 // canon:a1yezp — Name the team and choose its jurisdiction profiles
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export declare const claimDomain: Op<
+export const claimDomain: Op<
   { readonly host: string | null },
   DomainAsked<DomainClaim | null>,
   ArgumentsMalformed | NotAnAdministrator | DomainMalformed,
   "authored"
->;
+> = claimDomainImpl;
 
 /** The team claims no domain. */
 export type DomainUnclaimed = "domain_unclaimed";
@@ -457,16 +522,16 @@ export type DomainUnclaimed = "domain_unclaimed";
  *  file there. It records what was observed, whatever it is, and has no rung on that ground. Admitted to an
  *  administrator's session. */
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
-export declare const checkDomain: Op<
+export const checkDomain: Op<
   Record<never, never>,
   DomainAsked<DomainClaim>,
   NotAnAdministrator | DomainUnclaimed,
   "authored"
->;
+> = checkDomainImpl;
 
 /** Takes the handle and returns the host claimed, whatever its verdict, or `null`: for the composition root, which
  *  tells `intake/fetch` which hosts are the team's own, at each asking, so that a host just claimed is among them. */
-export declare function claimedHost(publicRead: PublicRead): string | null;
+export const claimedHost: (publicRead: PublicRead) => string | null = claimedHostImpl;
 
 /** What an item about the team's domain says: that it is no longer shown to the public, and why, as `DomainCheck` has
  *  it. */
@@ -492,7 +557,7 @@ export type DomainItemCode =
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
-export declare const PUBLIC_READ_ITEMS: readonly [ItemKind<DomainItemCode>];
+export const PUBLIC_READ_ITEMS: readonly [ItemKind<DomainItemCode>] = PUBLIC_READ_ITEMSImpl;
 
 /** One setting as it was: what it was set to, `null` for none, by whom and when. */
 // canon:xx89t3 — Every authored act is attributed
@@ -523,7 +588,7 @@ export type IdentitySettings = {
  *  alone: it names who set each. */
 // canon:x7n3hk — Show the team's public identity
 // canon:xx89t3 — Every authored act is attributed
-export declare const identitySettings: Op<Record<never, never>, IdentitySettings, never, "look">;
+export const identitySettings: Op<Record<never, never>, IdentitySettings, never, "look"> = identitySettingsImpl;
 
 // ---- a stake in one matter ----
 
@@ -550,11 +615,11 @@ export type MatterStake = Stake | StakeNone | StakeUntold;
  *  package. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
-export declare function showMatterStake(
+export const showMatterStake: (
   publicRead: PublicRead,
   project: Id<string>,
   stake: Stake | null,
-): Outcome<true, NothingPublished>;
+) => Outcome<true, NothingPublished> = showMatterStakeImpl;
 
 // ---- public addresses ----
 
@@ -614,12 +679,12 @@ export type PublicForm = "drawn" | "data";
 // canon:15k68j — Work products are reachable at a stable address; critical ones should be hosted on two independent platforms
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:048veg — The reader cites the edition, and follows corrections on the docket; may read an unofficial translation
-export declare function publicPath(target: PublicTarget): string;
+export const publicPath: (target: PublicTarget) => string = publicPathImpl;
 
 /** Takes a page's target and returns the address of that page as data: `publicPath`'s, with `as=data` last in its
  *  query. By it a citing copy or a directory asks for the text `readPulledPage` reads. Pure. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export declare function publicDataPath(target: PageTarget): string;
+export const publicDataPath: (target: PageTarget) => string = publicDataPathImpl;
 
 /** The address names nothing the public door has. */
 export type AddressUnknown = "address_unknown";
@@ -627,14 +692,14 @@ export type AddressUnknown = "address_unknown";
 /** Takes an address from outside, beneath the copy's own, and returns what it asks for and in which form, or refuses
  *  it. A fingerprint may be in capitals. It judges the form alone and reads nothing. Pure, and never throws. */
 // canon:qsmmrd — A constrained endpoint takes only a selector, and is idempotent
-export declare function readPublicPath(
+export const readPublicPath: (
   path: string,
-): Outcome<{ readonly target: PublicTarget; readonly form: PublicForm }, AddressUnknown>;
+) => Outcome<{ readonly target: PublicTarget; readonly form: PublicForm }, AddressUnknown> = readPublicPathImpl;
 
 /** Takes the handle and a target and returns its whole address, or `null` while the copy's own is not known. That of
  *  `team` is the one a case document gives as its point of contact. */
 // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-export declare function publicAddressOf(publicRead: PublicRead, target: PublicTarget): string | null;
+export const publicAddressOf: (publicRead: PublicRead, target: PublicTarget) => string | null = publicAddressOfImpl;
 
 // ---- the pages ----
 
@@ -644,10 +709,11 @@ export declare function publicAddressOf(publicRead: PublicRead, target: PublicTa
 export type PublicFormat = "civicsmith-public/1";
 
 /** The format pages are given in. */
-export declare const PUBLIC_FORMAT: PublicFormat;
+export const PUBLIC_FORMAT: PublicFormat = PUBLIC_FORMATImpl;
 
 /** What every page begins with: its format; the page's own address, which for a case names the edition answered, so
- *  that it may be cited, or `null` while the copy's address is not known; and the team, whose name heads it. */
+ *  that it may be cited, or `null` while the copy's address is not known, and on a page no public address asks for, one
+ *  project's list of cases (`listCases`); and the team, whose name heads it. */
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
 // canon:048veg — The reader cites the edition, and follows corrections on the docket; may read an unofficial translation
@@ -661,17 +727,17 @@ export type PageHead = {
  *  holds fewer, and at least one, where more would take it past `PUBLIC_PAGE_BYTES`; only `next` says whether it is
  *  the last. A position from outside is judged by its form alone (`readPosition`), so what comes of one tells nothing
  *  of what a court order withholds; one of another list is `position_unknown`. */
-export declare const PUBLIC_PAGE_MOST: 100;
+export const PUBLIC_PAGE_MOST: 100 = PUBLIC_PAGE_MOSTImpl;
 
 /** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads.
  *  Every `PulledPage` given here is within it, but a list's page that a single item, with what the page says beside it,
  *  takes past it: that one is given whole. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export declare const PUBLIC_PAGE_BYTES: 8388608;
+export const PUBLIC_PAGE_BYTES: 8388608 = PUBLIC_PAGE_BYTESImpl;
 
 /** The most levels of nesting of such a page, and the most `readPulledPage` reads. Every `PulledPage` given here is
  *  within it. */
-export declare const PUBLIC_PAGE_DEPTH: 32;
+export const PUBLIC_PAGE_DEPTH: 32 = PUBLIC_PAGE_DEPTHImpl;
 
 /** The team's own page: who it is, as far as it chose to say, and its signing keys. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
@@ -728,7 +794,7 @@ export type FindingOpening = {
 };
 
 /** One signature a reader can check by itself with ordinary tools: what it is over, the exact statement signed, the
- *  namespace, and the armored signature, or `null` where it is withheld with the text it is over. The key is the
+ *  namespace, and the armored signature, or `null` where an order withholds it or the text it is over. The key is the
  *  edition's. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
@@ -862,8 +928,10 @@ export type EntryPage = PageHead & {
 };
 
 /** A case's feed: the digest of its first edition's signed text, which stands for the case wherever the copy moves; its
- *  title; the stake in its matter; when its docket last changed, or the case was published where it is empty; and its
- *  newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its address. Nobody subscribes to it and nobody
+ *  title; the stake in its matter; when it last changed: an entry placed, an order that withholds something it shows, or,
+ *  with neither, the case published; and its newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its
+ *  address and when what is shown of it last changed: when it was placed, taken back, or withheld by the order that
+ *  withholds it, so that a feed reader that holds its words takes it again. Nobody subscribes to it and nobody
  *  is told: whoever wants it asks, and no list of them is kept. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
@@ -874,7 +942,11 @@ export type FeedPage = PageHead & {
   readonly title: string | Withheld;
   readonly matterStake: MatterStake;
   readonly updated: Instant;
-  readonly entries: readonly { readonly address: string | null; readonly entry: PublishedEntry }[];
+  readonly entries: readonly {
+    readonly address: string | null;
+    readonly updated: Instant;
+    readonly entry: PublishedEntry;
+  }[];
 };
 
 /** One opening of a weekly seal, copied as it was made: its week, when it was opened, its text and that text's
@@ -915,6 +987,11 @@ export type SealsPage = PageHead & {
 /** Where a published opening of a weekly seal is: the edition it was opened for, and its week. */
 export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek };
 
+/** Where a published file is, in a case file, at a path made with a finding's key or a document's digest that an order
+ *  withholds from the edition: the edition, and the order in the path's place. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
+
 /** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal;
  *  that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
  *  refusal and no fault of anyone's file: a file never published, a photo's original whose copy alone was, and a file
@@ -925,7 +1002,7 @@ export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek
 // canon:wft8ra — Verification is mechanical
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
-    | { readonly found: "published"; readonly places: readonly (FilePlace | SealFilePlace)[] }
+    | { readonly found: "published"; readonly places: readonly (FilePlace | WithheldPath | SealFilePlace)[] }
     | { readonly found: "withheld"; readonly by: OrderRef }
     | { readonly found: "not_published" }
   );
@@ -970,80 +1047,81 @@ export type LimitRefused = "limit_refused";
  *  among them, answers all alike, and tells the assistant what it is for. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
-export declare const readTeamPage: Op<Record<never, never>, TeamPage, never, "look">;
+export const readTeamPage: Op<Record<never, never>, TeamPage, never, "look"> = readTeamPageImpl;
 
 /** Takes a project's id, or `null` for every one, a position and a limit, and answers a page of published cases. A
  *  project that published nothing, a hidden one and an id that names none give the same empty page. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const listCases: Op<
+export const listCases: Op<
   { readonly project: Id<string> | null; readonly after: string | null; readonly limit: number },
   CasesPage,
   ArgumentsMalformed | PositionUnknown | LimitRefused,
   "look"
->;
+> = listCasesImpl;
 
 /** Takes a case and an edition's number, or `null` for the newest, and answers it. A case prepared and unsigned is
  *  answered as an id that names nothing. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
-export declare const readCase: Op<
+export const readCase: Op<
   { readonly case: Id<"CASE">; readonly edition: number | null },
   CasePage,
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
->;
+> = readCaseImpl;
 
 /** Takes a question, a position and a limit, and answers what each published edition says of it. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const readPublishedFinding: Op<
+export const readPublishedFinding: Op<
   { readonly question: Id<"INQ">; readonly after: string | null; readonly limit: number },
   FindingPage,
   ArgumentsMalformed | PositionUnknown | LimitRefused,
   "look"
->;
+> = readPublishedFindingImpl;
 
 /** Takes a published case, a position and a limit, and answers a page of its docket. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
-export declare const readDocket: Op<
+export const readDocket: Op<
   { readonly case: Id<"CASE">; readonly after: string | null; readonly limit: number },
   DocketPage,
   ArgumentsMalformed | CaseUnknown | PositionUnknown | LimitRefused,
   "look"
->;
+> = readDocketImpl;
 
 /** Takes a published case and an entry's number, and answers that entry. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export declare const readDocketEntry: Op<
+export const readDocketEntry: Op<
   { readonly case: Id<"CASE">; readonly entry: number },
   EntryPage,
   ArgumentsMalformed | CaseUnknown | EntryUnknown,
   "look"
->;
+> = readDocketEntryImpl;
 
 /** Takes a published case, an edition's number, a position and a limit, and answers a page of the weekly seals opened
  *  for that edition. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-export declare const readOpenedSeals: Op<
+export const readOpenedSeals: Op<
   { readonly case: Id<"CASE">; readonly edition: number; readonly after: string | null; readonly limit: number },
   SealsPage,
   ArgumentsMalformed | CaseUnknown | EditionUnknown | PositionUnknown | LimitRefused,
   "look"
->;
+> = readOpenedSealsImpl;
 
 /** Takes a SHA-256 digest, in capitals or not, and answers whether the team published it, and where. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:wft8ra — Verification is mechanical
-export declare const checkFingerprint: Op<{ readonly sha256: string }, FingerprintPage, ArgumentsMalformed, "look">;
+export const checkFingerprint: Op<{ readonly sha256: string }, FingerprintPage, ArgumentsMalformed, "look"> =
+  checkFingerprintImpl;
 
 /** Takes nothing and answers what anyone needs to check a case. */
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
-export declare const readCheckerPage: Op<Record<never, never>, CheckerPage, never, "look">;
+export const readCheckerPage: Op<Record<never, never>, CheckerPage, never, "look"> = readCheckerPageImpl;
 
 // ---- the door ----
 
@@ -1056,7 +1134,7 @@ export type ProgramUnavailable = "program_unavailable";
 
 /** A file served to anyone, whether a file of the published record, an opened seal by its text's digest, the logo or
  *  what Civicsmith publishes to check a case with: its digest and size, told without reading it; a name to save it
- *  by; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
+ *  by, which tells nothing an order withholds; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
  *  read, so that one placed while the file is being taken stops the rest.
  *
  *  What a case carries came from outside and may be made to do harm. So only what Civicsmith itself wrote is ever
@@ -1129,22 +1207,35 @@ export type KeysNotCopied = "keys_not_copied";
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:rpzs7r — Rebuilding the published record needs nothing
-export declare function openPublic(
+export const openPublic: (
   publicRead: PublicRead,
   target: PublicTarget,
   holds: string | null,
-): Promise<Outcome<PublicAnswer, PublicRefusal, { readonly order?: OrderRef }>>;
+) => Promise<Outcome<PublicAnswer, PublicRefusal, { readonly order?: OrderRef }>> = openPublicImpl;
 
 // ---- the feed's text ----
 
-/** The keys of the words a feed prints: its title and each entry's, by kind; and what stands where an order withholds
- *  an entry or a title, or an entry was taken back. */
+/** The keys of the words a feed prints: its title and each entry's, by kind; what stands where an order withholds an
+ *  entry or a title, or an entry was taken back; and the stake the team declares, its stake in the case's own matter,
+ *  and that the latter was never told. */
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type FeedWordKey =
-  "feed.title" | "feed.title_withheld" | `entry.${EntryBody["kind"]}` | "entry.withheld" | "entry.taken_back";
+  | "feed.title"
+  | "feed.title_withheld"
+  | "feed.stake"
+  | "feed.matter_stake"
+  | "feed.matter_stake_untold"
+  | `entry.${EntryBody["kind"]}`
+  | "entry.withheld"
+  | "entry.taken_back";
 
 /** A feed's words, a phrase for each key, `{name}` in one filled from the page. The edge gives them, so a kind of entry
- *  without words does not compile. */
+ *  without words does not compile. Every phrase may name `{team}`, the display name or, without one, the slug;
+ *  `{slug}`; and `{case}`. Each may also name what it speaks of: `feed.title`, `{title}`; a stake's, `{stake}` and
+ *  `{since}`; an entry's, `{entry}` and `{date}`; `entry.taken_back`, besides those, `{what}`, the phrase of the entry's
+ *  kind, and `{by}` and `{byDate}`, of the entry that took it back; and what an order withholds, `{orderCase}` and
+ *  `{orderEntry}`. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type FeedWords = Readonly<Record<FeedWordKey, string>>;
 
@@ -1156,7 +1247,7 @@ export type OriginUnknown = "origin_unknown";
  *  is shown twice, whatever address the copy moves to, or when an order withholds it. The addresses are links only.
  *  Every text of the page's is written as text, never as markup. Pure: the same page and words give the same bytes. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export declare function writeFeed(page: FeedPage, words: FeedWords): Outcome<string, OriginUnknown>;
+export const writeFeed: (page: FeedPage, words: FeedWords) => Outcome<string, OriginUnknown> = writeFeedImpl;
 
 // ---- reading another team's pages ----
 
@@ -1187,14 +1278,14 @@ export type PulledTarget = Extract<PublicTarget, { readonly at: PulledPage["at"]
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-export declare function readPulledPage<Asked extends PulledTarget>(
+export const readPulledPage: <Asked extends PulledTarget>(
   asked: Asked,
   text: string,
-): Outcome<
+) => Outcome<
   Extract<PulledPage, { readonly at: Asked["at"] }>,
   PublicFormatUnknown | PublicPageTooLarge | PublicPageMalformed | PublicPageOther,
   { readonly at: string | null }
->;
+> = readPulledPageImpl;
 
 // ---- what leaves addressed to someone ----
 
@@ -1225,7 +1316,7 @@ export type InBandStamp = {
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:h4cz3c — Every difference between audiences is a property of the output act, not of the case
 // canon:q68aq6 — A second audience costs a new kind of output act and a rendering, never a field on the case
-export declare function stampRendering(
+export const stampRendering: (
   publicRead: PublicRead,
   rendering: {
     readonly bytes: Uint8Array;
@@ -1234,4 +1325,4 @@ export declare function stampRendering(
     readonly bar: Bar | null;
     readonly matterStake: Stake | null;
   },
-): InBandStamp;
+) => InBandStamp = stampRenderingImpl;

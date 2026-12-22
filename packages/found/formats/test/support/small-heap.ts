@@ -1,7 +1,9 @@
-// Reads a document to its end in a thread of its own, whose heap is held to what the test allows, and answers what it
-// came to. A reading that holds too much ends the thread.
-import { getHeapStatistics } from "node:v8";
-import { isMainThread, parentPort, resourceLimits, Worker, workerData } from "node:worker_threads";
+// Reads a document to its end in a program of its own, whose heap is held to what the test allows, and answers what it
+// came to. A reading that holds too much ends the program. It is a program and no thread, since a heap named in
+// NODE_OPTIONS stands over a thread's own and not over one named as a program starts.
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { deserialize, getHeapStatistics, serialize } from "node:v8";
 import * as C from "../../contract.ts";
 
 /** A document read: its units, their characters and the last line's row, and what was not read; or its refusal. */
@@ -21,14 +23,26 @@ export const readWithin = (megabytes: number, asked: Asked): Promise<Came> => wi
 export const analysedWithin = (megabytes: number, asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefusal | null> =>
   within(megabytes, asked);
 
+const OWN = fileURLToPath(import.meta.url);
+
 const within = <T>(megabytes: number, asked: Asked | AskedOf): Promise<T> =>
   new Promise((answer, fail) => {
-    const worker = new Worker(new URL(import.meta.url), {
-      workerData: asked,
-      resourceLimits: { maxOldGenerationSizeMb: megabytes },
+    const args = ["--no-warnings", `--max-old-space-size=${megabytes}`, OWN, String(megabytes)];
+    const reading = spawn(process.execPath, args, { stdio: ["pipe", "pipe", "pipe"] });
+    const said: Buffer[] = [];
+    let why = "";
+    reading.stdout.on("data", (chunk: Buffer) => said.push(chunk));
+    reading.stderr.on("data", (chunk: Buffer) => {
+      why += chunk.toString().slice(0, 2000 - why.length);
     });
-    worker.once("message", answer);
-    worker.once("error", fail);
+    reading.once("error", fail);
+    // One that ends before it has read what it is given closes the pipe; its end says why.
+    reading.stdin.on("error", () => {});
+    reading.once("close", (code) => {
+      if (code === 0) answer(deserialize(Buffer.concat(said)) as T);
+      else fail(new Error(`a reading in ${megabytes} MB ended: ${why}`));
+    });
+    reading.stdin.end(serialize(asked));
   });
 
 async function read({ bytes, format }: Asked): Promise<Came> {
@@ -60,11 +74,14 @@ async function analysed(asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefu
   return r.ok ? null : r;
 }
 
-if (!isMainThread) {
-  // A heap named in NODE_OPTIONS overrides the thread's own, and a reading in it would prove nothing.
-  const { maxOldGenerationSizeMb: own = 0, maxYoungGenerationSizeMb: young = 0 } = resourceLimits;
+if (process.argv[1] === OWN) {
+  // What the heap may be beyond its old space is the young one's.
   const given = getHeapStatistics().heap_size_limit / 2 ** 20;
-  if (given > own + 3 * young + 16) throw new Error(`a heap of ${given} MB, not ${own}: unset --max-old-space-size`);
-  const asked = workerData as Asked | AskedOf;
-  parentPort?.postMessage(await ("format" in asked ? read(asked) : analysed(asked)));
+  const own = Number(process.argv[2]);
+  if (given > own + 64) throw new Error(`a heap of ${given} MB, not ${own}`);
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  const asked = deserialize(Buffer.concat(chunks)) as Asked | AskedOf;
+  chunks.length = 0;
+  process.stdout.write(serialize(await ("format" in asked ? read(asked) : analysed(asked))));
 }

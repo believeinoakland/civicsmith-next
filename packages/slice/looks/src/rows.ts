@@ -35,12 +35,12 @@ const LATEST = { ms: Number.MAX_SAFE_INTEGER, place: Number.MAX_SAFE_INTEGER };
 export type Place = { readonly ms: number; readonly place: number };
 
 /** What a row names that the record holds: things by their id; the act of its authority, or the project a capture that
- *  brought nothing in was made in, which another package or the call's sight answers for; and captures with the home
+ *  brought nothing in was made in, which another package or the call's sight answers for; and captures with the homes
  *  each had at the look. */
 export type Named = {
   readonly ids: readonly string[];
   readonly act: string | null;
-  readonly captures: readonly { readonly capture: string; readonly home: string | null }[];
+  readonly captures: readonly { readonly capture: string; readonly homes: readonly string[] }[];
 };
 
 type HeldSubject =
@@ -54,7 +54,7 @@ export type Naming = {
   readonly authority: LookAuthority;
   readonly subject: object;
   readonly result: ResultSeen | null;
-  readonly homes: Readonly<Record<string, string | null>>;
+  readonly homes: Readonly<Record<string, readonly string[]>>;
 };
 
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
@@ -79,7 +79,7 @@ export function namedIn({ authority, subject: held, result, homes }: Naming): Na
   return {
     ids: [...new Set(ids.filter((id) => id !== null))],
     act: "act" in authority ? authority.act : "project" in authority ? authority.project : null,
-    captures: Object.entries(homes).map(([capture, home]) => ({ capture, home })),
+    captures: Object.entries(homes).map(([capture, held]) => ({ capture, homes: held })),
   };
 }
 
@@ -107,7 +107,7 @@ export function lookOf(viewer: Viewer, row: Row): Look | null {
   if (Number(row.ends_run) === 1) return summaryOf(viewer, row, authority, purged);
   for (const [what, standing] of [
     ...named.ids.map((id) => [id, viewer.thing(id)] as const),
-    ...named.captures.map(({ capture, home }) => [capture, viewer.capture(capture, home)] as const),
+    ...named.captures.map(({ capture, homes }) => [capture, viewer.capture(capture, homes)] as const),
   ]) {
     if (standing === "hidden") return null;
     if (standing === "purged") purged.push(what);

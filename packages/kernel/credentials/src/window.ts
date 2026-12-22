@@ -9,6 +9,7 @@ import { STRANGER } from "./names.ts";
 import { accept } from "./outcome.ts";
 import { drawHex } from "./secrets.ts";
 import { ATTEMPT_KEY, ATTEMPTS } from "./tables.ts";
+import { count, proved, uncount } from "./tally.ts";
 
 /** The span refused attempts are counted over, and how many on one account or from one caller pause the next. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
@@ -16,9 +17,16 @@ export const WINDOW = 10 * 60_000;
 export const PER_ACCOUNT = 10;
 export const PER_CALLER = 10;
 
-/** An attempt's claim on the counts: paused, or counted already as refused, by the rows given, until its acceptance
- *  takes them back. */
-export type Claim = { readonly paused: true } | { readonly paused: false; readonly attempts: readonly string[] };
+/** An attempt's claim on the counts: paused, or counted already as refused, by the rows given and once in the security
+ *  tally, until its acceptance takes them back; with its account's keyed digest. */
+export type Claim =
+  | { readonly paused: true }
+  | {
+      readonly paused: false;
+      readonly attempts: readonly string[];
+      readonly counted: string;
+      readonly account: string;
+    };
 
 /** The key the digests are made under, drawn and kept the first time it is needed. */
 function keyOf(cr: Credentials): string {
@@ -40,22 +48,26 @@ const bucketOf = (key: string, kind: "account" | "caller", text: string): string
  *  names none): paused where either is full; otherwise the attempt is counted as refused under each, in the same
  *  transaction that judged the counts, before anything is awaited, so attempts made at once cannot all pass a count
  *  none of them has yet been added to. An accepted attempt takes its own rows back (`release`). A caller that carries
- *  no source counts with every other that carries none. Rows that can no longer count are dropped here, by the next
- *  attempt judged after they lapse. */
+ *  no source counts with every other that carries none. The security tally counts the attempt too, or its pause. Rows
+ *  that can no longer count are dropped here, by the next attempt judged after they lapse. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export function claim(cr: Credentials, ctx: CallContext, account: string | null): Claim {
   const key = keyOf(cr);
   const caller = bucketOf(key, "caller", ctx.source ?? "");
-  const buckets = account === null ? [caller] : [caller, bucketOf(key, "account", account)];
+  const named = bucketOf(key, "account", account ?? "");
+  const buckets = account === null ? [caller] : [caller, named];
   const claimed = cr.write(STRANGER, (tx) => {
     const since = cr.ahead(-WINDOW);
-    const count = (bucket: string): number =>
+    const refusals = (bucket: string): number =>
       Number(
         exec(tx, sql`SELECT COUNT(*) AS n FROM ${ATTEMPTS} WHERE bucket = ${bucket} AND at > ${since}`)[0]?.n ?? 0,
       );
-    const full = count(caller) >= PER_CALLER || (buckets.length > 1 && count(buckets[1] as string) >= PER_ACCOUNT);
-    if (full) return accept<Claim>({ paused: true });
+    const full = refusals(caller) >= PER_CALLER || (account !== null && refusals(named) >= PER_ACCOUNT);
+    if (full) {
+      count(cr, tx, "rate", ctx.country, named);
+      return accept<Claim>({ paused: true });
+    }
     exec(tx, sql`DELETE FROM ${ATTEMPTS} WHERE at <= ${since}`);
     const now = cr.now();
     const attempts = buckets.map((bucket) => {
@@ -63,20 +75,29 @@ export function claim(cr: Credentials, ctx: CallContext, account: string | null)
       exec(tx, sql`INSERT INTO ${ATTEMPTS} (attempt, bucket, at) VALUES (${attempt}, ${bucket}, ${now})`);
       return attempt;
     });
-    return accept<Claim>({ paused: false, attempts });
+    const counted = count(cr, tx, "signin", ctx.country, named);
+    return accept<Claim>({ paused: false, attempts, counted, account: named });
   });
   if (!claimed.ok) throw new TypeError("credentials: claiming the counts was refused");
   return claimed.value;
 }
 
-/** Takes back an attempt's own rows, in the transaction that accepts it or answers it without judging it: an accepted
- *  attempt counts as no refusal, and empties no other. */
-export function release(tx: Transaction, claimed: Claim): void {
+// Takes back an attempt's own rows and its place in the tally: it counts as no refusal, and empties no other count.
+function release(tx: Transaction, claimed: Claim): void {
   if (claimed.paused) return;
+  uncount(tx, claimed.counted);
   for (const attempt of claimed.attempts) exec(tx, sql`DELETE FROM ${ATTEMPTS} WHERE attempt = ${attempt}`);
 }
 
-/** Takes back an attempt's own rows outside any other write: for one answered without being judged. */
+/** Takes back an attempt that is accepted, in the transaction that accepts it, and tells the tally that its account was
+ *  proved the caller's; `entered` says whether it let in somebody who held no session. */
+export function admit(cr: Credentials, tx: Transaction, claimed: Claim, entered: boolean): void {
+  if (claimed.paused) return;
+  release(tx, claimed);
+  proved(cr, tx, claimed.account, entered);
+}
+
+/** Takes back an attempt answered without being judged, in a write of its own. */
 export function releaseNow(cr: Credentials, claimed: Claim): void {
   cr.write(STRANGER, (tx) => {
     release(tx, claimed);

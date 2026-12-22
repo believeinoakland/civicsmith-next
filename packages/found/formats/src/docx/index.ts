@@ -1,5 +1,6 @@
 // Word documents. The body is one section, and each part beside it another; what the body itself holds outside its
-// running text, its deletions and its text boxes, is the last. A section is read from its part each time it is asked;
+// running text, its deletions and its text boxes, is the last. A section is read from its part each time it is asked,
+// the body a window of its text at a time;
 // what the body's reading tells the others, the places of their marks, is kept once it is known.
 
 import { containerImages } from "@civicsmith/found-formats-container";
@@ -26,6 +27,7 @@ import {
   textOver,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
+import { BodyWindow } from "../office/window.ts";
 import type { OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import {
@@ -34,6 +36,7 @@ import {
   isVisible,
   numbersUnread,
   type ParagraphElement,
+  Parted,
   PartPlaces,
   paraPlace,
   refused,
@@ -45,15 +48,22 @@ import {
 import { linksOf, type Told } from "./links.ts";
 import { type Numbering, readNumbering } from "./numbering.ts";
 import { SIDES, type SideKind, type SidePart, toldElsewhere, WordParts } from "./parts.ts";
-import { type Cover, Lines, type Paragraph, type Piece, type Spot, type Story, StoryReader } from "./story.ts";
+import {
+  type Cover,
+  Lines,
+  type Paragraph,
+  type Piece,
+  type Spot,
+  type Story,
+  StoryReader,
+  type Taker,
+} from "./story.ts";
 import { readStyles, type Styles } from "./styles.ts";
 import { cellOf } from "./tables.ts";
 
-/** A body's or a side part's reading: its paragraphs, what it holds beside them, and what of it was not read. */
+/** The body's reading: what it holds beside its paragraphs, and what of it was not read. */
 type Read = {
   readonly ok: true;
-  /** Let go one by one by the reader that takes them. */
-  readonly paragraphs: StoryReader["paragraphs"];
   readonly story: Story;
   readonly unread: readonly Unread[];
 };
@@ -112,26 +122,29 @@ export const openDocx: OfficeReader = async (file) => {
     const styles = await stylesOf();
     if (!styles.ok) return styles;
     let count = 0;
-    for (const { text, of: told } of paragraphs) {
-      const of = isVisible(text) ? styles.styles.listOf(told.style, told.list) : null;
-      if (of === null) continue;
+    for (const one of paragraphs) {
+      if (!isVisible(one.text) || styles.styles.listOf(one.of.style, one.of.list) === null) continue;
       if (listed === null) {
         const read = await readNumbering(file, parts.numbering(), []);
         if (!read.ok) return read;
         listed = { numbering: read.numbering };
       }
-      if (listed.numbering?.numbers(of) !== false) count++;
+      if (isNumbered(one, styles.styles, listed.numbering)) count++;
     }
     return count;
   };
 
   let known: { readonly story: Story; readonly unread: readonly Unread[] } | null = null;
-  const readBody = async (): Promise<Read | DocumentRefusal> => {
+  // Which relationship of the body first draws each chart or diagram, and what covers what stands in the body, kept with its story.
+  let drawing: { readonly story: Story; readonly ids: ReadonlyMap<string, string>; covered(c: Cover): boolean } | null =
+    null;
+  /** Reads the body; `taker` is given its paragraphs. A section's limits are counted from its own beginning in
+   * `gathered`, so a document read in pieces is refused where one read at once is. */
+  const readBody = async (taker: Taker, gathered = new Gathered()): Promise<Read | DocumentRefusal> => {
     const { mainPart: part } = file;
-    // A section's limits are counted from its own beginning, so a document read in pieces is refused where one read at
-    // once is.
-    const gathered = new Gathered();
-    const reader = new StoryReader(null, idsOf(part), gathered);
+    // What another reading of it kept is let go first, so that it is not held twice.
+    known = drawing = null;
+    const reader = new StoryReader(null, idsOf(part), gathered, taker);
     const scan = await scanPart(file, part, reader.reader, gathered);
     if (!scan.ok) return scan;
     const story = reader.story();
@@ -139,9 +152,9 @@ export const openDocx: OfficeReader = async (file) => {
     // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
     if (story.root !== "document") return malformed(part);
     known = { story, unread: scan.unread };
-    return { ok: true, paragraphs: reader.paragraphs, ...known };
+    return { ok: true, ...known };
   };
-  const body = async () => (known === null ? readBody() : ({ ok: true, ...known } as const));
+  const body = async () => (known === null ? readBody(() => {}) : ({ ok: true, ...known } as const));
 
   /** The parts one part's text shows that the package does not hold, each at the first place that shows it. */
   const absent = (part: string, story: Story, place: (at: Spot) => Extent | null): readonly Unread[] => {
@@ -256,27 +269,27 @@ export const openDocx: OfficeReader = async (file) => {
 
   const bodySection: Section = {
     bytes: bytesInFile(file, file.mainPart),
-    read: async () => {
-      const read = await readBody();
-      if (!read.ok) return read;
-      const notes = bodyUnread(read.story, read.unread);
-      const known = await stylesOf(notes);
+    read: async (from) => {
+      const ofStyles: Unread[] = [];
+      const known = await stylesOf(ofStyles);
       if (!known.ok) return known;
       const { styles } = known;
-      const lists = await readNumbering(file, parts.numbering(), notes);
+      const ofLists: Unread[] = [];
+      const lists = await readNumbering(file, parts.numbering(), ofLists);
       if (!lists.ok) return lists;
       const { numbering } = lists;
-      const elements: ParagraphElement[] = [];
-      const parted: number[] = [];
-      const inBoxes: Paragraph[] = [];
+      const gathered = new Gathered();
+      const window = new BodyWindow<ParagraphElement>(from, gathered);
+      const parted = new Parted();
       let unnumbered = 0;
-      const next = (one: Paragraph, para: number): ParagraphElement | null => {
+      const taken: Taker = (para, one) => {
         const { text, cell } = one;
         const { box, style, outline, list, shows, endHidden, endDeleted } = one.of;
         // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
         if (box >= 0) {
-          inBoxes.push(one);
-          return null;
+          // canon:8ghvb1 — Undetermined is a first-class answer
+          if (isNumbered(one, styles, numbering)) unnumbered++;
+          return;
         }
         const words = styles.hidden(shows);
         const hidden = words === "all";
@@ -286,31 +299,36 @@ export const openDocx: OfficeReader = async (file) => {
         let number: string | null = "";
         if (of !== null && !endDeleted) number = numbering?.next(of) ?? null;
         else if (of !== null && numbering?.numbers(of) !== false) number = null;
-        if (!isVisible(text)) return null;
+        if (!isVisible(text)) return;
         if (number === null) unnumbered++;
-        if (words === "part") parted.push(para);
+        if (words === "part") parted.add(para);
         // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
         // Written out in full where there is nothing more to say of it, which is most of them: made by adding to another,
         // an object takes more memory than its text.
         const heading = cell === null ? styles.heading(style, outline) : null;
-        if (cell === null && heading === null && !hidden && !number) return { kind: "body", para, text };
         const more = { ...(hidden ? { hidden } : {}), ...(number ? { lead: number } : {}) };
-        if (cell !== null) return { kind: "table-cell", para, text, cell: cellOf(cell), ...more };
-        if (heading !== null) return { kind: "heading", para, text, level: heading.level, ...more };
-        return { kind: "body", para, text, ...more };
+        if (cell !== null) window.take({ kind: "table-cell", para, text, cell: cellOf(cell), ...more });
+        else if (heading !== null) window.take({ kind: "heading", para, text, level: heading.level, ...more });
+        else if (hidden || number) window.take({ kind: "body", para, text, ...more });
+        else window.take({ kind: "body", para, text });
       };
-      // Each paragraph is let go as its element is made, so a long body is not held twice.
-      for (const [para, one] of read.paragraphs.taken()) {
-        const element = next(one, para);
-        if (element !== null) elements.push(element);
-      }
-      // canon:8ghvb1 — Undetermined is a first-class answer
-      const apart = await numbered(inBoxes);
-      if (typeof apart !== "number") return apart;
-      notes.push(...numbersUnread(file.mainPart, unnumbered + apart));
-      notes.push(...hiddenKept(file.mainPart, parted.length, (k) => paraPlace(parted[k] ?? 0)));
+      const read = await readBody(taken, gathered);
+      if (!read.ok) return read;
       const paragraphs = paragraphsOf(read.story, read.unread);
-      return { ok: true, elements, unread: notes, ...(paragraphs === null ? {} : { paragraphs }) };
+      return {
+        ok: true,
+        elements: window.elements,
+        window: { from, count: window.count },
+        unread: [
+          ...bodyUnread(read.story, read.unread),
+          ...ofStyles,
+          ...ofLists,
+          // canon:8ghvb1 — Undetermined is a first-class answer
+          ...numbersUnread(file.mainPart, unnumbered),
+          ...parted.stated(file.mainPart),
+        ],
+        ...(paragraphs === null ? {} : { paragraphs }),
+      };
     },
   };
 
@@ -360,9 +378,6 @@ export const openDocx: OfficeReader = async (file) => {
   };
 
   const graphics = graphicParts(file, relationships);
-  // Which relationship of the body first draws each, and what covers what stands in the body, kept with its story.
-  let drawing: { readonly story: Story; readonly ids: ReadonlyMap<string, string>; covered(c: Cover): boolean } | null =
-    null;
   const drawingOf = (story: Story, styles: Styles) => {
     if (drawing?.story === story) return drawing;
     const ids = new Map<string, string>();
@@ -483,6 +498,12 @@ export const openDocx: OfficeReader = async (file) => {
   };
   return opened;
 };
+
+/** Whether a paragraph that is not counted shows words and has a number in a list, or one that cannot be told of. */
+function isNumbered({ text, of: told }: Paragraph, styles: Styles, numbering: Numbering | null): boolean {
+  const of = isVisible(text) ? styles.listOf(told.style, told.list) : null;
+  return of !== null && numbering?.numbers(of) !== false;
+}
 
 /** Tells whether what stands under a cover is hidden: by itself, by its run, or with the text box it is in. */
 // canon:vkfdk1 — What the envelope adds

@@ -31,7 +31,6 @@
 
 - **Confidential material.** A member who is handed material in confidence, or uploads it, may limit the material itself to named projects, not only hide who gave it. That member can open it to the team later; if they have left, an owner of one of those projects can. Nothing fetched from a public source can be limited this way. You ruled this for policies taken from confidential material, and I read it as covering all such material.
 - **Scheduled fetches when a member leaves.** You ruled that every fetch presents as a real member. So when the member behind a watch or a sweep leaves the team, it pauses and appears as a to-do until another member takes it over. Whoever removes the member first sees which ones will pause.
-- **Outside AI tools.** One can't connect to a team's record with a member's credentials. You ruled that every AI call Civicsmith makes goes through its own assistant; closing the door to outside tools is my reading of that, not your ruling.
 - A question asked in a member's own private matter stays in that private project until they make it a team question. Your rule that such a matter is "seen by the member alone" settles it.
 - When an owner chooses to open a hidden project's thinking at publication, it opens as it stood at signing. Later work stays hidden.
 - A case prints its signers' own ties, and any ties contributors have already disclosed. A contributor with an undisclosed tie is told privately; the publisher is not.

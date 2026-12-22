@@ -1,6 +1,18 @@
 // Runs provenance's cases inside workerd, where provenance runs.
 import { workersSuite } from "@civicsmith/workers-test";
 
-for (const cases of ["register", "receipts", "fetches", "authority", "checks", "restriction", "expunge", "readings"]) {
+for (const cases of [
+  "register",
+  "receipts",
+  "fetches",
+  "authority",
+  "checks",
+  "restriction",
+  "expunge",
+  "readings",
+  "homes",
+  "made",
+  "migrations",
+]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
 }

@@ -16,6 +16,7 @@ import {
 } from "../../contract.ts";
 import {
   absent,
+  append,
   ask,
   type CallerName,
   type Captured,
@@ -146,6 +147,36 @@ export const Cases = casesObject({
     const w = await world(s);
     assert.deepEqual(seenBy(w, logged(w, absent(w, failed(TIPS)), "ann")), IN_TIPS);
     assert.deepEqual(seenBy(w, logged(w, absent(w, failed(null)), "ann")), TEAM);
+  },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a look at bytes held in several homes is seen by who sees one of them, and nothing tells of another": async (s) => {
+    const w = await world(s);
+    show(w, "sweep SWP-1", ...EVERYONE);
+    const open = capture(w, "twice");
+    const look = logged(w, present(w, open));
+    const shut = capture(w, "twice", TIPS);
+    assert.equal(open.capture, shut.capture);
+    // A home gained that the team may not see writes the team no new row, and neither does one lost.
+    const again = () => {
+      w.clock.advance(1000);
+      return value(append(w, present(w, open, { change: "unchanged" }))).logged;
+    };
+    assert.equal(again(), "counted");
+    const both = logged(w, present(w, open, { authority: { kind: "sweep", act: id("SWP-1") }, change: "changed" }));
+    assert.deepEqual(seenBy(w, both), TEAM);
+    await purgeDocument(w, shut);
+    assert.equal(again(), "counted");
+    for (const one of [look, both]) {
+      assert.deepEqual(seenBy(w, one), TEAM);
+      assert.deepEqual(value(readLook(w.looks, w.ctx.operator, one)).purged, []);
+    }
+    await purgeDocument(w, open);
+    for (const one of [look, both]) {
+      assert.deepEqual(seenBy(w, one), ["scheduler", "operator"]);
+      assert.deepEqual(value(readLook(w.looks, w.ctx.operator, one)).purged, [open.capture]);
+    }
   },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member

@@ -12,12 +12,12 @@ import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@c
 import type {
   Actor,
   AdministratorsOnly,
+  CapturedFiles,
   Clock,
   ComponentVersion,
   Exported,
   ExportedTombstone,
   Exporter,
-  FileKind,
   FileStore,
   FilesUnavailable,
   HeadScope,
@@ -26,6 +26,7 @@ import type {
   PackageDeclaration,
   PackageName,
   PackageStore,
+  PublishedFiles,
   Row,
   RowsWithheld,
   Scope,
@@ -328,6 +329,10 @@ export const takeMarkers: Op<
   "authored"
 > = takeMarkersImpl;
 
+/** The file stores whose files travel: the captured and the published. A file derived from a captured one is made again
+ *  where the export goes, and no row names it. */
+export type ExportedFiles = CapturedFiles | PublishedFiles;
+
 /** Where a file's bytes were found when it was taken: held whole; held only in the parts the record states, which are
  *  files of the export themselves; or not held, though a row names it, which the export says rather than hides. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
@@ -337,7 +342,7 @@ export type FileHolding = "whole" | "in_parts" | "absent";
  *  held whole. */
 export type FileEntry = {
   readonly entry: "file";
-  readonly files: FileKind;
+  readonly files: ExportedFiles;
   readonly sha256: Sha256Hex;
   readonly holding: FileHolding;
   readonly size: number | null;
@@ -378,7 +383,7 @@ export const exportFiles: Op<
   { readonly export: string; readonly after: string | null },
   {
     readonly files: readonly {
-      readonly files: FileKind;
+      readonly files: ExportedFiles;
       readonly sha256: Sha256Hex;
       readonly next: number | null;
       readonly removed: boolean;
@@ -633,7 +638,11 @@ export interface ExportCopy {
   page(entry: PageEntry | MarkersEntry): Promise<Outcome<string, CopyLacks | CopyUnreadable>>;
   /** The bytes of a file from an offset, as many as the copy chooses to give at once, and none only at the file's end;
    *  so that no file is held whole in memory. */
-  file(files: FileKind, sha256: Sha256Hex, offset: number): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
+  file(
+    files: ExportedFiles,
+    sha256: Sha256Hex,
+    offset: number,
+  ): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
 }
 
 /** What a check finds wrong with a copy. */
@@ -726,7 +735,7 @@ export type CheckPlace = {
   readonly owner?: string;
   readonly table?: string;
   readonly index?: number;
-  readonly files?: FileKind;
+  readonly files?: ExportedFiles;
   readonly sha256?: string;
   readonly item?: string;
 };

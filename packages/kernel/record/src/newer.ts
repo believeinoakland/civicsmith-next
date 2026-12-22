@@ -18,8 +18,8 @@ export function registerNewerDocumentsReader(
   return accept(true);
 }
 
-/** The documents captured after the one given at its address, newest first, or `null` when its address's history was
- *  not read: no reader, one that throws, or an answer that is no list of ids. */
+/** The documents the source served at the address of the one given after it last served that one, newest first, or
+ *  `null` when its address's history was not read: no reader, one that throws, or an answer that is no list of ids. */
 // canon:pr6j14 — "No newer version" is said only where the version history was read
 export function newerDocuments(kernel: Kernel, document: Id<string>): readonly Id<string>[] | null {
   let answer: unknown;

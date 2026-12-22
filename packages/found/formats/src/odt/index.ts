@@ -20,7 +20,7 @@ const nameOf = (piece: Piece): string => at(piece.para)?.ref ?? "document";
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 const text: Kind<TextBody> = {
   deck: false,
-  walk: (part, gathered, placeOf) => new TextBody(part, gathered, placeOf),
+  walk: (part, gathered, placeOf, into) => new TextBody(part, gathered, placeOf, into),
   read(body, masters, places) {
     const changes = body.changes.all;
     const markOf = (id: string | null): number | null => (id === null ? null : (body.changes.marks.get(id) ?? null));
@@ -64,13 +64,6 @@ const text: Kind<TextBody> = {
           if (words === "part" && !hidden) for (const { place } of given) parted.push(place);
           return given;
         });
-    const some: number[] = [];
-    const elements = body.elements.map((element, k) => {
-      const rests = body.rests[k];
-      const words = rests === undefined ? "none" : hiding.of(rests);
-      if (words === "part") some.push(element.para);
-      return words === "all" ? { ...element, hidden: true } : element;
-    });
 
     const envelope = new Envelope(body.part);
     envelope.reviews(
@@ -79,8 +72,7 @@ const text: Kind<TextBody> = {
     );
 
     return {
-      body: elements,
-      kept: { body: some, beside: parted },
+      kept: { body: body.parted.stated(body.part), beside: parted },
       beside: [
         ...of("footnote"),
         ...of("endnote"),

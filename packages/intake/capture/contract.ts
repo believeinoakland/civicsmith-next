@@ -11,10 +11,14 @@
 import type {
   ArchiveRefusal,
   MemberCorrupt,
+  OverInlineCode,
+  PackedRefusal,
+  PackedVerdict,
   RowVerdict,
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
 import type { LinkRecord, PartKind, PartReason } from "@civicsmith/found-html-capture";
+import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
 import type {
   ActiveMemberReader,
   AddressCode,
@@ -58,6 +62,7 @@ import type {
   Outcome,
   Sha256Hex,
 } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
@@ -79,11 +84,9 @@ import type {
   DirectingAct,
   EvidenceClass,
   ImportedEdition,
-  InPerson,
+  Observation,
   ObservationMalformed,
   Provenance,
-  Received,
-  Unpacked,
 } from "@civicsmith/kernel-provenance";
 import type {
   EdgeKind,
@@ -106,7 +109,6 @@ import type {
   ExpungeGround,
   FileStore,
   GroundIncomplete,
-  HoldCheck,
   HoldInPlace,
   HoldUnknown,
   PackageDeclaration,
@@ -138,11 +140,12 @@ export type SystemOfAddress = (address: string) => string | null;
 export type KnownSystem = (system: string) => boolean;
 
 /** What capture is given at startup: its store handle; the captured files, which no other package is given, and the
- *  files the system derives from them; its holds on ops, the record and the scheduler; the handles of provenance,
- *  fetch and the log of looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers
- *  of the contribute capability, of active members, of a project's owners, of an address's origin system and of the
- *  systems there are; the maker of redacted copies, `null` where the runtime has none; the packages that keep
- *  something of a document and must forget it when it goes (`registerDocumentForgetter`); the clock and the randomness. */
+ *  files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the scheduler and the
+ *  catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
+ *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
+ *  capability, of active members, of a project's owners, of an address's origin system and of the systems there are;
+ *  the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
+ *  must forget it when it goes (`registerDocumentForgetter`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type CaptureStart = {
@@ -152,6 +155,7 @@ export type CaptureStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly items: ItemHold;
   readonly provenance: Provenance;
   readonly fetching: Fetching;
   readonly looks: Looks;
@@ -171,7 +175,8 @@ export type CaptureStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what capture is given; registers with the record the edge kind of `corroborateCopy`, its mechanical
- *  operations and its checks; registers with fetch, provenance and the log of looks the one reader of acts of the
+ *  operations, its checks and who may open a limited document to the team (`openToTeam`); registers the producers of
+ *  `CAPTURE_ITEMS`; registers with fetch, provenance and the log of looks the one reader of acts of the
  *  kind `request` (`registerNamedRequests`); gives the log the links channel of its frontier (`linkFrontier`);
  *  registers the consumers `capture-continue`, `capture-derive` and `capture-clear`; provides every op below; and
  *  returns the handle, or refuses. Called once by the composition root, at startup, with the record's hold bound with
@@ -835,24 +840,6 @@ export declare const requestsToPause: (
   limit: number,
 ) => Outcome<CapturePage<CaptureRequest>, PositionMalformed>;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the members' requests
- *  that paused, each time one did, in order, for the package that lists what waits to be taken over, which shows each
- *  only as `captureRequests` does. Internal: it applies no sight. */
-// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const requestsPaused: (
-  capturing: Capturing,
-  after: CaptureFeedPosition | null,
-  limit: number,
-) => {
-  readonly paused: readonly {
-    readonly position: CaptureFeedPosition;
-    readonly request: CaptureRequestId;
-    readonly member: Actor;
-    readonly at: Instant;
-  }[];
-  readonly next: CaptureFeedPosition | null;
-};
-
 // ---- a file a member brings ----
 
 /** Where a file came from, as the member who brings it says. */
@@ -1056,7 +1043,7 @@ export declare const recordUncaptured: Op<
 /** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the
  *  inbox. Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their
  *  digest, `drop` lets them go, and neither touches a file the record itself holds, nor tells that it does. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export type WaitingFiles = {
   readonly put: (digest: Sha256Hex, bytes: Uint8Array) => Promise<Outcome<true, DigestMismatch | FilesUnavailable>>;
@@ -1065,7 +1052,7 @@ export type WaitingFiles = {
 
 /** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
  *  other. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export declare const waitingFiles: (capturing: Capturing) => WaitingFiles;
 
 /** What a member pulls from the inbox: the waiting file's digest and size; the name and media type its sender gave
@@ -1237,9 +1224,9 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
  *  entered; its state, and whether it is set aside; its weighing; its grade note; for a page how whole it is; how
  *  its source stands; why it is out of use, `null` where it is not; the projects it is limited to that the call
  *  sees, `null` where it is open; the archive it was cut from, the page it was served with or the original it is a
- *  redacted copy of, where the call may see that; for a redacted copy, what was withheld and who made it, told to
- *  whoever may see the copy, `null` for any other; the earlier document it repeats, as `digestsOf` says, `null` for
- *  none; and how many documents that the call may see repeat it (`repeatsOf`). */
+ *  redacted copy of, where the call may see that; for a redacted copy, what was withheld, what else it leaves out and
+ *  who made it, told to whoever may see the copy, `null` for any other; the earlier document it repeats, as
+ *  `digestsOf` says, `null` for none; and how many documents that the call may see repeat it (`repeatsOf`). */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:8399w9 — Capture grade
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
@@ -1272,6 +1259,7 @@ export type HeldDocument = {
   readonly redacted: {
     readonly withheld: readonly Pick<Removal, "class" | "reason">[];
     readonly made: Redaction["made"];
+    readonly leftOut: CopyTold["leftOut"];
   } | null;
   readonly repeats: InformationId | null;
   readonly repeatedBy: number;
@@ -1353,20 +1341,16 @@ export declare const heldAt: Op<
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 export declare const newerDocuments: (capturing: Capturing) => (document: Id<string>) => readonly Id<string>[] | null;
 
-/** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, an
- *  archive they were cut from, a member's own hand or an imported case; and whether the bytes came or the source said
+/** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, a
+ *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
+ *  copy, a member's own hand or an imported case; and whether the bytes came or the source said
  *  they were unchanged. It names no member, no act and no archive. */
 // canon:wb1a0r — Observation
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type ObservationNoted = {
   readonly at: Instant;
-  readonly route:
-    | Through["route"]
-    | Received["route"]
-    | Unpacked["route"]
-    | InPerson["route"]
-    | ImportedEdition["route"];
+  readonly route: Through["route"] | Observation["route"];
   readonly confirmed: AlreadyHeld["confirmed"];
 };
 
@@ -1496,19 +1480,26 @@ export type EntryState =
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
   | {
       readonly entry: "not_filed";
-      readonly why: Exclude<RowVerdict, "ok" | "directory" | "symlink"> | MemberCorrupt["code"];
+      readonly why:
+        | Exclude<RowVerdict | PackedVerdict, "ok" | "directory" | "symlink" | "hard-link" | "special">
+        | MemberCorrupt["code"];
       readonly limit: number | null;
     }
-  /** It is a folder, or a link to another file, which is stated and never followed. */
-  | { readonly entry: "no_file"; readonly what: "folder" | "link" }
+  /** It is a folder; a link to another file, or a second name for one, which is stated and never followed; or a device,
+   *  a pipe or another thing a TAR or a 7z file can state that holds no file. */
+  | { readonly entry: "no_file"; readonly what: "folder" | "link" | "special" }
   /** It is still to be cut. */
   | { readonly entry: "waiting" };
 
-/** Why an archive was refused whole: as `found/formats-container` says, or it lies too deep inside others. */
+/** Why an archive was refused whole: as `found/formats-container` says, or it lies too deep inside others. An archive
+ *  within the limits that needs more memory to open than there is here is not refused: it waits. */
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
-export type ArchiveRefused = Exclude<ArchiveRefusal["code"], SourceUnreadableCode> | ContainerTooDeep;
+export type ArchiveRefused =
+  | Exclude<ArchiveRefusal["code"] | PackedRefusal["code"], SourceUnreadableCode | OverInlineCode | "not-the-format">
+  | ContainerTooDeep;
 
-/** One entry of an archive: its place, its name as the archive states it, its stated size, and where it stands. */
+/** One entry of an archive: its place; its name as the archive states it or, for a single compressed file that states
+ *  none, the archive's own name without its ending; its stated size; and where it stands. */
 export type ArchiveEntry = {
   readonly index: number;
   readonly name: string;
@@ -1516,7 +1507,9 @@ export type ArchiveEntry = {
   readonly state: EntryState;
 };
 
-/** The document is no archive that is opened: a ZIP, TAR, GZ or 7z file. */
+/** The document is no archive that is opened: a ZIP, TAR or 7z file, or one file or a TAR compressed as gzip, bzip2, XZ
+ *  or Zstandard. */
+// canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export type NotAnArchive = "not_an_archive";
 
@@ -2136,11 +2129,16 @@ export type RemovalClass =
   | "confidential_source"
   | "other";
 
-/** Where a removal is: a passage of the text by its extent; an area of a page or a picture, in its own pixels from
- *  the top left; a whole page; or one of the file's own hidden fields. */
+/** Where a removal is: a passage of the text by its extent, or the characters `[from, to)` of it; an area from the top
+ *  left of a page or a picture as it is shown, in a picture's pixels or in points of a page, 72 to the inch; a whole
+ *  page, from zero; or one of the file's own hidden fields. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type RemovalPlace =
-  | { readonly at: "extent"; readonly extent: JsonValue }
+  | {
+      readonly at: "extent";
+      readonly extent: JsonValue;
+      readonly chars?: readonly [from: number, to: number];
+    }
   | {
       readonly at: "area";
       readonly page: number;
@@ -2166,15 +2164,38 @@ export type RedactorCode =
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   | "removal_unproven";
 
-/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, and the removals, and
- *  returns a new file from which that data is gone, from its text, its hidden parts and its earlier saved states,
- *  and not merely covered; or refuses. It reads its own copy back before it answers. Given by the composition root. */
+/** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
+ *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it; where a
+ *  removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
+ *  person must look; the last two each by its extent. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
+  readonly stillShown: readonly JsonValue[];
+  readonly unread: readonly JsonValue[];
+};
+
+/** What becomes of a removed passage that also stands elsewhere where a reader sees it: the copy is refused, and the
+ *  member marks those places too; or it is made, and says where they are (`CopyTold.stillShown`). */
+export type ShownElsewhere = "refuse" | "allow";
+
+/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, the removals, and what
+ *  becomes of a passage shown elsewhere, and returns a new file from which that data is gone, from its text, its hidden
+ *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
+ *  the refusal rests on, which removal it concerns, and where a removed passage still shows. It reads its own copy back
+ *  before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type Redactor = (
   original: { readonly sha256: Sha256Hex; readonly mediaType: string | null; readonly bytes: number },
   read: (offset: number, length: number) => Promise<Uint8Array | null>,
   removals: readonly Removal[],
-) => Promise<Outcome<{ readonly bytes: Uint8Array; readonly mediaType: string }, RedactorCode>>;
+  shownElsewhere: ShownElsewhere,
+) => Promise<
+  Outcome<
+    { readonly bytes: Uint8Array; readonly mediaType: string } & CopyTold,
+    RedactorCode,
+    Pick<RedactRefusal, "detail" | "place"> & { readonly shownAt: readonly JsonValue[] }
+  >
+>;
 
 /** Takes a document, places that may need redacting, each with its class and why, and flags them as candidates, for
  *  a member to look at: nothing is removed. Admitted to a member's session and to the assistant. */
@@ -2189,7 +2210,8 @@ export declare const flagForRedaction: Op<
 /** A redaction's id. */
 export type RedactionId = Branded<string, "RedactionId">;
 /** A redaction as it stands: its document, seen by whoever sees that; its removals; whether the copy was made here or
- *  by the member; the copy's digest and size, and why it is out of use, `null` where it is not; who made it and when;
+ *  by the member; what the redactor says of it, `null` for a member's own; the copy's digest and size, and why it is
+ *  out of use, `null` where it is not; who made it and when;
  *  and, once approved, by whom, the copy's own document, what became of the original, and the documents the call may
  *  see that still hold an original that was to leave (`DocumentExpunged`). */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -2199,6 +2221,7 @@ export type Redaction = {
   readonly document: InformationId;
   readonly removals: readonly Removal[];
   readonly made: "here" | "by_member";
+  readonly told: CopyTold | null;
   readonly copy: Sha256Hex;
   readonly bytes: number;
   readonly heldFrom: HeldFrom | null;
@@ -2242,7 +2265,8 @@ export type NothingCaptured = "nothing_captured";
 export type CopyUnchanged = "copy_unchanged";
 
 /** Takes a document, its removals and how the copy is made, and carries the redaction out, answering it for the
- *  member to look at: here, by the redactor; or by the member, who brings under an upload of theirs a copy they made
+ *  member to look at: here, by the redactor, with what becomes of a passage that stands elsewhere too; or by the
+ *  member, who brings under an upload of theirs a copy they made
  *  with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
  *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. Nothing happens to the
  *  original. Admitted to a session of a member who holds contribute. */
@@ -2253,7 +2277,9 @@ export declare const redactDocument: Op<
   {
     readonly document: string;
     readonly removals: readonly Removal[];
-    readonly copy: { readonly made: "here" } | { readonly made: "by_member"; readonly upload: string };
+    readonly copy:
+      | { readonly made: "here"; readonly shownElsewhere: ShownElsewhere }
+      | { readonly made: "by_member"; readonly upload: string };
   },
   Redaction,
   | ArgumentsMalformed
@@ -2305,7 +2331,8 @@ export type CustodyUnproven = "custody_unproven";
  *  original is, and a reason, and approves it. It is refused until the copy is in use, so that the member has seen
  *  what they approve and an original is never given up for a copy that cannot be used. The copy becomes a document of
  *  its own at `collected`, released like any other, with the original's letter and weighing. Its provenance states
- *  the original's digest, who made it and what was removed, by class and reason (`HeldDocument.redacted`), and tells
+ *  the original's digest, who made it and what was removed, by class and reason, with what else the copy leaves out
+ *  (`HeldDocument.redacted`), and tells
  *  nothing else of an original its reader may not see: not the giver, the custody, the note or the name.
  *
  *  An original kept off the store or destroyed is removed as `expungeDocument` removes one, on the ground that it is
@@ -2346,7 +2373,8 @@ export declare const approveRedaction: Op<
 /** What an expunging removed: the document; the ground; whether a litigation hold covered it, which the act records;
  *  the documents cut from it that the caller may see, each of which still states what it was cut from until it is
  *  expunged itself; and the documents the caller may see that hold its bytes still: one of the same bytes, an archive
- *  it was cut from, or a page it is a part of. That others hold them is not told here, but by `expungedStillHeld`. */
+ *  it was cut from, or a page it is a part of. That others hold them is not told here, but to
+ *  whoever may act on each (`CAPTURE_ITEMS`). */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type DocumentExpunged = {
@@ -2362,21 +2390,15 @@ export type DocumentExpunged = {
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
 
-/** A hold check is already registered. */
-export type HoldCheckRegistered = "hold_check_registered";
-/** Takes the handle and the check `kernel/store` is given of whether a litigation hold covers a bundle, and
- *  registers it; there is one. Until it is, the check cannot be asked. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const registerHoldCheck: (capturing: Capturing, check: HoldCheck) => Outcome<true, HoldCheckRegistered>;
-
 /** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history,
  *  its receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when.
  *  Whatever cites it is flagged. The bytes are gone from the store within the consumer's next run, unless another
  *  document holds them still: the caller is told of those they may see, and whoever may act on each is told of it
- *  (`expungedStillHeld`), so that nothing stays in silence. The reason is kept for good, so it never holds what was
+ *  (`CAPTURE_ITEMS`), so that nothing stays in silence. The reason is kept for good, so it never holds what was
  *  removed. The ids, its looks in the log and past published editions stay.
  *
- *  Under a litigation hold the confidential ground is refused, and so it is while the hold cannot be asked. The other
+ *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
+ *  is refused, and so it is while the hold cannot be asked. The other
  *  three proceed, recording the hold, or that it could not be asked; on the ground that the material is unlawful to
  *  hold, whoever placed the hold and the administrators are told. Admitted to a session of a member who holds
  *  contribute and may see the document. Its rung is irreversible. */
@@ -2401,9 +2423,10 @@ export declare const expungeDocument: Op<
   "authored"
 >;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made
- *  while a litigation hold covered the document, or could not be asked, for the package that tells the hold's placer
- *  and the administrators. Internal: it applies no sight. */
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
+ *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, for
+ *  the package that keeps the holds, which alone can tell the hold's placer and the administrators. Internal: it
+ *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const expungedUnderHold: (
   capturing: Capturing,
@@ -2417,29 +2440,6 @@ export declare const expungedUnderHold: (
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
-  }[];
-  readonly next: CaptureFeedPosition | null;
-};
-
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns, for each document
- *  expunged or given up for its redacted copy, every other document that holds its bytes still, as `DocumentExpunged`
- *  says: the one that is gone and on what ground, the one that remains, and who is to be told. It is for the package
- *  that tells them, each only of what they may see. Internal: it applies no sight. */
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const expungedStillHeld: (
-  capturing: Capturing,
-  after: CaptureFeedPosition | null,
-  limit: number,
-) => {
-  readonly held: readonly {
-    readonly position: CaptureFeedPosition;
-    readonly expunged: InformationId;
-    readonly ground: ExpungeGround["ground"];
-    readonly at: Instant;
-    readonly remains: InformationId;
-    readonly tell: HolderTold;
   }[];
   readonly next: CaptureFeedPosition | null;
 };
@@ -2477,8 +2477,8 @@ export declare const holdersOf: (
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[];
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
- *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. An original given
- *  up for its redacted copy carries the ground of the redaction. */
+ *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. An original
+ *  given up for its redacted copy carries the ground of the redaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;
@@ -2536,9 +2536,9 @@ export type Arrived = {
 };
 
 /** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
- *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which tells
- *  the member who brought a document in how its first reading ended: what it says of a member and of an origin is in no
- *  answer of this package's. Internal: it applies no sight. */
+ *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which
+ *  tells the member who brought a document in how its first reading ended: what it says of a member and of an origin is
+ *  in no answer of this package's. Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];
@@ -2637,3 +2637,42 @@ export type FileAbsent = "file_absent";
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
 export declare const rawFiles: (capturing: Capturing) => RawFiles;
+
+// ---- what members are told ----
+
+/** What an item about a capture that ended says: that it brought a document in, or found it held already, with the
+ *  letter it was given; that some of its parts or files are not held; that it waits for its member's login; or that it
+ *  brought nothing in. */
+export type CaptureEndedCode = "captured" | "already_held" | "not_whole" | "needs_login" | "brought_nothing";
+/** What an item about a paused request says: that the member who made it has left. */
+export type RequestPausedCode = "asker_left";
+/** What an item about bytes removed elsewhere says: that a document holding the same bytes was removed, as unlawful to
+ *  hold, as confidential, or because an order or a demand required it. */
+export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
+
+/** The kinds of item capture puts before members, for the composition root to bind to the catalog.
+ *
+ *  A Noticed item when a member's own request ends, or can go no further without their login, in no call of theirs:
+ *  told to that member alone, once for each request, with the letter and the gap of its grade note. It offers
+ *  `heldDocument`, or `retryCaptureRequest` where that fits. A capture that ended in the member's own call raises none,
+ *  as they were answered.
+ *
+ *  A To-do for each request paused because its member left, addressed to nobody yet and seen by whoever
+ *  `captureRequests` shows it to. It leaves by `takeOverCaptureRequest`, or by itself once the request is paused no
+ *  longer.
+ *
+ *  A To-do for each document that still holds the bytes of one that was expunged, or given up for its redacted copy:
+ *  addressed as `HolderTold` says, naming to each caller only the projects they see, and seen only by who may see the
+ *  document that remains, which is the one document it names. It says on what ground the other was removed and when. It
+ *  offers `expungeDocument`; it leaves by the general "resolve", since the document may rightly stay, and by itself
+ *  once that is gone too. */
+// canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export declare const CAPTURE_ITEMS: readonly [
+  ItemKind<CaptureEndedCode>,
+  ItemKind<RequestPausedCode>,
+  ItemKind<BytesHeldCode>,
+];

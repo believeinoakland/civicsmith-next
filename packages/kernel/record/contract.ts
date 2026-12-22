@@ -91,7 +91,10 @@ import {
   dependentsOf as dependentsOfImpl,
   readBundle as readBundleImpl,
 } from "./src/reads.ts";
-import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
+import {
+  registerReleaseJudge as registerReleaseJudgeImpl,
+  releaseRestriction as releaseRestrictionImpl,
+} from "./src/release.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
 import { declareBundleType as declareBundleTypeImpl } from "./src/types.ts";
@@ -221,7 +224,8 @@ export const registerTeamReader: (record: RecordKernel, reader: TeamReader) => O
 
 /** Reads a project as it stands when asked: its owners, or `null` when the id names no project. Read at each use,
  *  never kept by the record: by a restricted creation whose caller's sight is every project (a narrower sight holds
- *  only projects, so it is its own check), and by every release. */
+ *  only projects, so it is its own check), and by every release of a type with no judge of its own
+ *  (`registerReleaseJudge`). */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type ProjectReader = (project: Id<string>) => { readonly owners: readonly Actor[] } | null;
 
@@ -231,7 +235,7 @@ export type ProjectReaderRegistered = "project_reader_registered";
 /** Takes the record kernel and the reader the package that keeps the projects offers, and registers it; there is one.
  *  Called once by the composition root, at startup, so the record reads the projects without importing the package
  *  that keeps them. Until one is registered, a restricted creation by a caller who sees every project, and every
- *  release, is refused with `projects_unreadable`. */
+ *  release it is read for, is refused with `projects_unreadable`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const registerProjectReader: (
   record: RecordKernel,
@@ -315,11 +319,13 @@ export const registerPassageReader: (
   reader: PassageReader,
 ) => Outcome<true, PassageReaderRegistered> = registerPassageReaderImpl;
 
-/** Answers the documents captured at the address of the document given, or through an archive of that address, after
- *  it, newest first; none where its address's history was read and holds no later one; or `null` when that history
- *  cannot be read. Each capture of an address with different bytes is a document of its own, so a later version of the
- *  document given is never an answer. Read at each use, never kept by the record, which applies the call's sight to
- *  what it names. Any other answer, and a throw, is read as `null`. */
+/** Answers the documents the source served at the address of the document given, or an archive of that address held,
+ *  after it was last served that one, the last served first; none where its address's history was read and holds no
+ *  later one; or `null` when that history cannot be read. What makes a document newer is when it was served, not when
+ *  it was first captured: a source that goes back to an earlier text makes that earlier document the newest again. Each
+ *  capture of an address with different bytes is a document of its own, so a later version of the document given is
+ *  never an answer. The record takes the order as it is answered. Read at each use, never kept by the record, which
+ *  applies the call's sight to what it names. Any other answer, and a throw, is read as `null`. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:pr6j14 — "No newer version" is said only where the version history was read
@@ -339,10 +345,10 @@ export const registerNewerDocumentsReader: (
   reader: NewerDocumentsReader,
 ) => Outcome<true, NewerDocumentsReaderRegistered> = registerNewerDocumentsReaderImpl;
 
-/** The newest document captured after another at its address that the call's sight may see: its id, its live version,
- *  whether that version holds the passage read (`null` when the passage reader cannot tell, and when the document is
- *  not released for use, which is named and not read), and the bounds that says it by, as `PassageRead` has them
- *  (`null` when the document was not read). */
+/** The newest document of another's address, last served after that one, that the call's sight may see: its id, its
+ *  live version, whether that version holds the passage read (`null` when the passage reader cannot tell, and when the
+ *  document is not released for use, which is named and not read), and the bounds that says it by, as `PassageRead` has
+ *  them (`null` when the document was not read). */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type NewerDocument = {
   readonly document: Id<string>;
@@ -744,12 +750,13 @@ export type StateEntry = {
 };
 
 /** A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them
- *  the releasing owner owns, the owner, the instant and the reason. Kept forever: a release is never undone. */
+ *  the releasing owner owns (`null` where the owner of its type judged who may release it, `registerReleaseJudge`), who
+ *  released it, the instant and the reason. Kept forever: a release is never undone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type ReleaseEntry = {
   readonly bundle: Id<string>;
   readonly restrictedTo: readonly Id<string>[];
-  readonly ownerOf: Id<string>;
+  readonly ownerOf: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
@@ -941,7 +948,8 @@ export type Finding = {
 /** A bundle as a check reads it: as the write would leave it, or as it is held when the audit reads it. Its id,
  *  type and stamp, how the write was made, its author and the author's class (of the write, or of the live version
  *  when the audit reads it), its parsed front matter with what reading it found, its body, its edges and files, the
- *  text of an inline file by path (or `null`), and the live version it replaces (or `null`). */
+ *  text of an inline file by path (or `null`), the live version it replaces (or `null`), and whether its sight is
+ *  restricted to named projects, which the projects themselves are not told with. */
 // canon:6xqrws — The check catalog's families
 export type CheckSubject = {
   readonly id: Id<string>;
@@ -957,6 +965,7 @@ export type CheckSubject = {
   readonly files: readonly HeldFile[];
   readonly text: (path: string) => string | null;
   readonly replaces: BundleView | null;
+  readonly limited: boolean;
 };
 
 /** What a check may read beyond its subject: another bundle's state surface by id, in the scopes the check declared
@@ -1664,10 +1673,33 @@ export const annotationsOf: (
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type Release = { readonly bundle: Id<string>; readonly reason: string };
 
+/** Answers whether the member whose own call it is may release a bundle, given its id and every project it is
+ *  restricted to, whichever of them the call sees. It judges who, and the record the rest: that the call is a member's
+ *  own and sees the bundle, that it is still restricted, and the reason. Anything but `true` lets nobody release it,
+ *  and so does a throw. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type ReleaseJudge = (ctx: CallContext, bundle: Id<string>, restrictedTo: readonly Id<string>[]) => boolean;
+
+/** The type already has a judge of its releases. */
+export type ReleaseJudgeRegistered = "release_judge_registered";
+/** The type's bundles are held in projects' scopes, where none is restricted. */
+export type ReleaseJudgeMisplaced = "release_judge_misplaced";
+
+/** Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles,
+ *  and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
+ *  registers none is released by an owner of one of the bundle's projects, as the project reader reads them. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const registerReleaseJudge: (
+  hold: RecordHold,
+  type: ObjectTypeName,
+  judge: ReleaseJudge,
+) => Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced> = registerReleaseJudgeImpl;
+
 /** The bundle is not restricted, or its restriction was already released. */
 export type ReleaseUnrestricted = "release_unrestricted";
-/** The caller is not a member acting in its own session (its context's class is not the interface's) who owns one of
- *  the projects the bundle is restricted to, as the project reader reads them now. */
+/** The caller is not a member acting in its own session (its context's class is not the interface's), or is one who may
+ *  not release the bundle: as its type's judge answers, or, for a type with none, for owning none of the projects it is
+ *  restricted to, as the project reader reads them now. */
 export type ReleaseNotOwner = "release_not_owner";
 
 /** What a release answers: its entry. */
@@ -1676,8 +1708,9 @@ export type Released = { readonly landed: "released"; readonly entry: ReleaseEnt
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and a release, and releases a live restricted bundle to the team: from its commit it is seen as every
  *  team-wide bundle of its scope is, its earlier changes included. The release is recorded with the project the caller
- *  owns, the caller, the instant and the reason, readable in the bundle's history, and reported as a change in the
- *  feed; nothing undoes it. Returns the entry, or refuses: a bundle the caller may not see as `bundle_unknown`. */
+ *  owns, where that is what let them, the caller, the instant and the reason, readable in the bundle's history, and
+ *  reported as a change in the feed; nothing undoes it. Returns the entry, or refuses: a bundle the caller may not see
+ *  as `bundle_unknown`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releaseRestriction: (
   hold: RecordHold,
@@ -1956,8 +1989,8 @@ export const openProjector: (
   scopes: readonly Scope[],
 ) => Outcome<Projector, ProjectorTaken | ScopesEmpty> = openProjectorImpl;
 
-/** Where a projector reads: a team-wide scope, or one project's. A place whose scope the projector was not opened on, or
- *  in which no package is bound to the record, is a defect and throws. */
+/** Where a projector reads: a team-wide scope, or one project's. A place whose scope the projector was not opened on,
+ *  or in which no package is bound to the record, is a defect and throws. */
 export type ProjectorPlace = { readonly scope: Exclude<Scope, "project"> } | { readonly project: Id<string> };
 
 /** A position in what a projector reads of one place, read back only at that place. The consumer keeps it. */
@@ -1985,11 +2018,11 @@ export type RowsExpunged = {
 export type Projected = BundleChanged | BundlePurged | RowsExpunged;
 
 /** Takes a projector, a place, a position to read after (`null` for the start) and a limit, and returns what happened
- *  there since: purges and expungings first, so that nothing removed waits behind a long feed, then changes in the order
- *  they committed; with the position to read the next page after. A purged bundle's changes are never given after its
- *  purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself to all it answers;
- *  never for what a member is shown. No other read gives a feed whole: a package that follows one scope's changes reads
- *  `changesAfter` under its call's context, the scheduler's seeing every project. */
+ *  there since: purges and expungings first, so that nothing removed waits behind a long feed, then changes in the
+ *  order they committed; with the position to read the next page after. A purged bundle's changes are never given after
+ *  its purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself to all it
+ *  answers; never for what a member is shown. No other read gives a feed whole: a package that follows one scope's
+ *  changes reads `changesAfter` under its call's context, the scheduler's seeing every project. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

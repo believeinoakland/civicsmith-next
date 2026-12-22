@@ -78,7 +78,7 @@ const uploadRefusal = (error: unknown): Refused<UploadLost | FilesUnavailable> =
 
 // ---- the store ----
 
-const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published"]);
+const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived"]);
 
 class FilesState {
   readonly #brand = true;
@@ -120,6 +120,8 @@ export function openFiles(binding: unknown, name: StoreName, kind: FileKind): Ou
   if (bucket === null) return refuse("binding_unusable");
   return accept(new FilesState(bucket, name, kind) as unknown as FileStore);
 }
+
+export const fileKindOf = (files: FileStore): FileKind => FilesState.of(files).kind;
 
 // ---- putting ----
 
@@ -290,7 +292,8 @@ export async function readFile(
     if (bytes.byteLength !== Math.min(length, held.size - offset)) return refuse("files_unavailable");
     return accept({ bytes, size: held.size });
   } catch {
-    // The bucket fails a range that begins past the file's end as it fails any other read, so the size tells them apart.
+    // The bucket fails a range that begins past the file's end as it fails any other read, so the size tells them
+    // apart.
     const size = await fileSize(files, digest);
     if (!size.ok) return size;
     return refuse(offset >= size.value ? "range_malformed" : "files_unavailable");

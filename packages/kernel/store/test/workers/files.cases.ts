@@ -11,6 +11,7 @@ import {
   type FileStore,
   type FileUpload,
   fileKey,
+  fileKindOf,
   fileSize,
   hasFile,
   openFiles,
@@ -112,14 +113,19 @@ export const Cases = casesObject({
 
   // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
   // canon:ye16js — No instance shares another's file stores
-  "captured and published files, and two teams' files, stay apart in one bucket, each under the key every program makes":
+  "captured, published and derived files, and two teams' files, stay apart in one bucket, each under the key every program makes":
     async (_state, env) => {
       const files = captured(env.FILES);
       const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+      const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
       const another = value(openFiles(env.FILES, value(parseStoreName("another-team")), "captured"));
-      const { bytes, digest } = text("held by one of three");
+      assert.deepEqual([files, published, derived].map(fileKindOf), ["captured", "published", "derived"]);
+      const { bytes, digest } = text("held by one of four");
       value(await putFile(files, digest, bytes));
-      assert.deepEqual([await hasFile(published, digest), await hasFile(another, digest)], [false, false]);
+      const others = [published, derived, another];
+      assert.deepEqual(await Promise.all(others.map((one) => hasFile(one, digest))), [false, false, false]);
+      assert.equal(value(await putFile(derived, digest, bytes)), "stored", "a derived file is no capture's copy");
+      assert.notEqual(fileKey(STORE_NAME, "derived", digest), fileKey(STORE_NAME, "captured", digest));
       assert.equal((await env.FILES.head(fileKey(STORE_NAME, "captured", digest)))?.size, bytes.byteLength);
       const upload = await begun(files, inParts(1).digest);
       refusedWith(await putFilePart(published, upload, inParts(1).parts[0]), "upload_lost");
@@ -127,14 +133,17 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  "a captured file is removed for an expunging, once; a published one stands": async (_state, env) => {
+  "a captured or a derived file is removed, once; a published one stands": async (_state, env) => {
     const files = captured(env.FILES);
     const published = value(openFiles(env.FILES, STORE_NAME, "published"));
     const { bytes, digest } = text("unlawful to hold");
-    for (const store of [files, published]) value(await putFile(store, digest, bytes));
-    assert.equal(value(await deleteFile(files, digest)), true);
-    assert.equal(value(await deleteFile(files, digest)), false);
-    assert.equal(await hasFile(files, digest), false);
+    const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
+    for (const store of [files, derived, published]) value(await putFile(store, digest, bytes));
+    for (const store of [files, derived]) {
+      assert.equal(value(await deleteFile(store, digest)), true);
+      assert.equal(value(await deleteFile(store, digest)), false);
+      assert.equal(await hasFile(store, digest), false);
+    }
     refusedWith(await deleteFile(published, digest), "files_stand");
     assert.equal(await hasFile(published, digest), true);
   },

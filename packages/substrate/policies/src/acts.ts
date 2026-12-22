@@ -19,7 +19,7 @@ import {
 import type { NotAPolicy, SamePolicy } from "../contract.ts";
 import { parseRecordImplements, parseRecordOverride, parseReleasePolicy } from "./declare.ts";
 import { isPolicyKind } from "./detail.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, refuse, whyOf } from "./outcome.ts";
 import { implementsKindOf } from "./reads.ts";
 import { isObject, keysAre, passage } from "./shapes.ts";
 import type { PoliciesState } from "./state.ts";
@@ -84,7 +84,7 @@ export async function recordImplementsRun(
     case "passage_outside_document":
     case "passages_unreadable":
     case "text_malformed":
-      return refuse(written.code);
+      return refuse(written.code, whyOf(written));
     default:
       // The kind is policies' own, referential and detail-free, so nothing else can be refused.
       throw new TypeError(`policies: the core refused an implements relation (${written.code})`);
@@ -153,7 +153,7 @@ export async function recordOverrideRun(
     reason: args.value.reason,
   });
   if (written.ok) return accept(written.value);
-  return refuse(written.code === "kind_not_the_layers" ? "not_a_policy" : written.code);
+  return refuse(written.code === "kind_not_the_layers" ? "not_a_policy" : written.code, whyOf(written));
 }
 
 /** Releases a restricted policy to the team, through the core, as an owner of one of its projects. */

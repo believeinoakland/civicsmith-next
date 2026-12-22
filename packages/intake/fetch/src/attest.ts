@@ -102,6 +102,10 @@ function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
       return "unpacked";
     case "in_person":
       return "in_person";
+    case "with_page":
+      return "with_page";
+    case "redacted":
+      return "redacted";
     case "direct":
     case "imported":
       return "signed_in";
@@ -112,12 +116,25 @@ function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
 
 // ---- what is owed ----
 
-const wantedRow = (state: FetchState, capture: Sha256Hex, kind: Kind): Row | null =>
-  state.row(sql`SELECT * FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind}`);
+/** The documents a capture's receipts are at. Everything kept here is kept by document, and read by those whose receipts
+ *  the caller may see, so that nothing tells of another home of the same bytes. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+const documentsOf = (receipts: readonly Receipt[]): string =>
+  JSON.stringify([...new Set(receipts.map(({ document }) => document))]);
+
+const wantedRow = (state: FetchState, capture: Sha256Hex, kind: Kind, document: string): Row | null =>
+  state.row(sql`SELECT * FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
+
+/** The row of an attestation wanted at the documents of the receipts given: where it is at several, one the setting has
+ *  not ended before one it has, and one still owed before any other. */
+const wantedAt = (state: FetchState, capture: Sha256Hex, kind: Kind, receipts: readonly Receipt[]): Row | null =>
+  state.row(
+    sql`SELECT * FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)})) ORDER BY CASE state WHEN 'owed' THEN 0 WHEN 'ended' THEN 2 ELSE 1 END, ended DESC LIMIT 1`,
+  );
 
 type Because = "always" | "asked" | "setting";
 
-/** Owes an attestation of a capture, unless one is held. */
+/** Owes an attestation of a capture at a document, unless one is held there. */
 function owe(
   state: FetchState,
   tx: Transaction,
@@ -131,7 +148,7 @@ function owe(
   const now = state.now();
   runIn(
     tx,
-    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, ${kind}, ${document}, ${because}, ${asked}, 'owed', ${now}, ${due}, 0, NULL) ON CONFLICT (capture, kind) DO UPDATE SET because = CASE WHEN because = 'asked' THEN because ELSE excluded.because END, asked = CASE WHEN state = 'owed' THEN asked ELSE excluded.asked END, since = CASE WHEN state = 'owed' THEN since ELSE excluded.since END, due = CASE WHEN state = 'owed' AND ${asked} = 'at_capture' THEN due ELSE excluded.due END, tries = CASE WHEN state = 'owed' THEN tries ELSE 0 END, state = 'owed', ended = NULL WHERE state <> 'held'`,
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, ${kind}, ${document}, ${because}, ${asked}, 'owed', ${now}, ${due}, 0, NULL) ON CONFLICT (capture, kind, document) DO UPDATE SET because = CASE WHEN because = 'asked' THEN because ELSE excluded.because END, asked = CASE WHEN state = 'owed' THEN asked ELSE excluded.asked END, since = CASE WHEN state = 'owed' THEN since ELSE excluded.since END, due = CASE WHEN state = 'owed' AND ${asked} = 'at_capture' THEN due ELSE excluded.due END, tries = CASE WHEN state = 'owed' THEN tries ELSE 0 END, state = 'owed', ended = NULL WHERE state <> 'held'`,
   );
 }
 
@@ -170,7 +187,7 @@ export function oweAttestations(
   else
     runIn(
       own,
-      sql`INSERT INTO ${UNSAVED} (capture, document, setting_off) VALUES (${capture}, ${document}, ${archiveSave === "declined" ? 0 : 1}) ON CONFLICT (capture) DO UPDATE SET setting_off = MAX(setting_off, excluded.setting_off)`,
+      sql`INSERT INTO ${UNSAVED} (capture, document, setting_off) VALUES (${capture}, ${document}, ${archiveSave === "declined" ? 0 : 1}) ON CONFLICT (capture, document) DO UPDATE SET setting_off = MAX(setting_off, excluded.setting_off)`,
     );
 }
 
@@ -201,10 +218,14 @@ function attemptOf(row: Row): AttestationAttempt {
   return { ...shared, kind: "archive_save", outcome: "held", copy: String(row.copy) };
 }
 
-const attemptsOf = (state: FetchState, capture: Sha256Hex): readonly AttestationAttempt[] =>
+const attemptsOf = (
+  state: FetchState,
+  capture: Sha256Hex,
+  receipts: readonly Receipt[],
+): readonly AttestationAttempt[] =>
   state
     .rows(
-      sql`SELECT kind, service, why, states, token_digest, copy, asked, at FROM ${ATTESTATION} WHERE capture = ${capture} ORDER BY attestation`,
+      sql`SELECT kind, service, why, states, token_digest, copy, asked, at FROM ${ATTESTATION} WHERE capture = ${capture} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)})) ORDER BY attestation`,
     )
     .map(attemptOf);
 
@@ -224,8 +245,10 @@ function whyNoSave(
 ): NoArchiveSave | null {
   if (wanted !== null) return wanted.state === "ended" ? "team_turned_off" : null;
   if (latestSavable(receipts) === null) return unsavable(receipts);
-  const unsaved = state.row(sql`SELECT setting_off FROM ${UNSAVED} WHERE capture = ${capture}`);
-  if (unsaved === null) return null;
+  const unsaved = state.row(
+    sql`SELECT max(setting_off) AS setting_off FROM ${UNSAVED} WHERE capture = ${capture} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)}))`,
+  );
+  if (unsaved === null || unsaved.setting_off === null) return null;
   return unsaved.setting_off === 1 ? "team_off" : "declined";
 }
 
@@ -238,20 +261,22 @@ export function attestationsOf(
   const state = FetchState.of(fetching);
   const receipts = receiptsOf(state.provenance, ctx, capture);
   if (receipts.length === 0) return refuse("capture_unseen");
-  const attempts = attemptsOf(state, capture);
-  const save = wantedRow(state, capture, "archive_save");
-  const signatures = state.rows(sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${capture} ORDER BY fetched_at`);
-  const carried = containersOf(receipts)
-    .filter((container) => receiptsOf(state.provenance, ctx, container).length > 0)
-    .map((container) => {
-      const held = attemptsOf(state, container);
-      return { container, attempts: held, coAttested: coAttested(held) };
-    });
+  const attempts = attemptsOf(state, capture, receipts);
+  const save = wantedAt(state, capture, "archive_save", receipts);
+  const signatures = state.rows(
+    sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${capture} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)})) ORDER BY fetched_at`,
+  );
+  const carried = containersOf(receipts).flatMap((container) => {
+    const its = receiptsOf(state.provenance, ctx, container);
+    if (its.length === 0) return [];
+    const held = attemptsOf(state, container, its);
+    return [{ container, attempts: held, coAttested: coAttested(held) }];
+  });
   const noArchiveSave = whyNoSave(state, capture, receipts, save);
   return accept({
     attempts,
     owed: [
-      ...(wantedRow(state, capture, "timestamp")?.state === "owed" ? (["timestamp"] as const) : []),
+      ...(wantedAt(state, capture, "timestamp", receipts)?.state === "owed" ? (["timestamp"] as const) : []),
       ...(save?.state === "owed" ? (["archive_save"] as const) : []),
       ...(signatures.some((row) => row.signature === null) ? (["signed_receipt"] as const) : []),
     ],
@@ -278,9 +303,10 @@ export function timestampToken(
   token: Sha256Hex,
 ): Outcome<Uint8Array, CaptureUnseen | TokenUnknown> {
   const state = FetchState.of(fetching);
-  if (receiptsOf(state.provenance, ctx, capture).length === 0) return refuse("capture_unseen");
+  const receipts = receiptsOf(state.provenance, ctx, capture);
+  if (receipts.length === 0) return refuse("capture_unseen");
   const row = state.row(
-    sql`SELECT token FROM ${ATTESTATION} WHERE capture = ${capture} AND token_digest = ${token} LIMIT 1`,
+    sql`SELECT token FROM ${ATTESTATION} WHERE capture = ${capture} AND token_digest = ${token} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)})) LIMIT 1`,
   );
   if (row === null) return refuse("token_unknown");
   return accept(new Uint8Array(row.token as Uint8Array));
@@ -307,11 +333,10 @@ type GivenRow = {
   readonly copy: string | null;
 };
 
-/** Whether a capture is still what it was when it was asked for: wanted by the same row, and received at the same
- *  document. An expunging meanwhile took both, and nothing of the capture is written back. */
+/** Whether a capture is still what it was when it was asked for: wanted and received at the same document. An expunging meanwhile took both, and nothing of the capture is written back. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-const stillThere = (state: FetchState, capture: Sha256Hex, wanted: Row, { ctx, document }: For): boolean =>
-  wantedRow(state, capture, String(wanted.kind) as Kind)?.document === wanted.document &&
+const stillThere = (state: FetchState, capture: Sha256Hex, kind: Kind, { ctx, document }: For): boolean =>
+  wantedRow(state, capture, kind, document) !== null &&
   receiptsOf(state.provenance, ctx, capture).some((receipt) => receipt.document === document);
 
 /** Keeps every asking a call made and, where one brought what was wanted, that it is held. Answers the last. */
@@ -320,14 +345,13 @@ const stillThere = (state: FetchState, capture: Sha256Hex, wanted: Row, { ctx, d
 function keepAskings(
   state: FetchState,
   capture: Sha256Hex,
-  wanted: Row,
+  kind: Kind,
   whose: For,
   got: Asking<{ readonly service: string; readonly at: Instant } & GivenRow>,
 ): Brought | Gone {
   const { given, failures, until } = got;
   const { asked, actor, document } = whose;
-  const kind = String(wanted.kind) as Kind;
-  if (!stillThere(state, capture, wanted, whose)) return { outcome: "gone" };
+  if (!stillThere(state, capture, kind, whose)) return { outcome: "gone" };
   if (given === null && failures.length === 0) return { kind, outcome: "paced", until: until ?? state.instant() };
   const last = state.write(actor, (tx) => {
     const add = (service: string, at: Instant, why: AttestFailure | null, held: GivenRow | null): Row | undefined =>
@@ -339,7 +363,10 @@ function keepAskings(
     for (const failure of failures) row = add(failure.service, failure.at, failure.why, null);
     if (given !== null) {
       row = add(given.service, given.at, null, given);
-      runIn(tx, sql`UPDATE ${WANTED} SET state = 'held', ended = NULL WHERE capture = ${capture} AND kind = ${kind}`);
+      runIn(
+        tx,
+        sql`UPDATE ${WANTED} SET state = 'held', ended = NULL WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`,
+      );
     }
     return row;
   });
@@ -359,22 +386,22 @@ async function attest(
   whose: For,
   unless: (wanted: Row) => boolean = () => false,
 ): Promise<Brought | Gone> {
-  const claim = acquireClaim(state.store, `attest:${kind}:${capture}`, whose.ctx.caller, CLAIM_MS);
+  const claim = acquireClaim(state.store, `attest:${kind}:${capture}:${whose.document}`, whose.ctx.caller, CLAIM_MS);
   if (!claim.ok) {
     if (claim.code !== "claim_held") throw new TypeError(`fetch: an asking could not be claimed (${claim.code})`);
     return { kind, outcome: "paced", until: claim.until ?? state.instant() };
   }
   try {
-    const wanted = wantedRow(state, capture, kind);
+    const wanted = wantedRow(state, capture, kind, whose.document);
     if (wanted === null || unless(wanted)) return { outcome: "gone" };
     if (kind === "timestamp" || address === null) {
       const got = await askTimestamp(state, capture);
       const given = got.given === null ? null : { ...got.given, copy: null };
-      return keepAskings(state, capture, wanted, whose, { ...got, given });
+      return keepAskings(state, capture, kind, whose, { ...got, given });
     }
     const got = await askArchiveSave(state, address);
     const given = got.given === null ? null : { ...got.given, states: null, token: null };
-    return keepAskings(state, capture, wanted, whose, { ...got, given });
+    return keepAskings(state, capture, kind, whose, { ...got, given });
   } finally {
     releaseClaim(state.store, claim.value);
   }
@@ -395,7 +422,7 @@ async function signReceipts(state: FetchState, rows: readonly Row[]): Promise<bo
     if (!made.ok) return any;
     const { statement, signature, publicKey } = made.value;
     state.put(
-      sql`UPDATE ${TEAM_RECEIPT} SET statement = ${statement}, signature = ${signature}, public_key = ${publicKey} WHERE capture = ${stated.sha256} AND fetched_at = ${stated.fetchedAt} AND fetched_from = ${stated.fetchedFrom} AND signature IS NULL`,
+      sql`UPDATE ${TEAM_RECEIPT} SET statement = ${statement}, signature = ${signature}, public_key = ${publicKey} WHERE capture = ${stated.sha256} AND document = ${row.document ?? null} AND fetched_at = ${stated.fetchedAt} AND fetched_from = ${stated.fetchedFrom} AND signature IS NULL`,
     );
     any = true;
   }
@@ -463,7 +490,7 @@ export async function requestTimestampRun(
 /** Keeps that a member asked for the save, by which it may be tried again whatever the team's setting. */
 const saveAskedFor = (state: FetchState, capture: Sha256Hex, document: string, by: Actor): void =>
   state.put(
-    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'ended' THEN 'left' ELSE state END, ended = NULL`,
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind, document) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'ended' THEN 'left' ELSE state END, ended = NULL`,
     by,
   );
 
@@ -478,7 +505,7 @@ export async function requestArchiveSaveRun(
   const { capture, receipts } = found.value;
   const address = latestSavable(receipts);
   if (address === null) return refuse("not_archivable");
-  const document = homeOf(receipts);
+  const document = homeOf(receipts.filter((receipt) => savable(receipt) !== null));
   keepBrowserOf(state, ctx);
   saveAskedFor(state, capture, document, ctx.caller);
   const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
@@ -506,27 +533,32 @@ export async function retryAttestations(
     const document = homeOf(receipts);
     const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
     // Another call may have brought it since this one began.
-    const held = ({ kind }: Row): boolean => holds(attemptsOf(state, one), String(kind) as Kind);
-    if (!holds(attemptsOf(state, one), "timestamp")) {
+    const held = ({ kind }: Row): boolean => holds(attemptsOf(state, one, receipts), String(kind) as Kind);
+    if (!holds(attemptsOf(state, one, receipts), "timestamp")) {
       stampAskedFor(state, one, document, ctx.caller);
       const brought = await attest(state, one, "timestamp", null, whose, held);
       await oweWhenPaced(state, one, document, brought, ctx.caller);
     }
     // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-    const wanted = wantedRow(state, one, "archive_save");
-    const chosen = wanted?.because === "asked" || (wanted?.because === "setting" && archiveSavingNow(state).on);
-    const address = latestSavable(receipts);
-    if (chosen && address !== null && !holds(attemptsOf(state, one), "archive_save")) {
-      const brought = await attest(state, one, "archive_save", address, whose, held);
+    const chosen = receipts.filter((receipt) => {
+      const because = wantedRow(state, one, "archive_save", receipt.document)?.because;
+      return because === "asked" || (because === "setting" && archiveSavingNow(state).on);
+    });
+    const from = chosen.findLast((receipt) => savable(receipt) !== null);
+    if (from !== undefined && !holds(attemptsOf(state, one, receipts), "archive_save")) {
+      const saving: For = { ...whose, document: from.document };
+      const brought = await attest(state, one, "archive_save", savable(from), saving, held);
       if (brought.outcome === "paced")
         state.put(
-          sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND state <> 'held'`,
+          sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND document = ${from.document} AND state <> 'held'`,
           ctx.caller,
         );
     }
     await signReceipts(
       state,
-      state.rows(sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${one} AND signature IS NULL`),
+      state.rows(
+        sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${one} AND signature IS NULL AND document IN (SELECT value FROM json_each(${documentsOf(receipts)}))`,
+      ),
     );
   }
   await arm(state.scheduler);
@@ -571,18 +603,21 @@ function nextDue(state: FetchState, now: Instant): Instant | null {
 async function work(state: FetchState, ctx: CallContext, row: Row): Promise<boolean> {
   const capture = String(row.capture) as Sha256Hex;
   const kind = String(row.kind) as Kind;
+  const document = String(row.document);
   const to = (set: "left" | "ended", at: string | null = null) =>
     state.put(
-      sql`UPDATE ${WANTED} SET state = ${set}, ended = ${at} WHERE capture = ${capture} AND kind = ${kind} AND state = 'owed'`,
+      sql`UPDATE ${WANTED} SET state = ${set}, ended = ${at} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document} AND state = 'owed'`,
     );
   const later = (due: number, tried: 0 | 1) =>
     state.put(
-      sql`UPDATE ${WANTED} SET due = ${due}, tries = tries + ${tried} WHERE capture = ${capture} AND kind = ${kind} AND state = 'owed'`,
+      sql`UPDATE ${WANTED} SET due = ${due}, tries = tries + ${tried} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document} AND state = 'owed'`,
     );
-  const receipts = receiptsOf(state.provenance, ctx, capture);
+  // An archive is asked only for an address that came at this document, never for one another home's receipt states.
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  const receipts = receiptsOf(state.provenance, ctx, capture).filter((receipt) => receipt.document === document);
   if (receipts.length === 0) {
     // What the capture was is gone from the record, and nothing is asked over what no receipt shows.
-    state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind}`);
+    state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
     return true;
   }
   const address = latestSavable(receipts);
@@ -594,7 +629,7 @@ async function work(state: FetchState, ctx: CallContext, row: Row): Promise<bool
     to("ended", state.instant());
     return true;
   }
-  const whose: For = { asked: String(row.asked) as Asked, actor: null, document: String(row.document), ctx };
+  const whose: For = { asked: String(row.asked) as Asked, actor: null, document, ctx };
   const brought = await attest(state, capture, kind, address, whose, (wanted) => wanted.state !== "owed");
   if (brought.outcome === "held" || brought.outcome === "gone") return true;
   if (brought.outcome === "paced") {

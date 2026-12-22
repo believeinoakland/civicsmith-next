@@ -9,7 +9,9 @@ import {
   purge,
   recordId,
   registerHoldCheck,
+  run,
   type Store,
+  sql,
   transact,
 } from "../../contract.ts";
 import {
@@ -67,6 +69,36 @@ export const Cases = casesObject({
       assert.equal(value(allocate(handle, NOTE)), "NOTE-2026-0003");
       assert.equal(value(allocate(handle, INQ, 2026, "budget-hearing")), "INQ-2026-0001-budget-hearing");
     },
+
+  // canon:d6fmy1 — The id ledger stays in the head, and an id is minted before the commit that uses it
+  // canon:m86wyg — A write names the version of the component that produced it
+  "an id drawn by itself leaves nothing in its own scope: its commit is the head's": (state) => {
+    const cases = declareIdKind("CASE", "opaque", null, false);
+    const table = notesTable();
+    const handle = value(
+      bindPackage(storeOver(state), {
+        name: pkg("app-cases"),
+        scope: "published",
+        tables: [table],
+        idKinds: [value(cases)],
+        dependsOn: [],
+      }),
+    );
+    const commits = (scope: string) =>
+      state.storage.sql.exec(`SELECT project, component, actor FROM store__${scope}__commits`).toArray();
+    const id = value(allocate(handle, value(cases)));
+    const drawn = { project: null, component: "@civicsmith/kernel-test", actor: "member-a" };
+    assert.deepEqual([commits("published"), commits("head")], [[], [drawn]]);
+    assert.ok(!record(handle, value(cases), id).ok);
+    // One drawn beside a row of its own scope is that scope's commit, as before.
+    value(
+      transact(handle, attribution(), (tx) => {
+        value(allocateId(tx, value(cases), 2026, null));
+        return run(tx, sql`INSERT INTO ${table} (id) VALUES (${"n1"})`);
+      }),
+    );
+    assert.deepEqual([commits("published"), commits("head")], [[drawn], [drawn]]);
+  },
 
   // canon:bj5zn3 — An id is unique within one instance and never reissued
   "the sequence is never cut: the ten-thousandth id of a year has five digits": (state) => {

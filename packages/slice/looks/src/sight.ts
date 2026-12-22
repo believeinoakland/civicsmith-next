@@ -2,7 +2,7 @@
 // each call and remembers what it asked, since a page of the log names the same few things again and again.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { registeredHome } from "@civicsmith/kernel-provenance";
+import { registeredHomes } from "@civicsmith/kernel-provenance";
 import { bundleHistory, heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ActAuthorityKind } from "../contract.ts";
@@ -16,11 +16,17 @@ export type Standing = "seen" | "purged" | "hidden";
 /** Whether what a row names by an id was purged. */
 export const purgedNow = (state: LooksState, id: string): boolean => purgedBundle(state.record, id as Id<string>);
 
-/** The document the register names as a capture's home now, whoever may see it; `null` where it names none. */
-export function homeNow(state: LooksState, capture: string): string | null {
-  const found = registeredHome(state.provenance, capture as Sha256Hex);
-  return found.home === "held" ? found.document : null;
+/** The documents the register names as a capture's homes now, whoever may see each; none where it names none. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+export function homesNow(state: LooksState, capture: string): readonly string[] {
+  const found = registeredHomes(state.provenance, capture as Sha256Hex);
+  return found.home === "held" ? found.documents : [];
 }
+
+/** The homes a row's capture is judged by: those it had when the row was recorded, or, where it had none then, those
+ *  held now. */
+export const homesJudged = (state: LooksState, capture: string, homes: readonly string[]): readonly string[] =>
+  homes.length > 0 ? homes : homesNow(state, capture);
 
 /** The leads a call may read: those it wrote, and those shared with these projects. */
 export type Reach = { readonly author: string | null; readonly projects: readonly string[] };
@@ -70,12 +76,14 @@ export class Viewer {
     return known;
   }
 
-  /** How a capture stands to the call: as the document that was its home when the row was recorded. Where the bytes had
-   *  none then, the one held now stands for it. */
+  /** How a capture stands to the call: seen where any of its homes is, since the homes the call may not see are never
+   *  told of; purged only where all of them were. */
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  capture(capture: string, home: string | null): Standing {
-    const document = home ?? homeNow(this.state, capture);
-    return document === null ? "hidden" : this.thing(document);
+  capture(capture: string, homes: readonly string[]): Standing {
+    const standings = homesJudged(this.state, capture, homes).map((home) => this.thing(home));
+    if (standings.includes("seen")) return "seen";
+    return standings.length > 0 && standings.every((standing) => standing === "purged") ? "purged" : "hidden";
   }
 
   /** Whether the call may see an act of the kind, as the package that keeps such acts answers. */

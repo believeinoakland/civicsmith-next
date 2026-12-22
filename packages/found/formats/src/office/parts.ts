@@ -105,6 +105,8 @@ export function textOver(file: OfficeFile, isText: (name: PartName) => boolean):
 export class Gathered {
   /** The limit gone over, or null. */
   refusal: OverLimit | null = null;
+  /** Lets go of something kept that can be read again, or answers false where nothing is: asked before a refusal. */
+  spare: (() => boolean) | null = null;
   private objects = 0;
   private chars = 0;
   /** Counts a thing kept with places and names of its own, which takes the memory of two paragraphs or more. */
@@ -118,13 +120,25 @@ export class Gathered {
   private count(as: number): void {
     this.objects += as;
     const bound = readBounds.office.retained_objects;
+    while (this.objects > bound.standard && this.spare?.() === true);
     if (this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
   }
   /** Counts characters kept. */
   text(chars: number): void {
     const bound = readBounds.office.decoded_chars;
     this.chars += chars;
+    while (this.chars > bound.standard && this.spare?.() === true);
     if (this.chars > bound.standard) this.refusal ??= over(bound, this.chars);
+  }
+  /** Counts what may be let go of again, by the paragraphs it is worth and its characters. */
+  spend(paragraphs: number, chars: number): void {
+    this.count(paragraphs);
+    this.text(chars);
+  }
+  /** Takes off what was counted and is let go. */
+  release(paragraphs: number, chars: number): void {
+    this.objects -= paragraphs;
+    this.chars -= chars;
   }
 }
 

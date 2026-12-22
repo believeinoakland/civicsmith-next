@@ -1647,11 +1647,6 @@ test("a file that cannot be read is refused by why", async () => {
     ["a table of pieces that is none", ole({ ...tree, "1Table": broken }).bytes, part("part-malformed", "1Table")],
     ["tables cut", ole({ ...tree, "1Table": tables.slice(0, 40) }).bytes, part("part-malformed", "1Table")],
     [
-      "more characters than are read",
-      ole({ ...tree, WordDocument: head(0x4c, ...u32(70_000_000)) }).bytes,
-      { ok: false, code: "over-limit", key: readBounds.office.decoded_chars.key, limit: 67_108_864, size: 70_000_000 },
-    ],
-    [
       "a table over a part's limit",
       ole({ ...tree, WordDocument: head(0x9a + 8 * 33 + 4, ...u32(long.standard + 1)) }).bytes,
       { ok: false, code: "over-limit", key: long.key, limit: long.standard, size: long.standard + 1 },
@@ -1661,11 +1656,18 @@ test("a file that cannot be read is refused by why", async () => {
 });
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-test("more paragraphs or more words kept than an office file may have are refused with the limit", async () => {
+test("a body of any number of paragraphs is read, and more things beside them than may be held are refused with the limit", async () => {
   const { standard, key } = readBounds.office.retained_objects;
-  const { bytes } = body(p("\r".repeat(standard + 1)));
+  assert.equal((await read(body(p("\r".repeat(standard))).bytes, "doc")).totals.paragraphs, standard + 1);
+  // A field that ends is let go, and one that nothing ends is held.
+  const fields = body(p(["\u0013\u0015".repeat(standard / 2 + 1), D.SPECIAL], "end"));
+  assert.deepEqual(
+    (await read(fields.bytes, "doc")).units.map((u) => u.text),
+    ["end"],
+  );
+  const { bytes } = body(p("\u0013".repeat(standard / 2 + 1)));
   const doc = await open(bytes, "doc");
-  const wanted = { ok: false, code: "over-limit", key, limit: standard, size: standard + 1 };
+  const wanted = { ok: false, code: "over-limit", key, limit: standard, size: standard + 2 };
   assert.deepEqual(await doc.units(null), wanted);
   assert.deepEqual(await doc.structure(), wanted);
 });

@@ -316,6 +316,11 @@ export const Cases = casesObject({
     text(w, held, "derivation", { state: "present" });
     w.held.set(held.document, { use: "held", code: code("awaiting_verdict") });
     assert.deepEqual(textOf(w, held), { state: "held", code: "awaiting_verdict" });
+    // The same bytes in use under another home are read there, by who sees it.
+    capture(w, "held twice");
+    const twice = capture(w, "held twice", TIPS);
+    w.held.set(twice.document, { use: "held", code: code("awaiting_verdict") });
+    assert.deepEqual(textOf(w, twice, "ann", late), { state: "not_extracted" });
     w.held.delete(held.document);
     assert.deepEqual(textOf(w, held), { state: "indexed_whole" });
     const shut = capture(w, "shut", TIPS);

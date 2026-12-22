@@ -4,20 +4,14 @@
 import type { DocumentLink, UnitKind, UnreadCode } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible } from "../units.ts";
+import { isVisible, joined, NOTHING, type Said } from "../units.ts";
 import { Changes } from "./changes.ts";
-import {
-  DECK_NO_TEXT,
-  Frames,
-  type Holder,
-  LINKS,
-  type Made,
-  type Paragraph,
-  Piece,
-  type Signed,
-  unsigned,
-  Walk,
-} from "./walk.ts";
+import { Frames, type Holder, LINKS, type Made, type Paragraph, Piece, type Signed, unsigned, Walk } from "./walk.ts";
+
+const lineSaid = (text: string, number: string | undefined): Said => ({
+  text,
+  numbers: number === undefined ? [] : [{ at: 0, number }],
+});
 
 const RUNNING = /^(?:style|loext):((header|footer)(?:-left|-first)?)$/;
 
@@ -30,8 +24,9 @@ export class MasterPiece extends Piece {
   }
   /** Its paragraphs. Of a page's own text, those that show something: a master is mostly empty ones, and fields each
    * page fills in. */
-  override get text(): string {
-    return this.signed === null ? this.lines.filter(isVisible).join("\n") : super.text;
+  override get said(): Said {
+    if (this.signed !== null) return super.said;
+    return joined(this.lines.map((line, k) => (isVisible(line) ? lineSaid(line, this.numbers.get(k)) : NOTHING)));
   }
 }
 
@@ -57,9 +52,9 @@ export class Masters extends Walk {
   private slot = "";
   private nested = 0;
   private readonly frames = new Frames();
-  private readonly lineEnds: ((text: string) => void)[] = [];
+  private readonly lineEnds: ((paragraph: Paragraph) => void)[] = [];
   constructor(part: string, gathered: Gathered, deck: boolean, placeOf: Masters["placeOf"]) {
-    super(part, gathered, deck ? DECK_NO_TEXT : undefined);
+    super(part, gathered, [], deck);
     this.deck = deck;
     this.placeOf = placeOf;
     this.changes = new Changes(gathered, this.holders, (kind, signed) =>
@@ -201,7 +196,7 @@ export class Masters extends Walk {
   }
 
   protected override paragraphCloses(_holder: Holder, paragraph: Paragraph): void {
-    this.lineEnds.pop()?.(paragraph.text);
+    this.lineEnds.pop()?.(paragraph);
     if (this.paragraphsOpen > 0) this.changes.closed();
   }
 

@@ -989,6 +989,28 @@ function materials({ doc, say }: Teller): readonly Block[] {
   ]);
 }
 
+/** What a calculation counts, over what period, and what is said of the money facts it was given. */
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+export function termsWords(say: Say, { terms, period }: CaseCalculation): readonly string[] {
+  const { counts, population, definition, measuresOn } = terms;
+  return [
+    say("label.calculation_counts", { counts }),
+    ...(population === null ? [] : [say("label.calculation_population", { population })]),
+    ...(definition === null ? [] : [say("label.calculation_definition", { definition })]),
+    say("label.calculation_period", { when: whenWords(say, period) }),
+    ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
+  ];
+}
+
+/** A recipe's withdrawn money facts, and that it was given transfers between funds. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+// canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+function moneyLines(say: Say, { moneyFacts }: Extract<CaseCalculation, { workbook: null }>): readonly string[] {
+  if (moneyFacts === null) return [];
+  const { withdrawn, transfers } = moneyFacts;
+  return [say("label.money_withdrawn", { count: withdrawn }), ...(transfers ? [say("label.money_transfers")] : [])];
+}
+
 /** What a recipe was worked out by and came to, step by step. */
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>): readonly (string | Item)[] {
@@ -1030,6 +1052,7 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
           )
         : [],
     ),
+    ...moneyLines(say, one),
     say("label.undetermined_rows", { count: results.undeterminedRows }),
     ...results.steps.map(({ step, op, inputRows, output: made, apart }) =>
       item(
@@ -1097,6 +1120,7 @@ function calculations(teller: Teller): readonly Block[] {
     heading(say("label.calculation", { calculation: one.calculation })),
     list([
       say("label.calculation_question", { question: one.question }),
+      ...termsWords(say, one),
       ...one.inputs.map(({ name, sha256, figure, readFrom, people, carried }) =>
         item(sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }), [
           list([

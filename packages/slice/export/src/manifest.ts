@@ -9,10 +9,11 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, type FileKind, type Scope, sql } from "@civicsmith/kernel-store";
+import { append, type Scope, sql } from "@civicsmith/kernel-store";
 import type {
   ExportCounts,
   ExportEnded,
+  ExportedFiles,
   ExportId,
   ExportIncomplete,
   ExportManifest,
@@ -188,7 +189,7 @@ function* entriesOf(query: Query, id: ExportId, tables: readonly TableStated[]):
       sql`SELECT files, sha256, size FROM ${FILES} WHERE export = ${id} AND named = 1 AND (files, sha256) > (${after[0] ?? ""}, ${after[1] ?? ""}) ORDER BY files, sha256 LIMIT ${AT_ONCE}`,
     );
     for (const row of rows) {
-      const files = row.files as FileKind;
+      const files = row.files as ExportedFiles;
       const digest = row.sha256 as Sha256Hex;
       const size = row.size === null ? null : Number(row.size);
       const holding = size === null ? heldApart(query, id, files, digest) : "whole";

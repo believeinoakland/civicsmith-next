@@ -3,6 +3,7 @@
 // to a closed list, does not compile until the shape has it. A field no type has is refused, never passed over: a
 // reader would otherwise vouch for something it did not read.
 
+import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import {
   declareIdKind,
   type Id,
@@ -53,6 +54,13 @@ export function id<P extends string>(prefix?: P): Shape<Id<P>> {
     const kind = declareIdKind(parts[0] ?? "", "opaque", "sequential", parts.length > 3);
     return kind.ok && parseId(kind.value, value).ok;
   });
+}
+
+/** An id of a kind that is opaque and never had a slug or a number in order. */
+// canon:a7ncz0 — The id grammar
+export function opaqueId<P extends string>(prefix: P): Shape<Id<P>> {
+  const kind = declareIdKind(prefix, "opaque", null, false);
+  return when((value) => kind.ok && parseId(kind.value, value).ok);
 }
 
 export const word = <W extends string>(only: W): Shape<W> => when((value) => value === only);
@@ -109,6 +117,22 @@ export function object<T>(fields: Fields<T>): Shape<T> {
     return null;
   };
 }
+
+/** A date-time by its form alone. Its zone is a name, since which zones a runtime knows is no fact of the case. */
+export const dateTime: Shape<DateTime> = (value, at) => {
+  const bad = object<DateTime>({
+    value: text,
+    precision: oneOf({ day: true, minute: true, second: true, edtf: true }),
+    zone: matching((zone) => zone.trim() !== ""),
+  })(value, at);
+  if (bad !== null) return bad;
+  const { value: written, precision } = value as DateTime;
+  if (precision === "edtf") return "refused" in parseEdtf(written) ? `${at}.value` : null;
+  const time = { day: /^$/, minute: /^T([01]\d|2[0-3]):[0-5]\d$/, second: /^T([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/ }[
+    precision
+  ];
+  return isCalendarDate(written.slice(0, 10)) && time.test(written.slice(10)) ? null : `${at}.value`;
+};
 
 /** One of several shapes, chosen by looking at the value. */
 export const chosen =

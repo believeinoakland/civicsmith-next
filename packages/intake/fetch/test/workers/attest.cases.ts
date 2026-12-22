@@ -2,9 +2,9 @@
 // choice an archive save is, the team's signed receipts, and what a cut file carries of its container.
 import assert from "node:assert/strict";
 import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signatures";
-import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Observation } from "@civicsmith/kernel-provenance";
+import type { Observation, Receipt } from "@civicsmith/kernel-provenance";
 import { parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -57,6 +57,7 @@ import {
   refusedWith,
   SIGNING_KEY,
   START,
+  TIPS,
   value,
   type World,
   web,
@@ -88,7 +89,33 @@ const UPLOAD: Observation = {
   locator: { locator: "in_hand", custody: "handed over at the counter" },
   source: { source: "stated", giver: "the city clerk" },
 };
-const cut = (container: Sha256Hex, innerPath = "a.pdf"): Observation => ({ route: "unpacked", container, innerPath });
+type Held = { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt };
+const cut = ({ capture, document }: Held, innerPath = "a.pdf"): Observation => ({
+  route: "unpacked",
+  container: capture,
+  containerDocument: document,
+  innerPath,
+});
+const partOf = (ctx: CallContext, { capture, document, receipt }: Held): Observation => ({
+  route: "with_page",
+  page: capture,
+  pageDocument: document,
+  pageArrival: { by: ctx.caller, at: receipt.at },
+  locator: { locator: "address", address: `${PAGE}/seal.png` },
+  retrievedFrom: `${PAGE}/seal.png`,
+  servedBy: "records.example.gov",
+  servedAt: at(START),
+  archivedAt: null,
+});
+const redactedFrom = (ctx: CallContext, { capture, document }: Held): Observation => ({
+  route: "redacted",
+  original: capture,
+  originalDocument: document,
+  made: "by_member",
+  madeBy: ctx.caller,
+  madeAt: at(START),
+  removed: [{ class: "home address", reason: "a private person's" }],
+});
 const IN_PERSON: Observation = {
   route: "in_person",
   locator: { locator: "in_hand", custody: "my own recording" },
@@ -514,29 +541,31 @@ export const Cases = casesObject({
     assert.equal(standing(w, ann, capture).noArchiveSave, "team_turned_off");
   },
 
-  "nothing that was received, signed in for, brought from an archive, cut out or made in person is saved": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const container = w.capture(ann, "a zip", UPLOAD).capture;
-    for (const [bytes, observed, why] of [
-      ["received", UPLOAD, "received"],
-      ["signed in", direct(ann, PAGE, "member"), "signed_in"],
-      ["archived", fromArchive(ann), "from_archive"],
-      ["cut", cut(container), "unpacked"],
-      ["made", IN_PERSON, "in_person"],
-    ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
-      const { capture } = w.capture(ann, bytes, observed, "ask");
-      const { noArchiveSave, owed } = standing(w, ann, capture);
-      assert.deepEqual([noArchiveSave, owed.includes("archive_save")], [why, false], bytes);
-      refusedWith(await save(w, "ann", capture), "not_archivable");
-    }
-    // The same bytes, once fetched openly as well, may be asked for: at the address that arrival came from.
-    const { capture } = w.capture(ann, "received", direct(ann, `${PAGE}/open`));
-    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "archive_save"]);
-    assert.equal(value(await save(w, "ann", capture)).written.outcome, "held");
-    assert.deepEqual(saved(w.net), [`${PAGE}/open`]);
-  },
+  "nothing that was received, signed in for, brought from an archive, cut out, redacted, made in person or came with a page is saved":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const container = w.capture(ann, "a zip", UPLOAD);
+      const page = w.capture(ann, "a page", direct(ann));
+      for (const [bytes, observed, why] of [
+        ["received", UPLOAD, "received"],
+        ["signed in", direct(ann, PAGE, "member"), "signed_in"],
+        ["archived", fromArchive(ann), "from_archive"],
+        ["cut", cut(container), "unpacked"],
+        ["made", IN_PERSON, "in_person"],
+        ["a seal", partOf(ann, page), "with_page"],
+        ["with a name out", redactedFrom(ann, container), "redacted"],
+      ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
+        const { capture } = w.capture(ann, bytes, observed, "ask");
+        const { noArchiveSave, owed } = standing(w, ann, capture);
+        assert.deepEqual([noArchiveSave, owed.includes("archive_save")], [why, false], bytes);
+        refusedWith(await save(w, "ann", capture), "not_archivable");
+      }
+      // The same bytes, once fetched openly as well, may be asked for: at the address that arrival came from.
+      const { capture } = w.capture(ann, "received", direct(ann, `${PAGE}/open`));
+      assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "archive_save"]);
+      assert.equal(value(await save(w, "ann", capture)).written.outcome, "held");
+      assert.deepEqual(saved(w.net), [`${PAGE}/open`]);
+    },
 
   "an archive that names no copy, or refuses, gave none": async (state) => {
     const { w, ann } = await begun(state);
@@ -598,6 +627,39 @@ export const Cases = casesObject({
       refusedWith(await retryAttestations(w.fetching, await w.as(who), setting), "not_a_session");
   },
 
+  // ---- the same bytes in several homes ----
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+  "bytes also held limited to a project are attested for each home, and the team is told nothing of the other": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const bo = await w.as("bo");
+    const saves = () => w.net.sent.filter(({ address }) => address.includes("/save/")).length;
+    const open = w.capture(bo, "minutes", UPLOAD, "ask");
+    const limited = w.capture(ann, "minutes", direct(ann), "declined", TIPS);
+    assert.equal(open.capture, limited.capture);
+    await atWake(w);
+    const told = standing(w, bo, open.capture);
+    assert.deepEqual([told.attempts.length, told.owed, told.noArchiveSave], [1, [], "received"]);
+    const whole = standing(w, ann, open.capture);
+    assert.deepEqual([whole.attempts.length, whole.owed, whole.noArchiveSave], [2, [], "declined"]);
+    // The address of the limited one is asked of no archive, for the team's reader or by the consumer.
+    refusedWith(await save(w, "bo", open.capture), "not_archivable");
+    assert.equal(saves(), 0);
+    // What a reader of the limited one asks for is theirs alone.
+    w.clock.advance(MINUTE);
+    const copy = await w.done(ann, requestArchiveSave, { capture: open.capture });
+    assert.equal(copy.outcome, "held");
+    assert.equal(standing(w, ann, open.capture).coAttested, true);
+    assert.deepEqual(standing(w, bo, open.capture), told);
+    assert.deepEqual(value(await retryAttestations(w.fetching, bo, open.capture)), told);
+    // Expunging one leaves what is held of the other.
+    w.inTx((tx) => forgetDocument(w.fetching, tx, limited.document));
+    assert.deepEqual(standing(w, bo, open.capture), told);
+  },
+
   // ---- a file cut from a container ----
 
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -606,8 +668,8 @@ export const Cases = casesObject({
     state,
   ) => {
     const { w, ann } = await begun(state);
-    const outer = w.capture(ann, "outer", direct(ann)).capture;
-    const inner = w.capture(ann, "inner", cut(outer, "inner.zip")).capture;
+    const outer = w.capture(ann, "outer", direct(ann));
+    const inner = w.capture(ann, "inner", cut(outer, "inner.zip"));
     const file = w.capture(ann, "file", cut(inner)).capture;
     assert.deepEqual(standing(w, ann, file).owed, []);
     assert.equal(standing(w, ann, file).coAttested, false);
@@ -617,8 +679,8 @@ export const Cases = casesObject({
     assert.deepEqual(
       after.carried.map(({ container, attempts, coAttested }) => [container, attempts.length, coAttested]),
       [
-        [inner, 1, false],
-        [outer, 2, true],
+        [inner.capture, 1, false],
+        [outer.capture, 2, true],
       ],
     );
     assert.equal(after.coAttested, true);

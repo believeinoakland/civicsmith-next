@@ -10,7 +10,6 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import {
-  type FileKind,
   type FilesUnavailable,
   type HeadScope,
   type PackageDeclaration,
@@ -23,6 +22,7 @@ import type {
   ArgumentsMalformed,
   ChangedSince,
   ExportEnded,
+  ExportedFiles,
   ExportId,
   ExportIncomplete,
   ExportLogEntry,
@@ -213,7 +213,7 @@ export const exportFiles: Op<
   ListArgs,
   {
     readonly files: readonly {
-      readonly files: FileKind;
+      readonly files: ExportedFiles;
       readonly sha256: Sha256Hex;
       readonly next: number | null;
       readonly removed: boolean;

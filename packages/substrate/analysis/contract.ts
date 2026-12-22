@@ -746,13 +746,13 @@ export type Value =
   | { readonly rows: number };
 
 /** What was counted apart and never as zero: the rows set aside as undetermined, the inputs out of the call's view,
- *  and the withdrawn money facts. */
+ *  and the withdrawn money facts, those of a calculation taken as an input included, once for each input that has one. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type CountedApart = { readonly undetermined: number; readonly outOfView: number; readonly withdrawn: number };
 
 /** A calculation's results, the evaluator's alone: the value; its denominator (`null` where the kind has none; a
  *  denominator of zero is undetermined); what was counted apart; whether a total across funds includes transfers
- *  between them; and the trace of every step. */
+ *  between them, a calculation taken as an input included; and the trace of every step. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so

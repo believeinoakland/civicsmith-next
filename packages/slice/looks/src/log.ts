@@ -41,7 +41,7 @@ import { LOOKS_PAGE_MAX } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Named, namedBy, namedIn, summed } from "./rows.ts";
 import { json, keyOf, msOf, pageLimit, partedOf, partFits, said } from "./shapes.ts";
-import { homeNow } from "./sight.ts";
+import { homesNow } from "./sight.ts";
 import { add, LooksState, runIn } from "./state.ts";
 import { ANSWERED, FEED_PLACE, LEAD_ANSWERED, LEAD_LOOK, LOOK, LOOK_WORDS, MESSAGE, RUN_END, SEEN } from "./tables.ts";
 
@@ -51,12 +51,12 @@ type Written = Omit<Checked, "subject"> & {
   readonly subject: Checked["subject"] | { readonly kind: "lead"; readonly lead: Id<"LEAD"> };
 };
 
-/** The document each capture a look names has as its home now, whoever may see it: kept for the row's own judgment of who
+/** The documents each capture a look names has as its homes now, whoever may see each: kept for the row's own judgment of who
  *  sees it, and never answered. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-function homesOf(state: LooksState, look: Written): Readonly<Record<string, string | null>> {
+function homesOf(state: LooksState, look: Written): Readonly<Record<string, readonly string[]>> {
   const captures = [look.subject, look.result].flatMap((one) => (one?.kind === "capture" ? [one.capture] : []));
-  return Object.fromEntries(captures.map((capture) => [capture, homeNow(state, capture)]));
+  return Object.fromEntries(captures.map((capture) => [capture, homesNow(state, capture)]));
 }
 
 /** Writes the row of a look, on a lead or not, and returns its id. A described subject's words are not in it. */
@@ -110,29 +110,38 @@ function matched(subject: Checked["subject"]) {
 /** How many rows are read at a time in search of the row a revisit repeats. */
 const BATCH = 50;
 
-/** Everything a look names, as one set. */
-const namesOf = ({ ids, captures }: Named): ReadonlySet<string> =>
-  new Set([...ids, ...captures.map(({ capture, home }) => `${capture} ${home}`)]);
+/** Whether everything one look names is named by the other. A capture is the same thing in both while one document is its
+ *  home in both, or while it has none in either: a home gained or lost beside it changes nothing that a reader of the
+ *  first would be told. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+const within = (one: Named, other: Named): boolean =>
+  one.ids.every((id) => other.ids.includes(id)) &&
+  one.captures.every(({ capture, homes }) =>
+    other.captures.some(
+      (its) =>
+        its.capture === capture &&
+        (homes.length === 0 ? its.homes.length === 0 : homes.some((home) => its.homes.includes(home))),
+    ),
+  );
 
 /** The row a routine revisit repeats, or `null`: the row of the last look made at the subject and level under the same
  *  authority, up to the instant given, where it found the subject present and names the same things. A look naming
  *  anything the new one does not is passed over: someone who sees the new one may not see it, and is answered as though
- *  it had not been recorded. A capture is the same thing while its home is the same document. A row revisited stands at
- *  its latest revisit where that was made by then. */
+ *  it had not been recorded. A row revisited stands at its latest revisit where that was made by then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function lastUnder(state: LooksState, tx: Transaction, look: Checked): Row | null {
   const { key, rest, words } = matched(look.subject);
-  const mine = namesOf(namedIn({ ...look, homes: homesOf(state, look) }));
+  const mine = namedIn({ ...look, homes: homesOf(state, look) });
   for (let from = 0; ; from += BATCH) {
     const rows = runIn(
       tx,
       sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level = ${look.level} AND l.authority_key = ${keyOf(look.authority)} AND l.ms <= ${look.ms} ORDER BY iif(s.latest_ms <= ${look.ms}, s.latest_ms, l.ms) DESC, s.place DESC LIMIT ${BATCH} OFFSET ${from}`,
     );
     for (const row of rows) {
-      const names = namesOf(namedBy(row));
-      if ([...names].some((name) => !mine.has(name))) continue;
-      return row.state === "present" && names.size === mine.size ? row : null;
+      const its = namedBy(row);
+      if (!within(its, mine)) continue;
+      return row.state === "present" && within(mine, its) ? row : null;
     }
     if (rows.length < BATCH) return null;
   }

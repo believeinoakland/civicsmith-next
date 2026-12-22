@@ -195,6 +195,22 @@ test("an assistant's context carries the run its credential is for; one with non
   for (const other of ["idle", "member"]) assert.equal(value(await admitCaller(ops, other)).run, null, other);
 });
 
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+test("the door carries the country the platform gives, for the stranger's class only, and none it does not know", async () => {
+  const { ops, gate, contexts } = world();
+  gate("note_read");
+  const carried = async (credential: unknown, country: unknown) => {
+    value(await serve(ops, request({ op: "note_read", args: { text: "a" }, credential, country })));
+    return contexts.at(-1)?.country;
+  };
+  assert.equal(await carried(undefined, "us"), "US");
+  assert.equal(await carried(undefined, "T1"), "T1");
+  for (const credential of ["session-ann", "ai-ann", "scheduler-key", "operator-token"])
+    assert.equal(await carried(credential, "US"), null, String(credential));
+  for (const label of ["XX", "USA", "", " U", 7, undefined, "198.51.100.1"])
+    assert.equal(await carried(undefined, label), null, String(label));
+});
+
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 test("the door carries the member's browser as the request gave it, for the interface's class only", async () => {
   const { ops, gate, contexts } = world();

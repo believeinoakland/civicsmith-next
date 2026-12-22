@@ -27,7 +27,13 @@ export function registerActReader(
   return accept(true);
 }
 
-const WITHHELD: ActWithheld = Object.freeze({ directed: "withheld" });
+const WITHHELD: ActWithheld = Object.freeze({ directed: "withheld", under: null });
+const UNDER_INTENT: ActWithheld = Object.freeze({ directed: "withheld", under: "standing_intent" });
+
+/** What is said of a directing act of that kind to whoever may not see it, and in a receipt's own row. */
+// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const withheldAct = (kind: DirectingActKind): ActWithheld => (kind === "sweep" ? UNDER_INTENT : WITHHELD);
 
 // Whether a kind's reader says that the call may see the act. A reader that fails has not said so: its error would
 // carry what it read to the caller and take every other receipt of the answer with it, so it stops here.
@@ -57,6 +63,6 @@ export function fetchSeenBy(kernel: Kernel, ctx: CallContext): (fetch: Fetch) =>
   return (fetch) => {
     const { directedBy } = fetch;
     if (directedBy.directed === "none" || maySee(directedBy.kind, directedBy.act)) return fetch;
-    return Object.freeze({ ...fetch, directedBy: WITHHELD });
+    return Object.freeze({ ...fetch, directedBy: withheldAct(directedBy.kind) });
   };
 }

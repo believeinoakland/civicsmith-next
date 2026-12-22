@@ -65,6 +65,8 @@ The contract is about 2,065 lines, over the range the survey expected. The count
 
 ## Provider facts, read 22 December 2026
 
+*Later the same day the pages marked "search only" were read where the network allowed. `provider-facts.md` has their words, and holds over this table and over "`KeyPlace` is one gateway to a connecting" below: a key place is a named key in one gateway. Only the Gemini CLI's terms could not be read.*
+
 The first four rows were read on the provider's own page. The rest are search results' summaries of the providers' pages, because this session's network does not reach those hosts: **read each page before it goes into the list.**
 
 | Fact | Source | Standing |

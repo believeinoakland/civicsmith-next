@@ -48,24 +48,36 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name");
 
-/** The register: one row per byte sequence, keyed by its digest, naming the document that is its home. */
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+/** The register: one row for each home of a byte sequence, keyed by its digest and the document that is the home. A
+ *  home limited to projects names the member who brought the bytes in, as each such member has a home of their own; a
+ *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 export const REGISTER = table(
   "register",
   "exported",
-  ["capture"],
-  restricted(
-    created((t) => [
-      sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
-      sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
-    ]),
-  ),
+  ["capture", "document"],
+  [
+    ...restricted(
+      created((t) => [
+        sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
+      ]),
+    ),
+    {
+      step: 3,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN brought_by TEXT`,
+        sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+      ],
+    },
+  ],
 );
 
-/** Each list of parts a capture's home stated, numbered in the order stated, the list as canonical JSON (empty for
- *  bytes held whole): the last is the list read. A list is appended only when it differs from the last, and a part
- *  is no home: two wholes may name a byte-equal part. */
+/** Each list of parts a home of a capture stated, numbered in the order stated over all the capture's homes, the list
+ *  as canonical JSON (empty for bytes held whole): a home's last is the list read of it. A list is appended only when
+ *  it differs from that home's last, and a part is no home: two wholes may name a byte-equal part. */
 export const PARTS = table(
   "parts",
   "exported",
@@ -78,9 +90,11 @@ export const PARTS = table(
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
- *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. So that
- *  it can be exported, it says that a giver, the words on a record made or obtained in person, or a directing act is
- *  withheld and never which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
+ *  for reading), the address of the document it captures (or `null`), how many containers it lies inside, and the
+ *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
+ *  third step, or cut from what such a row holds, lists fewer than its depth). So that it can be exported, it says that
+ *  a giver, the words on a record made or obtained in person, or a directing act is withheld and never which: the first
+ *  two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -88,19 +102,22 @@ export const RECEIPTS = table(
   "receipts",
   "exported",
   ["seq"],
-  restricted(
-    created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, fetch TEXT, source TEXT, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
-      sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
-      sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
-      sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
-    ]),
-  ),
+  [
+    ...restricted(
+      created((t) => [
+        sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, fetch TEXT, source TEXT, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
+        sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
+        sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
+      ]),
+    ),
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN cut_from TEXT`] },
+  ],
 );
 
 /** What a receipt holds that may name whoever gave the material, by the receipt's number, each `null` when it has none:
- *  the giver as stated or the knock's receipt; the custody notes of material held in hand, whoever brought it; and, of a
- *  record made or obtained in person, the evidence that holds the member's own words on its setting and their
+ *  the giver as stated or the knock's receipt; the custody notes of material held in hand, whoever brought it; and, of
+ *  a record made or obtained in person, the evidence that holds the member's own words on its setting and their
  *  attestation. A file cut from a container has a row of its own. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const GIVERS = table(
@@ -113,12 +130,12 @@ export const GIVERS = table(
 );
 
 /** The act that directed a receipt's fetch, by the receipt's number: its kind and its id. A fetch no act directed has
- *  no row. */
+ *  no row. An export carries it for administrators only. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const DIRECTIONS = table(
   "directions",
-  "never",
+  "administrators_only",
   ["seq"],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, act TEXT NOT NULL)`,

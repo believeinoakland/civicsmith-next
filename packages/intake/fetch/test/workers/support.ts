@@ -185,7 +185,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 
 export type CallerName = "ann" | "bo" | "adm" | "run" | "scheduler" | "operator" | "stranger";
 
-const TIPS = id("PRJ-2026-0001");
+export const TIPS = id("PRJ-2026-0001");
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [TIPS], skeleton: [], administers: false },
   adm: { projects: [], skeleton: [], administers: true },
@@ -432,21 +432,29 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   }
 
   /** Captures bytes in the call given, as the observation says they came, owing their attestations in the same commit
-   *  unless told not to. A digest already held arrives again at its document. */
-  const homes = new Map<Sha256Hex, Id<string>>();
+   *  unless told not to, under a document limited to the project given where one is. A digest already held arrives again
+   *  at its document of the same sight. */
+  const homes = new Map<string, Id<string>>();
   function capture(
     ctx: CallContext,
     bytes: string,
     observed: Observation,
     archiveSave: ArchiveSaveChoice | null = "team_setting",
+    only?: Id<string>,
   ): { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt } {
     const digest = sha256(bytes);
     return inTx((tx) => {
-      let document = homes.get(digest);
+      const home = `${digest} ${only ?? ""}`;
+      let document = homes.get(home);
       if (document === undefined) {
         const made = value(
           promote(captureHold, tx, ctx, {
-            target: { create: "document" as ObjectTypeName, year: 2026, slug: null },
+            target: {
+              create: "document" as ObjectTypeName,
+              year: 2026,
+              slug: null,
+              ...(only === undefined ? {} : { restrictedTo: [only] }),
+            },
             writer: { writer: "authored" },
             files: [
               { held: "inline", path: "bundle.md", text: DOCUMENT, sha256: null },
@@ -456,7 +464,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
           }),
         ) as Promoted;
         document = made.bundle;
-        homes.set(digest, document);
+        homes.set(home, document);
         value(registerBytes(provenance, tx, ctx, digest, document, []));
       }
       const receipt = value(recordReceipt(provenance, tx, ctx, digest, document, "document", observed));

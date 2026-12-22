@@ -28,8 +28,8 @@ const table = (
 
 /** The one shape of a row of the log. `ms` is `at` in milliseconds; `authority` and `subject` are JSON, and
  *  `authority_key` and `subject_key` the texts two equal ones share (a subject whose words stand apart has a key of its
- *  own); `homes` holds, for each capture the row names, the document that was its home when the row was recorded,
- *  `null` where the bytes had none; `recorded_at` is the system's instant. */
+ *  own); `homes` holds, for each capture the row names, the documents that were its homes when the row was
+ *  recorded, none where the bytes had none; `recorded_at` is the system's instant. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:5hfczm — What a row of the log carries
 const LOG_SHAPE: Migration["statements"] = (t) => [

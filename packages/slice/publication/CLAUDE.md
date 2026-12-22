@@ -1,6 +1,6 @@
 # `slice/publication`
 
-The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/publication.md` and `published-changes.md`.
+The contract is `contract.ts`; it is this package's only export. Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/publication.md` and `published-changes.md`. How it was built, with what is easy to change when Bob answers an open question: `docs/engineering/slices/port/publication-port.md`.
 
 ## Keys this package implements
 
@@ -26,8 +26,16 @@ Everything enters under a signed act verified here again, in five steps, each ta
 
 Reads take no caller, since everything held is public: `publishedEdition`, `signaturesOf`, `publishedCases`, `editionsOf`, `hasPublished`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `signingKeys`, `anyFindingWithheld`, `whereIs`, `publishedFileSize`, `readPublishedFile`, `caseFileOf`, `docketOf`, `docketEntryAt`, and the feed `movesAfter`. Six give something a court order withholds, serve the packages that judge by the record, and are never shown to a reader as they stand: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming` and `restingDocuments`. What an order reaches is said once, on `OrderedPart`. A position that came back from outside goes through `readPosition` before any read. It provides no op: `slice/public-read` is the door.
 
+What its rows name, for an export, is `PUBLICATION_READINGS`.
+
 One consumer, `case-files`, writes the archives. The case file itself, its manifest and every digest, is fixed in the publishing commit.
 
 ## Dependencies
 
-`slice/case-document`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/credentials`, `kernel/scheduler`, `found/signatures`. No third-party dependency.
+`slice/case-document`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/credentials`, `kernel/scheduler`, `found/signatures`; and, for types of the case document's own fields, `found/calc`, `found/civil-time` and `found/passages`. No third-party dependency.
+
+## Where things are
+
+- `src/crossing.ts`: the values an act passes through; `verify.ts`, `carry.ts`, `publish.ts` and `docket.ts` make them in turn. `src/judge.ts` holds every refusal of a verified act, asked at clearing and again in the commit.
+- `src/orders.ts`: what a part of a court order reaches (`reachOf`, once, when the order is placed) and what stands now. `src/words.ts` says which fields hold words somebody wrote; a field added to the case document does not compile until it is judged there.
+- `src/case-files.ts` and `src/zip.ts`: the consumer and the archive's bytes.

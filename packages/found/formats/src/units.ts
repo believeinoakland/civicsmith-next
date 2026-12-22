@@ -12,6 +12,7 @@ import type {
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   DocumentCode,
+  ListNumber,
   OverLimit,
   PartRefused,
   PieceBudget,
@@ -210,7 +211,41 @@ export class PartPlaces {
 /** One element of a document as its reader gives it: a unit before it is cut to the unit limit and counted. What is
  * left out is the unit's empty value. */
 export type Element = Pick<Unit, "kind" | "place" | "text"> &
-  Partial<Pick<Unit, "lead" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
+  Partial<Pick<Unit, "lead" | "numbers" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
+
+/** Paragraphs as one text, a line each, and the numbers their lists give them. */
+export type Said = { readonly text: string; readonly numbers: readonly ListNumber[] };
+
+export const NOTHING: Said = { text: "", numbers: [] };
+
+/** Several paragraphs as they are read, a line each, with the number of each that has one, by its line. */
+export function saidOf(lines: readonly string[], numbers: ReadonlyMap<number, string>): Said {
+  if (numbers.size === 0) return { text: lines.join("\n"), numbers: [] };
+  let at = 0;
+  const all: ListNumber[] = [];
+  lines.forEach((line, k) => {
+    const number = numbers.get(k);
+    if (number !== undefined && isVisible(line)) all.push({ at, number });
+    at += line.length + 1;
+  });
+  return { text: lines.join("\n"), numbers: all };
+}
+
+/** Several texts as one, those that hold nothing left out. */
+export function joined(texts: readonly Said[]): Said {
+  const held = texts.filter(({ text }) => text !== "");
+  let at = 0;
+  const numbers = held.flatMap((one) => {
+    const from = at;
+    at += one.text.length + 1;
+    return one.numbers.map(({ at, number }) => ({ at: from + at, number }));
+  });
+  return { text: held.map(({ text }) => text).join("\n"), numbers };
+}
+
+/** A text and its numbers as an element has them. */
+export const saying = ({ text, numbers }: Said): Pick<Element, "text" | "numbers"> =>
+  numbers.length === 0 ? { text } : { text, numbers };
 
 /** A cell by its table's index from zero and its row and column from one. */
 export type CellAt = { readonly table: number; readonly row: number; readonly column: number };
@@ -264,7 +299,11 @@ export function unitsOf(element: Element, seq: number): Unit[] {
   const runs = textRuns(element.text);
   const units: Unit[] = [];
   let line = 0;
+  let from = 0;
   runs.forEach((run, k) => {
+    const start = from;
+    const to = start + run.text.length;
+    const numbers = (element.numbers ?? []).filter(({ at }) => at >= start && at < to);
     const lines = newlines(run.text);
     const rows = element.lineRows ?? null;
     const last = line + lines + (run.text.endsWith("\n") ? 0 : 1);
@@ -275,6 +314,9 @@ export function unitsOf(element: Element, seq: number): Unit[] {
         place: runs.length > 1 ? runPlace(element.place, k) : element.place,
         text: run.text,
         lead: k === 0 ? (element.lead ?? "") : run.lead,
+        ...(numbers.length === 0
+          ? {}
+          : { numbers: start === 0 ? numbers : numbers.map((n) => ({ ...n, at: n.at - start })) }),
         words: run.words,
         hidden: element.hidden ?? false,
         level: element.level ?? null,
@@ -283,6 +325,7 @@ export function unitsOf(element: Element, seq: number): Unit[] {
         lineRows: rows === null || runs.length === 1 ? rows : rows.slice(line, last),
       });
     line += lines;
+    from = to;
   });
   return units;
 }
@@ -357,11 +400,18 @@ export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread
     ? unread("part-unreadable", { part, detail: "over-limit" })
     : unread(refusal.code, { part: refusal.part, detail: refusal.detail });
 
-/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count. */
-export function stating(code: Unread["code"], all: readonly Partial<Unread>[]): readonly Unread[] {
-  const most = readBounds.reading.piece_units.standard;
-  const each = all.slice(0, most).map((one) => unread(code, one));
-  return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
+/** How many things not read for one reason are stated one by one. */
+export const STATED = readBounds.reading.piece_units.standard;
+
+/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count.
+ * `count` is how many there are, where `all` holds no more than are stated one by one. */
+export function stating(
+  code: Unread["code"],
+  all: readonly Partial<Unread>[],
+  count: number = all.length,
+): readonly Unread[] {
+  const each = all.slice(0, STATED).map((one) => unread(code, one));
+  return count > STATED ? [...each, unread(code, { count: count - STATED })] : each;
 }
 
 /** The characters of symbol fonts in a part. */
@@ -383,8 +433,21 @@ export const hiddenKept = (
 ): readonly Unread[] =>
   stating(
     "hidden-words-kept",
-    Array.from({ length: count }, (_, k) => {
+    Array.from({ length: Math.min(count, STATED) }, (_, k) => {
       const place = at(k);
       return { part: place?.kind === "doc-part" ? place.part : part, at: place };
     }),
+    count,
   );
+
+/** The paragraphs of a body that hide some of their words: as many places as are stated one by one, and their count. */
+export class Parted {
+  count = 0;
+  private readonly paras: number[] = [];
+  add(para: number): void {
+    if (this.count++ < STATED) this.paras.push(para);
+  }
+  stated(part: string): readonly Unread[] {
+    return hiddenKept(part, this.count, (k) => paraPlace(this.paras[k] ?? 0));
+  }
+}

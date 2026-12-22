@@ -194,15 +194,17 @@ export const SAVING = table(
   ]),
 );
 
-/** What is wanted of each capture and how it stands: `owed`, `held`, `left` once the last try failed or while only a
- *  member's own act asks for it, or `ended` by the team's setting. `because` is `always` for a timestamp, `asked` where a member asked for the save, `setting` where
- *  the setting alone did. `since` orders what waits, and `due` says when it may next be asked for. */
+/** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, `left` once the last
+ *  try failed or while only a member's own act asks for it, or `ended` by the team's setting. `because` is `always` for
+ *  a timestamp, `asked` where a member asked for the save, `setting` where the setting alone did. `since` orders what
+ *  waits, and `due` says when it may next be asked for. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export const WANTED = table(
   "wanted",
-  { key: ["capture", "kind"], exportClass: "exported", bundleColumn: "document" },
+  { key: ["capture", "kind", "document"], exportClass: "exported", bundleColumn: "document" },
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind))`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind, document))`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (state, due)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
@@ -212,9 +214,9 @@ export const WANTED = table(
  *  one that left it to the team's setting found it off. */
 export const UNSAVED = table(
   "unsaved",
-  { key: ["capture"], exportClass: "exported", bundleColumn: "document" },
+  { key: ["capture", "document"], exportClass: "exported", bundleColumn: "document" },
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, document TEXT NOT NULL, setting_off INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, setting_off INTEGER NOT NULL, PRIMARY KEY (capture, document))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
 );
@@ -237,12 +239,12 @@ export const ATTESTATION = table(
 export const TEAM_RECEIPT = table(
   "team_receipt",
   {
-    key: ["capture", "fetched_at", "fetched_from"],
+    key: ["capture", "document", "fetched_at", "fetched_from"],
     exportClass: "exported",
     bundleColumn: "document",
   },
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, fetched_at TEXT NOT NULL, fetched_from TEXT NOT NULL, statement TEXT, signature TEXT, public_key TEXT, PRIMARY KEY (capture, fetched_at, fetched_from))`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, fetched_at TEXT NOT NULL, fetched_from TEXT NOT NULL, statement TEXT, signature TEXT, public_key TEXT, PRIMARY KEY (capture, document, fetched_at, fetched_from))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
 );

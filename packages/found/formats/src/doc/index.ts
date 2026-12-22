@@ -1,7 +1,7 @@
 // Word's files from before 2007: a compound file whose text stands in one stream, its stories one after another, with
 // tables beside it that say where each begins and what hangs on it. The body is one section, and each kind of text
 // beside it another; what the body itself holds outside its running text is the last. A section is read from its text
-// each time it is asked; what the body's reading tells the others, where its paragraphs end, is kept once it is known.
+// each time it is asked, the body a window of it at a time; what the body's reading tells the others, where its paragraphs end, is kept once it is known.
 
 import { normalizePartName, readVbaStreams } from "@civicsmith/found-formats-container";
 import type { EnvelopeExtent, EnvelopeItem, Extent } from "@civicsmith/found-passages";
@@ -19,6 +19,7 @@ import type { Numbering } from "../docx/numbering.ts";
 import { outsideLink } from "../office/links.ts";
 import { Gathered } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
+import { BodyWindow } from "../office/window.ts";
 import { type Art, artIn, bareMetafile, type Picture, pictureAt, picturesOf, type Stored } from "../ole/art.ts";
 import { embeddedLink, kindOf } from "../ole/embedded.ts";
 import { type OleEntry, pathOf } from "../ole/index.ts";
@@ -31,6 +32,7 @@ import {
   isVisible,
   numbersUnread,
   type ParagraphElement,
+  Parted,
   PartPlaces,
   paraPlace,
   refused,
@@ -44,11 +46,11 @@ import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
 import { numberingOf } from "./numbering.ts";
 import { type Side, type Sides, sidesOf } from "./sides.ts";
 import { answered, malformed, stop } from "./stop.ts";
-import { type Change, type Paragraph, paragraphAt, type Story, StoryReader } from "./story.ts";
+import { type Change, type Paragraph, paragraphAt, type Story, StoryReader, type Taker } from "./story.ts";
 import { placesOf, Streams } from "./streams.ts";
 import { DocStyles } from "./styles.ts";
 import { cellOf } from "./tables.ts";
-import { DocText, textOver } from "./text.ts";
+import { DocText } from "./text.ts";
 
 /** Opens a Word file from before 2007. */
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
@@ -62,15 +64,6 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   const fib = fibOf(await streams.needed(main, 0, FIB_BYTES));
   if (fib === "older") return stop(refused("format-differs", "legacy-word"));
   if (fib.encrypted) return stop({ ok: false, code: "part-unreadable", part: MAIN_STREAM, detail: "member-encrypted" });
-  const over = textOver(fib);
-  if (over !== null)
-    return stop({
-      ok: false,
-      code: "over-limit",
-      key: over.key,
-      limit: readBounds.office.decoded_chars.standard,
-      size: over.size,
-    });
   const styles = await DocStyles.read(streams, fib);
   const text = await DocText.open(streams, fib, styles);
   const sides = await sidesOf(streams, fib);
@@ -97,7 +90,7 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
     variant: fib.template ? "dot" : null,
     title: titleOf(summary.properties?.title ?? null),
     encoding: fib.encoding,
-    sections: doc.sections().map(({ bytes, read }) => ({ bytes, read: () => inTurn(read) })),
+    sections: doc.sections().map(({ bytes, read }) => ({ bytes, read: (from) => inTurn(() => read(from)) })),
     unread: whole,
     structure: () => inTurn(() => doc.structure(summary.properties, whole)),
   };
@@ -141,11 +134,17 @@ class Doc {
 
   // ---- reading ----
 
-  /** Reads a story, or a range of one, and what of it was not read. A section's limits are counted from its own
-   * beginning, so a document read in pieces is refused where one read at once is. */
-  private async read(range: Range, sections?: ReadonlySet<number>): Promise<Read> {
+  /** Reads a story, or a range of one, and what of it was not read; `taker` is given its paragraphs. A section's limits
+   * are counted from its own beginning in `gathered`, so a document read in pieces is refused where one read at once
+   * is. */
+  private async read(
+    range: Range,
+    sections?: ReadonlySet<number>,
+    taker: Taker | null = null,
+    gathered = new Gathered(),
+  ): Promise<Read> {
     const stated = this.streams.unread.length;
-    const reader = new StoryReader(this.styles, new Gathered(), sections);
+    const reader = new StoryReader(this.styles, gathered, sections, taker);
     const story = await reader.read(this.text, range, () => this.file.breathe());
     return { story, paragraphs: reader.paragraphs, unread: [...this.settled(stated), ...story.unread] };
   }
@@ -158,14 +157,16 @@ class Doc {
     return notes;
   }
 
-  private async body(): Promise<Read> {
-    const read = await this.read(this.fib.stories.body, new Set(this.sides.sections));
+  private async body(taker: Taker = () => false, gathered = new Gathered()): Promise<Omit<Read, "paragraphs">> {
+    // What another reading of it kept is let go first, so that it is not held twice.
+    this.known = null;
+    const read = await this.read(this.fib.stories.body, new Set(this.sides.sections), taker, gathered);
     const place = (at: number): Extent | null => this.bodyPlace(read.story, at);
     this.known = {
       story: read.story,
       unread: [...read.unread, ...this.unreadIn(read.story, place), ...this.unopened(read.story, place)],
     };
-    return { ...read, unread: this.known.unread };
+    return this.known;
   }
 
   private async bodyKnown(): Promise<Omit<Read, "paragraphs">> {
@@ -214,12 +215,12 @@ class Doc {
 
   // ---- sections ----
 
-  sections(): readonly { readonly bytes: number; readonly read: () => Promise<SectionRead> }[] {
+  sections(): readonly { readonly bytes: number; readonly read: (from: number) => Promise<SectionRead> }[] {
     const { footnotes, endnotes, headers, comments, boxes } = this.sides;
     const { body } = this.fib.stories;
     const sides = [footnotes, endnotes, headers, comments, boxes].filter((s) => s.length > 0);
     return [
-      { bytes: this.text.bytes(body), read: () => this.bodySection() },
+      { bytes: this.text.bytes(body), read: (from) => this.bodySection(from) },
       ...sides.map((side) => ({
         bytes: side.reduce((n, s) => n + this.text.bytes(s), 0),
         read: () => this.sideSection(side),
@@ -228,18 +229,16 @@ class Doc {
     ];
   }
 
-  private async bodySection(): Promise<SectionRead> {
-    const { paragraphs, story, unread: read } = await this.body();
-    const notes = [...read];
+  private async bodySection(from: number): Promise<SectionRead> {
     const stated = this.streams.unread.length;
     // It counts as it is asked, so each reading has its own.
     const numbering = await numberingOf(this.streams, this.fib);
-    for (const one of this.settled(stated)) notes.push(one);
-    const elements: ParagraphElement[] = [];
+    const ofLists = this.settled(stated);
+    const gathered = new Gathered();
+    const window = new BodyWindow<ParagraphElement>(from, gathered);
+    const parted = new Parted();
     let unnumbered = 0;
-    const parted: number[] = [];
-    // Each is let go as its element is made, so a long body is not held twice.
-    for (const [para, { text, cell, of: told }] of paragraphs.taken()) {
+    const read = await this.body((para, { text, cell, of: told }) => {
       const { style, outline, endHidden, endDeleted, list, level } = told;
       const hidden = told.hidden === "all";
       // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown and one whose
@@ -249,26 +248,32 @@ class Doc {
       if (this.numberedByWord6(told)) number = null;
       else if (of !== null && !endDeleted) number = numbering?.next(of) ?? null;
       else if (of !== null && numbering?.numbers(of) !== false) number = null;
-      if (!isVisible(text)) continue;
+      if (!isVisible(text)) return false;
       if (number === null) unnumbered++;
-      if (told.hidden === "part") parted.push(para);
+      if (told.hidden === "part") parted.add(para);
       // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
       const heading = cell === null ? this.styles.heading(style, outline) : null;
-      // Written out in full where there is nothing more to say of it, which is most of them, for the memory it takes.
-      if (cell === null && heading === null && !hidden && !number) {
-        elements.push({ kind: "body", para, text });
-        continue;
-      }
       const more = { ...(hidden ? { hidden } : {}), ...(number ? { lead: number } : {}) };
-      if (cell !== null) elements.push({ kind: "table-cell", para, text, cell: cellOf(cell), ...more });
-      else if (heading !== null) elements.push({ kind: "heading", para, text, level: heading.level, ...more });
-      else elements.push({ kind: "body", para, text, ...more });
-    }
-    // canon:8ghvb1 — Undetermined is a first-class answer
-    notes.push(...numbersUnread(MAIN_STREAM, unnumbered));
-    notes.push(...hiddenKept(MAIN_STREAM, parted.length, (k) => paraPlace(parted[k] ?? 0)));
-    const count = paragraphsOf(story, notes);
-    return { ok: true, elements, unread: notes, ...(count === null ? {} : { paragraphs: count }) };
+      if (cell !== null) return window.take({ kind: "table-cell", para, text, cell: cellOf(cell), ...more });
+      if (heading !== null) return window.take({ kind: "heading", para, text, level: heading.level, ...more });
+      // Written out in full where there is nothing more to say of it, which is most of them, for the memory it takes.
+      return window.take(hidden || number ? { kind: "body", para, text, ...more } : { kind: "body", para, text });
+    }, gathered);
+    const notes = [
+      ...read.unread,
+      ...ofLists,
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      ...numbersUnread(MAIN_STREAM, unnumbered),
+      ...parted.stated(MAIN_STREAM),
+    ];
+    const paragraphs = paragraphsOf(read.story, notes);
+    return {
+      ok: true,
+      elements: window.elements,
+      window: { from, count: window.count },
+      unread: notes,
+      ...(paragraphs === null ? {} : { paragraphs }),
+    };
   }
 
   /** Whether Word 6 numbers a paragraph, by itself or by its style. */

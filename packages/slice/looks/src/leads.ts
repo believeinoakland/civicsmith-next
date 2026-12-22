@@ -161,7 +161,7 @@ export async function shareLeadRun(
 function resultSeen(viewer: Viewer, result: LookResult): boolean {
   switch (result.kind) {
     case "capture":
-      return viewer.capture(result.capture, null) === "seen";
+      return viewer.capture(result.capture, []) === "seen";
     case "passage":
       return viewer.thing(result.passage.document) === "seen";
     case "record":

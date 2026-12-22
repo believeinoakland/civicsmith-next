@@ -1338,10 +1338,20 @@ export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
  *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
  *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
  *  none: it only ever was received, was fetched signed in, came from an archive, was cut from a container, whose own
- *  save stands for it, or was made or obtained in person. */
+ *  save stands for it, came with a page, whose own save stands for it (`with_page`), is a redacted copy, which no
+ *  outside source served (`redacted`), or was made or obtained in person. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 export type NoArchiveSave =
-  "declined" | "team_off" | "team_turned_off" | "received" | "signed_in" | "from_archive" | "unpacked" | "in_person";
+  | "declined"
+  | "team_off"
+  | "team_turned_off"
+  | "received"
+  | "signed_in"
+  | "from_archive"
+  | "unpacked"
+  | "with_page"
+  | "redacted"
+  | "in_person";
 
 /** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
  *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. The text is `kernel/grammar`'s
@@ -1374,10 +1384,12 @@ export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha
  *
  *  One capture may arrive many times. An archive save may be asked of it when any one arrival allows it, of the address
  *  that arrival came from, the latest first; declining at one act does not bind the next; and only receipts the context
- *  may see are weighed. */
+ *  may see are weighed. The same bytes may be held as several documents, one for each circle of readers: each is
+ *  attested for itself, and what was asked, held, declined or signed for one the context may not see is not told. */
 // canon:yevgcz — Co-attestation
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 export type Attestations = {
   readonly attempts: readonly AttestationAttempt[];
   readonly owed: readonly ("timestamp" | "archive_save" | "signed_receipt")[];
@@ -1398,7 +1410,8 @@ export type Attestations = {
  *  timestamp always; an archive save where that act asks, or leaves it to the team's setting and that is on now, and
  *  this arrival allows one; and the team's signed receipt where an archive served it. Of a file cut from a container
  *  it records nothing: the container's stand for it, neither stronger nor weaker, and a member may still ask for a
- *  timestamp of its own. What is held already is not owed again.
+ *  timestamp of its own. What is held already for that document is not owed again, and
+ *  an archive is asked to save only an address that came at it.
  *
  *  It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture provenance answers
  *  a receipt of; where every service asked failed it asks again an hour and a day later, and then leaves it as failed.

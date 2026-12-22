@@ -350,12 +350,13 @@ export type AuthorityRegistered = "authority_registered";
  *
  *  A look is seen whole or not at all. It is seen when the call may see its authority (the act, by its reader; the
  *  lead, by `Lead`'s rule; the project of a capture that brought nothing in) and everything the record holds that the
- *  look names: the documents of its authority, its subject and its result, a capture's being the document that is its
- *  home when the look was recorded, whether or not the call that recorded it could see it; where the bytes had none
- *  then, the home held when the look is read stands for it. A row that sums up a run is seen when the call may see the
+ *  look names: the documents of its authority, its subject and its result, a capture's being any one of the
+ *  documents that are its homes when the look was recorded, whether or not the call that recorded it could see them;
+ *  where the bytes had none then, the homes held when the look is read stand for them. That a capture has another home
+ *  is never said. A row that sums up a run is seen when the call may see the
  *  run and one of its looks at that level, and is read from those of them it may see. A document removed by a gated
  *  deletion counts as seen by a call that may see its history. A look naming anything purged since, a document, a
- *  capture whose home then was purged, the act or project of its authority, or any other record, is withheld from every
+ *  capture whose every home then was purged, the act or project of its authority, or any other record, is withheld from every
  *  member and from every assistant, whoever could see it before and whatever their part in it: only a call of the
  *  scheduler's or the operator's class sees it, with what was purged marked (`Look.purged`), and no reader is asked
  *  about an act that was purged. The words kept with it can still be expunged, by naming what was purged
@@ -368,6 +369,7 @@ export type AuthorityRegistered = "authority_registered";
 // canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 export const registerAuthority: (
   looks: Looks,
   kind: ActAuthorityKind,
@@ -431,8 +433,9 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  and level under the same authority also found it present and names the same things, is counted and writes no row;
  *  every other look writes one, so a first look, a change, a disappearance, an indeterminate result and a governed hold
  *  always do. The last look is judged among those that name nothing the new one does not, and a capture is the same
- *  thing only while its home is the same document: whoever sees either row or revisit then sees the other, so none is
- *  counted on a row withheld from some who may see it, nor moves a row for those who may not. A look never taken is not
+ *  thing only while a document that was its home then is its home still: a revisit is then told of to everyone who sees
+ *  the row it is counted on, and nobody is told, by a new row, that the bytes gained or lost a home they may not see.
+ *  Someone who sees only a home gained since is not told of the revisit. A look never taken is not
  *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
  *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
  *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
@@ -875,7 +878,7 @@ export type NothingToExpunge = "nothing_to_expunge";
  *
  *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more,
  *  so expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
- *  counts as purged when the document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
+ *  counts as purged when every document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
  *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: words a hold keeps stay, and the
  *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: irreversible.
  *  */

@@ -26,7 +26,7 @@ import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { lookOf, looksAt, rowOf, type SubjectAt, standingAt } from "./rows.ts";
 import { keyOf, pageLimit, partedOf } from "./shapes.ts";
-import { homeNow, Viewer } from "./sight.ts";
+import { homesNow, Viewer } from "./sight.ts";
 import { LooksState } from "./state.ts";
 import { LEAD_LOOK, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
 
@@ -166,11 +166,15 @@ export function textStates(
   const viewer = new Viewer(state, ctx);
   const opened = openedOf(state);
   return asked.map(({ subject, entered, trace }) => {
-    const document = homeNow(state, subject.capture);
-    const held = document === null ? null : heldAndVisible(state.record, ctx, document as Id<string>);
-    if (held === null || !held.ok) return null;
-    if (held.value.held === "bundle" && !held.value.inUse)
-      return { state: "held", code: held.value.heldFor ?? "uses_unreadable" };
+    const homes = homesNow(state, subject.capture).flatMap((document) => {
+      const held = heldAndVisible(state.record, ctx, document as Id<string>);
+      return held.ok ? [held.value] : [];
+    });
+    const [first] = homes;
+    if (first === undefined) return null;
+    // One home held back does not keep the same bytes from being read under another the call may see.
+    if (first.held === "bundle" && homes.every((home) => home.held === "bundle" && !home.inUse))
+      return { state: "held", code: first.heldFor ?? "uses_unreadable" };
     const [reading, indexing] = textLooks(viewer, subject);
     const known = textStateOf(reading, indexing);
     if (known !== null) return known;

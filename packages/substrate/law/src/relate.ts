@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { type CodesOf, isLawRole, isTemporal, parseRelateLaw } from "./declare.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, refuse, whyOf } from "./outcome.ts";
 import { calendarDate, isObject, passage, pathOrWhole } from "./shapes.ts";
 import { isMember, type LawState } from "./state.ts";
 
@@ -33,7 +33,7 @@ function effectiveOf(value: unknown): RelationWrite["effective"] | undefined {
 }
 
 /** Relates two norms by a role law claims. Only a member in their own session relates; the core judges the ends, the
- *  citation, the effective date and the reason, and an op's refusal carries no detail, so the core's is dropped. */
+ *  citation, the effective date and the reason, and says with a refusal what the refusal concerns. */
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
 // canon:ntvmxy — Whole-norm supersession is never the only model of a law's version
 // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
@@ -76,7 +76,7 @@ export async function relateLawRun(
       written.code === "detail_not_taken"
     )
       throw new TypeError(`law: the core refused a relation law wrote as it claimed (${written.code})`);
-    return refuse(written.code);
+    return refuse(written.code, whyOf(written));
   }
   return accept(written.value);
 }
