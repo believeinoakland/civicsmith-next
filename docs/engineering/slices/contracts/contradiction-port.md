@@ -9,7 +9,7 @@
 **Tests.** None kept, dropped, added or run (`RULES.md` 6). For the build, from the old `test/m/contradiction` (named by file and requirement; not read line by line):
 - carry over: `pairs` (each rule, what is not formed, the bound), `propose` (every refusal; a second judgment writes nothing), `present` (weight, state, marks), `acts`, `projects` (the unseen conflict, asking, naming, responses), `measures`, `flag`, and the gate's corpus with its recorded runs;
 - drop: `declared-ops`, `factory`, `words`, the prompt's packaging, the weight told in an unseen conflict;
-- new: each answer equal, field by field, with no hidden project on the other side, one, and three; a private matter on either side told of nowhere, publication included; a lapsed side and its return; reopening; a question set aside giving its duty back; a duty without a project; two last askings at once; a member's judgment over the machine's "no conflict"; a machine's "record" on two sources refused; expunging a document and what showed a difference.
+- new: each answer equal, field by field, with no hidden project on the other side, one, and three; a private matter told of as any hidden project, and waited for only as `ConflictAsking` says; a side held no longer and its return, the duty standing throughout; reopening; a question set aside giving its duty back; a duty without a project; two last askings at once; a member's judgment over the machine's "no conflict"; a machine's "record" on two sources refused; expunging a document and what showed a difference.
 
 **Checked.** The package type-checks, once also with unused names refused, and `biome check` is clean. Every cited title was read from the canon while writing. No other package was changed, so none was type-checked.
 
@@ -24,7 +24,7 @@ One smaller one should not wait: `slice/case-document`'s `DisclosedContradiction
 
 **Notices.** The package has none open. No other package was changed, so none was taken.
 
-**Decisions.** 20 that a member would meet (17 to 36) and 11 of structure, each with its tradeoff. The five that most deserve a second look: a member's word alone making a duty (17); lapsing (21); a private matter kept silent at publication (24); what a run over a hidden project finds being the team's (25); an AI's unmeasured judgment refused and not kept (choice 9).
+**Decisions.** 20 that a member would meet (17 to 36) and 11 of structure, each with its tradeoff (as the Fixes below left them). Those that most deserve a second look: a member's word alone making a duty (17); a private matter not waited for (24); a project told that its side was found wrong and not why (27); an AI's unmeasured judgment refused and not kept (choice 9).
 
 **Questions.** For Bob: none found. Technical: T1 to T7, each recommendation followed meanwhile, except that T1, T2, T4 and T6 depart from or add to the canon's words, so their folds come before the build.
 
@@ -33,3 +33,39 @@ One smaller one should not wait: `slice/case-document`'s `DisclosedContradiction
 **Not read.** The old source but for `derive.mjs` and the head of `contradiction.mjs`: behaviour comes from its requirements, read whole, and its two design documents. Of the contracts it rests on, the parts used here. The specifications not at all. `slice/steps`, `case-drafts`, `import`, `registers`, `understanding`, `determinations`, `projects` and `assistant` have no contract on this branch: what is said of them is inference from the surveys.
 
 **For the blind check, where a fault is likeliest:** what `unseenConflicts`, `askToResolve` and `named` tell of a hidden project; an item shown "where the member may learn of no project"; a state read otherwise by who may not see the question; the order that decides a state; `conflictsToDisclose` and `whole` where a private matter is left out; evidence somebody can't see; a candidate over a side limited to a project; `concludeCandidate` landing with `concludeFor`.
+
+## Fixes
+
+22 December 2026, from `contradiction-verify.md`. 25 findings: 25 fixed (V19 but for one part), none rejected whole. The package has no code, so no test can catch any; the type-check and `biome check` pass, and the tests to write are named below. Where this section and the text above differ, this section holds.
+
+- **V1, fixed.** `askToResolve`, `respondToConflict` and `conflictResponses` serve a member who sees both sides too, for each of their projects; `CandidateShown.asking` tells them how it stands. It is offered only where not every member may see both sides, so it says nothing of a hidden project resting on what all can see.
+- **V2, fixed.** A member's flag or `record` judgment makes an undetermined lead of the team's own claims a duty (`saidToConflict`). `dismissLead` refuses "real, not pursued now" there (`real_in_the_record`).
+- **V3, fixed.** Hiding a version changes nothing here: display alone.
+- **V4, fixed.** No state `lapsed`. A duty stands until a member's act; `held` says which sides are held; `sayOneIsWrong` ends it in one step, on a conclusion too once its project has left it.
+- **V5, fixed.** By V4: the latest act decides, and marks hold on a side held no longer.
+- **V6, fixed.** By V4: disclosure goes by the pinned version.
+- **V7, fixed.** `conflictsToDisclose` takes the publishing project and covers its conclusions, on the finding and under a leg. A mark on a claim holds for conclusions on that version; one on a conclusion is that conclusion's alone.
+- **V8, fixed.** A private matter is stated at publication as any unseen record is: `w6sevv` excepts none. `otherLimited` tells a publisher who sees the other side that the case must not show it.
+- **V9, fixed.** Said in `ConflictAsking`: it holds a side as any hidden project does, is named only if its member asks, and is not waited for where it only rests on what others may see. `everyoneAsked` is never true for one that asked alone.
+- **V10, fixed.** `run` is gone from `Raised`, for everybody.
+- **V11, fixed.** What a run over a hidden project judged stays there until a member acts on it; anyone else judging the pair is answered as if it were new.
+- **V12, fixed.** An unseen conflict is a To-do that can't be muted.
+- **V13, fixed.** A member of the project may expunge its asking and responses without seeing the other side.
+- **V14, fixed.** `two_opinions` carries what is said beside each side, and gives the mark `qualified` with no difference.
+- **V15, fixed.** `CandidateShown.joined` gives the key, what it joined them through and each side's role; `Pair` too.
+- **V16, fixed.** `RESPECTS_NAMED_MIN`, `null` until Bob sets it after the first measuring run (`nyh9e4`); until then no recommendation of an AI is held. Measured over nothing is not passed.
+- **V17, fixed.** The project is told that it ended, and whether its own side was found wrong (`standing`, the mark `found_wrong_unseen`), never who or why; its exchange stays readable.
+- **V18, fixed.** The answer is paged, with no limit on the pages. What can't be read is said in the case and doesn't stop it.
+- **V19, fixed but for one part.** `SidesOne` covers a claim and a conclusion on it, the same words, an amount and its passage, a rule and its passage. Rejected: passages that only overlap. Each says something the other doesn't, and those parts can conflict (`qbpers`); at worst it is a lead somebody dismisses.
+- **V20, fixed.** Withdrawn, out of use or no longer held: the candidate stays, the side marked not held (`y69pab`). `forgetContradicted` reaches amounts and rules read from the document, and every word on the candidate.
+- **V21, fixed.** The tuple's members are named; `unjudged` became `no_member_acted`; a door leaves out what would be refused; a plurality with both sides seen is said to be in no kind.
+- **V22, fixed.** `KindUnfit`, with the condition for each kind.
+- **V23, fixed.** `liesAt`: the project's questions and legs that rest on the side, at most 20 the member may see.
+- **V24, fixed.** The assistant is given neither mark about an unseen record.
+- **V25, fixed.** `Pair.noConflict` says who judged, which label, when and why; a member's flag stands over it.
+
+**Contract changes.** All in `slice/contradiction`, for the findings named. No other package's contract imports it, so none is affected and none was type-checked. New: `JoinedBy`, `SideRole`, `JudgedNoConflict`, `RESPECTS_NAMED_MIN`, `AskingOf`, `ConflictAsking`, `LiesAt`, `SideNotHeld`, `RealInTheRecord`, `KindUnfit`, `ConflictEnded`. Gone: `CandidateLapsed`, the state `lapsed`. Changed: `Pair`, `Raised`, `CandidateShown`, `SideMark`, `Resolution`, `UnseenConflict`, `CandidateCode`, `CONTRADICTION_ITEMS`, `ToDisclose`, `Disclosures`, `conflictsToDisclose`, `askToResolve`'s answer, `ContradictionChanged`.
+
+**Tests the build owes for these:** a member of both projects, and one who sees both sides, asking for each; an asking alone, with and without a hidden project resting on the same side, answered alike; an undetermined pair of claims flagged, then dismissed as real and refused; a version hidden, rejected and accepted again with its duty standing; a pair a hidden run judged, read, counted, paired, marked and flagged by an outsider as if new; an unseen conflict ended each way; a finding with 201 conflicts; an expunging by a member who sees one side; each kind on each sort of side.
+
+**For the coordinator.** One effect of following DEC-85's words (V8): a member who acts on a conflict inside their own private matter causes the other project, and later its published case, to say it conflicts with "a record not shown". Nothing of the matter is told. If Bob would except a private matter, the place is `ConflictAsking` and `conflictsToDisclose`.
