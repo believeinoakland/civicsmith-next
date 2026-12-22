@@ -52,19 +52,22 @@ export interface TextFile extends FileSource {
 }
 
 /** A section read: its elements in document order, each named by its own place, those that show nothing left out of the
- * count; what of it was not read; and its paragraphs, where the format counts them, empty ones included. */
+ * count; what of it was not read; and its paragraphs, where the format counts them, empty ones included. A section too
+ * long to be held gives a window of its elements: `window` says which the first given is, from zero, and how many the
+ * section has, all of which show something. */
 export type SectionRead = {
   readonly ok: true;
   readonly elements: readonly (Element | ParagraphElement)[];
+  readonly window?: { readonly from: number; readonly count: number };
   readonly unread: readonly Unread[];
   readonly paragraphs?: number;
 };
 
 /** A section of an office file: the bytes it takes in the file, by which progress is told, and its reading, the same
- * each time it is asked. */
+ * each time it is asked. `from` is the element asked for: a section given by windows answers at least that one. */
 export interface Section {
   readonly bytes: number;
-  read(): Promise<SectionRead | DocumentRefusal>;
+  read(from: number): Promise<SectionRead | DocumentRefusal>;
 }
 
 /** An office file opened: its variant, where its reader and not its container tells it, its title, how its text is

@@ -18,20 +18,30 @@ import { heldReceiptsOf } from "./receipts.ts";
 import { determinationOf } from "./rows.ts";
 import { DETERMINATIONS, REGISTER } from "./tables.ts";
 
-/** The capture's content authority as last recorded, among the receipts and determinations the context may see: the
- *  latest member's determination made after the latest receipt, else that receipt's; `null` with no receipt. */
+/** The capture's content authority as last recorded, among the receipts and determinations the context may see: of each
+ *  document that holds it, the latest member's determination made after its latest receipt, else that receipt's; and
+ *  among several documents' the last that was determined, else the last recorded, so that one more document of the
+ *  bytes undoes no determination; `null` with no receipt. */
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function authorityOf(kernel: Kernel, ctx: CallContext, capture: Sha256Hex): ContentAuthority | null {
-  const receipts = heldReceiptsOf(kernel, ctx, capture);
-  const latest = receipts.at(-1);
-  if (latest === undefined) return null;
+  const latest = new Map<Id<string>, { readonly seq: number; readonly authority: ContentAuthority }>();
+  for (const { seq, receipt } of heldReceiptsOf(kernel, ctx, capture)) {
+    latest.delete(receipt.document);
+    latest.set(receipt.document, { seq, authority: receipt.authority });
+  }
+  if (latest.size === 0) return null;
   const { all, seen } = sightValues(ctx.sight);
-  const row = rows(
+  const made = rows(
     kernel,
-    sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture} AND after_receipt >= ${latest.seq} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq DESC`,
-  ).find(seenBy(kernel, ctx));
-  return row === undefined ? latest.receipt.authority : determinationOf(row).authority;
+    sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq DESC`,
+  ).filter(seenBy(kernel, ctx));
+  const recorded = [...latest].map(([document, { seq, authority }]) => {
+    const row = made.find((one) => one.document === document && Number(one.after_receipt) >= seq);
+    return row === undefined ? authority : determinationOf(row).authority;
+  });
+  const inOrder = recorded.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return inOrder.findLast((one) => one.status === "determined") ?? inOrder.at(-1) ?? null;
 }
 
 // The content a record holds and the issuer it carries: its latest registered capture, and that capture's authority
@@ -110,6 +120,7 @@ export function weightOf(
   const chainIntegrity = receipts.map(
     ({ fetch, receipt }): ChainIntegrity =>
       Object.freeze({
+        document: receipt.document,
         route: receipt.route,
         fetched: receipt.fetched,
         signedInAs: fetch?.signedInAs ?? (receipt.source?.source === "own_browser" ? receipt.source.signedInAs : null),

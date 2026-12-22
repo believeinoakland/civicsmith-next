@@ -9,6 +9,7 @@ export const officeEntriesMax = boundOf("office", "entries");
 export const archiveDirectoryMax = boundOf("archive", "directory");
 export const archiveNameMax = boundOf("archive", "name");
 export const archiveRatioMax = boundOf("archive", "ratio");
+export const windowInline = boundOf("archive", "window_bytes");
 export const structuralPartMax = boundOf("office", "structural_part_bytes");
 export const textBound = boundOf("office", "text_bytes");
 export const streamedTextBound = boundOf("office", "streamed_text_bytes");

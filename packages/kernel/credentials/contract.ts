@@ -15,8 +15,18 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
+  ItemHold,
+  ItemKind,
+  ItemKindRaised,
+  ItemKindUnbound,
+  ItemProducerMalformed,
+  ItemProducerName,
+  ItemProducerTaken,
+} from "@civicsmith/kernel-notice";
+import type {
   CallContext,
   CallerClass,
+  CallerCountry,
   ClassResolver,
   DryRunMismatch,
   Op,
@@ -52,6 +62,7 @@ import {
   revokeAiCredential as revokeAiCredentialImpl,
   revokeOwnKey as revokeOwnKeyImpl,
   runOf as runOfImpl,
+  securityPeriod as securityPeriodImpl,
   setKeyStatus as setKeyStatusImpl,
   signIn as signInImpl,
   signOutEverywhere as signOutEverywhereImpl,
@@ -70,6 +81,12 @@ import {
   sealedSecrets as sealedSecretsImpl,
 } from "./src/sealed.ts";
 import {
+  attemptFigures as attemptFiguresImpl,
+  registerSecurityItems as registerSecurityItemsImpl,
+  SECURITY_ITEMS as SECURITY_ITEMSImpl,
+  SECURITY_PERIOD_DAYS as SECURITY_PERIOD_DAYSImpl,
+} from "./src/security.ts";
+import {
   registerQuestionCheck as registerQuestionCheckImpl,
   runBearers as runBearersImpl,
   sessionReader as sessionReaderImpl,
@@ -79,6 +96,7 @@ import {
   CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl,
   CREDENTIALS_READINGS as CREDENTIALS_READINGSImpl,
 } from "./src/tables.ts";
+import { attemptCounter as attemptCounterImpl, attemptsWaiting as attemptsWaitingImpl } from "./src/tally.ts";
 import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } from "./src/tokens.ts";
 
 // ---- issued secrets and ids ----
@@ -232,12 +250,13 @@ export type RecoveryRefused = "recovery_refused";
  *  together) in any ten minutes pause the next attempt there; signing in, recovery, using a reset link and giving a
  *  password again to confirm an act or to change it share the counts, a paused attempt is not counted, and an accepted
  *  one empties neither. An attempt is counted before it is judged and taken back if accepted, so attempts made at once
- *  are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which count was full nor for how long, takes
- *  as long as any other refused attempt of its kind (one password derivation for signing in, recovery and a password
- *  given again, none for a reset link, which is refused before any), and is given alike whether a member holds the
- *  handle. A session open meanwhile stays open, and is refused only the acts that ask for the password. */
+ *  are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which
+ *  count was full nor for how long, takes as long as any other refused attempt of its kind (one password derivation for
+ *  signing in, recovery and a password given again, none for a reset link, which is refused before any), and is given
+ *  alike whether a member holds the handle. A session open meanwhile stays open, and is refused only the acts that ask
+ *  for the password. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 export type SignInPaused = "sign_in_paused";
 
@@ -275,7 +294,7 @@ export const signOutEverywhere: Op<
 /** Takes the caller's current password and a new one, keeps the new one, and ends the member's other sessions. A wrong
  *  current password counts among the refused attempts to sign in, and too many pause it (`sign_in_paused`). A session
  *  ended, or a password replaced, while the change was being made changes nothing. Admitted to a session. */
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export const changePassword: Op<
   { readonly current: unknown; readonly password: unknown },
   { readonly member: Actor },
@@ -289,10 +308,10 @@ export const changePassword: Op<
 export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant };
 
 /** Takes an active member and the caller's own password, and issues a one-time link with which that member chooses a
- *  new password, withdrawing any earlier link of theirs. The caller's password is asked because a link, the caller's own
- *  or another administrator's, sets a password that then confirms anything: without it a session left open could change
- *  who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended, or a password
- *  replaced, meanwhile issues nothing. Admitted to an administrator's session. */
+ *  new password, withdrawing any earlier link of theirs. The caller's password is asked because a link, the caller's
+ *  own or another administrator's, sets a password that then confirms anything: without it a session left open could
+ *  change who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended, or a
+ *  password replaced, meanwhile issues nothing. Admitted to an administrator's session. */
 // canon:rj5yxh — Civicsmith sends no email
 // canon:0ww3af — Changing administrators always asks for the member's password again
 // canon:4bdaaa — Forgot your password
@@ -352,7 +371,8 @@ export const recoveryCodesLeft: Op<
 > = recoveryCodesLeftImpl;
 
 /** Takes a handle, one of its member's recovery codes and a new password, keeps the password, spends the code and ends
- *  the member's sessions; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
+ *  the member's sessions; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no
+ *  credential. */
 // canon:4bdaaa — Forgot your password
 export const recover: Op<
   { readonly handle: unknown; readonly code: unknown; readonly password: unknown },
@@ -371,7 +391,7 @@ export const recover: Op<
  *  transaction. Given by the composition root to the packages that need it; a package not given it refuses the act. */
 // canon:7gsw18 — Connect an AI
 // canon:5fms5n — Choose when it becomes public, enter your password again, and sign
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export type PasswordConfirmer = (
   ctx: CallContext,
   password: unknown,
@@ -390,6 +410,144 @@ export type SessionReader = (session: SessionId) => boolean;
  *  package that runs the assistant. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export const sessionReader: (root: CredentialsRoot) => SessionReader = sessionReaderImpl;
+
+// ---- how hard the team is being tried ----
+
+/** An attempt to get in that was refused: a sign-in, a recovery, a reset link, or a password given again. */
+export type AttemptSignIn = "signin";
+/** A key or a link that was refused: a wrong or lapsed invitation, a wrong website key, an assistant's or the
+ *  operator's credential that is none. A member's own session that ran out is no attempt. */
+export type AttemptCredential = "credential";
+/** A request turned away for coming too often: an attempt paused (`SignInPaused`), or one over a limit elsewhere. */
+export type AttemptRate = "rate";
+/** A hand-over from a member's own browser that was refused. */
+export type AttemptHandOver = "handover";
+/** A sign-in, a recovery or a reset link that was accepted within an hour of a pause on the same account: whoever was
+ *  trying may have got in, though it is most often its member. */
+export type AttemptThrough = "through";
+/** What the security tally counts, by the names a log tool is sent them under. */
+export type AttemptKind = AttemptSignIn | AttemptCredential | AttemptRate | AttemptHandOver | AttemptThrough;
+
+/** Counts one attempt, given its kind and the platform's label for the country its request came from (`null`, or
+ *  anything that is no such label, for none), in the present hour. It keeps those and nothing else: no address, no
+ *  name, no time within the hour. It never fails: a count that cannot be written is dropped, and the refusal counted
+ *  stands. It commits by itself, so it is not called inside a transaction. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export type AttemptCounter = (kind: AttemptCredential | AttemptRate | AttemptHandOver, country: unknown) => void;
+
+/** Takes credentials' hold, and returns the counter of what is refused outside this package, for the composition root,
+ *  which counts at the door a credential, an invitation and a key refused there, and gives it to whatever else turns a
+ *  request away. Called at startup: until it is, `credential` and `handover` are counted by nobody, and every read
+ *  says so rather than answering none. Credentials itself counts what it refuses, pauses and lets through. */
+export const attemptCounter: (root: CredentialsRoot) => AttemptCounter = attemptCounterImpl;
+
+/** The refused attempts whose country waits beside their account's keyed digest. `due` answers the instant the first of
+ *  them has waited its hour, or `null` when none waits; `settle` gives each that has its country, or none where somebody
+ *  got into the account, and forgets the account. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export type AttemptsWaiting = { readonly due: () => Instant | null; readonly settle: () => void };
+
+/** Takes credentials' hold, and returns what forgets the accounts of refused attempts, for the composition root to run
+ *  from the alarm: it wakes at `due`, and is armed after a call at the door left one waiting. Every later attempt and
+ *  every session's use does the same work, so this is what keeps the hour where nobody uses the site. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export const attemptsWaiting: (root: CredentialsRoot) => AttemptsWaiting = attemptsWaitingImpl;
+
+/** Attempts by kind, and in all. */
+export type AttemptFigures = Readonly<Record<AttemptKind | "total", number>>;
+
+/** One hour of a period: the instant it began, what was counted in it, and its usual: for each figure, the median of
+ *  the same hour of the day on each of the 28 days before it, a day with no count standing at none. */
+export type SecurityHour = { readonly hour: Instant; readonly counts: AttemptFigures; readonly usual: AttemptFigures };
+
+/** How hard the team is being tried, against its own usual. An hour is unusual when ten attempts or more were counted
+ *  in it, and more than five times its usual, or more than five where its usual is none. `high`: an attempt got through
+ *  in the period (`AttemptThrough`), or the period reaches the present and the hour now going on, or the one before it,
+ *  is unusual. `raised`: any other hour of it was. `ordinary`: none was. */
+// canon:3xma62 — How hard the team is being tried: the security screen's level and hour grid
+export type SecurityLevel = "ordinary" | "raised" | "high";
+
+/** What administrators are shown of a period: the whole hours it covers; its level, and the first hour that was unusual
+ *  or in which an attempt got through (`null` for none); the kinds that are counted, a figure of any other being
+ *  unknown and not none; each hour, in order; the totals, with the busiest hour, the first of equals (`null` where
+ *  nothing was counted); the countries the platform reported, most attempts first; and how many attempts have none
+ *  said. A country is proof of nobody. A refused attempt on an account has its country only once an hour has passed in
+ *  which nobody got into that account, and none if somebody did; one made in a member's own session never has one. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type SecurityPicture = {
+  readonly from: Instant;
+  readonly to: Instant;
+  readonly level: SecurityLevel;
+  readonly since: Instant | null;
+  readonly counted: readonly AttemptKind[];
+  readonly hours: readonly SecurityHour[];
+  readonly totals: {
+    readonly counts: AttemptFigures;
+    readonly usual: AttemptFigures;
+    readonly busiest: Instant | null;
+  };
+  readonly countries: readonly { readonly country: CallerCountry; readonly count: number }[];
+  readonly unplaced: number;
+};
+
+/** The longest period answered at once, in days. */
+export const SECURITY_PERIOD_DAYS: 31 = SECURITY_PERIOD_DAYSImpl;
+
+/** The period does not end after it begins, is longer than `SECURITY_PERIOD_DAYS`, begins more than 90 days ago, or
+ *  ends after the present hour. */
+export type PeriodMalformed = "period_malformed";
+
+/** Takes the instants a period lies between, widened to whole hours, and answers how hard the team was tried in it.
+ *  Admitted to an administrator's session. */
+// canon:pe24m0 — Security
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export const securityPeriod: Op<
+  { readonly from: Instant; readonly to: Instant },
+  SecurityPicture,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | PeriodMalformed,
+  "look"
+> = securityPeriodImpl;
+
+/** Answers how many attempts of each kind were counted in the hours that begin from one instant up to another, leaving
+ *  out each kind nobody counts, or `null` when they cannot be read or are kept no longer. */
+// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
+export type AttemptFiguresReader = (
+  from: Instant,
+  to: Instant,
+) => Promise<{ readonly [Kind in AttemptKind]?: number } | null>;
+
+/** Takes credentials' hold, and returns the reader of the hourly figures, for the composition root to give the package
+ *  that sends them to the team's log tools. */
+// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
+export const attemptFigures: (root: CredentialsRoot) => AttemptFiguresReader = attemptFiguresImpl;
+
+/** What an item about the security level says: that it is high; that attempts are above the team's usual, or that one
+ *  got through; and that it has been high for longer than the counts go back. */
+export type SecurityItemCode = "level_high" | "above_usual" | "got_through" | "since_before_counts";
+/** The kinds of item credentials puts before members. */
+export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>];
+
+/** The kinds of item credentials puts before members, for the composition root to bind to the catalog: one, a Noticed
+ *  item to the administrators, seen by them alone, once for each unbroken run of hours at the end of which the level of
+ *  the day just past was high. It keeps its id while the level lasts, says since when and, once over, until when, and
+ *  is answered for a week after, so that a night's attempts are not missed. It offers `securityPeriod`. It is worked
+ *  out when it is read. */
+// canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
+// canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
+export const SECURITY_ITEMS: SecurityItemKinds = SECURITY_ITEMSImpl;
+
+/** Takes credentials' hold and its hold on the catalog of items, bound with `SECURITY_ITEMS`, and registers the
+ *  producer that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
+// canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
+export const registerSecurityItems: (
+  root: CredentialsRoot,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageName }
+> = registerSecurityItemsImpl;
 
 // ---- signing keys ----
 
@@ -489,11 +647,11 @@ export const keyStanding: Op<
 /** Reads members' signing keys for a package that names no member. `owners` takes projects, and answers each key under
  *  which a signature would be accepted now of a member who owns one of them, once each and in the order of the keys
  *  themselves, so neither the answer nor its order says whose a key is, of which project or since when; a project whose
- *  id names none has no owner. It answers for every project it is given, a hidden one and one that has published nothing
- *  included, since credentials cannot tell which have published: its holder gives it only projects that have, or what
- *  it publishes would tell of a project nobody was told of. `revoked` takes a key, and answers whether it stands revoked now, or `null` for one
- *  registered to nobody, of which it cannot tell; a key waiting for approval, or whose member is deactivated, is not
- *  revoked. Each asks no caller, and is read at every call and never kept. */
+ *  id names none has no owner. It answers for every project it is given, a hidden one and one that has published
+ *  nothing included, since credentials cannot tell which have published: its holder gives it only projects that have,
+ *  or what it publishes would tell of a project nobody was told of. `revoked` takes a key, and answers whether it
+ *  stands revoked now, or `null` for one registered to nobody, of which it cannot tell; a key waiting for approval, or
+ *  whose member is deactivated, is not revoked. Each asks no caller, and is read at every call and never kept. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
 export type OwnerKeyReader = {
@@ -535,7 +693,7 @@ export type TermMalformed = "term_malformed";
  *  administrator. Admitted to a member's session, never to the assistant. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:2rav70 — Mint an AI credential
-// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+// canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
 export const mintAiCredential: Op<
   { readonly principal: ForSelf | ForTeam; readonly scope: string; readonly days: number },
   AiCredential,
@@ -660,7 +818,7 @@ export type RunBearers = {
 /** Takes credentials' hold, and returns what issues and ends bearers. The composition root gives it to the package that
  *  runs the assistant and to no other; no op answers a bearer, so none reaches a session. */
 // canon:8nygg5 — The assistant never travels on a member's token
-// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+// canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
 export const runBearers: (root: CredentialsRoot) => RunBearers = runBearersImpl;
 
 /** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A
@@ -735,9 +893,9 @@ export const parseSealedSecretId: (value: unknown) => Outcome<SealedSecretId, Se
   parseSealedSecretIdImpl;
 
 /** A sealed secret as it is listed, never the secret, any part of it, its length or its digest: its id; its purpose's
- *  name; the member whose own it is, or `null` for the team's; what it is for, as its owner states it (a source's
- *  host, a tool's name); who kept it and when; when it was last replaced and in whose call, both `null` where it never
- *  was; and when it was destroyed and by whom, both `null` while it is held, and the second `null` too where no one's act
+ *  name; the member whose own it is, or `null` for the team's; what it is for, as its owner states it (a source's host,
+ *  a tool's name); who kept it and when; when it was last replaced and in whose call, both `null` where it never was;
+ *  and when it was destroyed and by whom, both `null` while it is held, and the second `null` too where no one's act
  *  but its member's deactivation destroyed it. */
 // canon:xx89t3 — Every authored act is attributed
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -813,8 +971,8 @@ export type SecretUnreadable = "secret_unreadable";
  *  the package that owns its purpose, only in a call of a class the purpose names, and a member's own only in that
  *  member's session or under an AI credential minted for them; the scheduler's class, where the purpose names it, acts
  *  for no one, so there its owner answers for whose work the secret serves. Where the secret is replaced while it is
- *  being opened, what replaced it is opened. A deactivated member's own is destroyed, and stays so when they return. Not
- *  called inside a transaction. */
+ *  being opened, what replaced it is opened. A deactivated member's own is destroyed, and stays so when they return.
+ *  Not called inside a transaction. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 // canon:szpcqh — A member is never deleted
@@ -837,9 +995,9 @@ export type SecretReplaced = "secret_replaced";
  *  of the old one is kept. It is for a secret its other end trades for the next, as a provider's sign-in token is while
  *  a member's work goes on, and is allowed exactly where the secret may be opened, so an assistant's call or the
  *  scheduler's may replace a member's own, which `keepSecret` leaves to that member's session. Of two calls that opened
- *  the same one, the first to replace it stands and the other is refused, so a token already traded never overwrites the
- *  one that followed it. A secret `openSecret` did not open is a defect: it throws. It commits by itself, so it is not
- *  called inside a transaction. */
+ *  the same one, the first to replace it stands and the other is refused, so a token already traded never overwrites
+ *  the one that followed it. A secret `openSecret` did not open is a defect: it throws. It commits by itself, so it is
+ *  not called inside a transaction. */
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 // canon:xx89t3 — Every authored act is attributed
 export const replaceSecret: (

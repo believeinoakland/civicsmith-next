@@ -16,6 +16,7 @@ import {
   page,
   policy,
   portion,
+  refusedOver,
   refusedWith,
   UNCHECKED,
   value,
@@ -306,6 +307,7 @@ export const Cases = casesObject({
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   "a policy's acts are refused where a document is not in use or does not hold the passage, and say a place not told":
     async (s) => {
@@ -334,7 +336,7 @@ export const Cases = casesObject({
         }),
       );
       for (const { refused, written } of [implement, override]) {
-        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(refused, refusedOver(doc));
         assert.deepEqual(written.written.placeUndetermined, [{ ...cites, ...UNCHECKED }]);
       }
     },

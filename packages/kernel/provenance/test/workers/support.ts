@@ -64,6 +64,7 @@ import {
 import {
   type EvidenceClass,
   type Fetch,
+  homesOf,
   type Observation,
   type Part,
   PROVENANCE_PACKAGE,
@@ -186,8 +187,13 @@ export type World = {
 /** Every package bound as the composition root binds them, provenance not yet started. */
 export type Bound = Omit<World, "provenance" | "ctx">;
 
-/** Binds every package as the composition root would, short of starting provenance. */
-export function bound(state: DurableObjectState, holds: HoldCheck = async () => false): Bound {
+/** Binds every package as the composition root would, short of starting provenance, whose tables are the ones given, to
+ *  bind them in an earlier shape. */
+export function bound(
+  state: DurableObjectState,
+  holds: HoldCheck = async () => false,
+  tables: typeof PROVENANCE_PACKAGE.tables = PROVENANCE_PACKAGE.tables,
+): Bound {
   const clock = testClock();
   const store = value(
     openStore(state.storage, value(parseStoreName("oakland-team")), clock, {
@@ -201,7 +207,7 @@ export function bound(state: DurableObjectState, holds: HoldCheck = async () => 
   const intakeStore = value(bindPackage(store, INTAKE()));
   const editionsStore = value(bindPackage(store, EDITIONS()));
   const termsStore = value(bindPackage(store, TERMS()));
-  const provenanceStore = value(bindPackage(store, PROVENANCE_PACKAGE));
+  const provenanceStore = value(bindPackage(store, { ...PROVENANCE_PACKAGE, tables }));
   const intake = value(bindRecordPackage(record, stores.corpus, INTAKE(), [typeOf("document", DOC)]));
   const editions = value(bindRecordPackage(record, stores.published, EDITIONS(), [typeOf("edition", EDITION)]));
   const provenanceHold = value(bindRecordPackage(record, stores.corpus, PROVENANCE_PACKAGE, []));
@@ -249,9 +255,14 @@ export function bound(state: DurableObjectState, holds: HoldCheck = async () => 
 export async function world(state: DurableObjectState, holds?: HoldCheck): Promise<World> {
   const b = bound(state, holds);
   const provenance = value(startProvenance(b.provenanceStore, b.provenanceHold, b.provenanceOps, b.clock));
+  return { ...b, provenance, ctx: await contexts(b) };
+}
+
+/** Admits the test callers. */
+export async function contexts(b: Bound): Promise<Contexts> {
   const made: Record<string, CallContext> = {};
   for (const name of Object.keys(CALLERS)) made[name] = value(await admitCaller(b.ops, name));
-  return { ...b, provenance, ctx: made as Contexts };
+  return made as Contexts;
 }
 
 export function attribution(who = "ann"): Attribution {
@@ -359,6 +370,21 @@ export const direct = (
   otherOrigins: [],
 });
 
+/** A file cut from the container, from the first document that is its home; from an id no document holds where it has
+ *  none. */
+export function unpackedFrom(w: World, container: Sha256Hex, innerPath: string): Observation {
+  const homes = homesOf(w.provenance, w.ctx.scheduler, container);
+  const containerDocument = homes.home === "held" ? homes.documents[0] : id("DOC-2026-0404");
+  return { route: "unpacked", container, containerDocument, innerPath };
+}
+
+/** The answer of a register whose homes for the bytes are the documents given, each resolved. */
+export const homed = (...documents: readonly [Id<string>, ...Id<string>[]]) => ({
+  home: "held",
+  documents,
+  unresolved: 0,
+});
+
 /** What a captured document is: its id, the version it landed at, and its receipt. */
 export type Captured = {
   readonly document: Id<string>;
@@ -377,13 +403,15 @@ export function capture(
     readonly evidence?: EvidenceClass;
     readonly parts?: readonly Part[];
     readonly restrictedTo?: readonly Id<string>[];
+    readonly broughtBy?: string;
   } = {},
 ): Captured {
   const ctx = options.ctx ?? w.ctx.ann;
+  const by = options.broughtBy === undefined ? [] : [actor(options.broughtBy)];
   return value(
     inTx(w.intakeStore, (tx) => {
       const made = createDocument(w, tx, [large("capture.bin", digest)], ctx, options.restrictedTo);
-      const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? []);
+      const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? [], ...by);
       if (!registered.ok) return registered;
       const received = recordReceipt(
         w.provenance,

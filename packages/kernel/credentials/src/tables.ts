@@ -115,6 +115,27 @@ export const ATTEMPTS = table("attempts", "never", ["attempt"], (t) => [
   sql`CREATE INDEX ${t}_by_bucket ON ${t} (bucket, at)`,
 ]);
 
+/** The security tally: how many attempts of a kind there were in an hour (counted from the epoch) from a country, the
+ *  empty text for none said. It names nobody, no address and no time within the hour. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export const ATTEMPT_COUNTS = table("attempt_counts", "never", ["kind", "hour", "country"], (t) => [
+  sql`CREATE TABLE ${t} (kind TEXT NOT NULL, hour INTEGER NOT NULL, country TEXT NOT NULL, count INTEGER NOT NULL,
+    PRIMARY KEY (kind, hour, country))`,
+  sql`CREATE INDEX ${t}_by_hour ON ${t} (hour)`,
+]);
+
+/** Counts of the tally whose country waits an hour for whether anybody gets into the account: which count, its country
+ *  (`NULL` for none said, or taken away as somebody got in), and the account's keyed digest (that of no name for an
+ *  attempt that named none). A row goes with the first count, renewal of a session or run of `attemptsWaiting` after its
+ *  hour. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export const ATTEMPT_PLACES = table("attempt_places", "never", ["place"], (t) => [
+  sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, kind TEXT NOT NULL, hour INTEGER NOT NULL, country TEXT,
+    account TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_account ON ${t} (account)`,
+  sql`CREATE INDEX ${t}_by_at ON ${t} (at)`,
+]);
+
 /** Outside secrets sealed for the packages that keep them: the owning package, its purpose, the member whose own each
  *  is (or `NULL` for the team's), what it is for, who kept it and when, when it was last replaced and by whom, and its
  *  nonce and encryption, both cleared when it is destroyed; then when, and by whom, or `NULL` where its member's
@@ -147,6 +168,8 @@ export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
     RUNS,
     ATTEMPTS,
     ATTEMPT_KEY,
+    ATTEMPT_COUNTS,
+    ATTEMPT_PLACES,
     SEALED_SECRETS,
   ],
   idKinds: [],

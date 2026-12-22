@@ -3,11 +3,22 @@
 import type { PartName, Relationship } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { written } from "../docx/numbering.ts";
 import { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible, symbolsIn, symbolsUnread } from "../units.ts";
+import { isVisible, type Said, saidOf, symbolsIn, symbolsUnread } from "../units.ts";
 import { isFalse, isTrue, type Slide, scanAt } from "./deck.ts";
+import {
+  type Bullet,
+  bulletOf,
+  type Filling,
+  fillingOf,
+  type Inherited,
+  type Inherits,
+  type Levels,
+  levelOf,
+} from "./inherited.ts";
 
 // The elements that are shapes. Every one takes the next number of its slide as it opens, a group before its members,
 // so a shape's number means one thing in every reference to the slide.
@@ -15,14 +26,17 @@ const SHAPES: ReadonlySet<string> = new Set(["sp", "pic", "graphicFrame", "cxnSp
 const LINKS: ReadonlySet<string> = new Set(["hlinkClick", "hlinkHover", "hlinkMouseOver"]);
 
 /** The text of paragraphs as they are read: each its runs joined, a line break a new line in it, and those that hold
- * nothing left out. */
+ * nothing left out; and the numbers their lists give them. */
 class Paragraphs {
   private readonly lines: string[] = [];
-  add(line: string): void {
-    if (line !== "") this.lines.push(line);
+  private readonly numbers = new Map<number, string>();
+  add(line: string, number = ""): void {
+    if (line === "") return;
+    if (number !== "") this.numbers.set(this.lines.length, number);
+    this.lines.push(line);
   }
-  get text(): string {
-    return this.lines.join("\n");
+  get said(): Said {
+    return saidOf(this.lines, this.numbers);
   }
 }
 
@@ -74,32 +88,75 @@ export class ParagraphReader {
   }
 }
 
-/** Tells whether the paragraph in hand is numbered, by what it states itself, or else by what its own shape states of
- * its level. What a master or a layout states of either is not asked. */
+const FORM = /^(arabic|alphaLc|alphaUc|romanLc|romanUc)(Plain|Period|ParenR|ParenBoth)$/;
+
+/** A count in a form of DrawingML's, null for one that is not read here. Past the last letter programs differ. */
+function numberOf(type: string, count: number): string | null {
+  const [, digits = "", around = ""] = FORM.exec(type) ?? [];
+  let figure: string | null;
+  if (digits === "arabic") figure = written(count, "decimal");
+  else if (digits.startsWith("alpha")) figure = count > 26 ? null : written(count, "lowerLetter");
+  else figure = digits === "" ? null : written(count, "lowerRoman");
+  if (figure === null) return null;
+  if (digits.endsWith("Uc")) figure = figure.toUpperCase();
+  return `${around === "ParenBoth" ? "(" : ""}${figure}${around === "Period" ? "." : around === "Plain" ? "" : ")"}`;
+}
+
+/** Numbers the paragraphs of a text, by what each states itself, or else by what its own shape states of its level, or
+ * else by what the shape is given from what the part is drawn from. PowerPoint is taken to count those that follow one
+ * another at a level in one form: a paragraph with no number at the level ends the count, one at a level above ends
+ * those below it, and one that holds nothing is passed over. */
 class Bullets {
-  private readonly levels = new Map<number, boolean>();
+  private readonly inherits: Inherits;
+  private readonly levels = new Map<number, Bullet>();
+  private given: readonly Levels[] = [];
+  private filling: Filling | null = null;
+  private readonly counts: ({ readonly bullet: NonNullable<Bullet>; readonly count: number } | null)[] = [];
   private inLevels = false;
   private level = 1;
-  private own: boolean | null = null;
+  private own: Bullet | undefined;
+  constructor(inherits: Inherits) {
+    this.inherits = inherits;
+  }
   open(name: string, attrs: Attributes, empty: boolean): void {
-    if (name === "txBody") this.levels.clear();
-    else if (name === "lstStyle") this.inLevels = !empty;
+    if (SHAPES.has(name)) this.filling = null;
+    else if (name === "ph") this.filling = fillingOf(attrs);
+    else if (name === "txBody") {
+      this.levels.clear();
+      this.given = this.inherits(this.filling);
+      this.counts.length = 0;
+    } else if (name === "lstStyle") this.inLevels = !empty;
     else if (name === "p") {
       this.level = 1;
-      this.own = null;
+      this.own = undefined;
     } else if (name === "pPr") this.level = Number(/^[0-8]$/.exec(attrs.get("lvl") ?? "")?.[0] ?? 0) + 1;
-    else if (/^lvl[1-9]pPr$/.test(name)) this.level = Number(name.charAt(3));
-    else if (/^bu(?:AutoNum|None|Char|Blip)$/.test(name)) {
-      const numbered = name === "buAutoNum";
-      if (this.inLevels) this.levels.set(this.level, numbered);
-      else this.own = numbered;
+    else {
+      this.level = levelOf(name) ?? this.level;
+      const bullet = bulletOf(name, attrs);
+      if (bullet === undefined) return;
+      if (this.inLevels) this.levels.set(this.level, bullet);
+      else this.own = bullet;
     }
   }
   close(name: string): void {
     if (name === "lstStyle") this.inLevels = false;
   }
-  get numbered(): boolean {
-    return this.own ?? this.levels.get(this.level) ?? false;
+  private stated(): Bullet {
+    if (this.own !== undefined) return this.own;
+    const by = [this.levels, ...this.given].find((levels) => levels.has(this.level));
+    return by?.get(this.level) ?? null;
+  }
+  /** The number of the paragraph in hand, asked once as it ends: empty for none, null for one that cannot be told. */
+  next(line: string): string | null {
+    if (line === "") return "";
+    const bullet = this.stated();
+    const last = this.counts[this.level - 1] ?? null;
+    this.counts.length = this.level - 1;
+    if (bullet === null) return "";
+    const goesOn = last?.bullet.type === bullet.type && last.bullet.start === bullet.start;
+    const count = goesOn ? last.count + 1 : bullet.start;
+    this.counts[this.level - 1] = { bullet, count };
+    return numberOf(bullet.type, count);
   }
 }
 
@@ -157,7 +214,7 @@ export type ApartText = {
   readonly shape: number;
   readonly box: boolean;
   readonly hidden: boolean;
-  readonly text: string;
+  readonly said: Said;
 };
 
 /** What a part drawn like a slide holds. */
@@ -165,7 +222,7 @@ export type Drawn = {
   /** Whether a slide says that it is not shown. */
   readonly notShown: boolean;
   /** Its text, without what stands apart. */
-  readonly text: string;
+  readonly said: Said;
   readonly apart: readonly ApartText[];
   /** The pictures of a part with no words but a field's, each at its shape; one at no shape is the background. */
   readonly pictures: readonly (number | null)[];
@@ -180,13 +237,14 @@ export type Drawn = {
   readonly at: ReadonlyMap<string, number | null>;
   /** Those of them first used in a shape that is hidden. */
   readonly unseen: ReadonlySet<string>;
-  /** How many paragraphs with words are numbered. */
-  readonly numbered: number;
+  /** How many paragraphs with words have a number that is not given. */
+  readonly unnumbered: number;
 };
 
-/** How a part is to be read: the place what is not read is stated at; whether text boxes and hidden shapes stand apart
+/** How a part is to be read: what gives its lists the marks it does not state itself; the place what is not read is stated at; whether text boxes and hidden shapes stand apart
  * from the rest, or the text is whole in its own order; and the relationships whose first use is sought. */
 export type Drawing = {
+  readonly inherited: Inherited;
   readonly at: Extent | null;
   readonly apart: boolean;
   readonly uses?: readonly Relationship[];
@@ -200,6 +258,8 @@ export async function readDrawn(
   drawing: Drawing,
   into: Unread[],
 ): Promise<{ readonly ok: true; readonly drawn: Drawn | null } | DocumentRefusal> {
+  const given = await drawing.inherited.of(part);
+  if (!given.ok) return given;
   const gathered = new Gathered();
   const shapes = new Shapes(gathered);
   const links = new LinksMade(gathered);
@@ -211,16 +271,18 @@ export async function readDrawn(
   const ids = new Set((drawing.uses ?? []).map((r) => r.id));
   const at = new Map<string, number | null>();
   const unseen = new Set<string>();
-  const bullets = new Bullets();
-  let numbered = 0;
+  const bullets = new Bullets(given.inherits);
+  let unnumbered = 0;
   let root = true;
   let notShown = false;
   const paragraphs = new ParagraphReader(gathered, (line) => {
     const shape = shapes.innermost;
     if (line === "") return;
-    if (bullets.numbered && isVisible(line)) numbered++;
+    const number = bullets.next(line);
+    if (number === null && isVisible(line)) unnumbered++;
+    if (number !== null) gathered.text(number.length);
     if (!drawing.apart || shape === null || !(shape.box || shape.hidden)) {
-      own.add(line);
+      own.add(line, number ?? "");
       return;
     }
     let of = apart.get(shape.n);
@@ -229,7 +291,7 @@ export async function readDrawn(
       of = { box: shape.box, hidden: shape.hidden, text: new Paragraphs() };
       apart.set(shape.n, of);
     }
-    of.text.add(line);
+    of.text.add(line, number ?? "");
   });
   const use = (attrs: Attributes, shape: number | null): void => {
     if (ids.size === 0) return;
@@ -298,13 +360,13 @@ export async function readDrawn(
   if (!scan) return { ok: true, drawn: null };
   paragraphs.end();
   into.push(...symbolsUnread(part, paragraphs.symbols, drawing.at));
-  const texts = Array.from(apart, ([shape, t]) => ({ shape, box: t.box, hidden: t.hidden, text: t.text.text }));
+  const texts = Array.from(apart, ([shape, t]) => ({ shape, box: t.box, hidden: t.hidden, said: t.text.said }));
   return {
     ok: true,
     drawn: {
       notShown,
-      text: own.text,
-      apart: texts.filter((t) => isVisible(t.text)),
+      said: own.said,
+      apart: texts.filter((t) => isVisible(t.said.text)),
       pictures: paragraphs.worded ? [] : [...pictures],
       // A count short of the slide's would call a shape it does hold no part of it.
       shapes: found.length === 0 ? shapes.count : null,
@@ -313,7 +375,7 @@ export async function readDrawn(
       described: described.map((d) => ({ shape: d.shape?.n ?? null, hidden: d.shape?.hidden ?? false, text: d.text })),
       at,
       unseen,
-      numbered,
+      unnumbered,
     },
   };
 }

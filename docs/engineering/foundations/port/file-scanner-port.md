@@ -87,7 +87,7 @@ Bob allowed the makers' hosts, and their pages were read. This section holds ove
 - `joe-files` and `joe-results` mean "kept until the customer deletes it"; its maker says at most 30 days. Joe Sandbox's region is `not-stated`; its maker says Europe.
 - `vmray-files` means "not stated beyond the account"; its maker says the customer sets it, down to immediate deletion.
 
-Correct these before either tool can be enabled in a team's copy: K1929 (3) has the rest of a tool's handling stated first, and an administrator would read a wrong period.
+**Corrected** the same day, while `claude/below5` was integrated: a code `joe-region`, and the words of `joe-files`, `joe-results` and `vmray-files`. They had to be right before either tool can be enabled in a team's copy: K1929 (3) has the rest of a tool's handling stated first, and an administrator would read a wrong period.
 
 **Checked**: the package's types, Biome on the catalog, and the catalog's tests alone, all passing. No test was added or changed: the one over the real catalog already asks each offered tool for its page, day and words.
 

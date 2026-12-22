@@ -185,7 +185,8 @@ export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: st
   return { row, version, view: viewOf(reach, row, version, sight) };
 }
 
-/** The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there. */
+/** The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound
+ *  there. */
 export function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
   const store = kernel.handleOn(scope, null);
   return store === null ? null : { store, scope, project: null, tx: null };
@@ -473,6 +474,7 @@ export function subjectOf(
   files: readonly HeldFile[],
   text: (path: string) => string | null,
   replaces: BundleView | null,
+  limited: boolean,
 ): CheckSubject {
   const read = readDocument(documentText);
   const fields = read.fields ?? {};
@@ -490,6 +492,7 @@ export function subjectOf(
     files,
     text,
     replaces,
+    limited,
   });
 }
 
@@ -991,6 +994,7 @@ function prepare(
     newFiles,
     textReader(reach, id, newFiles, texts),
     replaces,
+    (restrictedTo ?? restrictionOf(reach, id)) !== null,
   );
 
   if (kind === "accrete" && replaces !== null && !judging) {
@@ -1276,6 +1280,7 @@ export function prepareOwnWrite(
     files,
     textReader(reach, live.row.id, files, texts),
     live.view,
+    live.view.restrictedTo !== null,
   );
   const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);

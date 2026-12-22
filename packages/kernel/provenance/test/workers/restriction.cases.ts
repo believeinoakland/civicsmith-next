@@ -2,14 +2,13 @@
 // only by a caller who may see the document, a second home refused alike at the gate and the audit, and every row seen
 // by the team once the restriction is released.
 import assert from "node:assert/strict";
-import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { Edge, EdgeKind } from "@civicsmith/kernel-record";
-import { auditPage, promote, registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
+import { registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   awaitingDetermination,
   type CorroboratingEdge,
-  homeOf,
+  homesOf,
   type Observation,
   receiptsAt,
   receiptsOf,
@@ -24,11 +23,9 @@ import {
   createDocument,
   digest,
   direct,
-  documentOf,
+  homed,
   id,
-  inline,
   inTx,
-  large,
   refusedWith,
   uploaded,
   value,
@@ -52,26 +49,16 @@ const edge = (record: string): CorroboratingEdge => ({
 const secret = (w: World, text = "closed session minutes", observed: Observation = direct(ADDRESS)) =>
   capture(w, digest(text), observed, { restrictedTo: [ANNS] });
 
-// The findings a write refused by the gate carries, as code, severity and path.
-const findingsOf = (outcome: { readonly ok: boolean; readonly findings?: readonly unknown[] }) =>
-  outcome.ok
-    ? "landed"
-    : ((outcome.findings ?? []) as readonly { code: string; severity: string; path: string | null }[]).map((found) => [
-        found.code,
-        found.severity,
-        found.path,
-      ]);
-
 export const Cases = casesObject({
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-  "a home restricted to projects is held to every caller, and named only to one who sees one of them": async (s) => {
+  "a home restricted to projects is told of only to a caller who sees one of them": async (s) => {
     const w = await world(s);
     const held = secret(w);
     const bytes = digest("closed session minutes");
-    assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "held", document: held.document });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.scheduler, bytes), { home: "held", document: held.document });
-    assert.deepEqual(homeOf(w.provenance, w.ctx.bo, bytes), { home: "held", document: null });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), homed(held.document));
+    assert.deepEqual(homesOf(w.provenance, w.ctx.scheduler, bytes), homed(held.document));
+    assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), { home: "unregistered" });
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -112,39 +99,6 @@ export const Cases = casesObject({
     assert.deepEqual([toBo.distinctContent, toBo.unresolved], [0, 1]);
   },
 
-  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
-  // canon:ep3cxn — Registering held bytes under a second document is refused by name
-  // canon:ta5ckm — A check is fed identical input wherever it runs
-  "a second home of bytes homed at a restricted document is refused to every writer, never naming the holder": async (
-    s,
-  ) => {
-    const w = await world(s);
-    secret(w);
-    const bytes = digest("closed session minutes");
-    for (const ctx of [w.ctx.bo, w.ctx.ann]) {
-      const second = inTx(w.intakeStore, (tx) =>
-        promote(w.intake, tx, ctx, {
-          target: { create: "document" as ObjectTypeName, year: 2026, slug: null },
-          writer: { writer: "authored" },
-          files: [inline("bundle.md", documentOf()), large("copy.bin", bytes)],
-          resolves: [],
-        }),
-      );
-      assert.deepEqual(findingsOf(second), [["home_held", "error", "copy.bin"]]);
-    }
-    const registered = inTx(w.intakeStore, (tx) => {
-      const made = createDocument(w, tx, [], w.ctx.bo);
-      return registerBytes(w.provenance, tx, w.ctx.bo, bytes, made.bundle, []);
-    });
-    assert.deepEqual(registered, { ok: false, code: "home_held" });
-    const audited = await auditPage(w.record, w.ctx.scheduler, async () => true, [], 0, 50);
-    assert.deepEqual(
-      audited.findings.filter((found) => found.finding.code === "home_held"),
-      [],
-      "nothing landed for the audit to find",
-    );
-  },
-
   // canon:wtjztg — The evidence stays shared, with named exceptions
   "a file cut from a restricted container is homed only where no one else sees it, until the container is released":
     async (s) => {
@@ -159,6 +113,7 @@ export const Cases = casesObject({
           return recordReceipt(w.provenance, tx, ctx, digest(text), made.bundle, "document", {
             route: "unpacked",
             container: zip,
+            containerDocument: held.document,
             innerPath: "letter.pdf",
           });
         });
@@ -190,7 +145,7 @@ export const Cases = casesObject({
         releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: held.document, reason: "Read into the minutes." }),
       ),
     );
-    assert.deepEqual(homeOf(w.provenance, w.ctx.bo, bytes), { home: "held", document: held.document });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), homed(held.document));
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [held.receipt]);
     assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, ADDRESS, 0, 10).receipts, [held.receipt]);
     assert.equal(value(weightOf(w.provenance, w.ctx.bo, bytes, [])).chainIntegrity.length, 1);

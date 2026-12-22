@@ -86,16 +86,17 @@ const SHARING: Readonly<Record<StatedSharing, true>> = {
   public: true,
 };
 
-/** An administrator's statement of a generic tool. Each part must be there: one left out is not taken for a good one. */
+/** An administrator's statement of a generic tool. Each part must be there: one left out is not taken for a good one.
+ * `sampled` is false for a tool that is sent no sample, whose sharing is not asked. */
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
-function statementOf(v: unknown): ToolStatement | ToolRefused {
+function statementOf(v: unknown, sampled: boolean): ToolStatement | ToolRefused {
   if (!isFields(v)) return refuseField("setting-malformed", "handling");
   for (const field of ["recipient", "region", "fileRetention", "resultRetention"]) {
     if (!isText(v[field])) return refuseField("handling-not-stated", field);
   }
   if (typeof v.ownServers !== "boolean") return refuseField("handling-not-stated", "ownServers");
-  if (typeof v.sharing !== "string" || !Object.hasOwn(SHARING, v.sharing)) {
+  if (sampled && (typeof v.sharing !== "string" || !Object.hasOwn(SHARING, v.sharing))) {
     return refuseField("handling-not-stated", "sharing");
   }
   return v as unknown as ToolStatement;
@@ -160,9 +161,10 @@ export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true)
       if (s.required) return refuseField("setting-missing", s.name);
       if (s.fallback !== undefined) settings.set(s.name, s.fallback);
     } else if (s.shape === "handling") {
-      const statement = statementOf(value);
+      const sampled = sharing !== "no-sample-sent";
+      const statement = statementOf(value, sampled);
       if ("ok" in statement) return statement;
-      ({ sharing } = statement);
+      if (sampled) sharing = statement.sharing ?? "not-stated";
     } else if (s.shape === "list") {
       if (!Array.isArray(value) || value.length === 0 || !value.every(isText)) {
         return refuseField("setting-malformed", s.name);

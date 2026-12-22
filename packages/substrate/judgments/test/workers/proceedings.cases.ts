@@ -30,6 +30,7 @@ import {
   party,
   portEllery,
   proceeding,
+  refusedOver,
   refusedWith,
   UNCHECKED,
   value,
@@ -312,6 +313,7 @@ export const Cases = casesObject({
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   "a caption is refused where its document is not in use or does not hold it, and a place not told is said to who sees it":
     async (s) => {
@@ -325,7 +327,7 @@ export const Cases = casesObject({
         act(w, correctProceeding, { ...facetArgs(held, forum, { caption }), reason }),
       );
       for (const { refused, written } of [registered, corrected]) {
-        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(refused, refusedOver(caption.document));
         assert.deepEqual(written.written.placeUndetermined, [{ ...caption, ...UNCHECKED }]);
       }
       const seen = (ctx: typeof w.ctx.ann) => {

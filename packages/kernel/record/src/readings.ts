@@ -2,7 +2,6 @@
 // row and answers from it alone, `null` for one it cannot read.
 import { parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
-  type FileKind,
   type HistoryEntry,
   type MarkerAccounts,
   type NamedBytes,
@@ -45,7 +44,7 @@ const isKey = (value: unknown): value is string => typeof value === "string" && 
 
 // The files a version lists: an inline one is a text the record holds, and a large one is a file, among the published
 // ones for an edition and among the captured ones for all else.
-function filesNamed(stored: unknown, files: FileKind): readonly NamedBytes[] | null {
+function filesNamed(stored: unknown, files: "captured" | "published"): readonly NamedBytes[] | null {
   let listed: unknown;
   try {
     listed = JSON.parse(String(stored));

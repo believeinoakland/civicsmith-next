@@ -24,7 +24,7 @@ test("a file's key is told apart by the team, by captured or published, and by t
 
 test("a key is never made of a value that is no store's name, no kind or no digest", () => {
   assert.throws(() => fileKey(team, "captured", "../published/x" as Sha256Hex), TypeError);
-  assert.throws(() => fileKey(team, "derived" as never, digest), TypeError);
+  assert.throws(() => fileKey(team, "drafts" as never, digest), TypeError);
   assert.throws(() => fileKey("a/b" as never, "captured", digest), TypeError);
 });
 

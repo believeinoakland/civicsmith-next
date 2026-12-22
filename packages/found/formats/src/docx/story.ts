@@ -154,6 +154,8 @@ type OpenParagraph = {
   level: number | null;
   endHidden: boolean;
   endDeleted: boolean;
+  /** The characters counted for what it states of itself, beside its text. */
+  stated: number;
   /** Whether its own properties are open. */
   inProperties: boolean;
   /** What the run in hand states of itself: whether it is hidden, and its style. */
@@ -324,8 +326,12 @@ export class Lines {
   }
 }
 
+/** What takes a part's paragraphs as they are read, each with its number and in their order. One that is in no text box
+ * is then the taker's to keep, and to count. */
+export type Taker = (para: number, one: Paragraph) => void;
+
 /** Reads one part. `unit` is the element that divides it into pieces, null where the part is one text. `ids` are its
- * relationships' ids. */
+ * relationships' ids. With a `taker`, `paragraphs` holds only those it was not yet given. */
 export class StoryReader {
   /** What the scan of the part is told to. */
   readonly reader: PartReader;
@@ -335,6 +341,9 @@ export class StoryReader {
   private readonly unit: string | null;
   private readonly ids: ReadonlySet<string>;
   private readonly gathered: Gathered;
+  private readonly taker: Taker | null;
+  // The words of the text boxes whose paragraphs were taken, by the box's index.
+  private readonly inTaken = new Map<number, Lines>();
 
   private readonly open: OpenParagraph[] = [];
   private count = 0;
@@ -374,7 +383,8 @@ export class StoryReader {
   private reading: "text" | "deleted" | "code" | null = null;
   private former: { readonly name: string; depth: number } | null = null;
 
-  constructor(unit: string | null, ids: ReadonlySet<string>, gathered: Gathered) {
+  constructor(unit: string | null, ids: ReadonlySet<string>, gathered: Gathered, taker: Taker | null = null) {
+    this.taker = taker;
     this.unit = unit;
     this.ids = ids;
     this.gathered = gathered;
@@ -442,7 +452,7 @@ export class StoryReader {
   /** The words of each piece and each box, a line a paragraph; a box's are in no piece and in no box around it. */
   private words(): { readonly pieces: readonly Words[]; readonly boxes: readonly Words[] } {
     const pieces = this.pieceOf.map(() => new Lines());
-    const boxes = this.boxes.map((b) => new Lines(b.drawn));
+    const boxes = this.boxes.map((b) => this.inTaken.get(b.index) ?? new Lines(b.drawn));
     for (const { text, of } of this.paragraphs) {
       const { piece, box, shows } = of;
       if (text !== "") (box === NOWHERE ? pieces[piece] : boxes[box])?.add(text, shows);
@@ -575,12 +585,14 @@ export class StoryReader {
     }
   }
 
-  private showsOf({ shown, hid, plain, runStyles, style }: OpenParagraph): Shows {
+  private showsOf(para: OpenParagraph): Shows {
+    const { shown, hid, plain, runStyles, style } = para;
     if (runStyles === null && !plain) return shown ? (hid ? { ...SHOWN, hid } : SHOWN) : hid ? HIDDEN : NO_WORDS;
     const own = `${style ?? ""}\u0000`;
     if (runStyles !== null) {
       // Each is a text of its own, the paragraph's style in it.
       for (const run of runStyles) this.gathered.text(own.length + run.length);
+      para.stated += runStyles.size * own.length + Array.from(runStyles).reduce((n, run) => n + run.length, 0);
       if (this.gathered.refusal !== null) return NO_WORDS;
     }
     if (runStyles !== null || shown || hid)
@@ -675,7 +687,7 @@ export class StoryReader {
     this.used(attrs);
     if (this.tables.open(name, attrs, empty)) {
       if (name === "tbl") this.holds();
-      else if (name === "tc") this.gathered.paragraph();
+      else if (name === "tc" && this.taker === null) this.gathered.paragraph();
       return;
     }
     const shape = HIDEABLE.has(name) && attrs.element.includes(":");
@@ -765,6 +777,7 @@ export class StoryReader {
         if (para === null) break;
         para.style = owned(attrs.get("val") ?? "") || null;
         this.gathered.text(para.style?.length ?? 0);
+        para.stated += para.style?.length ?? 0;
         break;
       case "outlineLvl":
         if (para !== null) para.outline = outlineOf(attrs.get("val"));
@@ -903,6 +916,7 @@ export class StoryReader {
       level: null,
       endHidden: false,
       endDeleted: false,
+      stated: 0,
       inProperties: false,
       vanish: null,
       runStyle: null,
@@ -929,9 +943,30 @@ export class StoryReader {
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
     const shows = this.showsOf(para);
     this.paragraphs.set(number, text, cell, { piece, box, style, outline, list, shows, endHidden, endDeleted });
-    if (!para.picture || isVisible(text)) return;
-    this.holds();
-    this.pictures.push({ at: { piece, para: number, run: null }, box });
+    if (para.picture && !isVisible(text)) {
+      this.holds();
+      this.pictures.push({ at: { piece, para: number, run: null }, box });
+    }
+    if (this.taker === null) return;
+    this.gathered.release(0, para.stated);
+    // One that another stands in has the number before it, and is given first.
+    this.gives(this.taker, this.open[0]?.number ?? this.count);
+  }
+
+  private gives(taker: Taker, end: number): void {
+    for (const [number, one] of this.paragraphs.taken(end)) {
+      const { text, of } = one;
+      if (of.box === NOWHERE) this.gathered.release(1, text.length);
+      else if (text !== "") {
+        let lines = this.inTaken.get(of.box);
+        if (lines === undefined) {
+          lines = new Lines(this.boxes[of.box]?.drawn ?? null);
+          this.inTaken.set(of.box, lines);
+        }
+        lines.add(text, of.shows);
+      }
+      taker(number, one);
+    }
   }
 
   private openChange(change: Change["change"], into: OpenChange[], attrs: Attributes, empty: boolean): void {
@@ -1011,7 +1046,10 @@ export class StoryReader {
     if (field === undefined) return;
     if (!field.told) {
       field.told = true;
-      const link = this.does(field.code.text());
+      const code = field.code.text();
+      // What a field is read with is let go with it; what is kept of it is counted by itself.
+      this.gathered.release(0, code.length);
+      const link = this.does(code);
       if (link !== null && field.at !== null) {
         this.holds(link.url, link.anchor);
         this.links.push({ at: field.at, rid: null, url: link.url, anchor: link.anchor });
@@ -1021,5 +1059,10 @@ export class StoryReader {
     this.fields.pop();
     const { list, shown } = field;
     if (list !== null && !shown) this.put(list.entries[list.chosen ?? list.usual] ?? "");
+    const entries = list?.entries ?? [];
+    this.gathered.release(
+      2 + 2 * entries.length,
+      entries.reduce((n, entry) => n + entry.length, 0),
+    );
   }
 }

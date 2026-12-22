@@ -98,15 +98,15 @@ Each row of wave 2 below says **done** or **to do**.
 
 From the intake contracts (`contracts/integration-contracts-intake.md`, "What other packages must do", which says who asks for each):
 
-- **To do.** `kernel/store`: a third kind of file store, for files the system derives. The hold check stands there once now (`askHold`), so `registerHoldCheck` goes from the contracts of `intake/capture` and `intake/sources`, after checking that `askHold` serves `sources-clear`.
-- **To do.** `kernel/provenance`: more than one home for the same bytes (T1: `jar177`, `ep3cxn` against `72kdx3`, to be folded first); routes for a page's part and a redacted copy.
-- **To do.** `kernel/record`: a type's owner says who may release a restriction; "newer" goes by when the source last served each document; `cascadesSetOff` for findings in a project's scope.
-- **To do.** `kernel/credentials`, or whoever counts attempts: the hourly figures for log tools, and the Security screen's level and ranking by country (`pe24m0`, `a48ekq`, `a2kr29`).
-- **To do.** `kernel/notice`: the kinds of notice the intake packages raise.
+- **Done** (`claude/s-b5-kernel`). `kernel/store`: a third kind of file store, for files the system derives. `registerHoldCheck` is gone from the contracts of `intake/capture` and `intake/sources`: `askHold`, asked of the whole store, serves `sources-clear`.
+- **Done** (`claude/s-b5-kernel`). `kernel/provenance`: a home for each sight of the same bytes and, where limited, each member (T1: `jar177`, `ep3cxn` against `72kdx3`, folded apart); routes for a page's part and a redacted copy.
+- **Done** (`claude/s-b5-kernel`). `kernel/record`: a type's owner says who may release a restriction (`registerReleaseJudge`); "newer" goes by when the source last served each document. Findings in a project's scope were met already, by `cascadesSetOff` and `replayCascade`.
+- **Done** (`claude/s-b5-kernel`). `kernel/credentials`: the hourly figures for log tools, and the Security screen's level and ranking by country (`pe24m0`, `a48ekq`, `a2kr29`). `kernel/ops` carries the country of a caller with no credential.
+- **Done** (`claude/s-b5-kernel`). The kinds of notice the intake packages raise. `kernel/notice` needed nothing: each package declares its own, so they stand in the contracts of `intake/capture`, `intake/sources` and `intake/file-safety`.
 - **Done** (`claude/below4-substrate`). `substrate/time`: `recordDatedFacts` takes a member's request to interpret a part; each dated fact keeps every request and finding it was drawn for, and is answered only to a call that sees one.
 - **Done** (`claude/below4-substrate`). `substrate/entities`, `time`, `ties`: an op that marks a name, date or membership that a new reading of a document no longer gives.
 
-- **To do** (decided 22 December, harvest map §6 items 322 to 328; the table "what the packages must change" in `contracts/integration-contracts-intake.md`). `substrate/time`: a date is seen by whoever sees the document (`f49wsh`). `kernel/record`, `substrate/norms`: a hold on a project reaches a policy captured from its confidential material (`zvg7vw`). `kernel/provenance`: the sweep in the full export (`y1p6hn`). `kernel/credentials`: the founder's claim under the cap (`f1tz9m`). `substrate/organisations`, `contracts`: a fact read from one passage earns C (`3h8fv8`).
+- **To do** (decided 22 December, harvest map §6 items 322 to 328; the table "what the packages must change" in `contracts/integration-contracts-intake.md`). `substrate/time`: a date is seen by whoever sees the document (`f49wsh`). `kernel/record`, `substrate/norms`: a hold on a project reaches a policy captured from its confidential material (`zvg7vw`). **Done** (`claude/s-b5-kernel`): `kernel/provenance`, the sweep in the full export (`y1p6hn`). `kernel/credentials`: the founder's claim under the cap (`f1tz9m`). `substrate/organisations`, `contracts`: a fact read from one passage earns C (`3h8fv8`).
 
 From the readers (notice `nbp17nm9g`, `../foundations/port/integration-readers3.md`, Left open, item 1):
 

@@ -376,3 +376,22 @@ export const rowEnd = (depth: number, properties: readonly number[]): ParaSpec =
   depth === 1
     ? { runs: [], mark: "\u0007", properties: [...inTable(1), ...sprm(0x2417, 1), ...properties] }
     : { runs: [], properties: [...inTable(depth), ...sprm(0x244b, 1), ...sprm(0x244c, 1), ...properties] };
+
+/** A file whose body is this text, one byte a character, with no property but Word's own: for one too long to be written
+ * a character at a time. */
+export function longBody(text: string): Uint8Array {
+  const small = doc({ stories: { body: [p("x")] }, pieces: [{ to: 2, narrow: true }] });
+  const at = small.main.length;
+  const main = new Uint8Array(at + text.length);
+  main.set(small.main);
+  new TextEncoder().encodeInto(text, main.subarray(at));
+  const head = new DataView(main.buffer);
+  head.setUint32(0x4c, text.length, true);
+  head.setUint32(0x40, main.length, true);
+  const tables = small.tables.slice();
+  const pieces = head.getUint32(0x9a + 8 * TABLES.pieces[0], true) + 5;
+  const table = new DataView(tables.buffer);
+  table.setUint32(pieces + 4, text.length, true);
+  table.setUint32(pieces + 10, (2 * at) | 0x40000000, true);
+  return ole({ ...small.tree, WordDocument: main, "1Table": tables }).bytes;
+}

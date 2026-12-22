@@ -18,7 +18,6 @@ import type {
   FileStated,
   FilesUnavailable,
   HeldOpenly,
-  HoldCheckRegistered,
   InformationId,
   LetterMalformed,
   LimitRefused,
@@ -39,6 +38,7 @@ import type {
   NotASession,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
@@ -57,7 +57,6 @@ import type {
   CorpusScope,
   ExpungeGround,
   GroundIncomplete,
-  HoldCheck,
   HoldInPlace,
   HoldUnknown,
   PackageDeclaration,
@@ -83,7 +82,8 @@ export type Sources = Branded<object, "Sources">;
 export type ActiveMember = (member: Actor) => boolean;
 
 /** What sources is given at startup: its store handle; the files that wait, which no other package is given; its holds
- *  on ops, the record and the scheduler; the handles of provenance and of capture; the key knockers' secrets are
+ *  on ops, the record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the
+ *  handles of provenance and of capture; the key knockers' secrets are
  *  digested under, a binding of this team's alone, kept the same across restarts and shared with nothing else; the
  *  readers of the contribute capability and of active members; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -94,6 +94,7 @@ export type SourcesStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly items: ItemHold;
   readonly provenance: Provenance;
   readonly capturing: Capturing;
   readonly secretKey: unknown;
@@ -108,24 +109,27 @@ export type SourcesStart = {
 export type SecretKeyMalformed = "secret_key_malformed";
 
 /** Takes what sources is given; registers with capture the reader of paid marks (`paidReader`); registers the consumers
- *  `sources-clear`, `sources-tell` and `sources-gatekeeper`; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup.
+ *  `sources-clear`, `sources-tell` and `sources-gatekeeper`, and the producer of `SOURCES_ITEMS`; provides every op
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup.
  *
- *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`); takes from an item whose document is gone
- *  (`intake/capture`'s `documentsGone`) everything its sender gave; drops the fingerprints of senders that no bound
- *  still counts; and drops each waiting file that no item holds. Two items may hold the same bytes, so a file is
- *  dropped only when the last of them has let it go. A file is named in this package's own rows before it is put, so
- *  one put for an item that was then refused, or never written, is found and dropped, and one that could not be dropped
- *  is tried again at every run. `sources-tell` flags what cites a source's documents for re-evaluation (`SourceRung`).
- *  `sources-gatekeeper` does what `Gatekeeper` says, while it is on. Each re-derives what is due from what is held, may
- *  run twice or be stopped at any instant, and does what has waited longest first. */
+ *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), each batch inside `kernel/store`'s `askHold` of
+ *  the whole store and only where that answers that no hold stands, so that while one does, or none can be asked about,
+ *  nothing discarded is cleared; takes from an item whose document is gone (`intake/capture`'s `documentsGone`)
+ *  everything its sender gave; drops the fingerprints of senders that no bound still counts; and drops each waiting
+ *  file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
+ *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
+ *  never written, is found and dropped, and one that could not be dropped is tried again at every run. `sources-tell`
+ *  flags what cites a source's documents for re-evaluation (`SourceRung`). `sources-gatekeeper` does what `Gatekeeper`
+ *  says, while it is on. Each re-derives what is due from what is held, may run twice or be stopped at any instant, and
+ *  does what has waited longest first. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 export declare const startSources: (
   start: SourcesStart,
@@ -134,12 +138,6 @@ export declare const startSources: (
   SecretKeyMalformed | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly package?: string; readonly code?: string }
 >;
-
-/** Takes the handle and the check `kernel/store` is given of whether a litigation hold stands, and registers it; there
- *  is one. Until it is, whether a hold stands cannot be told, and nothing discarded is cleared. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
-// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export declare const registerHoldCheck: (sources: Sources, check: HoldCheck) => Outcome<true, HoldCheckRegistered>;
 
 // ---- what arrives, and its limits ----
 
@@ -359,7 +357,7 @@ export declare const receiveItem: (
  *  an upload's is (`recordGiver`), by the member who recorded it. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:p832q6 — No transaction spans two scopes
 // canon:rmtktn — The consequences of a change are written before the record of the change
 export declare const itemRecorded: (
@@ -390,7 +388,7 @@ export type GatekeeperReason =
 
 /** The last thing done with an item: what; by whom, or that the gatekeeper did it, which is machine work, and why;
  *  when; and the member's reason, `null` for the gatekeeper's. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:zs2kg2 — Inbox
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type ItemHandled = {
@@ -520,7 +518,7 @@ export declare const knocksTurnedAway: Op<
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:5jebps — The member reads the inbox and moves the material into the record, or discards it, with a reason
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const pullItem: Op<
@@ -555,7 +553,7 @@ export declare const DISCARDS_KEPT_DAYS: 7;
 /** Takes items and one reason, and discards each, answering each by itself. One stays in the inbox, with the reason,
  *  until it is cleared. A source's withdrawal cannot be discarded, nor can one a kind's owner alone ends. Admitted to a
  *  session of a member who holds contribute. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export declare const discardItems: Op<
@@ -567,7 +565,7 @@ export declare const discardItems: Op<
 
 /** Takes a discarded item and a reason, and returns it to new. Admitted to a session of a member who holds
  *  contribute. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:tyc11w — Move a knock into the record, or discard it
 export declare const returnItem: Op<
   { readonly item: string; readonly reason: string },
@@ -1392,7 +1390,8 @@ export declare const paidReader: (sources: Sources) => PaidReader;
 
 /** What an expunging here removed: what it was; the ground; whether a litigation hold stood; and what still holds an
  *  item's file, of what the caller may see: another item with the same bytes, or a document, the one a pulled item
- *  became among them. Both are empty for a detail. That others hold it is not told here, but by `expungedStillHeld`. */
+ *  became among them. Both are empty for a detail. That others hold it is not told here, but by
+ *  `SOURCES_ITEMS`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1410,7 +1409,8 @@ export type SourceExpunged = {
  *  document a pulled one became stays, and is expunged by itself; when a document is expunged, its item loses the same
  *  by itself. A source's answer cannot be expunged. The reason is kept for good, so it never holds what was removed.
  *
- *  While any litigation hold stands in the team, or none can be asked about, the confidential ground is refused; the
+ *  While any litigation hold stands in the team, or none can be asked about (`kernel/store`'s `askHold`, of the whole
+ *  store, since a hold cannot be matched to an inbox item), the confidential ground is refused; the
  *  other three proceed and record it. Its rung is irreversible. Admitted to a session of a member who holds contribute
  *  and may see the item. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1463,9 +1463,9 @@ export declare const expungeDetail: Op<
 >;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made here
- *  while a litigation hold stood, or could not be asked, for the package that tells the hold's placer and the
- *  administrators: that one was made, on what ground, by whom and when, and never of which source. Internal: it applies
- *  no sight. */
+ *  while a litigation hold stood, or could not be asked, for the package that keeps the holds, which alone can tell the
+ *  hold's placer and the administrators: that one was made, on what ground, by whom and when, and never of which
+ *  source. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export declare const expungedUnderHold: (
@@ -1484,26 +1484,22 @@ export declare const expungedUnderHold: (
   readonly next: SourceFeedPosition | null;
 };
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns, for each item expunged
- *  and each document expunged whose file had come through the inbox, everything else that still holds the bytes and
- *  that `intake/capture`'s feed of the same name does not tell of: the one that is gone and on what ground; the item or
- *  the document that remains; and who is to be told, for an item the administrators, and for a document as capture's
- *  feed says. It is for the package that tells them, each only of what they may see. Internal: it applies no sight. */
+// ---- what members are told ----
+
+/** What an item about an inbox file removed elsewhere says: that an inbox item or a document holding the same file was
+ *  removed, as unlawful to hold, as confidential, or because an order or a demand required it. */
+export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
+
+/** The kinds of item sources puts before members, for the composition root to bind to the catalog: one, a To-do for
+ *  each inbox item or document that still holds the file of an inbox item that was expunged, or of a document that was
+ *  expunged and had come through the inbox, where `intake/capture`'s own item does not say so already. It is addressed,
+ *  for an inbox item, to the administrators, and for a document as `HolderTold` says, naming to each caller only the
+ *  projects they see; is seen only by who may see what remains, which is the one thing it names; and says on what
+ *  ground the other was removed and when. It offers `expungeItem`, or capture's `expungeDocument`; it leaves by the
+ *  general "resolve", and by itself once what remained is gone. A knock raises no item, and nothing here is ever told
+ *  of who a source is. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const expungedStillHeld: (
-  sources: Sources,
-  after: SourceFeedPosition | null,
-  limit: number,
-) => {
-  readonly held: readonly {
-    readonly position: SourceFeedPosition;
-    readonly expunged: { readonly item: InboxId } | { readonly document: InformationId };
-    readonly ground: ExpungeGround["ground"];
-    readonly at: Instant;
-    readonly remains: { readonly item: InboxId } | { readonly document: InformationId };
-    readonly tell: { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
-  }[];
-  readonly next: SourceFeedPosition | null;
-};
+// canon:ta4bwf — The doorbell's inbox and the task inbox share the word and nothing else
+export declare const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>];

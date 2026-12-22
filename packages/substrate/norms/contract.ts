@@ -533,7 +533,7 @@ export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | Passag
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export type NotAMember = "not_a_member";
 /** A layer's validator refused the detail; the detail carries the layer's code (`layerCode`) where the item's answer
- *  carries a detail (an op's refusal carries none). */
+ *  has a place for one (an op's refusal names documents, bounds and holds, and has none for a layer's code). */
 export type DetailRefused = "detail_refused";
 /** A detail was given for a fact whose layer takes none. */
 export type DetailNotTaken = "detail_not_taken";
@@ -759,8 +759,8 @@ export type InquiryUnseen = "inquiry_unseen";
  *  citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or
  *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the norm's
  *  restriction (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential
- *  material team-wide by declaring or attaching it; or the record refused the restriction. An op's refusal carries no
- *  detail. */
+ *  material team-wide by declaring or attaching it; or the record refused the restriction. The refusal does
+ *  not say which, nor name the document. */
 export type RestrictionRefused = "restriction_refused";
 
 /** Takes a declaration (the citation as written, the kind, the issuer, the held state, the copy, the period, the

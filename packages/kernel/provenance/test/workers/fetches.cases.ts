@@ -27,6 +27,7 @@ import {
   inTx,
   receive,
   refusedWith,
+  unpackedFrom,
   uploaded,
   value,
   world,
@@ -35,7 +36,9 @@ import {
 const PAGE = "https://clerk.example.gov/minutes.pdf";
 const HOST = "clerk.example.gov";
 const KINDS: readonly DirectingActKind[] = ["request", "sweep", "follow", "run"];
-const WITHHELD = { directed: "withheld" };
+const WITHHELD = { directed: "withheld", under: null };
+const UNDER_INTENT = { directed: "withheld", under: "standing_intent" };
+const withheld = (kind: DirectingActKind) => (kind === "sweep" ? UNDER_INTENT : WITHHELD);
 
 const actOf = (kind: DirectingActKind): DirectingAct => ({ directed: "act", kind, act: id(`${kind}-1`) });
 
@@ -66,17 +69,19 @@ export const Cases = casesObject({
   },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "with no reader registered an act of any kind is withheld from every caller, its writer included": async (s) => {
-    const w = await world(s);
-    for (const kind of KINDS) {
-      const bytes = digest(`by a ${kind}`);
-      const { receipt } = capture(w, bytes, direct(PAGE, HOST, { directedBy: actOf(kind) }));
-      assert.deepEqual(receipt.fetch, { ...fetchOf(PAGE), directedBy: WITHHELD }, "the member is still stated");
-      for (const ctx of Object.values(w.ctx)) {
-        assert.deepEqual(directions(receiptsOf(w.provenance, ctx, bytes)), [WITHHELD], kind);
+  // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+  "with no reader registered an act of any kind is withheld from every caller, only a sweep's being said to be standing intent":
+    async (s) => {
+      const w = await world(s);
+      for (const kind of KINDS) {
+        const bytes = digest(`by a ${kind}`);
+        const { receipt } = capture(w, bytes, direct(PAGE, HOST, { directedBy: actOf(kind) }));
+        assert.deepEqual(receipt.fetch, { ...fetchOf(PAGE), directedBy: withheld(kind) }, "the member is still stated");
+        for (const ctx of Object.values(w.ctx)) {
+          assert.deepEqual(directions(receiptsOf(w.provenance, ctx, bytes)), [withheld(kind)], kind);
+        }
       }
-    }
-  },
+    },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "the act is shown only to a caller its reader lets see it, by every read of receipts": async (s) => {
@@ -114,11 +119,8 @@ export const Cases = casesObject({
       inTx(w.intakeStore, (tx) => {
         const made = createDocument(w, tx, [], w.ctx.bo);
         value(registerBytes(w.provenance, tx, w.ctx.bo, file, made.bundle, []));
-        return recordReceipt(w.provenance, tx, w.ctx.bo, file, made.bundle, "document", {
-          route: "unpacked",
-          container: zip,
-          innerPath: "a.pdf",
-        });
+        const cutFile = unpackedFrom(w, zip, "a.pdf");
+        return recordReceipt(w.provenance, tx, w.ctx.bo, file, made.bundle, "document", cutFile);
       }),
     );
     assert.deepEqual(cut.fetch?.directedBy, WITHHELD, "answered to Bo, who cut it, as Bo may see it");
@@ -350,7 +352,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const held = capture(w, digest("minutes"));
     const byRun = direct(PAGE, HOST, { directedBy: actOf("run") });
-    const cutFile: Observation = { route: "unpacked", container: digest("minutes"), innerPath: "a.pdf" };
+    const cutFile = unpackedFrom(w, digest("minutes"), "a.pdf");
     for (const observed of [byRun, direct(), uploaded("ann"), uploaded(), cutFile]) {
       refusedWith(
         receive(w, digest("minutes"), held.document, observed, w.ctx.assistant),
@@ -381,9 +383,9 @@ export const Cases = casesObject({
     }
     assert.deepEqual(asked.splice(0), ["sweep-hidden", "sweep-open", "sweep-hidden"]);
     assert.deepEqual(directions(receiptsAt(w.provenance, w.ctx.bo, PAGE, 0, 10).receipts), [
-      WITHHELD,
+      UNDER_INTENT,
       sweep("sweep-open"),
-      WITHHELD,
+      UNDER_INTENT,
     ]);
     assert.deepEqual([...new Set(asked)].sort(), ["sweep-hidden", "sweep-open"]);
   },
@@ -400,9 +402,9 @@ export const Cases = casesObject({
     );
     value(registerActReader(w.provenance, "request", () => true));
     const held = capture(w, digest("minutes"), direct(PAGE, HOST, { directedBy: actOf("sweep") }));
-    assert.deepEqual(held.receipt.fetch, { ...fetchOf(PAGE), directedBy: WITHHELD });
+    assert.deepEqual(held.receipt.fetch, { ...fetchOf(PAGE), directedBy: UNDER_INTENT });
     value(receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { directedBy: actOf("request") })));
-    const shown = [WITHHELD, actOf("request")];
+    const shown = [UNDER_INTENT, actOf("request")];
     assert.deepEqual(directions(receiptsOf(w.provenance, w.ctx.bo, digest("minutes"))), shown);
     assert.deepEqual(directions(receiptsAt(w.provenance, w.ctx.bo, PAGE, 0, 10).receipts), shown);
   },
