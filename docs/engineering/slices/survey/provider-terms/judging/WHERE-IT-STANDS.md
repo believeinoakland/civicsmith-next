@@ -1,6 +1,6 @@
 # The AI provider reference: where it stands, and how to finish it
 
-**Finished on 22 December 2026, but for one step.** The reference is [`../../../PROVIDERS.md`](../../../PROVIDERS.md), and every verdict is in [`../VERDICTS.md`](../VERDICTS.md). The third reader's answers are in `round2/out-T`, the last blind reader's corrections in `round2/corrections.json`, the privacy checks and openings in `round2/out-P` by `PRIVACY.md`. `scripts/dock2.py`, `final2.py` and `report2.py` rebuild it all. *Left:* Bob runs the packet with names removed through another company's AI; where it disagrees, reopen the verdict. What follows is how it stood before.
+**Finished on 22 December 2026, but for one step.** The reference is [`../../../PROVIDERS.md`](../../../PROVIDERS.md), and every verdict is in [`../VERDICTS.md`](../VERDICTS.md). The third reader's answers are in `round2/out-T`, the last blind reader's corrections in `round2/corrections.json`, the privacy checks and openings in `round2/out-P` by `PRIVACY.md`. `scripts/dock2.py`, `final2.py` and `report2.py` rebuild it all. *Left:* Bob runs the packet with names removed ([`BLIND-PACKET.md`](BLIND-PACKET.md), sent to him on 22 December; `KEY.json` says which packet is whose, and is not for that AI) through another company's AI; where it disagrees, reopen the verdict. What follows is how it stood before.
 
 For harvest map §6 item 336. Written 22 December 2026 by the discussion session, for whoever goes on with it.
 
