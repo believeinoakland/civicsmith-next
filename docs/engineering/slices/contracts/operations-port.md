@@ -26,3 +26,35 @@
 **Not read.** The old sources but for the heads of `named-requests`, `link-sweep`'s schema and matcher; old `following`'s requirements only where they meet this package. Of the contracts it rests on, the parts used here. Of the entries cited, those the package implements were read whole; some others by title alone.
 
 **For the blind check, where a fault is likeliest:** anything by which a call could learn of another project's act (`Watch.schedule`, `failing`, the archive item, which rests on fetch's count over every act, `proposedWatches`, `already_held`); `checkNow` under an act that does not run; the two steps where a verdict is withdrawn; what a look sets on two versions at once; `takeOverAct` on a sweep whose project has no active owner.
+
+## Fixes
+
+22 December 2026, from `operations-verify.md`. Each finding was checked against the canon and the contracts it rests on. 25 fixed, none rejected; V20 also needs the coordinator's folds. No test: nothing is bound, so each promise below is a test owed with the implementation. Type check and `biome check` pass.
+
+- **V1, fixed.** No two acts share a fetch; each presents as its own member (`Behind`). Watches with different `page` or `archiveSave` no longer meet.
+- **V2, fixed.** What is written on the shared document is stated (`Look`): a project's ordinary confirmation is not. The archive fallback goes by the act's own looks (`ArchiveDueCode`). Needs `intake/capture` and `intake/fetch` (`operations.md`).
+- **V3, fixed.** `watchedReader` is offered to the root, reads only watches made for no project, and is joined there with `slice/following`'s.
+- **V4, fixed.** `checkNow` refuses an ended watch (`act_ended`).
+- **V5, fixed.** `AddressClosed`: refused by every act that would fetch there and passed over by every sweep, an original given up included; a member's own capture opens it again.
+- **V6, fixed.** `watchInvestigation`, called in the member's own act, in place of the slot and the consumer's writing; who is behind and how it ends are stated.
+- **V7, fixed.** `Schedule` has `governs: "nothing"`; `setFrequency` refuses a shell (`address_unwatchable`).
+- **V8, fixed.** `PauseNow` has `pause_unread`; `checkNow` answers it with the looks.
+- **V9, fixed.** `ActUnknown` covers an act whose document the call may not see; a limited document is watched only for one of its projects (`document_limited`), so `watchDocument` never meets a watch it may not tell.
+- **V10, fixed.** Untried links go first, in the order met; a format not taken is remembered; `budget_below_pages`.
+- **V11, fixed.** `RunEnded` with what cut it, at the next turn at the latest; `not_run` in `ActEntry`; `fetchingPauses`.
+- **V12, fixed.** `Running` tells the turn, due and overdue whether or not the act runs; "due" and the order are defined.
+- **V13, fixed.** `Watch.from` and `from` in `ActEntry`; the proposal of a watch has all `watchDocument` asks; when a basis is `proposed` is stated.
+- **V14, fixed.** One look for each address tried, each judged by itself, so a publisher's removal is flagged though a mirror serves.
+- **V15, fixed.** The four are assigned in `operations.md`, and the contract says that others raise them.
+- **V16, fixed.** The recheck item is for every act; `takeOverAct` ends `browser_unread`.
+- **V17, fixed.** `FoundNotFollowed` with its reason, in place of `out_of_scope`; `not_rendered` holds both rendering codes.
+- **V18, fixed.** `Look` states which finding writes which status.
+- **V19, fixed.** `QUIET_LOOKS` sorts every finding; a look a member asked for never lengthens.
+- **V20, fixed as far as this branch may.** `Schedule` says "as its project watches it"; the words to fold for five entries are in `operations.md`. No canon was folded.
+- **V21, fixed.** The To-do of a project's act goes to its owners.
+- **V22, fixed.** `sweepPassedOver` names each link passed over; a format not taken is among the fetched alone.
+- **V23, fixed.** `StandingWork` gives a sweep a project; `declineStanding` asks for having joined.
+- **V24, fixed.** `watchDocument` says whether the watch `stood` and what a new start keeps; `changeWatch`; `CLAUDE.md` corrected.
+- **V25, fixed.** The promises stand on `ActId`, `OperationsConsumer`, `Behind`, `AddressClosed` and `WorkOrder`, each under its own citations.
+
+**Packages whose contracts use a changed item:** none; no other `contract.ts` imports this package.

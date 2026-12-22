@@ -6,7 +6,8 @@
 // Finding a change is mechanical, and what it means is never said here. Bytes come through `intake/capture`, and
 // nothing in them is read before file safety releases them, so a look that brought new bytes is settled in two steps.
 // It lives in the corpus. An act made for a project is seen only by those who see that project, and every read below
-// answers a call that may not see an act as though it had never been made.
+// answers a call that may not see an act as though it had never been made. What a look finds of the source itself, such
+// as another version or a removal, is evidence and the team's (`Look`); whose look found it is not told.
 
 import type { FormatKey } from "@civicsmith/found-formats";
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
@@ -18,16 +19,19 @@ import type {
   InformationId,
   OverLimit,
   PageAs,
+  WatchedReader,
   Weighing,
 } from "@civicsmith/intake-capture";
 import type {
   AddressCode,
+  AddressNotCovered,
   AllowanceSpent,
   ArchiveSaveChoice,
   CoolingOff,
   FailureReason,
   Fetching,
   OrderCode,
+  OwnHost,
   SourceReason,
   Through,
 } from "@civicsmith/intake-fetch";
@@ -114,9 +118,27 @@ export type WatchId = Id<"WATCH">;
 export type NamedRequestId = Id<"NREQ">;
 /** A sweep's id. */
 export type SweepId = Id<"SWEEP">;
-/** Any act kept here by which the system fetches on its own. */
+/** Any act kept here by which the system fetches on its own, and what each may fetch. In the scheduler's call an act
+ *  directs a fetch only while it runs (`Running`), and in a member's own as `checkNow` says. No fetch is signed in, and
+ *  none is directed by anything a caller passes. */
 // canon:q719ej — Standing intent
-export type ActId = WatchId | NamedRequestId | SweepId;
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:f5meeh — Fetching is governed by policy, never by the caller
+export type ActId =
+  /** A watch covers its one address, and whatever public address that leads to, which is then said (`Look.movedTo`). */
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  | WatchId
+  /** A named request covers the addresses it lists, and by a redirect only those on their hosts. What it brings in
+   *  enters at `collected`. */
+  // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+  // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
+  | NamedRequestId
+  /** A sweep covers its listing pages and what lies in its scope. A redirect out of it is recorded with its target and
+   *  not followed. What it brings in enters at `collected`. */
+  // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+  // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+  // canon:dq6gmy — What a sweep brings in always lands at collected, never higher
+  | SweepId;
 
 /** The three bundle types, `watch`, `named_request` and `sweep`, given by the composition root to `kernel/record`'s
  *  `bindRecordPackage`. Each act is a bundle of the team's record, written by a member's own act, its changes kept in
@@ -165,49 +187,11 @@ export type OperationsStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what operations is given; registers with fetch what a sweep covers and the gate of unattended fetching; with
- *  capture what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch as
- *  acts of the kind `request`), the reader of watched addresses (`registerWatchedReader`) and a forgetter
- *  (`registerDocumentForgetter`); with provenance and the log who may see a sweep, and with the log who may see a
- *  watch; with the record the focus of each bundle type and a judge that releases none; registers its consumers and
- *  the producers of `OPERATIONS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then fills the slots below.
- *
- *  **What may be fetched.** In the scheduler's call an act directs a fetch only while it runs (`Running`), and in a
- *  member's own at any time. A watch covers its one address, and
- *  whatever public address that leads to, which is then said (`Look.movedTo`). A named request covers the addresses it
- *  lists, and by a redirect only those on their hosts. A sweep covers its listing pages and what lies in its scope, and
- *  a redirect out of it is recorded with its target and not followed. No fetch is signed in, and none is directed by
- *  anything a caller passes. What is brought in enters at `collected`. In a member's own call (`checkNow`) the fetch
- *  presents as that member, and in the scheduler's as the member behind the act (`Behind`).
- *
- *  **The consumers.** `monitoring-cadence` looks at the watched addresses that are due, `named-requests` at the named
- *  requests, `gathering-sweep` runs the sweeps, and `archive-fallback` asks once more, without waiting for its turn,
- *  for an address whose archive fallback has fallen due, once in each run of failures. `standing-findings` fetches
- *  nothing: it settles looks that waited for a safety check or a reading, goes on with runs that waited for a listing
- *  page, and keeps the watches of `registerWatchedInvestigations`. While fetching is paused the first four want no wake,
- *  and the fifth goes on. Watches of one address that fall due together are served by one fetch, directed by one made
- *  for no project where there is one, and each has its own look in the log, in the same commit or that of its finding.
+/** What operations registers with the scheduler. The first four fetch, and want no wake while fetching is paused; the
+ *  fifth fetches nothing and goes on. One with nothing to do wants no wake.
  *
  *  Each takes a claim, which expires by itself, before it fetches; writes what a look set off before the look is marked
- *  settled, and marks it settled last; and leaves nothing that a second run would double. Where more is due than a
- *  batch, each takes what serves an objective's open gap first, then an aspiration in force (`registerWorkOrder`), then
- *  what has waited longest; what has waited longer than one whole interval of its own goes before all three. One with
- *  nothing to do wants no wake. No bias statement is read here, and none changes what is watched.
- *
- *  **Expunging.** In the transaction that expunges a document, every watch of its address and every named request that
- *  brought it in is stopped, whoever made it, so that nothing fetches it again, and a sweep that filed it never fetches
- *  that address again. The member behind each stopped act is told that it was. */
-// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-// canon:f5meeh — Fetching is governed by policy, never by the caller
-// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
-// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
-// canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
-// canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
-// canon:dq6gmy — What a sweep brings in always lands at collected, never higher
-// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+ *  settled, and marks it settled last; and leaves nothing that a second run would double. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -216,15 +200,37 @@ export type RegistrationRefused = "registration_refused";
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:m7q03v — What hangs on the alarm
-// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
-// canon:sygewt — Every look is recorded, including one that found nothing
-// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-// canon:tk9pk1 — Watched addresses
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type OperationsConsumer =
+  /** Looks at the watched addresses that are due. */
+  // canon:tk9pk1 — Watched addresses
+  | "monitoring-cadence"
+  /** Asks for the documents of the named requests that are due. */
+  // canon:39a4cx — Keep named requests and ratified sweeps running
+  | "named-requests"
+  /** Runs the sweeps that are due. */
+  // canon:39a4cx — Keep named requests and ratified sweeps running
+  | "gathering-sweep"
+  /** Asks once more, without waiting for its turn, for an address whose archive fallback has fallen due by the act's
+   *  own looks (`ArchiveDueCode`), once in each run of failures. */
+  // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+  | "archive-fallback"
+  /** Settles looks that waited for a safety check or a reading, and goes on with runs that waited for a listing
+   *  page. */
+  // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+  | "standing-findings";
+
+/** Takes what operations is given; registers with fetch what a sweep covers and the gate of unattended fetching; with
+ *  capture what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch as
+ *  acts of the kind `request`) and a forgetter (`registerDocumentForgetter`), which does what `AddressClosed` says;
+ *  with provenance and the log who may see a sweep, and with the log who may see a watch; with the record the focus of
+ *  each bundle type and a judge that releases none; registers its consumers (`OperationsConsumer`) and the producers of
+ *  `OPERATIONS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
+ *  root, at startup, which then fills the slots below. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 export declare const startOperations: (
   start: OperationsStart,
 ) => Outcome<
@@ -235,7 +241,10 @@ export declare const startOperations: (
 
 // ---- shared by the ops ----
 
-/** No act of that id is held, or the call may not see it; the two answer alike. */
+/** No act of that id is held, or the call may not see it, or may not see the document it is judged against; all answer
+ *  alike. Every read of several acts leaves such an act out in the same way. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export type ActUnknown = "act_unknown";
 /** No project of that id is held, or the call does not see it; the two answer alike. */
 export type ProjectUnknown = "project_unknown";
@@ -243,6 +252,19 @@ export type ProjectUnknown = "project_unknown";
 export type ActMovedOn = "act_moved_on";
 /** The act is not one this fits as it stands: it is stopped already, or stands already, or has not paused. */
 export type ActStanding = "act_standing";
+/** A document of the address, one the whole team could see, was expunged, or given up for its redacted copy, and no
+ *  member has captured the address since.
+ *
+ *  In the transaction that removes such a document, every watch of its address and every named request that lists it is
+ *  stopped, whoever made it, and the member behind each is told. From then on no act here directs a fetch of that
+ *  address, by a redirect or in a member's own call either: a watch or a request of it is refused, and a sweep passes
+ *  it over. It opens again once a member's own capture (`intake/capture`), made since, is held at that address, and a
+ *  watch is then of that document. The address is kept for this as a digest alone. Where the document removed was
+ *  limited to projects, only the acts judged against it are stopped and no address is closed, since either would tell
+ *  of it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type AddressClosed = "address_closed";
 /** The position given is not one this read made. */
 export type PositionMalformed = "position_malformed";
 /** A reason is blank, or longer than `REASON_MAX`. */
@@ -252,15 +274,20 @@ export declare const REASON_MAX: 2000;
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
 export declare const OPERATIONS_PAGE_MAX: 200;
 
+/** How the pause of unattended fetching stands, which every answer about looks states: the pause; `null` while there is
+ *  none; or that it cannot be read, when nothing is fetched either. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+export type PauseNow = FetchingPaused | "pause_unread" | null;
+
 /** A page of a read: its items; the opaque position to read the next page after, or `null` when nothing more that the
- *  call may see follows; and the pause of unattended fetching, `null` while there is none, which every answer states.
- *  It is filled with what the call may see, and says nothing of what it passed over. */
+ *  call may see follows; and how the pause stands. It is filled with what the call may see, and says nothing of what it
+ *  passed over. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 // canon:m3nb22 — A count is a disclosure
 export type OperationsPage<T> = {
   readonly items: readonly T[];
   readonly next: string | null;
-  readonly paused: FetchingPaused | null;
+  readonly paused: PauseNow;
 };
 
 /** The most often, or least, that something is looked at. `per_meeting` follows a body's meetings
@@ -274,9 +301,12 @@ export declare const FREQUENCIES: readonly Frequency[];
 export declare const INTERVAL_HOURS: Readonly<Record<Exclude<Frequency, "per_meeting">, number>>;
 
 /** The member behind an act: whoever last made it, changed what it fetches, ratified it or took it over, since when,
- *  and whether they are an active member now, `null` where that cannot be told. Every fetch of the act presents as
- *  them. */
+ *  and whether they are an active member now, `null` where that cannot be told. Every fetch of the act in the
+ *  scheduler's call presents as them, and one in a member's own (`checkNow`) as that member. No two acts share a fetch,
+ *  though they ask for one address, so what is said of a look is true of the act it is told under and of no other. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+// canon:m3nb22 — A count is a disclosure
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export type Behind = { readonly member: Actor; readonly since: Instant; readonly active: boolean | null };
 
@@ -287,15 +317,15 @@ export type NotRunning =
   | "fetching_paused"
   /** Whether it is paused cannot be read, which stops it too. */
   | "pause_unread"
-  /** The member behind it has left the team, or that cannot be told. It runs again once another member takes it over, or
-   *  that member is active again. */
+  /** The member behind it has left the team, or that cannot be told. It runs again once another member takes it over,
+   *  or that member is active again. */
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   | "member_gone"
-  /** The browser of the member behind it has never been read, so there is nothing true to present as. It is read at
-   *  that member's next act on the act. */
+  /** The browser of the member behind it has never been read, so there is nothing true to present as. It runs
+   *  once it is read, as at that member's next act on it, or once another takes it over. */
   // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
   | "browser_unread"
-  /** A member stopped it, or it was stopped with a document that was expunged. */
+  /** A member stopped it, or it was stopped with a document that was removed (`AddressClosed`). */
   | "stopped"
   /** Its last day has passed. */
   // canon:068rfb — A watched address may be given an end date, after which it is never due
@@ -324,13 +354,18 @@ export type NotRunning =
   // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
   | "backlog_unread";
 
-/** Whether an act runs, and if so when it is next due, whether that is now, and whether it has waited longer than one
- *  whole interval of its own; else why it does not. */
+/** When an act's next turn is, whether that has come, and whether it has waited longer than one whole interval of its
+ *  own; and whether it runs, or why not. The turn is told though the act does not run, as while fetching is paused or
+ *  the member behind it is gone; `next` is `null`, and it is neither due nor overdue, where it has no turn to come:
+ *  stopped, ended, done, unwatchable, not in force, or following meetings that cannot be told. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
+// canon:tk9pk1 — Watched addresses
+// canon:hnwasj — Pause unattended fetching and read its due slate
 // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
-export type Running =
-  | { readonly runs: true; readonly next: Instant; readonly due: boolean; readonly overdue: boolean }
-  | { readonly runs: false; readonly why: readonly [NotRunning, ...NotRunning[]] };
+export type Running = { readonly next: Instant | null; readonly due: boolean; readonly overdue: boolean } & (
+  | { readonly runs: true }
+  | { readonly runs: false; readonly why: readonly [NotRunning, ...NotRunning[]] }
+);
 
 // ---- what a look found ----
 
@@ -376,6 +411,10 @@ export type CannotTell =
   // canon:k02as2 — A shell's match never reads "unchanged"
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
   | "shell"
+  /** The page shows itself only in a browser, and none could render it, or it stayed empty in one: nothing was taken
+   *  in. */
+  // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
+  | "not_rendered"
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */
@@ -395,12 +434,17 @@ export type FoundRemoved = {
   readonly first: Instant;
   readonly confirmed: boolean;
 };
-/** A redirect led out of what the act covers: it was not followed, and nothing at its target was fetched
- *  (`Look.movedTo` names it). */
+/** A redirect was not followed, and nothing at its target was fetched (`Look.movedTo` names it): it led out of what the
+ *  act covers, to an address that is not public https, to one of the team's own hosts, or on without end. It is stated
+ *  and never flagged. */
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-export type FoundOutOfScope = { readonly found: "out_of_scope" };
+// canon:jdn93k — A refusal by a source is recorded as a refusal
+export type FoundNotFollowed = {
+  readonly found: "not_followed";
+  readonly why: AddressNotCovered | AddressCode | OwnHost | "too_many";
+};
 /** The source refused, by its reason and status, or could not be reached. Neither is a change, and neither is flagged.
- *  Each counts towards the archive fallback, as `intake/fetch` counts. */
+ *  Each counts towards the act's own archive fallback (`ArchiveDueCode`). */
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 // canon:jdn93k — A refusal by a source is recorded as a refusal
 export type FoundUnreachable = {
@@ -419,13 +463,13 @@ export type FoundHeldBack = {
   readonly until: Instant;
 };
 /** The source answered and nothing was taken in: the file is over its kind's limit, is a folder or a form of Drive's
- *  that is no document, or could not be kept. */
+ *  that is no document, is of a format the sweep does not take, or could not be kept. */
 export type FoundNotTaken = {
   readonly found: "not_taken";
-  readonly why: OverLimit | FilesUnavailable | "drive_not_a_document" | "drive_shell";
+  readonly why: OverLimit | FilesUnavailable | "drive_not_a_document" | "drive_shell" | "format_not_taken";
 };
-/** Nothing was sent, by fetch's own judgment of the order. */
-export type FoundNotSent = { readonly found: "not_sent"; readonly why: OrderCode | AddressCode };
+/** Nothing was sent, by fetch's own judgment of the order, or because the address is closed. */
+export type FoundNotSent = { readonly found: "not_sent"; readonly why: OrderCode | AddressCode | AddressClosed };
 
 /** What a look found. */
 export type Found =
@@ -435,7 +479,7 @@ export type Found =
   | FoundWaiting
   | FoundIndeterminate
   | FoundRemoved
-  | FoundOutOfScope
+  | FoundNotFollowed
   | FoundUnreachable
   | FoundHeldBack
   | FoundNotTaken
@@ -453,18 +497,35 @@ export declare const REMOVAL_WINDOW_HOURS: 24;
  *  said once; whether either was drawn by a browser, when what the page holds is undetermined whatever was found; and
  *  whether it flagged what cites the document (`flagged`).
  *
+ *  **Several addresses.** A request's addresses are tried in order until one gives the document, and each one tried has
+ *  a look of its own. Each is judged by itself: where the version judged against came from an address that now answers
+ *  "not found", that is a removal, first unconfirmed and then flagged, though a mirror still serves the document. An
+ *  address the version did not come from flags nothing.
+ *
  *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
- *  Each sets how the source stands (`intake/capture`'s `recordSourceStatus`) on the version judged against and on the
- *  one served just before, so that everything citing either is looked at again; a later look that finds the first
- *  served again sets it back. The version judged against is never moved by a look (`takeVersion`), so a changed source
- *  goes on reading as changed, and raises nothing more until it serves something new. */
+ *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
+ *  and raises nothing more until it serves something new.
+ *
+ *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
+ *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
+ *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
+ *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
+ *  written for. What cites either is flagged at the first two. These are facts of the source, and everyone who sees the document
+ *  is told them, with their instant and never by whose look. An ordinary confirmation is written as `unchanged` only by
+ *  an act made for no project: a project's own is kept with its looks, since a fresh date beside a document would tell
+ *  others that someone watches it. No other finding writes anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+// canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
 // canon:e395cv — An information item's source status
+// canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
+// canon:6c70ab — When the stack was only likely, the answer is "undetermined"
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:m3nb22 — A count is a disclosure
 // canon:raxyqd — A changed watched address is captured anew, and a watch never advances the baseline
 // canon:tk9pk1 — Watched addresses
 // canon:5x3e2t — Check a source now
@@ -485,7 +546,8 @@ export type Look = {
 
 /** Takes a watch or a named request, a position (or `null`) and a limit, and answers every look made for it, newest
  *  first, one that found nothing included. A look answers for this act alone: that the address was looked at for
- *  another act too is not said. A sweep's looks are in its runs. Admitted to a member's session and to the assistant. */
+ *  another act too is not said. A sweep's looks are in its runs. Admitted to a member's session and to the
+ *  assistant. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export declare const looksFor: Op<
@@ -495,21 +557,32 @@ export declare const looksFor: Op<
   "look"
 >;
 
+/** The last day of the act has passed, after which no look is written for it: `setWatchEnd` states another, or none. */
+// canon:068rfb — A watched address may be given an end date, after which it is never due
+export type ActEnded = "act_ended";
+
+/** What looking there and then answers: the looks made, in the order the addresses were tried, one for a watch; and how
+ *  the pause stands. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+// canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
+export type Looked = { readonly looks: readonly [Look, ...Look[]]; readonly paused: PauseNow };
+
 /** Takes a watch or a named request, and looks now, in the caller's own call and presenting as them, whether or not it
- *  is due, stopped, ended or paused, and whether or not unattended fetching is: it answers the look. New bytes answer
- *  `waiting`, and settle by themselves. The look counts as the act's last, so its next turn is counted from it. Admitted
- *  to a session of a member who holds contribute; its effect outside the record cannot be taken back. */
+ *  is due, stopped or paused, and whether or not unattended fetching is: it answers what the looks found. New bytes
+ *  answer `waiting`, and settle by themselves. The act's next turn is counted from it, and it never lengthens an
+ *  interval (`QUIET_LOOKS`). Admitted to a session of a member who holds contribute; its effect outside the record
+ *  cannot be taken back. */
 // canon:5x3e2t — Check a source now
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export declare const checkNow: Op<
   { readonly act: string },
-  Look,
-  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown,
+  Looked,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown | ActEnded | AddressClosed,
   "authored"
 >;
 
-/** Takes a watch or a named request, a document of the same address that a look of it brought or met, and says that
+/** Takes a watch or a named request, a document that a look of it brought or met at one of its addresses, and says that
  *  later looks are judged against that one: the version the member accepts. It verifies nothing, and clears no flag.
  *  Where what is held is a shell, a fresh capture is filed beside it by `checkNow`, and taken by this. Admitted to a
  *  session of a member who holds contribute and, where the act is a project's, has joined it. */
@@ -542,22 +615,34 @@ export type FrequencySet = {
   readonly at: Instant;
 };
 
-/** How many looks in a row that find nothing moved lengthen the interval of a contract by one step. */
+/** How many quiet looks in a row lengthen the interval of a contract by one step.
+ *
+ *  A look is quiet when its turn had come and it found the source `unchanged`, by its bytes or in all but machinery and
+ *  surroundings, from the source itself. The count goes back to none, and the interval to where its contract starts, at
+ *  a change of any judgment, a removal, confirmed or not, a refusal, a source out of reach, a redirect not followed, a
+ *  look that could not tell, bytes not taken in, and an archive's copy, which says nothing of the source today. It
+ *  stands as it was at a look the team's pacing held back, one that sent nothing, a first version, one still `waiting`,
+ *  which counts as what it settles to, and a quiet look a member asked for: one of theirs that found anything else
+ *  resets the count like any. */
 // canon:79x0sj — A quiet source earns a longer interval step by step, never past monthly, and only from a contract default
+// canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
 export declare const QUIET_LOOKS: 10;
 
-/** What governs how often a watched address is looked at.
+/** What governs how often a watched address is looked at, as its project watches it: once for all versions of the
+ *  address, by what the version judged against is.
  *  - `own`: the frequency an owner of the watch's project set.
  *  - `contract`: what the document is: a list is looked at daily and any other document weekly. `now` is the interval
- *    in force, after as many steps up as quiet looks earned, never past monthly; a change, or a look that could not
- *    tell or reach the source, returns it to `starts`.
+ *    in force, after as many steps up as quiet looks earned (`QUIET_LOOKS`), never past monthly.
  *  - `unread`: what the document is has not been told, as before its first reading, and it is looked at weekly.
+ *  - `nothing`: what is held is an application's shell, which can show no change, so there is no frequency. One an
+ *    owner set stays on the watch's history, and governs again once a version that is no shell is taken.
  *  `degraded` says that the document is a list whose entries could not be read, watched for its substance alone. */
 // canon:3ws79s — An address's own authored frequency governs how often it is checked; otherwise its contract does
 // canon:79x0sj — A quiet source earns a longer interval step by step, never past monthly, and only from a contract default
 // canon:j323sj — Frequency is scheduled per address, once, against its current version
 // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
 // canon:cjsybp — The contracts are substance, membership and unmonitorable
+// canon:fkvkdf — An unmonitorable address has no frequency, and a look at one grades no change and raises no re-evaluation
 export type Schedule =
   | { readonly governs: "own"; readonly set: FrequencySet }
   | {
@@ -569,10 +654,14 @@ export type Schedule =
       readonly steps: 0 | 1 | 2;
       readonly quiet: number;
     }
-  | { readonly governs: "unread"; readonly now: Frequency };
+  | { readonly governs: "unread"; readonly now: Frequency }
+  | { readonly governs: "nothing"; readonly watching: "unmonitorable" };
 
-/** How a watch came to be: a member asked for it; an owner took up a proposal (`ProposedWatch`); or it stands because
- *  the project's investigation is watched (`registerWatchedInvestigations`), for as long as it is. */
+/** How a watch came to be.
+ *  - `asked`: a member asked for it, by themself or by taking up a proposal (`Watch.from`).
+ *  - `proposed`: the same, by an owner of its project while `proposedWatches` proposed the document to it.
+ *  - `investigation`: it stands because the project's investigation is watched (`watchInvestigation`), for as long as it
+ *    is. */
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
@@ -584,15 +673,16 @@ export type WatchEnd = { readonly day: string; readonly by: Actor; readonly at: 
 
 /** One watched address, as one project watches it, or the team where it is for none: its id and the version of its
  *  record; the address, as captured, its versions being one subject; the document looks are judged against, `null`
- *  until the first is brought in; its project; how it came to be; the member behind it; how a page is captured; how
- *  often it is looked at; whether it runs; its last day, `null` stating that none is set; its last look, `null` for
- *  none yet; the last that reached the source; and how many in a row have not, since when, the team's own holds counted
- *  apart. */
+ *  until the first is brought in; its project; how it came to be; how it was taken up from a proposal, `null`
+ *  where it was not; the member behind it; how a page is captured; how often it is looked at; whether it runs; its last
+ *  day, `null` stating that none is set; its last look, `null` for none yet; the last that reached the source; and how
+ *  many in a row have not, since when, the team's own holds counted apart. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
 // canon:tk9pk1 — Watched addresses
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:j323sj — Frequency is scheduled per address, once, against its current version
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Watch = {
   readonly watch: WatchId;
   readonly version: VersionKey;
@@ -600,6 +690,7 @@ export type Watch = {
   readonly against: InformationId | null;
   readonly project: Id<string> | null;
   readonly basis: WatchBasis;
+  readonly from: TakenUp | null;
   readonly behind: Behind;
   readonly page: PageAs;
   readonly archiveSave: ArchiveSaveChoice;
@@ -617,18 +708,28 @@ export type NoPublicAddress = "no_public_address";
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 export type DayRefused = "day_refused";
 
+/** The document is limited to projects, and the watch would be for none of them, so that its looks would name to others
+ *  a document they may not see. Told only to a caller who sees the document. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type DocumentLimited = "document_limited";
+
 /** Takes a document, the project it is watched for (`null` for the team at large), how a page is captured, whether a
- *  public archive is asked to save what is new, and a last day (or `null`), and watches the document's address,
- *  answering the watch: its looks are judged against that document. Nothing is fetched by this act; it is due at once.
+ *  public archive is asked to save what is new, and a last day (or `null`), and watches the document's address: its
+ *  looks are judged against that document. It answers the watch, and whether it `stood` already. Nothing is fetched by
+ *  this act; it is due at once.
  *
- *  An address has one watch in each project, and one of no project. Where that watch stands already it is answered as it
- *  is, and nothing is changed; where it was stopped or has ended, it stands again, the caller behind it. That another
- *  project watches the address is not said, and nothing one project does with its watch reaches another's.
+ *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is and
+ *  nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that stood
+ *  for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it stands
+ *  again as now asked, judged against the document now given and the caller behind it; a frequency its owner set stays,
+ *  and so does its history. That another project watches the address is not said, and nothing one project does with its
+ *  watch reaches another's.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeStanding`). */
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 // canon:n3n7eb — Ask for a document to be monitored
+// canon:raxyqd — A changed watched address is captured anew, and a watch never advances the baseline
 // canon:qcs3cf — A document already in hand enters under the intake rules, and a request for it is optional
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:m3nb22 — A count is a disclosure
@@ -640,21 +741,40 @@ export declare const watchDocument: Op<
     readonly archiveSave: ArchiveSaveChoice;
     readonly until: string | null;
   },
-  Watch,
+  { readonly watch: Watch; readonly stood: boolean },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | DocumentUnknown
   | NoPublicAddress
+  | AddressClosed
+  | DocumentLimited
   | ProjectUnknown
   | NotJoined
   | DayRefused,
   "authored"
 >;
 
+/** Takes a watch, the version of it the caller read, how a page is captured and whether a public archive is asked, and
+ *  writes both in place of what it says, the earlier kept in its history. The caller is then the member behind it. It
+ *  does not set a stopped one going. Admitted to a session of a member who holds contribute and, where the watch is a
+ *  project's, has joined it. */
+// canon:n3n7eb — Ask for a document to be monitored
+export declare const changeWatch: Op<
+  {
+    readonly watch: string;
+    readonly version: string;
+    readonly page: PageAs;
+    readonly archiveSave: ArchiveSaveChoice;
+  },
+  Watch,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown | NotJoined | ActMovedOn,
+  "authored"
+>;
+
 /** Takes a watch and a day, or `null` to state none, and sets the last day it is looked at. After it the watch is never
- *  due, no look is written for it and no item raised. Every day set stays on its history. Admitted to a session of a
- *  member who holds contribute and, where the watch is a project's, has joined it. */
+ *  due, no look is written for it, a member's own included, and no item raised. Every day set stays on its history.
+ *  Admitted to a session of a member who holds contribute and, where the watch is a project's, has joined it. */
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export declare const setWatchEnd: Op<
@@ -667,6 +787,10 @@ export declare const setWatchEnd: Op<
 /** The watch is for no project, so nobody owns the project it is for: what the document is governs it. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 export type NoProject = "no_project";
+/** What is held of the address is an application's shell, which has no frequency. Going back to what the document is
+ *  (`null`) is still taken. */
+// canon:fkvkdf — An unmonitorable address has no frequency, and a look at one grades no change and raises no re-evaluation
+export type AddressUnwatchable = "address_unwatchable";
 
 /** Takes a watch, a frequency, or `null` to go back to what the document is, and why, and sets the frequency at which
  *  its project watches the address. A setting is never edited: the next one stands in its place, and all stay on the
@@ -676,15 +800,15 @@ export type NoProject = "no_project";
 export declare const setFrequency: Op<
   { readonly watch: string; readonly frequency: Frequency | null; readonly why: FrequencyReason },
   Watch,
-  ArgumentsMalformed | NotASession | ActUnknown | NoProject | NotAnOwner | ReasonMalformed,
+  ArgumentsMalformed | NotASession | ActUnknown | NoProject | NotAnOwner | AddressUnwatchable | ReasonMalformed,
   "authored"
 >;
 
-/** Takes which watches to read (all; those that run; due now; that do not run; or whose last look flagged something), a
- *  project, an address or a document whose address they watch (each `null` for any), a position and a limit, and
- *  answers them, those due first and then by when they are next due. A watch that is not looked at is listed with why,
- *  never left out. One whose document the call may not see is absent. Admitted to a member's session and to the
- *  assistant. */
+/** Takes which watches to read (all; those that run; whose turn has come, though they do not run; that do not run; or
+ *  whose last look flagged something), a project, an address or a document whose address they watch (each `null` for
+ *  any), a position and a limit, and answers them, those due first, then by when they are next due, and last those with
+ *  no turn to come. A watch that is not looked at is listed with why, never left out. Admitted to a member's session
+ *  and to the assistant. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
 // canon:tk9pk1 — Watched addresses
 // canon:m3nb22 — A count is a disclosure
@@ -754,7 +878,10 @@ export type FieldFault =
   // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
   | "term_too_large"
   /** The format is not one `found/formats` tells apart. */
-  | "format_unknown";
+  | "format_unknown"
+  /** The run's fetches are no more than the listing pages, which count towards them, so it could fetch no document. */
+  // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
+  | "budget_below_pages";
 
 /** One thing wrong with what a member wrote: the field, its place in a list from 0 (`null` for no list), and what. */
 export type FieldFinding = { readonly field: string; readonly at: number | null; readonly fault: FieldFault };
@@ -800,7 +927,8 @@ export type RequestFields = {
 /** One named request: its id and the version of its record; its fields; its project, `null` for the team at large; the
  *  member behind it; how it was taken up from a proposal, `null` for one a member wrote; whether it runs; the document
  *  its looks are judged against, which is the first it brought in, or met, until a member takes another
- *  (`takeVersion`), `null` while the record does not have it; and its last look, `null` for none yet. */
+ *  (`takeVersion`), `null` while the record does not have it; and the last look of its last turn, which is the one that
+ *  gave the document where one did, `null` for none yet. */
 // canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
 // canon:65jd3f — Capturing several documents takes one request for each
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -825,7 +953,7 @@ export type NamedRequest = {
 export declare const plantRequest: Op<
   { readonly fields: RequestFields; readonly project: string | null },
   NamedRequest,
-  ArgumentsMalformed | NotASession | CapabilityMissing | FieldsRefused | ProjectUnknown | NotJoined,
+  ArgumentsMalformed | NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ProjectUnknown | NotJoined,
   "authored"
 >;
 
@@ -836,13 +964,21 @@ export declare const plantRequest: Op<
 export declare const changeRequest: Op<
   { readonly request: string; readonly version: string; readonly fields: RequestFields },
   NamedRequest,
-  ArgumentsMalformed | NotASession | CapabilityMissing | FieldsRefused | ActUnknown | NotJoined | ActMovedOn,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | FieldsRefused
+  | AddressClosed
+  | ActUnknown
+  | NotJoined
+  | ActMovedOn,
   "authored"
 >;
 
-/** Takes which requests to read (all; those that run; due now; that do not run; or whose document the record does not
- *  have), a project (`null` for any), a position and a limit, and answers them, those due first and then by when they
- *  are next due. Admitted to a member's session and to the assistant. */
+/** Takes which requests to read (all; those that run; whose turn has come, though they do not run; that do not run; or
+ *  whose document the record does not have), a project (`null` for any), a position and a limit, and answers them,
+ *  those due first, then by when they are next due, and last those with no turn to come. Admitted to a member's session
+ *  and to the assistant. */
 // canon:tk9pk1 — Watched addresses
 // canon:65jd3f — Capturing several documents takes one request for each
 export declare const namedRequests: Op<
@@ -873,8 +1009,8 @@ export type SweepState = "unratified" | "in_force" | "out_of_force";
  *  - `terms`: a link matches one when it is found in the link's text or its address, whatever the case. A term between
  *    slashes is a regular expression, any other a literal. `paths`: a link lies under one. `formats`: a file is one of
  *    these. An empty list asks nothing.
- *  - `budget.perRun`: the most fetches a run makes, its listing pages counted. `budget.backlog`: how many documents it
- *    brought in may wait for a member before it is held.
+ *  - `budget.perRun`: the most fetches a run makes, its listing pages counted, and more than there are of those.
+ *    `budget.backlog`: how many documents it brought in may wait for a member before it is held.
  *  - `archiveSave`: whether a public archive is asked to save what it brings in. */
 // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
 // canon:zk64f4 — Sweep
@@ -937,12 +1073,12 @@ export type SweepCondition = { readonly since: Instant } & (
   | { readonly condition: "silent"; readonly runs: number }
 );
 
-/** How many runs in a row that brought in nothing make a sweep silent. */
+/** How many runs in a row that brought in nothing make a sweep silent; one cut short is not counted. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 export declare const SILENT_RUNS: 4;
 /** When a run's yield departs from the sweep's history: once `runsBefore` runs were made, a run that brought in more
  *  than `times` times the median of the last `over` and more than `least`, or none where that median is at least
- *  `noneFrom`. */
+ *  `noneFrom`. A run cut short is neither judged nor counted. */
 // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
 export declare const YIELD_ANOMALY: {
   readonly runsBefore: 4;
@@ -1020,9 +1156,9 @@ export declare const ratifySweep: Op<
   "authored"
 >;
 
-/** Takes a project (`null` for any), which sweeps to read (all; in force; not in force; due now; or with something that
- *  may need a look), a position and a limit, and answers them, newest first. Admitted to a member's session and to the
- *  assistant. */
+/** Takes a project (`null` for any), which sweeps to read (all; in force; not in force; whose turn has come, though
+ *  they do not run; or with something that may need a look), a position and a limit, and answers them, newest first.
+ *  Admitted to a member's session and to the assistant. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 // canon:tk9pk1 — Watched addresses
 export declare const sweeps: Op<
@@ -1037,17 +1173,28 @@ export declare const sweeps: Op<
   "look"
 >;
 
-/** Why a link that matched was not fetched, or was fetched and not filed. */
+/** Why a link that matched was passed over, and not fetched. */
 // canon:1g9bz7 — What a sweep's run does
 export type LinkSkipped =
   /** This sweep brought in a document from that address before. */
   | "already_filed"
   /** The record holds a capture of that address that the whole team may see. */
   | "already_held"
-  /** The run's fetches were spent. The next run comes to it. */
+  /** The run's fetches were spent. A later run comes to it: a run takes first the links this sweep has never asked for,
+   *  in the order it first met them, and only then those it asked for and brought nothing from, the longest ago
+   *  first. */
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
   | "budget_spent"
-  /** The file is of a format the sweep does not take. It counted towards the budget. */
-  | "format_not_taken";
+  /** This sweep asked for it before, and its file was of a format the sweep does not take. It is asked for again once
+   *  the sweep is changed. */
+  | "format_not_taken_before"
+  /** A document of that address was removed from the record. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  | AddressClosed;
+
+/** One link a run passed over: its address, the listing page that carried it, and why. */
+// canon:1g9bz7 — What a sweep's run does
+export type LinkPassed = { readonly address: string; readonly from: string; readonly why: LinkSkipped };
 
 /** One listing page of a run: its address; what looking at it found; whether its links were read, which waits for its
  *  safety check, and why not: it still waits, is held out of use, is no list of links that can be read, or is larger or
@@ -1062,8 +1209,9 @@ export type ListingRead = {
   readonly links: number;
 };
 
-/** One link a run fetched: its address, where a redirect led, the listing page that carried it, what fetching it found,
- *  and the document it brought in (`filed`) or found held already, `null` for neither. */
+/** One link a run fetched: its address, where a redirect led, the listing page that carried it, what fetching it found
+ *  (`not_taken` for a format the sweep does not take, which counted towards the budget), and the document it brought in
+ *  (`filed`) or found held already, `null` for neither. */
 // canon:1g9bz7 — What a sweep's run does
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 export type LinkFetched = {
@@ -1075,11 +1223,20 @@ export type LinkFetched = {
   readonly document: InformationId | null;
 };
 
-/** One run of a sweep: its number among the sweep's; when it began and ended, `null` while it goes on, as when it waits
- *  for a listing page's safety check; as whom it presented; the version of the sweep it ran; its listing pages; how
- *  many links they carried, how many were cut before they were matched, and how many matched; the links it fetched;
- *  how many it passed over, by why; the documents it filed, counted; and its anomaly, `null` for none. A link that
- *  did not match is counted and never named. */
+/** How a run ended: when, and what cut it short, `null` where it went through all it had: the code by which the sweep
+ *  ran no longer, as when fetching was paused, it was stopped, the member behind it left or its project closed; that it
+ *  was changed or ratified again; or that its next turn came while listing pages still waited for their safety check.
+ *  So a run waits no longer than one turn, and the next never waits behind it. What it had not come to is not passed
+ *  over: a later run comes to it. */
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+// canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
+export type RunEnded = { readonly at: Instant; readonly cut: NotRunning | "sweep_changed" | "next_turn_came" | null };
+
+/** One run of a sweep: its number among the sweep's; when it began; how it ended, `null` while it goes on, as when it
+ *  waits for a listing page's safety check; as whom it presented; the version of the sweep it ran; its listing pages;
+ *  how many links they carried, how many were cut before they were matched, and how many matched; the links it fetched;
+ *  how many it passed over, by why, each named by `sweepPassedOver`; the documents it filed, counted; and its anomaly,
+ *  `null` for none, as for a run cut short. A link that did not match is counted and never named. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 // canon:1g9bz7 — What a sweep's run does
 // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
@@ -1087,7 +1244,7 @@ export type LinkFetched = {
 export type SweepRun = {
   readonly run: number;
   readonly began: Instant;
-  readonly ended: Instant | null;
+  readonly ended: RunEnded | null;
   readonly as: Actor;
   readonly version: VersionKey;
   readonly pages: readonly ListingRead[];
@@ -1115,6 +1272,20 @@ export declare const sweepRuns: Op<
   "look"
 >;
 
+/** The sweep has no run of that number. */
+export type RunUnknown = "run_unknown";
+
+/** Takes a sweep, one of its runs by number, a position (or `null`) and a limit, and answers the links that matched and
+ *  were passed over, in the order the run met them. Admitted to a member's session and to the assistant. */
+// canon:1g9bz7 — What a sweep's run does
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+export declare const sweepPassedOver: Op<
+  { readonly sweep: string; readonly run: number; readonly after: string | null; readonly limit: number },
+  OperationsPage<LinkPassed>,
+  ArgumentsMalformed | ActUnknown | RunUnknown | PositionMalformed,
+  "look"
+>;
+
 // ---- stopping, starting again, taking over ----
 
 /** Takes any act and a reason, `null` for none, and stops it: a watch or a request is `stopped`, and a sweep in force
@@ -1137,14 +1308,15 @@ export declare const stopAct: Op<
 export declare const resumeRequest: Op<
   { readonly request: string },
   NamedRequest,
-  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown | NotJoined | ActStanding,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown | AddressClosed | NotJoined | ActStanding,
   "authored"
 >;
 
-/** Takes any act that paused because the member behind it left the team, and takes it over: the caller is then behind
- *  it, its fetches present as them, and it runs again from its next turn. It never passes to anyone by itself. For a
- *  sweep, admitted to a session of an owner of its project, whose act ratifies it as it stands; for a watch or a
- *  request, of a member who holds contribute and, where it is a project's, has joined that project. */
+/** Takes any act that paused because the member behind it left the team, or because their browser was never read
+ *  (`browser_unread`), when that member may take it over too, and takes it over: the caller is then behind it, its
+ *  fetches present as them, and it runs again from its next turn. It never passes to anyone by itself. For a sweep,
+ *  admitted to a session of an owner of its project, whose act ratifies it as it stands; for a watch or a request, of a
+ *  member who holds contribute and, where it is a project's, has joined that project. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export declare const takeOverAct: Op<
@@ -1154,16 +1326,35 @@ export declare const takeOverAct: Op<
   "authored"
 >;
 
-/** Something done to an act, as its history keeps it: made, changed, set going, stopped, ratified or taken over; a
- *  frequency or a last day set; or another version taken to judge against. `by` is `null` for what the system did. */
+/** Something done to an act, as its history keeps it: made, changed, set going, stopped, ratified or taken over, with
+ *  how it was then taken up from a proposal, `null` where it was not; a frequency or a last day set; or another version
+ *  taken to judge against. `by` is `null` for what the system did.
+ *
+ *  `not_run` tells of turns that passed with no look: from when until when, how many, and every reason that held in
+ *  that time. It is written once, when the act runs again, so that no gap in its looks or runs goes unexplained; what
+ *  keeps it from running now is `Running`. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 // canon:068rfb — A watched address may be given an end date, after which it is never due
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:sygewt — Every look is recorded, including one that found nothing
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export type ActEntry = { readonly at: Instant; readonly by: Actor | null } & (
-  | { readonly did: "made" | "changed" | "set_going" | "ratified" | "taken_over"; readonly version: VersionKey }
+  | {
+      readonly did: "made" | "changed" | "set_going" | "ratified" | "taken_over";
+      readonly version: VersionKey;
+      readonly from: TakenUp | null;
+    }
   | { readonly did: "stopped"; readonly reason: string | null; readonly code: ForeignCode | null }
   | { readonly did: "frequency_set"; readonly set: FrequencySet }
   | { readonly did: "end_set"; readonly day: string | null }
   | { readonly did: "version_taken"; readonly document: InformationId }
+  | {
+      readonly did: "not_run";
+      readonly from: Instant;
+      readonly until: Instant;
+      readonly turns: number;
+      readonly why: readonly [NotRunning, ...NotRunning[]];
+    }
 );
 
 /** Takes any act, a position (or `null`) and a limit, and answers what was done to it, newest first. Admitted to a
@@ -1210,10 +1401,28 @@ export declare const resumeFetching: Op<
   "authored"
 >;
 
+/** One pause: the pause, and who ended it and when, `null` while it goes on. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+export type PauseHeld = {
+  readonly paused: FetchingPaused;
+  readonly resumed: { readonly by: Actor; readonly at: Instant } | null;
+};
+
+/** Takes a position (or `null`) and a limit, and answers every pause of unattended fetching, newest first. Admitted to
+ *  a member's session and to the assistant. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+// canon:sygewt — Every look is recorded, including one that found nothing
+export declare const fetchingPauses: Op<
+  { readonly after: string | null; readonly limit: number },
+  OperationsPage<PauseHeld>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+
 /** One act now due, with all a member needs to do it by hand: which, since when, what it asks for in its writer's
- *  words, where, and for a sweep what matches. An act is due though fetching is paused, and not where anything else
- *  keeps it from running. Every field is data to be shown quoted, whatever it says: none is an instruction to whoever,
- *  or whatever, reads it. */
+ *  words, where, and for a sweep what matches. An act whose turn has come is here though fetching is paused, and not
+ *  where anything but the pause keeps it from running. Every field is data to be shown quoted, whatever it says: none
+ *  is an instruction to whoever, or whatever, reads it. */
 // canon:t39epn — Due slate
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 // canon:tc3xdf — Every field of a request or sweep has a bounded grammar, and a field a member reads is shown only as quoted data
@@ -1223,8 +1432,8 @@ export type DueAct = { readonly due: Instant; readonly project: Id<string> | nul
   | { readonly of: "watch"; readonly act: WatchId; readonly address: string; readonly against: InformationId | null }
 );
 
-/** Takes a position (or `null`) and a limit, and answers what is due now, the longest due first, as the call may see it:
- *  the slate an edge writes to a file. Admitted to a member's session and to the assistant. */
+/** Takes a position (or `null`) and a limit, and answers what is due now, the longest due first, as the call may see
+ *  it: the slate an edge writes to a file. Admitted to a member's session and to the assistant. */
 // canon:t39epn — Due slate
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 // canon:hnwasj — Pause unattended fetching and read its due slate
@@ -1248,18 +1457,26 @@ export declare const fetchingPause: (operating: Operating) => Outcome<FetchingPa
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:yx4j66 — The division of labor: the instance executes, a session discovers, people decide
 export type StandingProposal =
-  | { readonly of: "watch"; readonly document: string; readonly project: string | null; readonly why: string }
+  | {
+      readonly of: "watch";
+      readonly document: string;
+      readonly project: string | null;
+      readonly page: PageAs;
+      readonly archiveSave: ArchiveSaveChoice;
+      readonly until: string | null;
+      readonly why: string;
+    }
   | { readonly of: "request"; readonly fields: RequestFields; readonly project: string | null; readonly why: string }
   | { readonly of: "sweep"; readonly fields: SweepFields; readonly project: string; readonly why: string };
 
-/** What a member asks for when they want one written: which of the two, for which project, and in their words what
- *  should be gathered. */
+/** What a member asks for when they want one written: which of the two, for which project, which a sweep always has,
+ *  and in their words what should be gathered. */
 // canon:tk9pk1 — Watched addresses
-export type StandingWork = {
-  readonly of: "request" | "sweep";
-  readonly project: string | null;
-  readonly gather: string;
-};
+// canon:c68ta4 — A sweep is a team-scoped record that names a project as its focus
+export type StandingWork = { readonly gather: string } & (
+  | { readonly of: "request"; readonly project: string | null }
+  | { readonly of: "sweep"; readonly project: string }
+);
 
 /** The kind of work whose results `proposeStanding` receives; accepting one vouches for no statement. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
@@ -1300,7 +1517,15 @@ export declare const askForStanding: Op<
 export declare const proposeStanding: Op<
   Proposed<StandingProposal>,
   ProposalHeld,
-  ArgumentsMalformed | FieldsRefused | DocumentUnknown | NoPublicAddress | ProjectUnknown | ReasonMalformed,
+  | ArgumentsMalformed
+  | FieldsRefused
+  | DocumentUnknown
+  | NoPublicAddress
+  | AddressClosed
+  | DocumentLimited
+  | ProjectUnknown
+  | DayRefused
+  | ReasonMalformed,
   "propose"
 >;
 
@@ -1318,7 +1543,8 @@ export declare const openStandingProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument`,
- *  `plantRequest` or `draftSweep` would, the uptake kept, answering the act made. Admitted as they are. */
+ *  `plantRequest` or `draftSweep` would, answering the act: the uptake is kept in its history (`ActEntry`) and, where
+ *  the act was made or set going by it, told with it (`from`). Admitted as they are. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export declare const acceptStanding: Op<
@@ -1331,18 +1557,23 @@ export declare const acceptStanding: Op<
   | FieldsRefused
   | DocumentUnknown
   | NoPublicAddress
+  | AddressClosed
+  | DocumentLimited
   | ProjectUnknown
-  | NotJoined,
+  | NotJoined
+  | DayRefused,
   "authored"
 >;
 
-/** Takes a proposal and a reason, or `null`, and sets the proposal aside, the act kept. Admitted to a session of a
- *  member who holds contribute. */
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
+ *  of a member who holds contribute and, where it is for a project, has joined it, as taking it up asks. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:3c03sk — Proposal
 export declare const declineStanding: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | NotJoined,
   "authored"
 >;
 
@@ -1365,8 +1596,8 @@ export type RestingReader = (
 export type SlotFilled = "slot_filled";
 
 /** Takes the handle, what rests and its reader, and registers it; there is one for each: `slice/publication`'s
- *  `restingDocuments` for findings, and the package that keeps objectives for theirs. Until one is registered nothing is
- *  proposed for its sake, and `proposedWatches` says so. */
+ *  `restingDocuments` for findings, and the package that keeps objectives for theirs. Until one is registered nothing
+ *  is proposed for its sake, and `proposedWatches` says so. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export declare const registerRestingSources: (
   operating: Operating,
@@ -1388,8 +1619,9 @@ export type ProposedWatch = {
 /** Takes a project (`null` for any), a position and a limit, and answers what is proposed for watching to its owners,
  *  worked out now; and the kinds of thing whose sources could not be read, so that none is never taken for all watched.
  *  A watch made for no project counts as watching, and so does what `registerAlsoWatched` says; that another project
- *  watches the address does not count, and is not said. A document of no public address is never proposed. An owner takes
- *  one up by `watchDocument`, naming the project. Admitted to a member's session and to the assistant. */
+ *  watches the address does not count, and is not said. A document that `watchDocument` would refuse the project is
+ *  never proposed. An owner takes one up by `watchDocument`, naming the project. Admitted to a member's session and to
+ *  the assistant. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 // canon:m3nb22 — A count is a disclosure
@@ -1422,28 +1654,38 @@ export declare const registerAlsoWatched: (
   reader: AlsoWatchedReader,
 ) => Outcome<true, SlotFilled>;
 
-/** A project whose members chose to watch its investigation: the project, the member whose choice it was, and the held
- *  documents its intent names as sources. */
+/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. */
+export type StoppedByMember = "stopped_by_member";
+
+/** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
+// canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+export type InvestigationSource = { readonly document: Id<string> } & (
+  | { readonly watch: WatchId }
+  | { readonly why: DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited | StoppedByMember }
+);
+
+/** Takes the handle, the open transaction of the package that keeps investigations, which it joins, its call's context,
+ *  a project and the held documents its intent now names as sources, and makes the project's watches fit: each document
+ *  named has one, and one that stood for the investigation's sake (`investigation`) and is named no longer is stopped.
+ *  It answers what became of each document, or refuses. That package calls it in the member's own act by which an
+ *  investigation is watched or its sources change, and with no document in the one by which it is watched no longer: so
+ *  the member's choice is the act that asks, and no machine turns monitoring on or off.
+ *
+ *  The member is behind each watch it stands up, and stays so until another takes that watch over; a later call moves
+ *  no watch that stands. A watch the project had already, by a member's asking, stands as it was and is never stopped
+ *  here. One stood up captures a page `as_served` and asks an archive by the team's setting (`changeWatch`), and has
+ *  the cadence of any watch. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 // canon:wqpag1 — With the condition unmet and nothing left to try, the members choose to watch, close or revise
-export type WatchedInvestigation = {
-  readonly project: Id<string>;
-  readonly member: Actor;
-  readonly documents: readonly Id<string>[];
-};
-/** Answers every investigation watched now, or `null` when that cannot be read, which changes no watch. */
-// canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
-export type InvestigationsReader = () => readonly WatchedInvestigation[] | null;
-/** Takes the handle and the reader the package that keeps investigations offers, and registers it; there is one. For
- *  each document it names, the project has a watch, with that member behind it, for as long as it is named: their choice
- *  is the member's act that asks for it. A watch the project had already stands as it was, and one a member stopped
- *  stays stopped. Each has the cadence of any watch. */
-// canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
-export declare const registerWatchedInvestigations: (
+// canon:97q32s — A member authors every transition that binds
+export declare const watchInvestigation: (
   operating: Operating,
-  reader: InvestigationsReader,
-) => Outcome<true, SlotFilled>;
+  tx: Transaction,
+  ctx: CallContext,
+  project: Id<string>,
+  documents: readonly Id<string>[],
+) => Outcome<readonly InvestigationSource[], NotASession | ProjectUnknown | NotJoined>;
 
 // ---- the other slots, and what the packages above read ----
 
@@ -1460,18 +1702,21 @@ export declare const registerProjectStanding: (
   reader: ProjectStandingReader,
 ) => Outcome<true, SlotFilled>;
 
-/** Answers when a document's address should next be looked at for the meetings of the body it is about, after the instant
- *  given, or `null` when that cannot be told. */
+/** Answers when a document's address should next be looked at for the meetings of the body it is about, after the
+ *  instant given, or `null` when that cannot be told. */
 // canon:n3n7eb — Ask for a document to be monitored
 export type MeetingClock = (document: Id<string>, after: Instant) => Instant | null;
-/** Takes the handle and the clock the package that follows bodies offers, and registers it; there is one. Until it is, a
- *  watch set to `per_meeting` does not run, and says so (`meetings_unread`). */
+/** Takes the handle and the clock the package that follows bodies offers, and registers it; there is one. Until it is,
+ *  a watch set to `per_meeting` does not run, and says so (`meetings_unread`). */
 // canon:n3n7eb — Ask for a document to be monitored
 export declare const registerMeetingClock: (operating: Operating, clock: MeetingClock) => Outcome<true, SlotFilled>;
 
 /** What an act's fetch serves now: a project's open gap, an aspiration in force, or neither; for the order of work
- *  alone, and never told. */
+ *  alone, and never told. Where more is due than a consumer's batch, it takes first what has waited longer than one
+ *  whole interval of its own, then what serves a gap, then what serves an aspiration, then the rest, and within each
+ *  what has waited longest. No bias statement is read for it. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export type WorkOrder = (act: {
   readonly act: ActId;
   readonly project: Id<string> | null;
@@ -1487,9 +1732,21 @@ export declare const registerWorkOrder: (operating: Operating, order: WorkOrder)
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export declare const standingBehind: (operating: Operating, kind: PauseKind) => PauseReader;
 
-/** Takes the handle, the open transaction of the package that acts, which it joins, its call's context, a sweep and why,
- *  as a code of that package's, and takes the sweep out of force as the system's own act: the instance's door. It puts
- *  none in force. */
+/** Takes the handle, and returns the reader by which `intake/capture` tells whether an address was watched from one
+ *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads
+ *  only the watches made for no project, and never a project's, whose watching would show by the verdict. It answers
+ *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
+ *  looks from the one to the other reached the source and found it unchanged; `false` where one of those looks found a
+ *  change or a removal; and `null` for anything else. There is one such slot: the composition root joins this with the
+ *  reader of `slice/following`, `false` where either says so, else `true` where either does, and registers the two as
+ *  one. */
+// canon:c3bj1m — Contemporaneity is established by four routes, strongest first
+// canon:m3nb22 — A count is a disclosure
+export declare const watchedReader: (operating: Operating) => WatchedReader;
+
+/** Takes the handle, the open transaction of the package that acts, which it joins, its call's context, a sweep and
+ *  why, as a code of that package's, and takes the sweep out of force as the system's own act: the instance's door. It
+ *  puts none in force. */
 // canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
 export declare const takeOutOfForce: (
   operating: Operating,
@@ -1515,10 +1772,10 @@ export type SourceNews = {
   readonly at: Instant;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the news since, in order,
- *  once for each look that found something new, when it is settled: a first version, a change whatever its judgment, or a
- *  confirmed removal. A version served again is no news. It is for the packages that bring what was found to an
- *  investigation, a step or a member who watches the item; each keeps its own position, so each is told once. It decides
- *  nothing about what a change means. Internal: it applies no sight. */
+ *  once for each look that found something new, when it is settled: a first version, a change whatever its judgment, or
+ *  a confirmed removal. A version served again is no news. It is for the packages that bring what was found to an
+ *  investigation, a step or a member who watches the item; each keeps its own position, so each is told once. It
+ *  decides nothing about what a change means. Internal: it applies no sight. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
@@ -1531,23 +1788,29 @@ export declare const newsAfter: (
 // ---- what members are told ----
 
 /** What an item about a source that moved says: that it serves another version, with the kinds of change counted; that
- *  its bytes differ and nobody could tell how; or that it is gone, which may be concealment. The last two say how it was
- *  derived: by comparing two held versions, or by two looks a day apart. */
+ *  its bytes differ and nobody could tell how; or that it is gone, which may be concealment. The last two say how it
+ *  was derived: by comparing two held versions, or by two looks a day apart. */
 export type SourceMovedCode = "modified" | "differs_untold" | "removed" | "by_comparison" | "by_two_looks";
 /** What an item about an act that paused says: which kind of act, and that the member behind it has left. */
 export type ActPausedCode = "watch" | "request" | "sweep" | "member_gone";
-/** What an item about an act stopped by an expunging says: which kind of act, and that a document it fetched was
- *  removed. */
-export type ActStoppedCode = "watch" | "request" | "document_expunged";
+/** What an item about an act stopped with a document says: which kind of act, and that a document of an address it asks
+ *  for was removed (`AddressClosed`). */
+export type ActStoppedCode = "watch" | "request" | "document_removed";
 /** What an item about a source nobody watches says: what rests on it. */
 export type SourceUnwatchedCode = "rests_objective" | "rests_finding";
-/** What an item about a look that is owed says: that it is overdue, or that the address is not looked at, and why. */
-export type RecheckCode = "overdue" | Extract<NotRunning, "unwatchable" | "meetings_unread" | "browser_unread">;
+/** What an item about a look that is owed says: which kind of act, and that it is overdue, or that it does not run, and
+ *  why. */
+export type RecheckCode =
+  "watch" | "request" | "sweep" | "overdue" | Extract<NotRunning, "unwatchable" | "meetings_unread" | "browser_unread">;
 /** What an item about a source out of reach says: that it does not answer, that it refuses, or, apart from both, that
  *  the team's own pacing holds the looks back. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
 export type OutOfReachCode = "unreachable" | "refused" | "held_by_our_pacing";
-/** What an item about the archive fallback says: that it is due. */
+/** What an item about the archive fallback says: that it is due, by the act's own looks: as many failures in a row, or
+ *  fewer over as many days, as `intake/fetch` is set to. What other acts found at the address never counts, and an
+ *  archive is asked for an act only once its own fallback is due. */
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+// canon:m3nb22 — A count is a disclosure
 export type ArchiveDueCode = "archive_due";
 
 /** The kinds of item operations puts before members, for the composition root to bind to the catalog. Each is seen only
@@ -1558,16 +1821,20 @@ export type ArchiveDueCode = "archive_due";
  *  `compareCaptures`, `takeVersion` and `looksFor`. A removal not confirmed, a move and a refusal raise none. A project
  *  may set it aside.
  *
- *  A To-do for each act that paused because the member behind it left: a sweep's to its project's owners, any other's
- *  to nobody yet. It leaves by `takeOverAct` or `stopAct`, or by itself once the act runs.
+ *  A To-do for each act that paused because the member behind it left: to its project's owners, or to nobody yet where
+ *  it is for none; any member who may take it over sees it. It leaves by `takeOverAct` or `stopAct`, or by itself once
+ *  the act runs.
  *
- *  A Noticed item for each act stopped by an expunging, told to the member behind it alone. It offers `actHistory`.
+ *  A Noticed item for each act stopped with a document that was removed, told to the member behind it alone. It offers
+ *  `actHistory`.
  *
  *  A To-do for each `ProposedWatch`, to the project's owners; it leaves by `watchDocument` or `declineWatch`, or by
  *  itself once the document is watched or nothing rests on it.
  *
- *  A Status item for each watch overdue by more than one whole interval, or that is not looked at for a reason a member
- *  can end; it offers `checkNow` and `setWatchEnd`. None is raised while fetching is paused.
+ *  A Status item for each act overdue by more than one whole interval, or that does not run for a reason a member can
+ *  end. Of a watch it offers `checkNow` and `setWatchEnd`, of a request `checkNow` and `stopAct`, of a sweep
+ *  `sweepRuns` and `stopAct`, and of any whose member's browser was never read `takeOverAct`. None is raised while
+ *  fetching is paused, nor for an act that has a To-do above.
  *
  *  A Status item for each watch or request whose last look could not reach its source, or was held back, the two never
  *  as one; it offers `checkNow` and `looksFor`.
@@ -1575,7 +1842,10 @@ export type ArchiveDueCode = "archive_due";
  *  A Status item for each watch or request whose last look failed and whose archive fallback is due; it offers
  *  `checkNow`.
  *
- *  A Status item for each `SweepCondition`, bearing on the sweep's project; it offers `sweepRuns` and `stopAct`. */
+ *  A Status item for each `SweepCondition`, bearing on the sweep's project; it offers `sweepRuns` and `stopAct`.
+ *
+ *  A required successor that is overdue, a duplicate document, a link's verdict and a shell not citable are found by
+ *  other packages, and raised there. */
 // canon:qq843j — The items this construct generates
 // canon:qahm3n — Be told a source was modified or removed
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
@@ -1586,6 +1856,7 @@ export type ArchiveDueCode = "archive_due";
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:068rfb — A watched address may be given an end date, after which it is never due
+// canon:39a4cx — Keep named requests and ratified sweeps running
 export declare const OPERATIONS_ITEMS: readonly [
   ItemKind<SourceMovedCode>,
   ItemKind<ActPausedCode>,
