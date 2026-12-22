@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { byName, isObject, type Loose, plainJson } from "./shapes.ts";
-import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, PARTS, page, WAYS } from "./words.ts";
+import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, isAtGateway, PARTS, page, WAYS } from "./words.ts";
 
 const FORMAT = "civicsmith-ai-list/1";
 /** The longest text of the list's own words, and the most entries one of its lists holds. */
@@ -204,8 +204,6 @@ function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null)
 }
 
 const DOORS = keyDoors.map(({ id }) => id);
-/** The ways a plan has of being connected by a key of its provider's. */
-const BY_KEY: readonly C.ConnectWay[] = ["key", "key_at_gateway"];
 
 /** The words that keep a plan, connected in some of its ways, to the time its person is there. */
 const whilePresentAt =
@@ -234,7 +232,7 @@ function planAt(spot: Spot): C.ListedPlan {
   if (kind === "built_in" && money === "none") throw new Fault(field(spot, "money").at);
   if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
   const door = fieldIfAny(spot, "keyDoor");
-  if (door !== undefined && !ways.some((way) => BY_KEY.includes(way))) throw new Fault(door.at);
+  if (door !== undefined && !ways.some(isAtGateway)) throw new Fault(door.at);
   const presence = fieldIfAny(spot, "whilePresent");
   return {
     plan: idAt(field(spot, "plan")),

@@ -133,14 +133,15 @@ export async function chooseToTest(
   // Whether the AI may be used for the team's work is not asked: the call is of the connection, and sends none of it.
   const served = servedBy(bench.catalog, held);
   const view = served.find(
-    (one) => one.isServable && !hasEnded(one.standing) && planReasons(bench.catalog, one, held.plan).length === 0,
+    (one) =>
+      one.isServable && !hasEnded(one.standing) && planReasons(bench.catalog, one, held.plan, held.way).length === 0,
   );
   if (view === undefined)
     return refuse("no_ai_offered", {
       ...detail,
       notOffered: served.map((one) => ({
         ai: one.ai,
-        why: reasonsOn(bench.catalog, one, work.part, bench.terms, held.plan),
+        why: reasonsOn(bench.catalog, one, work.part, bench.terms, held),
       })),
     });
   const room = roomFor(bench, held, view, work);

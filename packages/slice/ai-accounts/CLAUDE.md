@@ -65,7 +65,7 @@ What a contributor must keep:
 - An account another member or a hidden project owns answers as one that is not there, and an account that left a list is told of without its name, cause or time.
 - What comes of a call is taken of the connecting that call presented (`connecting`), never of the one the account has now: what a provider said of an old key says nothing of a new one.
 - The built-in AI's free amount is one for the whole copy and counted by the day in UTC, as the hosting provider counts it, not by the team's days.
-- Whether a step is unattended is judged in `workOf` (`src/choose.ts`) alone. A plan kept to the time its person is there is passed for such a step as a limit reached is, so the usual rules say who is asked before another pays, and the refusal carries the provider's words from the list, never words of ours.
+- Whether a step is unattended is judged in `workOf` (`src/choose.ts`) by what its caller says (`UseAsked.present`), kept with the hold, and judged again at each call (`stillServes`): a step may outlast its member's being there. A plan kept to the time its person is there is passed for such a step as a limit reached is, so the usual rules say who is asked before another pays, and any refusal carries the words of each account so passed, from the list, never words of ours.
 - A use an owner switched off ends the search for an account wherever it is met (`ENDS` in `src/choose.ts`); a limit reached does not.
 - A cost, a token count or a fact nobody stated is never taken as zero or no.
 - No privacy check is required of a team by this code or by the list: a level that says nothing requires nothing.

@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type CallForm, keyDoors } from "../contract.ts";
 
-/** What the gateway's own address for each provider it knows stands for. */
+/** What the gateway's own address for each provider it knows stands for, as the examples on its pages have it. The words
+ *  beside them put a `/v1` more in Cohere's and xAI's, and OpenRouter's example has a `/v1` that its words leave out;
+ *  which holds is not known until a call is made. */
 const STANDS_FOR: { readonly [gateway: string]: string } = {
   openai: "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com",
@@ -63,7 +65,11 @@ const DOCUMENTED: { readonly [door: string]: readonly string[] } = {
     "https://api.moonshot.ai/v1/chat/completions",
     "https://api.moonshot.ai/anthropic/v1/messages",
   ],
-  "kimi-code": ["https://api.kimi.ai/coding/v1/responses", "https://api.kimi.ai/coding/v1/chat/completions"],
+  "kimi-code": [
+    "https://api.kimi.ai/coding/v1/responses",
+    "https://api.kimi.ai/coding/v1/chat/completions",
+    "https://api.kimi.ai/coding/v1/messages",
+  ],
   nous: ["https://inference-api.nousresearch.com/v1/chat/completions"],
   ollama: [
     "https://ollama.com/v1/responses",
@@ -111,6 +117,49 @@ test("each door leads, through the gateway, to the addresses its provider's own 
   );
   assert.deepEqual(reached, DOCUMENTED);
   assert.equal(new Set(keyDoors.map(({ id }) => id)).size, keyDoors.length);
+});
+
+/** The field that each provider's pages give for the most tokens an answer in the chat form may take. */
+const CHAT_BOUND: { readonly [door: string]: string | null } = {
+  openai: "max_completion_tokens",
+  "amazon-bedrock-us-east-1": "max_completion_tokens",
+  cerebras: "max_completion_tokens",
+  cohere: "max_tokens",
+  deepseek: "max_tokens",
+  google: null,
+  mistral: "max_tokens",
+  openrouter: "max_tokens",
+  perplexity: "max_tokens",
+  xai: "max_completion_tokens",
+  alibaba: "max_completion_tokens",
+  fireworks: "max_tokens",
+  huggingface: "max_tokens",
+  kilo: "max_tokens",
+  meta: "max_completion_tokens",
+  minimax: "max_completion_tokens",
+  moonshot: "max_completion_tokens",
+  "kimi-code": null,
+  nous: "max_tokens",
+  ollama: "max_completion_tokens",
+  opencode: null,
+  "opencode-go": null,
+  poe: "max_tokens",
+  stepfun: "max_tokens",
+  xiaomi: "max_completion_tokens",
+  zai: "max_tokens",
+};
+
+test("a door names the field that bounds an answer as its provider's pages do, and the header the provider requires", () => {
+  const bounds = (form: CallForm) =>
+    keyDoors.flatMap(({ id, forms }) => forms.filter((one) => one.form === form).map(({ bound }) => [id, bound]));
+  assert.deepEqual(Object.fromEntries(bounds("openai-chat")), CHAT_BOUND);
+  assert.deepEqual(new Set(bounds("openai-responses").map(([, bound]) => bound)), new Set(["max_output_tokens"]));
+  assert.deepEqual(new Set(bounds("anthropic-messages").map(([, bound]) => bound)), new Set(["max_tokens"]));
+  // OpenCode's page on harnesses: a client of a Go plan's names each conversation by this.
+  assert.deepEqual(
+    keyDoors.flatMap(({ id, conversation }) => (conversation === null ? [] : [[id, conversation]])),
+    [["opencode-go", "x-opencode-session"]],
+  );
 });
 
 test("a provider the gateway is told of has the one name in its addresses that the gateway makes of it", () => {

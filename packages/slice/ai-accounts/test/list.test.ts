@@ -149,6 +149,8 @@ test("a plan's door is one where a key is taken, its words name its own ways, an
   const given = { keyDoor: keyDoors[0]?.id, whilePresent: [said] };
   assert.deepEqual(keyed(given), { ...withPlan(KEYS, given as never), unread: [] });
   assert.deepEqual(keyed({ ...given, ways: ["federated"] }), no("keyDoor"));
+  // A key its owner keeps is added by the store that has it, and passes no door.
+  assert.deepEqual(keyed({ keyDoor: given.keyDoor, ways: ["reference"] }), no("keyDoor"));
   assert.deepEqual(keyed({ whilePresent: [{ ...said, ways: ["built_in"] }] }), no("whilePresent[0].ways"));
   assert.deepEqual(keyed({ whilePresent: [{ ...said, ways: [] }] }), no("whilePresent[0].ways"));
   assert.deepEqual(keyed({ whilePresent: [words] }), no("whilePresent[0].read"));

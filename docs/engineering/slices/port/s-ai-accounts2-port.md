@@ -15,7 +15,7 @@
 | None: the key only starts the provider's own agent | Amp, Cursor, Devin, Factory, Tabnine, Warp (question 1) |
 | None: the account names its own address and model | Azure. A listed AI names an exact version (`c14wnp`), and a deployment's name says none. It fits a team's own AI, which has an address |
 
-A door is an address, not leave: plan keys the terms bar (Alibaba, Xiaomi, Meta's Muse Code, Fire Pass, Cohere's trial, Z.ai and StepFun plans) are for the list to leave out. **Not proved:** that a named key works for a provider told to the gateway; and the gateway's forwarding of Google's and Cohere's OpenAI form, DeepSeek's Anthropic form and Bedrock's `/openai/v1`. Google's page names no field that bounds an answer (`bound: null`). xAI's bound leaves out reasoning.
+A door is an address, not leave: plan keys the terms bar (Alibaba, Xiaomi, Meta's Muse Code, Fire Pass, Cohere's trial, Z.ai and StepFun plans) are for the list to leave out. **Not proved:** that a named key works for a provider told to the gateway; and the gateway's forwarding of Google's and Cohere's OpenAI form, DeepSeek's Anthropic form and Bedrock's `/openai/v1`. Google's, OpenCode's and Kimi Code's pages name no field that bounds an answer in the chat form (`bound: null`). xAI's bound leaves out reasoning.
 
 ## Notices
 - `slice/ai-accounts`, words changed: `n49jw9akg`, `n7tmqe9zr`. Nothing to change, read against the code: `nxqaz9pz3`, `n4yymygkp`, `nfhjtjepn`, `njqq114vy`, `nq8pa60sz`, `n84wdtmnd`, `nqn5s3syh`, `nmnbf4a91`, `ndxpn3z9h`. **`n6e3vspzf` is done on `claude/s-leaks2`** (`7a9f7513`, `nameUnchecked`), which must change `dist/ai-list` with it; repeating it here would break that package.
@@ -41,7 +41,7 @@ A door is an address, not leave: plan keys the terms bar (Alibaba, Xiaomi, Meta'
 
 ## Decisions, with tradeoffs
 1. **The words are data in the list, by way.** *Against:* a list that forgets them lets unattended work through. *For:* a provider that changes its words needs no release, and programs' plans need no code.
-2. **Unattended is:** a standing question, exploring, any call of the scheduler's, or one for a member who is away. *Against:* a run its member asked for and then left counts as attended (question 2).
+2. **Unattended is:** a standing question, exploring, any call of the scheduler's, or one whose caller says that nobody is there (`present`). *Against:* the caller's word is all there is.
 3. **It is passed like a limit, not refused outright.** *Against:* the same payer's next account is charged without asking, as at a limit.
 4. **An API key goes to the gateway, never the keyholder's own rows** (`1yvbjm`). *Against:* 16 providers to tell the gateway of.
 5. **Bedrock's stored "key" is AWS's fields as JSON,** as Cloudflare asks, for one region a door. *Against:* harder to paste; the guide must show it.
@@ -49,4 +49,29 @@ A door is an address, not leave: plan keys the terms bar (Alibaba, Xiaomi, Meta'
 
 ## Questions
 1. **`mcrxm7`, for the coordinator to judge whether it is Bob's:** `PROVIDERS.md` says "yes" by key for Amp, Cursor, Devin, Factory, Tabnine and Warp, but their keys only start that provider's own agent. *Recommend:* use the key inside the provider's program where there is one (Amp, Cursor, Tabnine, Devin; Factory's to be added), once item 370 is built; and not offer Warp's and Devin's cloud agents, whose tools and reach nothing here can hold. Followed meanwhile: no door.
-2. **Technical, `slice/assistant`:** a run that goes on after its member has left. *Recommend* that it ask with `use: "standing"` once it resumes by itself.
+2. Settled by `UseAsked.present` (Fixes, V3).
+
+## Fixes
+
+After the blind verification (`s-ai-accounts2-verify.md`), 22 December 2026. Eleven findings fixed, V4 fixed in part and otherwise rejected; one half of V7 rejected.
+
+| Finding | | Why |
+|---|---|---|
+| V1 | fixed | `credential` judges presence again: it takes `present`, a hold remembers that it was given for an unattended step (`use_hold.unattended`), and the scheduler's call is always unattended. Refused `while_present_only`, with the words. A newer list's words stop an unattended step's next call. |
+| V2 | fixed | Every refusal of `choose` names each account passed for this and gives its provider's words, whoever's account ended the search. |
+| V3 | fixed | `UseAsked.present`, stated by the caller at each step and required, so none can leave it out unseen. This replaces question 2's recommendation of `use: "standing"`, which would have asked for another permission. |
+| V4 | in part | Fixed: a plan with a door, connected by a key at the gateway, serves only an AI whose adapter is one of the door's forms (`needs_newer_release` otherwise). Rejected: writing requests and reading answers is `fleet/agent`'s (`ADAPTERS`, declared in its merged contract; the keyholder makes no such call), so a second set here would be a copy. Rejected: the seven with no door, for the reasons above (question 1 stands). |
+| V5 | fixed | A test holds each door's bounding field and the one required header against the pages. |
+| V6 | fixed | `KeyDoor.forms` and `Room` say that some doors have no bound and that xAI's leaves out reasoning. |
+| V7 | half | Fixed: `Chosen.door` is `null` for an account the gateway holds no key for. Rejected: a door on a plan by `reference` alone stays malformed; by `b0zwn2` that key is added by the store that has it, and `fleet/agent` calls through that store and not the gateway, so it passes no door. The contract says so and a test holds it. |
+| V8 | fixed | `AiAccount.whilePresent` has the words, so both settings and every look at one's accounts answer them; `ActEstimate.notServed` carries them; `ServedBy` says that it is of the caller's own asking. |
+| V9 | fixed | Kimi Code's Anthropic form added; the row says it is the overseas address. |
+| V10 | fixed | Each chat bound's page is named above its row. Found for Bedrock, DeepSeek, Hugging Face, Meta and OpenAI. None for Kimi Code, OpenCode and OpenCode Go, whose chat bound is now `null`. The other two forms have the form's own field, which the header and contract say. |
+| V11 | fixed | The contract says that no door was tried; the rows and the test say where Cloudflare's words and examples differ, and which paths its pages don't show. |
+| V12 | fixed | (a) An away context cannot choose at all (its look at the team's time zone is refused, a defect that throws), so `away` in `workOf` was dead: removed there and from the contract, with a test. `instead` and `others` are tried with a kept plan. (b) The comments are wrapped. |
+
+**Contract changes by the fixes.** `slice/ai-accounts`: `UseAsked.present` and `credential`'s third argument (new, required; V1, V3); `credential` may answer `while_present_only` (V1); `ChooseDetail.whilePresent` names the account with its words, and `ActEstimate.notServed` has it (V2, V8); `AiAccount.whilePresent` and `PresenceWords` (new; V8). Used by the contract of `slice/assistant` (`AccountsForWork`, `ActEstimate`, `ChooseDetail`), which type-checks. `fleet/keyholder`: words alone.
+
+**Tests.** `fleet/keyholder` 93 and `slice/ai-accounts` 238 (from 92 and 234). The last run of all had two failing cases, both the tests' own: an account's whole form lacked the new `whilePresent`, and the away case expected a refusal where the call throws. Mended, those two files alone were run again and pass.
+
+**Owed besides.** `slice/assistant` says `present` at each step and at each call, from what it knows of its member's connection, and on `while_present_only` from `credential` chooses again. `fleet/agent` names its adapters as `CallForm` does, for doors go by that name; a door with no bound takes no limit on an answer until its field is learned from a first call.

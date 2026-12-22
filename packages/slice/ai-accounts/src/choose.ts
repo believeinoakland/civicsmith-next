@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
-import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account.ts";
+import { type Account, healthOf, lineOf, liveAccount, presenceWords, servedBy } from "./account.ts";
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
@@ -20,10 +20,10 @@ import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, memberOf, namedTo, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
 import { sequenceFor } from "./ranking.ts";
 import { keptNow, setting } from "./settings.ts";
-import { said, whole } from "./shapes.ts";
+import { flag, said, whole } from "./shapes.ts";
 import type { AiState, Put } from "./state.ts";
 import { END_USER, TOLD, USE_HOLD } from "./tables.ts";
-import { ASKED_PARTS, ID_MAX } from "./words.ts";
+import { ASKED_PARTS, ID_MAX, isAtGateway } from "./words.ts";
 
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
  *  that one cut short does not keep its room for long. */
@@ -40,7 +40,7 @@ export type Work = {
   readonly part: AiPart;
   readonly use: C.AiUse;
   readonly project: ProjectId | null;
-  /** Whether nobody asked for it just now, so that nobody need be there. */
+  /** Whether it is done with nobody there who asked for it. */
   readonly isUnattended: boolean;
   readonly room: Omit<C.Room, "money">;
 };
@@ -91,12 +91,12 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
   if (!pays(held, work)) return cannot("use_switched_off");
-  const whilePresent = work.isUnattended ? presenceWords(catalog, held) : [];
-  if (whilePresent.length > 0) return cannot("while_present_only", { whilePresent }, "while_present_only");
+  if (work.isUnattended && presenceWords(catalog, held).length > 0)
+    return cannot("while_present_only", keptOf(catalog, [held]), "while_present_only");
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
-    why: reasonsOn(catalog, view, work.part, terms, held.plan),
+    why: reasonsOn(catalog, view, work.part, terms, held),
   }));
   const offered = served.filter(({ why }) => why.length === 0).map(({ view }) => view);
   const prefers =
@@ -126,11 +126,13 @@ export function isWarningAccepted(catalog: Catalog, held: Account): boolean {
   return warning === null || warning.version === held.warning?.version;
 }
 
-/** The words of its provider's that keep an account, as it is connected, to the time its person is there. */
-const presenceWords = (catalog: Catalog, { plan, way }: Account): NonNullable<C.ChooseDetail["whilePresent"]> =>
-  (catalog.plan(plan)?.whilePresent ?? [])
-    .filter(({ ways }) => ways.includes(way))
-    .map(({ ways: _, ...words }) => words);
+/** What a refusal says of the accounts not used because their providers keep them to the time their person is there. */
+export const keptOf = (
+  catalog: Catalog,
+  accounts: readonly Account[],
+): Required<Pick<C.ChooseDetail, "whilePresent">> => ({
+  whilePresent: accounts.map((held) => ({ account: held.account, words: presenceWords(catalog, held) })),
+});
 
 /** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. */
 function pays(held: Account, { part, use }: Work): boolean {
@@ -229,6 +231,11 @@ export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner,
 const ENDS: ReadonlySet<C.ChooseCode> = new Set(["use_switched_off", "provider_down", "room_taken"]);
 
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
+type Along = {
+  readonly list: readonly Account[];
+  readonly passed: ReadonlyMap<string, Passes>;
+  readonly end: Serves | Cannot | null;
+};
 type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.AiAccountId | null };
 
 /** Goes along the accounts available to the account that serves, and answers it with the accounts it passed, or why
@@ -236,14 +243,7 @@ type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.A
  *  switched the use off, which refuses it; one whose provider is down, which the member is told of; and one whose limits'
  *  room steps under way hold, which waits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-function along(
-  bench: Bench,
-  work: Work,
-): {
-  readonly list: readonly Account[];
-  readonly passed: ReadonlyMap<string, Passes>;
-  readonly end: Serves | Cannot | null;
-} {
+function along(bench: Bench, work: Work): Along {
   const list = sequenceFor(bench.state, work);
   const passed = new Map<string, Passes>();
   let first: Cannot | null = null;
@@ -257,10 +257,27 @@ function along(
   return { list, passed, end: first };
 }
 
-/** Decides who serves a step, holding nothing. */
-export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): Decided | Refusal {
+/** Decides who serves a step, holding nothing. A refusal, whatever it is for, says which accounts were not used because
+ *  their providers keep them to the time their person is there, and in whose words. */
+export function decide(bench: Bench, work: Work, asked: Asked): Decided | Refusal {
+  const found = along(bench, work);
+  const decided = decideAmong(bench, work, asked, found);
+  if (decided.ok) return decided;
+  const { list, passed } = found;
+  const isKept = ({ account }: Account): boolean =>
+    passed.get(account) === "while_present_only" ||
+    (decided.code === "while_present_only" && decided.account === account);
+  const kept = list.filter(isKept);
+  return kept.length === 0 ? decided : { ...decided, ...keptOf(bench.catalog, kept) };
+}
+
+function decideAmong(
+  bench: Bench,
+  work: Work,
+  { agreed, instead }: Asked,
+  { list, passed, end }: Along,
+): Decided | Refusal {
   const { state, catalog } = bench;
-  const { list, passed, end } = along(bench, work);
   const [first] = list;
   if (first === undefined || end === null) return { ok: false, code: "no_account" };
   let serves: Serves;
@@ -284,14 +301,11 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
   if (!sameOwner(held.owner, from.owner) && !agreed.some((owner) => sameOwner(owner, held.owner))) {
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     const payer = namedTo(state, work.member, from.owner);
-    const kept =
-      passed.get(from.account) === "while_present_only" ? list.find((one) => one.account === from.account) : undefined;
     return {
       ok: false,
       code: "payer_not_agreed",
       account: from.account,
       ...(payer === null ? {} : { payer }),
-      ...(kept === undefined ? {} : { whilePresent: presenceWords(catalog, kept) }),
       next: {
         account: held.account,
         payer: held.owner,
@@ -331,17 +345,19 @@ function withoutPasses({ passes: _, ...refusal }: Cannot): Refusal {
 // ---- before any account ----
 
 /** What the seam asked, read as this package judges it, or `null` where it is malformed. */
-function workOf({ class: by, away }: CallContext, asked: C.UseAsked): Work | null {
+function workOf(ctx: CallContext, asked: C.UseAsked): Work | null {
   const { part, use, act, project, room } = asked;
   const isPart = ASKED_PARTS.includes(part);
   if (!isPart || (use !== part && use !== "standing" && use !== "suggestion")) return null;
-  if (!isRoom(room) || said(ID_MAX)(act) === undefined) return null;
+  if (!isRoom(room) || said(ID_MAX)(act) === undefined || flag(asked.present) === undefined) return null;
   const member = asked.for === ("team" satisfies ForTeam) ? null : asked.for;
-  // The scheduler's calls and those made for a member who is away have no person behind them, whatever they are for.
-  const isUnattended = use === "standing" || by === "scheduler" || away;
+  const isUnattended = use === "standing" || !isAttended(ctx, asked.present);
   const upTo = { tokens: room.tokens, calls: room.calls };
   return { member, answers: member, act, part, use, project, isUnattended, room: upTo };
 }
+
+/** Whether a call has a person there behind it, by its caller's word. The scheduler's has none, whatever is said. */
+export const isAttended = (ctx: CallContext, present: boolean): boolean => present && ctx.class !== "scheduler";
 
 export const isRoom = (room: Omit<C.Room, "money">): boolean =>
   whole(1)(room?.tokens) !== undefined && whole(1)(room?.calls) !== undefined;
@@ -435,9 +451,9 @@ export function hold(
     typicalCost(state, catalog, view, held.plan, work.part, null);
   const user = state.write(ctx.caller, (put) => {
     put(
-      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency)
+      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended)
         VALUES (${id}, ${held.account}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
-          ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null})`,
+          ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0})`,
     );
     also(put);
     return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
@@ -451,7 +467,7 @@ export function hold(
     model: view.model,
     adapter: view.adapter,
     address: view.address,
-    door: catalog.plan(held.plan)?.keyDoor ?? null,
+    door: isAtGateway(held.way) ? (catalog.plan(held.plan)?.keyDoor ?? null) : null,
     recipient: view.recipient,
     endUser: user,
     partLimits: view.part(work.part).limits,
@@ -523,7 +539,7 @@ export async function estimate(
 ): Promise<C.ActEstimate> {
   const known: Parameters<typeof together>[0][number][] = [];
   const notEstimated: number[] = [];
-  const notServed: { readonly step: number; readonly code: C.ChooseCode }[] = [];
+  const notServed: C.ActEstimate["notServed"][number][] = [];
   for (const [step, { asked, times }] of steps.entries()) {
     const work = workOf(ctx, asked);
     if (work === null || whole(1)(times) === undefined) {
@@ -534,7 +550,8 @@ export async function estimate(
     const bench = benchOf(state, waited.days, work);
     const decided = barred(state, ctx, work, waited) ?? decide(bench, work, asked);
     if (!decided.ok) {
-      notServed.push({ step, code: decided.code });
+      const { code, whilePresent } = decided;
+      notServed.push({ step, code, ...(whilePresent === undefined ? {} : { whilePresent }) });
       continue;
     }
     const one = estimateFor(state, bench.catalog, decided.view, decided.held.plan, work.part);

@@ -167,11 +167,15 @@ export type CallForm = "openai-responses" | "openai-chat" | "anthropic-messages"
  *  - `custom` is what the account's gateway is told of a provider it doesn't know by itself, `null` for one it does. The
  *    installation tells it before a key is given for the door.
  *  - `forms` are the forms the provider takes there: each with its path after the gateway's own address for the
- *    provider, and the field that bounds the tokens an answer may take, `null` where the provider's pages name none.
+ *    provider, and the field that bounds the tokens an answer may take. In the chat form, where providers name it in two
+ *    ways, it is the one the provider's pages give, `null` where they give none, so an answer there has no bound; in the
+ *    other two it is the form's own. What a provider counts under it is the provider's: xAI's leaves out what the AI
+ *    reasons, so an answer there may take more than was allowed it.
  *  - `conversation` is the header in which the provider requires a steady name for each conversation, `null` for one that
  *    doesn't.
  *
- *  A provider with a second address for another kind of account has a door for each. */
+ *  A provider with a second address for another kind of account has a door for each. Every door is as the provider's
+ *  pages and the gateway's say, and none was tried with a key: the first call by one is what proves it. */
 export type KeyDoor = {
   readonly id: KeyDoorId;
   readonly gateway: GatewayProvider;
