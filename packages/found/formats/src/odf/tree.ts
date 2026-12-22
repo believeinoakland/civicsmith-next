@@ -2,6 +2,7 @@
 // its namespace, whatever prefix the file bound, and every element that opened closed, in order, whatever the file left
 // open or crossed.
 
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 
@@ -36,6 +37,8 @@ const CONVENTIONAL: ReadonlySet<string> = new Set(PREFIXES.values());
 /** A scanner's reader that tells `reader` a part's tree. `end` closes what the part left open. What a hostile part could
  * make it hold, a nesting ever deeper and prefixes without number, is counted in `gathered`. */
 export class Tree implements PartReader {
+  /** Whether an element never closed: the part ended in it, or an element around it closed first. */
+  unclosed = false;
   private readonly reader: TreeReader;
   private readonly gathered: Gathered;
   // The conventional prefix of each prefix the part uses, empty for a namespace not known.
@@ -43,6 +46,7 @@ export class Tree implements PartReader {
   private readonly standing: { readonly local: string; readonly name: string }[] = [];
   private readonly count = new Map<string, number>();
   private deepest = 0;
+  private prefixChars = 0;
   constructor(reader: TreeReader, gathered: Gathered) {
     this.reader = reader;
     this.gathered = gathered;
@@ -68,7 +72,7 @@ export class Tree implements PartReader {
   close(local: string): void {
     // A close that ends nothing is none; one that ends an element further out ends what stands in it too.
     if (!this.count.has(local)) return;
-    while (this.pop() !== local);
+    while (this.pop() !== local) this.unclosed = true;
   }
 
   text(text: string): void {
@@ -76,7 +80,15 @@ export class Tree implements PartReader {
   }
 
   end(): void {
+    if (this.standing.length > 0) this.unclosed = true;
     while (this.standing.length > 0) this.pop();
+  }
+
+  // The prefixes a program uses fit in one tag; the characters of those past that are counted.
+  private keeps(prefix: string): void {
+    this.gathered.object();
+    this.prefixChars += prefix.length;
+    if (this.prefixChars > readBounds.xml.tag.standard) this.gathered.text(prefix.length);
   }
 
   private pop(): string | null {
@@ -97,11 +109,11 @@ export class Tree implements PartReader {
         const bound = name === "xmlns" ? "" : name.startsWith("xmlns:") ? name.slice(6) : null;
         if (bound === null || this.prefixes.has(bound)) continue;
         this.prefixes.set(bound, PREFIXES.get(value) ?? "");
-        this.gathered.object();
+        this.keeps(bound);
       }
       if (!this.prefixes.has(prefix)) {
         this.prefixes.set(prefix, CONVENTIONAL.has(prefix) ? prefix : "");
-        this.gathered.object();
+        this.keeps(prefix);
       }
     }
     return this.prefixes.get(prefix) ?? "";

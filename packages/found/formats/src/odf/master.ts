@@ -1,80 +1,203 @@
 // The text of an OpenDocument part's master pages, in `styles.xml`: a text document's headers and footers, and what a
-// deck's masters carry behind its slides.
+// deck's masters carry behind its slides; and apart from it the comments and tracked changes that stand in them.
 
+import type { DocumentLink, UnitKind, UnreadCode } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import { isVisible } from "../units.ts";
-import { DECK_NO_TEXT, type Holder, LINKS, type Made, type Paragraph, Piece, Walk } from "./walk.ts";
+import { Changes } from "./changes.ts";
+import {
+  DECK_NO_TEXT,
+  Frames,
+  type Holder,
+  LINKS,
+  type Made,
+  type Paragraph,
+  Piece,
+  type Signed,
+  unsigned,
+  Walk,
+} from "./walk.ts";
 
 const RUNNING = /^(?:style|loext):((header|footer)(?:-left|-first)?)$/;
 
 /** A piece of a master page: named by its page and what it is there. */
 export class MasterPiece extends Piece {
   readonly name: string;
-  constructor(kind: "header" | "footer" | "master-text", part: string, name: string) {
-    super(kind, part, null);
+  constructor(kind: UnitKind, part: string, name: string, signed: Signed | null = null) {
+    super(kind, part, null, signed);
     this.name = name;
   }
-  /** Its paragraphs that show something: a master is mostly empty ones, and fields each page fills in. */
+  /** Its paragraphs. Of a page's own text, those that show something: a master is mostly empty ones, and fields each
+   * page fills in. */
   override get text(): string {
-    return this.lines.filter(isVisible).join("\n");
+    return this.signed === null ? this.lines.filter(isVisible).join("\n") : super.text;
   }
 }
 
 export class Masters extends Walk {
   readonly pieces: MasterPiece[] = [];
+  readonly changes: Changes;
   readonly links: Made[] = [];
+  /** What was not read, and the piece it stands in. */
+  readonly missed: { readonly code: UnreadCode; readonly in: MasterPiece }[] = [];
+  /** The piece each embedded object is drawn in, by its member's name as the part writes it. */
+  readonly objects = new Map<string, MasterPiece>();
+  /** The piece each bookmark stands in. */
+  readonly bookmarks = new Map<string, MasterPiece>();
+  /** Whether the part is one of a document's styles at all. */
+  found = false;
+
   private readonly deck: boolean;
-  private readonly placeOf: (piece: Piece) => ReturnType<Made["from"]>;
+  private readonly placeOf: (piece: Piece) => DocumentLink["from"];
+  // The master page's name, and the piece of its own text the walk stands in.
   private page: string | null = null;
+  private own: MasterPiece | null = null;
+  // The element that holds that text, and how many of its name are open within it, which no file has.
+  private slot = "";
+  private nested = 0;
+  private readonly frames = new Frames();
   private readonly lineEnds: ((text: string) => void)[] = [];
   constructor(part: string, gathered: Gathered, deck: boolean, placeOf: Masters["placeOf"]) {
     super(part, gathered, deck ? DECK_NO_TEXT : undefined);
     this.deck = deck;
     this.placeOf = placeOf;
+    this.changes = new Changes(gathered, this.holders, (kind, signed) =>
+      this.piece(kind, kind === "comment" ? "comment" : "deletion", signed),
+    );
+  }
+
+  private isPage(name: string): boolean {
+    return name === "style:master-page" || (this.deck && name === "style:handout-master");
+  }
+
+  /** The piece of a master page the walk stands in. */
+  private get here(): MasterPiece | null {
+    const { holder } = this;
+    return holder instanceof MasterPiece ? holder : this.own;
   }
 
   protected override enter(name: string, attrs: Attributes): void {
-    const { deck, part } = this;
-    if (name === "style:master-page" || (deck && name === "style:handout-master")) {
-      this.page = attrs.get("name") ?? (name === "style:master-page" ? "master" : "handout");
-      if (deck) this.opens(new MasterPiece("master-text", part, `${this.page} (master)`));
+    if (name === "office:document-styles") this.found = true;
+    if (this.own === null) {
+      // What stands outside a page's text is no text of the document.
+      this.begins(name, attrs);
       return;
     }
-    const running = deck || this.page === null ? null : RUNNING.exec(name);
-    if (running !== null)
-      this.opens(
-        new MasterPiece(running[2] === "header" ? "header" : "footer", part, `${this.page} (${running[1] ?? ""})`),
-      );
-    const { holder } = this;
-    if (!LINKS.has(name) || !(holder instanceof Piece)) return;
+    if (name === this.slot) {
+      this.nested++;
+      return;
+    }
+    if (name === "office:annotation") {
+      this.holders.push(this.piece("comment", "comment", unsigned()));
+      this.changes.remarks++;
+      return;
+    }
+    if (this.changes.declaring) {
+      this.changes.enter(name, attrs);
+      return;
+    }
+    if (name === "text:tracked-changes") {
+      this.changes.declaring = true;
+      return;
+    }
+    this.frames.enter(name);
+    const { here } = this;
     const href = attrs.get("href");
-    if (href === null) return;
-    this.gathered.object();
-    this.gathered.text(href.length);
-    this.links.push({ href, from: () => this.placeOf(holder) });
+    if (LINKS.has(name) && href !== null && here !== null) {
+      this.keeps(href);
+      this.links.push({ href, from: () => this.placeOf(here) });
+    } else if (name === "draw:object" || name === "draw:object-ole") this.drawn(href);
+    else if (name === "text:bookmark" || name === "text:bookmark-start") {
+      const bookmark = attrs.get("name");
+      if (bookmark === null || here === null || this.bookmarks.has(bookmark)) return;
+      this.keeps(bookmark);
+      this.bookmarks.set(bookmark, here);
+    } else if (name.startsWith("text:change")) this.changes.mark(name, attrs.get("change-id"), null);
+  }
+
+  private begins(name: string, attrs: Attributes): void {
+    if (this.isPage(name)) {
+      this.page = attrs.get("name") ?? (name === "style:master-page" ? "master" : "handout");
+      this.keeps(this.page);
+      if (this.deck) this.owns(name, "master-text", "master");
+      return;
+    }
+    const running = this.deck || this.page === null ? null : RUNNING.exec(name);
+    if (running !== null) this.owns(name, running[2] === "header" ? "header" : "footer", running[1] ?? "");
   }
 
   protected override leave(name: string): void {
-    if (name === "style:master-page" || (this.deck && name === "style:handout-master")) {
-      this.page = null;
+    if (this.own === null) {
+      if (this.isPage(name)) this.page = null;
+      return;
+    }
+    if (name === this.slot) {
+      if (this.nested > 0) {
+        this.nested--;
+        return;
+      }
+      this.pictured(this.own);
+      this.own = null;
       this.holders.length = 0;
-    } else if (!this.deck && RUNNING.test(name)) this.holders.pop();
+      return;
+    }
+    if (name === "office:annotation") {
+      this.pictured(this.holders.pop());
+      this.changes.remarks--;
+    } else if (this.changes.declaring) this.changes.leave(name);
+    else if (this.frames.leave(name) && this.here !== null) this.here.picture = true;
   }
 
-  private opens(piece: MasterPiece): void {
+  // ---- pieces ----
+
+  private piece(kind: UnitKind, what: string, signed: Signed | null): MasterPiece {
     this.gathered.object();
+    const name = this.own === null ? `${this.page} (${what})` : `${this.own.name.slice(0, -1)}, ${what})`;
+    this.gathered.text(name.length);
+    const piece = new MasterPiece(kind, this.part, name, signed);
     this.pieces.push(piece);
-    this.holders.push(piece);
+    return piece;
   }
+
+  /** The page's own text begins, in the element `slot`. */
+  private owns(slot: string, kind: UnitKind, what: string): void {
+    this.slot = slot;
+    this.own = this.piece(kind, what, null);
+    this.holders.push(this.own);
+  }
+
+  private drawn(href: string | null): void {
+    const { here } = this;
+    if (here === null) return;
+    this.keeps(href ?? "");
+    if (href === null) this.missed.push({ code: "part-not-opened", in: here });
+    else if (!this.objects.has(href)) this.objects.set(href, here);
+  }
+
+  /** A piece whose only content is a picture is stated. */
+  private pictured(piece: Holder | undefined): void {
+    if (!(piece instanceof MasterPiece) || !piece.picture || piece.lines.some(isVisible)) return;
+    this.gathered.object();
+    this.missed.push({ code: "picture-unread", in: piece });
+  }
+
+  // ---- paragraphs ----
 
   protected override paragraphOpens(): Holder | null {
     const { holder } = this;
-    if (holder !== null) this.lineEnds.push(this.lineOf(holder));
+    if (!(holder instanceof Piece) || (this.changes.declaring && holder === this.own)) return null;
+    this.lineEnds.push(this.lineOf(holder));
+    this.changes.opened();
     return holder;
   }
 
   protected override paragraphCloses(_holder: Holder, paragraph: Paragraph): void {
     this.lineEnds.pop()?.(paragraph.text);
+    if (this.paragraphsOpen > 0) this.changes.closed();
+  }
+
+  protected override took(_holder: Holder, text: string): void {
+    this.changes.took(text);
   }
 }

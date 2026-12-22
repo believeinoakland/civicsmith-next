@@ -4,7 +4,8 @@
 
 import type { TableRead } from "../../contract.ts";
 import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
-import { Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
+import { Changes } from "../odf/changes.ts";
+import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
 import { type Element, isVisible, paraPlace, tablePlace } from "../units.ts";
 
@@ -18,18 +19,6 @@ type Table = {
   /** `undefined` outside a cell, `null` in one past any grid. */
   cell: string | null | undefined;
 };
-
-/** A change the document tracks: what its declaration states, and the words deleted, which stand there; the words
- * inserted stand in the body between two marks. */
-export type Change = {
-  readonly id: string | null;
-  readonly change: "insertion" | "deletion";
-  readonly deleted: Piece;
-  /** What its author wrote of it, signed as it is; `null` for nothing. */
-  comment: Piece | null;
-};
-
-type Inserted = { readonly holder: Holder; text: string; ended: boolean };
 
 /** The drawings that hold words of their own, as a text box does. */
 const SHAPES: ReadonlySet<string> = new Set([
@@ -49,6 +38,10 @@ const SHAPES: ReadonlySet<string> = new Set([
   "draw:image",
 ]);
 
+/** The pieces that were units when content was first cited. One of them that stands in no other keeps the plain name of
+ * its paragraph whatever else hangs there. */
+const CITED_FIRST: ReadonlySet<string> = new Set(["text:note", "office:annotation", "draw:text-box"]);
+
 // A repeat as a file states it; one it states wrongly is one.
 const repeated = (value: string | null): number => {
   const n = value !== null && /^\d{1,15}$/.test(value.trim()) ? Number(value) : 1;
@@ -62,7 +55,9 @@ export class TextBody extends Walk {
   readonly elements: Element[] = [];
   /** The pieces outside the body, in the order they open. */
   readonly pieces: Piece[] = [];
-  readonly changes: Change[] = [];
+  /** Those of them that take their names after every other. */
+  readonly later = new Set<Piece>();
+  readonly changes: Changes;
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
   /** The place each embedded object is drawn at, by its member's name as the part writes it. */
@@ -71,8 +66,6 @@ export class TextBody extends Walk {
   /** The paragraph each bookmark stands in, and each named table. */
   readonly bookmarks = new Map<string, number>();
   readonly tableNames = new Map<string, number>();
-  /** The paragraph each change is marked at, `null` for one marked before any. */
-  readonly marks = new Map<string, number | null>();
   /** Whether the part holds the body of a text at all. */
   found = false;
 
@@ -83,32 +76,23 @@ export class TextBody extends Walk {
   private inBody = false;
   // Bodies within the body, which no file has: their ends are not its end.
   private nested = 0;
-  // The declaration of tracked changes, whose words are not the document's as it stands.
-  private tracked = false;
   // How many notes and comments are open: their paragraphs are none of the body's.
   private apart = 0;
-  private region: string | null = null;
-  private readonly opened: boolean[] = [];
+  // How many of the pieces of `CITED_FIRST` are open.
+  private citedFirst = 0;
   private readonly openTables: Table[] = [];
-  private readonly frames: { picture: boolean; object: boolean }[] = [];
+  private readonly frames = new Frames();
   private readonly headings: (number | null | undefined)[] = [];
-  private readonly inserted = new Map<string, Inserted>();
-  private readonly running = new Set<Inserted>();
 
   constructor(part: string, gathered: ConstructorParameters<typeof Walk>[1], placeOf: TextBody["placeOf"]) {
     super(part, gathered);
     this.placeOf = placeOf;
+    this.changes = new Changes(gathered, this.holders, (kind, signed) => new Piece(kind, part, null, signed));
   }
 
   /** The body's paragraphs, empty ones and those of its text boxes included. */
   get paragraphs(): number {
     return this.para + 1;
-  }
-
-  /** The words inserted between a change's two marks, `null` where either is missing. */
-  insertedText(id: string | null): string | null {
-    const words = id === null ? undefined : this.inserted.get(id);
-    return words?.ended === true ? words.text : null;
   }
 
   private get here(): number | null {
@@ -127,8 +111,9 @@ export class TextBody extends Walk {
   protected override paragraphOpens(name: string, attrs: Attributes): Holder | null {
     const { holder } = this;
     // What a declaration of changes holds outside a change's own words is no text.
-    if (holder === null || (!(holder instanceof Piece) && (holder !== this.body || this.tracked))) return null;
-    const slotted = !this.tracked && this.apart === 0 && this.paragraphsOpen === 0;
+    if (holder === null || (!(holder instanceof Piece) && (holder !== this.body || this.changes.declaring)))
+      return null;
+    const slotted = !this.changes.declaring && this.apart === 0 && this.paragraphsOpen === 0;
     if (slotted) {
       this.para++;
       if (holder instanceof Piece && holder.lines.length === 0) holder.para = this.para;
@@ -136,7 +121,7 @@ export class TextBody extends Walk {
     const level = attrs.get("outline-level")?.trim() ?? "";
     this.headings.push(name === "text:p" ? undefined : /^[1-9]\d{0,3}$/.test(level) ? Number(level) : null);
     if (holder instanceof Piece) this.lineEnds.push(this.lineOf(holder));
-    for (const words of this.running) this.adds(words, holder, words.text === "" ? "" : "\n");
+    this.changes.opened();
     return holder;
   }
 
@@ -145,6 +130,7 @@ export class TextBody extends Walk {
   protected override paragraphCloses(holder: Holder, paragraph: Paragraph): void {
     const heading = this.headings.pop();
     const { text } = paragraph;
+    if (this.paragraphsOpen > 0) this.changes.closed();
     if (holder instanceof Piece) {
       this.lineEnds.pop()?.(text);
       return;
@@ -190,21 +176,22 @@ export class TextBody extends Walk {
       return;
     }
     if (name === "office:annotation") {
-      this.opens(new Piece("comment", this.part, this.tracked ? null : this.here, unsigned()));
+      this.opens(name, new Piece("comment", this.part, this.changes.declaring ? null : this.here, unsigned()));
       this.apart++;
+      this.changes.remarks++;
       return;
     }
-    if (this.tracked) {
-      this.declares(name, attrs);
+    if (this.changes.declaring) {
+      this.changes.enter(name, attrs);
       return;
     }
     if (name === "text:tracked-changes") {
-      this.tracked = true;
+      this.changes.declaring = true;
       return;
     }
     if (name === "text:note") {
       const kind = attrs.get("note-class") === "endnote" ? "endnote" : "footnote";
-      this.opens(new Piece(kind, this.part, this.here));
+      this.opens(name, new Piece(kind, this.part, this.here));
       this.apart++;
       return;
     }
@@ -214,10 +201,10 @@ export class TextBody extends Walk {
     else if (name === "text:bookmark" || name === "text:bookmark-start") {
       const bookmark = attrs.get("name");
       if (bookmark !== null && this.para >= 0 && !this.bookmarks.has(bookmark)) {
-        this.gathered.object();
+        this.keeps(bookmark);
         this.bookmarks.set(bookmark, this.para);
       }
-    } else if (name.startsWith("text:change")) this.marked(name, attrs.get("change-id"));
+    } else if (name.startsWith("text:change")) this.changes.mark(name, attrs.get("change-id"), this.here);
   }
 
   protected override leave(name: string): void {
@@ -232,57 +219,57 @@ export class TextBody extends Walk {
       return;
     }
     if (name === "office:annotation") {
-      this.holders.pop();
+      this.closes(name);
       this.apart--;
+      this.changes.remarks--;
       return;
     }
-    if (this.tracked) {
-      if (name === "text:tracked-changes") this.tracked = false;
-      else if (name === "text:changed-region") this.region = null;
-      else if (DECLARED.has(name) && this.opened.pop() === true) this.holders.pop();
+    if (this.changes.declaring) {
+      this.changes.leave(name);
       return;
     }
     if (name === "text:note") {
-      this.holders.pop();
+      this.closes(name);
       this.apart--;
     } else if (SHAPES.has(name)) {
-      const box = this.holders.pop();
-      // A picture's own paragraphs are its caption, and most have none.
-      if (box !== undefined && name !== "draw:image") this.pictured(box);
-    } else if (name === "draw:frame") {
-      const frame = this.frames.pop();
-      // The picture beside an object is the object's own likeness.
-      if (frame?.picture && !frame.object) this.pictures();
-    } else if (name === "table:table") this.openTables.pop();
+      this.closes(name);
+    } else if (this.frames.leave(name)) this.pictures();
+    else if (name === "table:table") this.openTables.pop();
     else if (name === "table:table-cell" || name === "table:covered-table-cell") {
       const table = this.openTables.at(-1);
       if (table !== undefined) table.cell = undefined;
     }
   }
 
-  private opens(piece: Piece): void {
+  private opens(name: string, piece: Piece): void {
     this.gathered.object();
+    if (!CITED_FIRST.has(name) || this.citedFirst > 0) this.later.add(piece);
+    if (CITED_FIRST.has(name)) this.citedFirst++;
     this.pieces.push(piece);
     this.holders.push(piece);
   }
 
+  private closes(name: string): void {
+    if (CITED_FIRST.has(name)) this.citedFirst--;
+    const piece = this.holders.pop();
+    // A picture's own paragraphs are its caption, and most have none.
+    if (piece !== undefined && name !== "draw:image") this.pictured(piece);
+  }
+
   private draws(name: string, attrs: Attributes): void {
-    if (name === "draw:frame") this.frames.push({ picture: false, object: false });
-    const frame = this.frames.at(-1);
+    this.frames.enter(name);
     if (name === "draw:object" || name === "draw:object-ole") {
-      if (frame !== undefined) frame.object = true;
-      this.gathered.object();
       const href = attrs.get("href");
       const at = this.place();
+      this.keeps(href ?? "");
       if (href === null) this.missed.push({ code: "part-not-opened", at });
       else if (!this.objects.has(href)) this.objects.set(href, at);
       return;
     }
     if (!SHAPES.has(name)) return;
-    if (name === "draw:image" && frame !== undefined) frame.picture = true;
     const paragraph = this.holder?.paragraphs.at(-1);
     if (paragraph !== undefined && name !== "draw:image") paragraph.box = true;
-    this.opens(new Piece("text-box", this.part, this.here));
+    this.opens(name, new Piece("text-box", this.part, this.here));
   }
 
   /** A picture stands here, in a paragraph, a piece or the body itself. */
@@ -294,10 +281,10 @@ export class TextBody extends Walk {
     else this.misses(null);
   }
 
-  /** A box whose only content is a picture is stated, at the paragraph it stands in. */
-  private pictured(box: Holder): void {
-    if (!(box instanceof Piece) || !box.picture || box.lines.some(isVisible)) return;
-    this.misses(box.para === null ? null : paraPlace(box.para));
+  /** A piece whose only content is a picture is stated, at the paragraph it hangs at. */
+  private pictured(piece: Holder): void {
+    if (!(piece instanceof Piece) || !piece.picture || piece.lines.some(isVisible)) return;
+    this.misses(piece.para === null ? null : paraPlace(piece.para));
   }
 
   private misses(place: Element["place"] | null): void {
@@ -307,8 +294,7 @@ export class TextBody extends Walk {
 
   private linked(href: string | null): void {
     if (href === null) return;
-    this.gathered.object();
-    this.gathered.text(href.length);
+    this.keeps(href);
     this.links.push({ href, from: this.place() });
   }
 
@@ -319,7 +305,10 @@ export class TextBody extends Walk {
       this.gathered.object();
       const table: Table = { index: this.tables.length, rows: 0, columns: 0, row: 0, column: 0, cell: undefined };
       const stated = attrs.get("name");
-      if (stated !== null && !this.tableNames.has(stated)) this.tableNames.set(stated, table.index);
+      if (stated !== null && !this.tableNames.has(stated)) {
+        this.keeps(stated);
+        this.tableNames.set(stated, table.index);
+      }
       this.tables.push(table);
       this.openTables.push(table);
       return;
@@ -347,79 +336,7 @@ export class TextBody extends Walk {
     }));
   }
 
-  // ---- tracked changes ----
-
-  private declares(name: string, attrs: Attributes): void {
-    if (name === "text:changed-region") {
-      this.region = attrs.get("id");
-      return;
-    }
-    if (!DECLARED.has(name)) return;
-    if (name === "office:change-info") {
-      // What its author wrote of a change is a comment, signed as the change is.
-      const change = this.holder instanceof Piece ? this.changes.at(-1) : undefined;
-      if (change === undefined) this.holders.push(new Holder());
-      else {
-        change.comment ??= new Piece("comment", this.part, null, change.deleted.signed);
-        this.holders.push(change.comment);
-      }
-      this.opened.push(true);
-      return;
-    }
-    if (name === "text:format-change") {
-      this.holders.push(new Holder());
-      this.opened.push(true);
-      return;
-    }
-    this.gathered.object();
-    const deleted = new Piece("tracked-deletion", this.part, null, unsigned());
-    this.changes.push({
-      id: this.region,
-      change: name === "text:deletion" ? "deletion" : "insertion",
-      deleted,
-      comment: null,
-    });
-    this.holders.push(deleted);
-    this.opened.push(true);
-  }
-
-  private marked(name: string, id: string | null): void {
-    if (id === null) return;
-    const { holder } = this;
-    if (name === "text:change-end") {
-      const words = this.inserted.get(id);
-      if (words === undefined) return;
-      words.ended = true;
-      this.running.delete(words);
-      return;
-    }
-    if (!this.marks.has(id)) {
-      this.gathered.object();
-      this.marks.set(id, this.here);
-    }
-    if (name === "text:change-start" && holder !== null && !this.inserted.has(id)) {
-      const words: Inserted = { holder, text: "", ended: false };
-      this.inserted.set(id, words);
-      this.running.add(words);
-    }
-  }
-
-  protected override took(holder: Holder, text: string): void {
-    for (const words of this.running) this.adds(words, holder, text);
-  }
-
-  // A change's words are kept once more for it, so they are counted again; and one is counted for each change running,
-  // so no number of them makes the work grow past the limit. A piece within the change has its words for itself.
-  private adds(words: Inserted, holder: Holder, text: string): void {
-    const own = words.holder === holder;
-    this.gathered.text(own ? Math.max(1, text.length) : 1);
-    if (own) words.text += text;
+  protected override took(_holder: Holder, text: string): void {
+    this.changes.took(text);
   }
 }
-
-const DECLARED: ReadonlySet<string> = new Set([
-  "text:insertion",
-  "text:deletion",
-  "text:format-change",
-  "office:change-info",
-]);

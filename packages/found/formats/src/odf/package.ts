@@ -15,21 +15,23 @@ import type {
 } from "../../contract.ts";
 import { embeddedLinks } from "../office/links.ts";
 import { type Gathered, hasPart, partNames, scanPart, scanSidePart } from "../office/parts.ts";
-import type { PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
 import { unread } from "../units.ts";
 import { Tree, type TreeReader } from "./tree.ts";
-import { type Acts, memberOf } from "./walk.ts";
+import { Acts, memberOf } from "./walk.ts";
 
 export const META_PART = "meta.xml";
 export const STYLES_PART = "styles.xml";
 
-/** A scanner's reader for `reader`, and the end of what the part left open. */
-function treeOf(reader: TreeReader, gathered: Gathered): { readonly scan: PartReader; end(): void } {
-  const tree = new Tree(reader, gathered);
-  return { scan: tree, end: () => tree.end() };
+/** Closes what a part left open, and answers what of it was not read, an element that never closed included. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function ended(tree: Tree, part: string, scanned: readonly Unread[]): readonly Unread[] {
+  tree.end();
+  return tree.unclosed && !scanned.some((u) => u.code === "markup-unterminated")
+    ? [...scanned, unread("markup-unterminated", { part })]
+    : scanned;
 }
 
 /** Walks a part the document cannot be read without. */
@@ -39,10 +41,10 @@ export async function walkPart(
   reader: TreeReader,
   gathered: Gathered,
 ): Promise<{ readonly ok: true; readonly unread: readonly Unread[] } | DocumentRefusal> {
-  const { scan, end } = treeOf(reader, gathered);
-  const answer = await scanPart(file, part, scan, gathered);
-  if (answer.ok) end();
-  return gathered.refusal ?? answer;
+  const tree = new Tree(reader, gathered);
+  const answer = await scanPart(file, part, tree, gathered);
+  const read = answer.ok ? { ok: true as const, unread: ended(tree, part, answer.unread) } : answer;
+  return gathered.refusal ?? read;
 }
 
 /** Walks a part the document stands without: `false`, and why among `into`, where it could not be read. */
@@ -53,11 +55,18 @@ export async function walkSidePart(
   gathered: Gathered,
   into: Unread[],
 ): Promise<boolean | DocumentRefusal> {
-  const { scan, end } = treeOf(reader, gathered);
-  const answer = await scanSidePart(file, part, scan, into, gathered);
-  if (answer === true) end();
+  const tree = new Tree(reader, gathered);
+  const noted: Unread[] = [];
+  const answer = await scanSidePart(file, part, tree, noted, gathered);
+  into.push(...(answer === true ? ended(tree, part, noted) : noted));
   return gathered.refusal ?? answer;
 }
+
+/** Whether a part read for what it states, and not for text, declares more than such a part may. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+const structuralOver = (file: OfficeFile, part: string): boolean =>
+  (file.container.byName.get(normalizePartName(part))?.uncompressedSize ?? 0) >
+  readBounds.office.structural_part_bytes.standard;
 
 // ---- the manifest ----
 
@@ -68,6 +77,11 @@ export type Manifest = { readonly files: ReadonlyMap<string, boolean>; readonly 
  * is embedded as. */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export async function readManifest(file: OfficeFile, gathered: Gathered): Promise<Manifest | DocumentRefusal> {
+  const lost = (detail: Unread["detail"]): Manifest => ({
+    files: new Map(),
+    unread: [unread("links-unread", { part: odfManifestPart, detail })],
+  });
+  if (structuralOver(file, odfManifestPart)) return lost("over-limit");
   const files = new Map<string, boolean>();
   let found = false;
   let entry: string | null = null;
@@ -97,16 +111,12 @@ export async function readManifest(file: OfficeFile, gathered: Gathered): Promis
     into,
   );
   if (typeof read !== "boolean") return read;
-  if (read && found) return { files, unread: into };
-  const lost = unread("links-unread", { part: odfManifestPart, detail: into[0]?.detail ?? null });
-  return { files: new Map(), unread: [lost] };
+  return read && found ? { files, unread: into } : lost(into[0]?.detail ?? null);
 }
 
-/** The refusal of a document whose text is encrypted, or null. */
-export const encrypted = (file: OfficeFile, manifest: Manifest): PartRefused | null =>
-  manifest.files.get(file.mainPart) === true
-    ? { ok: false, code: "part-unreadable", part: file.mainPart, detail: "member-encrypted" }
-    : null;
+/** The refusal of a part the manifest lists as encrypted, or null: its bytes are never read as text. */
+export const encrypted = (manifest: Manifest, part: string): PartRefused | null =>
+  manifest.files.get(part) === true ? { ok: false, code: "part-unreadable", part, detail: "member-encrypted" } : null;
 
 // ---- what the file states of itself ----
 
@@ -121,21 +131,31 @@ const FIELDS: ReadonlyMap<string, keyof DocumentProperties> = new Map([
   ["meta:editing-cycles", "revision"],
 ]);
 
+/** What `meta.xml` gives: the properties, or `null`; what of it was not read; and what it names to be opened, or why it
+ * was not looked into (`null` where the package has none). */
+export type Meta = {
+  readonly properties: DocumentProperties | null;
+  readonly unread: readonly Unread[];
+  readonly acts: Acts | Unread | null;
+};
+
 /** The properties `meta.xml` states, or `null` with why: a package without the part has none to give, and that is
  * stated too, so a missing author is never read as a document that names none. */
 // canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export async function readMeta(
   file: OfficeFile,
+  manifest: Manifest,
   gathered: Gathered,
-): Promise<{ readonly properties: DocumentProperties | null; readonly unread: readonly Unread[] } | DocumentRefusal> {
-  const lost = (detail: Unread["detail"]) => ({
+): Promise<Meta | DocumentRefusal> {
+  const lost = (detail: Unread["detail"], code: Unread["code"] = "part-unreadable"): Meta => ({
     properties: null,
     unread: [unread("properties-unread", { part: META_PART, detail })],
+    acts: hasPart(file, META_PART) ? unread(code, { part: META_PART, detail }) : null,
   });
   if (!hasPart(file, META_PART)) return lost("part-absent");
-  const declared = file.container.byName.get(META_PART)?.uncompressedSize ?? 0;
-  if (declared > readBounds.office.structural_part_bytes.standard) return lost("over-limit");
+  if (structuralOver(file, META_PART)) return lost("over-limit");
+  if (encrypted(manifest, META_PART) !== null) return lost("member-encrypted");
   const stated: { -readonly [K in keyof DocumentProperties]: string | null } = {
     creator: null,
     lastModifiedBy: null,
@@ -146,13 +166,16 @@ export async function readMeta(
   };
   let found = false;
   let field: keyof DocumentProperties | null = null;
+  const acts = new Acts(META_PART, gathered);
   const into: Unread[] = [];
   const read = await walkSidePart(
     file,
     META_PART,
     {
-      open(name) {
+      open(name, attrs) {
         if (name === "office:meta") found = true;
+        // A page to go on to is opened with the document; the part's other addresses only say where it came from.
+        else if (found && name === "meta:auto-reload") acts.see(name, attrs);
         const named = found ? FIELDS.get(name) : undefined;
         if (named !== undefined && stated[named] === null) field = named;
       },
@@ -169,8 +192,8 @@ export async function readMeta(
     into,
   );
   if (typeof read !== "boolean") return read;
-  if (!read || !found) return lost(into[0]?.detail ?? null);
-  return { properties: stated, unread: into };
+  if (!read) return lost(into[0]?.detail ?? null, into[0]?.code);
+  return found ? { properties: stated, unread: into, acts } : lost(null, "part-malformed");
 }
 
 // ---- what is embedded ----
@@ -187,7 +210,8 @@ const OWN: ReadonlySet<string> = new Set([
 const OWN_FOLDERS = ["META-INF/", "Thumbnails/", "Configurations2/", "Basic/", "Scripts/", "Dialogs/"];
 const PICTURES = "Pictures/";
 const LIKENESSES = "ObjectReplacements/";
-const isMacro = (part: string): boolean => /^(?:Basic|Scripts)\/.+/.test(part);
+// A dialog of Basic binds its events to macros.
+const isMacro = (part: string): boolean => /^(?:Basic|Scripts|Dialogs)\/.+/.test(part);
 
 const isPicture = (part: string): boolean => {
   if (!part.startsWith(PICTURES)) return false;
@@ -241,45 +265,57 @@ export async function embeddedOf(
   manifest: Manifest,
   fonts: ReadonlySet<string>,
   from: (part: string) => Extent | null,
-): Promise<{ readonly ok: true; readonly links: readonly DocumentLink[] } | DocumentRefusal> {
+): Promise<MemberLinks | DocumentRefusal> {
   const names = new Set<string>([...manifest.files.keys(), ...partNames(file)]);
   const embedded = [...names].filter(
     (n) => !OWN.has(n) && !OWN_FOLDERS.some((f) => n.startsWith(f)) && !isPicture(n) && !fonts.has(n),
   );
-  const readable = embedded.filter((n) => manifest.files.get(n) !== true && hasPart(file, n));
+  return memberLinks(file, manifest, embedded, from);
+}
+
+/** Files of the package as links, each by its hash; one encrypted, unreadable or not there is a link not resolved. */
+export type MemberLinks = { readonly ok: true; readonly links: ReadonlyMap<string, DocumentLink> };
+
+/** The files `names` as links, in that order. */
+export async function memberLinks(
+  file: OfficeFile,
+  manifest: Manifest,
+  names: readonly string[],
+  from: (part: string) => Extent | null,
+): Promise<MemberLinks | DocumentRefusal> {
+  const readable = names.filter((n) => manifest.files.get(n) !== true && hasPart(file, n));
   const read = await embeddedLinks(file, readable, from);
   if (!read.ok) return read;
   const at = new Map(readable.map((n, k) => [n, read.links[k]]));
-  return {
-    ok: true,
-    links: embedded.map(
-      (n) =>
-        at.get(n) ?? {
-          partition: "undetermined",
-          why: hasPart(file, n) ? "embedded-unreadable" : "target-absent",
-          target: n,
-          from: from(n),
-        },
-    ),
-  };
+  const link = (n: string): DocumentLink =>
+    at.get(n) ?? {
+      partition: "undetermined",
+      why: hasPart(file, n) ? "embedded-unreadable" : "target-absent",
+      target: n,
+      from: from(n),
+    };
+  return { ok: true, links: new Map(names.map((n) => [n, link(n)])) };
 }
 
 // ---- what can act ----
 
 /** Every part that can act when a program opens the document, in directory order: its macros and scripts, named and not
  * read; its embedded objects; and in the parts read for text, a script bound to an event and what they would fetch.
- * `lost` is why `styles.xml` was not looked into, or null. */
+ * `lost` is why each part that was to be looked into was not. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export function activeOf(
   file: OfficeFile,
   objects: Objects,
-  acts: ReadonlyMap<string, Acts>,
-  lost: Unread | null,
+  acts: readonly Acts[],
+  lost: readonly Unread[],
 ): readonly ActivePart[] {
   const active: ActivePart[] = [];
+  const looked = new Map(acts.map((a) => [a.part, a]));
+  const unlooked = new Map(lost.map((u) => [u.part, u]));
   for (const part of partNames(file)) {
-    const seen = acts.get(part);
+    const seen = looked.get(part);
+    const why = unlooked.get(part);
     if (isMacro(part)) {
       const none = { modules: [], autoRun: [], suspicious: [], events: [] };
       const macros = { parts: [part], ...none, unread: [{ part, code: "macro-not-read" }] } as const;
@@ -287,7 +323,7 @@ export function activeOf(
     } else if (seen !== undefined) {
       if (seen.events) active.push({ kind: "script-event", part });
       for (const link of seen.external) active.push({ kind: "external", link });
-    } else if (part === lost?.part) active.push({ kind: "unread", part, code: codeOf(lost) });
+    } else if (why !== undefined) active.push({ kind: "unread", part, code: codeOf(why) });
     else if (!part.startsWith(LIKENESSES)) {
       const object = objects.of(part);
       // An object kept as one member is another program's own; one kept as a folder is a document of its own.

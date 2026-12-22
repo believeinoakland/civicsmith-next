@@ -51,3 +51,31 @@
 2. `66ax1y` says the reader does not open an OpenDocument file's properties and list of embedded objects. It opens both now. *Recommend:* "Where either part is absent or cannot be read, that is stated; a count of zero there would mean not looked."
 3. `63h1kb`: a file within its limit is never refused for its size, but `office.retained_objects` (250,000) counts every paragraph shown, so a text of about 250,000 paragraphs, some 5,000 dense pages, is refused `over-limit`. *Recommend* raising the row once measured. The figure is shared by all office readers.
 4. `t6wzfm` names DOCX alone. *Recommend* "(DOCX, ODT)".
+
+## Fixes
+
+22 December 2026, from `readers-odf-verify.md`. 20 fixed, none rejected, 2 left to the coordinator (V16, V22). No contract change. New file `src/odf/changes.ts`: tracked changes, one code for a text's body and for its headers.
+
+- **V1, V2** fixed. Deletions and comments in a header, footer or master are units and envelope items of `styles.xml`, named `Standard (header, deletion)`, `Default (master, comment)`.
+- **V3** fixed. Each open holder keeps whose words it holds, so a link's place is found in one step.
+- **V4** fixed. Every line kept is counted as an object.
+- **V5** fixed. An element that never closes, at the part's end or inside one that closed first, is `markup-unterminated`. Two expectations in `odt.test.ts` that held the silence now hold the statement.
+- **V6** fixed, in the slides' notes, comments and masters too. An object a header draws has the header for its place.
+- **V7** fixed. An encrypted `styles.xml` is `part-unreadable`, `member-encrypted`; one with no `office:document-styles` is `part-malformed`; each is `unread` in `active`. `meta.xml` is held to the same.
+- **V8** fixed. A frame is asked once, when it closes, in both formats.
+- **V9** fixed. A count past what a number holds exactly is refused with size `null`, as the contract has it for a size not measured.
+- **V10** fixed. Notes, comments and boxes that stand in no other are named first, then deletions, then the kinds the old reader did not know. *Cost:* ` #2` is no longer always the later in the text.
+- **V11** fixed. The first drawing wins, by the member's name.
+- **V12** fixed. A shape by its name is an anchor to its slide and number; a bookmark in a header or master to that unit, `null` where it has none.
+- **V13** fixed. A link to a member is `intra`, from where the link stands, and the file is not listed a second time. A relative address naming no member stays `deferred`.
+- **V14** fixed with V3.
+- **V15** fixed. An applet is `external`, type `applet`; `meta:auto-reload` is `external`, type `auto-reload`; a `Dialogs/` member is `macros`, not read.
+- **V16** open: no `UnitKind` or `UnreadCode` fits, and Word and decks share it (question 1 above).
+- **V17** fixed. A manifest over `structural_part_bytes` is `links-unread`, `over-limit`, before it is inflated.
+- **V18** fixed. Every name kept is counted in characters; namespace prefixes once they pass the length of one tag.
+- **V19** fixed for these formats: `Places` trims a name before `PartPlaces` sees it. The spine still compares names untrimmed for the others.
+- **V20** fixed. An inserted text holds the words of boxes and notes within it, and never a comment's, as the old reader had it and as a deletion's text does. One expectation gained the note's line.
+- **V21** fixed. The cases named have tests, but for `structural_part_bytes` of `styles.xml`, which holds text and is under `streamed_text_bytes`.
+- **V22** open, for a fold: question 2 above.
+
+**Changes others must make.** *Spine:* `PartPlaces.place` compares trimmed names. *Coordinator, `found/formats/CLAUDE.md`:* a comment or deletion in a header or master is named by it (`Standard (header, comment)`), and in an OpenDocument text the kinds first cited keep the plain name. *Unit T:* `readMeta` and `encrypted` now take the manifest, and `activeOf` takes lists.

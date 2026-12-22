@@ -3,6 +3,7 @@
 // never the paragraph's they stand in, what is no text, and what the part names to be fetched or run.
 
 import { normalizePartName, type PartName } from "@civicsmith/found-formats-container";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
@@ -93,6 +94,28 @@ const NO_TEXT: ReadonlySet<string> = new Set([
 ]);
 /** The same in a deck, whose page numbers the program fills in where a slide is shown: the file holds a placeholder. */
 export const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
+
+/** The frames open in a part, for the pictures in them. A frame may hold one picture in several forms, and beside an
+ * object or a table a likeness of it, so a frame is asked once, when it closes. */
+export class Frames {
+  private readonly standing: { picture: boolean; object: boolean }[] = [];
+  enter(name: string): void {
+    if (name === "draw:frame") {
+      this.standing.push({ picture: false, object: false });
+      return;
+    }
+    const frame = this.standing.at(-1);
+    if (frame === undefined) return;
+    if (name === "draw:image") frame.picture = true;
+    else if (name === "draw:object" || name === "draw:object-ole" || name === "table:table") frame.object = true;
+  }
+  /** An element closed: whether it was a frame that showed a picture of its own. */
+  leave(name: string): boolean {
+    if (name !== "draw:frame") return false;
+    const frame = this.standing.pop();
+    return frame !== undefined && frame.picture && !frame.object;
+  }
+}
 
 /** The base of every walk. A walk says where a paragraph goes (`paragraphOpens`, `paragraphCloses`) and what else it
  * reads (`enter`, `leave`), told of every element but those within one that holds no text. */
@@ -211,7 +234,13 @@ export abstract class Walk implements TreeReader {
     const holder = this.holder;
     const paragraph = holder?.paragraphs.at(-1);
     if (holder === null || paragraph === undefined) return;
-    // The spaces are counted before they are made: a file may state any number of them.
+    // The spaces are counted before they are made: a file may state any number of them, and one past what a number
+    // holds exactly is no size to state.
+    if (!Number.isSafeInteger(times)) {
+      const { key, standard } = readBounds.office.decoded_chars;
+      this.gathered.refusal ??= { ok: false, code: "over-limit", key, limit: standard, size: null };
+      return;
+    }
     this.gathered.text(times);
     if (this.gathered.refusal !== null) return;
     const made = text.repeat(times);
@@ -219,8 +248,15 @@ export abstract class Walk implements TreeReader {
     this.took(holder, made);
   }
 
+  /** Counts a name kept of the file. */
+  protected keeps(name: string): void {
+    this.gathered.object();
+    this.gathered.text(name.length);
+  }
+
   /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
   protected lineOf(holder: Holder): (text: string) => void {
+    this.gathered.object();
     const at = holder.lines.push("") - 1;
     return (text) => {
       holder.lines[at] = text;
@@ -272,7 +308,7 @@ export function leadsOut(href: string): boolean {
 export const memberOf = (href: string): PartName => normalizePartName(href.trim().replace(/^(?:\.\/)+/, ""));
 
 /** What a part names that a program would fetch or run on opening the document: a script bound to an event, a program
- * to start, a picture, a section or a table kept elsewhere, a live data link. A link a person follows is none. */
+ * to start, a picture, a section or a table kept elsewhere, a live data link, a page to go on to. A link a person follows is none. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 export class Acts {
   /** Whether the part binds a script or a program to an event, or holds a script. */
@@ -280,7 +316,8 @@ export class Acts {
   readonly external: ExternalLink[] = [];
   /** The members the part names as fonts its text is set in. */
   readonly fonts = new Set<string>();
-  private readonly part: string;
+  /** The part it is of. */
+  readonly part: string;
   private readonly gathered: Gathered;
   constructor(part: string, gathered: Gathered) {
     this.part = part;
@@ -306,10 +343,17 @@ export class Acts {
       return;
     }
     const href = attrs.get("href");
+    if (name === "draw:applet" && (href === null || !leadsOut(href))) {
+      const program = attrs.get("code") ?? href;
+      if (program !== null) this.names("applet", program);
+      return;
+    }
     if (href === null) return;
-    if (leadsOut(href)) this.names(name.slice(name.indexOf(":") + 1), href);
+    if (leadsOut(href) || (name === "meta:auto-reload" && href.trim() !== ""))
+      this.names(name.slice(name.indexOf(":") + 1), href);
     else if (name === "svg:font-face-uri" && !this.fonts.has(memberOf(href))) {
       this.gathered.object();
+      this.gathered.text(href.length);
       this.fonts.add(memberOf(href));
     }
   }

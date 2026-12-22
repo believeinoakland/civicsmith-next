@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkExtentBounds, type Extent, readExtent } from "@civicsmith/found-passages";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { contentXml, named, odf, readOdf, type Spec, units, unread } from "./support/odf.ts";
 
@@ -182,6 +183,47 @@ test("a link is made once, from the shape that owns it, and one in the notes fro
   ]);
 });
 
+test("a link in a comment is made from the comment wherever it stands, however deep comments are nested", async () => {
+  const link = '<text:a xlink:href="u"/>';
+  const { structure } = await read(
+    page(`<draw:rect><office:annotation><text:p>c ${link}</text:p></office:annotation>${link}</draw:rect>`),
+  );
+  const comment = "slide 1 (comment)";
+  assert.deepEqual(
+    structure.links?.map((l) => l.from),
+    [{ kind: "doc-part", ref: comment, part: "content.xml", element: comment }, slide(1, 0)],
+  );
+  // Held to the processor time of as many comments side by side, so a busy or a slow machine changes nothing.
+  const spent = async (comments: string): Promise<number> => {
+    const bytes = odf("odp", page(`<draw:rect>${comments}</draw:rect>`));
+    const before = process.cpuUsage();
+    const doc = await C.openDocument(bytes, "odp");
+    assert.ok(doc.ok && (await doc.units(null)).ok);
+    const { user, system } = process.cpuUsage(before);
+    return user + system;
+  };
+  const opened = `<office:annotation>${link}`;
+  const flat = await spent(`${opened}</office:annotation>`.repeat(80_000));
+  assert.ok((await spent(opened.repeat(80_000))) < 10 * flat);
+});
+
+test("a link to a shape or to a name in a master is to a place the deck holds", async () => {
+  const { structure } = await read(
+    page(
+      `<draw:frame draw:name="Chart 1"/>${["Chart 1", "m", "none"].map((n) => `<draw:a xlink:href="#${n}"/>`).join("")}`,
+    ),
+    {
+      master: `<style:master-page style:name="D"><draw:frame><draw:text-box><text:p>w<text:bookmark text:name="m"/></text:p></draw:text-box></draw:frame></style:master-page>`,
+    },
+  );
+  const master = { kind: "doc-part", ref: "D (master)", part: "styles.xml", element: "D (master)" };
+  assert.deepEqual(structure.links, [
+    { partition: "anchor", name: "Chart 1", to: slide(1, 0), from: slide(1) },
+    { partition: "anchor", name: "m", to: master, from: slide(1) },
+    { partition: "undetermined", why: "place-absent", target: "#none", from: slide(1) },
+  ]);
+});
+
 test("a click that shows a slide is a link to it, and one that starts a program is what can act", async () => {
   const click = (action: string, href: string): string =>
     `<draw:rect><office:event-listeners><presentation:event-listener script:event-name="dom:click" presentation:action="${action}" xlink:href="${href}"/></office:event-listeners></draw:rect>`;
@@ -207,6 +249,23 @@ test("a slide that shows only pictures is stated, each at its shape, and a hidde
     unread("picture-unread", { at: slide(1, 0) }),
     unread("picture-unread", { at: slide(1, 2) }),
   ]);
+  // One picture in two forms is one picture, and one beside an object is the object's likeness.
+  const forms = `<draw:frame><draw:image xlink:href="Pictures/a.svg"/><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
+  const object = `<draw:frame><draw:object><math:math/></draw:object><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
+  const beside = await read(
+    page(forms) +
+      page(object) +
+      page(`${held("w")}<presentation:notes>${picture}</presentation:notes>`) +
+      page(`${held("w")}<presentation:notes>${object}</presentation:notes>`) +
+      page(`${held("w")}<office:annotation>${picture}</office:annotation>`),
+  );
+  assert.deepEqual(beside.piece.unread, [
+    unread("picture-unread", { at: slide(1, 0) }),
+    unread("part-not-opened", { at: slide(2, 0) }),
+    unread("picture-unread", { at: slide(3) }),
+    unread("part-not-opened", { at: slide(4) }),
+    unread("picture-unread", { at: slide(5) }),
+  ]);
   const broken = await read(`<draw:page><draw:g><draw:g>${held("kept")}</draw:page></draw:g>${page(held("next"))}`);
   assert.deepEqual(
     broken.piece.units.map((u) => [u.place, u.text]),
@@ -223,4 +282,54 @@ test("a deck whose part holds no deck is refused and never an empty one", async 
   assert.ok(doc.ok);
   const want = { ok: false, code: "part-malformed", part: "content.xml", detail: null };
   assert.deepEqual([await doc.units(null), await doc.structure()], [want, want]);
+});
+
+test("a comment in a master is none of its text", async () => {
+  const { piece, structure } = await read("", {
+    master: `<style:master-page style:name="D">${loose("M")}<office:annotation><dc:creator>A</dc:creator><text:p>remark</text:p></office:annotation></style:master-page>`,
+  });
+  assert.deepEqual(
+    piece.units.map((u) => [u.kind, named(u.place), u.text]),
+    [
+      ["master-text", "D (master)", "M"],
+      ["comment", "D (master, comment)", "remark"],
+    ],
+  );
+  assert.deepEqual(
+    structure.envelope.map((e) => [e.item, e.author, e.text]),
+    [["comment", "A", "remark"]],
+  );
+});
+
+test("the pieces of a deck, cut by their bytes, are the deck", async () => {
+  const bytes = odf("odp", DECK, { styles: STYLES, master: `<style:master-page>${loose("M")}</style:master-page>` });
+  const { piece } = await readOdf("odp", bytes);
+  const got: C.Unit[][] = [];
+  let cursor: C.UnitsCursor | null = null;
+  do {
+    const doc = await C.openDocument(bytes, "odp");
+    assert.ok(doc.ok);
+    const next: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor, { bytes: 40 });
+    assert.ok(next.ok);
+    got.push([...next.units]);
+    cursor = next.next;
+  } while (cursor !== null);
+  assert.deepEqual(got.flat(), piece.units);
+  assert.ok(got.length > 1 && got.some((units) => units.length > 1));
+  for (const units of got) assert.ok(units.length === 1 || Buffer.byteLength(units.map((u) => u.text).join("")) <= 40);
+});
+
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("a deck that would make the reader hold too much is refused with the limit it is over", async () => {
+  const { retained_objects, decoded_chars } = readBounds.office;
+  const cases = [
+    [`<draw:rect>${"<text:p/>".repeat(retained_objects.standard)}</draw:rect>`, retained_objects],
+    [`<draw:rect><text:p><text:s text:c="${decoded_chars.standard + 1}"/></text:p></draw:rect>`, decoded_chars],
+  ] as const;
+  for (const [body, { key, standard }] of cases) {
+    const doc = await C.openDocument(odf("odp", page(body)), "odp");
+    assert.ok(doc.ok);
+    const want = { ok: false, code: "over-limit", key, limit: standard, size: standard + 1 };
+    assert.deepEqual([await doc.units(null), await doc.structure()], [want, want]);
+  }
 });

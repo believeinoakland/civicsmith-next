@@ -239,20 +239,23 @@ test("each tracked change is given with who made it, when, where, and the words 
     assert.doesNotMatch(u.text, /gone|never marked|note line|Commenter|bare comment/);
 });
 
-test("words inserted across paragraphs are a line each, a note's within them left out, and unfinished ones unknown", async () => {
+test("words inserted across paragraphs are a line each, a note's and a box's among them, a comment's not, and unfinished ones unknown", async () => {
   const start = (id: string): string => `<text:change-start text:change-id="${id}"/>`;
   const end = (id: string): string => `<text:change-end text:change-id="${id}"/>`;
-  const declared = ["a", "b", "c", "d"].map((id) => region(id, `<text:insertion>${info(id, null)}</text:insertion>`));
+  const declared = ["a", "b", "c", "d", "e"].map((id) =>
+    region(id, `<text:insertion>${info(id, null)}</text:insertion>`),
+  );
   const { structure } = await read(
-    `<text:tracked-changes>${declared.join("")}</text:tracked-changes><text:p>x${start("a")}one${note("n", "footnote", "<text:p>note</text:p>")}${start("b")}</text:p><text:p>two${end("a")} three${end("b")}</text:p><text:p>${start("c")}never ends ${end("d")}${start("d")}</text:p>`,
+    `<text:tracked-changes>${declared.join("")}</text:tracked-changes><text:p>x${start("a")}one${note("n", "footnote", "<text:p>note</text:p>")}${start("b")}</text:p><text:p>two${end("a")} three${end("b")}</text:p><text:p>${start("c")}never ends ${end("d")}${start("d")}</text:p><text:p>${start("e")}${box("<text:p>boxed new</text:p>")} on<office:annotation><text:p>remark</text:p></office:annotation>${end("e")}</text:p>`,
   );
   assert.deepEqual(
-    structure.envelope.map((e) => [e.author, e.text, e.at]),
+    structure.envelope.filter((e) => e.item === "tracked-change").map((e) => [e.author, e.text, e.at]),
     [
-      ["a", "one\ntwo", para(0)],
+      ["a", "one\nnote\ntwo", para(0)],
       ["b", "two three", para(0)],
       ["c", null, para(2)],
       ["d", null, para(2)],
+      ["e", "boxed new\non", para(3)],
     ],
   );
 });
@@ -305,6 +308,75 @@ test("each comment is given with its author, date and initials, and its place; o
   }
 });
 
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:vkfdk1 — What the envelope adds
+test("a comment and the changes tracked in a header are none of its words, and are units and envelope items of their own", async () => {
+  const remark = `<office:annotation><dc:creator>Ann</dc:creator><dc:date>D1</dc:date><text:p>secret remark</text:p></office:annotation>`;
+  const tracked = `<text:tracked-changes>${region("d", `<text:deletion>${info("Del", "D2")}<text:p>gone words</text:p></text:deletion>`)}${region("i", `<text:insertion>${info("Ins", "D3")}</text:insertion>`)}</text:tracked-changes>`;
+  const { piece, structure } = await read("<text:p>x</text:p>", {
+    master: `<style:master-page style:name="S"><style:header>${tracked}<text:p>Kept<text:change text:change-id="d"/>${remark} <text:change-start text:change-id="i"/>new<text:change-end text:change-id="i"/> header</text:p></style:header></style:master-page>`,
+  });
+  assert.deepEqual(
+    piece.units.slice(1).map((u) => [u.kind, u.place, u.text]),
+    [
+      ["header", "S (header)", "Kept new header"],
+      ["comment", "S (header, comment)", "secret remark"],
+      ["tracked-deletion", "S (header, deletion)", "gone words"],
+    ].map(([kind, name = "", text]) => [
+      kind,
+      { kind: "doc-part", ref: name, part: "styles.xml", element: name },
+      text,
+    ]),
+  );
+  assert.deepEqual(
+    structure.envelope.map((e) => [e.item, "change" in e ? e.change : null, e.author, e.date, e.text, e.at]),
+    [
+      ["tracked-change", "deletion", "Del", "D2", "gone words", null],
+      ["tracked-change", "insertion", "Ins", "D3", "new", null],
+      ["comment", null, "Ann", "D1", "secret remark", null],
+    ],
+  );
+  for (const { place } of structure.envelope) {
+    assert.equal(place?.part, "styles.xml");
+    assert.ok(checkExtentBounds(place, structure.facts).ok);
+  }
+});
+
+// A place's name is part of the addresses of content already cited, so a kind of piece added since never takes one.
+test("a note, a comment and a box keep their paragraph's name whatever shape or nested piece stands before them", async () => {
+  const names = async (body: string): Promise<object> =>
+    (await read(body)).piece.units.filter((u) => u.place.kind === "doc-part").map((u) => [u.text, named(u.place)]);
+  const remark = (words: string): string => `<office:annotation><text:p>${words}</text:p></office:annotation>`;
+  assert.deepEqual(
+    await names(
+      `<text:p>x<draw:custom-shape><text:p>label</text:p></draw:custom-shape>${remark("remark")}${box("<text:p>box</text:p>")}</text:p>`,
+    ),
+    [
+      ["remark", "¶1"],
+      ["label", "¶1 #3"],
+      ["box", "¶1 #2"],
+    ],
+  );
+  assert.deepEqual(
+    await names(`<text:p>x${box(`<text:p>outer${remark("within")}</text:p>`)}${remark("after")}</text:p>`),
+    [
+      ["within", "¶1 #3"],
+      ["after", "¶1 #2"],
+      ["outer", "¶1"],
+    ],
+  );
+});
+
+test("two names told apart by the white space around them alone are not one place", async () => {
+  const page = (name: string): string =>
+    `<style:master-page style:name="${name}"><style:header><text:p>w</text:p></style:header></style:master-page>`;
+  const { piece } = await read("", { master: page("S") + page(" S") });
+  assert.deepEqual(
+    piece.units.map((u) => named(u.place)),
+    ["S (header)", "S (header) #2"],
+  );
+});
+
 // ---- structure ----
 
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
@@ -343,6 +415,14 @@ test("each link is put in its partition at its paragraph, and one within the doc
       { partition: "anchor", name: "Budget|table", to: { kind: "doc-table", ref: "table 1", table: 0 } },
     ],
     ["#1.Scope|outline", { partition: "anchor", name: "1.Scope|outline", to: null }],
+    [
+      "#head",
+      {
+        partition: "anchor",
+        name: "head",
+        to: { kind: "doc-part", ref: "S (header)", part: "styles.xml", element: "S (header)" },
+      },
+    ],
     ["#nowhere", { partition: "undetermined", why: "place-absent", target: "#nowhere" }],
     ["#Gone|table", { partition: "undetermined", why: "place-absent", target: "#Gone|table" }],
     ["https://example.org/a?b=1", { partition: "deferred", url: "https://example.org/a?b=1" }],
@@ -354,6 +434,9 @@ test("each link is put in its partition at its paragraph, and one within the doc
     `<text:p><text:bookmark-start text:name="mark"/>none<text:bookmark-end text:name="mark"/><text:bookmark text:name="two words"/></text:p>${links
       .map(([href]) => `<text:p>p <text:a xlink:href="${href}">link</text:a></text:p>`)
       .join("")}<table:table table:name="Budget"/>`,
+    {
+      master: `<style:master-page style:name="S"><style:header><text:p>w<text:bookmark text:name="head"/></text:p></style:header></style:master-page>`,
+    },
   );
   assert.deepEqual(
     structure.links,
@@ -394,6 +477,27 @@ test("a place whose only content is a picture is stated, and one with words besi
   ]);
 });
 
+test("a note, a comment, a header or a footer that holds only a picture is stated, and so is an object kept in the markup", async () => {
+  const picture = `<draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
+  const object = `<draw:frame><draw:object><math:math/></draw:object><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
+  const p = (inner: string): string => `<text:p>${inner}</text:p>`;
+  const { piece } = await read(
+    `${p(`a${note("f", "footnote", p(picture))}`)}${p(`b${note("e", "endnote", p(picture))}`)}${p(`c<office:annotation>${p(picture)}</office:annotation>`)}${p(`d${note("w", "footnote", p(`words ${picture}`))}`)}`,
+    {
+      master: `<style:master-page style:name="S"><style:header>${p(picture)}</style:header><style:footer>${p(`words ${picture}`)}</style:footer><style:footer-first>${p(object)}</style:footer-first></style:master-page>`,
+    },
+  );
+  const inStyles = (code: C.UnreadCode, name: string): C.Unread =>
+    unread(code, { part: "styles.xml", at: { kind: "doc-part", ref: name, part: "styles.xml", element: name } });
+  assert.deepEqual(piece.unread, [
+    unread("picture-unread", { at: para(0) }),
+    unread("picture-unread", { at: para(1) }),
+    unread("picture-unread", { at: para(2) }),
+    inStyles("picture-unread", "S (header)"),
+    inStyles("part-not-opened", "S (footer-first)"),
+  ]);
+});
+
 // ---- damage and limits ----
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
@@ -430,7 +534,7 @@ test("damaged markup is read to where it breaks and stated, and no number moves"
     [
       "<text:p>one</text:p></text:p></text:span><text:p>two<office:annotation><text:p>unclosed",
       ["two", "unclosed"],
-      [],
+      ["markup-unterminated"],
     ],
     ["<text:p>one<text:p>inner</text:p> on</text:p><text:p>two</text:p>", ["oneinner on", "two"], []],
     [
@@ -443,7 +547,7 @@ test("damaged markup is read to where it breaks and stated, and no number moves"
       ["one", "two"],
       ["tag-over-limit"],
     ],
-    [`${"<text:span>".repeat(60_000)}<text:p>deep</text:p>`, ["deep"], []],
+    [`${"<text:span>".repeat(60_000)}<text:p>deep</text:p>`, ["deep"], ["markup-unterminated"]],
   ];
   for (const [body, texts, codes] of cases) {
     const { piece } = await read(body);
@@ -454,12 +558,24 @@ test("damaged markup is read to where it breaks and stated, and no number moves"
       codes,
     );
   }
+  const whole = contentXml("odt", "<text:p>one</text:p><text:p>two</text:p><text:p>three</text:p>");
+  for (const [at, texts] of [
+    ["<text:p>three", ["one", "two"]],
+    ["ree</text:p>", ["one", "two", "th"]],
+  ] as const) {
+    const { piece } = await read("", { content: whole.slice(0, whole.indexOf(at)) });
+    assert.deepEqual(
+      piece.units.map((u) => u.text),
+      texts,
+    );
+    assert.deepEqual(piece.unread, [unread("markup-unterminated")]);
+  }
 });
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 test("what a file would make the reader hold is refused with the limit it is over", async () => {
   const { decoded_chars, retained_objects } = readBounds.office;
-  const over = (bound: { readonly key: string; readonly standard: number }, size: number): object => ({
+  const over = (bound: { readonly key: string; readonly standard: number }, size: number | null): object => ({
     ok: false,
     code: "over-limit",
     key: bound.key,
@@ -469,6 +585,8 @@ test("what a file would make the reader hold is refused with the limit it is ove
   const running = "<text:change-start text:change-id='c";
   const cases: readonly (readonly [string, object])[] = [
     ['<text:p><text:s text:c="2000000000"/></text:p>', over(decoded_chars, 2_000_000_000)],
+    [`<text:p><text:s text:c="${"9".repeat(400)}"/></text:p>`, over(decoded_chars, null)],
+    [box("<text:p/>".repeat(retained_objects.standard)), over(retained_objects, retained_objects.standard + 1)],
     [
       `<text:p>${"<text:bookmark text:name='b'/>".repeat(2)}</text:p>${"<text:p>x</text:p>".repeat(retained_objects.standard)}`,
       over(retained_objects, retained_objects.standard + 1),
@@ -484,6 +602,15 @@ test("what a file would make the reader hold is refused with the limit it is ove
     assert.ok(doc.ok);
     assert.deepEqual(await doc.units(null), want, body.slice(0, 60));
   }
+  const name = "n".repeat(60_000);
+  const page = `<style:master-page style:name="${name}"><style:header><text:p>x</text:p></style:header></style:master-page>`;
+  const doc = await C.openDocument(
+    odf("odt", "", { master: page.repeat(decoded_chars.standard / name.length) }),
+    "odt",
+  );
+  assert.ok(doc.ok);
+  const answer = await doc.units(null);
+  assert.ok(!answer.ok && answer.code === "over-limit" && answer.key === decoded_chars.key);
 });
 
 test("a part is read in the encoding it declares", async () => {

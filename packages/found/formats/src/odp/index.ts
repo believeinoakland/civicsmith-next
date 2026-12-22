@@ -66,7 +66,7 @@ const deck: Kind<Deck> = {
       places.give(piece, name);
       beside.push(...places.element(piece));
     }
-    for (const piece of masters) {
+    for (const piece of masters?.pieces ?? []) {
       places.give(piece, piece.name);
       beside.push(...places.element(piece));
     }
@@ -84,7 +84,10 @@ const deck: Kind<Deck> = {
       envelope: envelope.items,
       named(fragment) {
         const slide = walked.names.get(fragment);
-        return slide === undefined ? (fragment === "" ? null : undefined) : slidePlace(slide);
+        if (slide !== undefined) return slidePlace(slide);
+        const inMaster = masters?.bookmarks.get(fragment);
+        if (inMaster !== undefined) return places.of(inMaster);
+        return walked.shapeNames.get(fragment) ?? (fragment === "" ? null : undefined);
       },
     };
   },

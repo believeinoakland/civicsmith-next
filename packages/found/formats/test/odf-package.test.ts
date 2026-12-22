@@ -58,6 +58,13 @@ test("properties and a manifest that are absent or cannot be read are stated, an
       { meta: metaXml({ "dc:title": "x".repeat(readBounds.office.structural_part_bytes.standard) }) },
       noted("meta.xml", "properties-unread", "over-limit"),
     ],
+    [{ listed: [{ encrypted: "meta.xml" }] }, noted("meta.xml", "properties-unread", "member-encrypted")],
+    [
+      {
+        manifest: `<manifest:manifest>${" ".repeat(readBounds.office.structural_part_bytes.standard)}</manifest:manifest>`,
+      },
+      noted("META-INF/manifest.xml", "links-unread", "over-limit"),
+    ],
     [{ manifest: "<nothing/>" }, noted("META-INF/manifest.xml", "links-unread", null)],
     [{ broken: ["META-INF/manifest.xml"] }, noted("META-INF/manifest.xml", "links-unread", "size-mismatch")],
   ];
@@ -66,6 +73,12 @@ test("properties and a manifest that are absent or cannot be read are stated, an
     const { piece, structure } = await readOdf("odt", bytes);
     assert.deepEqual(structure.unread, [want]);
     assert.equal(structure.properties === null, want.code === "properties-unread");
+    // Properties not looked into may name a page to go on to.
+    const looked = want.code !== "properties-unread" || want.detail === "part-absent";
+    assert.deepEqual(
+      structure.active,
+      looked ? [] : [{ kind: "unread", part: "meta.xml", code: want.detail ?? "part-malformed" }],
+    );
     assert.deepEqual(
       piece.units.map((u) => u.text),
       ["words"],
@@ -152,6 +165,55 @@ test("an embedded object's text is stated as not opened, where it is drawn, and 
   ]);
 });
 
+test("an object is placed where it is first drawn, however each drawing spells its name, a header among the places", async () => {
+  const draw = (href: string): string =>
+    `<text:p><draw:frame><draw:object xlink:href="${href}"/></draw:frame></text:p>`;
+  const extra = members({ "Object 1/content.xml": "<x/>", "Object 2/content.xml": "<x/>" });
+  const { piece, structure } = await readOdf(
+    "odt",
+    odf("odt", draw("./Object 1") + draw("Object 1"), {
+      extra,
+      master: `<style:master-page style:name="S"><style:header>${draw("./Object 2")}</style:header></style:master-page>`,
+    }),
+  );
+  const places = [
+    { kind: "doc-para", ref: "¶1", para: 0 },
+    { kind: "doc-part", ref: "S (header)", part: "styles.xml", element: "S (header)" },
+  ];
+  assert.deepEqual(
+    piece.unread.map((u) => u.at),
+    places,
+  );
+  assert.deepEqual(
+    structure.links?.map((l) => l.from),
+    places,
+  );
+});
+
+// canon:2c79mb — Every link is put in one of four partitions
+test("a link to a file of the package is that file by its hash, from where the link stands, and the file is listed once", async () => {
+  const a = (href: string): string => `<text:p><text:a xlink:href="${href}">w</text:a></text:p>`;
+  const hrefs = ["./attach%20one.pdf#page=2", "attach one.pdf", "Pictures/p.png", "secret.bin", "elsewhere.pdf"];
+  const extra = members({ "attach one.pdf": "pdf", "Pictures/p.png": "png", "secret.bin": "x", "other.bin": "o" });
+  const { links } = await structureOf("odt", { extra, listed: [{ encrypted: "secret.bin" }] }, hrefs.map(a).join(""));
+  const from = (n: number): object => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
+  const intra = (part: string, data: string, at: object | null): object => ({
+    partition: "intra",
+    sha256: sha(data),
+    part,
+    name: part.slice(part.lastIndexOf("/") + 1),
+    from: at,
+  });
+  assert.deepEqual(links, [
+    intra("attach one.pdf", "pdf", from(0)),
+    intra("attach one.pdf", "pdf", from(1)),
+    intra("Pictures/p.png", "png", from(2)),
+    { partition: "undetermined", why: "embedded-unreadable", target: "secret.bin", from: from(3) },
+    { partition: "deferred", url: "elsewhere.pdf", from: from(4) },
+    intra("other.bin", "o", null),
+  ]);
+});
+
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:2j973e — A container's extents have three states, and are never zero
 test("the pictures are listed by their hashes, or null with why, and are among the parts a citation may name", async () => {
@@ -193,6 +255,7 @@ test("every part that can act is listed in the package's order, and none where n
     "Basic/script-lc.xml": "<library:libraries/>",
     "Basic/Standard/Module1.xml": 'Sub Main\n  Shell("calc")\nEnd Sub',
     "Scripts/python/macro.py": "import os",
+    "Dialogs/Standard/D.xml": "<dlg:window/>",
     "Object 1/content.xml": "<chart/>",
     "Object 1/Basic/m.xml": "inside an object",
     "Object 2": "OLE compound file",
@@ -215,6 +278,7 @@ test("every part that can act is listed in the package's order, and none where n
       macros("Basic/script-lc.xml"),
       macros("Basic/Standard/Module1.xml"),
       macros("Scripts/python/macro.py"),
+      macros("Dialogs/Standard/D.xml"),
       { kind: "embedded-file", part: "Object 1/content.xml" },
       { kind: "embedded-file", part: "Object 1/Basic/m.xml" },
       { kind: "object", part: "Object 2" },
@@ -243,10 +307,16 @@ test("a script event is known by its namespace, and a commented one or another n
 test("what a program would fetch from outside the file on opening it is listed, and a link a person follows is not", async () => {
   const { active } = await structureOf(
     "odt",
-    { extra: members({ "Pictures/a.png": "a" }) },
+    {
+      extra: members({ "Pictures/a.png": "a" }),
+      meta: metaXml({}).replace(
+        "<office:meta>",
+        '<office:meta><meta:template xlink:href="https://from.example"/><meta:auto-reload xlink:href="https://next.example"/>',
+      ),
+    },
     `<text:dde-connection-decl office:name="d" office:dde-application="soffice" office:dde-topic="/tmp/x.ods" office:dde-item="A1"/>
      <text:section><text:section-source xlink:href="../other.odt"/><text:p><text:a xlink:href="https://person.example">a</text:a>
-     <draw:frame><draw:image xlink:href="https://track.example/p.png"/></draw:frame><draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame></text:p></text:section>`,
+     <draw:frame><draw:image xlink:href="https://track.example/p.png"/></draw:frame><draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame><draw:frame><draw:applet draw:code="Run.class"/></draw:frame></text:p></text:section>`,
   );
   const link = (type: string, target: string): object => ({
     kind: "external",
@@ -256,12 +326,24 @@ test("what a program would fetch from outside the file on opening it is listed, 
     link("dde-connection-decl", "soffice|/tmp/x.ods!A1"),
     link("section-source", "../other.odt"),
     link("image", "https://track.example/p.png"),
+    link("applet", "Run.class"),
+    { kind: "external", link: { part: "meta.xml", type: "auto-reload", target: "https://next.example" } },
   ]);
 });
 
 test("master pages that cannot be read are stated among the units and among what can act", async () => {
   const cases: readonly (readonly [Spec, C.Unread, string])[] = [
     [{ master: "", broken: ["styles.xml"] }, noted("styles.xml", "part-unreadable", "size-mismatch"), "size-mismatch"],
+    [
+      { master: "", listed: [{ encrypted: "styles.xml" }] },
+      noted("styles.xml", "part-unreadable", "member-encrypted"),
+      "member-encrypted",
+    ],
+    [
+      { extra: [{ name: "styles.xml", data: "not markup" }] },
+      noted("styles.xml", "part-malformed", null),
+      "part-malformed",
+    ],
     [{ master: "&#0;" }, noted("styles.xml", "part-malformed", null), "part-malformed"],
     [
       { extra: [{ name: "styles.xml", data: '<?xml version="1.0" encoding="EBCDIC-CP-US"?><x/>' }] },
@@ -275,6 +357,17 @@ test("master pages that cannot be read are stated among the units and among what
       assert.deepEqual([piece.unread, structure.unread], [[want], [want]]);
       assert.deepEqual(structure.active, [{ kind: "unread", part: "styles.xml", code }]);
     }
+});
+
+test("a part whose bytes its encoding cannot read is read, and the characters lost are counted", async () => {
+  const body = enc(contentXml("odt", "<text:p>words ######## on</text:p>"));
+  const content = body.map((b) => (b === 0x23 ? 0xff : b));
+  const { piece } = await readOdf("odt", odf("odt", "", { content }));
+  assert.deepEqual(
+    piece.units.map((u) => u.text),
+    ["words \ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd on"],
+  );
+  assert.deepEqual(piece.unread, [unread("part-partly-decoded", { count: 8 })]);
 });
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
@@ -291,6 +384,24 @@ test("a file whose text parts declare more than their limit is refused before an
     limit: standard,
     size: standard + 1,
   });
+});
+
+test("what a part beside the text would make the reader hold is counted too, and refuses the file", async () => {
+  const { retained_objects, decoded_chars } = readBounds.office;
+  const over = ({ key, standard }: { readonly key: string; readonly standard: number }): object => ({
+    ok: false,
+    code: "over-limit",
+    key,
+    limit: standard,
+    size: standard + 1,
+  });
+  const meta = `<office:document-meta>${"<office:meta>".repeat(retained_objects.standard)}`;
+  assert.deepEqual(await C.openDocument(odf("odt", "", { meta }), "odt"), over(retained_objects));
+  const master = `<style:master-page><style:header><text:p><text:s text:c="${decoded_chars.standard}"/></text:p></style:header></style:master-page>`;
+  const doc = await C.openDocument(odf("odt", "", { master }), "odt");
+  assert.ok(doc.ok);
+  const answer = await doc.units(null);
+  assert.ok(!answer.ok && answer.code === "over-limit" && answer.key === decoded_chars.key);
 });
 
 test("a source lost at any read refuses the reading, one that comes back is read, and the host is let run", async () => {
