@@ -32,6 +32,7 @@ import {
   Kernel,
   limitedTo,
   must,
+  numbered,
   pageSize,
   rows,
   runIn,
@@ -41,7 +42,7 @@ import {
   wholeAtLeast,
 } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type HeldReceipt, raisedOf, receiptsWhole, withholding } from "./rows.ts";
+import { type HeldReceipt, isAddressCut, raisedOf, receiptsWhole, withholding } from "./rows.ts";
 import { DETERMINATIONS, DIRECTIONS, GIVERS, RAISED, RECEIPT_COUNT, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
@@ -112,10 +113,10 @@ function parentOf(
     const outer = documentProject(kernel, ctx, document);
     if (held === undefined || outer === null) return refuse("container_unregistered");
     if (!within(seen, outer)) return refuse("container_restricted");
-    const { hops, fetched, source } = held.receipt;
+    const { hops, fetched, source, addressCut } = held.receipt;
     const documents = [document, ...held.cutFrom];
     const { fetch, depth, page } = held;
-    return accept({ container: { hops, fetched, fetch, source, depth, documents, page } });
+    return accept({ container: { hops, fetched, fetch, source, depth, documents, page, addressCut } });
   }
   if (observed.route === "with_page") {
     const document = observed.pageDocument;
@@ -192,11 +193,7 @@ export function recordReceipt(
   const at = kernel.now();
   const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, parent.value);
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
-  const [last] = runIn(
-    own,
-    sql`INSERT INTO ${RECEIPT_COUNT} (only, last) VALUES (1, 1) ON CONFLICT (only) DO UPDATE SET last = last + 1 RETURNING last`,
-  );
-  const seq = Number(last?.last);
+  const seq = numbered(own, RECEIPT_COUNT);
   const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,
@@ -209,6 +206,7 @@ export function recordReceipt(
     class: ctx.class,
     evidence,
     authority: built.authority,
+    addressCut: isAddressCut(built),
   });
   const { kept, withheld } = withholding(built);
   must(

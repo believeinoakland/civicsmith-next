@@ -47,8 +47,8 @@ For Bob to know, not to answer: 4, 5, 7, 8 and 10 change what members see. No qu
 ## In no unit yet
 
 1. **`substrate/norms`: the opaque id of decision 1.** Tried here and taken back: it is one line, and 15 of the package's 172 tests then failed. The one read in full expected the order of making, and the package's lists and its search go by id. It needs an order of its own for the lists and the search, whose pages now go by "after this id", and then a look at the packages that show norms (`law`, `judgments`, `policies`, `standards`, `obligations`). To do before anything is installed.
-2. **`kernel/provenance`: telling another home's readers of a removal** (`3d7khy`). A row for each digest, naming no document, with the ground and the date. Until then `intake/capture` can't answer `documentsGone` as its contract says.
-3. **`kernel/provenance` and `slice/looks`: an address cut back** (`pv4be6`), in the caller's transaction, taking the hold's answer. With `intake/fetch`'s `cutAddress` (`claude/s-fetch`), `cutPaidAddress` rests on all three.
+2. *Done, `b7-homes-port.md`.* **`kernel/provenance`: telling another home's readers of a removal** (`3d7khy`). A row for each digest, naming no document, with the ground and the date. Until then `intake/capture` can't answer `documentsGone` as its contract says.
+3. *Done, `b7-homes-port.md`.* **`kernel/provenance` and `slice/looks`: an address cut back** (`pv4be6`), in the caller's transaction, taking the hold's answer. With `intake/fetch`'s `cutAddress` (`claude/s-fetch`), `cutPaidAddress` rests on all three.
 4. **Reading a picture beside a page's text** (`x48v7a`, `jnzxdh`). Nothing can: the OCR tier takes only a page with no text. *Recommended:* a request that reads one picture by its rectangle, its text a unit of its own. It changes `found/reading`, and `intake/acquisition`'s contract. Until then every document with a picture stays "in part".
 5. **Seven guides are owed** (`vh1bas`): State Controller referral, litigation support, party participation, assessment challenge, taxpayer action, consent decree motion, constitutional claim.
 

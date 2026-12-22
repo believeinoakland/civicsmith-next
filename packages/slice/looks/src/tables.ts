@@ -1,6 +1,8 @@
 // Looks' tables, in the corpus scope. A row of the log is never changed and holds no words: those a described subject
 // was looked for in, a reference's own, and those a looker or a lead's author wrote stand in tables of their own, so
-// that expunging them removes no row of the log. No table names a bundle, so only a purge of the whole store clears any of them.
+// that expunging them removes no row of the log. An address is no such words: cut back, its row gives
+// way to one with the shorter address, of the same id. No table names a bundle, so only a purge of the whole store
+// clears any of them.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -85,7 +87,8 @@ export const LEAD_LOOK_WORDS = table(
   created((t) => [sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`]),
 );
 
-/** Each message a package handed a look over under: the digest of who looked and of the look without its words, the row
+/** Each message a package handed a look over under: the digest of who looked and of the look without its words (none once
+ *  an address of the look was cut back), the row
  *  it was recorded as or counted on, and the answer given. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 export const MESSAGE = table(

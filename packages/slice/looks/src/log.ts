@@ -273,6 +273,10 @@ export function appendLook(
   return checked.ok ? accept(record(state, joined, looker, checked.value).answer) : checked;
 }
 
+/** What stands for the digest of a look an address of which was cut back since: the digest was of the longer address too,
+ *  which could be guessed from it. */
+export const DIGEST_CUT = "address_cut";
+
 /** The longest message id, in characters. */
 const MESSAGE_MAX = 200;
 
@@ -303,7 +307,8 @@ export function carryLook(
     sql`SELECT digest, look, answer FROM ${MESSAGE} WHERE sender = ${from.name} AND message = ${message}`,
   );
   if (taken !== undefined)
-    return taken.digest === digest && wordsAgree(state, String(taken.look), checked.value)
+    return taken.digest === DIGEST_CUT ||
+      (taken.digest === digest && wordsAgree(state, String(taken.look), checked.value))
       ? accept(json<LookLogged | LookCounted>(taken.answer))
       : refuse("message_reused");
   return state.act(by.by, (tx) => {

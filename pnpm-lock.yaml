@@ -1266,6 +1266,9 @@ importers:
 
   packages/slice/looks:
     dependencies:
+      '@civicsmith/found-html-capture':
+        specifier: workspace:*
+        version: link:../../found/html-capture
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension

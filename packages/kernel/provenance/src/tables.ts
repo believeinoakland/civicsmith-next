@@ -90,7 +90,8 @@ export const PARTS = table(
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
- *  for reading), the address of the document it captures (or `null`), how many containers it lies inside, and the
+ *  for reading), the address of the document it captures (`null` for one held in hand, and once it was cut back, when the
+ *  hops state the shorter one), how many containers it lies inside, and the
  *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
  *  third step, or cut from what such a row holds, lists fewer than its depth), and the document of the page whose fetch
  *  it states, for a page's part and what was cut from one (`null` for none, and in a row written before the fourth
@@ -145,22 +146,29 @@ export const DIRECTIONS = table(
   ]),
 );
 
-/** The number the last receipt was given, which no purge clears and, declaring no key, no expunging reaches: a number
- *  is given to one receipt only, whatever rows were removed since, so a reader that kept its place misses none. */
-export const RECEIPT_COUNT = must(
-  declareTable({
-    name: "receipt_count",
-    mode: "mutable",
-    key: [],
-    purge: "exempt",
-    exportClass: "never",
-    bundleColumn: null,
-    migrations: created((t) => [
-      sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), last INTEGER NOT NULL)`,
-    ]),
-  }),
-  "the table receipt_count",
-);
+// The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches.
+const counter = (name: string): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "exempt",
+      exportClass: "never",
+      bundleColumn: null,
+      migrations: created((t) => [
+        sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), last INTEGER NOT NULL)`,
+      ]),
+    }),
+    `the table ${name}`,
+  );
+
+/** The number the last receipt was given: a number is given to one receipt only, whatever rows were removed since, so a
+ *  reader that kept its place misses none. */
+export const RECEIPT_COUNT = counter("receipt_count");
+
+/** The number the last removal was given: one kept beside a removal whose rows are gone never finds a later one's. */
+export const REMOVAL_COUNT = counter("removal_count");
 
 /** Each member's determination of a captured document's content authority, numbered in the order made, with the
  *  number of the last receipt recorded before it, which orders it against the receipts. */
@@ -189,13 +197,41 @@ export const RAISED = table(
   ]),
 );
 
+/** That bytes were expunged from one home while others held them: a row for each home left, at the removal's number, with
+ *  the ground without its order or demand, and the day. It names the home that is told, so its own purge or expunging
+ *  takes the row, and never the one removed. `limited_to` holds, on the confidential ground alone, the projects the
+ *  removed document was limited to, as JSON, by which it is judged who could see it (`null` for one open to the team, and
+ *  on every other ground, where everyone who sees the home left is told). An export would show them, so none carries
+ *  the table. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const REMOVALS = table(
+  "removals",
+  "never",
+  ["removal", "document"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (removal INTEGER NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL, limited_to TEXT)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document, removal)`,
+  ]),
+);
+
 /** What provenance declares to the store, to ops and to the record: its name, the corpus, its tables, no id kind, and
  *  no package whose ops or exposures it reaches. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, RECEIPT_COUNT, DETERMINATIONS, RAISED]),
+  tables: Object.freeze([
+    REGISTER,
+    PARTS,
+    RECEIPTS,
+    GIVERS,
+    DIRECTIONS,
+    RECEIPT_COUNT,
+    DETERMINATIONS,
+    RAISED,
+    REMOVALS,
+    REMOVAL_COUNT,
+  ]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 }) as PackageDeclaration<CorpusScope>;

@@ -2533,9 +2533,11 @@ export declare const expungedUnderHold: (
  *  in order: whether it was expunged, or was an original given up for its redacted copy; on what ground, by whom and
  *  when; and what is kept of it while its bytes are still held elsewhere, `null` once they are not: the projects it was
  *  limited to then, `null` where it was open, by which it is judged who could see it; and its digest where a file of
- *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. It is for
- *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
- *  act on an item that still holds the bytes. Internal: it applies no sight. */
+ *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. Whether a
+ *  document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its `expungeDocument` answered
+ *  at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for `intake/sources`, whose item that
+ *  brought the document in gives up what its sender sent, and which tells whoever may act on an item that still holds
+ *  the bytes. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
@@ -2739,8 +2741,9 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *
  *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport`), a name taken from it,
- *  the receipts of each document and of each cut from it, the addresses beside it (`adjacentFrontier`), and what
- *  `intake/fetch` and the log of looks hold under it. So it is not for this arrival alone, but for each other of that
+ *  the receipts of each document and of each cut from it (`kernel/provenance`'s `cutReceiptAddress`, given each arrival
+ *  reached), the addresses beside it (`adjacentFrontier`), and what `intake/fetch` (its `cutAddress`) and the log of
+ *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of that
  *  address, in this document or another, that is the same member's, or came signed in, or of which that cannot be told.
  *  Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then fetch and
  *  the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The captured bytes
@@ -2816,7 +2819,8 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
  *  document that remains, which is the one document it names. Where the other was removed as confidential, it is seen
  *  only by who could see that one too, and to anyone else nothing is told; on the other three grounds, which concern
  *  whoever holds the bytes, it says the ground and when, and nothing else of the other: not its id, whom it was
- *  limited to or who removed it. It offers `expungeDocument`; it leaves by the general "resolve", since the document
+ *  limited to or who removed it. For a document that is a home of the bytes that is what `kernel/provenance`'s
+ *  `removedElsewhere` answers. It offers `expungeDocument`; it leaves by the general "resolve", since the document
  *  may rightly stay, and by itself once that is gone too. */
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over

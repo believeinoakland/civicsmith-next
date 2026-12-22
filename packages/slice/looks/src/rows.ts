@@ -5,6 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  CutAddress,
   Look,
   LookAuthority,
   LookBound,
@@ -12,7 +13,6 @@ import type {
   LookCondition,
   LookDetail,
   LookId,
-  LookResult,
   LookState,
   LookSubject,
   ResultSeen,
@@ -45,6 +45,7 @@ export type Named = {
 
 type HeldSubject =
   | Exclude<LookSubject, { readonly kind: "described" | "reference" }>
+  | CutAddress
   | { readonly kind: "reference"; readonly document: string }
   | { readonly kind: "lead"; readonly lead: string }
   | { readonly kind: "described" | "run" };
@@ -117,7 +118,7 @@ export function lookOf(viewer: Viewer, row: Row): Look | null {
     subject: subjectSeen(viewer, row),
     state: String(row.state) as LookState,
     endsRun: false,
-    result: row.result === null ? null : json<LookResult>(row.result),
+    result: row.result === null ? null : json<Exclude<ResultSeen, { readonly kind: "look" }>>(row.result),
     revisits: Number(row.revisits ?? 0),
     lastSeen: textOrNull(row.last_seen ?? null) as Instant | null,
     purged,
