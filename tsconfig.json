@@ -239,10 +239,16 @@
       "path": "packages/slice/following/test"
     },
     {
+      "path": "packages/slice/registers/test"
+    },
+    {
       "path": "packages/slice/inquiry/test"
     },
     {
       "path": "packages/slice/case-drafts/test"
+    },
+    {
+      "path": "packages/slice/steps/test"
     }
   ]
 }
