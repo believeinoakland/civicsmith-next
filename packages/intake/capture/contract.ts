@@ -2784,8 +2784,8 @@ export type DocumentExpunged = {
 };
 
 /** Who may be told that a document still holds bytes removed elsewhere, as `CAPTURE_ITEMS` says: the member who brought
- *  it in; or, once they have left, the owners of the projects it is limited to, or for an open one the
- *  administrators. */
+ *  it in, or of a limited one who holds it now (`handOver`); or, once they have left, the owners of the projects it is
+ *  limited to, or for an open one the administrators. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
