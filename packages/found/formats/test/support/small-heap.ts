@@ -164,5 +164,7 @@ if (process.argv[1] === OWN) {
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   const asked = deserialize(Buffer.concat(chunks)) as Asked | AskedOf;
   chunks.length = 0;
-  process.stdout.write(serialize(await ("format" in asked ? (asked.many === true ? readMany(asked) : read(asked)) : analysed(asked))));
+  process.stdout.write(
+    serialize(await ("format" in asked ? (asked.many === true ? readMany(asked) : read(asked)) : analysed(asked))),
+  );
 }

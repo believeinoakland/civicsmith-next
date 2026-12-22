@@ -9,8 +9,9 @@ import { Gathered } from "./parts.ts";
  * it ended, and how many the part has, as far as it was read. */
 export type Stretched<R> = { readonly read: R | DocumentRefusal; readonly reached: number; readonly total: number };
 
-// A stretch is held beside what is made of it, and beside what else is known of the document.
-const SHARE = 4;
+/** What a stretch may hold is this share of what may be held at once, since it is held beside what is made of it, and
+ * beside what else is known of the document. */
+export const SHARE = 4;
 
 type Asked<R> =
   | { readonly is: "read"; readonly read: R; readonly total: number }
