@@ -467,6 +467,9 @@ importers:
         specifier: workspace:*
         version: link:../jurisdictions
     devDependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../calc
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -2836,6 +2839,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops

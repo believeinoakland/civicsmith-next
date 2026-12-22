@@ -44,8 +44,8 @@ export const CONNECTION = table(
 );
 
 /** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with the
- *  bound its passage went unchecked at, or `null`, who chose it and when; a later choice on that end supersedes it, and
- *  both are kept. */
+ *  grade the mention held when chosen, the bound its passage went unchecked at, or `null`, who chose it and when; a later
+ *  choice on that end supersedes it, and both are kept. Whether one has lapsed is worked out at each read. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 export const CHOICE = table(
   "choice",

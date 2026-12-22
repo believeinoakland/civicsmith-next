@@ -229,6 +229,7 @@ export const portEllery: Profile = {
       name: "the Port Ellery clerk's minute book, through the shared records API",
       hosts: ["api.records-host.example"],
       path: { re: R`^\/ellery\/`, flags: "i" },
+      legislative: { interface: "legistar_web_api", client: "ellery", basis: "TEST" },
       basis: "TEST",
     },
     {

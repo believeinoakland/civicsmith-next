@@ -4,6 +4,7 @@ import type { ClassResolver, ResolvedCaller } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type { ResolveCode, RunContext, RunId, SchedulerCredential, SessionId } from "../contract.ts";
+import { awayMember } from "./away.ts";
 import type { Credentials } from "./credentials.ts";
 import { aiCaller, OPERATOR, SCHEDULER, STRANGER } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -67,8 +68,9 @@ function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCalle
 }
 
 /** Takes credentials at run time, the scheduler's credential and the digest of the operator's live token (or `null`
- *  when none is set), and returns the resolver. A credential resolves only to its own class; any other string, a
- *  probe's or a bearer token in a member's name, is no credential this package issued. */
+ *  when none is set), and returns the resolver. What `awayCredentials` made resolves to its member, away. A credential
+ *  resolves only to its own class; any other string, a probe's or a bearer token in a member's name, is no credential
+ *  this package issued. */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -81,6 +83,10 @@ export function classResolver(
   return async (presented) => {
     if (presented === undefined) return accept(machine(STRANGER, "stranger"));
     if (presented === scheduler) return accept(machine(SCHEDULER, "scheduler"));
+    // Whether the member is active, and what they see, is judged as the call is made, by whoever produces sight.
+    // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+    const away = awayMember(cr, presented);
+    if (away !== null) return accept({ caller: away, class: "interface", actsFor: away, session: null, away: true });
     if (typeof presented !== "string" || presented === "") return refuse("credential_malformed");
     if (operator !== null && sameDigest(digestOf(presented), operator)) return accept(machine(OPERATOR, "operator"));
     if (SESSION_FORM.test(presented)) return session(cr, presented);

@@ -19,6 +19,7 @@ import {
   addParticipant,
   attest,
   type EventKind,
+  eventIdsConcerning,
   eventKinds,
   eventsConcerning,
   eventsFor,
@@ -321,4 +322,25 @@ export const Cases = casesObject({
     );
     assert.deepEqual([first.items[0]?.id, next.items[0]?.id], [open.id, dated.id], "a page is taken up after it");
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "the ids alone of an entity's events of a kind are those the read of them answers, dated or not, for each call":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const dated = await event(w, "vote", "2026-12-02", [council]);
+      const undated = await event(w, "vote", null, [council]);
+      await event(w, "meeting", "2026-12-01", [council]);
+      await event(w, "vote", "2026-12-03");
+      const secret = await datedFact(w, document(w, true), "2026-12-04");
+      const attestation = { datedFact: secret.id, passage: null };
+      const rest = { status: "scheduled", where: null, concerns: [council], within: null };
+      const hidden = await wrote(w, holdEvent, { ...rest, kind: "vote", attestation });
+      const ids = (ctx = w.ctx.ann) => value(eventIdsConcerning(w.time, ctx, council, "vote"));
+      assert.deepEqual(ids(), [dated.id, undated.id, hidden.id].sort());
+      assert.deepEqual(ids(w.ctx.bo), [dated.id, undated.id].sort());
+      assert.deepEqual(ids(w.ctx.scheduler), ids(), "whatever the call's class");
+      refusedWith(eventIdsConcerning(w.time, w.ctx.ann, "ENT-2026-9999", "vote"), "entity_unknown");
+      refusedWith(eventIdsConcerning(w.time, w.ctx.ann, council, "party" as EventKind), "vocabulary_unknown");
+    },
 });

@@ -172,7 +172,7 @@ export const Cases = casesObject({
     assert.deepEqual(ids(w, {}, w.ctx.bo), [open.id, fenced.id].sort());
   },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
   "calculations are found and ordered by their fields, one whose grade is undetermined marked so and counted apart":

@@ -92,6 +92,7 @@ import {
   withdrawStepSource as withdrawStepSourceImpl,
 } from "./src/declare.ts";
 import {
+  connectionFrom as connectionFromImpl,
   connectionKinds as connectionKindsImpl,
   derivationsMade as derivationsMadeImpl,
   linksTo as linksToImpl,
@@ -343,7 +344,7 @@ export type TiesRecordType = "connection" | "theme" | "theme_placement" | "theme
  *  `theme`, and of a placement its `grade`. Of every record a member made or a machine proposed: `by`, that actor. Of
  *  every record: `recorded`, when it was. Each but `end` may order an answer. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "through" | "theme" | "by" | "recorded";
 
 /** The parts ties' records show, beside the fields above: a connection's ends (`from`, `to`), the label of each entity
@@ -390,7 +391,8 @@ export type EndUnknown = "end_unknown";
 export type DocumentNotInUse = "document_not_in_use";
 /** Both ends are one. */
 export type ConnectionSelf = "connection_self";
-/** No standing connection of the act's kind has that id, or one end is hidden from the call. */
+/** No standing connection of the act's kind has that id, or one end is hidden from the call; or, read from an end, it has
+ *  no such end. */
 export type ConnectionUnknown = "connection_unknown";
 /** The caller is not a member acting in their own session: a machine never asserts, places, declares or judges. */
 export type NotAMember = "not_a_member";
@@ -521,13 +523,20 @@ export const derivationsMade: (
 ) => { readonly derivations: readonly DerivationMade[]; readonly next: DerivationPosition | null } =
   derivationsMadeImpl;
 
-/** The reference named is not one the entity's resolutions hold in that end's document. */
+/** The reference named is not one the entity's resolutions hold in that end's document, or a later reading of the
+ *  document no longer gives it. */
 export type MentionUnknown = "mention_unknown";
 
 /** Takes a derived connection, one of its ends and a reference to the entity read in that end's document, and records
- *  the member's choice of that mention for the end, superseding any earlier choice there; the connection's own pair is
- *  never rewritten, and its grade on that end becomes the chosen mention's. */
+ *  the member's choice of that mention for the end, superseding any earlier choice there, which is kept; the
+ *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
+ *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
+ *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
+ *  reading after, the choice answers again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
+// canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:qe31gt — Only a signed-in member chooses a mention; a machine credential is refused by name
 export const chooseMention: Op<
   { readonly connection: string; readonly end: string; readonly reference: unknown },
   Connection,
@@ -872,6 +881,60 @@ export const connectionsOf: Op<
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = connectionsOfImpl;
+
+/** A mention of the entity a derived connection runs through, in one end's document: the reference as read; its place,
+ *  `null` where the reading names no part of the document; and the grade of its resolution. It is `stale` where a later
+ *  reading of the document no longer gives it, and `unchecked` where the record could not tell that its place lies in
+ *  the document. */
+// canon:zgzxbd — A connection points at the specific mention in each document that established it
+export type Mention = {
+  readonly reference: Reference;
+  readonly place: CitedPassage["extent"] | null;
+  readonly grade: Grade;
+} & Unchecked &
+  Stale;
+
+/** The mentions at one end of a derived connection. `onPoint`: the one that counts there, at the grade the connection
+ *  shows for that end. `by`: whether a member chose it, or it is the machine's own selection among those the document
+ *  holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`:
+ *  the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else
+ *  `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most
+ *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. Who chose
+ *  is not told, as nobody is told who marked a passage. */
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+// canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type EndMentions = {
+  readonly onPoint: Mention;
+  readonly by: "member" | "machine";
+  readonly machine: Mention;
+  readonly lapsed: Reference | null;
+  readonly others: readonly Mention[];
+  readonly more: boolean;
+};
+
+/** One connection read from one of its ends: the connection, which end that is, and the mentions there, `null` for a
+ *  connection made otherwise than through an entity, which rests on no mention. */
+export type ConnectionFrom = {
+  readonly connection: Connection;
+  readonly end: "from" | "to";
+  readonly mentions: EndMentions | null;
+};
+
+/** Takes the handle, the call's context, a connection's id and the id of one of its ends, and answers the connection
+ *  read from that end; or refuses, as one, where no such connection stands, it has no such end, or the call may not see
+ *  it whole. A derived connection is held under the id of its last derivation, and an earlier one's is unknown. Worked
+ *  out at each asking, synchronously, for any caller. Read by the package that keeps passages, to say what a connection
+ *  earns a leg on a part of a document, and by the one that keeps questions. */
+// canon:zgzxbd — A connection points at the specific mention in each document that established it
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export const connectionFrom: (
+  ties: Ties,
+  ctx: CallContext,
+  connection: string,
+  end: string,
+) => Outcome<ConnectionFrom, ConnectionUnknown> = connectionFromImpl;
 
 /** Takes a document and a limit, and answers the connections asserted apart from derivation, as three lists: by
  *  members, by the source, and by containment. */

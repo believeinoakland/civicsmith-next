@@ -124,7 +124,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const bytes = digest("minutes");
     const held = capture(w, bytes, direct(), { restrictedTo: [ANNS] });
-    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator]) {
+    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator, w.ctx.away]) {
       refusedWith(await expunging(w, held.document, ctx), "expunging_unauthored", ctx.class);
     }
     refusedWith(await expunging(w, held.document), "document_live");

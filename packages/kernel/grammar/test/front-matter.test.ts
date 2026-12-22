@@ -7,6 +7,7 @@ import {
   type FrontMatterFields,
   type FrontMatterFinding,
   type FrontMatterValue,
+  frontMatterCarries,
   type ReadDocument,
   readDocument,
   writeDocument,
@@ -478,4 +479,42 @@ test("a value the layout cannot carry, or a field under an alias, throws", () =>
     { status: "x" },
   ];
   for (const over of cannot) assert.throws(() => writeDocument({ ...CORE, ...over }, ""), JSON.stringify(over));
+});
+
+// canon:0c3kz4 — Front matter
+test("a text said to be carried reads back as it is wherever it is written; one said not to be is refused a place", () => {
+  const texts = [
+    "",
+    " led by a space",
+    "a # b",
+    "#1",
+    "it's 5 # not 6",
+    'she said "no" # then',
+    "null",
+    "12",
+    "[a, b]",
+    "key: value",
+    '"quoted"',
+    "caf\u00e9 \u{1f3db}",
+    // Not carried.
+    "\"a # b\" and 'c # d' # e",
+    "one\ntwo",
+    "one\u2028two",
+  ];
+  const everywhere = (text: string): FrontMatterFields => ({
+    top: text,
+    map: { member: text },
+    items: [text],
+    elements: [{ first: text, second: text }],
+  });
+  const carried = texts.filter(frontMatterCarries);
+  assert.deepEqual(carried, texts.slice(0, -3));
+  for (const text of carried) {
+    const { top, map, items, elements } =
+      readDocument(writeDocument({ ...CORE, ...everywhere(text) }, "")).fields ?? {};
+    assert.deepEqual({ top, map, items, elements }, everywhere(text), JSON.stringify(text));
+  }
+  for (const text of texts.slice(-3))
+    assert.throws(() => writeDocument({ ...CORE, ...everywhere(text) }, ""), RangeError, JSON.stringify(text));
+  assert.equal(frontMatterCarries("half of a pair: \ud83c"), false);
 });
