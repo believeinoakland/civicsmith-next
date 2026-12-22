@@ -5,9 +5,9 @@ import type { SheetCellExtent } from "@civicsmith/found-passages";
 import { corner as cornerOf, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import type { Gathered } from "../office/parts.ts";
 import { oneBranch, type PartReader } from "../office/scan.ts";
+import { isVisible } from "../units.ts";
 import { decodeEscapes, richTextReader } from "../xlsx.ts";
 import { type Attr, attr, type XmlReader } from "../xml.ts";
-import { isVisible } from "../units.ts";
 import { cellPlace } from "./blocks.ts";
 import { Hand, kept, type Taken } from "./held.ts";
 

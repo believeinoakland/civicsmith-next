@@ -201,6 +201,17 @@ export class PartPlaces {
 export type Element = Pick<Unit, "kind" | "place" | "text"> &
   Partial<Pick<Unit, "lead" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
 
+/** A body's paragraph as an element, by its number in place of its place. A long document is mostly these, and the place
+ * takes more memory than a short paragraph's own words, so it is made as the unit is. */
+export type ParagraphElement = Omit<Element, "place"> & { readonly para: number };
+
+/** An element with its place. */
+export const placed = (one: Element | ParagraphElement): Element => {
+  if ("place" in one) return one;
+  const { para, ...element } = one;
+  return { ...element, place: paraPlace(para) };
+};
+
 /** The place of an element's run. A place outside the body has no `run` of its own, so its name says it. */
 function runPlace(place: Extent, run: number): Extent {
   switch (place.kind) {

@@ -241,19 +241,20 @@ export async function walkOds(
       } else if ((name === "table:table-cell" || name === "table:covered-table-cell") && sheet !== null) {
         const copies = repeats(attr(attrs, "number-columns-repeated"));
         const type = attr(attrs, "value-type");
-        if (name === "table:table-cell")
-          cell = {
-            column: columnAt + 1,
-            copies,
-            type,
-            error: qattr(attrs, "calcext:value-type") === "error",
-            value: valueOf(attrs, type),
-            formula: attr(attrs, "formula"),
-            matrixRows: spanOf(attr(attrs, "number-matrix-rows-spanned")),
-            matrixColumns: spanOf(attr(attrs, "number-matrix-columns-spanned")),
-            paragraphs: [],
-            spaces: 0,
-          };
+        // A cell that a merge covers keeps what it held, at its own place, as the document's own reading gives it.
+        // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+        cell = {
+          column: columnAt + 1,
+          copies,
+          type,
+          error: qattr(attrs, "calcext:value-type") === "error",
+          value: valueOf(attrs, type),
+          formula: attr(attrs, "formula"),
+          matrixRows: spanOf(attr(attrs, "number-matrix-rows-spanned")),
+          matrixColumns: spanOf(attr(attrs, "number-matrix-columns-spanned")),
+          paragraphs: [],
+          spaces: 0,
+        };
         columnAt += copies;
       } else if (name === "office:annotation") annotation++;
       else if (name === "text:a") {
@@ -293,7 +294,7 @@ export async function walkOds(
       else if ((name === "text:p" || name === "text:h") && cell !== null && paragraph !== null && annotation === 0) {
         cell.paragraphs.push(paragraph);
         paragraph = null;
-      } else if (name === "table:table-cell") endCell();
+      } else if (name === "table:table-cell" || name === "table:covered-table-cell") endCell();
       else if (name === "table:table-row") endRow();
       else if (name === "table:table") sheet = null;
     },

@@ -1,28 +1,35 @@
 // An ODS as a document: the rows of every sheet, then the notes on cells and the words of shapes, then the headers and
 // footers its pages print with; and its structure. Its sheets stand in one part, scanned as it comes and never held
 // whole: a window of its text is all that is kept (`held.ts`), and its markup is held only to the archive's limits. A
-// cell's text is what `readCells` gives for it; one that a merge covers has its text here, which that reading leaves out.
+// cell's text is what `readCells` gives for it. What the package holds beside its sheets is read as for every
+// OpenDocument file, by `src/odf/package.ts`.
 
-import { containerImages, odfManifestPart } from "@civicsmith/found-formats-container";
 import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type {
-  ActivePart,
-  DocumentLink,
-  DocumentProperties,
-  DocumentRefusal,
-  DocumentStructure,
-  Unread,
-} from "../../contract.ts";
+import type { DocumentLink, DocumentRefusal, DocumentStructure, Unread } from "../../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { readObject } from "../odf/chart.ts";
+import {
+  activeOf,
+  embeddedOf,
+  encrypted,
+  memberLinks,
+  memberNamed,
+  objectsOf,
+  picturesOf,
+  readManifest,
+  readMeta,
+  STYLES_PART,
+} from "../odf/package.ts";
+import { PREFIXES } from "../odf/tree.ts";
+import { Acts, leadsOut, memberOf } from "../odf/walk.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
-import { embeddedLinks, outsideLink } from "../office/links.ts";
-import { bytesInFile, hasPart, partNames, resolveTarget, scanPart } from "../office/parts.ts";
+import { outsideLink } from "../office/links.ts";
+import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import type { OfficeFile, OfficeOpened } from "../reader.ts";
-import { IMAGE_TYPES } from "../registry.ts";
-import { type Element, PartPlaces, refused, unread } from "../units.ts";
+import { type Element, isVisible, PartPlaces, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
@@ -30,24 +37,7 @@ import { Hand, kept, type RowsWalked, rowSections, scanSide, Taken } from "./hel
 import { placeOfAddress, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
-const STYLES = "styles.xml";
-const META = "meta.xml";
-// The package's own parts, which are not files embedded in it. Its scripts are listed as what can act.
-const OWN = /^(?:mimetype|(?:content|styles|meta|settings)\.xml|manifest\.rdf|layout-cache)$/;
-const OWN_FOLDER = /^(?:META-INF|Thumbnails|Configurations2|Fonts|Basic|Scripts|Dialogs)\//;
-const SCRIPTS = /^(?:Basic|Scripts)\/.+/;
-// What an object embedded in the document says: a document of its own, or the file another program keeps.
-const OBJECT = /^Object [^/]+(?:\/content\.xml)?$/;
-
-// The namespaces whose elements are read here, by the prefix each is known by.
-const NAMESPACES: ReadonlyMap<string, string> = new Map([
-  ...["table", "text", "office", "style", "script", "meta"].map(
-    (p) => [`urn:oasis:names:tc:opendocument:xmlns:${p}:1.0`, p] as const,
-  ),
-  ["urn:oasis:names:tc:opendocument:xmlns:drawing:1.0", "draw"],
-  ["http://purl.org/dc/elements/1.1/", "dc"],
-]);
-const KNOWN: ReadonlySet<string> = new Set(NAMESPACES.values());
+const KNOWN: ReadonlySet<string> = new Set(PREFIXES.values());
 
 /** Names elements by the known prefix of their namespace, whatever prefix the file writes, as its root states them. */
 class Names {
@@ -62,7 +52,7 @@ class Names {
     if (this.bound === null) {
       this.bound = new Map();
       for (const { name, value } of attrs.all())
-        if (name.startsWith("xmlns:")) this.bound.set(name.slice(6), NAMESPACES.get(value) ?? null);
+        if (name.startsWith("xmlns:")) this.bound.set(name.slice(6), PREFIXES.get(value) ?? null);
     }
     const written = attrs.element.slice(0, Math.max(0, attrs.element.indexOf(":")));
     const prefix = this.bound.has(written) ? this.bound.get(written) : written;
@@ -111,8 +101,12 @@ class Skip {
 /** A sheet as it is walked. */
 type Sheet = { readonly name: string; readonly hidden: boolean; readonly rows: RowBlocks };
 
-/** Words of a sheet outside its cells: a note, or a shape's. */
-type Beside = { readonly kind: "cell-note" | "text-box"; readonly sheet: Sheet; readonly words: SheetNote };
+/** Words of a sheet outside its cells: a note, a shape's, or what is said of a picture. */
+type Beside = {
+  readonly kind: "cell-note" | "text-box" | "picture-text";
+  readonly sheet: Sheet;
+  readonly words: SheetNote;
+};
 
 /** What a walk of the content told; `links` is each address with the cell it is made from. */
 type Content = {
@@ -120,8 +114,10 @@ type Content = {
   readonly beside: readonly Beside[];
   readonly links: readonly { readonly url: string; readonly from: Extent | null }[];
   readonly named: readonly { readonly name: string; readonly address: string }[];
-  readonly sources: readonly string[];
-  readonly listens: boolean;
+  /** What it names to be fetched or run. */
+  readonly acts: Acts;
+  /** The sheet and the cell each embedded object is drawn at, by its member's name. */
+  readonly objects: ReadonlyMap<string, { readonly sheet: Sheet; readonly at: Extent | null }>;
   readonly unread: readonly Unread[];
 };
 
@@ -145,9 +141,9 @@ async function walkContent(
   const beside: Beside[] = [];
   const links: { url: string; from: Extent | null }[] = [];
   const named: { name: string; address: string }[] = [];
-  const sources: string[] = [];
+  const acts = new Acts(part, taken);
+  const objects = new Map<string, { sheet: Sheet; at: Extent | null }>();
   const notes: Unread[] = [];
-  let listens = false;
   let spreadsheet = false;
   let malformed = false;
   let changes = 0;
@@ -165,6 +161,9 @@ async function walkContent(
   let note: Open | null = null;
   let shape: Open | null = null;
   let field: { readonly name: "author" | "date"; text: string } | null = null;
+  // What is being said of a drawing, and a title that waits for its description.
+  let saying: string | null = null;
+  let titled: string | null = null;
   // A paragraph may hold a note or a shape, which has paragraphs of its own; each keeps its words and where they go.
   const paragraphs: { text: string; readonly to: string[] | null }[] = [];
 
@@ -176,13 +175,19 @@ async function walkContent(
   };
 
   const opened = (local: string): Open => ({ local, depth: 1, author: null, date: null, lines: [] });
-  const words = (kind: Beside["kind"], { author, date, lines }: Open): void => {
+  const here = (on: Sheet): SheetNote["at"] =>
+    cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cellPlace(on.name, rowAt, cell.column);
+  const words = (kind: Beside["kind"], { author, date, lines }: Pick<Open, "author" | "date" | "lines">): void => {
     const text = kept(lines.join("\n"));
     if (sheet === null || !/\S/.test(text)) return;
     taken.keep(text, author, date);
-    const at = cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cell.column;
-    const place = at === null ? null : cellPlace(sheet.name, rowAt, at);
-    beside.push({ kind, sheet, words: { at: place, author, date, text } });
+    beside.push({ kind, sheet, words: { at: here(sheet), author, date, text } });
+  };
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  const says = (text: string | null): void => {
+    const lines = [titled, text].filter((s) => s !== null && isVisible(s)) as string[];
+    titled = null;
+    if (lines.length > 0) words("picture-text", { author: null, date: null, lines });
   };
   const endCell = (): void => {
     const c = cell;
@@ -231,10 +236,14 @@ async function walkContent(
     open(local, attrs, empty) {
       if (skip.on) {
         skip.open(local, empty, false);
+        // The link to another program stands among the values it last gave.
+        if (local === "dde-source") acts.see("office:dde-source", attrs);
         return;
       }
       const name = names.open(local, attrs, empty);
       if (name === null) return;
+      acts.see(name, attrs);
+      if (titled !== null && name !== "svg:desc") says(null);
       if (shape !== null && local === shape.local && !empty) shape.depth++;
       const all = attrs.all();
       switch (name) {
@@ -355,20 +364,35 @@ async function walkContent(
         }
         case "table:table-source": {
           const target = attr(all, "href");
-          if (target === null) return;
-          taken.keep(target);
-          sources.push(target);
+          // A linked sheet's source is another file, however its address is written.
+          if (target !== null && !leadsOut(target)) acts.names("table-source", target);
           return;
         }
-        case "script:event-listener":
-          listens = true;
+        case "svg:title":
+        case "svg:desc":
+          if (!empty) saying = "";
           return;
+        case "draw:object":
+        case "draw:object-ole": {
+          const drawn = memberOf(attr(all, "href") ?? "").replace(/\/+$/, "");
+          if (sheet === null || drawn === "" || objects.has(drawn)) return;
+          taken.keep(drawn);
+          objects.set(drawn, { sheet, at: here(sheet) });
+          return;
+        }
         default:
           if (name.startsWith("draw:") && !empty && sheet !== null && shape === null) shape = opened(local);
       }
     },
     close(local) {
       if (skip.close(local) || !names.close(local)) return;
+      if (saying !== null) {
+        if (local === "title") titled = saying;
+        else says(saying);
+        saying = null;
+        return;
+      }
+      if (titled !== null) says(null);
       if (shape !== null && local === shape.local && --shape.depth === 0) {
         words("text-box", shape);
         shape = null;
@@ -417,7 +441,10 @@ async function walkContent(
     },
     text(t) {
       if (skip.on) return;
-      if (field !== null) {
+      if (saying !== null) {
+        hand.add(t.length);
+        saying += t;
+      } else if (field !== null) {
         hand.add(t.length);
         field.text += t;
       } else append(t);
@@ -437,7 +464,7 @@ async function walkContent(
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
-  return { sheets, beside, links, named, sources, listens, unread: notes };
+  return { sheets, beside, links, named, acts, objects, unread: notes };
 }
 
 /** The headers and footers of the document's pages, each master page's own words: what a program puts in when it prints
@@ -489,7 +516,7 @@ async function readHeaders(
         if (lines.length === 0) return;
         const text = kept(lines.join("\n"));
         taken.keep(text);
-        elements.push({ kind, place: places.place(STYLES, `${page} ${kind}`.trim()), text });
+        elements.push({ kind, place: places.place(STYLES_PART, `${page} ${kind}`.trim()), text });
       }
     },
     text(t) {
@@ -498,116 +525,37 @@ async function readHeaders(
       line += t;
     },
   };
-  if (!hasPart(file, STYLES)) return { elements };
-  const read = await scanSide(file, STYLES, reader, notes, taken);
+  if (!hasPart(file, STYLES_PART)) return { elements };
+  const read = await scanSide(file, STYLES_PART, reader, notes, taken);
   return typeof read !== "boolean" ? read : { elements: read ? elements : [] };
-}
-
-/** What the file states about itself. */
-// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
-async function readMeta(
-  file: OfficeFile,
-): Promise<{ readonly properties: DocumentProperties | null; readonly unread: Unread | null } | DocumentRefusal> {
-  if (!hasPart(file, META)) return { properties: null, unread: null };
-  const taken = new Taken();
-  const names = new Names(taken);
-  const stated = new Map<string, string>();
-  let field: { readonly name: string; readonly local: string; text: string } | null = null;
-  const reader: PartReader = {
-    open(local, attrs, empty) {
-      const name = names.open(local, attrs, empty);
-      if (field === null && name !== null && !empty && /^(?:dc|meta):/.test(name) && !stated.has(name))
-        field = { name, local, text: "" };
-    },
-    close(local) {
-      if (!names.close(local) || field?.local !== local) return;
-      stated.set(field.name, field.text);
-      field = null;
-    },
-    text(t) {
-      if (field !== null) field.text += t;
-    },
-  };
-  const lost: Unread[] = [];
-  const declared = file.container.byName.get(META)?.uncompressedSize ?? 0;
-  const over = declared > readBounds.office.structural_part_bytes.standard;
-  const read = over ? false : await scanSide(file, META, reader, lost, taken);
-  if (typeof read !== "boolean") return read;
-  if (!read) {
-    const detail = over ? "over-limit" : (lost[0]?.detail ?? null);
-    return { properties: null, unread: unread("properties-unread", { part: META, detail }) };
-  }
-  const get = (name: string): string | null => stated.get(name) ?? null;
-  return {
-    properties: {
-      creator: get("meta:initial-creator"),
-      lastModifiedBy: get("dc:creator"),
-      created: get("meta:creation-date"),
-      modified: get("dc:date"),
-      title: get("dc:title"),
-      revision: get("meta:editing-cycles"),
-    },
-    unread: lost[0] === undefined ? null : unread("properties-unread", { part: META }),
-  };
-}
-
-/** The files the package embeds: each member that is not the package's own part, an image or a font, with those its
- * manifest lists and it does not hold, and those it holds encrypted. */
-async function readEmbedded(
-  file: OfficeFile,
-  notes: Unread[],
-): Promise<
-  | { readonly held: readonly string[]; readonly absent: readonly string[]; readonly encrypted: readonly string[] }
-  | DocumentRefusal
-> {
-  const isImage = (name: string): boolean =>
-    /^Pictures\//.test(name) && Object.hasOwn(IMAGE_TYPES, /\.([^./]+)$/.exec(name)?.[1]?.toLowerCase() ?? "");
-  const isEmbedded = (name: string): boolean => !OWN.test(name) && !OWN_FOLDER.test(name) && !isImage(name);
-  const absent: string[] = [];
-  const encrypted = new Set<string>();
-  const taken = new Taken();
-  let entry = "";
-  const reader: PartReader = {
-    open(local, attrs) {
-      if (local === "encryption-data") encrypted.add(entry);
-      if (local !== "file-entry") return;
-      const path = attrs.get("full-path") ?? "";
-      entry = path === "" || path.endsWith("/") ? "" : resolveTarget("", path);
-      if (entry === "" || !isEmbedded(entry) || hasPart(file, entry)) return;
-      taken.keep(entry);
-      absent.push(entry);
-    },
-    close() {},
-    text() {},
-  };
-  const lost: Unread[] = [];
-  const read = await scanSide(file, odfManifestPart, reader, lost, taken);
-  if (typeof read !== "boolean") return read;
-  if (lost.length > 0) notes.push(unread("links-unread", { part: odfManifestPart, detail: lost[0]?.detail ?? null }));
-  const members = partNames(file).filter(isEmbedded);
-  return {
-    held: members.filter((name) => !encrypted.has(name)),
-    absent: read ? [...new Set(absent)] : [],
-    encrypted: read ? members.filter((name) => encrypted.has(name)) : [],
-  };
 }
 
 /** Opens an ODS. */
 export async function openOds(file: OfficeFile): Promise<OfficeOpened | DocumentRefusal> {
-  const meta = await readMeta(file);
-  if ("ok" in meta) return meta;
+  const manifest = await readManifest(file, new Taken());
+  if ("code" in manifest) return manifest;
+  const locked = encrypted(manifest, file.mainPart);
+  if (locked !== null) return locked;
+  const meta = await readMeta(file, manifest, new Taken());
+  if ("code" in meta) return meta;
   const markup = file.container.byName.get(file.mainPart)?.uncompressedSize ?? 0;
   const bytes = bytesInFile(file, file.mainPart);
   // What the content holds beside its rows, once it was walked to its end.
-  let beside: Content["beside"] | null = null;
+  let known: Pick<Content, "beside" | "objects"> | null = null;
+  const besideRows = async (): Promise<Pick<Content, "beside" | "objects"> | DocumentRefusal> => {
+    if (known !== null) return known;
+    const content = await walkContent(file, new Taken(markup), () => {});
+    if ("ok" in content) return content;
+    known = content;
+    return known;
+  };
 
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
   const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
     const content = await walkContent(file, new Taken(markup), () => {});
     if ("ok" in content) return content;
-    const missing: Unread[] = [...content.unread];
-    if (meta.unread !== null) missing.push(meta.unread);
+    const missing: Unread[] = [...content.unread, ...manifest.unread, ...meta.unread];
     const names = new SheetNames(content.sheets.map((s) => s.name));
     const facts = new Map<string, SheetFacts>(
       content.sheets.map((s) => [s.name, { formatRows: null, formatColumns: null, usedRange: usedRange(s.rows.used) }]),
@@ -618,35 +566,47 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     });
     const defined = new Set(content.named.map((n) => n.name.toLowerCase()));
 
-    const embedded = await readEmbedded(file, missing);
-    if ("ok" in embedded) return embedded;
-    const found = await embeddedLinks(file, embedded.held, () => null);
-    if (!found.ok) return found;
+    const { acts } = content;
+    const objects = objectsOf(file, content.objects.keys());
+    const fonts = new Set([...acts.fonts, ...partNames(file).filter((n) => n.startsWith("Fonts/"))]);
+    const embedded = await embeddedOf(file, manifest, fonts, (part) => {
+      const object = objects.of(part);
+      return object === null ? null : (content.objects.get(object)?.at ?? null);
+    });
+    if (!embedded.ok) return embedded;
+    // A link to a file of the package is that file, by its hash; one that is embedded besides is listed once.
+    const members = content.links.map((l) => memberNamed(file, l.url));
+    const linked = new Set(members.filter((n) => n !== null));
+    const others = await memberLinks(file, manifest, [...linked], () => null);
+    if (!others.ok) return others;
     const links: DocumentLink[] = [
-      ...content.links.map(({ url, from }) => linkOf(url, from, names, defined)),
-      ...found.links,
-      ...embedded.encrypted.map(
-        (target) => ({ partition: "undetermined", why: "embedded-unreadable", target, from: null }) as const,
-      ),
-      ...embedded.absent.map(
-        (target) => ({ partition: "undetermined", why: "target-absent", target, from: null }) as const,
-      ),
+      ...content.links.map(({ url, from }, k) => {
+        const member = others.links.get(members[k] ?? "");
+        return member === undefined ? linkOf(url, from, names, defined) : { ...member, from };
+      }),
+      ...[...embedded.links].flatMap(([name, link]) => (link.from === null && linked.has(name) ? [] : [link])),
     ];
-    const { images, why } = await containerImages(file.source, file.container, "Pictures/", IMAGE_TYPES);
-    if (why?.code === "media-part-unreadable" && why.cause === "source-unreadable") return refused("source-unreadable");
+    const pictures = await picturesOf(file);
+    if ("code" in pictures) return pictures;
+    const { images, imagesWhy } = pictures;
     return {
       ok: true,
       facts: sheetFacts(facts, file, images),
       tables: [],
       named,
       images,
-      imagesWhy: why,
+      imagesWhy,
       links,
       properties: meta.properties,
       envelope: content.beside
         .filter((b) => b.kind === "cell-note")
         .map(({ sheet, words }, n) => noteOfEnvelope(words, sheet.name, file.mainPart, n)),
-      active: activeOf(file, content),
+      active: activeOf(
+        file,
+        objects,
+        [acts, ...(meta.acts instanceof Acts ? [meta.acts] : [])],
+        meta.acts === null || meta.acts instanceof Acts ? [] : [meta.acts],
+      ),
       unread: missing,
     };
   };
@@ -660,27 +620,26 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
         async (taken, take): Promise<RowsWalked | DocumentRefusal> => {
           const content = await walkContent(file, taken, take);
           if ("ok" in content) return content;
-          beside = content.beside;
+          known = content;
           return { unread: content.unread, lost: false };
         },
       ),
       {
-        bytes: bytesInFile(file, STYLES),
+        bytes: bytesInFile(file, STYLES_PART),
         async read() {
           const elements: Element[] = [];
           const notes: Unread[] = [];
-          if (beside === null) {
-            const content = await walkContent(file, new Taken(markup), () => {});
-            if ("ok" in content) return content;
-            beside = content.beside;
-          }
+          const content = await besideRows();
+          if ("ok" in content) return content;
           const places = new PartPlaces();
-          for (const { kind, sheet, words } of beside)
+          for (const { kind, sheet, words } of content.beside)
             elements.push({
               kind,
               place: places.place(
                 file.mainPart,
-                kind === "text-box" ? `${sheet.name} text box` : (words.at?.ref ?? `${sheet.name} note`),
+                kind === "cell-note"
+                  ? (words.at?.ref ?? `${sheet.name} note`)
+                  : `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`,
               ),
               text: words.text,
               hidden: sheet.hidden,
@@ -692,32 +651,36 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
           return { ok: true, elements, unread: notes };
         },
       },
+      {
+        bytes: 0,
+        async read() {
+          const content = await besideRows();
+          if ("ok" in content) return content;
+          const elements: Element[] = [];
+          const notes: Unread[] = [];
+          for (const [name, part] of objectsOf(file, content.objects.keys()).parts) {
+            const drawn = content.objects.get(name);
+            const lost: Unread[] = [];
+            const read = await readObject(file, manifest, name, part, lost);
+            if (!read.ok) return read;
+            const at = drawn?.at ?? null;
+            for (const u of lost) notes.push({ ...u, at });
+            if (read.text !== null)
+              elements.push({
+                kind: "graphic-text",
+                place: new PartPlaces().place(part, null),
+                text: read.text,
+                hidden: drawn?.sheet.hidden ?? false,
+                anchor: at,
+              });
+          }
+          return { ok: true, elements, unread: notes };
+        },
+      },
     ],
-    unread: partNames(file)
-      .filter((name) => OBJECT.test(name))
-      .map((part) => unread("part-not-opened", { part })),
+    unread: [],
     structure,
   };
-}
-
-/** What of the package can act when a program opens it, in the package's order. Its Basic and its scripts are listed
- * and not opened, so none of their names are given. */
-// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-// canon:m378h9 — No macro in a workbook is run, and no external link is followed
-function activeOf(file: OfficeFile, content: Content): ActivePart[] {
-  const active: ActivePart[] = [];
-  for (const part of partNames(file)) {
-    if (SCRIPTS.test(part)) {
-      const macros = { parts: [part], modules: [], autoRun: [], suspicious: [], events: [] };
-      active.push({ kind: "macros", part, macros: { ...macros, unread: [{ part, code: "macro-not-read" }] } });
-    } else if (OBJECT.test(part)) active.push({ kind: "object", part });
-    else if (part === file.mainPart) {
-      if (content.listens) active.push({ kind: "script-event", part });
-      for (const target of content.sources)
-        active.push({ kind: "external", link: { part, type: "table-source", target } });
-    }
-  }
-  return active;
 }
 
 /** A link a cell or a shape makes: to a place in the document where it begins with `#`, else to an address outside. */

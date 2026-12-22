@@ -87,9 +87,7 @@ function linesOf(held: HeldReading): Pick<Reading, "producers" | "ways"> & { rea
 function pictureOf(page: HeldPage, own: string): LadderPage | null {
   const as: LadderPage = { page: page.page, text: own, undetermined: page.marks };
   if (picturePages([as]).length === 1) return as;
-  return isTranscribed(page)
-    ? { ...as, undetermined: [...as.undetermined, pictureMark(page.page)] }
-    : null;
+  return isTranscribed(page) ? { ...as, undetermined: [...as.undetermined, pictureMark(page.page)] } : null;
 }
 
 /** Whether a page to be read from its picture has a text layer too, a page number whose text the caller holds. */

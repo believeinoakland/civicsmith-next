@@ -421,7 +421,8 @@ export class Acts {
       this.fonts.add(memberOf(href));
     }
   }
-  private names(type: string, target: string): void {
+  /** Counts and keeps what the part names, by the kind of element that names it. */
+  names(type: string, target: string): void {
     this.gathered.object();
     this.gathered.text(target.length);
     this.external.push({ part: this.part, type, target });

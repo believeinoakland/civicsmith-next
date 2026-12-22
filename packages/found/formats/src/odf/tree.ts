@@ -15,7 +15,8 @@ export interface TreeReader {
 }
 
 const OASIS = "urn:oasis:names:tc:opendocument:xmlns:";
-const PREFIXES: ReadonlyMap<string, string> = new Map([
+/** The conventional prefix of each namespace whose elements a reader here knows. */
+export const PREFIXES: ReadonlyMap<string, string> = new Map([
   [`${OASIS}office:1.0`, "office"],
   [`${OASIS}text:1.0`, "text"],
   [`${OASIS}table:1.0`, "table"],

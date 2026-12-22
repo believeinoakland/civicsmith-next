@@ -19,7 +19,7 @@ import type {
 } from "../contract.ts";
 import type { CursorState } from "./cursor.ts";
 import type { FileSource } from "./source.ts";
-import type { Element } from "./units.ts";
+import type { Element, ParagraphElement } from "./units.ts";
 
 /** An office file as its reader is given it: its container's directory read, its main part known. `breathe` is awaited
  * between slices of long work, and never rejects. */
@@ -45,7 +45,7 @@ export interface TextFile extends FileSource {
  * count; what of it was not read; and its paragraphs, where the format counts them, empty ones included. */
 export type SectionRead = {
   readonly ok: true;
-  readonly elements: readonly Element[];
+  readonly elements: readonly (Element | ParagraphElement)[];
   readonly unread: readonly Unread[];
   readonly paragraphs?: number;
 };

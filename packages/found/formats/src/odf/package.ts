@@ -20,7 +20,7 @@ import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
 import { unread } from "../units.ts";
 import { Tree, type TreeReader } from "./tree.ts";
-import { Acts, memberOf } from "./walk.ts";
+import { Acts, leadsOut, memberOf } from "./walk.ts";
 
 export const META_PART = "meta.xml";
 export const STYLES_PART = "styles.xml";
@@ -296,6 +296,24 @@ export async function memberLinks(
     };
   return { ok: true, links: new Map(names.map((n) => [n, link(n)])) };
 }
+
+/** The file of the package an address names, or null: one with no scheme, as written or with its characters spelled out,
+ * and without what names a place in the file. */
+export function memberNamed(file: OfficeFile, href: string): string | null {
+  if (leadsOut(href) || href.trimStart().startsWith("#")) return null;
+  const whole = [href, spelled(href)];
+  const names = [...whole, ...whole.map((h) => h.replace(/#[\s\S]*$/, ""))].map(memberOf);
+  return names.find((n) => n !== "" && !n.endsWith("/") && hasPart(file, n)) ?? null;
+}
+
+/** An address with the characters it writes by their numbers spelled out. */
+export const spelled = (name: string): string => {
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
 
 // ---- what can act ----
 
