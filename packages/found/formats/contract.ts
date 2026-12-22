@@ -530,7 +530,7 @@ export type UnitKind =
   | "footer"
   /** The words of a text box, which are in no other unit. */
   | "text-box"
-  /** The text of a slide master, a slide layout or an OpenDocument master page. */
+  /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
   /** A reviewer's comment, or an annotation. */
   | "comment"
@@ -552,7 +552,7 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
  * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
  * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide, `sheet-range` for
  * rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming that piece alone within
- * its part (`footnote 3`, `comment 12`). No two units share a place.
+ * its part (`footnote 3`, `comment 12`), and for a slide the deck's order gives no number. No two units share a place.
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
  * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
@@ -614,7 +614,7 @@ export type UnreadCode =
   | "markup-unterminated"
   /** A place whose only content is a picture; its text, if it has any, is unread. */
   | "picture-unread"
-  /** The deck's order could not be read, so its slides carry no numbers and their text no places. */
+  /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
   /** Links may be missing: a relationships part or a manifest could not be read. */
   | "links-unread"
@@ -748,9 +748,9 @@ export interface OpenedDocument {
  * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
  *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
  *   content twice for older programs, one branch is read, the producer's first.
- * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit; then its
- *   text boxes, the speaker notes and the master text, each a unit of its own. A shape that groups others gives their
- *   text once.
+ * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit; then the
+ *   text boxes of all of them, the speaker notes, the comments made on them and the master text, each a unit of its
+ *   own. A shape that groups others gives their text once.
  * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; notes on cells. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.

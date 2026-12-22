@@ -99,7 +99,6 @@ test("bytes that are not the format asked for are refused, with what they are", 
 const ABSENT: readonly C.DocumentFormat[] = [
   "docx",
   "odt",
-  "pptx",
   "odp",
   "xlsx",
   "ods",
