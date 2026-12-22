@@ -356,7 +356,7 @@ export const registerHypothesisTest: (organisations: Organisations, test: Hypoth
 export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with the reader of `intake/capture`, which holds sources. Until it is filled, linking a source to a person is
+ *  with the reader of `intake/sources`, which holds sources. Until it is filled, linking a source to a person is
  *  refused. */
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export const registerSourceReader: (organisations: Organisations, reader: SourceReader) => Outcome<true, SlotClosed> =
