@@ -126,6 +126,9 @@
     },
     {
       "path": "packages/intake/fetch/test"
+    },
+    {
+      "path": "packages/slice/looks/test"
     }
   ]
 }
