@@ -111,7 +111,7 @@ export const facts = (
     testimony: false,
     inherits: null,
     credit: null,
-    sourceWithheld: false,
+    sourceWithheld: null,
     independentOf: [],
     applied: [],
     ...rest,

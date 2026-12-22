@@ -79,7 +79,9 @@ import type {
   DisclosedContradiction,
   DocumentCheck,
   FindingRole,
+  HowTheyKnow,
   MachineDraft,
+  Material,
   NamedPerson,
   RecordCheck,
   RelatedWork,
@@ -719,7 +721,8 @@ export type MissingShown = {
  *  once a case is prepared or signed: its id, its publisher, the acknowledgments as printed with who wrote the
  *  statement, the ties attested, and what the publisher opens of the project's thinking; and the reviewers' comments it
  *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). A
- *  contradiction may be stated here before an owner has acknowledged it (`CopyContradiction`). */
+ *  contradiction may be stated here before an owner has acknowledged it (`CopyContradiction`), and a source withheld
+ *  before one has said how they know (`CopyMaterial`). */
 export type EvidencePart =
   | "method"
   | "team"
@@ -746,13 +749,26 @@ export type CopyContradiction = DisclosedContradiction extends infer One
     ? Omit<One, "acknowledged"> & { readonly acknowledged: One["acknowledged"] | null }
     : never
   : never;
-/** The evidence of a case as a publication would state it, but for what a contradiction may still lack, and the parts that
- *  could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case too. */
+/** A document or an account as a publication would state it, whole but for how a source it withholds knows, `null` while
+ *  no owner has said it, which is then among what is missing. */
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type CopyMaterial = Material extends infer One
+  ? One extends { readonly source: { readonly knows: HowTheyKnow } }
+    ? Omit<One, "source"> & { readonly source: Omit<One["source"], "knows"> & { readonly knows: HowTheyKnow | null } }
+    : One
+  : never;
+/** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
+ *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case too. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
   readonly facts: {
     readonly [Part in EvidencePart]: AsData<
-      Part extends "contradictions" ? readonly CopyContradiction[] : CaseDocument[Part]
+      Part extends "contradictions"
+        ? readonly CopyContradiction[]
+        : Part extends "materials"
+          ? readonly CopyMaterial[]
+          : CaseDocument[Part]
     > | null;
   };
   readonly undrawn: readonly EvidencePart[];
@@ -901,11 +917,12 @@ export type ReviewCopyFile = {
   readonly leftOut: "readers_and_what_was_said";
 };
 
-/** Takes a draft, how the caller is credited as its author, or `null`, and that the member was told what leaves can't
+/** Takes a draft, the level at which the caller is credited as its author, or `null`, and that the member was told what leaves can't
  *  be called back; and answers the file of its review copy: what it holds; `text`, the canonical JSON of exactly that;
  *  and the stamp over the bytes of `text`, which every page made from it carries. Whoever makes the pages puts `text`
  *  in the file too, so that the stamp can be checked. Its date is the copy's. Its author is credited to the team unless
- *  the caller is that author and chooses otherwise.
+ *  the caller is that author and chooses otherwise: by cover, as the team's roster has it, or by name, which is their
+ *  handle. No name is taken here, so none is published that the record doesn't hold.
  *
  *  An op that writes nothing has no weight by which the interface would open the full dialog, so this one asks for
  *  `told`: whoever shows the act opens that dialog, says it there, and only then calls. A call without it is malformed.
@@ -919,10 +936,11 @@ export type ReviewCopyFile = {
 // canon:y3k3tk — The record says who was granted a read and when each grant was withdrawn, not that a file left
 // canon:vsvryq — A review copy's date is the date of its last change of any kind
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:31kwke — Attribution level
 export declare const exportReviewCopy: Op<
-  { readonly project: string; readonly draft: string; readonly credit: Credit | null; readonly told: Leaves },
+  { readonly project: string; readonly draft: string; readonly credit: Credit["level"] | null; readonly told: Leaves },
   { readonly file: ReviewCopyFile; readonly text: string; readonly stamp: InBandStamp },
-  ArgumentsMalformed | NotASession | DraftUnknown | CounselMatter | CopyNotDrawn | CreditNotYours | TextMalformed,
+  ArgumentsMalformed | NotASession | DraftUnknown | CounselMatter | CopyNotDrawn | CreditNotYours,
   "look"
 >;
 /** The evidence does not stand in the copy, so the file could not state the project's bar truly: an editor draws it

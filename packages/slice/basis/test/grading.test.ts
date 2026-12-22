@@ -170,6 +170,7 @@ test("a leg that cuts against enters no part of the answer, and its own letter i
     ground: null,
     state: "counted",
     letter: "C",
+    sourceWithheld: false,
     loweredBy: [],
     beneath: [],
   });
@@ -204,8 +205,11 @@ test("a leg on a finding takes that finding's answer on each axis by itself, and
 // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
 test("the leg's own connection bounds what it inherits on connection alone, and never lifts it", () => {
   const read = (own: readonly ("A" | "B" | "C" | "D" | null)[], below: Parameters<typeof facts>[0]) =>
-    strengthOf({ top: [on("below", { connection: own })], below: [facts(below)] });
-  const weaker = read(["C"], { capture: ["A"], connection: ["A"], testimony: true });
+    strengthOf({
+      top: [on("below", { connection: own })],
+      below: [facts(below), facts({ testimony: true })],
+    });
+  const weaker = read(["C"], { capture: ["A"], connection: ["A"] });
   assert.deepEqual(axesOf(weaker), { capture: "A", connection: "C", testimony: "D" });
   const leg = weaker.axes.connection.legs[0];
   assert.deepEqual(leg?.state === "counted" && leg.beneath, [], "the letter is the leg's own");
@@ -213,7 +217,7 @@ test("the leg's own connection bounds what it inherits on connection alone, and 
   assert.equal(stronger.letter, "B");
   assert.deepEqual(stronger.legs[0]?.state === "counted" && stronger.legs[0].beneath, [{ finding: "below", leg: 0 }]);
   const unknown = read(["B", null], { capture: ["B"], connection: ["B"] });
-  assert.deepEqual(axesOf(unknown), { capture: "B", connection: "undetermined", testimony: "unrated" });
+  assert.deepEqual(axesOf(unknown), { capture: "B", connection: "undetermined", testimony: "D" });
   assert.equal(why(unknown.axes.connection.legs[0]), "bound_unknown");
   // A connection to a finding that has none is worth nothing, however well it is known.
   for (const own of [["A"], [null]] as const)
@@ -240,7 +244,7 @@ test("a capture or testimony letter held on a leg on a finding is named and not 
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 test("a leg on an edition takes the letters it froze, and what could not be read is undetermined on every axis", () => {
   const strength = frozen({
-    capture: { state: "graded", letter: "B" },
+    capture: { state: "graded", letter: "B", sourceWithheld: false },
     connection: { state: "undetermined", letter: null },
   });
   for (const kind of ["published_case", "imported_finding"] as const) {
@@ -420,7 +424,6 @@ test("only a supporting leg on content that counts by itself bears another out",
     "a calculation": facts({ kind: "calculation", capture: ["A"] }),
     "a leg set aside": facts({ capture: ["A"], applied: [{ statement: "s", effect: { did: "excluded" } }] }),
     "another tip, though each names the other": { ...tip, independentOf: [0] },
-    "a D from a withheld source": facts({ connection: ["D"], sourceWithheld: true }),
   }))
     assert.equal(bears(other).testimony, "unrated", name);
   // Itself, or a place that holds no leg, bears nothing out.
@@ -435,55 +438,73 @@ test("evidence bears a tip out in the finding that holds both, and not from the 
   assert.equal(axesOf(strengthOf({ top: [on("below")], below: [tip, paper] })).testimony, "D");
 });
 
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-test("a withheld source counts one letter below a named one on every axis, and says so", () => {
+test("a withheld source's document counts one letter below a named one's on every axis, and says so", () => {
   for (const [letter, below] of [
     ["A", "B"],
     ["B", "C"],
     ["C", "D"],
+    ["D", "D"],
   ] as const) {
     const strength = strengthOf({
-      top: [facts({ capture: ["A", letter], connection: [letter], sourceWithheld: true })],
+      top: [facts({ capture: ["A", letter], connection: [letter], sourceWithheld: "document" })],
     });
     assert.deepEqual(axesOf(strength), { capture: below, connection: below, testimony: "unrated" });
     const leg = strength.axes.capture.legs[0];
-    assert.deepEqual(leg?.state === "counted" && leg.loweredBy, ["source_withheld"]);
+    assert.ok(leg?.state === "counted" && leg.sourceWithheld);
+    assert.deepEqual(leg.loweredBy, letter === "D" ? [] : ["source_withheld"], "a D has no letter to lose");
   }
 });
 
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+test("a document shown to be genuine and a spoken account keep their letters, and the mark sets them apart", () => {
+  for (const sourceWithheld of ["shown_genuine", "account"] as const) {
+    const named = facts({ capture: ["B"], connection: ["A"], testimony: sourceWithheld === "account" });
+    const [asNamed, unnamed] = [named, { ...named, sourceWithheld }].map((leg) => strengthOf({ top: [leg] }));
+    assert.ok(asNamed !== undefined && unnamed !== undefined);
+    assert.deepEqual(axesOf(unnamed), axesOf(asNamed));
+    assert.equal(axesOf(unnamed).testimony, sourceWithheld === "account" ? "D" : "unrated");
+    // An axis on which the leg counts for nothing carries the mark too.
+    for (const [strength, marked] of [
+      [asNamed, false],
+      [unnamed, true],
+    ] as const)
+      for (const { legs } of Object.values(strength.axes)) assert.equal(legs[0]?.sourceWithheld, marked);
+    assert.deepEqual(
+      axesOf(strengthOf({ top: [on("below")], below: [{ ...named, sourceWithheld }] })),
+      axesOf(asNamed),
+    );
+  }
+});
+
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
-test("at D a withheld source stands, marked, and counts only beside independent evidence, on that axis alone", () => {
-  const withheld = facts({
-    capture: ["B"],
-    connection: ["D"],
-    testimony: true,
-    sourceWithheld: true,
-    independentOf: [1],
-  });
-  const alone = strengthOf({ top: [withheld] });
-  assert.deepEqual(axesOf(alone), { capture: "C", connection: "unrated", testimony: "unrated" });
-  assert.equal(why(alone.axes.connection.legs[0]), "uncorroborated");
-  const beside = strengthOf({ top: [withheld, facts({ capture: ["A"] })] });
-  assert.deepEqual(axesOf(beside), { capture: "C", connection: "D", testimony: "D" });
-  const leg = beside.axes.connection.legs[0];
-  assert.deepEqual(leg?.state === "counted" && leg.loweredBy, ["source_withheld"]);
-  // On a leg on a finding whose letter is D too, the mark still says why it had to be borne out.
-  const below = [facts({ connection: ["D"] })];
-  const tied = on("below", { connection: ["D"], sourceWithheld: true, independentOf: [1] });
-  const kept = strengthOf({ top: [tied, facts({ capture: ["A"] })], below }).axes.connection;
-  assert.deepEqual(kept.legs[0]?.state === "counted" && [kept.letter, kept.legs[0].loweredBy, kept.legs[0].beneath], [
-    "D",
-    ["source_withheld"],
-    [{ finding: "below", leg: 0 }],
-  ]);
-  assert.equal(why(strengthOf({ top: [tied], below }).axes.connection.legs[0]), "uncorroborated");
-  // A letter that became D by being withheld was not at D, and needs no other.
-  assert.equal(axesOf(strengthOf({ top: [facts({ capture: ["C"], sourceWithheld: true })] })).capture, "D");
-  // A withheld source that counts by itself on one axis bears another leg out.
-  const tip = facts({ testimony: true, credit: "team", independentOf: [1] });
-  assert.equal(axesOf(strengthOf({ top: [tip, withheld] })).testimony, "D");
+test("a withheld source counts by itself where who vouches is named, and otherwise only beside independent evidence", () => {
+  for (const sourceWithheld of ["document", "shown_genuine", "account"] as const) {
+    const isAccount = sourceWithheld === "account";
+    const leg = { capture: ["B"], testimony: isAccount, sourceWithheld, independentOf: [1] } as const;
+    const counted = { document: "C", shown_genuine: "B", account: "unrated" }[sourceWithheld];
+    const testimony = isAccount ? "D" : "unrated";
+    for (const credit of ["name", "cover"] as const)
+      assert.deepEqual(axesOf(strengthOf({ top: [facts({ ...leg, credit })] })), {
+        capture: counted,
+        connection: "unrated",
+        testimony,
+      });
+    for (const credit of ["team", "project"] as const) {
+      const vouched = facts({ ...leg, credit });
+      const alone = strengthOf({ top: [vouched] });
+      assert.deepEqual(axesOf(alone), { capture: "unrated", connection: "unrated", testimony: "unrated" });
+      assert.equal(why(alone.axes[isAccount ? "testimony" : "capture"].legs[0]), "uncorroborated");
+      const borne = axesOf(strengthOf({ top: [vouched, facts({ connection: ["A"] })] }));
+      assert.deepEqual(borne, { capture: counted, connection: "A", testimony });
+    }
+    // One that counts by itself bears a tip out.
+    const tip = facts({ testimony: true, credit: "team", independentOf: [1] });
+    assert.equal(axesOf(strengthOf({ top: [tip, facts({ ...leg, credit: "cover" })] })).testimony, "D");
+  }
 });
 
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
@@ -501,7 +522,7 @@ test("a statement lowers a letter to the one it names, never raises it, and touc
   }
   assert.equal(read(lowered("capture", "D"), lowered("capture", "C")).axes.capture.letter, "D", "the weakest holds");
   const both = strengthOf({
-    top: [facts({ capture: ["A"], sourceWithheld: true, applied: [lowered("capture", "C")] })],
+    top: [facts({ capture: ["A"], sourceWithheld: "document", applied: [lowered("capture", "C")] })],
   }).axes.capture;
   assert.equal(both.letter, "C");
   assert.deepEqual(both.legs[0]?.state === "counted" && both.legs[0].loweredBy, ["source_withheld", "bias_statement"]);
@@ -545,10 +566,8 @@ test("a strength is frozen as one state and letter an axis, and a leg on that ed
     testimony: { state: "undetermined", letter: null },
   });
   const kept = freezeStrength(strengthOf({ top: [facts({ capture: ["B"], testimony: true })] }));
-  assert.deepEqual(
-    kept,
-    frozen({ capture: { state: "graded", letter: "B" }, testimony: { state: "graded", letter: "D" } }),
-  );
+  const named = { state: "graded", sourceWithheld: false } as const;
+  assert.deepEqual(kept, frozen({ testimony: { ...named, letter: "D" } }), "an account is no document");
   const again = strengthOf({ top: [facts({ kind: "published_case", inherits: { from: "edition", strength: kept } })] });
   assert.deepEqual(freezeStrength(again), kept);
 });
@@ -556,7 +575,7 @@ test("a strength is frozen as one state and letter an axis, and a leg on that ed
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 // canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
 test("a strength meets a bar on each axis the bar sets, falls short where it is weaker or has no letter, and no bar is no bar", () => {
-  const at = (letter: "A" | "B" | "C" | "D") => ({ state: "graded", letter }) as const;
+  const at = (letter: "A" | "B" | "C" | "D") => ({ state: "graded", letter, sourceWithheld: false }) as const;
   const bar: Bar = { capture: "B", connection: "C" };
   assert.deepEqual(againstBar(bar, frozen({ capture: at("B"), connection: at("A") })), { stands: "meets" });
   assert.deepEqual(againstBar(bar, frozen({ capture: at("C"), connection: at("C") })), {
@@ -570,4 +589,48 @@ test("a strength meets a bar on each axis the bar sets, falls short where it is 
   assert.deepEqual(againstBar({ capture: "C", connection: null }, frozen({ capture: at("C") })), { stands: "meets" });
   assert.deepEqual(againstBar({ capture: null, connection: "D" }, frozen()), { stands: "short", on: ["connection"] });
   assert.deepEqual(againstBar(null, frozen()), { stands: "no_bar" });
+});
+
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+// canon:6dyrxm — Testimony is the lowest grade and no other
+// canon:yps7gc — A grade is on one of three axes: capture, connection and testimony
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+test("a person's account has no capture and a connection of D, whatever bounds are given, named or not", () => {
+  for (const sourceWithheld of [null, "account"] as const) {
+    const account = facts({ capture: ["B"], connection: ["B"], testimony: true, credit: "cover", sourceWithheld });
+    const { axes } = strengthOf({ top: [account] });
+    assert.deepEqual(axesOf(strengthOf({ top: [account] })), { capture: "unrated", connection: "D", testimony: "D" });
+    assert.equal(why(axes.capture.legs[0]), "no_grade");
+    const leg = axes.connection.legs[0];
+    assert.deepEqual(leg?.state === "counted" && leg.loweredBy, ["account"]);
+  }
+  assert.equal(axesOf(strengthOf({ top: [facts({ testimony: true })] })).connection, "unrated", "no bound, no letter");
+  const same = strengthOf({ top: [facts({ connection: ["D"], testimony: true })] }).axes.connection.legs[0];
+  assert.deepEqual(same?.state === "counted" && same.loweredBy, []);
+});
+
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+// canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
+test("an answer read from a withheld source is marked, and so is all that rests on it, through findings and editions", () => {
+  const paper = facts({ connection: ["B"] });
+  const letter = facts({ connection: ["B"], sourceWithheld: "shown_genuine" });
+  const marked = (chain: Record<string, readonly LegFacts[]>) => strengthOf(chain).axes.connection.sourceWithheld;
+  assert.equal(marked({ top: [paper] }), false);
+  assert.equal(marked({ top: [paper, letter] }), true, "the first of equals sets the letter, and it rests on both");
+  const chain = { top: [on("below")], below: [letter] };
+  assert.equal(marked(chain), true);
+  assert.equal(strengthOf(chain).axes.connection.legs[0]?.sourceWithheld, true);
+  assert.equal(marked({ ...chain, top: [on("below", { connection: ["C"] })] }), true, "bounded by its own connection");
+  const kept = freezeStrength(strengthOf(chain));
+  assert.deepEqual(kept.connection, { state: "graded", letter: "B", sourceWithheld: true });
+  assert.equal(
+    marked({ top: [facts({ kind: "imported_finding", inherits: { from: "edition", strength: kept } })] }),
+    true,
+  );
+  // What the answer is not read from leaves no mark on it.
+  assert.equal(marked({ top: [paper, { ...letter, role: "cuts_against" }] }), false);
+  assert.equal(marked({ top: [paper, { ...letter, hunch: true }] }), false);
+  const weaker = facts({ connection: ["C"], sourceWithheld: "document", ground: "letter" });
+  assert.equal(marked({ top: [{ ...paper, ground: "paper" }, weaker] }), false, "a weaker set of reasons");
+  assert.equal(marked({ top: [letter, on("gone")] }), false, "there is no letter to mark");
 });

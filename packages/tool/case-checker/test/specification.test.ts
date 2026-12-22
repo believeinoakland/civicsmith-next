@@ -9,8 +9,12 @@ import {
   type ContradictionStanding,
   type DisclosedContradiction,
   gradingMethodText,
+  type HowTheyKnow,
   MANIFEST_PATH,
   type ManifestFaultCode,
+  type OpenedThinking,
+  type ReleasedFromHold,
+  type ShownGenuine,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { CHECKER_VERSIONS, caseFileSpecification } from "../contract.ts";
@@ -35,6 +39,15 @@ import {
   workbook,
 } from "./support.ts";
 
+/** What a document released from a hold and a project's opened thinking state. */
+const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTheyKnow)[] = [
+  { how: "members", found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
+  { how: "second_engine", found: [], engine: "a" },
+  { is: "taken_back", text: "a", why: "b", by: { level: "team" }, at: instant() },
+  { is: "withheld", for: "limited_material" },
+  { by: "public_copy", who: "a", how: "b" },
+  { notSafeToSay: true },
+];
 const TEXT = caseFileSpecification("civicsmith-case/1");
 const says = (word: string): boolean => TEXT.includes(word);
 
@@ -129,12 +142,27 @@ test("it names every publication check, every departure of a manifest, and every
   };
   for (const standing of Object.keys(standings)) assert.ok(says(`\`${standing}\``), standing);
   walk(contradictions);
+  walk(OPENED);
+  for (const as of ["shownTheirs", "unconfirmed"]) assert.ok(says(as), as);
   for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed, second, registerRow()])
     walk(value);
   // The names a recipe gives its own inputs are its writer's, and the engine's own step fields are the engine's.
   const steps = ["from", "where", "test", "field", "part", "whole", "op", "as", "kind"];
   const untold = [...names].filter((name) => !steps.includes(name) && !new RegExp(`\\b${name}\\b`).test(TEXT));
   assert.deepEqual(untold, []);
+});
+
+// canon:31kwke — Attribution level
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("it says what a credit's name is at each level, which legs support a source not named, and where every fact of a leg is taken from", () => {
+  for (const words of [
+    "At `cover` the name is the member's cover",
+    "At `name` it is the handle",
+    "has the same `role` as that leg and counts on some axis",
+    "from the documents it rests on; and what it inherits, from the finding or the edition it rests on. Of a source not named only",
+  ])
+    assert.ok(says(words), words);
 });
 
 test("its digests and statements, followed by hand, are those of a real case", async () => {

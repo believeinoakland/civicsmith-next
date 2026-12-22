@@ -321,6 +321,61 @@ export const Cases = casesObject({
     },
 
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an order to delete an edition withholds what the next one says again of it, and is no ground to delete that one":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      await publish(w, caseOf(of));
+      w.clock.advance(1_000);
+      await publish(w, revised(w, of, {}, [{ key: "lease" }]));
+      const on = async (edition: number, by: EntryRef) =>
+        clearingEntry(
+          w,
+          entryOf(w, of, deletion({ is: "court_order", order: by }, "A judge ordered it."), { edition }),
+        );
+      const placing = async (parts: Parameters<typeof order>[1]) => ({
+        case: of,
+        entry: await place(w, of, order("delete", parts), { edition: 1 }),
+      });
+      for (const parts of [[{ part: "edition" }], [{ part: "file", edition: 1, path: "case.md" }]] as const) {
+        const by = await placing(parts as never);
+        const { standing, document } = value(publishedEdition(w.publication, at(of, 2)));
+        assert.ok(standing.withheld.some((one) => one.by.entry === by.entry && one.at?.startsWith("previous.")));
+        assert.equal(document.shown, "in_part");
+        refused(await on(2, by), "order_unmatched");
+        assert.ok((await on(1, by)).ok);
+      }
+      // What an order names by itself is a ground wherever it is said, in what the next one says of this one too.
+      const role = await placing([{ part: "field", edition: 1, at: "findings[0].role" }]);
+      assert.ok((await on(2, role)).ok);
+      const minutes = await placing([{ part: "material", material: MINUTES }]);
+      assert.ok((await on(2, minutes)).ok);
+    },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "words an order requires deleted are a ground to delete an edition that says them only of the one before it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    w.clock.advance(1_000);
+    await publish(w, { ...revised(w, of, {}, [{ key: "lease" }]), title: "What the Board signed" });
+    const title = [{ part: "field", edition: 1, at: "title" }] as const;
+    const by = { case: of, entry: await place(w, of, order("delete", title), { edition: 1 }) };
+    const { standing } = value(publishedEdition(w.publication, at(of, 2)));
+    assert.deepEqual(
+      standing.withheld.filter((one) => one.by.entry === by.entry).map((one) => one.at),
+      ["previous.title"],
+    );
+    const entry = entryOf(w, of, deletion({ is: "court_order", order: by }, "A judge ordered it."), { edition: 2 });
+    assert.ok((await clearingEntry(w, entry)).ok);
+  },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   // canon:17htym — Publication is one-way
   "a deletion is of one published edition, once, and is never taken back, nor its edition published again": async (
     state,
