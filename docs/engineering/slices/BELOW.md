@@ -58,3 +58,12 @@ Two rules hold for all of them: **a kernel change is additive unless the row say
 - `ties`: a slot for a document's text (A K6, B S1). `entities.resolve`, `time.recordDatedFacts`, `ties.recordFileMemberships` admit the scheduler (B K3).
 - `obligations`: `TriggerAsk` gains `ref` (G C1). `time`: a due date asked at a venue (G C2); a window on its event read (item 300).
 - Comments that name a wrong filler: `policies`' `member_account` is `slice/content`'s (C T1); `analysis`' `CaptureReader` is `intake/file-safety`'s (A 3.1).
+
+## Added by survey D (22 December 2026)
+
+- `kernel/authority`: `projectFence` (open or fenced, for a project a caller may or may not learn of), which answers item 301; `projectReader`, filling `kernel/record`'s slot, which today only tests fill, so every release is refused; a lister of all projects for the scheduler; `positionReader`, joined as participation and not as sight.
+- **A defect:** `substrate/money`, `organisations` and `analysis` read "joined participant" (`tzr9r5`) from sight, and an administrator's sight holds every discoverable project, so one who never joined can switch its detectors, patterns and checks. They ask `positionReader` instead.
+- `kernel/record`: a feed of every cascade set off in a scope, replayed by the owners of other scopes; time's own feed then retires. A reader of an address's newer documents (`SURVEY.md`).
+- `kernel/dimension`, `substrate/traverse`: an inquiry on the walk, so hunches are walked only in theirs.
+- `kernel/grammar`: the grade order (`gradeRank`, the weaker of two), so `slice/basis` is pure.
+- FOLLOW-UPS' table and six contract comments: the hypothesis test's filler is `slice/understanding`; `registerProjectConcerns` is `slice/projects`'.
