@@ -35,7 +35,7 @@ import type {
   ToolKind,
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
-import type { Capturing, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
 import type {
   ArgumentsMalformed,
@@ -51,6 +51,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -137,9 +138,10 @@ export type FileSafetyStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what file safety is given, registers its consumers, provides every op below, and returns the handle, or
- *  refuses. Called once by the composition root, at startup, which then gives `useReader` to `kernel/record` and
- *  `captureReader` to `substrate/analysis`.
+/** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
+ *  (`registerFileUse`), and `forgetDocument` (`registerFilesForgetter`); registers its consumers; provides every op
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then gives
+ *  `useReader` to `kernel/record` and `captureReader` to `substrate/analysis`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, looks
  *  its addresses up with each tool of web reputation, and does both again each week, a safe copy's scan too.
@@ -401,14 +403,17 @@ export declare const objectForUse: (
   >
 >;
 
-/** The file is over the most bytes the caller reads. */
-export type OverRead = "over_read";
+/** No document the call may see holds that capture. */
+export type CaptureUnknown = "capture_unknown";
+/** The capture holds more bytes than were asked for at most; the detail carries how many. */
+export type CaptureOver = "capture_over";
 /** Takes the handle, and returns the reader `substrate/analysis` is given (`AnalysisStart.captures`): it takes the
  *  call's context, a capture's digest and the most bytes to read, and answers the bytes, the document whose sight
  *  applies and the capture's grade, or refuses. Where several documents the call may see hold those bytes, it is the
- *  earliest of those in which they are released. Its refusals are `OverRead` and those of `objectForUse`, `FileUnknown`
- *  aside, each carried as a foreign code. */
+ *  earliest of those in which they are released; and where they are released in none, the refusal names the earliest.
+ *  Asked for no bytes (0), it says only whether the capture may be read, answering none and never `CaptureOver`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export declare const captureReader: (
   safety: FileSafety,
 ) => (
@@ -416,7 +421,11 @@ export declare const captureReader: (
   capture: Sha256Hex,
   maxBytes: number,
 ) => Promise<
-  Outcome<{ readonly bytes: Uint8Array; readonly document: Id<string>; readonly grade: Grade }, ForeignCode>
+  Outcome<
+    { readonly bytes: Uint8Array; readonly document: Id<string>; readonly grade: Grade },
+    CaptureUnknown | DocumentNotInUse | CaptureOver | ForeignCode,
+    OffendingItems & { readonly size?: number }
+  >
 >;
 
 // ---- verdict notes ----

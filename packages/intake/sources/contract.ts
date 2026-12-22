@@ -107,18 +107,18 @@ export type SourcesStart = {
  *  again, nor a source withdraw, so sources does not start. */
 export type SecretKeyMalformed = "secret_key_malformed";
 
-/** Takes what sources is given; registers with capture the reader of paid marks (`paidReader`); registers the
- *  consumers `sources-clear`, `sources-tell` and `sources-gatekeeper`; provides every op below; and returns the
- *  handle, or refuses. Called once by the composition root, at startup.
+/** Takes what sources is given; registers with capture the reader of paid marks (`paidReader`); registers the consumers
+ *  `sources-clear`, `sources-tell` and `sources-gatekeeper`; provides every op below; and returns the handle, or
+ *  refuses. Called once by the composition root, at startup.
  *
- *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`); takes from an item whose document was expunged
- *  everything its sender gave; drops the fingerprints of senders that no bound still counts; and drops each waiting
- *  file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
- *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
- *  never written, is found and dropped, and one that could not be dropped is tried again at every run. `sources-tell`
- *  flags what cites a source's documents for re-evaluation (`SourceRung`). `sources-gatekeeper` does what `Gatekeeper`
- *  says, while it is on. Each re-derives what is due from what is held, may run twice or be stopped at any instant, and
- *  does what has waited longest first. */
+ *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`); takes from an item whose document is gone
+ *  (`intake/capture`'s `documentsGone`) everything its sender gave; drops the fingerprints of senders that no bound
+ *  still counts; and drops each waiting file that no item holds. Two items may hold the same bytes, so a file is
+ *  dropped only when the last of them has let it go. A file is named in this package's own rows before it is put, so
+ *  one put for an item that was then refused, or never written, is found and dropped, and one that could not be dropped
+ *  is tried again at every run. `sources-tell` flags what cites a source's documents for re-evaluation (`SourceRung`).
+ *  `sources-gatekeeper` does what `Gatekeeper` says, while it is on. Each re-derives what is due from what is held, may
+ *  run twice or be stopped at any instant, and does what has waited longest first. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:18rb1g — The marker that says a piece of work is complete is written last

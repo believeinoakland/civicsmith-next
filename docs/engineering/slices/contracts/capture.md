@@ -2,7 +2,7 @@
 
 Written 22 December 2026 (harvest map §6 items 248, 285-291, 309-311, 313; survey A §1, §2.3, §2.7, §3-§5, §7). Contract only, type-checked; no test run. "Old" is the read-only repository.
 
-*Integrated the same day: `integration-contracts-intake.md` says what was made for it (`judgeOrder`, `takeHandOver`'s comment, the log's reader for `request`; no new row in `found/runtime-limits`) and what item 315 changes here (choice 20, limit 9).*
+*Integrated the same day: `integration-contracts-intake.md` says what was made for it (`judgeOrder`, `takeHandOver`'s comment, the log's reader for `request`; no new row in `found/runtime-limits`) and what item 315 changes here. Choice 20 is done: every capture takes fetch's `ArchiveSaveChoice`. Limit 9's second half still waits (the assistant's use of a login a member directs). For `intake/file-safety` and `intake/sources` the contract gained `registerFileUse`, `registerFilesForgetter`, `arrivalsOf`, `documentsGone`, `holdersOf`, the instant of `FileArrived` and the `releases` of `OpeningTells`.*
 
 ## What is here, and what is not
 
@@ -96,7 +96,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 17. **A second sighting is recorded only between arrivals of the same sight and, where limited, the same member.** *For:* no giver is shown to readers they were not named for, and nobody is left without what was brought in for them. *Against:* more than one home for some bytes (T1).
 18. **A file's paid mark is asked of each arrival,** so a later public fetch of the same bytes earns its own letter.
 19. **`over_limit` names the kind** (`over_limit_pdf`), since an op's refusal carries a code and items alone; the figure is `CAPTURE_LIMITS`' for that kind.
-20. **Dropped:** the question-by-parameter store service, compute measurements, site navigation comparisons, member-facing sentences, the co-archive setting (`fetch.md` limit 23).
+20. **Dropped:** the question-by-parameter store service, compute measurements, site navigation comparisons, member-facing sentences. The co-archive setting is fetch's (`archiveSaving`), and each capture takes `ArchiveSaveChoice`.
 
 ## What other packages must offer or change
 

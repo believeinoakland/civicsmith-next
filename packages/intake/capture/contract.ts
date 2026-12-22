@@ -20,6 +20,7 @@ import type {
   AddressCode,
   AddressNotCovered,
   AllowanceSpent,
+  ArchiveSaveChoice,
   CoolingOff,
   FailureReason,
   Fetching,
@@ -93,6 +94,8 @@ import type {
   RestrictionNotProject,
   RestrictionUnseen,
   RetirementCited,
+  UseReader,
+  UseReaderRegistered,
   UsesUnreadable,
 } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -507,29 +510,25 @@ export declare const CAPTURE_LIMITS: CaptureLimits;
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
 export type PageAs = "as_served" | "as_seen";
 
-/** Whether a public archive is asked to save the address too, which tells the public that someone is interested in
- *  it. */
-// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-// canon:a91wgz — Document
-export type ArchiveSave = "ask" | "declined";
-
-/** Takes an address, how a page is captured, a weighing, what the capture is for, whether a public archive is asked,
- *  and how the fetch is signed in (`null` for not), and captures the address as the member's own act, answering how
- *  that came out. A refusal is given before anything is sent; whatever the source answered is recorded, and is no
- *  refusal.
+/** Takes an address, how a page is captured, a weighing, what the capture is for, whether a public archive is asked to
+ *  save the address too (`ArchiveSaveChoice`: the member's choice either way for this capture, or `team_setting` where
+ *  they made none), and how the fetch is signed in (`null` for not), and captures the address as the member's own act,
+ *  answering how that came out. An archive save tells the public that someone is interested in the address, so the
+ *  screen shows the setting (`intake/fetch`'s `archiveSaving`) before the member captures. A refusal is given before
+ *  anything is sent; whatever the source answered is recorded, and is no refusal.
  *
- *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is
- *  asked conditionally, so an unchanged source costs it little. What is captured is held at `collected`, is seen by
- *  every member whatever project it was captured for, and is never limited to projects: where the record holds the
- *  same bytes only in a document that is, they are filed as though they were new, and nothing tells of the other. A
- *  look is recorded in the same commit, for a document or for the address; one that brought nothing in names the
- *  project the member was working in and no other. The answer waits some seconds at most, and what is not done by
- *  then goes on by itself.
+ *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
+ *  conditionally, so an unchanged source costs it little. What is captured is held at `collected`, is seen by every
+ *  member whatever project it was captured for, and is never limited to projects: where the record holds the same bytes
+ *  only in a document that is, they are filed as though they were new, and nothing tells of the other. A look is
+ *  recorded in the same commit, for a document or for the address; one that brought nothing in names the project the
+ *  member was working in and no other. The answer waits some seconds at most, and what is not done by then goes on by
+ *  itself.
  *
- *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may
- *  run, and what is still to be fetched or rendered then waits for the member to go on with it (`needs_login`). What
- *  needs no more of the source, such as an archive's files, goes on by itself. Admitted to a session of a member who
- *  holds contribute; its effect outside the record cannot be taken back. */
+ *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may run,
+ *  and what is still to be fetched or rendered then waits for the member to go on with it (`needs_login`). What needs
+ *  no more of the source, such as an archive's files, goes on by itself. Admitted to a session of a member who holds
+ *  contribute; its effect outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:229tgk — What limits the system's own fetching limits nothing about what the store may contain
 // canon:vf1q2f — Material that serves no request and no live investigation is still admissible
@@ -538,6 +537,8 @@ export type ArchiveSave = "ask" | "declined";
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:kkz2bh — The path of a document
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const captureAddress: Op<
   {
@@ -545,7 +546,7 @@ export declare const captureAddress: Op<
     readonly page: PageAs;
     readonly weighing: Weighing;
     readonly purpose: Purpose;
-    readonly archiveSave: ArchiveSave;
+    readonly archiveSave: ArchiveSaveChoice;
     readonly signIn: SignIn | null;
   },
   CaptureOutcome,
@@ -554,8 +555,9 @@ export declare const captureAddress: Op<
 >;
 
 /** What another package's act asks captured: the address; the act that directs it, whose owner answers fetch what it
- *  covers; the authority the look is recorded under; how a page is captured; the weighing, `null` where no member
- *  gave one; what the capture is for; and whether a public archive is asked, as whoever set the act up chose. */
+ *  covers; the authority the look is recorded under; how a page is captured; the weighing, `null` where no member gave
+ *  one; what the capture is for; and whether a public archive is asked, `team_setting` unless a member chose otherwise
+ *  as they set the act up. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export type StandingOrder = {
@@ -565,7 +567,7 @@ export type StandingOrder = {
   readonly page: PageAs;
   readonly weighing: Weighing | null;
   readonly purpose: Purpose;
-  readonly archiveSave: ArchiveSave;
+  readonly archiveSave: ArchiveSaveChoice;
 };
 
 /** Takes the handle, the call's context and a standing order, and captures the address as `captureAddress` does, for
@@ -658,7 +660,7 @@ export declare const askForCapture: Op<
     readonly page: PageAs;
     readonly weighing: Weighing;
     readonly purpose: Purpose;
-    readonly archiveSave: ArchiveSave;
+    readonly archiveSave: ArchiveSaveChoice;
   },
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
@@ -672,9 +674,9 @@ export type RunMissing = "run_missing";
 /** Takes an address and how a page is captured, and records the request for the call's own run, answering it, or the
  *  request the run already made of that address. It is judged at once by the run's owner, through fetch, and is
  *  refused `address_not_covered` unless the address stands word for word in what the system fetched during the run.
- *  The system then captures it in a call of its own: the assistant captures nothing, no archive save is asked, no
- *  member's weighing is given, and the document enters at `collected`. It expires a day on, and never waits for a
- *  member's approval. Admitted to the assistant alone. */
+ *  The system then captures it in a call of its own: the assistant captures nothing, whether an archive is asked to
+ *  save the address follows the team's setting, no member's weighing is given, and the document enters at `collected`.
+ *  It expires a day on, and never waits for a member's approval. Admitted to the assistant alone. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:5h729s — Let the assistant request captures while it works
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
@@ -1154,6 +1156,10 @@ export type OpeningTells =
   /** the reasons members gave for what they did with it: weighing it, setting it aside, declaring its origin, matching
    *  it with a posted copy, flagging or making a removal; */
   | "reasons"
+  /** every release of its files from a scan hold, who gave it and with what reason; always named, since only
+   *  `intake/file-safety` can tell whether there is one; */
+  // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+  | "releases"
   /** the archive it was cut from, its name and digest; */
   | "container"
   /** the files cut from it, which open with it. */
@@ -2348,6 +2354,11 @@ export type DocumentExpunged = {
   readonly stillHeld: readonly InformationId[];
 };
 
+/** Who is told that a document still holds bytes removed elsewhere: the member who brought it in; or, once they have
+ *  left, the owners of the projects it is limited to, or for an open one the administrators. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
+
 /** A hold check is already registered. */
 export type HoldCheckRegistered = "hold_check_registered";
 /** Takes the handle and the check `kernel/store` is given of whether a litigation hold covers a bundle, and
@@ -2409,10 +2420,8 @@ export declare const expungedUnderHold: (
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns, for each document
  *  expunged or given up for its redacted copy, every other document that holds its bytes still, as `DocumentExpunged`
- *  says: the one that is gone and on what ground, the one that remains, and who is to be told, who are the member who
- *  brought that one in, or, once they have left, the owners of the projects it is limited to, or for an open one the
- *  administrators. It is for the package that tells them, each only of what they may see. Internal: it applies no
- *  sight. */
+ *  says: the one that is gone and on what ground, the one that remains, and who is to be told. It is for the package
+ *  that tells them, each only of what they may see. Internal: it applies no sight. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -2427,20 +2436,111 @@ export declare const expungedStillHeld: (
     readonly ground: ExpungeGround["ground"];
     readonly at: Instant;
     readonly remains: InformationId;
-    readonly tell: { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
+    readonly tell: HolderTold;
   }[];
   readonly next: CaptureFeedPosition | null;
 };
 
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document removed,
+ *  in order: whether it was expunged, or was an original given up for its redacted copy; on what ground, by whom and
+ *  when. It is for `intake/sources`, whose item that brought the document in gives up what its sender sent. Internal:
+ *  it applies no sight. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export declare const documentsGone: (
+  capturing: Capturing,
+  after: CaptureFeedPosition | null,
+  limit: number,
+) => {
+  readonly gone: readonly {
+    readonly position: CaptureFeedPosition;
+    readonly document: InformationId;
+    readonly how: "expunged" | "given_up";
+    readonly ground: ExpungeGround;
+    readonly by: Actor;
+    readonly at: Instant;
+  }[];
+  readonly next: CaptureFeedPosition | null;
+};
+
+/** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` counts
+ *  them, each with who is told of it. It is for `intake/sources`, when what it removes may be held here too. Internal:
+ *  it applies no sight. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export declare const holdersOf: (
+  capturing: Capturing,
+  capture: Sha256Hex,
+) => readonly { readonly document: InformationId; readonly tell: HolderTold }[];
+
+/** Removes what another package holds of a document's files. It joins the transaction given and awaits nothing; a throw
+ *  undoes the whole removal. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type FilesForgetter = (tx: Transaction, document: Id<string>) => void;
+/** A forgetter is already registered. */
+export type FilesForgetterRegistered = "files_forgetter_registered";
+/** Takes the handle and what `intake/file-safety` offers to remove its notes, views and copies of a document's files,
+ *  and registers it; there is one. It is called in the transaction that expunges a document or gives an original up, so
+ *  that no view outlives what it shows. While none is registered no document is removed: the act throws. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export declare const registerFilesForgetter: (
+  capturing: Capturing,
+  forget: FilesForgetter,
+) => Outcome<true, FilesForgetterRegistered>;
+
 // ---- for the packages above ----
 
-/** One file the record took in: the position; its digest and size; what it is: a document's capture, a part of a
- *  page, or a redacted copy that waits; the document it belongs to; the name and media type it came with; and
- *  whether the system fetched it. A file cut from an archive is a document's capture. */
+/** Takes the handle and the reader `intake/file-safety` offers of whether files are released (its `useReader`), and
+ *  registers it; there is one. The record asks it only of a document's own capture; capture asks it, at each use, of a
+ *  page's parts and of a redacted copy that waits (`PagePart.heldFrom`, `Redaction.heldFrom`, `companionOf`,
+ *  `approveRedaction`). Until it is registered, and where it throws, each of those is out of use
+ *  (`uses_unreadable`). */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export declare const registerFileUse: (capturing: Capturing, reader: UseReader) => Outcome<true, UseReaderRegistered>;
+
+/** One arrival of a document, whether it brought the document in or was a second sighting of it: when; the member who
+ *  brought it or whom the fetch presented as, `null` where no member stood behind it; how it came, `cited` being a
+ *  source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
+ *  page, the archive or the original, `null` for the rest; and whether it came signed in, `null` where that cannot be
+ *  told. */
+// canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+// canon:d5fzkw — Source and disclosure
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type Arrived = {
+  readonly at: Instant;
+  readonly by: Actor | null;
+  readonly came:
+    | "fetched"
+    | "own_browser"
+    | "given"
+    | "in_person"
+    | "pulled"
+    | "with_page"
+    | "unpacked"
+    | "redacted"
+    | "imported"
+    | "cited";
+  readonly from: InformationId | null;
+  readonly signedIn: boolean | null;
+};
+
+/** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
+ *  is for `intake/sources`, which keeps who gave each and which were paid for: what it says of a member and of an
+ *  origin is in no answer of this package's. Internal: it applies no sight. */
+// canon:d5fzkw — Source and disclosure
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];
+
+/** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
+ *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and
+ *  media type it came with; and whether the system fetched it. A file cut from an archive is a document's capture. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
 export type FileArrived = {
   readonly position: CaptureFeedPosition;
+  readonly at: Instant;
   readonly capture: Sha256Hex;
   readonly bytes: number;
   readonly is: "document" | "part" | "waiting_copy";

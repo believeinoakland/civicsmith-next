@@ -89,14 +89,14 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 ## What other packages must offer or change
 
 **Blocks the implementation**
-- **`intake/capture`**: (a) a feed or a call for every expunging, with its ground, who and when, and for every original given up for its redacted copy, so that an item whose document is gone loses its sender's words, contact and file name too; today only expungings under a hold are fed. (b) An internal read of every arrival of a document, second sightings among them: when, by whom, how it came (given, fetched, own browser, in person, unpacked, imported), and whether signed in. `observationsOf` names no member and provenance keeps no sign-in for a file brought from the member's own browser. Givers, marks and `restsOf` rest on it. Until it says so, `paidReader` answers `null` for what it can't tell, which keeps the arrival lowered (`pv4be6`), so no change to `PaidReader` is asked. (c) An internal read of the documents that hold a digest, and whom to tell of each, for `expungedStillHeld`; its own feed of that name tells of documents alone.
+- **`intake/capture`** (done at integration: (a) `documentsGone`, (b) `arrivalsOf`, (c) `holdersOf`): (a) a feed or a call for every expunging, with its ground, who and when, and for every original given up for its redacted copy, so that an item whose document is gone loses its sender's words, contact and file name too; today only expungings under a hold are fed. (b) An internal read of every arrival of a document, second sightings among them: when, by whom, how it came (given, fetched, own browser, in person, unpacked, imported), and whether signed in. `observationsOf` names no member and provenance keeps no sign-in for a file brought from the member's own browser. Givers, marks and `restsOf` rest on it. Until it says so, `paidReader` answers `null` for what it can't tell, which keeps the arrival lowered (`pv4be6`), so no change to `PaidReader` is asked. (c) An internal read of the documents that hold a digest, and whom to tell of each, for `expungedStillHeld`; its own feed of that name tells of documents alone.
 - **`kernel/authority`** (on `claude/below3`): `activeMemberReader`.
 - **The installer and the composition root**: a binding for the knockers' key, apart from `registerSourceKey`'s.
 
 **Blocks a part**
 - **`intake/file-safety`**: a safe view of a waiting file, admitted by `waitingFile`. It should check one only with scanners in the team's own copy: a file sent to an outside service before anyone pulled it could expose its sender.
 - **`kernel/record`** (on `claude/below3`): `cascadesSetOff`, for findings in a project's scope.
-- **`substrate/organisations`**: the comment on `registerSourceReader` names `intake/capture`; it is `intake/sources`.
+- **`substrate/organisations`** (done at integration): the comment on `registerSourceReader` names `intake/sources`.
 - **The edge**: a body too large to be read is refused before the op, so the day's total misses it unless the edge refuses by size after counting. It says "nothing was received" where the instance itself is silent.
 - **`found/runtime-limits`**: rows for the knock's size and the bounds, if it is to hold every figure.
 

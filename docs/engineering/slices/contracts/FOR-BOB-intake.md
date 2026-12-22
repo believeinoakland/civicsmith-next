@@ -1,10 +1,10 @@
-# For Bob: bringing documents in. One question, and what was settled without you
+# For Bob: bringing documents in. Two questions, and what was settled without you
 
-22 December 2026. The contract for capture is written: how a document enters the team's record, from an address, a file or the inbox; how it is reviewed and released; and how it is redacted or removed. No code is written yet, so everything here is easy to change. The contracts for file safety and the inbox come next, and what they refuse or ask will be added to this page.
+22 December 2026. Three contracts are written. *Capture* says how a document enters the team's record, is reviewed and released, and is redacted or removed. *File safety* says whether a file may be used, and how it may be looked at before then. *Sources* covers the doorbell, the inbox, and what a team knows and may tell of the people who gave it things. No code is written yet, so everything here is easy to change.
 
-**What you need to do.** Answer the one question below; "as recommended" is enough. Nothing else here needs you. The tables after it are there if you want to object to something.
+**What you need to do.** Answer the two questions below; "as recommended" is enough. Then read the four points after them, where something you said or a screen you know changes. Nothing else here needs you. The tables are there if you want to object to something.
 
-## Your question
+## Your questions
 
 ### 1. When a document is redacted, what happens to the full original?
 
@@ -16,13 +16,36 @@ Redacting makes a second document with words removed, usually so that it can be 
 
 **Recommended: C.** It keeps your rule about public sources whole, protects what a person handed over, and never forces a team to destroy its evidence. In every case a member may still choose to destroy the original, or remove it for good. *Now:* A.
 
-Keys: `8rmqvz`, `72kdx3`, `xq84nv` (open). Limit 37.
+Keys: `8rmqvz`, `72kdx3`, `xq84nv` (open). Capture's limit 37.
 
-**Already with you, and not asked again:** a file no scanner can clear stays out of use, whoever asks (`57ccjg`). Two limits below follow from it (31 and 40). They change if you change it. Your answer on the older `http` addresses (question 5 of `FOR-BOB-level0-sorted.md`) governs capture too.
+### 2. May any member who can see confidential material send it to an outside security company?
+
+A member can ask for a deeper check of a file, or for a safe copy of it. That may send the file to a company the team's administrators chose. The member is shown who gets it and how long it is kept, and must agree. The company gets the file alone, with no name and no address. You ruled that a deeper check is something a member asks for. You also ruled that material given in confidence can be limited to named projects, by the member who received it. Neither ruling says whether it may then leave the team.
+
+- **A. Yes, as with any other file.** Any member of one of those projects may send it. *Cost:* the member who promised confidence may never know that a company received it.
+- **B. Only the person who could open it to the whole team:** the member who brought it in, or, once they have left, an owner of one of those projects. *Cost:* the others must ask that person, so an urgent check can wait.
+- **C. Never.** *Cost:* confidential files get only the team's own scanner. One that needs a deeper check can be opened only after warnings.
+
+**Recommended: B.** The one who gave their word decides whether the file leaves. *Now:* A.
+
+Keys: `72kdx3`, `7e07pa`, `tn6g84`. File safety's limit 21.
+
+**Already with you, and not asked again:** a file no scanner can clear stays out of use, whoever asks (`57ccjg`). Capture's limits 31 and 40 and file safety's limits 1 to 3 follow from it. They change if you change it. Your answer on the older `http` addresses (question 5 of `FOR-BOB-level0-sorted.md`) governs capture too.
+
+## Four points that differ from what you said or have seen
+
+Each was decided by the session under your delegation. Say so if you disagree.
+
+- **A discarded knock is kept for a week after it is discarded,** not after it arrived. You suggested "a week after receipt?" on 1 October. Counted that way, a knock discarded on its tenth day would vanish at once, with no way back. (`84qp3v`)
+- **An administrator turns the gatekeeper on or off.** You asked for a gatekeeper that a team can enable, and didn't say who does. It decides for the whole team which strangers are heard, like the other team-wide switches administrators hold. It adds one line to the closed list of their powers. (`xs06z7`, `y830vm`)
+- **"Help me write this" comes off the screen about a source.** Your rules already keep the link from a source to a person out of what the assistant may read. On this screen, the words a member types are that link, and they would go to the AI's provider. *Cost:* the member writes a line or two alone. (`6yvt2d`, `gg6zb4`)
+- **A published case gives the day an unnamed source's material came in, not the exact time.** The exact time can point to who was at work, or whose network was used. *Cost:* a reader can't check the hour. The source still has it on their receipt. (`bas156`)
 
 ## The rest, settled or decided
 
-**(a)** was already settled, by the canon or by your own ruling, and the source is named. **(b)** was decided by the session under your delegation (items 208 and 243), with what it costs. Where a row begins in bold, the contract changes from what is written now.
+Each part has its own numbering, which is that of the contract's notes. **(a)** was already settled, by the canon or by your own ruling, and the source is named. **(b)** was decided by the session under your delegation (items 208 and 243), with what it costs. Where a row begins in bold, the contract changes from what is written now.
+
+## Capture
 
 ### Questions the contract raised for you
 
@@ -51,10 +74,10 @@ Keys: `8rmqvz`, `72kdx3`, `xq84nv` (open). Limit 37.
 | 6 | A page that arrives as an empty shell isn't kept. Civicsmith draws it as a browser would, and if it can't, says that it looked and couldn't tell | a | `v4374t`, `4wqggq` |
 | 7 | Until its safety check is done, a document has no links, no picture of the page, and no word on whether it repeats an earlier copy | a | Nothing is read before its verdict: `81qzj2` |
 | 8 | A capture made with a login goes on only while the member's own call lasts. What is left waits until they sign in again | a | A login is never used unattended: `drdgpk`. *Cost:* a very large file behind a login comes through the member's own browser |
-| 9 | A login can't be given for a capture asked for later, nor for one the assistant asked for | a | **The second half changes.** Later: `drdgpk`. But the assistant may use a login at the member's direction while they are there (items 289, 290; `129dhy`) |
+| 9 | A login can't be given for a capture asked for later, nor for one the assistant asked for | a | **The second half will change.** Later: `drdgpk`. But the assistant may use a login at the member's direction while they are there (items 289, 290; `129dhy`) |
 | 10 | A capture can't name a question from the member's own private matter. They name the project, or nothing | b | Such a matter is seen by the member alone (`79rgdn`), and a document is the team's. *Cost:* the document isn't listed under that question |
 | 11 | A page is taken with at most 400 parts and 64 MB of them. What is over is stated as not held | b | The old program's figures. *Cost:* a very heavy page is kept in part, and says so |
-| – | Each capture must say whether a public archive is asked to save the page | a | **Changed.** You made this the team's choice, on until an administrator turns it off, with the member's choice for one capture (6 October, K1888; `2vvmf0`). The contract has only the member's choice |
+| – | Whether a public archive is asked to save a page follows the team's setting, unless the member chooses otherwise for that capture. The assistant's captures follow the setting too | a | You made this the team's choice, on until an administrator turns it off (6 October, K1888; `2vvmf0`). The contract now says so |
 
 **Files**
 
@@ -111,3 +134,153 @@ Keys: `8rmqvz`, `72kdx3`, `xq84nv` (open). Limit 37.
 | | Refusal or limit | | Why, or source |
 |---|---|---|---|
 | 42 | When one member dismisses a suggestion, it is gone for everyone on that question until something new connects the two | a | `sywts2`: not suggested for the same question again. *Cost:* a teammate may never see it |
+
+## File safety
+
+### Questions the contract raised for you
+
+| About | | Answer |
+|---|---|---|
+| Sending confidential material to an outside company | – | **Yours: question 2** |
+| Whether a member may look at a stranger's file before pulling it from the inbox | b | **Yes, in the safe view only,** drawn by the team's own scanner and sent to nobody. Pulling makes the file a document the team sees, so a member should see what it is first. Your rule is that a file not yet checked is looked at only that way (`1s31s9`). *Cost:* the scanner draws files nobody wanted. The contract doesn't offer it yet |
+
+### Refusals and limits
+
+**Whether a file may be used**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 1 | A file in which any scanner finds encryption stays out of use, whatever another says of the rest. A PDF that opens freely but forbids printing isn't counted as encrypted | a | `h5ts2y`, `1qw1cd` |
+| 2 | A file a scanner only warned about stays out until that same scanner looks again and finds it clean. Two members can't release it, since only a named threat places a hold | b | A warning is never read as clean (`1qw1cd`), and nothing says how one ends. *Cost:* if that scanner has been removed or has spent its month's budget, the file stays out until an administrator brings it back. Provisional with `57ccjg` |
+| 3 | A sandbox can put a hold on a file, or release one, but can't clear a file no scanner cleared | a | `57ccjg`, provisional |
+| 4 | A document in use stays in use when its weekly scan is late or can't be made | b | Else a scanner that is down would stop the team's work. *Cost:* new threats are learned of later |
+| 5 | When a document goes out of use, whatever cites it is flagged. A published case isn't changed | a | `tnxf4b`, `17htym` |
+| 6 | The same file held as two documents is judged twice. A threat found in one is passed on to the other only if everyone who can see the other can see the first | a | Anything else tells that a hidden document exists: `m3nb22`, `72kdx3`. *Cost:* a threat only an outside tool found in a limited document doesn't hold the open copy |
+| 7 | A redacted copy once approved, and a page's part once made a document, are scanned again | a | Every capture is scanned as its own file: `xxbrrr` |
+
+**Releasing a hold**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 8 | Giving one of the two words needs the contribute permission, and a word lapses if its member leaves before the second is given | b | Two members of the team must stand behind a release (`a7gg5j`). *Cost:* it is asked for again |
+| 9 | Either of the two who released a hold can take that back, with a reason, and the file goes out of use at once. Nobody else can, and a scanner's release can't be taken back | b | The release rests on their word. *Cost:* another member with a doubt must persuade one of them |
+| 10 | The same threat named by another scanner is a new finding, with a new hold | a | A hold names the findings and scanners it covers: `jde5sn`. *Cost:* two more words for one false alarm |
+| 11 | A hold the built-in scanner alone placed ends by itself when a different one finds the file clean | a | `a7gg5j` |
+| 12 | A reason is 2,000 characters at most, and a page of a list holds 200 items | b | As for capture |
+
+**Looking at a file and opening it**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 13 | An archive, a recording, a file that needs a password and a kind Civicsmith can't read have no safe view | b | There is nothing it can draw. *Cost:* such a file can't be looked at until it is checked |
+| 14 | The safe view of a web page or a message is its source as plain characters | b | Drawing it could run something. *Cost:* it is hard to read |
+| 15 | A view stops at 500 pages, or at a set number of characters, sheets and cells, and says so. A spreadsheet too large to draw has none | a, b | 500 is yours (`cvskqv`). The others keep the scanner from stalling |
+| 16 | The original doesn't open while no clean scan of the last week stands and none can be made | a | `a6888d`. *Cost:* while the scanner is down, a document in use can't be opened as the original |
+| 17 | The original of a file from a site known to be bad opens as any high-risk file's does: after a clean deeper check, or after two warnings | a | You first said such a file opens only in the safe view (DEC-168), and later that day let any high-risk original open after warnings if no scanner flagged it (DEC-173). The later governs; `zwx918` is to be reworded. Where the address couldn't be looked up, the file is high risk too |
+| 18 | The assistant never sees a safe view, an original or a safe copy. It reads a document once that is in use | a | `81qzj2` |
+
+**Deeper checks and safe copies**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 19 | A deeper check is refused when no outside tool is on, or each has spent its month's budget | a | It ends clean only if another scanner agreed: `7e07pa` |
+| 20 | Any member who can see a file can ask for a deeper check or a safe copy, without the contribute permission. It goes only to the tools they were shown | b | Asking changes nothing in the record (`7e07pa` says "a member asks"). *Cost:* any member can spend the budget |
+| 21 | That includes material limited to projects | – | **Yours: question 2** |
+| 22 | A safe copy is made only of a file that has a verdict. A copy is scanned each week and kept back when it isn't clean | b | A copy is made to be opened, so it is held to the original's rule. *Cost:* the files hardest to check never have one |
+
+**Administrators**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 23 | An outside tool may be called 900 times a month, unless an administrator sets another figure from 1 to 100,000 | b | The old program's figure. *Cost:* a tool that scans every file spends that on a few hundred; administrators are told |
+| 24 | A tool's settings can't be edited: it is removed, added and tested again | b | A tool is used only after a test (`4w69tv`). *Cost:* the key is entered again |
+| 25 | Removing a tool leaves what it found holding files, and what it cleared in use | b | A verdict is a dated fact (`k5rbvw`). *Cost:* a poor tool's words outlive it |
+| 26 | New signatures can't be asked for within 15 minutes of the last look | b | They change a few times a day |
+| 27 | Two administrators may read different totals, since each counts only files they may see. That a tool's budget is spent is told to everyone who asks for a check | a, b | `m3nb22`. The second is an exception: one budget can't be hidden from whoever asks to use it. *Cost:* it tells that calls were made, never on what |
+| 28 | A tool stops being used when its maker's statement of how it treats files changes | a | A tool is enabled on the statement shown: `4w69tv`, `vzbf9v`. *Cost:* an administrator must add it again |
+
+## The doorbell, the inbox and sources
+
+### Questions the contract raised for you
+
+| About | | Answer |
+|---|---|---|
+| Who turns on the gatekeeper | b | An administrator: see the four points above |
+| Whether the assistant may help write about a source | b | No: see the four points above |
+| Whether a published case gives the exact time | b | No, the day: see the four points above. The contract still hands over the exact instant |
+
+### Refusals and limits
+
+**Someone with no account**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 1 | A file handed in at the doorbell is 8 MB at most, one to a knock | b | The old program's figure, and nobody has vouched for the sender. *Cost:* a large scan must be split, or the sender leaves a contact |
+| 2 | A note over 2,000 characters, or a contact over 300, is refused and never cut short | b | The old program cut them silently |
+| 3 | Nobody can take a knock back, or read it again | a | Only a member removes anything from the inbox: `zefg95` |
+| 4 | A source answers about consent only with the secret they knocked with, or through a member. A lost secret can't be recovered | a | `e7sb3z`, `8wv430` |
+| 5 | Answers are held to the same figures as knocks: 5 from one place and 10 in all in ten minutes. A withdrawal by a known secret is never refused | b, a | The figures are yours for knocks. The exception: a withdrawal "is never lost to a queue" (`jp8djv`). *Cost:* a flood can delay a consent |
+| 6 | A source may withdraw everything by the secret alone. To consent they need a question's id from a member, and the page never shows what the question was about | b | Whoever finds a secret learns nothing. *Cost:* a member must reach the source |
+| 7 | People whose address Civicsmith can't see share one count | b | Else hiding an address would escape the limit. *Cost:* one of them can use up the others' turns |
+| 8 | A signed-in member can't knock. They upload | b | A knock says "no account". *Cost:* a member who wants to stay unnamed must sign out |
+
+**The inbox**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 9 | Pulling, discarding, returning and recording need the contribute permission. Any member can read the inbox | a | `n87k5b`, `jgsbj4` |
+| 10 | A discarded item is cleared seven days after it was discarded | b | See the four points above |
+| 11 | A source's withdrawal can't be discarded, only recorded | a | `jp8djv` |
+| 12 | A knock pulled for named projects disappears from everyone else's inbox | a | You asked that handled knocks stay visible (1 October), and later that such material be seen by those projects alone (`72kdx3`, 22 December). The later governs. *Cost:* others may remember that it was there |
+| 13 | A pulled knock can't be returned to new, and nothing more can be done with one removed for good. Discarding several answers each by itself | b | What was pulled is a document by then |
+| 14 | A knock pulled for a hidden project reads as having no project, to anyone who may not see that project | a | `m3nb22` |
+| 15 | The gatekeeper is off at first. It discards only the same file again with nothing new said, and words that are nothing but ten or more web addresses. Never from a sender who gave a secret or a contact. The sender isn't told | b | You asked for "obvious spam". What it discards stays a week. *Cost:* some spam gets through, and a real sender isn't told |
+| 16 | Totals of knocks turned away are kept for 30 days, by the day | b | You asked for a count-only tally (1 October), with no period |
+| 17 | A waiting file is looked at only in the safe view | a | `1s31s9`. It depends on the second row of file safety's first table |
+
+**What is known of a source**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 18 | There is no list of the team's sources. One is reached from what they gave | b | A list is what a leak would want most. *Cost:* the member must know the document |
+| 19 | Every entry about a source names at least one member who may read it. Others see that something is known, of what kind and who recorded it. For a hostile claim they aren't told who made it or when | a, b | `zy2aav`. The last part is added: who made it would lead to the name |
+| 20 | An administrator can't read a detail unless named. If every reader leaves, nobody can | a | `zy2aav`. *Cost:* someone who knows it must record it again |
+| 21 | An administrator reads the log of readings only for sources and entries they may see | a | `m3nb22` |
+| 22 | A name only one member knows reads as "partly known", not "known to the team" | b | The team doesn't know it |
+| 23 | A corrected entry doesn't keep the old one's consent. It is asked again | a | A consent covers one entry: `f5684r` |
+| 24 | Only the member who brought a document in says who gave it, until they leave. Until someone says, a publication treats the source as withheld. Nobody can state a giver for what was fetched, made in person, cut from another file or imported | b | Only they know. *Cost:* until they say, the evidence may count for less |
+| 25 | The assistant can reach nothing here, even at a member's direction | b | Wider than your rule, which keeps the link from a source to a person from it (`gg6zb4`). *Cost:* the member does this work alone |
+| 26 | A detail is 400 characters at most | b | A name, a role or an employer. *Cost:* anything longer goes in the evidence |
+
+**Consent and publication**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 27 | A name only a hostile party published is never offered as "already public". It takes the source's consent | a | The team never adopts such an exposure: `gdav1q`. The words of `yt47r5` are to say so |
+| 28 | A hostile claim's detail can't be consented to directly. The source first agrees that it be confirmed, then to its publication | a | Confirming is a separate entry and needs their consent: `gdav1q`. *Cost:* two questions to a source |
+| 29 | A withdrawal for the team also ends consent for the public | b | What the team may not be told can't be published |
+| 30 | A detail known but not stored can't be published until someone records it | a | No read answers one: `97pwfh` |
+| 31 | "Already public" needs a web address, or a document Civicsmith itself fetched as the public can. Where a hostile claim of that kind was ever recorded, it isn't enough | a, b | A citation is yours (`yt47r5`); what counts as one is added. *Cost:* a printed source must be found online, or consent asked |
+
+**Paid results, and removing**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 32 | Only the member who captured a paid result marks it, one at a time, and only they can take the mark back | a | `pv4be6`. *Cost:* once they leave, a wrong mark stays |
+| 33 | Any contributing member who sees an item or a source can remove what it holds for good. While any litigation hold stands in the team, the confidential ground is refused | a, b | `etn4a5`, `5qbxm3`. That *any* hold counts is added: a hold can't be matched to an inbox item. *Cost:* a removal waits for a hold about something else |
+| 34 | A source's answers can't be removed | b | They are what allows or forbids publication |
+
+**Added after the blind check**
+
+| | Refusal or limit | | Why, or source |
+|---|---|---|---|
+| 35 | What was learned of a source through material limited to projects stays with those who may see that material, even if the source knocks again for everyone | a | `72kdx3` |
+| 36 | A member recording a consent or a withdrawal must say when it was given. Where only the day is known, a withdrawal wins that day | b | Else an old consent recorded late would undo a newer withdrawal. *Cost:* one more thing to state |
+| 37 | An open document whose original is limited says only that it came from something the reader may not see | b | Silence would read as "nobody gave it". *Cost:* it tells that something is hidden |
+| 38 | While a source's withdrawal waits, saying that someone else gave the document doesn't free it | a | `jp8djv` |
+| 39 | A service's name is 200 characters at most. Evidence and reasons are required, 2,000 at most | b | As for capture |
+| 40 | Evidence that cites an inbox item may outlive it. The entry then says it is gone | b | Discards are cleared (`84qp3v`). *Cost:* the entry then rests on the member's words |
+| 41 | A case gives one reason for withholding a source, the same whether or not the team knows who they are | b | A second reason would tell that it does (`wf89sa`). *Cost:* readers can't tell the two apart |
+| 42 | The evidence of a consent about a pseudonym, or of a withdrawal of everything, is read by the member who recorded it alone | b | It belongs to no entry with named readers. *Cost:* once they leave, nobody can read it |
+
+**Decided not to limit:** the inbox has no cap. The most a flood could bring at your figures is about 1,440 knocks and 11 GB a day. Turning a whistleblower away would cost more.

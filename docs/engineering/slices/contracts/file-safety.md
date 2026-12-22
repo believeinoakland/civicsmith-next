@@ -70,17 +70,17 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **Blocks the implementation**
 - **`kernel/store`**: the third kind of file store, for derived files, which capture asks for too.
 - **`kernel/authority`**: the reader of active members, which fetch, bias and capture ask for too.
-- **`intake/capture`**: a slot for this package's `useReader`, of `kernel/record`'s type `UseReader`. The record answers only for a document's own capture, and `PagePart.heldFrom`, `Redaction.heldFrom`, `companionOf` and `copy_not_in_use` need it for parts and waiting copies. Until it is filled each reads held.
-- **`intake/capture`**: a slot called in the transaction that expunges a document, for `forgetDocument`; a safe view would otherwise outlive what was expunged.
+- **`intake/capture`** (done at integration: `registerFileUse`): a slot for this package's `useReader`, of `kernel/record`'s type `UseReader`. The record answers only for a document's own capture, and `PagePart.heldFrom`, `Redaction.heldFrom`, `companionOf` and `copy_not_in_use` need it for parts and waiting copies. Until it is filled each reads held.
+- **`intake/capture`** (done at integration: `registerFilesForgetter`): a slot called in the transaction that expunges a document, for `forgetDocument`; a safe view would otherwise outlive what was expunged.
 
 **Smaller**
-- **`intake/capture`**: `FileArrived` gains the instant the file arrived, which "waiting since" is told by. `OpeningTells` gains the releases of a hold (names and reasons), which opening a limited document shows the team.
+- **`intake/capture`** (done at integration): `FileArrived` gains the instant the file arrived, which "waiting since" is told by. `OpeningTells` gains the releases of a hold (names and reasons), which opening a limited document shows the team.
 - **`intake/fetch`**: `fetch.md`'s line on `declareService` (choice 9).
 - **`fleet/file-scanner`**: `Verdict` and `ToolCatalog` say all that is needed. Its `encrypted` must stay "needs a password", as its comment has it (limit 1).
 - **`found/runtime-limits`**: rows for a safe view's characters, sheets and cells, and for the wait for an answer.
 - **`kernel/notice`** (on `claude/below3`): kinds for a hold placed and an address listed (`dangersFound`), a hold waiting for a second word (`standingHolds`), and a tool switched off, changed, no longer offered or out of budget, or a copy left behind (`toolTroubles`).
 - **`kernel/credentials`** or whoever counts them: the hourly figures of sign-ins, credentials, limits, hand-overs and passes (`OtherFiguresReader`); absent until given. The same package owes the Security screen its level for a period, each hour against its usual, and the ranking by country (`pe24m0`, `a48ekq`, `a2kr29`), as the old `credentials` did (`securityLevel`, `securityMap`). No contract offers them yet.
-- **`substrate/analysis`**: the comment on `CaptureReader` names this package's `captureReader` as its filler. The type fits as it is.
+- **`substrate/analysis`**: its `CaptureReader` now names three refusals of its own; `captureReader` was brought to it at integration (`capture_unknown`, `document_not_in_use`, `capture_over`; `OverRead` is gone).
 
 **What the packages above do**
 - `intake/acquisition`: follows `useChangesAfter`; reads by `readForUse`, or gives a worker `objectForUse`; takes a document's text out of the index when it is withdrawn. `slice/content`, `slice/find`: the same for what they derive.
