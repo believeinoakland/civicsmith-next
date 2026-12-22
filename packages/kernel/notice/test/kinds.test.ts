@@ -51,10 +51,14 @@ test("a to-do kind names an act that resolves it, or says it leaves by the gener
 });
 
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-test("only an act a member may author resolves a to-do", () => {
+test("only an act for a member alone to author resolves a to-do", () => {
   refusedWith(declareItemKind(toDoSpec({ resolves: [ANSWER, LOOK] })), "resolving_act_closed", "a look");
   const operators = op("rescue", "authored", ["operator"]);
   refusedWith(declareItemKind(toDoSpec({ resolves: [operators] })), "resolving_act_closed", "not a member's");
+  for (const machine of ["scheduler", "operator"] as const) {
+    const shared = op("shared", "authored", ["interface", machine]);
+    refusedWith(declareItemKind(toDoSpec({ resolves: [shared] })), "resolving_act_closed", machine);
+  }
 });
 
 test("a declaration that leaves out what its class must state is a defect", () => {

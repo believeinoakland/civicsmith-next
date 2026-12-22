@@ -43,3 +43,26 @@ The package is new, so no contract changed and nobody uses it yet. No notice was
 
 - **`s9eqwz` against `8dfj47`** (technical). `s9eqwz` says one item with a bad class or kind refuses the whole feed. `8dfj47`, reworded on 22 December, says a failure stays with the part that failed. I followed the later one. Recommendation: reword `s9eqwz` to say the producer's items are withheld and the producer named.
 - **`h2ks1f`, "the scheduler and the catalog share one vocabulary"** (technical). `kernel/scheduler` names consumers and has no kinds of item. I read the rule as: scheduled work that raises an item names it by the same kind handle, so the scheduler needs no change. Recommendation: say so in the entry.
+
+## Fixes
+
+From the blind verification (`below2-notice-verify.md`): ten findings, all real, all fixed. The package's tests ran once after the fixes: 41 pass, and type check and biome are clean. This section replaces decisions 3 and 10 above where they differ.
+
+- **V1, fixed.** A project out of the caller's sight is now refused wherever an item names one: subject, instance, case, addressee, basis, or what an act is on. One exception is stated beside the skeleton's: an administrator may be told of a hidden project by an item about that project alone, since they see its existence, name and owners (`nvzqqy`).
+- **V2, fixed.** A Status item with no door and no option is withheld. Any act counts, a look included, because which Status items earn a place is still open (`z67wfz`).
+- **V3, fixed.** `judgeSetAside` counts members, not entries, so one member named twice is still told alone.
+- **V4, fixed.** The caller passes how long it will wait, as a promise. A producer that has not answered by then is named `item_producer_unanswered`, and the others are answered. A producer that blocks the thread cannot be bounded this way.
+- **V5, fixed.** A to-do's resolving act, on the kind or on the item, must admit a member's session and no other class.
+- **V6, fixed.** Where an op declares its kind of object, the act must be on a thing of that kind, for a door, an option or the kind's own act. An op that declares none may still be given a thing, since most ops today declare none and take an id.
+- **V7, fixed in words.** `null` means the thing has no title. An item whose title the caller may not see is left out. There is no third value, because it would tell the caller that something is hidden. Nothing at run time changed, so there is no new test.
+- **V8, fixed.** `classesRead` says how far each class is read from all the readings made so far. The four values are defined so that exactly one holds: failed, then no producer, then more, then read. "No producer" can still stand beside more to read, which the producer's own row shows; tests cover both mixtures.
+- **V9, fixed.** Holes in a list and values that are no plain object are refused. A key's length is counted in Unicode code points. The contract now states the rule on blank keys and on a producer's refusal code.
+- **V10, fixed.** The test that proved its own stub is removed. The tests of V1 cover what the package itself does for `2bsz3c`; leaving out other unseen things is each producer's to test.
+
+**Contract changes.** No package uses this contract yet, so nobody has to change.
+
+- `readItems` and `readItemsAfter` take one more argument, last: `ItemsPatience` (V4).
+- New: `ItemsPatience`, `ItemProducerUnanswered` (added to `ItemsFailure`) and `classesRead` (V4, V8).
+- Promises reworded, types unchanged: `ResolvingActClosed`, `ItemRef`, `ItemSubject`, `ItemAct`, `Item`, `ReadItem`, `ItemsNonconforming`, the four values of `ClassReading`, `ItemsReading` (V1, V2, V5 to V9).
+
+**For the slices.** An op that also admits the operator's class, such as authority's `inviteMember` or `deactivateMember`, cannot resolve a to-do; it can still be an option on one.

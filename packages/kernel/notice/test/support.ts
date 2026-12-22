@@ -26,6 +26,7 @@ import {
   type ItemKindSpec,
   type ItemPage,
   type ItemReader,
+  type ItemsPatience,
   type ItemsRead,
   itemReader,
   type ProducerReading,
@@ -78,9 +79,14 @@ export async function caller(
 
 // ---- ops ----
 
-/** An op of the owner's: by default an act a member's session authors. */
-export function op(name: string, nature: Nature = "authored", classes: readonly CallerClass[] = ["interface"]): AnyOp {
-  const base = { owner: OWNER, name, classes, applies: "one" as const, target: null, dryRun: false };
+/** An op of the owner's: by default an act a member's session authors, which declares no kind of object. */
+export function op(
+  name: string,
+  nature: Nature = "authored",
+  classes: readonly CallerClass[] = ["interface"],
+  target: string | null = null,
+): AnyOp {
+  const base = { owner: OWNER, name, classes, applies: "one" as const, target, dryRun: false };
   const parse = () => ({ ok: true as const, value: null });
   if (nature === "authored") {
     const weight = { rung: "reasoned" as const, neverUndone: false, effectOutside: false };
@@ -140,7 +146,7 @@ export const STATUS = value(declareItemKind(statusSpec()));
 
 const about = { kind: "action", id: "ACT-2026-0001", title: "Records request to the clerk" };
 
-/** A whole item of a kind, addressed as its class may be, with any part changed. */
+/** A whole item of a kind, addressed as its class may be and a Status item with an act, with any part changed. */
 export function item(kind: ItemKind<Said>, changed: object = {}): Item {
   return {
     kind,
@@ -152,7 +158,7 @@ export function item(kind: ItemKind<Said>, changed: object = {}): Item {
     detail: { code: "detail", values: {} },
     basis: { rests: [{ kind: "action", id: "ACT-2026-0001" }], derivation: null },
     door: null,
-    options: [],
+    options: kind === STATUS ? [{ op: LOOK, on: null }] : [],
     raised: { at: instant("2026-12-02T08:00:00Z") },
     deadline: null,
     addressed: kind === TO_DO ? "nobody_yet" : "all_who_see",
@@ -166,6 +172,9 @@ export const page = (items: readonly Item[], next: string | null = null): { ok: 
   ok: true,
   value: { items, next },
 });
+
+/** The patience of a caller who waits for as long as a producer takes. */
+export const PATIENT: ItemsPatience = new Promise(() => {});
 
 /** A producer's read that always answers what is given, whatever its type. */
 export const answering =
@@ -187,7 +196,7 @@ export function readerOf(
 /** The reading of one producer that raises a kind and gives an answer. */
 export async function readingOf(kind: ItemKind<string>, answer: unknown, ctx?: CallContext): Promise<ProducerReading> {
   const reader = readerOf([kind], { only: { raises: [kind], read: answering(answer) } });
-  const { producers } = value(await readItems(reader, ctx ?? (await caller()), 10));
+  const { producers } = value(await readItems(reader, ctx ?? (await caller()), 10, PATIENT));
   assert.ok(producers[0]);
   return producers[0];
 }

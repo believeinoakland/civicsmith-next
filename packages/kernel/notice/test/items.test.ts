@@ -69,6 +69,9 @@ test("a malformed part withholds the item", async () => {
     ["a case of another kind", { case: { kind: "document", id: "DOC-1" } }],
     ["a value that is no plain value", { summary: { code: "said", values: { list: [1] } } }],
     ["a value that is no number", { summary: { code: "said", values: { count: Number.NaN } } }],
+    ["values that are no plain object", { summary: { code: "said", values: new Map([["count", 1]]) } }],
+    ["a basis with a hole", { basis: { rests: new Array(1), derivation: null } }],
+    ["a door with a hole", { door: new Array(1) }],
     ["an instant", { raised: { at: "yesterday" } }],
     ["a day that does not exist", { deadline: { day: "2026-02-30" } }],
     ["a deadline both ways", { deadline: { day: "2026-12-31", at: instant("2026-12-31T00:00:00Z") } }],
@@ -76,6 +79,12 @@ test("a malformed part withholds the item", async () => {
     ["an act on something not stated", { options: [{ op: LOOK }] }],
   ];
   for (const [label, changed] of malformed) assert.equal(await read(NOTICED, changed), BROKEN, label);
+});
+
+test("a key's length is counted in characters, whatever their size", async () => {
+  const key = "\u{1f4c4}".repeat(300);
+  assert.equal((await readOne(NOTICED, { key })).id, `action-2:${key}`);
+  assert.equal(await read(NOTICED, { key: `${key}k` }), BROKEN);
 });
 
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -132,7 +141,35 @@ test("an item's acts are ones a member may take, and a to-do's door one a member
   assert.equal(await read(NOTICED, { options: [operators] }), BROKEN);
   assert.equal(await read(NOTICED, { door: [operators] }), BROKEN);
   assert.equal(await read(TO_DO, { door: [{ op: LOOK, on: null }] }), BROKEN);
+  const shared = { op: op("shared", "authored", ["interface", "scheduler"]), on: null };
+  assert.equal(await read(TO_DO, { door: [shared] }), BROKEN, "a machine could resolve it");
   assert.equal(await read(TO_DO, { door: [] }), BROKEN);
+});
+
+// canon:z23afj — An item's door belongs to its producer
+// canon:aaf77f — A surface never infers a To-do's resolving act from its class
+test("an act is on the kind of thing its op acts on, whether the item names the act or its kind does", async () => {
+  const answer = op("reminder_answer", "authored", ["interface"], "reminder");
+  const reminder = { kind: "reminder", id: "RMD-1" };
+  const acts = { op: describeOp(answer), on: reminder };
+  for (const part of ["door", "options"] as const) {
+    assert.deepEqual((await readOne(NOTICED, { [part]: [{ op: answer, on: reminder }] }))[part], [acts]);
+    for (const on of [null, { kind: "document", id: "DOC-1" }])
+      assert.equal(await read(NOTICED, { [part]: [{ op: answer, on }] }), BROKEN, part);
+  }
+  const kind = value(declareItemKind(toDoSpec({ resolves: [answer] })));
+  const toAda = { addressed: [{ to: "member", member: "ada" }] };
+  assert.deepEqual((await readOne(kind, { ...toAda, subject: { ...reminder, title: null } })).door, [acts]);
+  assert.equal(await read(kind, toAda), BROKEN, "the kind's act is not one on this subject");
+  assert.deepEqual((await readOne(kind, { ...toAda, door: [{ op: answer, on: reminder }] })).door, [acts]);
+});
+
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+test("a status item with nothing a member can do is no item", async () => {
+  const act = { op: LOOK, on: null };
+  assert.equal(await read(STATUS, { door: null, options: [] }), BROKEN);
+  await readOne(STATUS, { door: [act], options: [] });
+  await readOne(STATUS, { door: null, options: [act] });
 });
 
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
@@ -168,6 +205,28 @@ test("an item naming a project out of the caller's sight never reaches them", as
   assert.equal(await read(NOTICED, { addressed: toOwners(HIDDEN) }), BROKEN);
   const all = await caller("root", { projects: "all", skeleton: [], administers: true });
   assert.deepEqual((await readOne(NOTICED, { case: hidden, addressed: toOwners(HIDDEN) }, all)).case, hidden);
+
+  const naming: readonly (readonly [string, (project: string) => object])[] = [
+    ["subject", (id) => ({ case: null, subject: { kind: "project", id, title: "A title" } })],
+    ["instance", (id) => ({ instances: [{ kind: "project", id, title: "A title" }] })],
+    ["basis", (id) => ({ basis: { rests: [{ kind: "project", id }], derivation: null } })],
+    ["door", (id) => ({ door: [{ op: LOOK, on: { kind: "project", id } }] })],
+    ["option", (id) => ({ options: [{ op: LOOK, on: { kind: "project", id } }] })],
+  ];
+  for (const [part, changed] of naming) {
+    assert.equal(await read(NOTICED, changed(HIDDEN)), BROKEN, part);
+    await readOne(NOTICED, changed(PROJECT));
+  }
+});
+
+// canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+test("a project out of an administrator's sight is named to them by an item about that project alone", async () => {
+  const administrator = await caller("root", { projects: [PROJECT], skeleton: [], administers: true });
+  const subject = { kind: "project", id: HIDDEN, title: "A title" };
+  const about = { subject, case: { kind: "project", id: HIDDEN } };
+  assert.deepEqual((await readOne(NOTICED, about, administrator)).subject, subject);
+  assert.equal(await read(NOTICED, about), BROKEN);
+  assert.equal(await read(NOTICED, { case: about.case }, administrator), BROKEN);
 });
 
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
@@ -200,6 +259,10 @@ test("an item is set aside only for a project that is its home, and otherwise sa
   refusedWith(judgeSetAside(await readOne(NOTICED), []), "no_project_home");
   const ada = { to: "member", member: "ada" };
   refusedWith(judgeSetAside(await readOne(NOTICED, { addressed: [ada] }), homes), "told_to_one_member");
+  const twice = await readOne(NOTICED, { addressed: [ada, ada] });
+  refusedWith(judgeSetAside(twice, homes), "told_to_one_member", "one member named twice");
+  const two = await readOne(NOTICED, { addressed: [ada, { to: "member", member: "ben" }] });
+  assert.deepEqual(judgeSetAside(two, homes), { ok: true, value: true });
   const both = await readOne(NOTICED, { addressed: [ada, { to: "administrators" }] });
   assert.deepEqual(judgeSetAside(both, homes), { ok: true, value: true });
   const left = value(declareItemKind(noticedSpec({ setAside: false })));

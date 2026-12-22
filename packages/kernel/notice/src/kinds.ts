@@ -39,10 +39,10 @@ export class DeclaredKind {
   }
 }
 
-/** Whether an op is an act a member may author. */
+/** Whether an op is an act for a member alone to author: one that also admits a machine's class would let it resolve. */
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-export const memberMayAuthor = (op: OpDescription): boolean =>
-  op.nature === "authored" && op.classes.includes("interface");
+export const memberAloneAuthors = (op: OpDescription): boolean =>
+  op.nature === "authored" && op.classes.every((each) => each === "interface");
 
 export function declareItemKind<C extends string>(
   spec: ItemKindSpec<C>,
@@ -66,7 +66,7 @@ export function declareItemKind<C extends string>(
     else {
       if (acts.length === 0) return refuse("resolving_act_missing");
       resolves = Object.freeze(acts.map((op) => describeOp(op)));
-      if (!resolves.every(memberMayAuthor)) return refuse("resolving_act_closed");
+      if (!resolves.every(memberAloneAuthors)) return refuse("resolving_act_closed");
     }
   }
   const description: ItemKindDescription = Object.freeze({
