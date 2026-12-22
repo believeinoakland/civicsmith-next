@@ -34,4 +34,32 @@ D1 to D9 in `export.md`, with tradeoffs. Those most worth a second look: the man
 ## Questions
 
 - For Bob: B1, how a team puts its copy back. `r1vgyv` promises it, no entry designs it and no package owns it.
-- Technical: T1 the program that takes an export; T2 formats for people (`7bexns`); T3 renderings need the root of trust; T4 the act's rung. Recommendations are followed meanwhile.
+- Technical: T1 the program that takes an export; T2 formats for people (`7bexns`); T3 renderings need the root of trust; T4 the act's rung; T5 two canon entries against `cvdzrd`; T6 who tells teams what a captured root of trust costs. Recommendations are followed meanwhile.
+
+## Fixes
+
+From the blind verification (`export-verify.md`), 22 December 2026. Each finding was checked against the canon and `kernel/store`'s source. 21 fixed, 0 rejected; V8 and V12 also need `kernel/store` (tabled in `export.md`). No test was written or run: this is a contract round with no implementation, so none could fail. The package type-checks and Biome is clean.
+
+- **V1, fixed.** `makeManifest` makes the manifest, the copy is checked against it, and `completeExport` seals exactly the one whose fingerprint it is given. A torn table is taken again alone before that.
+- **V2, fixed.** `CheckGiven.expects` carries how each table is carried and its class (`TableExpected`); new findings `table_misstated`, and a remark `table_unexpected` for one the checker does not know.
+- **V3, fixed.** `exportFiles` marks a file `removed` when no row taken names it any more; it is to be destroyed and leaves the manifest. `exportProgress` counts them.
+- **V4, fixed.** Each table's reading states what its rows `say`, from which the order follows; the order is now advice, since mending takes tables out of it.
+- **V5, fixed.** `takePage`, `makeManifest` and `completeExport` refuse `readings_unready`. A row its reader cannot read is counted in its page's entry and the counts. It is not refused: one bad row would then stop a team leaving (`k0cnxx`).
+- **V6, fixed.** Every table whose rows travel is stated, one that names nothing included; `readingsUnready` (was `readingsMissing`) names each table unstated and each name the owner does not declare.
+- **V7, fixed.** A scope's markers have `stale`, and are to be asked again before the manifest is made.
+- **V8, fixed in the contract.** `removed` covers a purge of one bundle. It can be kept only once `kernel/store` tells the exporter of a purge.
+- **V9, fixed.** Every verdict has `unchecked`: `fingerprint_unknown`, `tables_unknown`.
+- **V10, fixed.** The class is in the page's entry, its body and `readPage`'s answer.
+- **V11, fixed.** A rendering's part and its body name each party, place and parcel withheld, by record and code.
+- **V12, fixed.** The request to `kernel/store` no longer asks for the ledger, and says what must not be told.
+- **V13, fixed.** The log's entry answers the manifest's counts, which hold the absent files, and the markers taken so far.
+- **V14, fixed.** New `range_out_of_order` and `position_unknown`; `total` is all that was found; reads of a copy answer `copy_lacks` or `copy_unreadable`, and the second gives no verdict; every verdict keeps its remarks.
+- **V15, fixed.** A sealed manifest is answered for `MANIFEST_DAYS` after sealing, though the export has ended.
+- **V16, fixed.** `readPage` states the form of each JavaScript type, negative zero included, and promises the value the store's reader gave, no more.
+- **V17, fixed.** The four limits, and those these fixes add, are in `export.md`.
+- **V18, fixed.** Accounted for in `export.md`, with T6 on which package says it.
+- **V19, fixed.** `beginExport` cites `xtkpkf`; the tension is T5, for the coordinator.
+- **V20, fixed.** The citation is gone.
+- **V21, fixed.** `FILES_LISTED` and `LOG_PAGE`; a rendering's parts count from 0.
+
+Contract changes are all in `slice/export`'s own contract, which no package's contract uses (`grep` of `packages/*/*/contract.ts`). No merged contract changed.
