@@ -12,8 +12,14 @@
 //
 // What is here is read by a call that sees the project in full, and written by a member who has joined it. To every
 // other caller the project answers as `kernel/authority` has it: a hidden one as an id that names nothing. A member who
-// is only invited is given `projectSkeleton` alone. What the call may not see in the shared record, though a colleague
-// of the same project may, is left out, and the answer says that something is, never what or how many.
+// is only invited is given `projectSkeleton` alone.
+//
+// Two members of one project may see different parts of the shared record. What the project's own work names (a need, a
+// thing waited for, a question drawn on) and the call may not see is left out, and the answer says that something is,
+// never what, how many or how it stands: whatever it could decide then reads as not told, whether or not it does decide
+// it. What nothing of the project's names, such as a document limited to other projects, is answered as if it were not
+// held, here as everywhere in the record, and no answer tells of it. So a screen says of progress, of what is missing
+// and of quiet work, to every reader alike, that it is worked out from what that reader may see.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PurposeWordsReader } from "@civicsmith/intake-acquisition";
@@ -33,6 +39,7 @@ import type {
   NotAParticipant,
   NotASession,
   NotJoined,
+  PauseKind,
   PositionReader,
   ProjectAbsent,
   ProjectReader,
@@ -49,7 +56,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";
-import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -230,8 +237,13 @@ export type RegistrationRefused = "registration_refused";
 /** What this package registers with the scheduler. Each goes through the projects, hidden ones included, a bounded
  *  batch a firing with a position kept for each, writes what it found before it moves that position, leaves nothing a
  *  second run would double, and wants no wake with nothing to do. What has waited longer than a whole cadence goes
- *  first, then a project with an open gap, then what has waited longest. None makes a request to an outside host or asks
- *  an AI, so none costs a team more than the reading of its own rows. */
+ *  first, then a project with an open gap, then one whose work serves an aspiration in force (`slice/understanding`'s
+ *  `workServes`), then what has waited longest. None makes a request to an outside host or asks an AI, so none costs a
+ *  team more than the reading of its own rows.
+ *
+ *  They read with sight of everything, so nothing they keep reaches a member as it is: neither a state, a date nor that
+ *  it is there. Whatever a member is told is worked out again under that member's own sight. */
+// canon:m3nb22 — A count is a disclosure
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:rmtktn — The consequences of a change are written before the record of the change
@@ -249,7 +261,8 @@ export type ProjectsConsumer =
   | "project-drawings"
   /** Replays into each project's scope every cascade a team-wide scope set off (`kernel/record`'s `cascadesSetOff`), so
    *  that whatever a project keeps that cites the source is flagged, whichever package keeps it: one replay serves them
-   *  all. A flag moves nothing by itself. */
+   *  all. A flag moves nothing by itself. One on a conclusion shows in `LookAgain`, and any other of this package's in
+   *  `flagsOn`. */
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
@@ -276,21 +289,25 @@ export type ProjectsConsumer =
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   | "project-forgetting";
 
-/** Takes what this package is given; registers with the record the kinds of edge below; registers its consumers and
- *  its producer of items; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, which then gives the readers at the end of this contract to the packages that ask for them.
+/** Takes what this package is given; registers with the record the kinds of edge below; registers its consumers and its
+ *  producer of items; provides every op below; and returns the handle, or refuses. Called once by the composition root,
+ *  at startup, which then gives the readers at the end of this contract to the packages that ask for them.
  *
  *  Every op that looks admits a member's session that sees the project in full, and the assistant in a run over it, but
  *  for those said to admit a session alone. So an administrator reads a discoverable project they have not joined, and
  *  changes nothing in it. Every authored op admits a session of a member who has joined the project and holds
  *  contribute, but for those said to be an owner's, and for `remindMeOfMilestone` and `withdrawAccount`, which need no
- *  capability. No op here proposes: the assistant proposes a question, a step, a hypothesis or a draft where each is kept.
+ *  capability. No op here proposes: the assistant proposes a question, a step, a hypothesis or a draft where each is
+ *  kept.
  *
- *  Closing a project refuses no act here: `closeProject` says what it stops.
+ *  Closing a project refuses no act here but to have its work watched: `closeProject` says what it stops.
  *
  *  **Edges.** `draws_on`, from a stance to its question, live until the project leaves it and severed after; `selects`,
  *  from a selection to each thing in it; `measured_by`, from the work to what its condition and milestones name;
- *  `says_found`, from a claim to what was found. None is a leg or evidence. */
+ *  `says_found`, from a claim to what was found; `recounts`, from an account to what else it names: what a report rests
+ *  on, the question it is on, the step an interview was done as, the steps taken for a claim and the body it is about.
+ *  None is a leg or evidence. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:wvx380 — Revising a project's work needs a joined participant; adopting a bias set, an owner
@@ -309,14 +326,18 @@ export declare const startProjects: (
  *  number as 1. */
 export declare const PROJECTS_PAGE_MAX: 200;
 /** A page of a read: its items; the opaque position to read the next page after, or `null` when nothing more that the
- *  call may see follows; and whether something of the project's is left out because it names what the caller may not see
- *  in the shared record, with no count. */
+ *  call may see follows; whether something of the project's is left out because it names what the caller may not see in
+ *  the shared record, with no count; and whether something is left out because it would tell of a source that a
+ *  published case withholds, which a screen labels "Withheld", with that reason. The last is said only to those a
+ *  project was opened to (`registerOpened`). */
 // canon:m3nb22 — A count is a disclosure
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type ProjectsPage<T> = {
   readonly items: readonly T[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 };
 /** The position is not one the read gave. */
 export type PositionMalformed = "position_malformed";
@@ -352,17 +373,26 @@ export type DayMalformed = "day_malformed";
 
 /** The id of one act in a project, opaque. Every text a member wrote here was written by an act, and is named by it. */
 export type ActId = Branded<string, "ActId">;
-/** Something a member wrote: the act that wrote it; the words, `null` once they are expunged; and the mark of a
+/** Why words a member wrote are not shown: they were expunged; whoever gave them withdrew them; or they would tell of a
+ *  source that a published case withholds, which a screen labels "Withheld", with that reason. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export type WordsGone = "expunged" | "withdrawn" | "source";
+/** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone; and the mark of a
  *  machine's draft of them, or `null`. The words are the member's either way. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-export type Written = { readonly act: ActId; readonly words: string | null; readonly drafted: DraftMark | null };
+export type Written = { readonly act: ActId; readonly drafted: DraftMark | null } & (
+  | { readonly words: string; readonly gone: null }
+  | { readonly words: null; readonly gone: WordsGone }
+);
 /** A text as an act is given it: the words, and the mark of a machine's draft of them, or `null`. A member's reason is
  *  given bare, since no machine drafts one. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
 /** What the act replaces or adds to has changed since the member read it (`was`, the act they saw last there, `null`
- *  for none). Nothing is written: they read it again. */
+ *  for none). A read gives that act beside the thing: a stance's and a milestone's as `act`, and what
+ *  `ProjectShown.last` gives for the objective, the condition and the bar, one taken away among them. Nothing is
+ *  written: they read it again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type Moved = "moved";
 /** A thing named is not held, or the call may not see it; the two answer alike, and the items name each. */
@@ -376,10 +406,13 @@ export type TooMany = "too_many";
 /** Why a project is closed: its matter was resolved; another took its place; or it was abandoned. */
 // canon:tg3dnr — A project's states
 export type ClosedAs = "resolved" | "superseded" | "abandoned";
-/** What was still missing when a project was closed, as `gapsOf` gave it to whoever closed it: the gaps, at most 1,000,
- *  whether there were more, and whether any is withheld from the caller; and whether the condition was met then. They
- *  are what remains unknown. */
+/** What was still missing when a project was closed, kept as `gapsOf` gave it to whoever closed it, at most 1,000 gaps,
+ *  and given to each reader as far as they may see it: the gaps, a gap that names what the reader may not see left out;
+ *  whether there were more; whether any is withheld, from the reader now or from whoever closed it then, whose own sight
+ *  is all that was kept; and how the condition stood, which is `undetermined` to a reader who may not see everything it
+ *  was read from. They are what remains unknown. */
 // canon:wqpag1 — With the condition unmet and nothing left to try, the members choose to watch, close or revise
+// canon:m3nb22 — A count is a disclosure
 export type LeftUnknown = {
   readonly state: ProgressState;
   readonly gaps: readonly Gap[];
@@ -388,7 +421,12 @@ export type LeftUnknown = {
 };
 /** Where a project's life stands: open; or closed, as what, by whom, when, with their words, `null` where they gave
  *  none; the project that took its place, `null` for none and for one the caller may not learn of; and what was left
- *  unknown, `null` for one abandoned through authority's own act, which reads no gaps. */
+ *  unknown. `left` is `null` only for one abandoned through authority's own act, which reads no gaps; `why` is then
+ *  `null` too, and what its owner said is in authority's `projectHistory`.
+ *
+ *  A project is closed while it is closed here or deactivated there. Both at once, it reads `abandoned`, by the
+ *  deactivation. Reactivated by authority's own act, one closed here before still reads closed as it was here;
+ *  `reopenProject` ends both. */
 // canon:tg3dnr — A project's states
 // canon:c8ww8a — Only owners deactivate and reactivate a project
 export type Life =
@@ -405,15 +443,23 @@ export type Life =
 
 /** Takes an open project, what it is closed as, why in the owner's words, or `null`, and, for one superseded, the
  *  project that took its place, which the caller has joined, or `null`; and closes it, keeping beside it the gaps as
- *  they stand. It needs neither a quiet project nor a met condition, and says nothing of either.
+ *  they stand. It needs neither a quiet project nor a met condition, and answers what still goes on in it, which
+ *  `readProject` tells an owner before.
  *
  *  There is one closed state. `abandoned` is authority's deactivation, which this act makes through authority's own op
  *  once what is kept here is written; the project is closed when that lands, and not before. `resolved` and
- *  `superseded` are kept here.
+ *  `superseded` are kept here. The owner's words are kept here alone and never given to authority, so that they can be
+ *  expunged. A project deactivated by authority's own act has kept no gaps, and its watches go on: closed as
+ *  `abandoned` by this one, which then calls nothing of authority, both are made good. That is refused,
+ *  `lifecycle_unchanged`, once nothing of it is left to do.
  *
- *  What closing stops: the project's sweeps (`standingReader`); the watches that stand for its sake alone; what it is
- *  told of a quiet spell, of gaps and of milestones; and the pull of its gaps on the order of work. It refuses no
- *  member's act, deletes nothing, and leaves every stance, date and account as it was; `readProject` says whether
+ *  What closing stops: the project's sweeps (`standingReader`); the watching of its work, with the watches that stand
+ *  for its sake alone; what it is told of a quiet spell, of gaps and of milestones; and the pull of its gaps on the
+ *  order of work.
+ *
+ *  What goes on, each until a member stops it where it is kept: a watch or a named request that a member asked for; a
+ *  step under way; and a run of the assistant already begun, which `work` does not tell of. It refuses no member's act
+ *  but `watchWork`, deletes nothing, and leaves every stance, date and account as it was; `readProject` says whether
  *  anything was changed since. An owner's act. Rung: reasoned. */
 // canon:tg3dnr — A project's states
 // canon:c8ww8a — Only owners deactivate and reactivate a project
@@ -423,10 +469,10 @@ export declare const closeProject: Op<
   {
     readonly project: string;
     readonly as: ClosedAs;
-    readonly why: Wording | null;
+    readonly why: string | null;
     readonly supersededBy: string | null;
   },
-  { readonly life: Life },
+  { readonly life: Life; readonly work: WorkGoesOn },
   OwnerRefused | LifecycleUnchanged | ThingUnknown | TextMalformed,
   "authored"
 >;
@@ -467,10 +513,10 @@ export type Stage = "forming" | "investigating" | "matured" | "closed";
  *  a case published, either of which is enough. */
 // canon:e7r034 — Project
 export type StageNeeds = "question_with_evidence" | "question_concluded_or_case_published";
-/** One of the stages in order: whether it was reached, `null` where that cannot be told; what earns it now, a question
- *  or a case, `null` where the caller may not see it or a later stage was reached without it; since when that earns it,
- *  so that a withdrawal moves it; and what one not reached needs, `null` for one reached and for every one of a closed
- *  project. */
+/** One of the stages in order: whether it was reached, by what the caller may see, and `null` where that does not reach
+ *  it and something is withheld from them, or could not be read; what earns it now, a question or a case, `null` where a
+ *  later stage was reached without it; since when that earns it, so that a withdrawal moves it; and what one not reached
+ *  needs, `null` for one reached, for one that cannot be told and for every one of a closed project. */
 // canon:e7r034 — Project
 export type StageShown = {
   readonly stage: Exclude<Stage, "closed">;
@@ -480,8 +526,10 @@ export type StageShown = {
   readonly needs: StageNeeds | null;
 };
 /** How far a project has come: its stage, or `undetermined` with the furthest that is established; the three computed
- *  stages; and its life. A closed project's three say how far it had come, and one abandoned never reads as finished.
- *  The stage is the same whoever reads it, though what earns it may be left out. */
+ *  stages; its life; and whether a question it draws on, or what one rests on, is withheld from the caller. Then a stage
+ *  that nothing they see earns is not told, whether or not it was reached. A closed project's three say how far it had
+ *  come, and one abandoned never reads as finished. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:tg3dnr — A project's states
 // canon:1j31gn — An abandoned project never reads as a finished one
 // canon:srvcd5 — The three ladders members see, and a closed project's
@@ -490,6 +538,7 @@ export type StageRead = {
   readonly atLeast: Exclude<Stage, "closed"> | null;
   readonly stages: readonly StageShown[];
   readonly life: Life;
+  readonly withheld: boolean;
 };
 /** Takes a project, and answers its stage, worked out now from the questions it draws on and what it has published. No
  *  act sets it and nothing keeps it. A question set aside by the project still counts; one it left does not, nor does a
@@ -602,10 +651,12 @@ export type Need =
       readonly capture: Exclude<GradeLetter, "D"> | null;
       readonly connection: GradeLetter | null;
     };
-/** A condition as it stands: each need, all of which it takes; who last wrote it, when and why. */
+/** A condition as it stands: each need the caller may see, all of which it takes; whether it has one that is withheld
+ *  from them; who last wrote it, when and why. */
 // canon:k57r2b — Condition
 export type Condition = {
   readonly needs: readonly (Need & { readonly key: NeedKey })[];
+  readonly withheld: boolean;
   readonly by: Actor;
   readonly at: Instant;
   readonly why: Written;
@@ -639,9 +690,11 @@ export type ReasonMissing = "reason_missing";
 /** The project has no objective, so nothing can be said to meet it. */
 export type ObjectiveMissing = "objective_missing";
 /** Takes a project with an objective, its needs, or an empty list to have no condition, why, and the act that wrote the
- *  condition they read; and writes the condition, earlier ones staying in its history. It says what the record must
- *  hold, and no act says that it does. While the work is watched, the project's watches are made to fit what it now
- *  names, in the same act (`watched`). Rung: reasoned. */
+ *  condition they read, or took it away; and writes the condition, earlier ones staying in its history, answering it
+ *  with this act. A need withheld from the member stands as it was, though they send an empty list, and the answer says
+ *  that something is withheld; the bound counts only what they give. It says what the record must hold, and no act says
+ *  that it does. While the work is watched, the project's watches are made to fit what it now names, in the same act
+ *  (`watched`); with no need left, the watching ends with it, and `watched` is `null`. Rung: reasoned. */
 // canon:v93nft — Members write the objective and its condition, and may revise them with a reason
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
@@ -653,7 +706,11 @@ export declare const setCondition: Op<
     readonly acknowledged: readonly string[];
     readonly was: string | null;
   },
-  { readonly condition: Condition | null; readonly watched: readonly InvestigationSource[] | null },
+  {
+    readonly condition: Condition | null;
+    readonly act: ActId;
+    readonly watched: readonly InvestigationSource[] | null;
+  },
   | ActRefused
   | Moved
   | ObjectiveMissing
@@ -689,12 +746,14 @@ export declare const objectiveHistory: Op<
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ProgressState = "met" | "not_met" | "undetermined" | "cannot_be_computed";
 /** Why progress reads so: there is no objective, or no condition; no instance of the flow is held; some could not be
- *  read or judged, and they would decide it; more are held than one reading takes; or a need rests on what the caller
- *  may not see. */
+ *  read or judged, and they would decide it; more are held than one reading takes; or a need is withheld from the
+ *  caller. */
 export type ProgressWhy =
   "no_objective" | "no_condition" | "nothing_matched" | "some_undetermined" | "cut_short" | "withheld";
-/** How one need stands. For a flow: how many instances matched, meet it, fall short and cannot be told, and the share it
- *  takes. For evidence: the letters now, with testimony beside them, and on which axes they fall short. */
+/** How one need stands. For a flow: how many instances matched, meet it, fall short and cannot be told, and the share
+ *  it takes. For evidence: the letters now, with testimony beside them; on which axes they fall short; and whether
+ *  something the question rests on is withheld from the caller, which the letters count, as `slice/inquiry` gives them
+ *  to all. */
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:m3nb22 — A count is a disclosure
 export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<ProgressState, "cannot_be_computed"> } & (
@@ -712,10 +771,12 @@ export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<Prog
       readonly question: QuestionId;
       readonly strength: FrozenStrength;
       readonly shortOn: readonly Exclude<Axis, "testimony">[];
+      readonly withheld: boolean;
     }
 );
 /** How far the record has come toward a condition, worked out at the instant given: whether it is met, with why where
- *  that is not told, and each need the caller may see. */
+ *  that is not told, and each need the caller may see. With a need withheld from them it is `not_met` where one they see
+ *  is, and else `undetermined`, `withheld`, however the other stands. */
 export type Progress = {
   readonly state: ProgressState;
   readonly why: ProgressWhy | null;
@@ -724,15 +785,16 @@ export type Progress = {
 };
 /** The most instances one need reads. Past it the need is undetermined, `cut_short`. */
 export declare const INSTANCES_MAX: 1000;
-/** Takes a project, and answers how far the record has come, worked out now and kept nowhere. No member's word, no count
- *  of work done and no conclusion enters it. What is held is read under the caller's own sight, so where a document is
- *  limited to other projects two members may read different counts; `withheld` is said only of what the condition itself
- *  names. An instance met because a records request was answered that none exists is counted as meeting, and
- *  `instancesOf` says so. */
+/** Takes a project, and answers how far the record has come, worked out now and kept nowhere. No member's word, no
+ *  count of work done and no conclusion enters it. What is held is read under the caller's own sight, so where a
+ *  document is limited to other projects two members may read different counts, and neither is told of it: `withheld`
+ *  is said only of what the condition itself names. An instance met because a records request was answered that none
+ *  exists is counted as meeting, and `instancesOf` says so. */
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it
 // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
 // canon:sjvtj7 — Showing that a rule was followed meets the objective as fully as showing it was broken
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const progressOf: Op<{ readonly project: string }, Progress, ArgumentsMalformed | NotForYou, "look">;
 /** The condition has no need of that name, or it is no flow's. */
 export type NeedUnknown = "need_unknown";
@@ -820,7 +882,8 @@ export declare const gapsOf: Op<
 export type BarDeclared = { readonly bar: Bar; readonly by: Actor; readonly at: Instant; readonly why: Written };
 /** The bar is as asked already. */
 export type BarUnchanged = "bar_unchanged";
-/** Takes a project, its bar, or `null` to withdraw it, and why; and declares it from now on. A question is held to it
+/** Takes a project, its bar, or `null` to withdraw it, why, and the act that declared the bar they read, or withdrew it;
+ *  and declares it from now on, answering it with this act. A question is held to it
  *  nowhere but at publication and at an outward act: it stands in the way of no leg, no reading and no conclusion. A
  *  draft in hand reads the new one; a published edition keeps its own. An owner's act; no machine declares one. Rung:
  *  reasoned. */
@@ -829,12 +892,18 @@ export type BarUnchanged = "bar_unchanged";
 // canon:vat4nm — The bar is a property of a project, and nothing composes across projects
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 export declare const declareBar: Op<
-  { readonly project: string; readonly bar: AsData<Bar> | null; readonly reason: string },
-  { readonly bar: BarDeclared | null },
-  OwnerRefused | BarUnchanged | TextMalformed,
+  {
+    readonly project: string;
+    readonly bar: AsData<Bar> | null;
+    readonly reason: string;
+    readonly was: string | null;
+  },
+  { readonly bar: BarDeclared | null; readonly act: ActId },
+  OwnerRefused | Moved | BarUnchanged | TextMalformed,
   "authored"
 >;
-/** Takes a project, a position (or `null`) and a limit, and answers its bar, `null` for none; the team's default, which
+/** Takes a project, a position (or `null`) and a limit, and answers its bar, `null` for none; the last act on it, `null`
+ *  where it never had one; the team's default, which
  *  is offered to an owner to declare and is never taken for the project's own; and each bar it had, newest first, a
  *  withdrawal with `bar` `null`. */
 // canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
@@ -843,6 +912,7 @@ export declare const projectBar: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   {
     readonly bar: BarDeclared | null;
+    readonly last: ActId | null;
     readonly teamDefault: Bar | null | "undetermined";
     readonly history: ProjectsPage<Omit<BarDeclared, "bar"> & { readonly bar: Bar | null }>;
   },
@@ -859,8 +929,8 @@ export declare const projectBar: Op<
 // canon:nfybh0 — "Concluded" belongs to a project's relationship with an inquiry
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
 export type StanceState = "open" | "concluded" | "deferred" | "dismissed" | "left";
-/** The version a project stands on: its name, the digest that pins it, who chose it and when; and whether it is still
- *  accepted and what it was, `null` where that cannot be told. */
+/** The version a project stands on: its name, the digest that pins it, who chose it, when and why, `null` where it came
+ *  of concluding; and whether it is still accepted and what it was, `null` where that cannot be told. */
 // canon:yjgg4b — The life of an inquiry
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 export type StandsOn = {
@@ -868,6 +938,7 @@ export type StandsOn = {
   readonly digest: Sha256Hex;
   readonly by: Actor;
   readonly at: Instant;
+  readonly why: Written | null;
   readonly holds: boolean | null;
 };
 /** A bias statement of the lens in force for the project, applied by it to its own reading of a leg or of its claim: the
@@ -882,6 +953,11 @@ export type AppliedInProject = {
   readonly by: Actor;
   readonly at: Instant;
 };
+/** What would overturn a conclusion, as it is kept: stated, or its absence with who accepted it and when; or that it was
+ *  stated and its words are gone, and why, which is never taken for an absence. */
+// canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type FalsifierKept = Falsifier | { readonly stated: null; readonly gone: WordsGone };
 /** One entry of a project's record of conclusions on a question. It is only ever added to, and the latest is the
  *  project's stance.
  *  - `concluded`: the version adopted; its claim, word for word, `null` once expunged; what would overturn it, or that
@@ -899,7 +975,7 @@ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonl
       readonly version: string;
       readonly digest: Sha256Hex;
       readonly claim: string | null;
-      readonly falsifier: Falsifier;
+      readonly falsifier: FalsifierKept;
       readonly falsifierDrafted: DraftMark | null;
       readonly comment: Written | null;
       readonly lens: LensStamp;
@@ -907,12 +983,32 @@ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonl
   | { readonly did: "looked_again"; readonly note: Written; readonly lens: LensStamp }
   | { readonly did: "withdrawn"; readonly why: Written }
 );
+/** One act on a stance, as its record keeps it: a conclusion's entry; that the project drew on the question; that it was
+ *  set aside, taken up again or left, and why; the version it came to stand on, `null` for none, and why; or a bias
+ *  statement applied to a leg or to the claim (`null`), `null` as its effect once taken off. */
+// canon:9ms31w — Set a question aside (defer or dismiss) with a reason
+// canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
+export type StanceEntry =
+  | ConclusionEntry
+  | ({ readonly act: ActId; readonly by: Actor; readonly at: Instant } & (
+      | { readonly did: "drawn_on" }
+      | { readonly did: "set"; readonly to: Exclude<StanceState, "concluded">; readonly why: Written }
+      | { readonly did: "stood_on"; readonly version: string | null; readonly why: Written }
+      | {
+          readonly did: "applied";
+          readonly statement: StatementRef;
+          readonly leg: LegKey | null;
+          readonly effect: AppliedStatement["effect"] | null;
+        }
+    ));
 
 /** Whether a project's stance is to be looked at again, and why: each cause that `slice/understanding` finds on the
  *  version it stands on; that the version is accepted no longer, was expunged, or its question was divided or set
- *  aside by the team; that what it stands on was superseded, withdrawn or removed, by the record's own flag; and what
- *  could not be read. What was looked at since is not among them until it moves again. With both lists empty,
- *  everything the call may see was read and nothing moved. */
+ *  aside by the team; that its question was superseded, withdrawn or removed, by the record's own flag on the stance,
+ *  which cites nothing else, so that a flag tells of nothing the caller may not see; what could not be read; and whether
+ *  something the version rests on is withheld from the caller, which is said whether or not anything became of it, a
+ *  cause they may not see being no cause here. What was looked at since is not among them until it moves again. With
+ *  both lists empty and nothing withheld, everything was read and nothing moved. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -930,16 +1026,20 @@ export type LookAgain = {
       }
   )[];
   readonly unread: readonly (Unread | "question" | "version")[];
+  readonly withheld: boolean;
 };
 
-/** A project's relationship with one question, as it is listed: the stance's id; the question, its words and its own
- *  state; where the project stands; the version it stands on, or `null`; its conclusion that stands, or `null`; why it
- *  was set aside or left, by whom and when, or `null`; whether there is something to look at again, `null` where that
- *  could not be told; and since when the project draws on it and who drew it. */
+/** A project's relationship with one question, as it is listed: the stance's id; the last act on it, whatever it was,
+ *  which the next one names (`Moved`); the question, its words and its own state; where the project stands; the version
+ *  it stands on, or `null`; its conclusion that stands, or `null`; why it was set aside or left, by whom and when, or
+ *  `null`; whether there is something to look at again, `null` where that could not be told, or where nothing is that
+ *  the caller may see and something is withheld from them; and since when the project draws on it and who drew it. */
+// canon:343836 — A write over a stale base is never silently applied
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 export type StanceListed = {
   readonly stance: StanceId;
+  readonly act: ActId;
   readonly question: QuestionId;
   readonly words: string;
   readonly questionState: QuestionState;
@@ -1092,8 +1192,9 @@ export declare const lookedAgain: Op<
   "authored"
 >;
 /** Takes a project, a question it draws on, a leg of the version it stands on, or `null` for the claim it adopted, a
- *  statement in force in the project's lens and what it does there, or `null` to take it off; and records it with this
- *  project's reading alone. It may lower a letter or leave a leg out, never raise one. Rung: reversible. */
+ *  statement in force in the project's lens and what it does there, or `null` to take it off, and the last act on the
+ *  stance they saw; and records it with this project's reading alone, answering the stance and what is applied. It may
+ *  lower a letter or leave a leg out, never raise one. Rung: reversible. */
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 export declare const applyInProject: Op<
@@ -1103,9 +1204,17 @@ export declare const applyInProject: Op<
     readonly leg: string | null;
     readonly statement: { readonly set: string; readonly statement: string };
     readonly effect: AppliedStatement["effect"] | null;
+    readonly was: string;
   },
-  { readonly applied: readonly AppliedInProject[] },
-  ActRefused | QuestionUnknown | NotDrawnOn | LegUnknown | NotConcludedHere | StatementNotInForce | EffectMalformed,
+  { readonly stance: StanceListed; readonly applied: readonly AppliedInProject[] },
+  | ActRefused
+  | QuestionUnknown
+  | NotDrawnOn
+  | Moved
+  | LegUnknown
+  | NotConcludedHere
+  | StatementNotInForce
+  | EffectMalformed,
   "authored"
 >;
 
@@ -1142,7 +1251,8 @@ export declare const stances: Op<
   "look"
 >;
 /** Takes a project and a question it draws on or drew on, a position (or `null`) and a limit, and answers the stance,
- *  the question as the project reads it, what is to be looked at again, and its record of conclusions, newest first. */
+ *  the question as the project reads it, what is to be looked at again, and its record, newest first: every
+ *  act on it. */
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
@@ -1152,7 +1262,7 @@ export declare const readStance: Op<
     readonly stance: StanceListed;
     readonly reading: ProjectReading;
     readonly lookAgain: LookAgain;
-    readonly record: ProjectsPage<ConclusionEntry>;
+    readonly record: ProjectsPage<StanceEntry>;
   },
   ArgumentsMalformed | NotForYou | QuestionUnknown | NotDrawnOn | PositionMalformed,
   "look"
@@ -1170,6 +1280,50 @@ export declare const whereEvidenceStands: Op<
   "look"
 >;
 
+// ---- what else moved under a project's work ----
+
+/** A flag the record set on something of the project's because what that cites was superseded, withdrawn, changed or
+ *  removed: on its work (what its condition and milestones name), on its selection, on one account, or on a stance that
+ *  does not stand concluded, one that does being `LookAgain`'s; each thing that moved, how and when, of what the caller
+ *  may see; the last instant among those shown; and whether the flag has another cause, which is withheld from the
+ *  caller. It says what is to be looked at, and moves nothing. */
+// canon:cqpe2q — A cascade flags every direct dependent
+// canon:tnxf4b — The removal of cited material is never silent
+export type FlagShown = {
+  readonly on: "work" | "selection" | AccountId | StanceId;
+  readonly moved: readonly {
+    readonly source: Id<string>;
+    readonly cause: CascadeEvent["cause"];
+    readonly at: Instant;
+  }[];
+  readonly last: Instant;
+  readonly withheld: boolean;
+};
+/** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag of whose causes
+ *  the caller may see none left out, and the page saying so. */
+// canon:tnxf4b — The removal of cited material is never silent
+export declare const flagsOn: Op<
+  { readonly project: string; readonly after: string | null; readonly limit: number },
+  ProjectsPage<FlagShown>,
+  ArgumentsMalformed | NotForYou | PositionMalformed,
+  "look"
+>;
+/** Nothing of that name in the project is flagged. */
+export type NotFlaggedHere = "not_flagged_here";
+/** The flag has a cause withheld from the caller, as `flagsOn` said: a member who may see them all clears it. */
+export type CauseWithheld = "cause_withheld";
+/** Takes a project, what is flagged (`FlagShown`'s `on`), what the member found on looking, and the last instant they
+ *  were shown (`FlagShown`'s `last`); and records that it was looked at, which clears the flag until something moves
+ *  again. What they would change they change by its own act: this one changes nothing else. A stance that stands
+ *  concluded is looked at by `lookedAgain`, and refused here. Rung: reasoned. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export declare const lookedAtFlag: Op<
+  { readonly project: string; readonly on: string; readonly note: Wording; readonly seen: string },
+  { readonly cleared: true },
+  ActRefused | NotFlaggedHere | StanceConcluded | CauseWithheld | Moved | TextMalformed,
+  "authored"
+>;
+
 // ---- the selection ----
 
 /** Something a project selected: a document, a finding or question, an entry of the registry, a fact or any other thing
@@ -1183,8 +1337,8 @@ export declare const SELECTION_MAX: { readonly held: 5000; readonly atOnce: 500 
 /** A held set of `slice/find`'s changed since the member saw it, or that cannot be told, and they did not say to go on.
  *  Nothing is selected. */
 export type SetMoved = "set_moved";
-/** One change of a selection: what was added and what was removed, of what the caller may see; by whom, when, and why, or
- *  `null`; and the change it undid, or `null`. */
+/** One change of a selection: what was added and what was removed, of what the caller may see; by whom, when, and why,
+ *  or `null`; and the change it undid, or `null`. */
 // canon:kft6m2 — A joined participant who holds contribute adds to and removes from a project's selection
 export type SelectionChange = {
   readonly act: ActId;
@@ -1209,7 +1363,7 @@ export declare const changeSelection: Op<
     readonly project: string;
     readonly add: readonly SelectedAsked[] | { readonly held: string; readonly thoughMoved: boolean };
     readonly remove: readonly SelectedAsked[];
-    readonly why: Wording | null;
+    readonly why: string | null;
   },
   { readonly change: SelectionChange | null },
   ActRefused | ThingUnknown | SelectionUnknown | SetMoved | TooMany | TextMalformed,
@@ -1251,8 +1405,10 @@ export declare const selectionHistory: Op<
 
 /** Takes a project the caller was invited to and has not joined, or sees in full, a position (or `null`) and a limit,
  *  and answers what an invited member may see of it here: the questions it draws on, by their words, and the documents
- *  it selected, of those the caller may see in the shared record. It gives no stance, no selection of anything else, no
- *  objective and no name of a member, and says of nothing that it was left out. Admitted to a session alone. */
+ *  it selected, one of which it selected a passage among them, each once, of those the caller may see in the shared
+ *  record. It gives no passage, no stance, no selection of anything else, no objective and no name of a member, and says
+ *  of nothing that it was left out. The actions the project initiates, the skeleton's third part, are `slice/action`'s
+ *  to answer. Admitted to a session alone. */
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
@@ -1289,20 +1445,25 @@ export declare const MILESTONE_NEARS_DAYS: 7;
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 export type WaitsForShown = WaitsFor & { readonly stands: "done" | "not_yet" | "stuck" };
-/** A milestone: its name, what the project calls it, its day; what it waits for, of what the caller may see; how it
- *  stands: `met` when all is done; `stuck` where anything is; else `open`, and how its day looks; who set it and when;
- *  what was taken off it, by whom, when and why; and whether something it waits for is withheld from the caller, which
- *  its standing counts. It is the project's own date and says nothing of any public body. */
+/** A milestone: its name; the last act on it, which the next one names (`Moved`); what the project calls it, its day;
+ *  what it waits for, of what the caller may see; how it stands; how its day looks; who set it and when; what was taken
+ *  off it, by whom, when and why, of what the caller may see; and whether something it waits for, or that was taken off,
+ *  is withheld from the caller. It is `stuck` where anything shown is; else `undetermined` where something is withheld,
+ *  however that stands; else `met` when all is done, and `open` when not. Its day reads `overdue` only while something
+ *  shown is not done, and `looks` is `null` once it is met, or its day is past and nothing shown is left to do. It is
+ *  the project's own date and says nothing of any public body. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:twv1mv — Milestone
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
 // canon:d36gem — A milestone, like every date of the team's own, is never a finding about government
 export type Milestone = {
   readonly milestone: MilestoneKey;
+  readonly act: ActId;
   readonly name: Written;
   readonly day: string;
   readonly waitsFor: readonly WaitsForShown[];
-  readonly stands: "met" | "open" | "stuck";
+  readonly stands: "met" | "open" | "stuck" | "undetermined";
   readonly looks: "ahead" | "nearing" | "overdue" | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -1321,9 +1482,13 @@ export type MilestoneUnknown = "milestone_unknown";
 export type WaitsForNothing = "waits_for_nothing";
 /** Takes a project, a milestone it revises or `null` for a new one, what to call it, its day, what it waits for, why,
  *  `null` only for a new one, and the act they saw last on it; and sets it. It waits for questions the project draws on
- *  and steps the member may see. Rung: reversible. */
+ *  and steps the member may see. Whatever it waited for that the new list leaves out is taken off, on the record, with
+ *  that reason (`takenOff`), as `takeOffMilestone` does; what is withheld from the member stays, and the bound counts
+ *  only what they give. Rung: reversible. */
 // canon:twv1mv — Milestone
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
+// canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
+// canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
 export declare const setMilestone: Op<
   {
     readonly project: string;
@@ -1367,7 +1532,8 @@ export declare const takeOffMilestone: Op<
   "authored"
 >;
 /** Takes a project, a milestone and the day on which the caller would be reminded of it, or `null` for none. It is seen
- *  by them alone, and ends when they leave the project. It needs no capability. */
+ *  by them alone while they are in the project, and ends when they leave it: the owners are then told once which
+ *  milestones had one (`remindersLeft`). It needs no capability. */
 export declare const remindMeOfMilestone: Op<
   { readonly project: string; readonly milestone: string; readonly on: string | null },
   { readonly milestone: Milestone },
@@ -1430,14 +1596,17 @@ export declare const draftReport: Op<
   "look"
 >;
 /** A status report as a member kept it: on the project, or on one of its questions; its words, which are never changed;
- *  what it rests on, of what the caller may see; the report it corrects, or `null`, and those that correct it; by whom and when. */
+ *  what it rests on, of what the caller may see, each with whether the record holds it no longer; whether anything it
+ *  rests on is withheld from them; the report it corrects, or `null`, and those that correct it; by whom and when. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:e2q1k0 — Status report
 // canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
 export type StatusReport = {
   readonly report: AccountId;
   readonly question: QuestionId | null;
   readonly text: Written;
-  readonly rests: readonly Id<string>[];
+  readonly rests: readonly { readonly record: Id<string>; readonly gone: boolean }[];
+  readonly withheld: boolean;
   readonly corrects: AccountId | null;
   readonly correctedBy: readonly AccountId[];
   readonly by: Actor;
@@ -1495,7 +1664,10 @@ export declare const INTERVIEW_QUESTIONS: readonly [
 export type InterviewQuestion = (typeof INTERVIEW_QUESTIONS)[number];
 /** An interview as a member kept it: their answers, each in their own words, one not given left out; the step it was
  *  done as, or `null`; the one it corrects, and whether it was withdrawn since. It is narrative: it says where to look,
- *  and is never evidence, a leg or what a public body said. */
+ *  and is never evidence, a leg or what a public body said. What the member saw or heard firsthand is evidence once they
+ *  record it as testimony, by `slice/content`'s `recordObservation`, which a screen offers beside such an answer; the
+ *  observation is then what a leg cites, and may be tied to a claim as what was found. */
+// canon:9xnnhg — What a member saw or heard firsthand may be recorded as testimony
 // canon:1kymdt — The intake interview asks the same questions with or without the assistant
 // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
 export type Interview = {
@@ -1558,7 +1730,8 @@ export type NotYoursToWithdraw = "not_yours_to_withdraw";
 /** The account was withdrawn already. */
 export type WithdrawnAlready = "withdrawn_already";
 /** Takes a project and a shared note, an interview or a claim, and withdraws it: its words are shown to nobody from then
- *  on, and the project's record says that it was given and withdrawn, by whom and when. Its author alone may; once they
+ *  on, nor are they in any claim quoted from it, whoever recorded that, which stands without them; and the project's
+ *  record says that it was given and withdrawn, by whom and when. Its author alone may; once they
  *  have left the team or the project, an owner of the project may in their place. It needs no capability. Withdrawing
  *  destroys nothing: what may not be held is expunged. Rung: reversible, since its author may give it again. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
@@ -1570,11 +1743,12 @@ export declare const withdrawAccount: Op<
   "authored"
 >;
 
-/** A claim in what a member recalls, about what a public body said or did: its words, in the member's own; the interview
- *  or shared note it was taken from, or `null`; which body, or `null`; and how it stands. `as_recalled` until a member
- *  ties what was found, whatever a step came upon: then whether anyone has looked, by the steps taken to find it, and
- *  what they found at the last. `found`: what the record holds of it, `null` where the caller may not see that, by whom
- *  it was tied and when; the claim stays the member's words, and what is found speaks for itself. */
+/** A claim in what a member recalls, about what a public body said or did: its words, in the member's own; the
+ *  interview or shared note it is quoted from, or `null`, whose words they then stay, gone when those go; which body,
+ *  or `null`; and how it stands. `as_recalled` until a member ties what was found, whatever a step came upon: then
+ *  whether anyone has looked, by the steps taken to find it, and what they found at the last. `found`: what the record
+ *  holds of it, `null` where the caller may not see that, by whom it was tied and when; the claim stays the member's
+ *  words, and what is found speaks for itself. */
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
 // canon:2gckj4 — In an answer, each baseline names what it rests on, and whether anyone has looked
 export type RecalledClaim = {
@@ -1590,10 +1764,12 @@ export type RecalledClaim = {
   readonly at: Instant;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant } | null;
 };
-/** The words are not in the account they are said to be from. */
+/** The words are not in the account they are said to be from, or that was withdrawn or expunged and holds none. */
 export type NotInAccount = "not_in_account";
 /** Takes a project, a claim in the member's words, the account it is quoted from or `null`, the body it is about or
- *  `null`, and the persons in no public role they mean to name; and keeps it as something to find. Rung: reversible. */
+ *  `null`, and the persons in no public role they mean to name; and keeps it as something to find. Words quoted from an
+ *  account are given with it, and stay under its author's say (`withdrawAccount`). Rung: reversible. */
+// canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
 export declare const recordClaim: Op<
   {
@@ -1654,7 +1830,8 @@ export type Watched = {
 export type WatchUnchanged = "watch_unchanged";
 /** Takes a project with a condition, whether its work is watched or no longer, and why; and makes the project's watches
  *  fit in the same act (`slice/operations`' `watchInvestigation`). Asked again while it is watched, it takes in the
- *  sources named since. What the watches bring is told once for each look, and decides nothing.
+ *  sources named since. What the watches bring is told once for each look, and decides nothing. A closed project is not
+ *  watched until it is opened again.
  *
  *  Whoever asks stands behind the watches it sets up. When they leave the team those pause, each a To-do, until another
  *  member takes it over there; the work stays watched. Rung: reversible. */
@@ -1665,25 +1842,38 @@ export type WatchUnchanged = "watch_unchanged";
 export declare const watchWork: Op<
   { readonly project: string; readonly watched: boolean; readonly reason: string },
   { readonly watched: Watched | null },
-  ActRefused | ObjectiveMissing | ConditionMissing | WatchUnchanged | TextMalformed,
+  ActRefused | ProjectClosed | ObjectiveMissing | ConditionMissing | WatchUnchanged | TextMalformed,
   "authored"
 >;
+/** The project is closed, and closing it ended the watching of its work. */
+export type ProjectClosed = "project_closed";
 /** The project has no condition, so its objective names no source. */
 export type ConditionMissing = "condition_missing";
 
-/** Whether anything is left to do: `open`, that a step of the project or of a question it draws on is planned or under
- *  way; `awaited`, that a step or a question waits for something; and since when neither holds, `null` while one does,
- *  and for a project in which no step was ever taken. It is what a member may see: a step on what they may not is no
- *  part of it. */
+/** What goes on in a project: `open`, that a step of the project or of a question it draws on is planned or under way;
+ *  `awaited`, that a step or a question waits for something; `fetches`, that a watch, a named request or a sweep of the
+ *  project's is in force and runs, `null` where that cannot be read; and since when there is no step open and nothing
+ *  awaited, `null` while there is, and for a project in which no step was ever taken. It is what the caller may see.
+ *  `withheld` says that a question or a step of the project's is withheld from them, whatever becomes of it, and
+ *  `quietSince` is then `null`, since whether the work is quiet cannot be told. */
 // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
-export type WorkGoesOn = { readonly open: boolean; readonly awaited: boolean; readonly quietSince: Instant | null };
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+export type WorkGoesOn = {
+  readonly open: boolean;
+  readonly awaited: boolean;
+  readonly fetches: boolean | null;
+  readonly quietSince: Instant | null;
+  readonly withheld: boolean;
+};
 
 // ---- the project's page ----
 
 /** What a project comes to, for its page: its objective and condition, or `null` for each it has not; how far the record
- *  has come; its bar, `null` for none; its stage and life; whether anything here was changed since it was closed; what
- *  goes on; whether it is watched; how many of its questions stand where, of those the caller may see; and whether any
- *  is withheld from them. Its name, owners, sight, kinds of work and stake are `kernel/authority`'s, its lens `slice/bias`', its aspirations
+ *  has come; its bar, `null` for none; the last act on each of the three, one that took it away among them, `null` where
+ *  there never was one, which the next act on it names (`Moved`); its stage and life; whether anything here was changed
+ *  since it was closed; what goes on; whether it is watched; whether a flag the caller may see stands on it (`flagsOn`);
+ *  how many of its questions stand where, of those the caller may see; and whether any is withheld from them. Its name,
+ *  owners, sight, kinds of work and stake are `kernel/authority`'s, its lens `slice/bias`', its aspirations
  *  `slice/understanding`'s and its plans `slice/plans`'. */
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
 // canon:e7r034 — Project
@@ -1692,10 +1882,16 @@ export type ProjectShown = {
   readonly condition: Condition | null;
   readonly progress: Progress;
   readonly bar: BarDeclared | null;
+  readonly last: {
+    readonly objective: ActId | null;
+    readonly condition: ActId | null;
+    readonly bar: ActId | null;
+  };
   readonly stage: StageRead;
   readonly changedSinceClosed: boolean;
   readonly work: WorkGoesOn;
   readonly watched: Watched | null;
+  readonly flagged: boolean;
   readonly questions: Readonly<Record<StanceState, number>>;
   readonly withheld: boolean;
 };
@@ -1714,10 +1910,12 @@ export declare const readProject: Op<
 
 /** The project already holds something of its own, so nothing is brought into it. */
 export type NotEmpty = "not_empty";
-/** Takes a project the caller owns and in which nothing was written yet, one they have joined, and brings into the first
- *  what the second set out to do: its objective, condition and bar, its selection, the questions it draws on with the
- *  version it stands on, and its milestones. It is the second half of a fork, after authority's `forkProject`, and all
- *  of it is written as the caller's own act.
+/** Takes a project the caller owns and in which nothing was written yet, one they have joined, and why, and brings into
+ *  the first what the second set out to do: its objective, condition and bar, its selection, the questions it draws on
+ *  with the version it stands on, and its milestones. It is the second half of a fork, after authority's `forkProject`,
+ *  and all of it is written as the caller's own act: a text that began as a machine's draft keeps the mark that says so,
+ *  and the caller's own reason, given here, is the reason of each act that needs one. No reason that anybody gave in the
+ *  other project is brought.
  *
  *  Not brought: a conclusion, since each project concludes for itself; what was set aside or left; reports, interviews,
  *  claims and shared notes, which are other members' words, given to that project alone; reminders and the watch. What
@@ -1728,27 +1926,33 @@ export type NotEmpty = "not_empty";
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:5th8tp — Fork a project
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+// canon:7zybq2 — An owner of the project declares, changes or withdraws its bar, with a reason
 export declare const startFrom: Op<
-  { readonly project: string; readonly from: string },
+  { readonly project: string; readonly from: string; readonly reason: string },
   { readonly brought: true; readonly withheld: boolean },
-  OwnerRefused | ThingUnknown | NotEmpty,
+  OwnerRefused | ThingUnknown | NotEmpty | TextMalformed,
   "authored"
 >;
 
 // ---- when a member leaves ----
 
 /** What a project is left with if a member goes, from it or from the team: whether they are its only active owner; how
- *  many accounts they may withdraw that an owner could withdraw in their place; whether any watch of the project's
- *  presents as them, and would pause; and how many pieces of confidential material limited to this project they alone
- *  can open, as a count, for them to hand to another of its members first. The last two are `null` where they cannot be
- *  read, which is said and never taken for none. */
+ *  many accounts they may withdraw that an owner could withdraw in their place; which of the project's watches, named
+ *  requests and sweeps present as them, a request under the kind `watch`, as authority names the two; and how many
+ *  pieces of confidential material limited to this project they alone can open, as a count, for them to hand to another
+ *  of its members first. The last two are `null` where they cannot be read, which is said and never taken for none.
+ *
+ *  Leaving the team pauses each of those that present as them, until another member takes it over
+ *  (`slice/operations`' `takeOverAct`). Leaving the project alone pauses none: each goes on presenting as them, who are
+ *  still a member of the team, until another takes it over by the same act. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:2v5tcg — A project always has an owner
 export type IfTheyLeave = {
   readonly onlyOwner: boolean;
   readonly accounts: number;
-  readonly watches: boolean | null;
+  readonly behind: readonly { readonly kind: PauseKind; readonly ref: Id<string> }[] | null;
   readonly confidential: number | null;
 };
 /** The member has not joined the project. */
@@ -1758,9 +1962,9 @@ export type MemberNotJoined = "member_not_joined";
  *
  *  Nothing kept here changes when a member leaves the team or the project. What they wrote stays, under their handle;
  *  a conclusion, a bar, a milestone or a closing of theirs stands until somebody still there changes it. Their reminders
- *  end. What only they could withdraw, an owner may. What was told to them alone is told to nobody. While no owner of a
- *  project is active, whatever is told to its owners is told to everyone who has joined it. Admitted to the member
- *  themself, and to an owner of the project about another, in a session. */
+ *  end (`remindersLeft`). What only they could withdraw, an owner may. No item here is told to owners alone, so a
+ *  project with no active owner is told all that another is. Admitted to the member themself, and to an owner of the
+ *  project about another, in a session. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:r8gy5z — Only an owner removes a participant
@@ -1786,23 +1990,29 @@ export type WatchedCode = SourceNews["news"];
 export type GapCode = Gap["lacks"] | "read_against_condition";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is told
- *  only to members who have joined the project, in their own queue, names only what its reader may see, and is told no
- *  more once the project is closed, but for a reminder and a stance that a published case rests on.
+ *  only to members who have joined the project, in their own queue, and is told no more once the project is closed, but
+ *  for a reminder and a stance that a published case rests on.
+ *
+ *  Each is worked out under its reader's own sight when it is answered: that it is there, its code, its instances and
+ *  its dates are what that reader's own `progressOf`, `gapsOf`, `readStance`, `milestones` and `readProject` say. So
+ *  one that rests on what a reader may not see is not there for them, and nothing tells them that it is for a
+ *  colleague.
  *
  *  *A milestone overdue,* a Status item, once for each day set, to all who have joined. It offers `setMilestone` and
  *  `takeOffMilestone`, and leaves once the milestone is met, moved or taken off.
  *
- *  *A reminder of a milestone,* a To-do, to the member who asked for it alone, once. It leaves by `remindMeOfMilestone`.
+ *  *A reminder of a milestone,* a To-do, to the member who asked for it alone, once. It leaves by
+ *  `remindMeOfMilestone`.
  *
- *  *The work has gone quiet,* a Noticed item, once for each time it does, to all who have joined: what the evidence comes
- *  to against the condition. Its doors are `watchWork`, `closeProject`, `stateObjective` and `setCondition`, and where
- *  the condition is met, the drafting of a case. The project may set it aside, and nothing more is asked in that spell.
- *  A project in which no step was ever taken is never told that it has gone quiet.
+ *  *The work has gone quiet,* a Noticed item, once for each time it does, to all who have joined: what the evidence
+ *  comes to against the condition. Its doors are `watchWork`, `closeProject`, `stateObjective` and `setCondition`, and
+ *  where the condition is met, the drafting of a case. The project may set it aside, and nothing more is asked in that
+ *  spell. A project in which no step was ever taken is never told that it has gone quiet.
  *
- *  *A conclusion to look at again,* a Noticed item, one for each stance with every cause as an instance, to all who have
- *  joined, the member who concluded first. Its doors are `lookedAgain`, `conclude` and `withdrawConclusion`. The project
- *  cannot set it aside; each member may mute it. Whoever has the question's own notice from `slice/understanding` has
- *  this beside it, since one judges the evidence and the other the project's conclusion.
+ *  *A conclusion to look at again,* a Noticed item, one for each stance with every cause as an instance, to all who
+ *  have joined, the member who concluded first. Its doors are `lookedAgain`, `conclude` and `withdrawConclusion`. The
+ *  project cannot set it aside; each member may mute it. Whoever has the question's own notice from
+ *  `slice/understanding` has this beside it, since one judges the evidence and the other the project's conclusion.
  *
  *  *Something new at a watched source,* a Noticed item, once for each look that found it, to all who have joined. It
  *  says nothing of what the change means.
@@ -1821,6 +2031,7 @@ export type GapCode = Gap["lacks"] | "read_against_condition";
 // canon:rj5yxh — Civicsmith sends no email
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+// canon:m3nb22 — A count is a disclosure
 export declare const PROJECTS_ITEMS: readonly [
   milestoneOverdue: ItemKind<Exclude<MilestoneCode, "reminder">>,
   milestoneReminder: ItemKind<Extract<MilestoneCode, "reminder">>,
@@ -1849,7 +2060,8 @@ export type WordsKept = {
     | "interview"
     | "shared_note"
     | "claim"
-    | "watch";
+    | "watch"
+    | "flag";
   readonly written: Written;
   readonly by: Actor;
   readonly at: Instant;
@@ -1870,11 +2082,12 @@ export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
-/** Takes a project, the acts whose words are to go, the ground and why; and removes those words for good wherever they
- *  show, in every version of what holds them, leaving that the act was done, by whom and when, and a tombstone. Whatever
- *  the words were part of stands as it did: a conclusion whose claim went is still one. Under a litigation hold the
- *  confidential ground waits, and the other three go on. A published edition does not change. Rung: terminal; it can
- *  never be undone. */
+/** Takes a project, the acts whose words are to go, the ground and why; and removes those words for good wherever this
+ *  package keeps them, a claim quoted from them among it, in every version of what holds them, leaving that the act was
+ *  done, by whom and when, and a tombstone. Whatever the words were part of stands as it did: a conclusion whose claim
+ *  went is still one. Under a litigation hold the confidential ground waits, and the other three go on. A published
+ *  edition does not change, and what an owner said to authority's own `deactivateProject` is authority's, out of its
+ *  reach. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1924,21 +2137,28 @@ export declare const registerNoneExists: (projects: Projects, reader: NoneExists
  *  public. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 export type OpenedTo = "closed" | "team" | "public";
-/** Answers how far a project's thinking was opened, `closed` for one that published nothing; `null` where it cannot be
- *  read, which is taken as closed. */
+/** Answers how far a project's thinking was opened, `closed` for one that published nothing, and whether what an act
+ *  wrote, or a thing the record holds, would tell of a source that the published case withholds: `true` too for one
+ *  nobody has judged, as one written since. It answers `null` where it cannot be read, which is taken as closed. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
-export type OpenedReader = (project: Id<string>) => OpenedTo | null;
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export type OpenedReader = (project: Id<string>) => {
+  readonly to: OpenedTo;
+  readonly tellsOfSource: (what: ActId | Id<string>) => boolean;
+} | null;
 /** Takes the handle and the reader of the package that signs a case, and registers it; there is one. Until it is, every
  *  project's thinking is closed. Once it answers `team` or `public` of a project, every op here that looks admits any
  *  member's session to that project, but for `projectSkeleton`, `ifTheyLeave` and a milestone's reminders; it admits
- *  nobody to an act. What names something of a source that may not be told is then withheld from them, and said to be.
- *  Nobody outside the team reads anything here: what is opened to the public is taken from `thinkingOf`. */
+ *  nobody to an act. What would tell of a source is then withheld from whoever takes no part in the project, and said to
+ *  be, with that reason: words as `gone` (`source`), and anything else as its page's `sourceWithheld`. What its members
+ *  recalled and shared, and their reports, are read by the team with the rest, and what is withdrawn later is gone for
+ *  all. Nobody outside the team reads anything here: what is opened to the public is taken from `thinkingOf`. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export declare const registerOpened: (projects: Projects, reader: OpenedReader) => Outcome<true, SlotFilled>;
 
-/** Answers how many pieces of confidential material limited to a project a member alone can open further, or `null` where
- *  it cannot be read. */
+/** Answers how many pieces of confidential material limited to a project a member alone can open further, or `null`
+ *  where it cannot be read. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type ConfidentialReader = (project: Id<string>, member: Actor) => number | null;
 /** Takes the handle and the reader of the package that keeps who limited what, and registers it; there is one. Until it
@@ -1953,23 +2173,26 @@ export declare const registerConfidential: (
 
 /** Takes the handle, and returns the reader of a project's selection that `slice/find` starts a search in
  *  (`registerFocus`): what the project selected, a passage by its document; the questions it draws on and has not left;
- *  and what its objective is about. Each is one the call may see, once. `null` where the call does not see the project in
- *  full. It says what is looked at first, and never what may be seen. */
+ *  and what its objective is about. Each is one the call may see, once. `null` where the call does not see the project
+ *  in full. It says what is looked at first, and never what may be seen. */
 // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 // canon:sj96jq — The focus decides what is shown first, never what a member may see
 export declare const focusReader: (projects: Projects) => FocusReader;
 /** The types of what is written here as a search is told of them, for the composition root to give to `slice/find`
- *  (`registerTeamText`): the objective, conclusions' claims and comments, milestones' names, reports, interviews, claims
- *  and shared notes. A search finds each only in its project. What was withdrawn or expunged is found by none, and
- *  neither is what names a thing by an id a colleague may not see: that something is selected or waited for is not said. */
+ *  (`registerTeamText`): the objective, milestones' names, reports on the whole project, interviews, claims and shared
+ *  notes. A search finds each only in its project. What was withdrawn or expunged is found by none, and neither is what
+ *  names a thing by an id a colleague may not see: that something is selected or waited for is not said. Nothing of a
+ *  stance, and no report on one question, is found: a colleague may not see the question, and a search asks only whether
+ *  they see the project. The claim a project adopted is found with its question, whose own package declares it. */
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 // canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const PROJECTS_TEAM_TEXTS: readonly TeamText[];
-/** Takes the handle, and returns whether a project is open, closed or deactivated, which `slice/operations` asks before a
- *  sweep runs (`registerProjectStanding`): `closed` for one closed here, `deactivated` for one closed as abandoned, and
- *  `null` for an id that names no project or where it cannot be read, so that nothing runs. It asks no caller, and
- *  whoever holds it tells the answer only to one who sees the project. */
+/** Takes the handle, and returns whether a project is open, closed or deactivated, which `slice/operations` asks before
+ *  a sweep runs (`registerProjectStanding`): `deactivated` for one closed as abandoned, whatever was closed here
+ *  besides, `closed` for any other closed here, and `null` for an id that names no project or where it cannot be read,
+ *  so that nothing runs. It asks no caller, and whoever holds it tells the answer only to one who sees the project. */
 // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
 // canon:tg3dnr — A project's states
 export declare const standingReader: (projects: Projects) => ProjectStandingReader;
@@ -1978,8 +2201,9 @@ export declare const standingReader: (projects: Projects) => ProjectStandingRead
  *  it asks for rests on, of every open project that has one. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export declare const restingReader: (projects: Projects) => RestingReader;
-/** Takes the handle, and returns what `slice/import` asks of a project (`registerProjects`): its declared bar, or for no
- *  project the team's default, which here alone stands without being declared; and a question as the project reads it. */
+/** Takes the handle, and returns what `slice/import` asks of a project (`registerProjects`): its declared bar, or for
+ *  no project the team's default, which here alone stands without being declared; and a question as the project reads
+ *  it. */
 // canon:962bct — An imported finding is shown against the importing team's own bar
 // canon:vat4nm — The bar is a property of a project, and nothing composes across projects
 export declare const importReader: (projects: Projects) => ProjectsReader;
@@ -2000,7 +2224,9 @@ export declare const factsReader: (projects: Projects) => ProjectFactsReader;
 export declare const openGapReader: (projects: Projects) => OpenGapReader;
 /** Takes the handle, and returns the measurements of the pursuit record (`slice/understanding`'s
  *  `registerPursuitSource`): each time a project's progress came to stand otherwise, dated, with no figure, for whoever
- *  may read that project's thinking. */
+ *  may read that project's thinking and see everything both readings were worked out from. To any other it is left out
+ *  whole, unsaid, since its date alone would tell that something they may not see had moved. */
+// canon:m3nb22 — A count is a disclosure
 // canon:z0917b — Pursuit record
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export declare const measurements: (projects: Projects) => PursuitSource;
@@ -2020,8 +2246,9 @@ export declare const objectiveReader: (projects: Projects) => ActReader;
 // canon:psnfrw — Work product
 export declare const findingsUnderLens: (projects: Projects) => WorkProductSource;
 /** Takes the handle, and returns the projects' lane of the timeline (`substrate/time`'s `registerTimelineSource`): for
- *  entities, each conclusion on a question about one of them and each milestone of a project about one, on its day, among
- *  what the team did, for a call that may read the project. A milestone's day is never beside a public body's own. */
+ *  entities, each conclusion on a question about one of them and each milestone of a project about one, on its day,
+ *  among what the team did, for a call that may read the project. A milestone's day is never beside a public body's
+ *  own. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:d36gem — A milestone, like every date of the team's own, is never a finding about government
 export declare const projectsTimeline: (projects: Projects) => TimelineSource;
@@ -2078,21 +2305,19 @@ export declare const showStake: (
   project: Id<string>,
 ) => Outcome<true, NothingPublished | StakeUnread>;
 
-/** One thing of a project's thinking as it is opened beyond its members: what was ruled out, concluded, reported or
- *  shared, whole; or that something of a source is withheld in its place, with why. */
+/** One thing of a project's thinking as it is opened to the public: a question it drew on, with where the project
+ *  stands; or one act on it, what was ruled out, concluded, taken back or noted and why; or, in place of either, that
+ *  it is withheld, with why. It is never a status report, a shared note, an interview or a claim that a member
+ *  recalled: the first two are never published, and a case carries no recollection. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export type ThinkingOpened =
-  | StanceListed
-  | ConclusionEntry
-  | StatusReport
-  | Interview
-  | SharedNote
-  | RecalledClaim
-  | { readonly withheld: "source" | "limited_material" };
-/** Takes the handle, a project, a position (or `null`) and a limit, and returns what its thinking holds, oldest first, as
- *  it may be opened: nothing that a source or a limit keeps back, and in its place that something is. Members are named
- *  by their handles, for which whoever gives it out puts the credit each has in the case. Internal: it applies no sight,
- *  and is for the package that signs a case, which gives it out only on the publisher's choice of `public`. */
+// canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
+// canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
+// canon:pkg7an — A case carries no recollection, context or human-interest account, however relevant
+export type ThinkingOpened = StanceListed | StanceEntry | { readonly withheld: "source" | "limited_material" };
+/** Takes the handle, a project, a position (or `null`) and a limit, and returns what its thinking holds, oldest first,
+ *  as it may be opened: nothing that a source or a limit keeps back, and in its place that something is. Members are
+ *  named by their handles, for which whoever gives it out puts the credit each has in the case. Internal: it applies no
+ *  sight, and is for the package that signs a case, which gives it out only on the publisher's choice of `public`. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
@@ -2101,7 +2326,14 @@ export declare const thinkingOf: (
   project: Id<string>,
   after: string | null,
   limit: number,
-) => ProjectsPage<ThinkingOpened>;
+) => { readonly items: readonly ThinkingOpened[]; readonly next: string | null };
+
+/** Takes the handle, a project and a member who has left it, or the team, and returns the milestones of which they had
+ *  asked to be reminded when they left, for `slice/plans`, which tells the project's owners once which dated items
+ *  routed their to-dos to somebody who left. It is empty for one who is still there, whose reminders are theirs alone.
+ *  Internal: it applies no sight. */
+// canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
+export declare const remindersLeft: (projects: Projects, project: Id<string>, member: Actor) => readonly MilestoneKey[];
 
 /** A position in one project's feed of what was done here. Positions only increase. */
 export type ProjectPosition = Branded<number, "ProjectPosition">;
@@ -2122,6 +2354,8 @@ export type ProjectChanged = {
     | "milestone_changed"
     | "account_kept"
     | "account_withdrawn"
+    | "statement_applied"
+    | "flag_looked_at"
     | "watched"
     | "closed"
     | "reopened"
