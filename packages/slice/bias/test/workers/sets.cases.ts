@@ -405,6 +405,30 @@ export const Cases = casesObject({
     assert.ok(states.some((one) => one.to === "proposed" && one.reason.startsWith("It is agreed. yyy")));
   },
 
+  // canon:0c3kz4 — Front matter
+  "a title or a reason the bundle's front matter cannot carry as written is taken, and kept whole in the set": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const mixed = "\"a # b\" and 'c # d' # e";
+    const { set } = await make(w, content(undefined, { title: mixed }));
+    assert.equal((await read(w, set)).content.title, mixed);
+    // The bundle's shorter copy would end between the halves of the first of these.
+    const cut = `${"x".repeat(497)}${"\u{1f3db}".repeat(5)}`;
+    value(await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: mixed }));
+    value(await act(w, moveBiasSet, { set, revision: 1, to: "retired", reason: cut }));
+    const history = value(await act(w, biasSetHistory, { set, after: null, limit: 20 })).items;
+    assert.deepEqual(
+      history.flatMap((one) => (one.entry === "moved" ? [one.reason] : [])),
+      [cut, mixed],
+    );
+    const { states } = value(bundleHistory(w.record, w.ctx.ann, set, 0, 20));
+    assert.deepEqual(
+      states.map((one) => one.reason).filter((reason) => reason !== ""),
+      [`${"x".repeat(497)}…`, '"a # b" and \u2019c # d\u2019 # e'],
+    );
+  },
+
   // canon:343836 — A write over a stale base is never silently applied
   // canon:7rne9a — Amending an adopted set makes a new revision of the same set
   "a change offered beside an adopted set waits, is replaced only by who read it, and is adopted or withdrawn": async (
