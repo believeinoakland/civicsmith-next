@@ -9,6 +9,7 @@ import {
   type CaptureRequest,
   captureRequests,
   captureUnder,
+  expungeDocument,
   type NotCaptured,
   partsOf,
   registerNamedRequests,
@@ -26,6 +27,7 @@ import {
 import {
   actor,
   type CallerName,
+  type CasesEnv,
   DAY,
   FACT,
   HOUR,
@@ -52,6 +54,7 @@ const ask = (w: World, who: Who, address: string, given = {}): Promise<CaptureRe
   w.done(who, askForCapture, { address, ...LATER, ...given });
 const mine = async (w: World, who: Who, which: "open" | "refused" | "all" = "all") =>
   (await w.done(who, captureRequests, { which, after: null, limit: 50 })).items;
+const HTML = { headers: { "content-type": "text/html" } };
 const text = (body: string) => ({ headers: { "content-type": "text/plain" }, body });
 const order = (given: Partial<StandingOrder> = {}): StandingOrder => ({
   address: PAGE,
@@ -68,6 +71,18 @@ const order = (given: Partial<StandingOrder> = {}): StandingOrder => ({
 const LOGIN_WANTED = { status: 401, headers: { "www-authenticate": "Basic" } };
 const signsIn = (w: World, address: string, page: { readonly headers: object; readonly body: string }) =>
   w.net.on(address, (request) => (isSigned(request) ? (page as ReturnType<typeof text>) : LOGIN_WANTED));
+
+/** A run of a member's that may direct sign-ins, and the team's browser, which stops at every rendering. */
+async function runWaiting(state: DurableObjectState, env: CasesEnv) {
+  const w = await world(state, env);
+  const fay = await w.founder();
+  const { run, ctx } = await w.runFor(fay);
+  stand(w, "run", run, "fay", { directsLogin: () => true });
+  // The member's browser is read as they act.
+  await w.capture(fay, "https://records.example.gov/other");
+  w.team.stopsAt = (visit) => visit.what === "rendered";
+  return { w, fay, run, ctx };
+}
 
 export const Cases = casesObject({
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -251,6 +266,76 @@ export const Cases = casesObject({
     assert.equal(receipt?.class, "scheduler");
     assert.equal(receipt?.fetch?.signedInAs, "member");
     assert.deepEqual(receipt?.fetch?.directedBy, { directed: "act", kind: "run", act: run });
+  },
+
+  // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "a run's page that came publicly and waits to be rendered is asked for anew once the run is signed in": async (
+    state,
+    env,
+  ) => {
+    const { w, fay, run, ctx } = await runWaiting(state, env);
+    w.net.on(PAGE, (request) => ({ ...HTML, body: html(isSigned(request) ? "<p>theirs</p>" : "<p>public</p>") }));
+    w.team.shown.set(PAGE, { html: html("<p>theirs, drawn</p>") });
+    const asking = { address: PAGE, page: "as_seen" } as const;
+    await w.done(ctx, requestCapture, { ...asking, signIn: null });
+    await w.settle();
+    assert.equal((await mine(w, ctx))[0]?.browser, "browser_down");
+    w.team.stopsAt = null;
+    const signIn = await openedFor(w, fay, run, await signedInAt(w, fay));
+    await w.done(ctx, requestCapture, { ...asking, signIn });
+    await w.settle();
+    const [held] = await mine(w, ctx);
+    assert.equal(held?.state, "captured");
+    const document = held?.document ?? "";
+    const { items } = await w.done(fay, partsOf, { document, after: null, limit: 5 });
+    assert.deepEqual(
+      items.map((part) => part.held?.capture),
+      [sha256(html("<p>theirs</p>"))],
+    );
+    const [receipt] = await w.receipts("operator", sha256(html("<p>theirs, drawn</p>")));
+    assert.equal(receipt?.fetch?.signedInAs, "member");
+    await w.done(fay, expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason: "found out" });
+    await w.settle();
+    assert.equal(
+      [...w.team.members.values()].some((member) => member.places.size > 0),
+      false,
+    );
+  },
+
+  // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "the parts of a run's page that came publicly are never asked for signed in": async (state, env) => {
+    const { w, fay, run, ctx } = await runWaiting(state, env);
+    const seal = "https://records.example.gov/seal.png";
+    const image = { headers: { "content-type": "image/png" } };
+    w.net.on(PAGE, { ...HTML, body: html('<img src="/seal.png">') });
+    w.net.on(seal, { ...image, body: "a", breaks: "browser-stopped" });
+    const asking = { address: PAGE, page: "as_served" } as const;
+    await w.done(ctx, requestCapture, { ...asking, signIn: null });
+    await w.settle();
+    w.net.on(seal, (request) => ({ ...image, body: isSigned(request) ? "for members" : "for all" }));
+    const signIn = await openedFor(w, fay, run, await signedInAt(w, fay));
+    const told = await w.done(ctx, requestCapture, { ...asking, signIn });
+    assert.deepEqual([told.state, told.outstanding, told.browser], ["captured", 1, "browser_down"]);
+    w.clock.advance(5 * MINUTE);
+    await w.settle();
+    const [held] = await mine(w, ctx);
+    assert.deepEqual([held?.state, held?.outstanding], ["captured", 0]);
+    const { items } = await w.done(fay, partsOf, { document: held?.document ?? "", after: null, limit: 5 });
+    assert.equal(items[0]?.held?.capture, sha256("for all"));
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a run's request that waited out its day for the browser says so as it expires": async (state, env) => {
+    const { w, ctx } = await runWaiting(state, env);
+    w.team.down = { ok: false, code: "browser-absent" };
+    await w.done(ctx, requestCapture, { address: PAGE, page: "as_served", signIn: null });
+    await w.settle();
+    w.clock.advance(DAY);
+    await w.settle();
+    const [held] = await mine(w, ctx);
+    assert.deepEqual([held?.state, held?.browser, held?.until], ["expired", "browser_down", null]);
   },
 
   // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it

@@ -192,9 +192,11 @@ export async function askForRun(
     if (!made.ok) return made;
     request = made.value;
   }
-  // One whose document is held whole, or whose bytes only wait to be filed, asks the source nothing more.
+  // One whose document is held whole, or whose bytes only wait to be filed, asks the source nothing more; and the parts
+  // of a page that came publicly go on publicly, so that nothing the source serves a login alone reads as public.
   const left = jsonOrNull<Work>(requestRow(state, request)?.work);
-  const done = held !== null && (held.state === "captured" ? left === null : left?.stage === "file");
+  const done =
+    held !== null && (held.state === "captured" ? left === null || Number(held.signed) === 0 : left?.stage === "file");
   if (signIn !== null && !done) {
     const refused = await goOnSigned(state, ctx, request, signIn);
     if (refused !== null) {
@@ -215,7 +217,7 @@ async function goOnSigned(
 ): Promise<OrderCode | null> {
   const before = requestRow(state, request) as Row;
   const mark = state.drawn();
-  state.write(ctx.caller, (tx) => reopen(state, request, tx, { signed: true, mark }));
+  state.write(ctx.caller, (tx) => reopen(state, request, tx, { signed: true, mark, work: leftFor(before, signIn) }));
   await state.arm();
   const going = { until: state.now() + SIGNED_MS, signIn, thereAndThen: false, inCall: true };
   const refused = await advance(state, ctx, request, mark, going);
@@ -231,6 +233,17 @@ async function goOnSigned(
   return refused;
 }
 
+/** What is left of a request that goes on signed in: where its document came publicly, or from another place, it is
+ *  asked for anew, so that one capture is never part public and part signed in. */
+// canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+function leftFor(row: Row, { place }: SignIn): Work | null {
+  const work = jsonOrNull<Work>(row.work);
+  if (work?.stage === "fetch" && Number(row.signed) === 0) return { stage: "fetch" };
+  if (work?.stage !== "render") return work;
+  const from = work.found.place;
+  return from?.site === place.site && from.whose === place.whose ? work : { stage: "fetch" };
+}
+
 /** Puts a request to work again: from where it stood, or from the start where it brought nothing. How it ended before
  *  is told until it ends again (`endRequest`), and a run's that brought nothing expires a day on once more. */
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
@@ -238,12 +251,12 @@ function reopen(
   state: CaptureState,
   request: string,
   tx: Parameters<typeof runIn>[0],
-  how: { readonly signed: boolean; readonly mark: string | null },
+  how: { readonly signed: boolean; readonly mark: string | null; readonly work: Work | null },
 ): void {
   const due = how.mark === null ? state.now() : state.now() + TERM_MS;
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, browser_said = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, expires = CASE WHEN asker = 'run' AND document IS NULL THEN coalesce(expires, ${state.now() + DAY}) ELSE expires END WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = ${written(how.work ?? { stage: "fetch" })}, signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, browser_said = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, expires = CASE WHEN asker = 'run' AND document IS NULL THEN coalesce(expires, ${state.now() + DAY}) ELSE expires END WHERE request = ${request}`,
   );
 }
 
@@ -269,7 +282,7 @@ export async function retry(
   } else {
     keepBrowser(state.given.fetching, ctx);
     const again = state.commit(ctx.caller, (tx): Outcome<true, OrderCode> => {
-      reopen(state, request, tx, { signed: false, mark: null });
+      reopen(state, request, tx, { signed: false, mark: null, work: jsonOrNull<Work>(row.work) });
       const may = judged(state, ctx, orderFor(requestRow(state, request) as Row, null, false));
       return may.ok ? accept(true) : may;
     });

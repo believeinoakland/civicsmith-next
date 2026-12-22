@@ -55,7 +55,7 @@ import {
   startParts,
   takeParts,
 } from "./parts.ts";
-import { endRequest, orderFor, requestRow } from "./requests.ts";
+import { actOf, endRequest, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
 import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
@@ -67,6 +67,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 /** How long a request whose source failed waits before it is asked again: an hour, then a day. */
 const AGAIN_AFTER: readonly number[] = [HOUR, DAY];
+/** How many times the team's browser may stop at a request's own work, with nothing got further, before it is asked for
+ *  that no more. */
+const STOPS_MAX = 3;
 /** How long one run reads a file whose source can't be asked for the rest of it. */
 const WHOLE_MS = 10 * MINUTE;
 
@@ -98,15 +101,17 @@ type Rendering = {
   readonly served: NonNullable<PartsWork["served"]>;
 };
 
-/** What is left of a request. */
+/** What is left of a request; `stops`, how many times the team's browser stopped at it. */
 export type Work =
   | {
       readonly stage: "fetch";
       readonly body?: { readonly partly: Partly; readonly etag: string };
       /** Whether the source gave no way to be asked for the rest, so that the file is read to its end in one run. */
       readonly whole?: true;
+      readonly stops?: number;
     }
-  | { readonly stage: "render" | "file"; readonly found: Found }
+  | { readonly stage: "render"; readonly found: Found; readonly stops?: number }
+  | { readonly stage: "file"; readonly found: Found }
   | PartsWork;
 
 /** How far one call takes a request: until when, how signed in, and whether it is the very call that names the
@@ -177,7 +182,7 @@ function worked(step: Step, work: Work): Promise<Next | OrderCode> {
     case "fetch":
       return fetched(step, work);
     case "render":
-      return rendered(step, work.found);
+      return rendered(step, work);
     case "file":
       return filed(step, work.found);
     default:
@@ -327,11 +332,14 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
     const { etag } = served.validators;
     // Only a strong tag lets the source be asked for the rest; without one the file is begun again, with more time.
     const strong = etag !== null && !etag.startsWith("W/") && took.partly.bytes > 0;
-    const left: Work = strong
+    const left: Extract<Work, { readonly stage: "fetch" }> = strong
       ? { stage: "fetch", body: { partly: took.partly, etag } }
       : { stage: "fetch", whole: true };
     const tries = Number(row.tries);
-    if (stopped !== null) return wait(step, left, browserAgain(state, stopped), { browser: "browser_down" });
+    if (stopped !== null) {
+      const further = strong && took.partly.bytes > (from?.bytes ?? 0);
+      return noBrowser(step, { ...left, stops: further ? 0 : (work.stops ?? 0) }, stopped);
+    }
     if (took.why === "interrupted" && !(strong && tries < AGAIN_AFTER.length))
       return again(step, left, { reason: "unreachable", status: observed.status });
     if (work.whole === true && took.why === "time")
@@ -345,7 +353,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
       ? [order.address, served.through.original]
       : [observed.requested, observed.servedFrom];
   if (going.signIn === null && took.text !== null && isElsewhere(led[0], led[1]) && asksPassword(took.text))
-    return signInAsked(step, served.through.route, observed.status);
+    return signInAsked(step, served.through.route, observed.status, observed.servedFrom);
   const found: Found = {
     taken: took.took,
     name: nameOf(observed),
@@ -362,28 +370,36 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   };
   const render = found.taken.page !== null && (row.page === "as_seen" || found.taken.page.shell);
   if (!render) return filed(step, found);
-  keepWork(step, { stage: "render", found });
+  keepWork(step, { stage: "render", found, stops: work.stops ?? 0 });
   return "on";
 }
 
-/** Whether a redirect led from an address to another page than the one asked for: one that only changes the scheme, a
- *  leading "www", a slash or an index page's name, or adds a query, leads to the same. */
-export function isElsewhere(asked: string | undefined, served: string | undefined): boolean {
+/** The address of an archive's copy, and in it the address of what it is a copy of. */
+const COPY = /^https?:\/\/web\.archive\.org\/web\/\d{1,14}(?:[a-z]{2}_)?\/(.+)$/is;
+
+/** Whether a redirect led from an address to another page than the one asked for: one that only changes the scheme, its
+ *  own port, a leading "www", a slash or an index page's name, or adds a query, leads to the same, and an archive's copy
+ *  is the page it is a copy of. */
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+function isElsewhere(asked: string | undefined, served: string | undefined): boolean {
   const page = (address: string | undefined): string => {
-    const [, host = "", path = ""] = /^[a-z]+:\/\/(?:www\.)?([^/?#]*)([^?#]*)/i.exec(address ?? "") ?? [];
-    return `${host.toLowerCase()}${path.replace(/\/(?:index\.[a-z]+)?$/i, "")}`;
+    const own = COPY.exec(address ?? "")?.[1] ?? address ?? "";
+    const [, host = "", path = ""] = /^(?:[a-z]+:\/\/)?(?:www\.)?([^/?#]*)([^?#]*)/i.exec(own) ?? [];
+    return `${host.toLowerCase().replace(/:(?:80|443)$/, "")}${path.replace(/\/(?:index\.[a-z]+)?$/i, "")}`;
   };
   return page(asked) !== page(served);
 }
 
-/** Ends a request whose source answered with a page that asks for a sign-in in the document's place. */
+/** Ends a request whose source answered with a page that asks for a sign-in in the document's place, saying where that
+ *  page is if it is another than the one asked for: it may be the document, moved, with a sign-in box on it. */
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-const signInAsked = (step: Step, route: Through["route"], status: number): "stop" =>
+const signInAsked = (step: Step, route: Through["route"], status: number, target: string | null): "stop" =>
   ended(step, {
     ...NOTHING,
     why: "source_refused",
     reason: "login",
     status,
+    target,
     tried: [{ route, outcome: "source_refused", at: step.state.instant() }],
     next: [{ step: "sign_in" }, { step: "own_browser" }, { step: "upload" }, { step: "records_request" }],
   });
@@ -485,11 +501,11 @@ const LOADED_AS: Readonly<Record<string, Loaded["kind"]>> = {
 
 // canon:v4374t — A shell is recognized and not captured as evidence
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
-async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
+async function rendered(step: Step, work: Extract<Work, { readonly stage: "render" }>): Promise<Next | OrderCode> {
   const { state, ctx, order, going } = step;
+  const { found } = work;
   const { taken } = found;
   const shell = taken.page?.shell === true;
-  const work: Work = { stage: "render", found };
   const loads: Loaded[] = [];
   let unkept = false;
   const take = async (load: RenderLoad): Promise<void> => {
@@ -510,7 +526,7 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
       case "visit_over": {
         const visit = await openVisit(state.given.fetching, ctx, order, found.visit);
         if (!visit.ok) return refusedVisit(step, work, visit);
-        keepWork(step, { stage: "render", found: { ...found, visit: visit.value } });
+        keepWork(step, { ...work, found: { ...found, visit: visit.value } });
         return "on";
       }
       case "host_held":
@@ -529,8 +545,10 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
   }
   if (unkept) return unavailable(step, work);
   const { document } = page.value;
-  if (going.signIn === null && page.value.asksPassword && (shell || isElsewhere(order.address, page.value.servedFrom)))
-    return signInAsked(step, found.through.route, found.transport.status);
+  const { servedFrom, asksPassword: asked } = page.value;
+  const elsewhere = isElsewhere(order.address, servedFrom);
+  if (going.signIn === null && asked && (shell || elsewhere))
+    return signInAsked(step, found.through.route, found.transport.status, elsewhere ? servedFrom : null);
   const text = document.length <= PAGE_READ_MAX ? pageText(document, "utf-8") : null;
   if (text === null || isShell(text, order.address)) return unrendered(step, found, shell, "render_empty");
   const capture = await keep(state, document, holderOf(step));
@@ -581,9 +599,12 @@ function unrendered(
  *  since the assistant captures nothing. */
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-async function filed(step: Step, found: Found): Promise<Next> {
+async function filed(step: Step, given: Found): Promise<Next> {
   const { state, ctx, row, going } = step;
-  if (ctx.class === "assistant") return wait(step, { stage: "file", found }, null);
+  if (ctx.class === "assistant") return wait(step, { stage: "file", found: given }, null);
+  // What a member's own call fetched and another call files was finished under their request, which so directs it.
+  const own = given.made.directedBy.directed === "none" && ctx.class !== "interface";
+  const found = own ? { ...given, made: { ...given.made, directedBy: actOf(row) } } : given;
   const { taken, through, made, transport } = found;
   const member = made.onBehalfOf;
   const archived = through.route === "archive" ? through : null;
@@ -877,16 +898,35 @@ const overLimit = (step: Step, over: Over, statedBytes: number | null): "stop" =
     { bound: { bound: overCode(over), limit: over.limit } },
   );
 
+/** The work that asks for the document, and what a step answers. */
+type Asking = Extract<Work, { readonly stage: "fetch" | "render" }>;
+type Answer = Next | OrderCode;
+
+/** Waits for a browser that is down. One that stopped at this request's own work as often as it is let do so is waited
+ *  for no more, since the page or the file may be what stops it: a page then goes the way of one that cannot be
+ *  rendered, and a file ends its request with that reason, which says nothing of its source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:v4374t — A shell is recognized and not captured as evidence
+function noBrowser(step: Step, work: Asking, fault: BrowserFault): Answer | Promise<Answer> {
+  const stops = (work.stops ?? 0) + (fault === "stopped" ? 1 : 0);
+  if (stops < STOPS_MAX)
+    return wait(step, { ...work, stops }, browserAgain(step.state, fault, stops), { browser: "browser_down" });
+  if (work.stage === "render")
+    return unrendered(step, work.found, work.found.taken.page?.shell === true, "browser_stopped");
+  const next = [{ step: "own_browser" }, { step: "upload" }, { step: "records_request" }] as const;
+  return ended(step, { ...NOTHING, why: "browser_stopped", next });
+}
+
 /** Says what a refused fetch comes to: what could not be sent at all is answered as it is, what is held back by our
  *  own pace waits where nobody is waiting for the answer, and what the source said ends the request. */
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
-function refusedFetch(step: Step, work: Work, refused: FetchRefusal & Explained): Next | OrderCode {
+function refusedFetch(step: Step, work: Asking, refused: FetchRefusal & Explained): Answer | Promise<Answer> {
   const { tried, next } = refused;
   const base = { ...NOTHING, tried, next: next as readonly NextStep[] };
   switch (refused.code) {
     case "browser_down":
-      return wait(step, work, browserAgain(step.state, refused.fault), { browser: refused.code });
+      return noBrowser(step, work, refused.fault);
     case "browser_full":
       return wait(step, work, Date.parse(refused.until), { browser: refused.code });
     case "sign_in_asked":
@@ -960,18 +1000,15 @@ function refusedOrder(step: Step, work: Work, code: OrderCode): Next | OrderCode
 }
 
 /** Says what a visit that is not opened comes to: the page is fetched again where it is not held yet. */
-export function refusedVisit(
+function refusedVisit(
   step: Step,
-  work: Work,
+  work: Extract<Work, { readonly stage: "render" }>,
   refused: FetchRefusal | { readonly ok: false; readonly code: "visit_over" },
-): Next | OrderCode {
+): Answer | Promise<Answer> {
   if (refused.code === "host_held") return wait(step, work, Date.parse(refused.until));
   if (refused.code === "visit_over") {
-    if (work.stage === "render") {
-      keepWork(step, { stage: "fetch" });
-      return "on";
-    }
-    return "stop";
+    keepWork(step, { stage: "fetch", stops: work.stops ?? 0 });
+    return "on";
   }
   return refusedFetch(step, work, { ...refused, tried: [], next: [] } as FetchRefusal & Explained);
 }

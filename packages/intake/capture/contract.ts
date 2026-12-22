@@ -620,7 +620,14 @@ export type NotCapturedReason =
   | OwnHost
   | AddressNotCovered
   | PrivateAddress
-  | RenderEmpty;
+  | RenderEmpty
+  | BrowserStopped;
+
+/** The team's browser stopped each time this was fetched or rendered, three times over, and was asked for it no more: the
+ *  file or the page may be what stops it. It says nothing of the source. A page that is no shell is captured as it was
+ *  served; a part is one the page lacks. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type BrowserStopped = "browser_stopped";
 
 /** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
  *  be told. */
@@ -631,14 +638,16 @@ export type FormatNotTaken = "format_not_taken";
  *  application's shell; and what goes with that code (`null` for what does not): the source's reason, the failure's,
  *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the size stated
  *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
- *  and where a refused redirect led, `null` where the browser stopped it without saying; each route tried; and what
- *  could be done next, the lightest first.
+ *  and where a refused redirect led, `null` where the browser stopped it without saying, or where the page that asks for
+ *  a password was served; each route tried; and what could be done next, the lightest first.
  *
  *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
  *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
- *  page at the very address asked is captured, sign-in box and all, and so is that page when its own address is named.
+ *  page at the very address asked is captured, sign-in box and all, and so is that page when its own address, `target`, is
+ *  named: it may be the document itself, moved. An archive's copy counts as the page it is a copy of.
  *  `private_address`: the host's name leads to a private network. A browser of the team's that is down or full is no
- *  answer of the source's, and the capture waits for it. */
+ *  answer of the source's, and the capture waits for it, unless it stops at this very work each time
+ *  (`BrowserStopped`). */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
@@ -653,6 +662,7 @@ export type NotCaptured = {
     | "drive_not_a_document"
     | "drive_shell"
     | PrivateAddress
+    | BrowserStopped
     | ApplicationShell
     | OverLimit
     | FormatNotTaken
@@ -845,9 +855,10 @@ export type RequestState =
   | "withdrawn";
 
 /** One request to capture one address: its id; the address; who asked and when; how a page is captured; what it is
- *  for, as `Purpose` is told; where it stands, and until when it waits; what the team's browser said where it waits for
- *  that, or needs a sign-in anew because of it (`null` for not): that it is down, asked again within the hour, or full,
- *  neither of which says anything of the source or counts as a failure of it; the document it brought in or found, where
+ *  for, as `Purpose` is told; where it stands, and until when it waits; what the team's browser said where it, or the
+ *  parts of its page, wait for that, where it needs a sign-in anew because of it, or where it was waiting for that as it
+ *  expired (`null` for not): that it is down, asked again within the hour, or full, neither of which says anything of the
+ *  source or counts as a failure of it; the document it brought in or found, where
  *  the call may see it; how many parts and files are outstanding; why it brought nothing, with what could be done
  *  next; and when it expires, `null` for a member's, which does not. */
 // canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
@@ -903,8 +914,9 @@ export type RunMissing = "run_missing";
  *
  *  Signed in, which fetch allows only where the run's member directed the run to use that place and their session is
  *  live, the source is asked in this call and in no other, as in a member's own; the system records what came, in a
- *  call of its own, as fetched under the run. A request the run made of the address goes on so. What is left when the
- *  call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
+ *  call of its own, as fetched under the run. A request the run made of the address goes on so, its document asked for
+ *  anew where it was coming publicly; but a page that is held already as it came publicly gets its parts publicly too.
+ *  What is left when the call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:5h729s — Let the assistant request captures while it works
