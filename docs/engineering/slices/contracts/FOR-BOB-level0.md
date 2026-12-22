@@ -1,5 +1,7 @@
 # For Bob: what the first six parts will refuse, limit or ask
 
+*Replaced the same day by `FOR-BOB-level0-sorted.md`: nine questions are Bob's, and the rest are answered there. This page is kept for its numbering.*
+
 22 December 2026. The contracts of six parts of Civicsmith are written: fetching from outside sources, the log of where the team has looked, declared bias, the team's full export, AI accounts, and guides. No code is written yet, so everything here is easy to change.
 
 **What you need to do.** Answer the 20 questions in the first section. Until you do, each part is built as recommended. Then skim the 121 refusals and limits after them, which you have not ruled on, and object to any that is wrong. The ones in bold are those a member is least likely to expect.

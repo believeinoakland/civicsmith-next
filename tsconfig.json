@@ -162,6 +162,18 @@
     },
     {
       "path": "packages/slice/case-document/test"
+    },
+    {
+      "path": "packages/slice/publication/test"
+    },
+    {
+      "path": "packages/slice/network/test"
+    },
+    {
+      "path": "packages/tool/case-checker/test"
+    },
+    {
+      "path": "packages/slice/public-read/test"
     }
   ]
 }
