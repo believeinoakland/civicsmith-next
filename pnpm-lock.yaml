@@ -1059,6 +1059,12 @@ importers:
 
   packages/slice/ai-accounts:
     dependencies:
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../../fleet/keyholder
+      '@civicsmith/fleet-provider-programs':
+        specifier: workspace:*
+        version: link:../../fleet/provider-programs
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc

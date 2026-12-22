@@ -8,11 +8,12 @@ import { accept, refuse } from "./outcome.ts";
 import { type AiState, MACHINE } from "./state.ts";
 import { ACCOUNT, KEY_PLACE } from "./tables.ts";
 
-/** How long a place no account has yet is left alone: longer than a hand-over to the gateway takes. */
+/** How long after a place was made, or after its form lapsed, one no account has is left alone: longer than an act that
+ *  makes a place takes to give it to an account, and longer than what a form sent takes to reach the store. */
 export const PLACE_GRACE = 10 * 60_000;
 
 /** Records a new place, drawn at random and used once, and has the alarm set for emptying it, so that however the
- *  connecting it is for ends, a key left in it goes. */
+ *  connecting it is for ends, a key put in it goes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
@@ -22,37 +23,47 @@ export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
   return place;
 }
 
-/** Hands a key to the gateway's store at a new place, and answers the place. */
+/** Has a form made by which a key is put at a new place straight from the browser, and answers the place with it. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-export async function putKey(
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export async function keyForm(
   state: AiState,
   by: Actor,
-  key: string,
-): Promise<Outcome<C.KeyPlace, C.KeyStoreUnavailable | C.KeyRefused>> {
-  const { keys } = state.given.reach;
-  if (keys === null) return refuse("key_store_unavailable");
+  plan: C.ListedPlan,
+): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: C.SecretForm }, C.KeyStoreUnavailable>> {
+  const form = state.given.reach.keys?.form ?? null;
+  if (form === null) return refuse("key_store_unavailable");
   const place = await newPlace(state, by);
-  const put = await keys.put(place, key);
-  return put.ok ? accept(place) : put;
+  const give = await form(place, plan);
+  if (!give.ok) return give;
+  // Recorded before the form is shown to anyone, so a place given up is emptied again once nothing more can be sent to it.
+  state.write(by, (put) =>
+    put(sql`UPDATE ${KEY_PLACE} SET lapses_ms = ${Date.parse(give.value.lapses)} WHERE place = ${place}`),
+  );
+  return accept({ place, give: give.value });
 }
 
 /** Whether a place is still recorded: one that took too long may have been emptied meanwhile. */
 export const keepPlace = (state: AiState, place: C.KeyPlace): boolean =>
   state.row(sql`SELECT 1 AS held FROM ${KEY_PLACE} WHERE place = ${place}`) !== null;
 
-/** Every place no live account has or waits for a key in, with when it was made. */
+/** Every place no live account has or waits for a key in, with the instant from which it can be emptied for good. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export const strayPlaces = (state: AiState): readonly { readonly place: C.KeyPlace; readonly made: number }[] =>
+export const strayPlaces = (state: AiState): readonly { readonly place: C.KeyPlace; readonly due: number }[] =>
   state
     .rows(
-      sql`SELECT place, made_ms FROM ${KEY_PLACE} p WHERE NOT EXISTS (SELECT 1 FROM ${ACCOUNT} a WHERE a.removed_at IS NULL AND (a.place = p.place OR a.key_due = p.place)) ORDER BY made_ms, place`,
+      sql`SELECT place, MAX(made_ms, lapses_ms) AS last_ms FROM ${KEY_PLACE} p WHERE NOT EXISTS (SELECT 1 FROM ${ACCOUNT} a WHERE a.removed_at IS NULL AND (a.place = p.place OR a.key_due = p.place)) ORDER BY made_ms, place`,
     )
-    .map((row) => ({ place: row.place as C.KeyPlace, made: Number(row.made_ms) }));
+    .map((row) => ({ place: row.place as C.KeyPlace, due: Number(row.last_ms) + PLACE_GRACE }));
 
-/** Empties a place no account has any more, and answers whether it is empty; one that cannot be now is found again. */
+/** Empties a place no account has any more, and answers whether it is empty. One that cannot be now is found again, and
+ *  so is one whose form may still bring a key. */
 export async function emptyPlace(state: AiState, place: C.KeyPlace | null): Promise<boolean> {
   if (place === null) return true;
   const removed = await (state.given.reach.keys?.remove(place) ?? Promise.resolve(refuse("key_store_unavailable")));
-  if (removed.ok) state.write(MACHINE, (put) => put(sql`DELETE FROM ${KEY_PLACE} WHERE place = ${place}`));
+  if (removed.ok)
+    state.write(MACHINE, (put) =>
+      put(sql`DELETE FROM ${KEY_PLACE} WHERE place = ${place} AND lapses_ms + ${PLACE_GRACE} <= ${state.nowMs()}`),
+    );
   return removed.ok;
 }
