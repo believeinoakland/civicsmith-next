@@ -207,6 +207,7 @@
     },
     {
       "path": "packages/slice/find/test"
+      "path": "packages/slice/following/test"
     }
   ]
 }
