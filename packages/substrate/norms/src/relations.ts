@@ -23,7 +23,8 @@ import type * as C from "../contract.ts";
 import { NORM_TYPE, PACKAGE_NAME, parseRelationsOf, RELATION_ROLES, TEMPORAL_ROLES } from "./declare.ts";
 import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
-import { heldText, kindOf, normDetail, portionRow, portionSeen, withdrawalOf } from "./norms.ts";
+import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
+import { heldText, kindOf, normDetail, portionRow, portionSeen, textReadable, withdrawalOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   calendarDate,
@@ -203,8 +204,8 @@ export function kindOfRole(state: NormsState, role: C.RelationRole): KindInfo | 
 
 // ---- relations ----
 
-/** A relation as held, with its withdrawal. */
-export function relationFrom(state: NormsState, row: Row): C.Relation {
+/** A relation as held, with its withdrawal, its detail as the call may read it. */
+export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.Relation {
   const id = text(row.id);
   return {
     id: id as C.FactId,
@@ -214,7 +215,7 @@ export function relationFrom(state: NormsState, row: Row): C.Relation {
     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
     cites: json(row.cites),
     effective: row.effective === null ? null : json(row.effective),
-    detail: json(row.detail),
+    detail: relationDetailSeen(state, ctx, id, json(row.detail)),
     grade: { scale: "connection", letter: "B" },
     proposal: textOrNull(row.proposal) as C.ProposalId | null,
     by: text(row.by) as C.Relation["by"],
@@ -260,6 +261,42 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
   return path.ok ? { norm: value.norm, path: path.path } : null;
 }
 
+/** An end as a relation's validator is shown it: its kind, its detail and its held text, as the call may read them. */
+function endJudged(state: NormsState, ctx: CallContext, row: Row): C.RelationEndJudged {
+  const detail = normDetail(state, ctx, row);
+  const readable = textReadable(state, ctx, kindOf(row), json(row.detail));
+  return { kind: kindOf(row), detail, text: readable ? heldText(row) : null };
+}
+
+/** A relation's detail as the layer's validator judges it, with the ends' kinds, details and held texts as the call
+ *  may read them, the one judgment a relation's detail meets whether written, proposed or taken up: the detail to hold and the parts of it that name passages and events, or the refusal. */
+export function relationDetailJudged(
+  state: NormsState,
+  layer: Layer,
+  ctx: CallContext,
+  kind: C.RelationWrite["kind"],
+  from: Row,
+  to: Row,
+  detail: C.RelationWrite["detail"],
+): Outcome<
+  ReturnType<typeof answered>,
+  C.DetailRefused | C.DetailNotTaken,
+  { readonly end?: "from" | "to"; readonly layerCode?: string }
+> {
+  const judged = judgedDetail(
+    layer.registration.detail.relation,
+    ctx,
+    {
+      kind,
+      from: endJudged(state, ctx, from),
+      to: endJudged(state, ctx, to),
+      detail,
+    },
+    detail,
+  );
+  return judged.ok ? accept(answered(judged.value)) : judged;
+}
+
 /** Writes a relation of a kind the layer claimed or added, as the caller's act. */
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
@@ -301,18 +338,12 @@ export function writeRelationAs(
     if ("date" in effective && !calendarDate(effective.date)) return refuse("date_malformed");
     if ("event" in effective && !eventSeen(state, ctx, effective.event)) return refuse("event_unknown");
   }
-  const detail = judgedDetail(
-    layer.registration.detail.relation,
-    ctx,
-    {
-      kind: relation.kind,
-      from: { kind: kindOf(from), detail: normDetail(state, ctx, from) },
-      to: { kind: kindOf(to), detail: normDetail(state, ctx, to) },
-      detail: relation.detail,
-    },
-    relation.detail,
-  );
+  const detail = relationDetailJudged(state, layer, ctx, relation.kind, from, to, relation.detail);
   if (!detail.ok) return detail;
+  // A passage or an event the detail names is the relation's own: the caller must see each, as it sees the citation.
+  const { detail: held, names } = detail.value;
+  if (!namedPassages(names).every((one) => state.sees(ctx, one.document))) return refuse("relation_uncited");
+  if (!namedEvents(names).every((one) => eventSeen(state, ctx, one))) return refuse("event_unknown");
   const proposal = relation.proposal;
   return state.transact(ctx, (tx) => {
     const id = newFact(state, tx, "relation", fromEnd.norm);
@@ -327,15 +358,16 @@ export function writeRelationAs(
       to_path: toEnd.path,
       cites: canonical(cites),
       effective: effective === null ? null : canonical(effective),
-      detail: canonical(detail.value),
+      detail: canonical(held),
       proposal,
       by: ctx.caller,
       at: state.now(),
       reason,
     });
-    const [held] = state.rowsIn(tx, sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
-    if (held === undefined) throw new TypeError("norms: a relation just written is not read back");
-    return accept(relationFrom(state, held));
+    holdNames(tx, id, names);
+    const [row] = state.rowsIn(tx, sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
+    if (row === undefined) throw new TypeError("norms: a relation just written is not read back");
+    return accept(relationFrom(state, ctx, row));
   });
 }
 
@@ -371,7 +403,7 @@ export function relationsAt(
   const state = NormsState.of(norms).serve();
   if (state.normRow(ctx, norm) === null) return refuse("norm_unknown");
   if (!setKnown(state, set)) return refuse("set_unknown");
-  return accept(relationsAtRows(state, ctx, norm, set).map((row) => relationFrom(state, row)));
+  return accept(relationsAtRows(state, ctx, norm, set).map((row) => relationFrom(state, ctx, row)));
 }
 
 /** The most relations one page holds. */
@@ -412,7 +444,7 @@ export async function relationsOfRun(
         relationSeen(state, ctx, row),
     );
   const page = rows.slice(0, limit);
-  const items = page.map((row) => relationFrom(state, row));
+  const items = page.map((row) => relationFrom(state, ctx, row));
   return accept({ items, next: rows.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
 

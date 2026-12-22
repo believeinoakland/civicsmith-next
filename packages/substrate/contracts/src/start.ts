@@ -20,8 +20,11 @@ import type {
   ContractMoneyReader,
   Contracts,
   MoneyReaderClosed,
+  NotAContract,
   PartyReader,
   PartyReaderClosed,
+  Period,
+  RecordAbsent,
   RegistrationRefused,
 } from "../contract.ts";
 import { holdClauseRun, holdTermsRun, recordContractRun, setKindRun, setPeriodRun } from "./acts.ts";
@@ -41,7 +44,14 @@ import {
   withdrawSubcontract,
 } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { clauseAtRun, contractsOfKindRun, contractValueRun, debtServiceRun, readContractRun } from "./reads.ts";
+import {
+  clauseAtRun,
+  contractsOfKindRun,
+  contractValueRun,
+  debtServiceRun,
+  periodOfRun,
+  readContractRun,
+} from "./reads.ts";
 import { ContractsState } from "./state.ts";
 import { HUB_BOUND, joinSubcontractRun, neighboursOf, withdrawSubcontractRun } from "./subcontracts.ts";
 
@@ -126,6 +136,15 @@ export function clauseAt(
   ref: ClauseRef,
 ): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
   return clauseAtRun(ContractsState.of(contracts), ctx, ref);
+}
+
+/** The contract's period, as the call may see it. */
+export function periodOf(
+  contracts: Contracts,
+  ctx: CallContext,
+  contract: unknown,
+): Outcome<Period, NotAContract | RecordAbsent> {
+  return periodOfRun(ContractsState.of(contracts), ctx, contract);
 }
 
 /** Registers the party reader, while none is and no call has been served. */

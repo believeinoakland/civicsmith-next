@@ -1,10 +1,12 @@
-// The passages a layer's detail names: a validator's answer read as a detail and its parts, the parts checked to lie in
-// the detail, held beside the norm or the force, and each part withheld from a read whose call may not see a passage it
-// rests on. This is the one place a detail is read into; the layers never withhold a part themselves.
+// The passages and events a layer's detail names: a validator's answer read as a detail and its parts, the parts checked
+// to lie in the detail, held beside the norm, the force or the relation, and each part withheld from a read whose call
+// may not see a passage or an event it rests on. This is the one place a detail is read into; the layers never
+// withhold a part themselves.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { canonical, isObject, json, passage, within } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
@@ -32,9 +34,10 @@ function at(detail: JsonValue, path: C.DetailPath): JsonValue | undefined {
   return here;
 }
 
-/** A part as given, its passages read; a part that names no place in the detail, or a passage that is not one, is the
- *  layer's defect. */
-function partOf(detail: JsonValue, part: C.DetailPart): C.DetailPart {
+/** A part as given, its passages and events read; a part that names no place in the detail, a passage that is not one,
+ *  an event that is no id, or (where `events` is false) any event, is the layer's defect. A part naming no event is
+ *  held without `events`, as parts were before a part could name one. */
+function partOf(detail: JsonValue, part: C.DetailPart, events: boolean): C.DetailPart {
   const path = part.at;
   const formed =
     Array.isArray(path) &&
@@ -45,25 +48,38 @@ function partOf(detail: JsonValue, part: C.DetailPart): C.DetailPart {
   if (!formed) throw new TypeError("norms: a layer named a part its detail does not hold");
   const rests = part.rests.map((one) => passage(one));
   if (rests.some((one) => one === null)) throw new TypeError("norms: a layer named a passage that is not one");
-  return { at: [...path], rests: rests as CitedPassage[] };
+  const named = part.events ?? [];
+  if (!Array.isArray(named) || !named.every((one) => typeof one === "string" && one.length > 0))
+    throw new TypeError("norms: a layer named an event that is not one");
+  if (!events && named.length > 0) throw new TypeError("norms: a force's detail named an event");
+  const held = { at: [...path], rests: rests as CitedPassage[] };
+  return named.length === 0 ? held : { ...held, events: [...named] };
 }
 
 export function namedDetail(detail: JsonValue, names: readonly C.DetailPart[]): C.NamedDetail {
   return new Named(detail, names) as unknown as C.NamedDetail;
 }
 
-/** A validator's answer read as the detail to hold and the parts of it that name passages (none for a bare detail). */
-export function answered(value: JsonValue | C.NamedDetail): {
+/** A validator's answer read as the detail to hold and the parts of it that name passages and events (none for a bare
+ *  detail); `events` is false for a force's detail, which names none. */
+export function answered(
+  value: JsonValue | C.NamedDetail,
+  events = true,
+): {
   readonly detail: JsonValue;
   readonly names: readonly C.DetailPart[];
 } {
   if (!(value instanceof Named)) return { detail: value as JsonValue, names: [] };
-  return { detail: value.detail, names: value.names.map((part) => partOf(value.detail, part)) };
+  return { detail: value.detail, names: value.names.map((part) => partOf(value.detail, part, events)) };
 }
 
 /** Every passage the parts rest on. */
 export const namedPassages = (names: readonly C.DetailPart[]): readonly CitedPassage[] =>
   names.flatMap((part) => part.rests);
+
+/** Every event the parts rest on. */
+export const namedEvents = (names: readonly C.DetailPart[]): readonly EventId[] =>
+  names.flatMap((part) => part.events ?? []);
 
 /** Holds the parts a detail names beside the norm or force it belongs to; nothing for a detail naming none. */
 export function holdNames(tx: Transaction, subject: string, names: readonly C.DetailPart[]): void {
@@ -72,22 +88,26 @@ export function holdNames(tx: Transaction, subject: string, names: readonly C.De
   if (!appended.ok) throw new TypeError(`norms: a detail's parts were refused (${appended.code})`);
 }
 
-/** The parts held for a norm's or a force's detail. */
+/** The parts held for a norm's, a force's or a relation's detail. */
 export function namesOf(state: NormsState, subject: string): readonly C.DetailPart[] {
   const [row] = state.rows(sql`SELECT names FROM ${DETAIL_NAMES} WHERE subject = ${subject}`);
   return row === undefined ? [] : json<readonly C.DetailPart[]>(row.names);
 }
 
-/** The detail with each part `hidden` answers true for withheld: left out of a list, `null` as an object's field. A
- *  part inside one already withheld goes with it. */
+/** The detail with each part withheld that rests on a passage `hidden` answers true for, or on an event the call may
+ *  not see: left out of a list, `null` as an object's field. A part inside one already withheld goes with it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function withheld(
+  state: NormsState,
+  ctx: CallContext,
   detail: JsonValue,
   names: readonly C.DetailPart[],
   hidden: (one: CitedPassage) => boolean,
 ): JsonValue {
-  const paths = new Set(names.filter((part) => part.rests.some(hidden)).map((part) => JSON.stringify(part.at)));
+  const gonePart = (part: C.DetailPart) =>
+    part.rests.some(hidden) || (part.events ?? []).some((one) => !state.seesEvent(ctx, one));
+  const paths = new Set(names.filter(gonePart).map((part) => JSON.stringify(part.at)));
   if (paths.size === 0) return detail;
   const gone = (path: readonly (string | number)[]) => paths.has(JSON.stringify(path));
   const rebuilt = (value: JsonValue, path: readonly (string | number)[]): JsonValue => {
@@ -119,6 +139,8 @@ export function normDetailSeen(
   textReadable: boolean,
 ): JsonValue {
   return withheld(
+    state,
+    ctx,
     detail,
     namesOf(state, id),
     (one) => !state.sees(ctx, one.document) || (!textReadable && text !== null && within(one, text)),
@@ -128,4 +150,10 @@ export function normDetailSeen(
 /** A force's detail as the call may read it: a part withheld where a passage it rests on lies in a document the call
  *  may not see. */
 export const forceDetailSeen = (state: NormsState, ctx: CallContext, id: string, detail: JsonValue): JsonValue =>
-  withheld(detail, namesOf(state, id), (one) => !state.sees(ctx, one.document));
+  withheld(state, ctx, detail, namesOf(state, id), (one) => !state.sees(ctx, one.document));
+
+/** A relation's detail as the call may read it: a part withheld where a passage it rests on lies in a document the
+ *  call may not see, or an event it rests on is one `substrate/time` refuses the call. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const relationDetailSeen = (state: NormsState, ctx: CallContext, id: string, detail: JsonValue): JsonValue =>
+  withheld(state, ctx, detail, namesOf(state, id), (one) => !state.sees(ctx, one.document));

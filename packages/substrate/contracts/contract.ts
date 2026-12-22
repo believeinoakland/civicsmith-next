@@ -49,6 +49,7 @@ import {
 } from "./src/declare.ts";
 import {
   clauseAt as clauseAtImpl,
+  periodOf as periodOfImpl,
   registerMoneyReader as registerMoneyReaderImpl,
   registerPartyReader as registerPartyReaderImpl,
   startContracts as startContractsImpl,
@@ -395,6 +396,18 @@ export const clauseAt: (
   ctx: CallContext,
   ref: ClauseRef,
 ) => Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> = clauseAtImpl;
+
+/** Takes the handle, the call's context and a contract's id from outside, and answers, synchronously, the contract's
+ *  period as `readContract` gives it, each bound citing a clause the call may not see withheld; or refuses. Any caller
+ *  may read it, the scheduler's consumers among them. Read by `substrate/obligations`, which sets the period beside an
+ *  obligation under a contract's clause. */
+// canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
+// canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+export const periodOf: (
+  contracts: Contracts,
+  ctx: CallContext,
+  contract: unknown,
+) => Outcome<Period, NotAContract | RecordAbsent> = periodOfImpl;
 
 /** Takes a kind (or `null` for all), a position and a limit (at most 500), and answers a page of contract records,
  *  each with the call's sight applied as `readContract` applies it. */
