@@ -230,8 +230,8 @@ function judgeThreshold(
 const step = (one: Step): Step => one;
 
 /** The recipe a built-in kind composes over its inputs when none is given: a count of one table's rows; the total of
- *  one table's amount column, or its one number column; and the share, ratio or difference of the first input to the
- *  second, each a table counted or a figure. */
+ *  one table's amount column, or its one number column; and the share (the ratio of the counts), ratio or difference
+ *  of the first input to the second, each a table counted or a figure. */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 function defaultRecipe(
   kind: CalculationKind,
@@ -258,16 +258,16 @@ function defaultRecipe(
     return recipe([step({ as: "total", op: "sum", from: first.name, field: field.name })], "total");
   }
   if (second === undefined || inputs.length !== 2) return null;
-  if (kind === "share" && isTable(first.name) && isTable(second.name))
-    return recipe([step({ as: "share", op: "share", part: first.name, whole: second.name })], "share");
   const value = (name: string, as: string): readonly Step[] =>
     isTable(name) ? [step({ as, op: "count", from: name })] : [];
   const ref = (name: string, as: string) => (isTable(name) ? as : name);
   const a = ref(first.name, "a_count");
   const b = ref(second.name, "b_count");
   const counted = [...value(first.name, "a_count"), ...value(second.name, "b_count")];
-  if (kind === "ratio")
-    return recipe([...counted, step({ as: "ratio", op: "ratio", numerator: a, denominator: b })], "ratio");
+  // A share of one table's rows in another's is the ratio of their counts: the grammar's share step takes a part
+  // selected from its whole, which two declared tables are not.
+  if (kind === "ratio" || kind === "share")
+    return recipe([...counted, step({ as: kind, op: "ratio", numerator: a, denominator: b })], kind);
   if (kind === "difference")
     return recipe([...counted, step({ as: "difference", op: "difference", a, b })], "difference");
   return null;

@@ -193,23 +193,24 @@ type Jurisdiction = ReturnType<Parameters<typeof startEntities>[3]>;
 /** The zone Port Ellery's profile holds. */
 export const ZONE = "America/Halifax";
 
-/** The test profile Port Ellery, with a second contracts source whose body the profile marks as publishing no
- *  contract numbers. */
+/** The test profile Port Ellery, with a space of suppliers' numbers. */
 export function portEllery(): Profile {
   const id = profileId("test-port-ellery");
   const held = id === null ? null : get(id);
   if (held === null) assert.fail("the test profile is held");
-  const profile = structuredClone(held);
-  (profile.standard_sources as JsonValue[]).push({
-    source: "Ellery Water Board agreements",
-    kind: "contract",
-    issuer: "Ellery Water Board",
-    level: "city",
-    key: "water-board",
-    cite: { re: "\\bEllery\\s+Water\\s+Board\\s+agreement\\b", flags: "i" },
-    publication: { published: false, basis: "TEST" },
-    basis: "TEST",
-  });
+  const profile = structuredClone(held) as Profile & { spaces: Record<string, JsonValue> };
+  profile.spaces.vendor = {
+    label: "supplier number",
+    forms: [
+      {
+        form: "V-######",
+        pattern: { re: "V-?(\\d{1,6})" },
+        normal: ["V-", { group: 1, unpad: true }],
+        clean: { spaces: "remove", upper: true },
+        basis: "TEST",
+      },
+    ],
+  };
   return profile;
 }
 

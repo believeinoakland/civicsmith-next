@@ -1,0 +1,175 @@
+// Money facts from tables: adopting a binding, asking for rows to be written, the consumer writing them through money's
+// act, and the resolver money's slot is filled with.
+import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { readFact } from "@civicsmith/substrate-money";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { adoptBinding, bindingResolver, readMoneyIngest, writeMoneyFromTable } from "../../contract.ts";
+import {
+  act,
+  column,
+  entity,
+  fireOnce,
+  identifier,
+  looked,
+  refusedWith,
+  table,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+const CSV =
+  "vendor,payer,fund,amount,paid\r\nV-100,V-999,231-00,1500.00,2025-03-15\r\nV-404,V-999,231-00,20.00,2025-03-16\r\nV-100,V-999,999-99,7.00,2025-03-17\r\n";
+const COLUMNS = [
+  column("vendor", "string", { role: "payee", resolves: { space: "vendor" } }),
+  column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+  column("fund", "string", { role: "fund", resolves: { space: "fund" } }),
+  column("amount", "number", { role: "amount", unit: "USD" }),
+  column("paid", "date", { role: "period" }),
+];
+const ROLES = {
+  amount: { column: "amount" },
+  payer: { column: "payer" },
+  payee: { column: "vendor" },
+  payer_fund: { column: "fund" },
+  period: { column: "paid" },
+  kind: { value: "payment" },
+  phase: { value: "actual" },
+  stage: { value: "paid" },
+  basis: { value: "cash" },
+  currency: { value: "USD" },
+};
+
+export const Cases = casesObject({
+  // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+  "a binding maps money's roles to columns declared with them, or one value for every row, and is adopted once": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    assert.deepEqual([binding.table, binding.by, binding.roles.kind], [t.key, "ann", { value: "payment" }]);
+    assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES }), binding);
+    const refused = async (roles: unknown) =>
+      refusedWith(await act(w, adoptBinding, { table: t.key, roles }), "binding_roles_refused");
+    await refused({ ...ROLES, payee: { column: "amount" } });
+    await refused({ ...ROLES, kind: { value: "loan" } });
+    await refused({ ...ROLES, payer: { value: "V-999" } });
+    const { currency: _c, ...missing } = ROLES;
+    await refused(missing);
+    await refused({ ...ROLES, colour: { value: "red" } });
+    refusedWith(await act(w, adoptBinding, { table: sha256("none"), roles: ROLES }), "table_unknown");
+    refusedWith(await act(w, adoptBinding, { table: t.key, roles: ROLES }, w.ctx.sessionless), "not_a_member");
+    const untested = await world(s, { hypothesisTest: false });
+    refusedWith(await act(untested, adoptBinding, { table: t.key, roles: ROLES }), "hypotheses_unreadable");
+  },
+
+  // canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
+  // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "a member's request is written in the background, each row's outcome kept, a repeat writing no row twice": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const sewer = await entity(w, "fund", "Sewer Fund");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, vendor, "vendor", "V-100");
+    await identifier(w, sewer, "fund", "231-00");
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    refusedWith(
+      await act(w, writeMoneyFromTable, { binding: binding.key, rows: null, reason: null }),
+      "reason_missing",
+    );
+    refusedWith(await act(w, writeMoneyFromTable, { binding: binding.key, rows: null, reason: " " }), "text_malformed");
+    refusedWith(await act(w, writeMoneyFromTable, { binding: binding.key, rows: [99], reason: null }), "arguments_malformed");
+    refusedWith(await act(w, writeMoneyFromTable, { binding: sha256("none"), rows: [2], reason: null }), "binding_unknown");
+    refusedWith(
+      await act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null }, w.ctx.sessionless),
+      "not_a_member",
+    );
+    const { ingest } = await wrote(w, writeMoneyFromTable, {
+      binding: binding.key,
+      rows: null,
+      reason: "the whole year's ledger",
+    });
+    const before = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+    assert.deepEqual([before.done, before.outcomes.items, before.reason, before.rows], [
+      false,
+      [],
+      "the whole year's ledger",
+      null,
+    ]);
+    await fireOnce(w);
+    const after = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+    assert.equal(after.done, true);
+    const [written, refusedPayee, refusedFund] = after.outcomes.items;
+    assert.deepEqual(refusedPayee, { row: "3", refused: "binding_refused", detail: "payee" });
+    assert.deepEqual(refusedFund, { row: "4", refused: "binding_refused", detail: "payerFund" });
+    const fact = written !== undefined && "written" in written ? written.written : "";
+    const read = await looked(w, readFact, { fact });
+    assert.deepEqual(
+      [read.fact.by, read.fact.source, read.fact.payer.stated && read.fact.payer.fund],
+      ["machine:substrate-money", { tableRow: { table: t.key, row: "2", binding: binding.key } }, sewer],
+    );
+    const again = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+    await fireOnce(w);
+    const repeat = await looked(w, readMoneyIngest, { ingest: again.ingest, after: null, limit: 10 });
+    assert.deepEqual(repeat.outcomes.items, [{ row: "2", alreadyWritten: fact }]);
+    assert.deepEqual(repeat.rows, [2]);
+    refusedWith(await act(w, readMoneyIngest, { ingest: sha256("none"), after: null, limit: 10 }), "ingest_unknown");
+    refusedWith(await act(w, readMoneyIngest, { ingest, after: "x", limit: 10 }), "position_malformed");
+    refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 0 }), "arguments_malformed");
+  },
+
+  // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  "a party's column read through a captured crosswalk resolves through its other end's space": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, vendor, "vendor", "V-100");
+    const walk = value(
+      await table(w, "local,official\r\nacme,V-100\r\n", [
+        column("local", "string", { role: "crosswalk_from" }),
+        column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+      ]),
+    ).written;
+    const t = value(
+      await table(w, "vendor,payer,amount,paid\r\nacme,V-999,5.00,2025-03-15\r\n", [
+        column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } }),
+        column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+        column("amount", "number", { role: "amount", unit: "USD" }),
+        column("paid", "date", { role: "period" }),
+      ]),
+    ).written;
+    const { payer_fund: _f, ...roles } = ROLES;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles });
+    const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+    await fireOnce(w);
+    const [outcome] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
+    const fact = outcome !== undefined && "written" in outcome ? outcome.written : "";
+    const read = await looked(w, readFact, { fact });
+    assert.equal(read.fact.payee.stated && read.fact.payee.entity, vendor);
+  },
+
+  "the binding resolver answers an adopted binding only for its table and only to a call that sees the table": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const resolver = bindingResolver(w.analysis);
+    assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
+      binding: binding.key,
+      table: t.key,
+      adoptedBy: "ann",
+      at: binding.at,
+    });
+    assert.equal(value(resolver(w.ctx.ann, sha256("other") as never, binding.key)), null);
+    assert.equal(value(resolver(w.ctx.ann, t.key, sha256("other") as never)), null);
+  },
+});

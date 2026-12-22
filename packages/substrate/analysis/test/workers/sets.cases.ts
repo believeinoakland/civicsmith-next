@@ -1,0 +1,286 @@
+// Frozen sets, draws, visits and the estimate over them; frozen tables of the uses of powers; and counts over them as
+// calculations.
+import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareObligation, linkUse } from "@civicsmith/substrate-obligations";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  createCalculation,
+  freezeSet,
+  freezeUses,
+  readCalculation,
+  recordDraw,
+  recordVisit,
+  spotCheck,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  day,
+  entity,
+  event,
+  looked,
+  PROJECT_A,
+  page,
+  RULE,
+  refusedWith,
+  type World,
+  world,
+  wrote,
+  YEAR,
+} from "./support.ts";
+
+/** Freezes the documents given as a set, as Ann. */
+const frozen = (w: World, ids: readonly string[]) =>
+  wrote(w, freezeSet, { query: "requests answered late", ids, focus: null });
+
+/** Records a draw of n from the set with the seed, carrying a question. */
+const drawn = (w: World, set: string, n: number, seed = "2025-04-01 lottery") =>
+  wrote(w, recordDraw, { set, n, seed, question: "Was the request answered?", focus: null });
+
+/** Records Ann's visit, her testimony a fresh document she wrote. */
+const visit = (w: World, draw: string, item: string, finding: string, ctx = w.ctx.ann, author = "ann") =>
+  act(
+    w,
+    recordVisit,
+    { draw, item, testimony: captured(w, false, author), finding, exhibits: [], observedAt: day("2025-04-02") },
+    ctx,
+  );
+
+export const Cases = casesObject({
+  // canon:vja5dn — A count over the team's own record is a recipe over a frozen set, with its denominator
+  "a frozen set holds the ids a query answered, the same ids again answering the set held, and is counted by a recipe":
+    async (s) => {
+      const w = await world(s);
+      const ids = [captured(w), captured(w), captured(w)];
+      const set = await frozen(w, ids);
+      assert.deepEqual([set.size, set.ids, set.key], [3, [...ids].sort(), sha256([...ids].sort().join("\n"))]);
+      assert.deepEqual(await frozen(w, [...ids].reverse()), set);
+      const count = await wrote(w, createCalculation, {
+        question: "How many?",
+        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+        period: YEAR,
+        kind: "count",
+        inputs: [{ name: "requests", ref: { set: set.key } }],
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      });
+      assert.deepEqual(count.results.value, { figure: { value: "3", sign: "+", precision: "exact" } });
+      assert.deepEqual(count.grade.grade, { scale: "capture", letter: null });
+      const hidden = captured(w, true);
+      refusedWith(await act(w, freezeSet, { query: "q", ids: [...ids, hidden] }, w.ctx.bo), "ids_refused");
+      refusedWith(await act(w, freezeSet, { query: "q", ids: [ids[0], ids[0]], focus: null }), "ids_refused");
+      refusedWith(await act(w, freezeSet, { query: "q", ids: ["DOC-2026-9999"], focus: null }), "ids_refused");
+      refusedWith(await act(w, freezeSet, { query: " ", ids, focus: null }), "text_malformed");
+      refusedWith(await act(w, freezeSet, { query: "q", ids, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
+      refusedWith(await act(w, freezeSet, { query: "q", ids, focus: null }, w.ctx.sessionless), "not_a_member");
+      refusedWith(
+        await act(w, freezeSet, { query: "q", ids: Array.from({ length: 100_001 }, (_, i) => `DOC-${i}`), focus: null }),
+        "ids_over",
+      );
+      w.fakes.hypotheses.add(ids[1] as string);
+      refusedWith(await act(w, freezeSet, { query: "q", ids, focus: null }), "hypothesis_cited");
+      const untested = await world(s, { hypothesisTest: false });
+      refusedWith(await act(untested, freezeSet, { query: "q", ids: [], focus: null }), "hypotheses_unreadable");
+      w.fakes.hypotheses.clear();
+      const withHidden = await frozen(w, [...ids, captured(w, true)]);
+      const hiddenCount = await wrote(w, createCalculation, {
+        question: "How many?",
+        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+        period: YEAR,
+        kind: "count",
+        inputs: [{ name: "requests", ref: { set: withHidden.key } }],
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      });
+      refusedWith(await act(w, readCalculation, { calculation: hiddenCount.id }, w.ctx.bo), "calculation_unknown");
+      assert.equal((await looked(w, readCalculation, { calculation: count.id }, w.ctx.bo)).id, count.id);
+    },
+
+  // canon:mwxrgv — A draw is made over a frozen set and reproduces exactly from its seed, the set's fingerprint and the items drawn
+  // canon:k3jpex — A draw ranks every key on the SHA-256 of the seed and the key, takes the first n, and reads no clock
+  // canon:rg0c19 — A draw may carry the question each drawn item is judged by
+  "a draw over a frozen set reproduces from its seed, carries its question, and refuses a sample larger than the set":
+    async (s) => {
+      const w = await world(s);
+      const ids = Array.from({ length: 6 }, () => captured(w));
+      const set = await frozen(w, ids);
+      const one = await drawn(w, set.key, 3);
+      const again = await drawn(w, set.key, 3);
+      assert.deepEqual(again, one);
+      assert.deepEqual([one.n, one.frameSize, one.sample.length, one.method, one.question], [
+        3,
+        6,
+        3,
+        "bio-draw/1",
+        "Was the request answered?",
+      ]);
+      const other = await drawn(w, set.key, 3, "another seed");
+      assert.notEqual(other.key, one.key);
+      refusedWith(await act(w, recordDraw, { set: set.key, n: 7, seed: "s", question: null, focus: null }), "draw_refused");
+      refusedWith(await act(w, recordDraw, { set: set.key, n: 2, seed: "", question: null, focus: null }), "draw_refused");
+      refusedWith(await act(w, recordDraw, { set: sha256("x"), n: 2, seed: "s", question: null, focus: null }), "set_unknown");
+      refusedWith(await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: " ", focus: null }), "text_malformed");
+      refusedWith(await act(w, recordDraw, { set: set.key, n: 1.5, seed: "s", question: null, focus: null }), "arguments_malformed");
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: null, focus: PROJECT_A }, w.ctx.bo),
+        "focus_refused",
+      );
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: null, focus: null }, w.ctx.sessionless),
+        "not_a_member",
+      );
+    },
+
+  // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+  // canon:ybe348 — A spot-check visit needs no photo
+  "a visit is a member's own testimony about a drawn item, with or without a photo": async (s) => {
+    const w = await world(s);
+    const set = await frozen(w, Array.from({ length: 4 }, () => captured(w)));
+    const d = await drawn(w, set.key, 2);
+    const item = d.sample[0] as string;
+    const made = (await visit(w, d.key, item, "yes")) as { ok: true; value: { written: { finding: string; exhibits: [] } } };
+    assert.deepEqual([made.ok, made.value.written.finding, made.value.written.exhibits], [true, "yes", []]);
+    const notDrawn = set.ids.find((id) => !d.sample.includes(id)) as string;
+    refusedWith(await visit(w, d.key, notDrawn, "yes"), "item_not_drawn");
+    refusedWith(await visit(w, d.key, item, "yes", w.ctx.ann, "bo"), "testimony_refused");
+    refusedWith(await visit(w, d.key, item, "maybe"), "vocabulary_unknown");
+    refusedWith(await visit(w, sha256("x"), item, "yes"), "set_unknown");
+    refusedWith(await visit(w, d.key, item, "yes", w.ctx.sessionless), "not_a_member");
+    const base = { draw: d.key, item, testimony: captured(w, false, "ann"), finding: "no", exhibits: [] };
+    refusedWith(await act(w, recordVisit, { ...base, observedAt: { value: "soon" } }), "date_malformed");
+    refusedWith(await act(w, recordVisit, { ...base, testimony: captured(w, true, "bo") }, w.ctx.bo), "document_unknown");
+    refusedWith(
+      await act(
+        w,
+        recordVisit,
+        { ...base, testimony: captured(w, false, "bo"), exhibits: [captured(w, true)], observedAt: null },
+        w.ctx.bo,
+      ),
+      "document_unknown",
+    );
+  },
+
+  // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
+  // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
+  // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
+  // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
+  // canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+  // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+  "the estimate over visits gives the judged share, its exact interval and what was counted apart": async (s) => {
+    const w = await world(s);
+    const set = await frozen(w, Array.from({ length: 20 }, () => captured(w)));
+    const d = await drawn(w, set.key, 5);
+    refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }), "none_judged");
+    const [a, b, c, e] = d.sample as [string, string, string, string, string];
+    await visit(w, d.key, a, "yes");
+    await visit(w, d.key, b, "no");
+    await visit(w, d.key, c, "yes");
+    await visit(w, d.key, c, "no", w.ctx.bo, "bo");
+    await visit(w, d.key, e, "could_not_tell");
+    const read = await looked(w, spotCheck, { draw: d.key, confidence: null });
+    const est = read.estimate;
+    assert.deepEqual(
+      [est.setSize, est.drawn, est.judged, est.yes, est.share, est.estimated, est.assumption],
+      [20, 5, 2, 1, "0.500000000000", "10.000000000000", "simple_random_draw"],
+    );
+    assert.deepEqual(est.apart, { couldNotTell: 1, disagree: 1, notVisited: 1 });
+    assert.deepEqual(est.inTension, [c]);
+    assert.equal(est.interval.confidence, "0.95");
+    assert.equal(est.interval.low <= 10 && est.interval.high >= 10, true);
+    assert.deepEqual(est.grade, { scale: "testimony", letter: "D", author: "ann" });
+    assert.equal(read.visits.length, 5);
+    const narrow = (await looked(w, spotCheck, { draw: d.key, confidence: "0.5" })).estimate.interval;
+    assert.equal(narrow.high - narrow.low <= est.interval.high - est.interval.low, true);
+    refusedWith(await act(w, spotCheck, { draw: d.key, confidence: "1.5" }), "arguments_malformed");
+    await act(
+      w,
+      recordVisit,
+      { draw: d.key, item: a, testimony: captured(w, true, "ann"), finding: "yes", exhibits: [], observedAt: null },
+    );
+    refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }, w.ctx.bo), "set_unknown");
+  },
+
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+  // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
+  "a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const doc = captured(w);
+      const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
+      const n = await wrote(w, declareNorm, {
+        citation: "P.E.B.L. § 12",
+        kind: "ordinance",
+        issuer: { name: "Port Ellery Selectboard" },
+        held: { state: "text", text: [page(doc)] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: stated("2020-01-01"), end: stated("2099-12-31") },
+        basis: null,
+        supersedes: null,
+        reason: "The selectboard governs the town under it.",
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      const power = await wrote(w, declareObligation, {
+        fields: {
+          modality: "power",
+          obligor: clerk,
+          obligee: null,
+          actingFor: null,
+          performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
+          source: { kind: "norm", norm: n.id, path: null },
+          commitsTo: null,
+          trigger: { kind: "date", date: day("2026-02-02") },
+          due: { basis: "rule", rule: RULE, office: null },
+          exceptions: [],
+          enforcer: null,
+          observers: [],
+          matter: null,
+          reported: [],
+          delegation: null,
+          reviews: null,
+          focus: null,
+        },
+        clause: "§ 12(1): may waive a fee",
+      });
+      const waiver = await event(w, "waiver", "2026-02-10", [clerk]);
+      const discretion = await event(w, "discretion", "2026-01-10", [clerk]);
+      for (const one of [waiver, discretion])
+        await wrote(w, linkUse, { obligation: power.obligation, event: one.id, linked: true, reason: "it cites § 12" });
+      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      assert.deepEqual(uses.table.header, [
+        "event",
+        "kind",
+        "decider",
+        "subject",
+        "subject_class",
+        "date",
+        "reason",
+        "outcome",
+        "relationship",
+      ]);
+      assert.equal(uses.table.rows, 2);
+      assert.deepEqual(uses.rowGrades, [
+        { scale: "testimony", letter: "D", author: "ann" },
+        { scale: "testimony", letter: "D", author: "ann" },
+      ]);
+      assert.deepEqual(uses.grade, { scale: "testimony", letter: "D", author: "ann" });
+      const d = await wrote(w, recordDraw, { set: uses.table.key, n: 1, seed: "s", question: null, focus: null });
+      assert.equal([waiver.id, discretion.id].includes(d.sample[0] as never), true);
+      refusedWith(await act(w, freezeUses, { office: "ENT-2026-nothing", from: null, to: null, focus: null }), "entity_unknown");
+      refusedWith(await act(w, freezeUses, { office: null, from: "Feb", to: null, focus: null }), "date_malformed");
+      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
+      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.sessionless), "not_a_member");
+      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.scheduler), "class_refused");
+    },
+});

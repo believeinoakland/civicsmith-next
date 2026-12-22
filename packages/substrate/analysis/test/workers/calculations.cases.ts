@@ -1,0 +1,401 @@
+// Creating, trying, accepting, reading, listing and exporting calculations; their grades, what is withheld, and
+// what the packages above read of them.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { withdrawFact } from "@civicsmith/substrate-money";
+import {
+  acceptCalculation,
+  type Calculation,
+  calculationsOf,
+  createCalculation,
+  exportCalculation,
+  gradeFactsOf,
+  readCalculation,
+  staleSince,
+  trialEvaluation,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  column,
+  entity,
+  fireOnce,
+  later,
+  looked,
+  PROJECT_A,
+  page,
+  payment,
+  refusedWith,
+  table,
+  targetPolicy,
+  value,
+  world,
+  wrote,
+  YEAR,
+} from "./support.ts";
+
+const CSV = "office,closed\r\nClerk,yes\r\nClerk,no\r\nPorts,yes\r\nPorts,\r\n";
+const COLUMNS = [column("office"), column("closed")];
+const TERMS = { counts: "requests closed within the year", population: null, definition: null, measuresOn: null };
+
+/** A calculation's arguments over the inputs given, of the kind given, each field overridable. */
+const args = (inputs: readonly unknown[], over: Record<string, unknown> = {}) => ({
+  question: "How many requests were closed in 2025?",
+  terms: TERMS,
+  period: YEAR,
+  kind: "count",
+  inputs,
+  recipe: null,
+  threshold: null,
+  methodNote: null,
+  evidenceOf: [],
+  focus: null,
+  ...over,
+});
+
+const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
+const valueOf = (c: { readonly results: Calculation["results"] }) =>
+  "figure" in c.results.value ? (c.results.value.figure as { value: string }).value : JSON.stringify(c.results.value);
+
+export const Cases = casesObject({
+  // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
+  // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
+  // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+  // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
+  "a count over a table is evaluated at creation, keyed, graded by its weakest input, and read as stored": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
+    assert.equal(valueOf(made), "4");
+    assert.deepEqual(made.inputs, [{ name: "requests", ref: { table: t.key }, fingerprint: t.key }]);
+    assert.deepEqual(made.grade.inputs, [
+      { name: "requests", grade: { scale: "capture", letter: "C" }, why: "derivation_cap" },
+    ]);
+    assert.deepEqual(made.grade.grade, { scale: "capture", letter: "C" });
+    assert.deepEqual([made.engine, made.kind, made.status, made.accepted, made.method], [
+      "recipe",
+      "count",
+      "unchecked",
+      null,
+      "bio-calc/1",
+    ]);
+    assert.match(made.resultKey, /^[0-9a-f]{64}$/);
+    assert.deepEqual(await looked(w, readCalculation, { calculation: made.id }), made);
+    assert.equal(made.results.trace.length, 1);
+  },
+
+  // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
+  "a trial answers what creation would store and writes nothing": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const asked = args([{ name: "requests", ref: { table: t.key } }]);
+    const { methodNote: _n, evidenceOf: _e, focus: _f, ...trialArgs } = asked;
+    const trial = await looked(w, trialEvaluation, trialArgs);
+    const page1 = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 });
+    assert.deepEqual(page1.items, []);
+    const made = await wrote(w, createCalculation, asked);
+    assert.deepEqual(trial, { results: made.results, target: null, grade: made.grade });
+  },
+
+  // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+  // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
+  "a built-in share, ratio and difference compose their recipe, and a share carries its denominator": async (s) => {
+    const w = await world(s);
+    const whole = value(await table(w, CSV, COLUMNS)).written;
+    const part = value(await table(w, "office,closed\r\nClerk,yes\r\n", COLUMNS)).written;
+    const inputs = [
+      { name: "closed", ref: { table: part.key } },
+      { name: "all", ref: { table: whole.key } },
+    ];
+    const share = await wrote(w, createCalculation, args(inputs, { kind: "share" }));
+    assert.deepEqual(share.results.denominator, figure("4"));
+    assert.equal(valueOf(share), "0.250000000000");
+    const ratio = await wrote(w, createCalculation, args(inputs, { kind: "ratio" }));
+    assert.equal(valueOf(ratio), "0.250000000000");
+    const difference = await wrote(w, createCalculation, args(inputs, { kind: "difference" }));
+    assert.deepEqual(difference.results.value, { figure: { value: "3", sign: "-", precision: "exact" } });
+    const none = await wrote(
+      w,
+      createCalculation,
+      args(
+        [
+          { name: "closed", ref: { figure: figure("1"), cites: page(captured(w)) } },
+          { name: "all", ref: { figure: figure("0"), cites: page(captured(w)) } },
+        ],
+        { kind: "ratio" },
+      ),
+    );
+    assert.deepEqual(none.results.value, { undetermined: { undetermined: true, why: "division_by_zero" } });
+  },
+
+  // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+  // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+  "a total over money facts counts a withdrawn fact apart, never as zero": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const one = await payment(w, town, vendor, "$1,000.00");
+    const two = await payment(w, town, vendor, "$250.50");
+    await wrote(w, withdrawFact, { fact: two, reason: "a duplicate" });
+    const made = await wrote(
+      w,
+      createCalculation,
+      args([{ name: "paid", ref: { moneyFacts: [one, two] } }], { kind: "total" }),
+    );
+    assert.equal(valueOf(made), "1000.00");
+    assert.deepEqual(made.results.apart, { undetermined: 0, outOfView: 0, withdrawn: 1 });
+    assert.equal(made.results.transfersBetweenFunds, false);
+  },
+
+  // canon:0fw818 — The grammar is closed, and any other step is refused by name
+  // canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
+  // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
+  // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
+  // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
+  // canon:fvwqew — A ranking names its quantity or formula, scope and period, cites its inputs and states what it could not count
+  // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
+  "creating a calculation refuses each malformed part, an unseen input, a recipe outside the grammar, and a hypothesis":
+    async (s) => {
+      const w = await world(s);
+      const t = value(await table(w, CSV, COLUMNS)).written;
+      const input = [{ name: "requests", ref: { table: t.key } }];
+      const recipe = (steps: readonly unknown[], output: string) => ({
+        method: "bio-calc/1",
+        inputs: [{ name: "requests", kind: "table" }],
+        steps,
+        output,
+      });
+      const make = (over: Record<string, unknown>, ctx = w.ctx.ann) => act(w, createCalculation, args(input, over), ctx);
+      refusedWith(await act(w, createCalculation, args([])), "arguments_malformed");
+      refusedWith(await make({ question: " " }), "text_malformed");
+      refusedWith(await make({}, w.ctx.sessionless), "not_a_member");
+      refusedWith(await make({ kind: "score" }), "vocabulary_unknown");
+      refusedWith(await make({ period: { value: "2025-13-40", precision: "day", zone: "America/Halifax" } }), "date_malformed");
+      refusedWith(
+        await act(w, createCalculation, args([{ name: "x", ref: { table: "0".repeat(64) } }])),
+        "input_unknown",
+      );
+      const hidden = captured(w, true);
+      refusedWith(
+        await act(
+          w,
+          createCalculation,
+          args([{ name: "x", ref: { figure: figure("3"), cites: page(hidden) } }], { kind: "total", recipe: null }),
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+      refusedWith(await make({ recipe: recipe([{ as: "m", op: "multiply", from: "requests" }], "m") }), "recipe_refused");
+      refusedWith(await make({ kind: "span" }), "recipe_refused");
+      refusedWith(
+        await act(
+          w,
+          createCalculation,
+          args(
+            [
+              { name: "a", ref: { figure: { ...figure("3"), currency: "USD" }, cites: page(captured(w)) } },
+              { name: "b", ref: { figure: { ...figure("4"), currency: "CAD" }, cites: page(captured(w)) } },
+            ],
+            { kind: "difference" },
+          ),
+        ),
+        "recipe_refused",
+      );
+      refusedWith(await make({ threshold: { norm: "STD-2026-9999", path: null } }), "threshold_refused");
+      const share = recipe(
+        [
+          { as: "yes", op: "select", from: "requests", where: [{ field: "closed", test: "eq", value: "yes" }] },
+          { as: "share", op: "share", part: "yes", whole: "requests" },
+        ],
+        "share",
+      );
+      refusedWith(await make({ kind: "outcome_share", recipe: share }), "population_missing");
+      refusedWith(await make({ kind: "ranking", recipe: share }), "ranking_refused");
+      refusedWith(
+        await make({ evidenceOf: [{ obligation: "DUT-2026-0001", occurrence: "OCC-nothing" }] }),
+        "evidence_refused",
+      );
+      refusedWith(await make({ focus: PROJECT_A }, w.ctx.bo), "focus_refused");
+      w.fakes.hypotheses.add("HYP-2026-0001");
+      refusedWith(
+        await act(w, createCalculation, args([{ name: "h", ref: { calculation: "HYP-2026-0001" } }])),
+        "hypothesis_cited",
+      );
+      const untested = await world(s, { hypothesisTest: false });
+      refusedWith(await act(untested, createCalculation, args(input)), "hypotheses_unreadable");
+      const measured = await wrote(
+        w,
+        createCalculation,
+        args(input, {
+          kind: "outcome_share",
+          recipe: share,
+          terms: { ...TERMS, population: "requests to the clerk", definition: "closed means answered" },
+        }),
+      );
+      // The row whose cell is empty may be closed or not, so the share is undetermined and the row counted apart.
+      assert.deepEqual(measured.results.value, { undetermined: { undetermined: true, why: "total_undetermined" } });
+      const traced = measured.results.trace.reduce((sum, one) => sum + (one.setAside as readonly unknown[]).length, 0);
+      assert.deepEqual([measured.results.apart.undetermined > 0, measured.results.apart.undetermined], [true, traced]);
+    },
+
+  // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+  // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
+  "acceptance recomputes and is recorded where it agrees, and is refused with nothing written where it differs":
+    async (s) => {
+      const w = await world(s);
+      const t = value(await table(w, CSV, COLUMNS)).written;
+      const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
+      const accepted = await wrote(w, acceptCalculation, { calculation: made.id });
+      assert.deepEqual([accepted.calculation, accepted.by], [made.id, "ann"]);
+      const read = await looked(w, readCalculation, { calculation: made.id });
+      assert.deepEqual([read.status, read.accepted?.by], ["agrees", "ann"]);
+      refusedWith(await act(w, acceptCalculation, { calculation: made.id }), "already_accepted");
+      const town = await entity(w, "body", "Town of Ellery");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const fact = await payment(w, town, vendor);
+      const paid = await wrote(w, createCalculation, args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }));
+      await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
+      refusedWith(await act(w, acceptCalculation, { calculation: paid.id }), "recompute_differs");
+      assert.equal((await looked(w, readCalculation, { calculation: paid.id })).accepted, null);
+      refusedWith(await act(w, acceptCalculation, { calculation: paid.id }, w.ctx.sessionless), "not_a_member");
+      refusedWith(await act(w, acceptCalculation, { calculation: "CALC-2026-9999" }), "calculation_unknown");
+    },
+
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  "a calculation with any input a caller may not see is answered to them exactly as an absent one": async (s) => {
+    const w = await world(s);
+    const open = value(await table(w, CSV, COLUMNS)).written;
+    const hiddenDoc = captured(w, true);
+    const made = await wrote(
+      w,
+      createCalculation,
+      args(
+        [
+          { name: "requests", ref: { table: open.key } },
+          { name: "goal", ref: { figure: figure("3"), cites: page(hiddenDoc) } },
+        ],
+        { focus: PROJECT_A, recipe: { method: "bio-calc/1", inputs: [{ name: "requests", kind: "table" }], steps: [{ as: "n", op: "count", from: "requests" }], output: "n" } },
+      ),
+    );
+    refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+    refusedWith(gradeFactsOf(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+    refusedWith(gradeFactsOf(w.analysis, w.ctx.ann, "CALC-2026-9999"), "calculation_unknown");
+    assert.deepEqual(value(gradeFactsOf(w.analysis, w.ctx.ann, made.id)), {
+      grade: made.grade,
+      accepted: false,
+      status: "unchecked",
+    });
+    const shared = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: open.key } }], { focus: PROJECT_A }));
+    assert.equal((await looked(w, readCalculation, { calculation: shared.id }, w.ctx.bo)).focus, null);
+    assert.equal(shared.focus, PROJECT_A);
+    const page1 = await looked(w, calculationsOf, { focus: PROJECT_A, input: null, after: null, limit: 10 }, w.ctx.bo);
+    assert.deepEqual(
+      page1.items.map((one) => one.id),
+      [shared.id],
+    );
+  },
+
+  "calculations are listed by focus or by input, a page at a time, in the order made": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++)
+      ids.push((await wrote(w, createCalculation, args([{ name: `r${i}`, ref: { table: t.key } }], { focus: PROJECT_A }))).id);
+    const first = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 2 });
+    assert.deepEqual(
+      first.items.map((one) => one.id),
+      ids.slice(0, 2),
+    );
+    const rest = await looked(w, calculationsOf, { focus: PROJECT_A, input: null, after: first.next, limit: 2 });
+    assert.deepEqual([rest.items.map((one) => one.id), rest.next], [ids.slice(2), null]);
+    refusedWith(await act(w, calculationsOf, { focus: PROJECT_A, input: t.key, after: null, limit: 2 }), "arguments_malformed");
+    refusedWith(await act(w, calculationsOf, { focus: PROJECT_A, input: null, after: "z", limit: 2 }), "position_malformed");
+  },
+
+  // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+  "a recipe calculation exports as a spreadsheet of its tables and steps": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
+    const file = await looked(w, exportCalculation, { calculation: made.id });
+    assert.equal(file.name, `${made.id}.xlsx`);
+    const bytes = Uint8Array.from(atob(file.file), (ch) => ch.charCodeAt(0));
+    assert.deepEqual([bytes[0], bytes[1]], [0x50, 0x4b]);
+    refusedWith(await act(w, exportCalculation, { calculation: "CALC-2026-9999" }), "calculation_unknown");
+  },
+
+  // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+  // canon:92cya3 — Where a measure's definition differs from the target's own, that is said beside the result
+  // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
+  "a target read against a policy that binds its own body is met or not met, its definition said beside": async (s) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const pledge = await targetPolicy(w, harbour, "at_least", figure("0.4"));
+    const whole = value(await table(w, CSV, COLUMNS)).written;
+    const part = value(await table(w, "office,closed\r\nClerk,yes\r\n", COLUMNS)).written;
+    const made = await wrote(
+      w,
+      createCalculation,
+      args(
+        [
+          { name: "closed", ref: { table: part.key } },
+          { name: "all", ref: { table: whole.key } },
+        ],
+        {
+          kind: "target",
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [
+              { name: "closed", kind: "table" },
+              { name: "all", kind: "table" },
+            ],
+            steps: [
+              { as: "n", op: "count", from: "closed" },
+              { as: "d", op: "count", from: "all" },
+              { as: "share", op: "ratio", numerator: "n", denominator: "d" },
+            ],
+            output: "share",
+          },
+          threshold: { norm: pledge.id, path: null },
+        },
+      ),
+    );
+    assert.deepEqual(made.target, {
+      norm: pledge.id,
+      body: harbour,
+      definition: "no_definition_stated",
+      reading: { binds: true, met: "not_met" },
+    });
+    refusedWith(
+      await act(w, createCalculation, args([{ name: "all", ref: { table: whole.key } }], { kind: "target" })),
+      "threshold_refused",
+    );
+  },
+
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  "a calculation whose money fact is withdrawn is marked stale once, its stored results unchanged": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const fact = await payment(w, town, vendor);
+    const made = await wrote(w, createCalculation, args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }));
+    await fireOnce(w);
+    assert.deepEqual(value(staleSince(w.analysis, w.ctx.ann, null, 10)).items, []);
+    await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
+    later(w, 61);
+    await fireOnce(w);
+    const feed = value(staleSince(w.analysis, w.ctx.ann, null, 10));
+    assert.deepEqual(
+      feed.items.map((one) => [one.calculation, one.input]),
+      [[made.id, "paid"]],
+    );
+    later(w, 61);
+    await fireOnce(w);
+    assert.deepEqual(value(staleSince(w.analysis, w.ctx.ann, feed.next, 10)).items, []);
+    const read = await looked(w, readCalculation, { calculation: made.id });
+    assert.deepEqual([read.status, read.results], ["stale", made.results]);
+    refusedWith(staleSince(w.analysis, w.ctx.ann, null, 0), "arguments_malformed");
+    refusedWith(staleSince(w.analysis, w.ctx.ann, 99 as never, 10), "position_malformed");
+  },
+});
