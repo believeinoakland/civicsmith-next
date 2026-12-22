@@ -3,7 +3,6 @@
 
 import type { Marker } from "@civicsmith/found-formats-pdf";
 import type { Rect } from "@civicsmith/found-passages";
-import { glyphs } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   CalibrationAnswer,
@@ -42,12 +41,6 @@ export const pictureMark = (page: number): Marker => ({
   codes: "",
   count: 0,
 });
-
-/** Whether a page has no text and nothing undecoded, and a picture is marked on it. */
-export const isBarePicture = ({ text, undetermined }: LadderPage): boolean =>
-  glyphs(text) === 0 &&
-  !undetermined.some(isUndecoded) &&
-  undetermined.some((mark) => mark.reason !== "word-gap-undetermined");
 
 const OWN_TEXT_MAX = 64;
 

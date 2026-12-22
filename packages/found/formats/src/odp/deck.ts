@@ -91,6 +91,16 @@ export type Slide = {
   readonly hiddenShapes: number[];
   notes: Notes | null;
   readonly comments: Piece[];
+  /** What is said of its pictures and those of what hangs on it. */
+  readonly described: Described[];
+};
+
+/** What the file says of a drawing: the numbered shape it is, or what of the slide it stands in. */
+export type Described = {
+  readonly piece: Piece;
+  readonly shape: number | null;
+  readonly within: "notes" | "comment" | null;
+  readonly hidden: boolean;
 };
 
 type Around = { readonly href: string | null; placed: boolean };
@@ -278,6 +288,21 @@ export class Deck extends Walk {
     }
   }
 
+  protected override described(text: string): void {
+    const { slide } = this;
+    if (slide === null) return;
+    this.gathered.object();
+    const owner = this.owners.at(-1) ?? null;
+    const piece = new Piece("picture-text", this.part, null);
+    piece.lines.push(text);
+    slide.described.push({
+      piece,
+      shape: owner instanceof Shape ? owner.number : null,
+      within: owner instanceof Notes ? "notes" : owner instanceof Piece ? "comment" : null,
+      hidden: owner instanceof Shape && owner.hidden,
+    });
+  }
+
   /** A declaration's words stand in it with no paragraph of their own. */
   private reopen(piece: Piece): void {
     piece.paragraphs.push(new Paragraph());
@@ -304,7 +329,16 @@ export class Deck extends Walk {
     const own = attrs.get("visibility");
     const hidden = own === null ? this.hides.get(attrs.get("style-name") ?? "") === true : own === "hidden";
     const number = this.slides.length + 1;
-    const slide: Slide = { number, hidden, shapes: [], count: 0, hiddenShapes: [], notes: null, comments: [] };
+    const slide: Slide = {
+      number,
+      hidden,
+      shapes: [],
+      count: 0,
+      hiddenShapes: [],
+      notes: null,
+      comments: [],
+      described: [],
+    };
     this.slides.push(slide);
     this.slide = slide;
     const name = attrs.get("name");

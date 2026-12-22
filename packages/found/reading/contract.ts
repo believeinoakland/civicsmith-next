@@ -638,8 +638,8 @@ export interface LadderPage {
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 export const needsPdfWorker: (pages: readonly LadderPage[]) => boolean = needsPdfWorkerImpl;
 
-/** The pages tier 3 is asked for, ascending: those with no text layer, and those a picture fills whose text is at most
- *  a page number. None of an encrypted document. A page with a picture among its text is not one of them: nothing
+/** The pages tier 3 is asked for, ascending: those with no text layer, those that show a picture and no glyph, a layer of
+ *  white space being none, and those a picture fills whose text is at most a page number. None of an encrypted document. A page with a picture among its text is not one of them: nothing
  *  measured tells a chart from a photographed page, so its picture is counted unread and the page's text stands. */
 // canon:vv43kp — A page has a text layer when something on it shows text
 export const picturePages: (pages: readonly LadderPage[]) => readonly number[] = picturePagesImpl;
@@ -795,15 +795,16 @@ export interface PagesChanged {
 
 /** How a reading compares with the one before it. */
 export type ProvenanceCompared =
-  /** The same text was read. */
+  /** The same text was read: by the digest of what a recognizer was given, or, where the two were given different
+   *  stretches of a document of pages, by every page's own. */
   | { readonly compared: "agrees" }
   /** Another text was, attributed: the pages that changed, by who produced them. None is listed where the readings
    *  carry no pages, or where every page's text is the same and only what joins them differs. */
   | { readonly compared: "differs"; readonly changed: readonly PagesChanged[] }
   /** Neither reading had any text. */
   | { readonly compared: "no-text" }
-  /** One of them carries no provenance; or they digest different stretches of the document; or they agree on the first
-   *  stretch of a document without pages, whose rest has no digest: so whether the text changed is not known. It is
+  /** One of them carries no provenance; or they digest different stretches and not both have pages; or they agree on the
+   *  first stretch of a document without pages, whose rest has no digest: so whether the text changed is not known. It is
    *  never inferred from a tier or a chain. */
   | {
       readonly compared: "undetermined";

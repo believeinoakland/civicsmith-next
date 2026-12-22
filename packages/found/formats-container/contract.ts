@@ -232,7 +232,8 @@ export type PieceCut = (buffer: string) => number;
 
 /**
  * Reads one member as text in pieces, never holding it whole: inflated in windows, decoded as a stream by its own
- * encoding, and handed to `onPiece` in order, each piece ending where `cut` says. A promise `onPiece` returns is
+ * encoding, and handed to `onPiece` in order, each piece ending where `cut` says. Only a member's published limit bounds
+ * it, so `over-inline-bound`, which is of a member held whole, is never answered here. A promise `onPiece` returns is
  * awaited before the next piece. Verification comes as the member ends, so a caller answered with a refusal has been
  * given pieces of something that is not the member and discards what it built from them. Answers the member's size.
  */

@@ -223,7 +223,10 @@ export async function scanPart(
         return sourceUnreadable;
       case "encoding-unsupported":
         return partRefused("part-undecodable", part, null);
+      // What reads the part threw, which nothing in the part may make it do.
+      // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       case "reader-failed":
+        return refused("reader-failed");
       case "piece-unbounded":
         return partRefused("part-malformed", part, null);
       case "over-limit":

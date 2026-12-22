@@ -5,6 +5,7 @@
 import type { TableRead } from "../../contract.ts";
 import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { Changes } from "../odf/changes.ts";
+import type { Rests } from "../odf/hidden.ts";
 import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
 import { type Element, isVisible, paraPlace, tablePlace } from "../units.ts";
@@ -53,10 +54,14 @@ const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : nul
 export class TextBody extends Walk {
   /** The body's paragraphs that show something. */
   readonly elements: Element[] = [];
+  /** What the visible words of each of them rest on, in the same order. */
+  readonly rests: Rests[] = [];
   /** The pieces outside the body, in the order they open. */
   readonly pieces: Piece[] = [];
   /** Those of them that take their names after every other. */
   readonly later = new Set<Piece>();
+  /** What is said of pictures, named apart from every other piece. */
+  readonly pictureTexts = new Set<Piece>();
   readonly changes: Changes;
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
@@ -82,6 +87,8 @@ export class TextBody extends Walk {
   private citedFirst = 0;
   private readonly openTables: Table[] = [];
   private readonly frames = new Frames();
+  // Whether each section open is hidden by the file.
+  private readonly sections: boolean[] = [];
   private readonly headings: (number | null | undefined)[] = [];
 
   constructor(part: string, gathered: ConstructorParameters<typeof Walk>[1], placeOf: TextBody["placeOf"]) {
@@ -141,6 +148,10 @@ export class TextBody extends Walk {
       if (text !== "") outer.exact(text);
       outer.picture ||= paragraph.picture;
       outer.box ||= paragraph.box;
+      for (const stretch of paragraph.rests ?? []) {
+        outer.rests ??= new Set();
+        outer.rests.add(stretch);
+      }
       return;
     }
     const place = paraPlace(this.para);
@@ -149,6 +160,7 @@ export class TextBody extends Walk {
       return;
     }
     this.gathered.object();
+    this.rests.push(this.styles.rests(paragraph.rests));
     const table = this.openTables.at(-1);
     if (table !== undefined && table.cell !== undefined)
       this.elements.push({
@@ -165,7 +177,10 @@ export class TextBody extends Walk {
 
   protected override enter(name: string, attrs: Attributes): void {
     if (!this.inBody) {
-      if (name !== "office:text") return;
+      if (name !== "office:text") {
+        this.styles.see(name, attrs, (chars) => this.gathered.text(chars));
+        return;
+      }
       this.inBody = true;
       this.found = true;
       this.holders.push(this.body);
@@ -194,6 +209,11 @@ export class TextBody extends Walk {
       this.opens(name, new Piece(kind, this.part, this.here));
       this.apart++;
       return;
+    }
+    if (name === "text:section") {
+      const hidden = attrs.get("display") === "none";
+      this.sections.push(hidden);
+      if (hidden) this.hiddenSections++;
     }
     this.draws(name, attrs);
     if (LINKS.has(name)) this.linked(attrs.get("href"));
@@ -228,6 +248,7 @@ export class TextBody extends Walk {
       this.changes.leave(name);
       return;
     }
+    if (name === "text:section" && this.sections.pop() === true) this.hiddenSections--;
     if (name === "text:note") {
       this.closes(name);
       this.apart--;
@@ -239,6 +260,15 @@ export class TextBody extends Walk {
       const table = this.openTables.at(-1);
       if (table !== undefined) table.cell = undefined;
     }
+  }
+
+  protected override described(text: string): void {
+    if (!this.inBody) return;
+    this.gathered.object();
+    const piece = new Piece("picture-text", this.part, this.changes.declaring ? null : this.here);
+    piece.lines.push(text);
+    this.pieces.push(piece);
+    this.pictureTexts.add(piece);
   }
 
   private opens(name: string, piece: Piece): void {

@@ -38,12 +38,15 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
   header: ofDocument,
   footer: ofDocument,
   "text-box": ofDocument,
+  "graphic-text": ofDocument,
   "master-text": ofDocument,
   comment: ofEnvelope,
   "tracked-deletion": ofEnvelope,
   // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
   "speaker-note": ofEnvelope,
   "cell-note": ofEnvelope,
+  // What describes a picture is often a program's guess, and no one reading the document sees it.
+  "picture-text": ofEnvelope,
 });
 
 // ---- words and runs ----

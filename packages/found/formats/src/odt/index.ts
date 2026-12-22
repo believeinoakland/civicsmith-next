@@ -3,6 +3,7 @@
 
 import type { DocParaExtent } from "@civicsmith/found-passages";
 import { Envelope, type Kind, opensOdf } from "../odf/document.ts";
+import { HidingStyles, type Rests } from "../odf/hidden.ts";
 import type { Piece } from "../odf/walk.ts";
 import type { OfficeReader } from "../reader.ts";
 import { type Element, paraPlace, tablePlace } from "../units.ts";
@@ -31,14 +32,29 @@ const text: Kind<TextBody> = {
     const remarks = changes.flatMap((c) => (c.comment === null ? [] : [c.comment]));
     // Of two pieces alike the first named keeps its name, so those that content was first cited by are named first, in
     // the order they stand, and the others after them.
-    const first = body.pieces.filter((p) => !body.later.has(p));
+    const first = body.pieces.filter((p) => !body.later.has(p) && !body.pictureTexts.has(p));
     for (const piece of [...first, ...deletions, ...body.later, ...remarks]) places.give(piece, nameOf(piece));
+    for (const piece of body.pictureTexts) places.give(piece, `${nameOf(piece)} (picture)`);
     const running = masters?.pieces ?? [];
     for (const piece of running) places.give(piece, piece.name);
 
     const pieces: readonly Piece[] = [...body.pieces, ...remarks, ...deletions, ...running];
+    const styles = [body.styles, ...(masters === null ? [] : [masters.styles])];
     const of = (kind: Element["kind"]): readonly Element[] =>
-      pieces.filter((p) => p.kind === kind).flatMap((p) => places.element(p, { anchor: at(p.para) }));
+      pieces
+        .filter((p) => p.kind === kind)
+        .flatMap((p) => places.element(p, { anchor: at(p.para), hidden: HidingStyles.hides(p.rests, styles) }));
+    // Most paragraphs rest on few styles, so what each hides is asked once.
+    const asked = new Map<Rests, boolean>();
+    const hides = (rests: Rests | undefined): boolean => {
+      if (rests === undefined) return false;
+      let hidden = asked.get(rests);
+      if (hidden === undefined) {
+        hidden = HidingStyles.hides(rests, styles);
+        asked.set(rests, hidden);
+      }
+      return hidden;
+    };
 
     const envelope = new Envelope(body.part);
     envelope.reviews(
@@ -47,7 +63,7 @@ const text: Kind<TextBody> = {
     );
 
     return {
-      body: body.elements,
+      body: body.elements.map((element, k) => (hides(body.rests[k]) ? { ...element, hidden: true } : element)),
       beside: [
         ...of("footnote"),
         ...of("endnote"),
@@ -56,6 +72,7 @@ const text: Kind<TextBody> = {
         ...of("comment"),
         ...of("tracked-deletion"),
         ...of("text-box"),
+        ...of("picture-text"),
       ],
       paragraphs: body.paragraphs,
       facts: {
@@ -67,6 +84,7 @@ const text: Kind<TextBody> = {
       },
       tables: body.tablesRead,
       envelope: envelope.items,
+      hides: () => false,
       named(fragment) {
         const bookmark = body.bookmarks.get(fragment);
         if (bookmark !== undefined) return paraPlace(bookmark);

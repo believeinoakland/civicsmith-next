@@ -7,6 +7,8 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
+import { isVisible } from "../units.ts";
+import { HIDDEN, HidingStyles, Standing } from "./hidden.ts";
 import type { TreeReader } from "./tree.ts";
 
 /** One paragraph as its text comes. White space of the markup is read as OpenDocument has it: a run of it is one space,
@@ -16,7 +18,13 @@ export class Paragraph {
   /** Whether a picture stands in it, and whether a text box does. */
   picture = false;
   box = false;
+  readonly standing: Standing;
+  /** What its visible words rest on, as `hidden.ts` keeps it; null for none. */
+  rests: Set<string> | null = null;
   private blank = true;
+  constructor(style: string | null = null) {
+    this.standing = new Standing(style);
+  }
   /** Adds character data, and answers what of it was kept. */
   add(raw: string): string {
     let kept = raw.replace(/[ \t\r\n]+/g, " ");
@@ -47,6 +55,8 @@ export class Holder {
   /** The field of `signed` whose character data is passing. */
   field: keyof Signed | null = null;
   picture = false;
+  /** What the visible words of its closed paragraphs rest on. */
+  readonly rests = new Set<string>();
   constructor(signed: Signed | null = null) {
     this.signed = signed;
   }
@@ -125,6 +135,10 @@ export abstract class Walk implements TreeReader {
   readonly acts: Acts;
   protected readonly gathered: Gathered;
   protected readonly holders: Holder[] = [];
+  /** The styles the part defines. */
+  readonly styles = new HidingStyles();
+  /** How many sections that the file hides are open. */
+  protected hiddenSections = 0;
   /** How many paragraphs are open, in every holder. */
   protected paragraphsOpen = 0;
   private skipped = 0;
@@ -148,6 +162,19 @@ export abstract class Walk implements TreeReader {
   /** Text a paragraph of `holder` took. */
   protected took(_holder: Holder, _text: string): void {}
 
+  /** What the file says of a drawing for those who cannot see it: its title, its description or both, a line each. */
+  protected abstract described(text: string): void;
+  // The title or description in hand; and a title that closed, which waits for its description.
+  private saying: string | null = null;
+  private titled: string | null = null;
+  private says(text: string | null): void {
+    const said = [this.titled, text].filter((s) => s !== null && isVisible(s)).join("\n");
+    this.titled = null;
+    if (said !== "") this.described(said);
+  }
+  // The paragraph each run of text open is in.
+  private readonly spans: (Paragraph | null)[] = [];
+
   protected get holder(): Holder | null {
     return this.holders.at(-1) ?? null;
   }
@@ -160,14 +187,26 @@ export abstract class Walk implements TreeReader {
       this.skipped++;
       return;
     }
+    if (this.titled !== null && name !== "svg:desc") this.says(null);
     switch (name) {
+      case "text:span": {
+        const paragraph = this.holder?.paragraphs.at(-1) ?? null;
+        paragraph?.standing.enter(attrs.get("style-name"));
+        this.spans.push(paragraph);
+        return;
+      }
+      case "text:hidden-paragraph": {
+        const standing = this.holder?.paragraphs.at(-1)?.standing;
+        if (standing !== undefined && attrs.get("is-hidden") === "true") standing.hidden = true;
+        break;
+      }
       case "text:p":
       case "text:h": {
         const holder = this.paragraphOpens(name, attrs);
         this.within.push(holder);
         if (holder !== null) {
           this.paragraphsOpen++;
-          holder.paragraphs.push(new Paragraph());
+          holder.paragraphs.push(new Paragraph(attrs.get("style-name")));
         }
         return;
       }
@@ -185,6 +224,8 @@ export abstract class Walk implements TreeReader {
     }
     this.enter(name, attrs);
     if (this.noText.has(name)) this.skipped = 1;
+    // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+    if (name === "svg:title" || name === "svg:desc") this.saying = "";
     const field = SIGNATURE.get(name);
     const holder = this.holder;
     if (field !== undefined && holder?.signed && holder.paragraphs.length === 0) holder.field = field;
@@ -192,13 +233,27 @@ export abstract class Walk implements TreeReader {
 
   close(name: string): void {
     if (this.skipped > 0 && --this.skipped > 0) return;
+    if (this.titled !== null && name !== "svg:desc") this.says(null);
     switch (name) {
+      case "text:span":
+        this.spans.pop()?.standing.leave();
+        return;
+      case "svg:title":
+        this.titled = this.saying ?? "";
+        this.saying = null;
+        break;
+      case "svg:desc":
+        this.says(this.saying);
+        this.saying = null;
+        break;
       case "text:p":
       case "text:h": {
         const holder = this.within.pop() ?? null;
         const paragraph = holder?.paragraphs.pop();
         if (holder === null || paragraph === undefined) return;
         this.paragraphsOpen--;
+        if (paragraph.standing.hidden && paragraph.rests !== null) paragraph.rests = new Set([HIDDEN]);
+        for (const stretch of paragraph.rests ?? []) holder.rests.add(stretch);
         this.paragraphCloses(holder, paragraph);
         return;
       }
@@ -217,12 +272,21 @@ export abstract class Walk implements TreeReader {
 
   text(text: string): void {
     const holder = this.holder;
+    if (this.saying !== null) {
+      this.gathered.text(text.length);
+      this.saying += text;
+    }
     if (this.skipped > 0 || holder === null) return;
     const paragraph = holder.paragraphs.at(-1);
     if (paragraph !== undefined) {
       const kept = paragraph.add(text);
       if (kept === "") return;
       this.gathered.text(kept.length);
+      const under = paragraph.standing.under(kept, this.hiddenSections > 0);
+      if (under !== null) {
+        paragraph.rests ??= new Set();
+        paragraph.rests.add(under);
+      }
       this.took(holder, kept);
     } else if (holder.field !== null && holder.signed !== null) {
       this.gathered.text(text.length);

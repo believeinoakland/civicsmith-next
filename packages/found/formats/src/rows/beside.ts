@@ -2,11 +2,12 @@
 // prints with.
 
 import type { SheetCellExtent } from "@civicsmith/found-passages";
-import { corner, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { corner as cornerOf, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import type { Gathered } from "../office/parts.ts";
 import { oneBranch, type PartReader } from "../office/scan.ts";
 import { decodeEscapes, richTextReader } from "../xlsx.ts";
 import { type Attr, attr, type XmlReader } from "../xml.ts";
+import { isVisible } from "../units.ts";
 import { cellPlace } from "./blocks.ts";
 import { Hand, kept, type Taken } from "./held.ts";
 
@@ -25,7 +26,7 @@ export function notesReader(sheet: string, taken: Taken, take: (note: SheetNote)
   let author: string | null = null;
   const note = (text: string, attrs: readonly Attr[]): void => {
     hand.empty();
-    const at = corner(attr(attrs, "ref") ?? "");
+    const at = cornerOf(attr(attrs, "ref") ?? "");
     const by = attr(attrs, "authorId");
     take({
       at: at === null ? null : cellPlace(sheet, at.row, at.column),
@@ -59,10 +60,13 @@ export function notesReader(sheet: string, taken: Taken, take: (note: SheetNote)
   };
 }
 
-/** Reads a drawing part: `take` is given each shape's words, a line a paragraph, and the cell its corner stands in. */
+type Corner = { readonly row: number; readonly column: number };
+
+/** Reads a drawing part: `take` is given each shape's words, a line a paragraph, and then what the part says of its
+ * pictures and other drawings, each with the cell its corner stands in. */
 export function shapesReader(
   taken: Gathered,
-  take: (text: string, at: { readonly row: number; readonly column: number } | null) => void,
+  take: (kind: "text-box" | "picture-text", text: string, at: Corner | null) => void,
 ): PartReader {
   const hand = new Hand(taken);
   let corners: { row: number; column: number } | null = null;
@@ -72,26 +76,29 @@ export function shapesReader(
   let body: string[] | null = null;
   let line = "";
   let inT = false;
+  const corner = (): Corner | null =>
+    corners !== null &&
+    corners.row > 0 &&
+    corners.row <= GRID_ROWS &&
+    corners.column > 0 &&
+    corners.column <= GRID_COLUMNS
+      ? { ...corners }
+      : null;
   const end = (): void => {
     if (body === null) return;
     if (line !== "") body.push(line);
     line = "";
-    const at =
-      corners !== null &&
-      corners.row > 0 &&
-      corners.row <= GRID_ROWS &&
-      corners.column > 0 &&
-      corners.column <= GRID_COLUMNS
-        ? corners
-        : null;
     const text = kept(body.join("\n"));
     body = null;
     hand.empty();
-    if (/\S/.test(text)) take(text, at === null ? null : { ...at });
+    if (/\S/.test(text)) take("text-box", text, corner());
   };
   return oneBranch({
-    open(name, _attrs, empty) {
-      if (name === "from") {
+    open(name, attrs, empty) {
+      if (name === "cNvPr") {
+        const said = [attrs.get("title"), attrs.get("descr")].filter((s) => s !== null && isVisible(s));
+        if (said.length > 0) take("picture-text", said.join("\n"), corner());
+      } else if (name === "from") {
         inFrom = !empty;
         corners = { row: 0, column: 0 };
       } else if (inFrom && (name === "row" || name === "col")) {
