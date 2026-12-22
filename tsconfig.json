@@ -267,6 +267,9 @@
     },
     {
       "path": "packages/slice/projects/test"
+    },
+    {
+      "path": "packages/slice/case-preparation/test"
     }
   ]
 }

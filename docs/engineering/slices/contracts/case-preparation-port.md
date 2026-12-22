@@ -1,0 +1,37 @@
+# `slice/case-preparation`: report on the contract
+
+22 December 2026, branch `claude/contract-case-preparation`. Mode: contract only; no implementation, nothing bound.
+
+**Done.** The package did not exist. It is scaffolded as the merged ones are (package file, project files, `CLAUDE.md` with its keys generated, root reference, lockfile). `contract.ts` declares: how members are credited and asked; making evidence ready; what an owner acknowledges; the whole check, in faults, wants and notices; a case prepared, checked and held, and what voids it; expunging; five functions for `slice/case-signing`; three for determinations; one slot, for the team's outward acts; three kinds of item; one consumer. The notes are `case-preparation.md`.
+
+**The brief.** Its steps 3 and 4 (implement, port tests) don't apply in this mode. The package's `CLAUDE.md` and `contract.ts`, which it says to read first, did not exist. "It is pure" isn't so: it has rows, ops and a consumer; the brief's other lines ask for them. The canon has its entry (`4jh774`), so none was made. Nothing was folded or raised. `claude/s-case-format` has merged, so the form read is `main`'s.
+
+**Tests.** None kept, dropped, added or run (`RULES.md` 6). `test/contract-types.ts` holds what the types must refuse and that faults and wants fit the review copy's list; the type-check runs it. For the build, from the old tests' names (`case-check`, `case-authoring`, `case-disclosures`, `case-tensions`, `case-carriage`):
+- carry over: a failed check leaves nothing written, a throw half way included; no expiry, years later; void for good though the cause is undone, for each cause; `undetermined` when any read fails, never `held`; the check that a severed leg is no hunch and no capture; every hunch listed by leg; a chain followed to the depth bound and stopped at another team's finding; an unread conflict refuses; a late confirmation counts, a failed late one doesn't; a photo whose only mark is withdrawn is unchecked; a copy for every code that can't be made, relied on and supporting; one person under two ids is one; a missing basis named to the publisher alone; a contributor without a tie attested never named to another; the same draft of a new case keeping its case id over a reload; the level of credit carried to later editions; an outsider told nothing;
+- change: a check that lists its first refusal, now all; preparing apart from holding; blocks of text compared by bytes; the handle printed for "by name"; an unknown source's receipt with its time, now its day; one acknowledgment list given with the act;
+- drop: refusal numbers and sentences, front-matter splicing, re-writing a prepared document in place, copies made inside the act, the approvals, `publish_at` offers (signing's);
+- new: every `RecordCheck` by a fault made in the record; each notice; a source withheld whose document is also under a case where they are named; the hour told, for each way listed under `hour_told`; an owner who sees less than the case rests on; `askForCredits` read field by field by an author outside a hidden project; `lastLook` with a withdrawal that arrives after `recheck`; an expunged document's words gone from a prepared text at every read before the consumer runs; `readOwedFile` asked for an original.
+
+**Checked.** `turbo run typecheck` on the package passes and `biome check` is clean on the folder. Every cited title was written from the canon by script. Four are provisional there (`vkf4bz`, `f37tfh`, `62dj9f`, `e21jw9`).
+
+**Contract changes elsewhere.** None made. Asked for in `case-preparation.md`:
+
+| Package | Item | Users to tell |
+|---|---|---|
+| `slice/case-document` | `DisclosedContradiction`, `AcceptedWork`, `Material` (self-attested, and T5's release) | `tool/case-checker`, `slice/publication`, `slice/public-read`, `slice/import`, `slice/case-drafts`, `edge/words` |
+| `intake/fetch` | `day_end` among attestations, and a call that owes one | `intake/capture`, `intake/sources`, here |
+| `intake/sources` | `attributionOf` for a member who is away | `slice/case-signing`, here |
+| `slice/contradiction` | the last clause of `Disclosures`' doc comment (T1) | here |
+| `slice/case-drafts` | `MissingCheck` takes the composer's codes | here |
+
+`slice/inquiry`'s notes say that exclusions are kept here; `slice/case-drafts` keeps them.
+
+**Notices.** The package has none open, so none was taken.
+
+**Decisions.** Points 12 to 31 and structure 1 to 9 of `case-preparation.md`, each with its tradeoff. Those that most deserve a second look: one act to prepare and to hold (12); asking an author outside a hidden project (15); a member who left without choosing (16); what voids a check beyond the canon's list (23); rows and no bundle (structure 1).
+
+**Questions.** For Bob: none. To tell him in a line: 15, 16, and the limit in 28. Technical: T1 to T6, each recommendation followed meanwhile. T1 is a place where two contracts disagree.
+
+**Not read.** The old code, but for the head of `case-check`, its table, and the attribution act of `case-tensions`; the old tests by name only; the requirements of these modules were not found under `requirements/`. Harvest map items 310, 316, 318, 328, 343, 356, 358 and 363 in whole or large part, the rest of 309 to 361 by title. `BELOW.md` and the integration files by search for this package. `steps.md` by search. Of the contracts it rests on, the parts used here: the substrate's by their lists of items, `organisations`, `analysis` and `time` by the items named. The four standards by the entries that bear on a contract; the test standard by title.
+
+**For the blind check, where a fault is likeliest:** what `credits` and `readPrepared` together tell a joined member of who vouched for a document; whether `askForCredits`' item and the project's opaque id tell more than is said; `prepareCase` cut short between the tie's attestation, the draft's naming and the record; `heldFindings` for a team-wide determination whose reader hasn't joined; the text of a prepared case between an expunging and the consumer's run; `lastLook` answering at once from other scopes; and whether each entry, many read by title alone where they are other packages', says what it is cited for.
