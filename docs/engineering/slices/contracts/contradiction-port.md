@@ -13,7 +13,7 @@
 
 **Checked.** The package type-checks, once also with unused names refused, and `biome check` is clean. Every cited title was read from the canon while writing. No other package was changed, so none was type-checked.
 
-**Contract changes elsewhere.** None made. Asked for in `contradiction.md`. These block part of the code:
+**Contract changes elsewhere.** None made while writing; two small ones at the landing, below. Asked for in `contradiction.md`. These block part of the code:
 - `slice/inquiry` (used by no code yet; `slice/steps`, `case-drafts` and `import` are being written against it): `openFor` takes legs; a typed read of a question's held claims; projects' conclusions without sight, with their changes in the feed.
 - `kernel/authority`: whether a project is a member's own private matter.
 - `slice/assistant`, not written: fills `registerMeasured`.
@@ -69,3 +69,25 @@ One smaller one should not wait: `slice/case-document`'s `DisclosedContradiction
 **Tests the build owes for these:** a member of both projects, and one who sees both sides, asking for each; an asking alone, with and without a hidden project resting on the same side, answered alike; an undetermined pair of claims flagged, then dismissed as real and refused; a version hidden, rejected and accepted again with its duty standing; a pair a hidden run judged, read, counted, paired, marked and flagged by an outsider as if new; an unseen conflict ended each way; a finding with 201 conflicts; an expunging by a member who sees one side; each kind on each sort of side.
 
 **For the coordinator.** One effect of following DEC-85's words (V8): a member who acts on a conflict inside their own private matter causes the other project, and later its published case, to say it conflicts with "a record not shown". Nothing of the matter is told. If Bob would except a private matter, the place is `ConflictAsking` and `conflictsToDisclose`.
+
+## Landing
+
+22 December 2026. `origin/main` merged in with no conflict; the lockfile needed no change. The whole tree type-checks and Biome is clean. No package was changed on both sides.
+
+**Made in other packages, both settled:** `slice/basis` refuses a candidate's id (`CTD`) as a leg by the name "lead" (`gy0ky6`), with its case in `targets.test.ts`, the only tests run; `capture.md` names this package as the filler of `registerContested`.
+
+**Left listed in `contradiction.md`:** everything else. The four that block part of the code are new reads or a new argument of `slice/inquiry` and `kernel/authority`, and `slice/assistant`, which isn't written. `DisclosedContradiction` is a change of the published format, its words, its checks and the checker together: it goes to a unit of its own, before `slice/case-preparation` is built and before any case is published.
+
+**For Bob:** none, so no `FOR-BOB` file. The effect told of under "For the coordinator" follows `w6sevv` and `pqp2ac` as they stand.
+
+**Notices:** none open on `slice/contradiction`. The two on `slice/basis` (`declareIdKind`, `parseId`: an optional argument for an earlier form's slug) were read against `src/values.ts` and need no change: it asks each kind by the value's own slug, for both forms.
+
+### Text for a harvest map §6 item
+
+**The contract of contradictions in the record** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/contradiction.md`, whose numbers are given here, each with its tradeoff there).
+- (a) *Judging.* A member may judge a pair or flag any two things without AI (17). Two of the team's own claims that conflict are a duty, anything with a source on one side a lead (18). An undetermined pair of claims is a lead until a member says they do conflict (25). *Tradeoff:* one member's word makes a duty for others; anyone who sees both sides can settle it in one act.
+- (b) *Settling.* Any contributing member who sees both sides may act (19), and what was settled on the spot can be reopened with a reason (20). A lead is only taken up or dismissed (23). Between two projects' conclusions a named difference needs no evidence (22). A question set aside gives the conflict back (31). A duty stands until a member acts, whatever became of its sides (16a). *Tradeoff:* two members can undo each other, on the record.
+- (c) *Records a member can't see.* The project is told on its own side only, nothing of the conflict's kind (28), and at the end only that it ended and whether its own side was found wrong (27). A member's private matter that only rests on what others may see is not waited for unless it asks (24). At publication it is stated as any unseen record is (16). Asking can't be taken back (29). *Tradeoff:* less to go on, so that nothing hidden is told.
+- (d) *The assistant.* An unmeasured AI's judgment is refused, not kept hidden (structure 9). What it is told stands in the contract with its digest (structure 8). A machine's lead alone doesn't make a document contested (30). *Tradeoff:* a run may be paid for and refused, so the assistant asks first.
+- (e) *Shape.* A side is named and not copied; a candidate has an id drawn at random, so that nobody can test guesses against it; two sides have one candidate, whichever rule paired them; pairs are formed from an index (structure 1, 2, 3, 6). A candidate's id is never a leg, by the name "lead" (`gy0ky6`). *Tradeoff:* the index may lag by a moment.
+- (f) *Folds owed before the build,* technical questions T1, T2, T4 and T6: the six pairing rules; "or what a rule says" in `sgy3p3`; the private matter in `pqp2ac`; the three reasons to dismiss, the respects of two conclusions, reopening, and a superseded side named wrong. T3, T5 and T7 are clarifications and links.
