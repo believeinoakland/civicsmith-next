@@ -6,10 +6,10 @@
 
 | Package | Contract | Built? |
 |---|---|---|
-| `found/formats` | `formatRows`, `detectFormat`; `Unit`, `unitKinds`, `textRuns`, `countWords`; `openDocument` (pieces and structure) | declared (`export declare`, as the substrate's were); `readCells`, `readWorkbook`, `writeSpreadsheet` unchanged |
-| `found/passages` | a web page's paragraph is a place (`checkExtentBounds`' promise and its types' comments) | the promise only: `src/bounds.ts` still refuses it, unit P |
-| `found/reading` (new) | the step machine, `localReader`, and each rule on its own | declared |
-| `found/runtime-limits` | `office.bytes`; ten `reading` rows | yes: the rows hold their figures |
+| `found/formats` | `formatRows`, `detectFormat`; `Unit`, `unitKinds`, `textRuns`, `countWords`; `openDocument` (pieces and structure) | yes |
+| `found/passages` | a web page's paragraph is a place (`checkExtentBounds`' promise and its types' comments) | yes |
+| `found/reading` (new) | the step machine, `localReader`, and each rule on its own | yes |
+| `found/runtime-limits` | `office.bytes`; thirteen `reading` rows | yes: the rows hold their figures |
 
 **Why F5.** `1p1nf9` refuses a place in a web page "while no reader produces one". The old reader has produced `doc-para` units for web pages, and `found/formats` now promises them, so the condition has ended. Imported addresses already use `doc-para`, so no new kind is made and none moves. `dom` stays refused.
 
@@ -45,7 +45,7 @@ Kept exactly, since imported addresses hold them: paragraph, slide and page numb
 
 ## Units of work
 
-**State, 22 December 2026:** S, P, F and R are built and merged into `claude/found-readers` (`integration-found-readers.md`, with what each next unit owes). Next, each on its own branch: W `claude/readers-docx`, D `claude/readers-pptx`, O `claude/readers-odf`, T `claude/readers-rows`, H and X `claude/readers-web`, M `claude/readers-machine`. Questions 2 and 4 below are answered by F and P as recommended.
+**State, 22 December 2026:** every unit is built and merged into `claude/found-readers`; `integration-found-readers.md` says what is left. Questions 2 and 4 below are answered by F and P as recommended, and question 3 stands as built.
 
 S first, alone; then the rest at once, each from S's branch. Only the owner named edits a file, tests included (`test/<unit>*.test.ts`).
 
@@ -63,7 +63,7 @@ S first, alone; then the rest at once, each from S's branch. Only the owner name
 | **R** rules | `reading/src/rules/**` | the contract; at once |
 | **M** machine | `reading/contract.ts` (binds every item), `src/machine/**`, `src/local.ts` | R's exports; `local.ts` needs S and F |
 
-S's stubs throw, so S merges to `main` only with the readers, or with their formats refused. `found/formats/CLAUDE.md` is S's, `found/reading/CLAUDE.md` M's.
+`found/formats/CLAUDE.md` is S's, `found/reading/CLAUDE.md` M's.
 
 ## Proposed canon entry
 
