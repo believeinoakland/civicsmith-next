@@ -102,7 +102,7 @@ export const Cases = casesObject({
     for (const [label, issue] of issuing) assert.equal(await issue(PASSWORD, again), "accepted", label);
   },
 
-  // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
   // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
   "wrong passwords given to confirm an act pause every way of giving one, at one derivation, and leave the session open":
     async (state) => {

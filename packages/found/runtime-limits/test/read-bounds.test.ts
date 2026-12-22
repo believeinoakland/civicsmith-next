@@ -137,8 +137,9 @@ test("the protective figures hold their stated values", () => {
 test("the rows the readers quote hold exactly their three figures, and boundOf and statement answer the alpha", () => {
   const quoted: [string, string, number, number, number][] = [
     ["office", "text_bytes", mb100, 20 * mib, mb100],
-    ["office", "streamed_text_bytes", mb100, 32 * mib, mb100],
+    ["office", "streamed_text_bytes", gib, 32 * mib, gib],
     ["archive", "member_bytes", 2 * gib, 256 * mib, 2 * gib],
+    ["archive", "window_bytes", 2 * gib, 32 * mib, 2 * gib],
     ["office", "decoded_chars", 64 * mib, 64 * mib, 64 * mib],
     ["image", "working_set", 61_300_000, 61_300_000, 61_300_000],
     ["image", "retained_objects", 250_000, 250_000, 250_000],

@@ -6,7 +6,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type * as N from "@civicsmith/substrate-norms";
 import { type NormId, type Relation, writeRelation } from "@civicsmith/substrate-norms";
 import { parseIncorporate } from "./declare.ts";
-import { refuse } from "./outcome.ts";
+import { refuse, whyOf } from "./outcome.ts";
 import { isObject, keysAre, passage } from "./shapes.ts";
 import type { StandardsState } from "./state.ts";
 
@@ -69,8 +69,8 @@ export async function incorporateRun(
     case "passages_unreadable":
     case "text_malformed":
     case "detail_refused":
-      // An op's refusal carries no detail: the edition's code stays with the core's answer to the layer.
-      return refuse(written.code);
+      // An op's refusal has no place for a layer's own code, so the edition's stays with the core's answer.
+      return refuse(written.code, whyOf(written));
     default:
       // A claimed referential kind takes no effective date or event, and standards' validator takes every detail.
       throw new TypeError(`standards: the core refused an incorporation as it cannot (${written.code})`);

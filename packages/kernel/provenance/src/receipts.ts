@@ -15,18 +15,22 @@ import type {
   ContainerUnregistered,
   DocumentUnknown,
   EvidenceClass,
+  Fetch,
   Observation,
   ObservationMalformed,
+  ParentRestricted,
+  ParentUnregistered,
   Provenance,
   RaisedPosition,
   Receipt,
 } from "../contract.ts";
-import { buildChain, type ContainerChain, capturerStatedAsSource, observationSound } from "./chain.ts";
+import { buildChain, capturerStatedAsSource, observationSound, type Parent } from "./chain.ts";
 import { fetchSeenBy } from "./direction.ts";
 import {
   type DocumentSight,
   documentProject,
   Kernel,
+  limitedTo,
   must,
   pageSize,
   rows,
@@ -43,44 +47,95 @@ import { DETERMINATIONS, DIRECTIONS, GIVERS, RAISED, RECEIPT_COUNT, RECEIPTS, RE
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
 export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
 
-// The chain of the container an unpacked capture was cut from, read in the transaction from the container's receipts
-// the caller may see: a fetched receipt before one that was not, then the one inside the fewest containers, then the
-// oldest; `null` when the caller may see none, so the depth and the route are never read from nothing.
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
-// canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
-function containerChain(
+// The receipts of a capture at one of its homes that the caller may see, read in the transaction in the order given, or
+// none where that document is no home of it: another home's receipts would tell of a document this one's readers may
+// not see.
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function receiptsAtHome(
   kernel: Kernel,
   own: Transaction,
   ctx: CallContext,
-  container: Sha256Hex,
-): ContainerChain | null {
+  capture: Sha256Hex,
+  document: Id<string>,
+): readonly HeldReceipt[] {
+  if (!isHome(own, capture, document)) return [];
   const { all, seen } = sightValues(ctx.sight);
-  const row = runIn(
+  const found = runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq`,
-  ).find(seenBy(kernel, ctx));
-  if (row === undefined) return null;
-  const [held] = receiptsWhole((statement) => runIn(own, statement), [row]);
-  if (held === undefined) return null;
-  const { hops, fetched, source } = held.receipt;
-  return { hops, fetched, fetch: held.fetch, source, depth: held.depth };
+    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${capture} AND document = ${document} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq`,
+  ).filter(seenBy(kernel, ctx));
+  return receiptsWhole((statement) => runIn(own, statement), found);
 }
 
-// The projects whose members alone may see a document of that sight, or `null` when the whole team may.
-function limitedTo({ project, restrictedTo }: DocumentSight): readonly string[] | null {
-  if (project !== null) return [project];
-  return restrictedTo === null ? null : (JSON.parse(restrictedTo) as string[]);
-}
+const isHome = (own: Transaction, capture: Sha256Hex, document: Id<string>): boolean =>
+  runIn(own, sql`SELECT 1 AS home FROM ${REGISTER} WHERE capture = ${capture} AND document = ${document}`).length > 0;
 
-// Whether everyone who may see the document may see the container too, whose giver, custody notes and hops the receipt
-// of a file cut from it states. Sight is read as it stands now, so a container opened to the team limits nothing.
+// Whether everyone who may see the document may see the container or the page too, whose facts the receipt of what was
+// made from it states. Sight is read as it stands now, so one opened to the team limits nothing.
 // canon:wtjztg — The evidence stays shared, with named exceptions
-function withinContainer(document: DocumentSight, container: DocumentSight): boolean {
+function within(document: DocumentSight, container: DocumentSight): boolean {
   const allowed = limitedTo(container);
   if (allowed === null) return true;
   const seers = limitedTo(document);
   return seers?.every((project) => allowed.includes(project)) ?? false;
+}
+
+// Whether a part served with either of two fetches made for one member would be recorded alike.
+const madeAlike = (one: Fetch, other: Fetch): boolean =>
+  one.signedInAs === other.signedInAs && canonicalJson(one.directedBy) === canonicalJson(other.directedBy);
+
+/** What an observation names that the capture was made from, checked, with its chain read from its receipts at the
+ *  document named: of a container, a fetched receipt before one that was not, then the one inside the fewest
+ *  containers, then the oldest; of a page, that of the arrival named. An original is only checked. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
+// canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+function parentOf(
+  kernel: Kernel,
+  own: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  seen: DocumentSight,
+  observed: Observation,
+): Outcome<
+  Parent,
+  ContainerUnregistered | ContainerRestricted | ParentUnregistered | ParentRestricted | ObservationMalformed
+> {
+  if (observed.route === "unpacked") {
+    const document = observed.containerDocument;
+    const [held] = receiptsAtHome(kernel, own, ctx, observed.container, document);
+    const outer = documentProject(kernel, ctx, document);
+    if (held === undefined || outer === null) return refuse("container_unregistered");
+    if (!within(seen, outer)) return refuse("container_restricted");
+    const { hops, fetched, source } = held.receipt;
+    const documents = [document, ...held.cutFrom];
+    return accept({ container: { hops, fetched, fetch: held.fetch, source, depth: held.depth, documents } });
+  }
+  if (observed.route === "with_page") {
+    const document = observed.pageDocument;
+    const outer = documentProject(kernel, ctx, document);
+    const { by, at } = observed.pageArrival;
+    const arrivals = receiptsAtHome(kernel, own, ctx, observed.page, document).flatMap(({ fetch, receipt }) => {
+      const { route } = receipt;
+      if (fetch === null || (route !== "direct" && route !== "archive")) return [];
+      return fetch.onBehalfOf === by && receipt.at === at ? [{ through: route, fetch }] : [];
+    });
+    if (outer === null || arrivals.length === 0) return refuse("parent_unregistered");
+    if (!within(seen, outer)) return refuse("parent_restricted");
+    const [served, ...others] = arrivals.filter(
+      ({ through }) => (through === "archive") === (observed.archivedAt !== null),
+    );
+    if (served === undefined) return refuse("observation_malformed");
+    return others.every((other) => madeAlike(served.fetch, other.fetch))
+      ? accept({ page: served })
+      : refuse("parent_unregistered");
+  }
+  if (observed.route === "redacted") {
+    if (observed.original === capture) return refuse("observation_malformed");
+    const held = receiptsAtHome(kernel, own, ctx, observed.original, observed.originalDocument);
+    if (held.length === 0) return refuse("parent_unregistered");
+  }
+  return accept(null);
 }
 
 /** Answers held receipts as the caller may see them, each with how it was fetched. Made per call. */
@@ -95,7 +150,7 @@ function receiptSeen(kernel: Kernel, ctx: CallContext): (held: Pick<HeldReceipt,
 // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 export function recordReceipt(
   provenance: Provenance,
@@ -115,6 +170,8 @@ export function recordReceipt(
   | ContainerUnregistered
   | ContainerRestricted
   | ContainerTooDeep
+  | ParentUnregistered
+  | ParentRestricted
 > {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
@@ -123,19 +180,11 @@ export function recordReceipt(
   if (capturerStatedAsSource(observed, ctx.caller)) return refuse("capturer_as_source");
   const seen = documentProject(kernel, ctx, document);
   if (seen === null) return refuse("document_unknown");
-  const [home] = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture}`);
-  if (home === undefined || home.document !== document) return refuse("capture_unhomed");
-  let container: ContainerChain | null = null;
-  if (observed.route === "unpacked") {
-    const [registered] = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${observed.container}`);
-    if (typeof registered?.document !== "string") return refuse("container_unregistered");
-    container = containerChain(kernel, own, ctx, observed.container);
-    const outer = documentProject(kernel, ctx, registered.document as Id<string>);
-    if (container === null || outer === null) return refuse("container_unregistered");
-    if (!withinContainer(seen, outer)) return refuse("container_restricted");
-  }
+  if (!isHome(own, capture, document)) return refuse("capture_unhomed");
+  const parent = parentOf(kernel, own, ctx, capture, seen, observed);
+  if (!parent.ok) return parent;
   const at = kernel.now();
-  const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, container);
+  const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, parent.value);
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
   const [last] = runIn(
     own,
@@ -176,6 +225,7 @@ export function recordReceipt(
       authority_status: receipt.authority.status,
       address: built.address,
       depth: built.depth,
+      cut_from: built.cutFrom.length === 0 ? null : canonicalJson(built.cutFrom),
     }),
     "a receipt's row",
   );

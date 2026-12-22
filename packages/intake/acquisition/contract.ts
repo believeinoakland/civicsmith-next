@@ -22,6 +22,7 @@ import type {
   DocumentTotals,
   FormatKey,
   Detection as FormatTold,
+  ListNumber,
   TextEncodingRead,
   UnitKind,
   Unread,
@@ -648,7 +649,8 @@ export type UnitNumber = Branded<number, "UnitNumber">;
 
 /** One unit of a document's text as it is read: its number; what it is and whether its text is the document's own or
  *  what the file carries beside it; its place, which a citation names; its text, never cut; what stands before a seam
- *  and is not in it; whether the file hides it; a heading's level; the table cell it stands in; where in the body a
+ *  and is not in it; the numbers its lists show its paragraphs with, which are not in it either, absent where it has
+ *  none; whether the file hides it; a heading's level; the table cell it stands in; where in the body a
  *  unit outside it hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as
  *  text; and whether a machine read it from a picture. */
 // canon:3qg8af — Indexed unit
@@ -666,6 +668,7 @@ export type UnitShown = {
   readonly place: AsData<Extent>;
   readonly text: string;
   readonly lead: string;
+  readonly numbers?: readonly ListNumber[];
   readonly hidden: boolean;
   readonly level: number | null;
   readonly cell: AsData<Extent> | null;
@@ -1800,7 +1803,8 @@ export declare const textReader: (acquiring: Acquiring) => TextReader;
 
 // ---- the slots that follow a reading ----
 
-/** One unit as the text index is given it. */
+/** One unit as the text index is given it, with what a search may know it by that is not in its text: its `lead`, and
+ *  the `numbers` its lists show its paragraphs with, each at its paragraph's place in the text. */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 export type UnitIndexed = {
   readonly unit: UnitNumber;
@@ -1809,6 +1813,7 @@ export type UnitIndexed = {
   readonly place: Extent;
   readonly text: string;
   readonly lead: string;
+  readonly numbers?: readonly ListNumber[];
   readonly hidden: boolean;
 };
 

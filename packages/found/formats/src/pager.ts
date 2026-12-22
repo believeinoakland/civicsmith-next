@@ -32,8 +32,13 @@ function atOf(state: CursorState | null, sections: number): At | null {
   return { section, element, unit, told, seq, words, paragraphs };
 }
 
-/** A section as it is kept: the elements that show something, by which its units are numbered. */
-type Held = Pick<SectionRead, "elements" | "unread" | "paragraphs">;
+/** A section as it is kept: the elements that show something, by which its units are numbered, or those of them it gave
+ * from the `from`th on, and how many it has. */
+type Held = Pick<SectionRead, "elements" | "unread" | "paragraphs"> & { readonly from: number; readonly count: number };
+
+/** Whether a section as it is held has the element asked for, or none of its number. */
+const holds = ({ from, count, elements }: Held, element: number): boolean =>
+  element >= count || (element >= from && element < from + elements.length);
 
 const shows = ({ text }: { readonly text: string }): boolean => isVisible(text);
 
@@ -53,15 +58,20 @@ export function pagerOf(
     readonly units: readonly Unit[];
   } | null = null;
 
-  const sectionAt = async (section: number): Promise<Held | DocumentRefusal> => {
-    if (held !== null && held.section === section) return held.read;
+  /** The section, with the element asked for among those it holds, where it has as many. */
+  const sectionAt = async (section: number, element: number): Promise<Held | DocumentRefusal> => {
+    if (held !== null && held.section === section && holds(held.read, element)) return held.read;
+    // What is held is let go before more is read, by every name: what a variable names lives through an `await`.
     held = cut = null;
-    const read = await sections[section]?.read();
+    const read = await sections[section]?.read(element);
     if (read === undefined) return refused("cursor-differs");
     if (!read.ok) return read;
-    const { elements, unread, paragraphs } = read;
+    const { elements: given, unread, paragraphs, window } = read;
+    const elements = window !== undefined || given.every(shows) ? given : given.filter(shows);
     const now: Held = {
-      elements: elements.every(shows) ? elements : elements.filter(shows),
+      elements,
+      from: window?.from ?? 0,
+      count: window?.count ?? elements.length,
       unread,
       ...(paragraphs === undefined ? {} : { paragraphs }),
     };
@@ -71,7 +81,7 @@ export function pagerOf(
 
   const cutOf = (of: Held, element: number, seq: number): readonly Unit[] => {
     if (cut !== null && cut.of === of && cut.element === element && cut.seq === seq) return cut.units;
-    const one = of.elements[element];
+    const one = of.elements[element - of.from];
     const units = one === undefined ? [] : unitsOf(placed(one), seq);
     cut = units.length > 1 ? { of, element, seq, units } : null;
     return units;
@@ -84,11 +94,16 @@ export function pagerOf(
     const unread: Unread[] = state === null ? [...opened.unread] : [];
     let given = 0;
     for (const s of sections.slice(0, at.section)) given += s.bytes;
+    let within = 0;
+    let here: Held | DocumentRefusal | null;
     while (at.section < sections.length && room.open) {
-      const here = await sectionAt(at.section);
+      // A window behind the reading is let go before the next one is read.
+      here = null;
+      here = await sectionAt(at.section, at.element);
       if ("ok" in here) return here;
-      const { elements } = here;
-      if (at.element > elements.length) return refused("cursor-differs");
+      const { count } = here;
+      const end = here.from + here.elements.length;
+      if (at.element > count) return refused("cursor-differs");
       if (!at.told) {
         for (const u of here.unread) unread.push(u);
         if (here.paragraphs !== undefined) at.paragraphs = (at.paragraphs ?? 0) + here.paragraphs;
@@ -96,7 +111,7 @@ export function pagerOf(
       }
       const bytes = sections[at.section]?.bytes ?? 0;
       let unit: Unit | undefined;
-      for (; at.element < elements.length; at.element++, at.unit = 0) {
+      for (; at.element < end; at.element++, at.unit = 0) {
         const units = cutOf(here, at.element, at.seq + at.element);
         if (at.unit >= units.length) return refused("cursor-differs");
         for (unit = units[at.unit]; unit !== undefined && room.take(unit); unit = units[++at.unit])
@@ -108,13 +123,20 @@ export function pagerOf(
           ok: true,
           units: room.units,
           next: stateOf(at),
-          through: given + Math.floor((bytes * at.element) / elements.length),
+          through: given + Math.floor((bytes * at.element) / count),
           total,
           unread,
           totals: null,
         };
+      // The rest of a long section is in another window of it.
+      if (at.element < count) {
+        if (end <= here.from) return refused("cursor-differs");
+        within = Math.floor((bytes * at.element) / count);
+        continue;
+      }
+      within = 0;
       given += bytes;
-      Object.assign(at, { section: at.section + 1, element: 0, unit: 0, told: false, seq: at.seq + elements.length });
+      Object.assign(at, { section: at.section + 1, element: 0, unit: 0, told: false, seq: at.seq + count });
     }
     const ended = at.section >= sections.length;
     const totals: DocumentTotals = { paragraphs: at.paragraphs, rows: null, words: at.words, setAside: 0 };
@@ -122,7 +144,7 @@ export function pagerOf(
       ok: true,
       units: room.units,
       next: ended ? null : stateOf(at),
-      through: given,
+      through: given + within,
       total,
       unread,
       totals: ended ? totals : null,

@@ -31,11 +31,13 @@ import {
   type Promotion,
   promote,
   type RecordHold,
+  type ReleaseJudge,
   readBundle,
   readFile,
   registerAuditCheck,
   registerCheck,
   registerProjectReader,
+  registerReleaseJudge,
   releaseRestriction,
   type StateName,
   type VersionKey,
@@ -728,4 +730,102 @@ export const Cases = casesObject({
     assert.equal(value(bundleHistory(terms.hold, w.ctx.scheduler, secret.bundle, 0, 10)).release?.by, "ann");
     assert.deepEqual(value(readBundle(terms.hold, w.ctx.bo, both.bundle)).restrictedTo, [PROJECT_B], "others kept");
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a type's owner says who releases its bundles, in place of the projects' owners, and a judge that fails lets nobody":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const asked: unknown[] = [];
+      let answer: () => unknown = () => false;
+      const judged: ReleaseJudge = (ctx, bundle, restrictedTo) => {
+        asked.push([ctx.caller, bundle, restrictedTo]);
+        return answer() as boolean;
+      };
+      assert.throws(() => registerReleaseJudge(terms.hold, TERM, null as unknown as ReleaseJudge), TypeError);
+      refusedWith(registerReleaseJudge(terms.hold, NOTE, judged), "type_not_owned");
+      refusedWith(registerReleaseJudge(w.casesHold, CASE, judged), "release_judge_misplaced");
+      assert.equal(value(registerReleaseJudge(terms.hold, TERM, judged)), true);
+      refusedWith(registerReleaseJudge(terms.hold, TERM, judged), "release_judge_registered");
+      const both = landed(term(w, terms, [PROJECT_A, PROJECT_B], {}, w.ctx.scheduler));
+      assert.throws(() => registerReleaseJudge(terms.hold, TERM, judged), TypeError, "after the record serves");
+      const release = (ctx: CallContext) =>
+        inTx(terms.store, (tx) =>
+          releaseRestriction(terms.hold, tx, ctx, { bundle: both.bundle, reason: "The source agreed." }),
+        );
+      refusedWith(release(w.ctx.ann), "release_not_owner", "an owner of A, whom the judge does not let");
+      assert.deepEqual(asked, [["ann", both.bundle, [PROJECT_A, PROJECT_B]]], "every project, though Ann sees A alone");
+      for (const said of [1, "yes", null, Promise.resolve(true)]) {
+        answer = () => said;
+        refusedWith(release(w.ctx.bo), "release_not_owner", String(said));
+      }
+      answer = () => {
+        throw new Error("its own tables cannot be read");
+      };
+      refusedWith(release(w.ctx.bo), "release_not_owner");
+      answer = () => true;
+      asked.length = 0;
+      for (const ctx of [w.ctx.assistant, w.ctx.scheduler]) refusedWith(release(ctx), "release_not_owner", ctx.class);
+      assert.deepEqual(asked, [], "only a member's own call is judged");
+      const { entry } = value(release(w.ctx.bo));
+      assert.deepEqual([entry.by, entry.ownerOf], ["bo", null], "Bo owns neither project");
+      const history = value(bundleHistory(terms.hold, w.ctx.ann, both.bundle, 0, 10));
+      assert.deepEqual([history.release?.by, history.release?.ownerOf], ["bo", null]);
+    },
+
+  // canon:ta5ckm — A check is fed identical input wherever it runs
+  "a check is told that a bundle's sight is limited, as it is created, revised, judged and audited, until it is released":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const seen: boolean[] = [];
+      value(
+        registerCheck(terms.hold, {
+          name: "notes_the_limit",
+          invariant: 14,
+          appliesTo: "every",
+          scopes: ["meaning"],
+          readsAcross: [],
+          codes: ["never"],
+          judge: (subject) => {
+            seen.push(subject.limited);
+            return [];
+          },
+        }),
+      );
+      const told = (work: () => unknown) => {
+        seen.length = 0;
+        work();
+        return [...seen];
+      };
+      const audited = async () => {
+        seen.length = 0;
+        await auditPage(w.record, w.ctx.scheduler, async () => true, [], 0, 50);
+        return [...seen];
+      };
+      let secret = landed(term(w, terms, [PROJECT_A]));
+      assert.deepEqual(
+        told(() => judge(terms.hold, w.ctx.ann, creation([PROJECT_A]))),
+        [true],
+      );
+      assert.deepEqual(
+        told(() => judge(terms.hold, w.ctx.ann, creation())),
+        [false],
+      );
+      assert.deepEqual(
+        told(() => {
+          secret = landed(revise(w, terms, secret.bundle, secret.version, w.ctx.ann));
+        }),
+        [true],
+      );
+      assert.deepEqual(await audited(), [true]);
+      value(
+        inTx(terms.store, (tx) =>
+          releaseRestriction(terms.hold, tx, w.ctx.ann, { bundle: secret.bundle, reason: "Now public." }),
+        ),
+      );
+      assert.deepEqual(await audited(), [false]);
+      assert.deepEqual(
+        told(() => value(retire(terms, w.ctx.bo, secret))),
+        [false],
+      );
+    },
 });

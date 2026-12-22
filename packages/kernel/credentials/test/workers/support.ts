@@ -65,7 +65,10 @@ import {
   signIn,
   startCredentials,
 } from "../../contract.ts";
-import { ATTEMPT_KEY, ATTEMPTS, PRODUCED_BY } from "../../src/tables.ts";
+import { ATTEMPT_COUNTS, ATTEMPT_KEY, ATTEMPT_PLACES, ATTEMPTS, PRODUCED_BY } from "../../src/tables.ts";
+
+/** The tables a refused attempt writes its counts in. */
+const COUNTING: readonly TableDeclaration[] = [ATTEMPTS, ATTEMPT_KEY, ATTEMPT_COUNTS, ATTEMPT_PLACES];
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -149,8 +152,8 @@ export async function derivations<T>(
 }
 
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
- *  composition root registers them, nothing kept from AI, nothing a deactivation would pause and a gate that passes every call, and a dependent package
- *  bound; `questions` false leaves the check of questions unregistered. */
+ *  composition root registers them, nothing kept from AI, nothing a deactivation would pause and a gate that passes
+ *  every call, and a dependent package bound; `questions` false leaves the check of questions unregistered. */
 export function world(
   state: DurableObjectState,
   options: { readonly operatorToken?: unknown; readonly sealKey?: unknown; readonly questions?: boolean } = {},
@@ -248,7 +251,7 @@ export function world(
   /** What credentials' tables hold but the counts of refused attempts, as text, to show what a refusal leaves
    *  unwritten: a refused attempt to sign in, recover or use a reset link writes its count and nothing else. */
   function snapshot(): string {
-    return dump(CREDENTIALS_PACKAGE.tables.filter((table) => table !== ATTEMPTS && table !== ATTEMPT_KEY));
+    return dump(CREDENTIALS_PACKAGE.tables.filter((table) => !COUNTING.includes(table)));
   }
 
   function dump(tables: readonly TableDeclaration[]): string {

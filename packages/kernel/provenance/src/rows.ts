@@ -1,5 +1,5 @@
 // Reading provenance's own rows back into the contract's shapes. The rows are written only by this package, so a row
-// that does not read back is a defect and throws, save the register's, which `homeOf` answers as unreadable.
+// that does not read back is a defect and throws, save the register's, which `homesOf` answers as unreadable.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
@@ -18,15 +18,18 @@ import type {
   Receipt,
   ReceivedSource,
 } from "../contract.ts";
+import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
- *  containers it lies inside. How it was fetched is kept apart from the receipt, naming the act that directed it, so no
- *  held receipt is answered to a caller before `receiptSeen` has judged that act. */
+ *  containers it lies inside, with the document of each, the innermost first. How it was fetched is kept apart from the
+ *  receipt, naming the act that directed it, so no held receipt is answered to a caller before `receiptSeen` has judged
+ *  that act. */
 export type HeldReceipt = {
   readonly seq: number;
   readonly project: Id<string> | null;
   readonly depth: number;
+  readonly cutFrom: readonly Id<string>[];
   readonly fetch: Fetch | null;
   readonly receipt: Omit<Receipt, "fetch">;
 };
@@ -83,11 +86,12 @@ const ATTESTED = canonicalJson({ kind: "member_attestation" });
 const isAttested = (hop: Hop): boolean =>
   (JSON.parse(hop.evidence) as { readonly kind?: unknown }).kind === "member_attestation";
 
-const isInHand = (hop: Hop): boolean => hop.asserts.locator.locator === "in_hand";
+// Whether a hop's locator is in hand with custody notes, which its row withholds; a redacted copy has none.
+const isInHand = ({ asserts: { locator } }: Hop): boolean => locator.locator === "in_hand" && locator.custody !== "";
 
 /** Splits what a receipt holds into what its own row keeps, as JSON values, and what that row withholds. In a chain
- *  someone's giving begins, the last hop is the giver's, and in one a record made or obtained in person begins, the last
- *  is the member's, whose words may name whoever gave it. Every locator in hand carries the same custody notes. */
+ *  someone's giving begins, the last hop is the giver's, and in one a record made or obtained in person begins, the
+ *  last is the member's, whose words may name whoever gave it. Every locator in hand carries the same custody notes. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export function withholding(held: {
@@ -100,7 +104,7 @@ export function withholding(held: {
 } {
   const { fetch, source, hops } = held;
   const direction = fetch !== null && fetch.directedBy.directed === "act" ? fetch.directedBy : null;
-  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: { directed: "withheld" } };
+  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: withheldAct(direction.kind) };
   const given = source === null || source.source === "own_browser" ? null : source;
   const name = given === null ? null : given.source === "stated" ? given.giver : given.receipt;
   const inHand = hops.map((hop) => hop.asserts.locator).find((locator) => locator.locator === "in_hand");
@@ -110,7 +114,7 @@ export function withholding(held: {
     asserts: isInHand(hop) ? { ...hop.asserts, locator: { locator: "in_hand", custody: null } } : hop.asserts,
     evidence: isAttested(hop) ? ATTESTED : hop.evidence,
   }));
-  const custody = inHand?.custody ?? null;
+  const custody = inHand === undefined || inHand.custody === "" ? null : inHand.custody;
   const attested = hops.find(isAttested)?.evidence ?? null;
   return {
     kept: {
@@ -159,6 +163,7 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
     seq: whole(row, "seq"),
     project: projectOf(row),
     depth: whole(row, "depth"),
+    cutFrom: Object.freeze((jsonOrNull(row, "cut_from") as Id<string>[] | null) ?? []),
     fetch: frozen(fetchWhole(jsonOrNull(row, "fetch") as FetchSeen | null, direction)),
     receipt: frozen({
       capture: text(row, "capture") as Sha256Hex,

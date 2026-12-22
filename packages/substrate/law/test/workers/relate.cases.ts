@@ -11,6 +11,7 @@ import {
   hiddenEvent,
   norm,
   portion,
+  refusedOver,
   refusedWith,
   UNCHECKED,
   value,
@@ -181,13 +182,14 @@ export const Cases = casesObject({
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   "a relation is refused where its document is not in use or does not hold the passage, and says a place not told":
     async (s) => {
       const w = await world(s);
       const { a, b } = await two(w);
       const { refused, written } = await citedOver(w, () => act(w, relateLaw, amends(a, b)));
-      assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+      assert.deepEqual(refused, refusedOver(textOf(a).document));
       assert.deepEqual(written.written.placeUndetermined, [{ ...textOf(a), ...UNCHECKED }]);
     },
 });

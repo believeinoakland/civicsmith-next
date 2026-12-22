@@ -1,6 +1,6 @@
 // Building a receipt's chain of hops and its content authority from what the capturing component observed. Pure: the
 // caller passes the instant, the actor and, for an unpacked capture, the chain of its container.
-import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
 import type {
@@ -15,14 +15,22 @@ import type {
 } from "../contract.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
- *  came from when received, and how many containers it lies inside itself. */
+ *  came from when received, and how many containers it lies inside itself, with the document of each, its own first. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
   readonly fetch: Fetch | null;
   readonly source: ReceivedSource | null;
   readonly depth: number;
+  readonly documents: readonly Id<string>[];
 };
+
+/** How the page a part was served with was fetched: from its source or from an archive. */
+export type PageFetch = { readonly through: "direct" | "archive"; readonly fetch: Fetch };
+
+/** The capture a new one is made from, read from its receipts: an unpacked capture's container, or the page a part was
+ *  served with. */
+export type Parent = { readonly container: ContainerChain } | { readonly page: PageFetch } | null;
 
 /** What a receipt is built of, short of its capture, document, actor and evidence. */
 export type Built = {
@@ -33,6 +41,7 @@ export type Built = {
   readonly authority: ContentAuthority;
   readonly address: string | null;
   readonly depth: number;
+  readonly cutFrom: readonly Id<string>[];
 };
 
 // A hop's evidence: the kind of evidence, a code, and the facts the observation gave of it, as canonical JSON.
@@ -94,7 +103,7 @@ const sourceHeld = (source: StatedGiver | UnnamedSender): ReceivedSource =>
 
 /** Builds the receipt's chain, from the team back to the origin, how it was fetched or where it came from, and its
  *  content authority, from the observation, the instant of receipt, the actor whose act the capture is, the system's
- *  name, and the container's chain for an unpacked capture (`null` for any other route). */
+ *  name, and what the capture was made from (`null` for a route that names nothing). */
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
@@ -104,7 +113,7 @@ export function buildChain(
   at: Instant,
   caller: Actor,
   system: Actor,
-  container: ContainerChain | null,
+  parent: Parent,
 ): Built {
   switch (observed.route) {
     // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
@@ -143,6 +152,7 @@ export function buildChain(
             : undetermined(others, system, at),
         address,
         depth: 0,
+        cutFrom: [],
       };
     }
     // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -175,6 +185,7 @@ export function buildChain(
         authority: undetermined([observed.archive], system, at),
         address,
         depth: 0,
+        cutFrom: [],
       };
     }
     // The hop is the source's, who carries no name when unnamed and is identified by the knock's receipt.
@@ -193,6 +204,7 @@ export function buildChain(
         authority: undetermined([], system, at),
         address: observed.locator.locator === "address" ? observed.locator.address : null,
         depth: 0,
+        cutFrom: [],
       };
     }
     // The member asserts that their browser was given these bytes at that address; that its host served them is only
@@ -214,11 +226,15 @@ export function buildChain(
         authority: undetermined([], system, at),
         address,
         depth: 0,
+        cutFrom: [],
       };
     }
     // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
     case "unpacked": {
-      if (container === null) throw new Error("provenance: an unpacked capture's chain is built from its container's");
+      if (parent === null || !("container" in parent)) {
+        throw new Error("provenance: an unpacked capture's chain is built from its container's");
+      }
+      const { container } = parent;
       const locator = entryLocator(observed.container, observed.innerPath, container);
       const entry = hop(
         system,
@@ -236,6 +252,60 @@ export function buildChain(
         authority: undetermined([], system, at),
         address: locator.locator === "address" ? locator.address : null,
         depth: container.depth + 1,
+        cutFrom: container.documents,
+      };
+    }
+    // The part was fetched as its page was, by its own server and from its own address: its chain is that of such a
+    // capture, save that it was served then and not as it is filed.
+    // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+    case "with_page": {
+      if (parent === null || !("page" in parent)) {
+        throw new Error("provenance: a page's part is built from its page's fetch");
+      }
+      const { through, fetch } = parent.page;
+      const { locator, retrievedFrom, servedBy, servedAt, archivedAt } = observed;
+      const own = { ...fetch, retrievedFrom };
+      const served: Observation =
+        through === "archive" && archivedAt !== null
+          ? { route: "archive", locator, fetch: own, archive: servedBy, archivedAt }
+          : { route: "direct", locator, fetch: own, servedBy, hostAlone: true, otherOrigins: [] };
+      const built = buildChain(capture, served, at, caller, system, null);
+      const [first, ...rest] = built.hops;
+      if (first === undefined) throw new Error("provenance: a fetched capture's chain has a hop");
+      const shown = evidence("served_with_page", { page: observed.page });
+      return { ...built, hops: [hop(first.who, capture, locator, servedAt, shown, first.binding), ...rest] };
+    }
+    // One hop, whoever made the copy, and nothing of where the original came from: a reader of the copy may be one who
+    // may not see the original.
+    // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+    // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+    case "redacted": {
+      const { original, made, madeBy, madeAt, removed } = observed;
+      const facts = {
+        original,
+        made,
+        made_by: madeBy,
+        removed: removed.map(({ class: kind, reason }) => ({ class: kind, reason })),
+      };
+      const here = made === "here";
+      return {
+        fetched: false,
+        fetch: null,
+        source: null,
+        hops: [
+          hop(
+            here ? system : madeBy,
+            capture,
+            Object.freeze({ locator: "in_hand", custody: "" }),
+            madeAt,
+            evidence("redacted_copy", facts),
+            here ? "bound" : "stated",
+          ),
+        ],
+        authority: undetermined([], system, at),
+        address: null,
+        depth: 0,
+        cutFrom: [],
       };
     }
     // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
@@ -260,6 +330,7 @@ export function buildChain(
         authority: undetermined([], system, at),
         address: null,
         depth: 0,
+        cutFrom: [],
       };
     // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
     case "imported":
@@ -280,6 +351,7 @@ export function buildChain(
         authority: undetermined([], system, at),
         address: observed.locator.address,
         depth: 0,
+        cutFrom: [],
       };
   }
 }
@@ -361,6 +433,14 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
       return named(observed.publisher);
     case "unpacked":
       return named(observed.innerPath);
+    case "with_page":
+      return soundAddress(observed.retrievedFrom) && soundAddress(observed.servedBy);
+    case "redacted":
+      return (
+        couldBeMember(ctx, observed.madeBy) &&
+        observed.removed.length > 0 &&
+        observed.removed.every((one) => named(one.class) && named(one.reason))
+      );
     case "upload":
       return named(observed.source.giver);
     case "doorbell":

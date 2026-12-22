@@ -2,6 +2,8 @@
 
 Written 22 December 2026 (harvest map §6 items 32, 53, 69, 289, 309-311, 313; survey A §1.2, §2.5, §4, §7). Contract only, type-checked; no test run. Corrected the same day from the blind check (`sources-verify.md`; the fixes are in `sources-port.md`). "Old" is the read-only repository's `sources` and `doorbell`.
 
+*Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): `registerHoldCheck` and `expungedStillHeld` are gone: `sources-clear` clears inside the store's `askHold`, and `SOURCES_ITEMS` tells whoever may act on what still holds a removed file. `SourcesStart` gains `items`.*
+
 ## Refusals and limits a member or a source would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.

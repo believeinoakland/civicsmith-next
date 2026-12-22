@@ -55,7 +55,9 @@ One question, in `FOR-BOB-slices-pub.md`. It joins the two that `publication-por
 | `slice/network` | `sealsBehind` tells of a late week only from the first of the month after its 14 days ran out | V8 of `network-verify.md` |
 | `substrate/analysis` | A calculation over another's figure carries that one's flag for transfers between funds and its count of withdrawn facts | `case-seals-port.md` |
 
-Each has a test. One test of `slice/publication` asserted the opposite of the first row, for an edition withheld whole: that its manifest is still served, since it "lists digests alone". It also lists paths, which are made with findings' keys, so the test now asserts that it is refused.
+`main` (pull request 160) gave `kernel/store` a third kind of file, the derived ones, where the first stage had added `fileKindOf`. One test conflicted; it now proves the kind of all three. That package's 158 tests pass, and the merged tree type-checks.
+
+Each change in the table has a test. One test of `slice/publication` asserted the opposite of the first row, for an edition withheld whole: that its manifest is still served, since it "lists digests alone". It also lists paths, which are made with findings' keys, so the test now asserts that it is refused.
 
 ### Technical questions decided
 

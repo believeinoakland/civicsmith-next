@@ -220,7 +220,11 @@ export const Cases = casesObject({
         ["no attestor", ["hop_unattested"]],
         ["unreadable", ["route_unrecorded", "authority_unstated"]],
       ] as const) {
-        assert.deepEqual(captureUnstated(w.provenance, digest(text)), unstated, `asked before publishing: ${text}`);
+        assert.deepEqual(
+          captureUnstated(w.provenance, w.ctx.bo, digest(text)),
+          unstated,
+          `asked before publishing: ${text}`,
+        );
       }
     },
 

@@ -226,7 +226,7 @@ test("a chain of styles and a nesting of words as long as a file may write are f
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("the numbers a text's or a deck's lists and headings are shown with are counted as not given, and a bullet is none", async () => {
+test("a number that no style of the file tells is stated and never guessed, one the file writes is left in the words, and a bullet is none", async () => {
   const level = (kind: string, n: number, more = ""): string =>
     `<text:list-level-style-${kind} text:level="${n}"${more}/>`;
   const styles = `<text:list-style style:name="L1">${level("number", 1, ' style:num-format="1"')}${level("bullet", 2)}${level("number", 3, ' style:num-format=""')}</text:list-style>`;
@@ -258,13 +258,17 @@ test("the numbers a text's or a deck's lists and headings are shown with are cou
     '<text:h text:outline-level="1">counted</text:h><text:h text:outline-level="2">no form</text:h><text:h text:outline-level="1" text:is-list-header="true">none</text:h>';
   const text = await readOdf("odt", odf("odt", lists + headings, { styles, extra: [other] }));
   assert.deepEqual(text.piece.unread, [
-    unread("list-numbers-unread", { count: 3 }),
+    unread("list-numbers-unread", { count: 1 }),
     unread("list-numbers-unread", { part: "styles.xml", count: 1 }),
   ]);
+  assert.deepEqual(
+    text.piece.units.flatMap((u) => (u.lead === "" ? [] : [`${u.lead} ${u.text}`])),
+    ["1 one", "I counted"],
+  );
   const deck = `<draw:page><draw:frame><draw:text-box>${lists}</draw:text-box></draw:frame></draw:page>`;
   const { piece } = await readOdf("odp", odf("odp", deck, { styles }));
   // The style of the other part is not there, and what it says cannot be told.
-  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 3 })]);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 2 })]);
 });
 
 test("a symbol font's characters in a text or a deck are counted, and a text of them alone is kept", async () => {
@@ -295,7 +299,7 @@ test("a chart's figures keep their columns: a value without words is given, and 
   const of = (table: string): string => chartOf("T", []).replace("</table:table>", `${table}</table:table>`);
   const object = (n: number): string => `<draw:frame><draw:object xlink:href="./Object ${n}"/></draw:frame>`;
   const endless = `<table:table-row>${word("x", ' table:number-columns-repeated="999999999999"')}</table:table-row>`;
-  const long = readBounds.office.streamed_text_bytes.standard;
+  const long = readBounds.office.text_bytes.standard;
   const extra = [
     { name: "Object 1/content.xml", data: of(rows) },
     { name: "Object 2/content.xml", data: of(endless) },

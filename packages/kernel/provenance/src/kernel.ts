@@ -81,6 +81,12 @@ export function documentProject(kernel: Kernel, ctx: CallContext, document: Id<s
   return { project, restrictedTo: restrictedTo === null ? null : JSON.stringify(restrictedTo.map(String)) };
 }
 
+/** The projects whose members alone may see a document of that sight, in order, or `null` when the whole team may. */
+export function limitedTo({ project, restrictedTo }: DocumentSight): readonly string[] | null {
+  if (project !== null) return [project];
+  return restrictedTo === null ? null : [...(JSON.parse(restrictedTo) as string[])].sort();
+}
+
 // The projects a row's restriction names, or `null` when it names none; a restriction that cannot be read names no
 // project, so its row is seen only by a caller who may read its document.
 function restrictionOf(row: Row): readonly string[] | null {
@@ -92,6 +98,19 @@ function restrictionOf(row: Row): readonly string[] | null {
   } catch {
     return [];
   }
+}
+
+/** Whether the document a row names is open to the team now: never limited, or limited and opened since. What was
+ *  opened is seen by every caller, after its deletion too, so one the caller may not see is not. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function openNow(kernel: Kernel, ctx: CallContext, row: Row): boolean {
+  if (row.project !== null) return false;
+  if (row.restricted_to === null) return true;
+  const document = row.document as Id<string>;
+  const view = readBundle(kernel.hold, ctx, document);
+  if (view.ok) return view.value.restrictedTo === null;
+  const history = bundleHistory(kernel.hold, ctx, document, 0, 1);
+  return history.ok && history.value.release !== null;
 }
 
 const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): boolean =>

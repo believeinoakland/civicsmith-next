@@ -13,6 +13,7 @@ const BLOCK = 4096;
 export class Paragraphs<C, T> {
   /** One more than the highest number set. */
   length = 0;
+  private next = 0;
   // By blocks, so that those taken are let go before all are.
   private readonly blocks: (Block<C, T> | undefined)[] = [];
   private readonly alike: (a: T, b: T) => boolean;
@@ -40,17 +41,23 @@ export class Paragraphs<C, T> {
     return text === undefined || of === undefined ? null : { text, cell: block?.cells.get(number) ?? null, of };
   }
 
-  /** Gives each paragraph in order, with its number, and lets it go: none can be asked for again. */
-  *taken(): Generator<readonly [number, Kept<C, T>]> {
-    for (let n = 0; n < this.length; n++) {
+  /** Gives each paragraph before `end` that was not given yet, in order, with its number, and lets it go: none can be
+   * asked for again. */
+  *taken(end = this.length): Generator<readonly [number, Kept<C, T>]> {
+    while (this.next < Math.min(end, this.length)) {
+      const n = this.next++;
       const one = this.at(n);
-      if (n % BLOCK === BLOCK - 1) this.blocks[(n + 1) / BLOCK - 1] = undefined;
+      const block = Math.floor(n / BLOCK);
+      const texts = this.blocks[block]?.texts;
+      if (n % BLOCK === BLOCK - 1) this.blocks[block] = undefined;
+      else if (texts !== undefined && one !== null) texts[n % BLOCK] = "";
       if (one !== null) yield [n, one];
     }
   }
 
+  /** Those not yet given. */
   *[Symbol.iterator](): Generator<Kept<C, T>> {
-    for (let n = 0; n < this.length; n++) {
+    for (let n = this.next; n < this.length; n++) {
       const one = this.at(n);
       if (one !== null) yield one;
     }

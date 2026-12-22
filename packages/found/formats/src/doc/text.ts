@@ -2,7 +2,6 @@
 // properties of its run, and a paragraph's with the mark that ends it. A file saved in haste keeps its text in pieces
 // out of order, each with changes of its own; the pieces are read in the document's order, a window at a time.
 
-import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Unread } from "../../contract.ts";
 import { type Decoder, decoder } from "../platform.ts";
 import { unread } from "../units.ts";
@@ -740,13 +739,4 @@ async function piecesOf(streams: Streams, fib: Fib): Promise<readonly Piece[]> {
     });
   }
   return pieces;
-}
-
-/** The refusal of a text of more characters than are read, or null. */
-export function textOver(
-  fib: Fib,
-): { readonly key: typeof readBounds.office.decoded_chars.key; readonly size: number } | null {
-  const { standard, key } = readBounds.office.decoded_chars;
-  const size = Math.max(...Object.values(fib.stories).map((s) => s.to));
-  return size > standard ? { key, size } : null;
 }

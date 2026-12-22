@@ -198,7 +198,8 @@ export const RESTRICTIONS = table({
 });
 
 /** A restricted bundle's release to the team: one row, never removed, so a release is never undone. It names the
- *  project the releasing owner owns, the owner, the instant and the reason. */
+ *  project the releasing owner owns (the empty text where its type's judge let the member release it), the member, the
+ *  instant and the reason. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const RELEASES = table({
   name: "releases",

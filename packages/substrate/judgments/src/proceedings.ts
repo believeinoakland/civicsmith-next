@@ -27,7 +27,7 @@ import {
   parseRegisterProceeding,
   REASON_MAX,
 } from "./declare.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { calendarDate, isObject, memberText, passage } from "./shapes.ts";
 import { isMember, JudgmentsState } from "./state.ts";
@@ -264,7 +264,7 @@ export async function correctProceedingRun(
   if (!args.ok) return args;
   const facet = await citedFacet(state, ctx, args.value);
   // An entity of another kind holds no facet, so it is answered as one with none.
-  if (!facet.ok) return refuse(facet.code === "not_a_proceeding" ? "proceeding_absent" : facet.code);
+  if (!facet.ok) return refuse(facet.code === "not_a_proceeding" ? "proceeding_absent" : facet.code, whyOf(facet));
   const out = written(state, ctx, facet.value, (held) =>
     held === null ? refuse("proceeding_absent") : accept(Number(held.version) + 1),
   );

@@ -79,7 +79,7 @@ function dosTime(time: number, date: number): string | null {
 
 // A name that could reach outside a directory if used as a path: a `..` segment, a leading `/` or `\`, a drive letter,
 // a `\` or a NUL.
-function pathUnsafe(name: string): boolean {
+export function pathUnsafe(name: string): boolean {
   return /^[/\\]/.test(name) || /^[A-Za-z]:/.test(name) || /[\\\0]/.test(name) || name.split(/[/\\]/).includes("..");
 }
 
@@ -506,21 +506,20 @@ export function streamMember(
     [Symbol.asyncIterator]() {
       if (started || early) return (async function* () {})();
       started = true;
-      return relay(cut(source, row), settle, row.index);
+      return relay(cut(source, row), settle, { ok: false, code: "source-unreadable", index: row.index });
     },
   };
   return { chunks, done };
 }
 
 // Yields what `inner` yields; when it ends or the consumer stops, drains the rest unyielded and settles with its
-// answer. Should `inner` ever throw, the cut is stated unread rather than left unsettled.
-async function* relay(
-  inner: AsyncGenerator<Uint8Array, CutAnswer, void>,
-  settle: (answer: CutAnswer) => void,
-  index: number,
+// answer. Should `inner` ever throw, the cut is stated `unread` rather than left unsettled.
+export async function* relay<Answer>(
+  inner: AsyncGenerator<Uint8Array, Answer, void>,
+  settle: (answer: Answer) => void,
+  unread: Answer,
 ): AsyncGenerator<Uint8Array, void, void> {
-  const unread: CutRefused = { ok: false, code: "source-unreadable", index };
-  let result: CutAnswer | null = null;
+  let result: Answer | null = null;
   try {
     for (;;) {
       const step = await inner.next();

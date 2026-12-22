@@ -3,6 +3,7 @@
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type {
   BrowserIdentification,
+  CallerCountry,
   CallerSource,
   DoorAnswer,
   DoorRequest,
@@ -67,6 +68,15 @@ function browserOf(value: unknown): BrowserIdentification | null {
   return value as BrowserIdentification;
 }
 
+// The platform's label for a country it cannot tell.
+const COUNTRY_UNKNOWN = "XX";
+
+export function parseCountry(label: unknown): CallerCountry | null {
+  if (typeof label !== "string" || !/^[A-Za-z0-9]{2}$/.test(label)) return null;
+  const country = label.toUpperCase();
+  return country === COUNTRY_UNKNOWN ? null : (country as CallerCountry);
+}
+
 const foreign = (code: string) => refuse(code as ForeignCode);
 
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
@@ -82,6 +92,7 @@ export async function serve<R extends string, P extends string>(
   const admitted = await kernel.admit(own(request, "credential"), {
     source: sourceOf(kernel.sourceKey, own(request, "source")),
     browser: browserOf(own(request, "browser")),
+    country: parseCountry(own(request, "country")),
   });
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;

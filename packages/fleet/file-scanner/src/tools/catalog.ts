@@ -37,6 +37,55 @@ const own = (company: string | null, code: RecipientCode = "company"): Handling[
  * put its value here with the page, the day and the page's own words: never a summary, a search result or an inference.
  */
 const NOT_STATED: SharingStatement = { value: "not-stated" };
+/** For a tool that is sent counts alone: silence on samples holds nothing back, since it never gets one. */
+const NO_SAMPLE: SharingStatement = { value: "no-sample-sent" };
+
+// Each maker's own page, read on 22 December 2026 and quoted as it stood.
+
+const INTELIX_PAGE = "https://www.sophos.com/en-us/legal/product-privacy-information/sophoslabs-intelix";
+const INTELIX_SHARING: SharingStatement = {
+  value: "maker-research",
+  said: {
+    page: INTELIX_PAGE,
+    readOn: "2026-12-22",
+    words:
+      "Files which have been processed and subsequently categorized as malicious by SophosLabs Intelix are automatically routed to the SophosLabs Hub for further Threat Research analysis.",
+  },
+};
+
+const HALO_PAGE = "https://docs.glasswall.com/halo/glasswall-halo-faqs";
+const HALO_SHARING: SharingStatement = {
+  value: "none",
+  said: {
+    page: HALO_PAGE,
+    readOn: "2026-12-22",
+    words:
+      "Glasswall Halo is designed to run in a secure environment — no data is sent back to Glasswall. Glasswall may request summary logs to verify license conformance, but no customer data ever leaves the environment without explicit administrator action.",
+  },
+};
+
+// It excepts the free Cloud Basic, which the private mode refuses on every call.
+const JOE_PAGE = "https://joesecurity.org/security";
+const JOE_SHARING: SharingStatement = {
+  value: "none",
+  said: {
+    page: JOE_PAGE,
+    readOn: "2026-12-22",
+    words:
+      "Apart from Cloud Basic, our community service, Joe Security does not share or use any of your data. […] No sharing of samples, IOCs or other artifacts with third parties",
+  },
+};
+
+const VMRAY_PAGE = "https://www.vmray.com/privacy-first-malware-sandbox/";
+const VMRAY_SHARING: SharingStatement = {
+  value: "none",
+  said: {
+    page: VMRAY_PAGE,
+    readOn: "2026-12-22",
+    words:
+      "Submitted files, emails and URLs, and the analysis reports VMRay produces from them, are not shared with third parties or other customers.",
+  },
+};
 
 /** A statement of a tool that is sent files. */
 const files = (
@@ -52,7 +101,7 @@ const files = (
   // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
   neverSends: ["file-name", "member-identity", "ip-address"],
   recipient,
-  subProcessors: [],
+  subProcessors: "not-stated",
   region,
   fileRetention,
   resultRetention,
@@ -175,9 +224,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: METADEFENDER_ENGINES,
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", NOT_STATED, {
-      subProcessors: "not-stated",
-    }),
+    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", NOT_STATED),
     privateMode: "metadefender-private",
     license: "metadefender-paid",
     sources: [
@@ -252,10 +299,9 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["client_id", "client_secret"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("Sophos Ltd"), "intelix-region", "intelix-files", "intelix-results", NOT_STATED),
-    // Its maker keeps malicious files, so once its statement is recorded the value is `maker-research`.
+    handling: files(own("Sophos Ltd"), "intelix-region", "intelix-files", "intelix-results", INTELIX_SHARING),
     license: "intelix-account",
-    sources: ["https://www.sophos.com/en-us/legal/product-privacy-information/sophoslabs-intelix"],
+    sources: [INTELIX_PAGE],
   },
   "opswat-deep-cdr": {
     company: OPSWAT,
@@ -272,9 +318,6 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       "deep-cdr-files",
       "deep-cdr-results",
       NOT_STATED,
-      {
-        subProcessors: "not-stated",
-      },
     ),
     privateMode: "metadefender-private",
     license: "own-license",
@@ -291,12 +334,9 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_token"],
     settings: [HOST],
     test: "macro-document",
-    handling: files(own(null, "own-deployment"), "where-it-runs", "halo-files", "halo-results", NOT_STATED),
+    handling: files(own(null, "own-deployment"), "where-it-runs", "halo-files", "halo-results", HALO_SHARING),
     license: "halo-entitlement",
-    sources: [
-      "https://docs.glasswall.com/rest-api/about-glasswall-apis",
-      "https://docs.glasswall.com/halo/2.18.1/glasswall-halo-faqs",
-    ],
+    sources: ["https://docs.glasswall.com/rest-api/about-glasswall-apis", HALO_PAGE],
   },
   "joe-sandbox": {
     company: "Joe Security LLC",
@@ -307,10 +347,10 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: ["joe-sandbox"],
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own("Joe Security LLC"), "not-stated", "joe-files", "joe-results", NOT_STATED),
+    handling: files(own("Joe Security LLC"), "joe-region", "joe-files", "joe-results", JOE_SHARING),
     privateMode: "joe-paid-edition",
     license: "joe-subscription",
-    sources: ["https://joesecurity.org/joe-sandbox-cloud", "https://www.joesandbox.com/pdpp"],
+    sources: [JOE_PAGE, "https://joesecurity.org/joe-sandbox-cloud", "https://www.joesandbox.com/pdpp"],
   },
   vmray: {
     company: "VMRay GmbH",
@@ -322,9 +362,9 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("VMRay GmbH"), "vmray-region", "vmray-files", "vmray-results", NOT_STATED),
+    handling: files(own("VMRay GmbH"), "vmray-region", "vmray-files", "vmray-results", VMRAY_SHARING),
     license: "own-subscription",
-    sources: ["https://www.vmray.com/?p=3550"],
+    sources: [VMRAY_PAGE, "https://www.vmray.com/?p=3550"],
   },
   "falcon-sandbox": {
     company: "CrowdStrike, Inc.",
@@ -371,11 +411,12 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       "wildfire-results",
       NOT_STATED,
     ),
-    // Its maker keeps malicious files, so once its statement is recorded the value is `maker-research`.
+    // Its maker keeps malicious files for 10 years, but no page of its own read says whether it shares them, or why it keeps them.
     license: "wildfire-subscription",
     sources: [
       "https://docs.paloaltonetworks.com/wildfire/u-v/wildfire-whats-new/latest-wildfire-cloud-features/standalone-wildfire-api-subscription",
       "https://docs.paloaltonetworks.com/wildfire/u-v/wildfire-whats-new/latest-wildfire-cloud-features/updated-wildfire-retention-period",
+      "https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/datasheets/wildfire/wildfire-privacy-datasheet.pdf",
     ],
   },
   "cloudflare-intel": {
@@ -423,7 +464,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["hec_token"],
     settings: [setting("host", { fallback: "8088" })],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NO_SAMPLE, true),
     license: "own-deployment",
     sources: [
       "https://help.splunk.com/en/splunk-enterprise/get-data-in/collect-http-event-data/use-curl-to-manage-http-event-collector-tokens-events-and-services",
@@ -442,7 +483,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own(MICROSOFT, "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
-      NOT_STATED,
+      NO_SAMPLE,
       true,
     ),
     license: "own-deployment",
@@ -466,7 +507,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own("Google LLC", "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
-      NOT_STATED,
+      NO_SAMPLE,
       true,
     ),
     license: "own-deployment",
@@ -479,7 +520,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [HOST, optional("index", "civicsmith-security-counts")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NO_SAMPLE, true),
     license: "own-deployment",
     sources: ["https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk"],
   },
@@ -491,7 +532,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     transport: "syslog-tls",
     settings: STATED.map((s) => (s.name === "host" ? { ...s, fallback: "6514" } : s)),
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NO_SAMPLE, false),
     license: "own-deployment",
     sources: [],
   },
@@ -503,7 +544,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["token"],
     settings: [...STATED, optional("path", "/")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NO_SAMPLE, false),
     license: "own-deployment",
     sources: [],
   },

@@ -204,7 +204,7 @@ export function releaseOf(reach: Reach, bundle: string, sight: Sight | null): Re
   return Object.freeze({
     bundle: bundle as Id<string>,
     restrictedTo: shownTo(sight, held) ?? [],
-    ownerOf: String(row.owner_of) as Id<string>,
+    ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
     reason: String(row.reason),
@@ -327,7 +327,8 @@ export function changesAfter(
 }
 
 /** Every change where the reach is after the position given, up to the size given, in the order they committed, each
- *  with its bundle's whole restriction: what a caller may not see included, for a consumer that applies sight itself. */
+ *  with its bundle's whole restriction: what a caller may not see included, for a consumer that applies sight
+ *  itself. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function changesHeld(kernel: Kernel, reach: Reach, from: number, size: number): readonly Change[] {
   if (size <= 0) return [];

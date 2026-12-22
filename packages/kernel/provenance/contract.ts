@@ -1,4 +1,4 @@
-// The contract of `kernel/provenance`: the register (which document is the one home of each captured byte sequence),
+// The contract of `kernel/provenance`: the register (which documents are the homes of each captured byte sequence),
 // receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
 // document. It adds the register check to the gate and the audit through the record's seam.
 // Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
@@ -43,7 +43,7 @@ import {
   undeterminedRaised as undeterminedRaisedImpl,
 } from "./src/receipts.ts";
 import {
-  homeOf as homeOfImpl,
+  homesOf as homesOfImpl,
   partsHeld as partsHeldImpl,
   registerBytes as registerBytesImpl,
 } from "./src/register.ts";
@@ -68,9 +68,9 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PA
 
 /** What provenance's rows name, for an export: a row of the register, its capture as a captured file; a list of parts,
  *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
- *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld, and those
- *  tables never leave. The composition root registers it with
- *  the package that exports the record. */
+ *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld; the first
+ *  two never leave, and the acts leave for administrators only. The composition root registers it with the package that
+ *  exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const PROVENANCE_READINGS: OwnerReadings = PROVENANCE_READINGSImpl;
@@ -113,10 +113,11 @@ export type StatedAssertion = "stated";
 /** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
  *  the time served), the evidence, and whether the assertion is bound or only stated. The hop's confidence is its
  *  evidence and its binding, recorded here; it has no scale of its own. `who` is the host or archive that served the
- *  bytes, the publishing team, the member for a record made in person or for what their own browser fetched, or the
- *  system for a file cut from a container; for material someone gave it is where that came from: the giver in the
- *  member's own words, or, for an unnamed sender, the id of the knock's receipt, which names no one. The receipt's
- *  `source` says which. Built by the system, never accepted from a caller. */
+ *  bytes, the publishing team, the member for a record made in person, for what their own browser fetched or for a
+ *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
+ *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
+ *  the id of the knock's receipt, which names no one. The receipt's `source` says which. Built by the system, never
+ *  accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -147,12 +148,16 @@ export type DirectingActKind = DirectedByRequest | DirectedBySweep | DirectedByF
 export type DirectingAct = { readonly directed: "act"; readonly kind: DirectingActKind; readonly act: Id<string> };
 /** No such act directed the fetch: the member it was made for asked for it there and then, in this very call. */
 export type DirectedByNone = { readonly directed: "none" };
-/** An act directed the fetch, and the caller may not see which. This form names neither the act nor its kind, and is
- *  the same for every kind. The receipt's other facts stand beside it, and may tell the kind: a fetch signed in and
- *  recorded in a call of the scheduler's class can only be a run's, since that it was signed in is never withheld.
- *  Which act it was, and so whose project, is then still withheld. */
+/** The team's standing intent, which a sweep in force carries out. */
+export type StandingIntent = "standing_intent";
+/** An act directed the fetch, and the caller may not see which. Of a sweep it says that the document came under
+ *  standing intent (`under`), and never which sweep; of any other kind it names neither the act nor its kind, `under`
+ *  being `null`. The receipt's other facts stand beside it, and may tell the kind: a fetch signed in and recorded in a
+ *  call of the scheduler's class can only be a run's, since that it was signed in is never withheld. Which act it was,
+ *  and so whose project, is then still withheld. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export type ActWithheld = { readonly directed: "withheld" };
+// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+export type ActWithheld = { readonly directed: "withheld"; readonly under: StandingIntent | null };
 
 /** Answers whether the call may see the act of that id, read when asked. It answers `false` for an act it does not
  *  hold and for one it cannot read. */
@@ -281,13 +286,56 @@ export type FetchedInOwnBrowser = {
 };
 /** The capture was received, not fetched. */
 export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
-/** The capture was unpacked from a container already captured: the container's digest and the inner path. How the
- *  container was fetched, or where it came from, is how its files were and where they did, so a file's receipt tells
- *  whoever may see the file its container's hops, custody notes and giver. A file is therefore homed at a document seen
- *  by no more callers than its container is (`ContainerRestricted`). Opening the file's document to the team later
- *  opens those facts too, which its owner weighs before the release. */
+/** The capture was unpacked from a container already captured: the container's digest, the document it was cut from,
+ *  which is one of that digest's homes, and the inner path. How the container was fetched, or where it came from, is
+ *  how its files were and where they did, so a file's receipt tells whoever may see the file the hops, custody notes
+ *  and giver of that document of the container, and nothing of another document of the same bytes. A file is therefore
+ *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). Opening the file's document to
+ *  the team later opens those facts too, which its owner weighs before the release. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-export type Unpacked = { readonly route: "unpacked"; readonly container: Sha256Hex; readonly innerPath: string };
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type Unpacked = {
+  readonly route: "unpacked";
+  readonly container: Sha256Hex;
+  readonly containerDocument: Id<string>;
+  readonly innerPath: string;
+};
+/** The capture is a part a page was served with, such as an image, now made a document of its own: the page's digest
+ *  and its document; which arrival of the page it was served with, by the member that fetch presented as and the
+ *  instant of its receipt, since the same page may have been fetched more than once; the part's own address; the
+ *  address it was fetched from; the host or archive that served it and when; and, for an arrival an archive served,
+ *  when the archive took the part (`null` for any other). The rest of the fetch, by what directed and signed in as
+ *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. */
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+// canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+export type ServedWithPage = {
+  readonly route: "with_page";
+  readonly page: Sha256Hex;
+  readonly pageDocument: Id<string>;
+  readonly pageArrival: { readonly by: Actor; readonly at: Instant };
+  readonly locator: AddressLocator;
+  readonly retrievedFrom: string;
+  readonly servedBy: string;
+  readonly servedAt: Instant;
+  readonly archivedAt: Instant | null;
+};
+/** The capture is a redacted copy of another: the original's digest and its document; whether Civicsmith made the copy
+ *  or a member did with a tool of their own; the member whose act it was and when; and each removal's class and reason,
+ *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and the original's
+ *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
+ *  be homed where more callers see it than see the original. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+export type Redacted = {
+  readonly route: "redacted";
+  readonly original: Sha256Hex;
+  readonly originalDocument: Id<string>;
+  readonly made: "here" | "by_member";
+  readonly madeBy: Actor;
+  readonly madeAt: Instant;
+  readonly removed: readonly { readonly class: string; readonly reason: string }[];
+};
 /** A record a member made or obtained in person: when, with what device or in what setting, and the member's
  *  attestation. The member is the call's caller. */
 // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
@@ -310,7 +358,8 @@ export type ImportedEdition = {
 };
 
 /** What the capturing component observed of one arrival: the route and its facts. The hops are built from it. */
-export type Observation = FetchedDirect | FetchedViaArchive | Received | Unpacked | InPerson | ImportedEdition;
+export type Observation =
+  FetchedDirect | FetchedViaArchive | Received | Unpacked | ServedWithPage | Redacted | InPerson | ImportedEdition;
 
 /** A recording of an event, which is primary evidence. */
 export type RecordingEvidence = "recording";
@@ -353,9 +402,10 @@ export type ContentAuthority = Determined | Undetermined;
  *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
  *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
  *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
- *  assigned at capture. A file cut from a container has its container's `fetched`, `fetch` and `source`. A record made
- *  in person has neither `fetch` nor `source`. Every item that answers a receipt answers it as the call may see it:
- *  what directed its fetch is withheld as `registerActReader` says. */
+ *  assigned at capture. A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
+ *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy. Every
+ *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
+ *  `registerActReader` says. */
 // canon:pspvfz — Provenance
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
@@ -374,17 +424,27 @@ export type Receipt = {
   readonly authority: ContentAuthority;
 };
 
-/** The unpacked capture's container is not registered, or has no receipt the caller may see to build the chain from. */
+/** The document given for the unpacked capture's container is no home of the container, or has no receipt of it the
+ *  caller may see to build the chain from. */
 export type ContainerUnregistered = "container_unregistered";
-/** The document given for the unpacked capture is seen by callers who may not see its container: the container's sight
- *  is limited to projects, and the document's is not limited to those or fewer of them. */
+/** The document given for the unpacked capture is seen by callers who may not see its container's: that one's sight is
+ *  limited to projects, and the document's is not limited to those or fewer of them. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export type ContainerRestricted = "container_restricted";
 /** The unpacked capture lies deeper in nested containers than the read depth allows. */
 export type ContainerTooDeep = "container_too_deep";
+/** The document given for the page or the original is no home of it, or has no receipt of it the caller may see; or the
+ *  arrival named for a page is not one receipt the caller may see of a fetch from its source or an archive, or is
+ *  several that differ in how they were made, and which of them served the part is never guessed. */
+export type ParentUnregistered = "parent_unregistered";
+/** The document given for a page's part is seen by callers who may not see the page's document, whose fetch the part's
+ *  receipt states. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export type ParentRestricted = "parent_restricted";
 /** The document is not one the caller may see, or not held. */
 export type DocumentUnknown = "document_unknown";
-/** The register does not home the capture at the document: it is unregistered, or its home is another document. */
+/** The register does not home the capture at the document: it is unregistered, or only other documents are its
+ *  homes. */
 export type CaptureUnhomed = "capture_unhomed";
 /** The observation cannot be what happened: an address or a name it gives (who served or archived the bytes, another
  *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the act
@@ -393,7 +453,9 @@ export type CaptureUnhomed = "capture_unhomed";
  *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
  *  signed in anywhere was directed by a sweep or something followed, or is neither that member's own call nor one of
  *  the scheduler's class recording what a run directed; or a fetch in a member's own browser is recorded in a call that
- *  is no member's own. A member's own call is one of the interface's class whose caller is the member. */
+ *  is no member's own; or a page's part says when an archive took it where no archive served that arrival of the page,
+ *  or does not where one did; or a redacted copy is its original's own bytes, names no removal, or one with no class or no reason.
+ *  A member's own call is one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";
 /** The caller is of the assistant's class, which performs no capture. What the assistant asked for is captured by the
  *  system in a call of its own, with the run or the request as the act that directed it. */
@@ -406,13 +468,13 @@ export type AssistantCapture = "assistant_capture";
 export type CapturerAsSource = "capturer_as_source";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
- *  context, the capture's digest, the document it belongs to (the capture's home, registered by `registerBytes` before
- *  it), its evidence class and what the capturing component observed; builds the chain of hops from the observation;
- *  assigns the content authority where it can be determined mechanically (the host the document's address names, when
- *  that host alone served and supplied a direct capture, from an address of its own) and otherwise records it
- *  undetermined with its dated basis, naming every other origin that served or supplied it, marked for a member to
- *  determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`); and records the
- *  receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
+ *  context, the capture's digest, the document it belongs to (a home of the capture, registered by `registerBytes`
+ *  before it), its evidence class and what the capturing component observed; builds the chain of hops from the
+ *  observation; assigns the content authority where it can be determined mechanically (the host the document's address
+ *  names, when that host alone served and supplied a direct capture, or a page's part, from an address of its own) and
+ *  otherwise records it undetermined with its dated basis, naming every other origin that served or supplied it, marked
+ *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`);
+ *  and records the receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
  *  `found/runtime-limits`' archive depth. It works only when the caller's transaction is open in provenance's scope: a
  *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
 // canon:p832q6 — No transaction spans two scopes
@@ -421,7 +483,7 @@ export type CapturerAsSource = "capturer_as_source";
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
 // canon:1ar7x7 — Provenance authority and content authority
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 export const recordReceipt: (
   provenance: Provenance,
   tx: Transaction,
@@ -440,10 +502,13 @@ export const recordReceipt: (
   | ContainerUnregistered
   | ContainerRestricted
   | ContainerTooDeep
+  | ParentUnregistered
+  | ParentRestricted
 > = recordReceiptImpl;
 
 /** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
- *  may see, oldest first. */
+ *  may see, at whichever of its homes, oldest first; each names its document, and one the context may not see is not
+ *  told of. */
 // canon:pspvfz — Provenance
 export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha256Hex) => readonly Receipt[] =
   receiptsOfImpl;
@@ -471,43 +536,62 @@ export type AuthorityUnstated = "authority_unstated";
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 export type CaptureUnstated = RouteUnrecorded | HopUnattested | AuthorityUnstated;
 
-/** Takes provenance's handle and a digest, and returns what the record of those bytes leaves unstated, over every
- *  receipt of them; none when they may be published by this rule; or `null` when provenance holds nothing of them, as
- *  for a file that was never captured. The gate asks the same of each file of a bundle written in the published scope;
- *  this is for a package that prepares a publication which is no such bundle. Internal: it applies no sight, and its
- *  answer tells that the bytes are held, so it is asked only of what the caller was already found to see. */
+/** Takes provenance's handle, the call's context and a digest, and returns what the record of those bytes leaves
+ *  unstated; none when they may be published by this rule. The homes open to the team now are read, those opened since
+ *  they were registered included, and one of them is enough whose every receipt states what it must: a home limited to
+ *  projects neither holds back what the team can see nor stands in for it. Where none is open, the limited homes the
+ *  call may see are read, and each must state it all, since nothing here says which of them is to be published. `null`
+ *  when provenance holds nothing of the bytes that the call may see, as for a file that was never captured. The gate
+ *  judges each file of a bundle written in the published scope alike, save that, knowing no caller, it reads every
+ *  limited home where none is open; this is for a package that prepares a publication which is no such bundle. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-export const captureUnstated: (provenance: Provenance, capture: Sha256Hex) => readonly CaptureUnstated[] | null =
-  captureUnstatedImpl;
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+export const captureUnstated: (
+  provenance: Provenance,
+  ctx: CallContext,
+  capture: Sha256Hex,
+) => readonly CaptureUnstated[] | null = captureUnstatedImpl;
 
 // ---- the register ----
 
 /** One part of a capture held in parts: its digest, its size in bytes and its order in the whole. */
 export type Part = { readonly sha256: Sha256Hex; readonly bytes: number; readonly index: number };
 
-/** The bytes were registered with this document as their home. */
+/** The document was registered as a home of the bytes: their first, or their first of its sight. */
 export type NewHome = { readonly registered: "home" };
-/** The document is already the bytes' home: the same document registered again, not refused, and never a new capture of
- *  an address. */
+/** The document is already a home of the bytes: the same document registered again, not refused, and never a new
+ *  capture of an address. */
 export type SameHome = { readonly registered: "revision" };
 
-/** The bytes are already registered under another document. The detail names it only when the caller may see it. */
+/** The bytes are already registered under another document of the same sight: both open to the team, or both limited to
+ *  the same projects and brought in by the same member. The detail names it only when the caller may see it. That a
+ *  document of another sight holds the bytes is never told. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 export type HomeHeld = "home_held";
 /** The parts given are not numbered 0, 1, 2 and so on without a gap, or one has no bytes. */
 export type PartsMalformed = "parts_malformed";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
- *  context, a capture's digest, the document registering it and its parts (none for bytes held whole), and registers
- *  the document as the bytes' one home, or answers that it already is; or refuses a second home. The parts given at
- *  each registration by the home, when they differ from those last given, are the parts read. Bytes whose home was
- *  purged, or its rows expunged, register afresh. A grade upgrade is an add: the new capture lands beside the old in
- *  the register, which is never replaced or regraded. It works only when the caller's transaction is open in
- *  provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and throws. */
+ *  context, a capture's digest, the document registering it, its parts (none for bytes held whole) and, where the call
+ *  is not that member's own, the member who brought the bytes in; and registers the document as a home of the bytes, or
+ *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
+ *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
+ *  of one sight is refused. The sight is each document's as it stands at the registration, so one opened since counts
+ *  as open, and homes that were opened stand side by side. The document's own sight is read as the caller sees it, so a
+ *  limited one is registered by who sees every project it is limited to, as the call that creates it does. To register
+ *  a limited document in a call that is no member's own, naming no member, is a defect and throws.
+ *
+ *  The parts given at each registration by a home, when they differ from those that home last gave, are the parts read
+ *  of it. Bytes whose home was purged, or its rows expunged, register afresh. A grade upgrade is an add: the new
+ *  capture lands beside the old in the register, which is never replaced or regraded. It works only when the caller's
+ *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
+ *  defect and throws. */
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
 // canon:aax7vk — Register
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
 export const registerBytes: (
   provenance: Provenance,
@@ -516,14 +600,24 @@ export const registerBytes: (
   capture: Sha256Hex,
   document: Id<string>,
   parts: readonly Part[],
+  broughtBy?: Actor,
 ) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> =
   registerBytesImpl;
 
-/** The bytes have a home; `document` is `null` when the caller may not see it. */
-export type Homed = { readonly home: "held"; readonly document: Id<string> | null };
-/** The register holds no row for the bytes. */
+/** The bytes have homes the caller may see: those documents, the first registered first; and how many more of the
+ *  register's rows for the bytes could not be resolved, counted apart. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export type Homed = {
+  readonly home: "held";
+  readonly documents: readonly [Id<string>, ...Id<string>[]];
+  readonly unresolved: number;
+};
+/** The register holds no row for the bytes that the caller may know of. Bytes held only where the caller may not see
+ *  answer so too: a home it may not see is not told of. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type Unregistered = { readonly home: "unregistered" };
-/** The register's row for the bytes cannot be resolved; the reason is a code. Never answered as new or missing. */
+/** No home the caller may see could be resolved, and a row of the register for the bytes could not; the reason, the
+ *  first such row's, is a code. Never answered as new or missing. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type HomeUndetermined = { readonly home: "undetermined"; readonly reason: HomeUnresolved | RowUnreadable };
 
@@ -532,15 +626,15 @@ export type HomeUnresolved = "home_unresolved";
 /** The register's row for the bytes cannot be read. */
 export type RowUnreadable = "row_unreadable";
 
-/** Takes provenance's handle, the call's context and a capture's digest, and returns the bytes' home as the context
- *  may see it. */
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
-// canon:ep3cxn — Registering held bytes under a second document is refused by name
-export const homeOf: (
+/** Takes provenance's handle, the call's context and a capture's digest, and returns the bytes' homes as the context
+ *  may see them. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const homesOf: (
   provenance: Provenance,
   ctx: CallContext,
   capture: Sha256Hex,
-) => Homed | Unregistered | HomeUndetermined = homeOfImpl;
+) => Homed | Unregistered | HomeUndetermined = homesOfImpl;
 
 /** Every part the record names is present and verified. */
 export type PartsSound = { readonly parts: "sound" };
@@ -568,8 +662,9 @@ export type PartReader = (address: Sha256Hex, maxBytes: number) => Promise<Bytes
  *  capture in parts is never called absent or new for want of an object under its whole hash. Each part the register
  *  names is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
  *  digest and size: it is present when the bytes read are its own, missing when none are held or the bytes held are
- *  other bytes, and undetermined when the reader cannot tell. Answers `Unregistered` when the register holds no parts
- *  for it. */
+ *  other bytes, and undetermined when the reader cannot tell. Homes that state different parts are each read, and the
+ *  capture is sound when one's are: a part is called missing only where no home's parts could still be whole. Answers
+ *  `Unregistered` when the register holds no parts for it. Internal: it applies no sight. */
 // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
 export const partsHeld: (
   provenance: Provenance,
@@ -654,10 +749,11 @@ export type DocumentExpunging = {
 };
 
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
- *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`); and the documents
- *  cut from it, directly or through a container inside it, whose receipts still state its hops and its giver, each to
- *  be expunged itself where those may not be held either. Only those the caller may see are named: one it may not see
- *  is not mentioned, so an empty list says that the caller sees none. */
+ *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`), so that bytes
+ *  another document is a home of stay, which an answer to the member says only as far as they may see that one; and the
+ *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
+ *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
+ *  not see is not mentioned, so an empty list says that the caller sees none. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type DocumentExpunged = {
@@ -669,9 +765,9 @@ export type DocumentExpunged = {
 /** The expunging is not a member's own act: the context's class is not the interface's. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
-/** The document is still in the live record: its register row is what keeps its bytes from a second home, so it goes
- *  only with the document. */
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+/** The document is still in the live record: its register row is what keeps its bytes from a second home of its sight,
+ *  so it goes only with the document. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 export type DocumentLive = "document_live";
 /** Provenance holds no row of the document that the caller may see. */
 export type DocumentUnheld = "document_unheld";
@@ -679,18 +775,18 @@ export type DocumentUnheld = "document_unheld";
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
  *  context and an expunging, and removes, in that transaction, every row provenance holds of the document, which a
  *  gated deletion has already removed from the live record: its register rows, the parts they were stated in, its
- *  receipts with their givers and directing acts, its determinations and what it raised, leaving a tombstone for
- *  each table, which names the document alone; or refuses, and writes nothing. The caller's own op admits the act
- *  and asks the litigation hold of the document, inside whose answer it opens the transaction; an answer asked of
- *  another document is a defect and throws. Under a hold, or where it cannot be told whether one stands, the
- *  confidential ground is refused; the other three proceed, and each tombstone says what was answered, from which the
- *  package that keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's
- *  op does. A file cut
- *  from the document as a container is a document of its own: its receipts, which state the container's hops and
- *  giver, go only when it is expunged itself, and the answer names it. A number a removed row held is given to no
- *  later one, so a reader of the pages and the feed misses nothing. It works only when the caller's transaction is
- *  open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
- *  throws. */
+ *  receipts with their givers and directing acts, its determinations and what it raised, leaving a tombstone for each
+ *  table, which names the document alone; or refuses, and writes nothing. The caller's own op admits the act and asks
+ *  the litigation hold of the document, inside whose answer it opens the transaction; an answer asked of another
+ *  document is a defect and throws. Under a hold, or where it cannot be told whether one stands, the confidential
+ *  ground is refused; the other three proceed, and each tombstone says what was answered, from which the package that
+ *  keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's op does. A
+ *  file cut from the document as a container is a document of its own: its receipts, which state the container's hops
+ *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays, and
+ *  states the original's digest. Another document of the same bytes stays with its own rows. A number a removed row
+ *  held is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
+ *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
+ *  defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -708,13 +804,15 @@ export const expungeDocument: (
 
 // ---- weight ----
 
-/** One receipt's chain, as its integrity is read: the route, whether it was fetched, whose account the fetch was signed
+/** One receipt's chain, as its integrity is read: the document whose arrival it is, which tells the bytes' homes apart;
+ *  the route, whether it was fetched, whose account the fetch was signed
  *  in under, one made in the member's own browser included (`null` when it was not signed in, or was neither), its
  *  hops, how many hops it has and how many of them are only stated. The public cannot repeat a fetch that was signed
  *  in. Facts of the chain, on no scale of their own. */
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type ChainIntegrity = {
+  readonly document: Id<string>;
   readonly route: Observation["route"];
   readonly fetched: boolean;
   readonly signedInAs: Fetch["signedInAs"];
@@ -744,7 +842,8 @@ export type Corroboration = {
 };
 
 /** A capture's weight: its source authority (its content authority as last recorded, at a receipt or by a member's
- *  determination), the integrity of each of its receipts' chains, oldest first, and its corroboration, side by side.
+ *  determination; where several documents the call sees hold the bytes, each one's own, and among them the last that
+ *  was determined), the integrity of each of its receipts' chains, oldest first, and its corroboration, side by side.
  *  There is no combined level. */
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
 // canon:tx0bf8 — No dimension invents or composes a scale of its own

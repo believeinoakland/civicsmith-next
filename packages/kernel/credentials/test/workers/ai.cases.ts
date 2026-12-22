@@ -40,7 +40,7 @@ async function team(state: DurableObjectState) {
 export const Cases = casesObject({
   // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
   // canon:2rav70 — Mint an AI credential
-  // canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+  // canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
   "a member mints a credential naming its principal, and is answered nothing the assistant could present": async (
     state,
   ) => {
@@ -218,7 +218,7 @@ export const Cases = casesObject({
     assert.equal((await w.done(fay, revokeAiCredential, { credential: teams.id })).revoked, true);
   },
 
-  // canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+  // canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
   "the list holds the credentials the caller minted, and to an administrator the team's, never a secret": async (
     state,
   ) => {
