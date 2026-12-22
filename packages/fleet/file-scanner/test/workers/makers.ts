@@ -56,10 +56,11 @@ export const sharingAs = (entry: ToolEntry, sharing: SharingStatement): ToolEntr
 
 const KEEPS: readonly OfferedToolId[] = ["sophos-intelix", "wildfire"];
 
-/** The catalog as it would be had every maker stated its sample sharing, so that each adapter can be called. */
+/** The catalog as it would be had every maker of a tool sent samples stated its sharing, so that each adapter can be
+ *  called. */
 export const everyMakerStated = catalogOf(
   entries.map((e) =>
-    e.generic
+    e.generic || e.handling.sharing.value === "no-sample-sent"
       ? e
       : sharingAs(e, {
           value: KEEPS.includes(e.tool) ? "maker-research" : "none",

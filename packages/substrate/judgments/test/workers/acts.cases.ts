@@ -15,6 +15,7 @@ import {
   norm,
   page,
   portion,
+  refusedOver,
   refusedWith,
   UNCHECKED,
   value,
@@ -336,6 +337,7 @@ export const Cases = casesObject({
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   "a link and a treatment are refused where a document is not in use or does not hold the passage, and say a place not told":
     async (s) => {
@@ -345,7 +347,7 @@ export const Cases = casesObject({
       const link = await citedOver(w, () => act(w, linkJudgment, linkArgs("applies", later, statute.id)));
       const treatment = await citedOver(w, () => act(w, recordTreatment, treatArgs("reversed", earlier.id, later)));
       for (const { refused, written } of [link, treatment]) {
-        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(refused, refusedOver(second(later)?.document ?? ""));
         assert.deepEqual(written.written.placeUndetermined, [{ ...second(later), ...UNCHECKED }]);
       }
     },

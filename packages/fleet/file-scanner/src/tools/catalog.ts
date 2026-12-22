@@ -37,6 +37,8 @@ const own = (company: string | null, code: RecipientCode = "company"): Handling[
  * put its value here with the page, the day and the page's own words: never a summary, a search result or an inference.
  */
 const NOT_STATED: SharingStatement = { value: "not-stated" };
+/** For a maker's tool that is sent counts alone: its silence on samples holds nothing back, since it never gets one. */
+const NO_SAMPLE: SharingStatement = { value: "no-sample-sent" };
 
 /** A statement of a tool that is sent files. */
 const files = (
@@ -52,7 +54,7 @@ const files = (
   // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
   neverSends: ["file-name", "member-identity", "ip-address"],
   recipient,
-  subProcessors: [],
+  subProcessors: "not-stated",
   region,
   fileRetention,
   resultRetention,
@@ -175,9 +177,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: METADEFENDER_ENGINES,
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", NOT_STATED, {
-      subProcessors: "not-stated",
-    }),
+    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", NOT_STATED),
     privateMode: "metadefender-private",
     license: "metadefender-paid",
     sources: [
@@ -272,9 +272,6 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       "deep-cdr-files",
       "deep-cdr-results",
       NOT_STATED,
-      {
-        subProcessors: "not-stated",
-      },
     ),
     privateMode: "metadefender-private",
     license: "own-license",
@@ -423,7 +420,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["hec_token"],
     settings: [setting("host", { fallback: "8088" })],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NO_SAMPLE, true),
     license: "own-deployment",
     sources: [
       "https://help.splunk.com/en/splunk-enterprise/get-data-in/collect-http-event-data/use-curl-to-manage-http-event-collector-tokens-events-and-services",
@@ -442,7 +439,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own(MICROSOFT, "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
-      NOT_STATED,
+      NO_SAMPLE,
       true,
     ),
     license: "own-deployment",
@@ -466,7 +463,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own("Google LLC", "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
-      NOT_STATED,
+      NO_SAMPLE,
       true,
     ),
     license: "own-deployment",
@@ -479,7 +476,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [HOST, optional("index", "civicsmith-security-counts")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NO_SAMPLE, true),
     license: "own-deployment",
     sources: ["https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk"],
   },

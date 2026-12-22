@@ -79,7 +79,7 @@ export const Cases = casesObject({
     },
 
   // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
-  "every tool of the real catalog has its maker's words on sample sharing, or is held": async () => {
+  "every tool of the real catalog has its maker's words on sample sharing, is sent no sample, or is held": async () => {
     for (const { tool, generic, sources, handling } of entries) {
       const { sharing } = handling;
       assert.equal(sources.length > 0, !generic, tool);
@@ -93,7 +93,8 @@ export const Cases = casesObject({
         !generic && sharing.value === "not-stated",
         tool,
       );
-      if (sharing.value === "not-stated") continue;
+      if (sharing.value === "no-sample-sent") assert.deepEqual(handling.sends, ["counts"], tool);
+      if (!("said" in sharing)) continue;
       assert.equal(new URL(sharing.said.page).protocol, "https:", tool);
       assert.match(sharing.said.readOn, /^\d{4}-\d\d-\d\d$/, tool);
       assert.ok(sharing.said.words.trim() !== "", tool);
@@ -108,6 +109,23 @@ export const Cases = casesObject({
     const shares: SharingStatement["value"] = "third-parties";
     assert.ok(without && unquoted && shares);
   },
+
+  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  "a maker's log tool, sent counts and never a sample, is offered and called, with what its maker leaves unstated shown":
+    async (_s, env) => {
+      const w = await toolWorld(env.FILES, { catalog: real });
+      const logs = (await shown(w)).offered.filter((t) => t.kinds.includes("log") && !t.generic);
+      assert.deepEqual(
+        logs.map((t) => t.tool),
+        ["splunk-hec", "sentinel", "google-secops", "elastic"],
+      );
+      for (const { tool, handling } of logs) {
+        assert.deepEqual(handling.sharing, { value: "no-sample-sent" }, tool);
+        assert.equal(handling.subProcessors, "not-stated", tool);
+        assert.equal((await w.scanner.forwardCounts({ record: RECORD, tool: w.calls[tool] })).ok, true, tool);
+      }
+    },
 
   // canon:nnpd3w — Web reputation is looked up without the address leaving the team
   "a tool that is told an address is Cloudflare's, in the team's own account": async (_s, env) => {

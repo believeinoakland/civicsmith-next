@@ -10,7 +10,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { kindName, LINK_KINDS, parseLinkJudgment, parseRecordTreatment, TREATMENTS } from "./declare.ts";
 import { isJudgmentKind, stayUntil, stayWithin } from "./detail.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, refuse, whyOf } from "./outcome.ts";
 import { calendarDate, isObject, keysAre, passage } from "./shapes.ts";
 import { isMember, type JudgmentsState } from "./state.ts";
 
@@ -49,7 +49,7 @@ async function through(
   state: JudgmentsState,
   ctx: CallContext,
   write: Parameters<typeof writeRelation>[2],
-): Promise<Outcome<Relation, WriteCodes>> {
+): Answer<Relation, WriteCodes> {
   const written = await writeRelation(state.layer(), ctx, write);
   if (written.ok) return accept(written.value);
   switch (written.code) {
@@ -65,7 +65,7 @@ async function through(
     case "text_malformed":
     case "detail_refused":
     case "detail_not_taken":
-      return refuse(written.code);
+      return refuse(written.code, whyOf(written));
     default:
       // Judgments' kinds are registered, never temporal, and name no event the core reads, so nothing else arises.
       throw new TypeError(`judgments: the core refused a relation (${written.code})`);
