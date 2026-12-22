@@ -460,7 +460,7 @@ export const TREATMENTS: readonly Treatment[] = TREATMENTSImpl;
 export const ENDING_TREATMENTS: readonly Treatment[] = ENDING_TREATMENTSImpl;
 
 /** Until when a stay holds: a date at day precision with the passage of the later judgment's held text that states it,
- *  an event whose date ends it (none while it is put off and its new day not known), or not stated, which reads "not
+ *  an event whose date ends it (none while it is put off and its new day not known, or once it is canceled), or not stated, which reads "not
  *  stated in the record", never "until lifted". The stay holds on the days from its effective date to the day before
  *  its end. A treatment's detail is this for a stay and `null` for every other treatment. Judgments names the event,
  *  and the date and its passage, to the core (`NamedDetail`), so a treatment read by a viewer `eventOf` refuses the
@@ -543,7 +543,8 @@ export type StandingReason =
     };
 
 /** One treatment as the standing read used it: the relation, and the date it took effect (the later judgment's
- *  stated start), or `null` when that start is not stated, or rests on an event with no date or one put off. */
+ *  stated start), or `null` when that start is not stated, or rests on an event with no date, put off or
+ *  canceled. */
 export type TreatmentRead = { readonly treatment: Relation; readonly effective: string | null };
 
 /** "Does this decision still stand on this date?": the decision and the portion asked (`null` for the whole), the

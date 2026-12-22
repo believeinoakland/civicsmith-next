@@ -427,9 +427,13 @@ function readStages(
   const now = instantAt(state.nowMs(), "second");
   const reads = def.stages.map((stage): Read => {
     const items = placed.get(stage.key) ?? [];
-    const base = { stage: stage.key, placed: items.map((item) => item.id as Id<string>) };
+    const base = {
+      stage: stage.key,
+      placed: items.map((item) => item.id as Id<string>),
+      over: stage.holds !== "any" && items.length > 1,
+    };
     const read = (
-      reading: Omit<StageReading, "stage" | "placed">,
+      reading: Omit<StageReading, "stage" | "placed" | "over">,
       derivation: OverdueDerivation | null = null,
     ): Read => ({ reading: { ...base, ...reading }, derivation });
     const anchors = stage.after.flatMap((key) => placed.get(key) ?? []);
@@ -577,8 +581,9 @@ export function followed(state: TimeState, ctx: CallContext, def: Definition, en
 
 /** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
  *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
- *  argument not of its type. */
+ *  argument not of its type. A stage is full of what the call may see, and never for an item it may not. */
 // canon:1t7tht — An instance is assembled by following one entity
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export async function placeInStageRun(
   state: TimeState,
   ctx: CallContext,
@@ -620,7 +625,8 @@ export async function placeInStageRun(
     .rows(
       sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
     )
-    .map((row) => text(row.item));
+    .map((row) => text(row.item))
+    .filter((one) => (eventIdOf(one) === null ? state.sees(ctx, one) : seenStanding(state, ctx, one) !== null));
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
     const done = inTransaction(state, ctx, (tx) => {

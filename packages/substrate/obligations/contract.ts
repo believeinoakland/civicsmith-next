@@ -99,6 +99,7 @@ import {
 import {
   bindingReader as bindingReaderImpl,
   commitmentsReader as commitmentsReaderImpl,
+  everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
   liveDeadlines as liveDeadlinesImpl,
   obligationKinds as obligationKindsImpl,
@@ -220,8 +221,9 @@ export type SlotClosed = "slot_closed";
 export type SourceNameTaken = "source_name_taken";
 
 /** What sets one occurrence running: the trigger's kind, the instance's reference (an event's id, a recurrence's
- *  date, the trigger date, or a source's own item id), its date (`null` when placed nowhere) and the source's label,
- *  or `null`. */
+ *  date, the trigger date, or a source's own item id), its date (`null` when placed nowhere, as is an event with no date,
+ *  put off with no new day known, or canceled: `substrate/time`'s `dateGiven`) and the source's label, or `null`. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type OccurrenceTrigger = {
   readonly kind: TriggerKind;
   readonly ref: string;
@@ -833,12 +835,12 @@ export type DueRead = AsJson<DueDate>;
  *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
  *  earlier one, which is kept.
  *
- *  An event put off with no new day known (`substrate/time`'s `Event.putOff`) meets nothing on the day it still holds:
- *  the occurrence it matches reads undetermined (`match_undated`) until its new day is known.
+ *  An event put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), meets nothing on the day it
+ *  still holds: the occurrence it matches reads undetermined (`match_undated`) until its new day is known, or a member
+ *  matches it otherwise.
  *
- *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off, else by its
- *  own accounting period. Its limit: where
- *  money holds that period undetermined (`MoneyFact.period.period` is `null`) and it concerns no dated event, the
+ *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
+ *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined (`MoneyFact.period.period` is `null`) and it concerns no dated event, the
  *  payment is placed nowhere, and the occurrence it matches reads undetermined for want of a date (`match_undated`).
  *  A debt fact on no dated event has no row in a debt instrument's schedule, and `substrate/contracts` offers no list
  *  of such facts, so nothing here dates it from a schedule. */
@@ -931,7 +933,8 @@ export type SourceUnread = {
 };
 
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
- *  call sees with no date, which may lie in the window or not: each is undetermined, and none is passed over. */
+ *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
+ *  from one put off, and for one canceled nothing is owed. None is passed over. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
   readonly obligation: ObligationId;
@@ -1056,7 +1059,7 @@ export const matchOccurrence: Op<
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off, the measured evidence that counted, the events and norms its
+ *  that dated it or say that its event is put off or canceled, the measured evidence that counted, the events and norms its
  *  source's in-force answer names, and the clauses a contract's period beside it cites; the consumer derives with every
  *  project in sight, and what rests on confidential material or a project's own thinking is withheld, never a public
  *  document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines`
@@ -1134,15 +1137,35 @@ export type Arising = {
 export type MattersOver = "matters_over";
 
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
- *  them with their occurrences as of the instant, and whether every one has at least one occurrence and all are met or
- *  met late, which is not said where an occurrence of one may have been left out unread. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
- *  Read by `slice/action`. */
+ *  them that the call may see, with their occurrences as of the instant. One the call may not see is neither answered,
+ *  counted nor told of, so no answer here says that all are met (`everyDutyMet`). Read by `slice/action`. */
+// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
-  { readonly obligations: readonly Arising[]; readonly allMet: boolean; readonly partial: boolean },
+  { readonly obligations: readonly Arising[] },
   ArgumentsMalformed | DateMalformed | MattersOver | MatterUnknown | ProceedingsUnreadable,
   "look"
 > = arisingInImpl;
+
+/** The caller's sight is not every project, so an obligation it may not see may not be met. */
+export type SightNotWhole = "sight_not_whole";
+
+/** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing obligation
+ *  arising in them has at least one occurrence and all are met or met late, as of the instant; or refuses. It is not
+ *  said where an occurrence of one may have been left out unread, nor where none arises. It is the system's own question,
+ *  asked from the scheduler, whose sight is every project; what a member is then shown says no more than their own
+ *  `arisingIn` tells them. Read by `slice/action`. */
+// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
+export const everyDutyMet: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly matters: readonly Matter[]; readonly asOf: Instant },
+) => Promise<
+  Outcome<
+    { readonly allMet: boolean },
+    SightNotWhole | ArgumentsMalformed | DateMalformed | MattersOver | MatterUnknown | ProceedingsUnreadable
+  >
+> = everyDutyMetImpl;
 
 // ---- setting money against an obligation ----
 
@@ -1221,7 +1244,7 @@ export type ActStanding = "act_standing";
 
 /** Takes a power, the inclusive local days to read (each `null` for open), a position and a limit (at most 500), and
  *  answers a page of the held uses linked to it that the call may see, with those placed nowhere, whatever the days:
- *  one with no date, or put off with its new day not known (`substrate/time`'s `Event.putOff`). */
+ *  one with no date, put off with its new day not known, or canceled (`substrate/time`'s `dateGiven`). */
 export const usesOfPower: Op<
   {
     readonly obligation: string;

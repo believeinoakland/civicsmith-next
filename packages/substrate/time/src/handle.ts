@@ -107,6 +107,10 @@ export function registerLiveDeadlines(
   return fillNamed(state, state.slots.deadlines, name, source);
 }
 
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>
+  putOff || status === "canceled" ? null : when;
+
 export function eventOf(
   time: Time,
   ctx: CallContext,

@@ -342,6 +342,28 @@ export const Cases = casesObject({
       assert.equal((await minutes())?.state, "overdue", "timed from its new day once it holds it");
     },
 
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  // canon:m3nb22 — A count is a disclosure
+  "an item placed in a stage that holds one stands beside one the member may not see, and whoever sees both sees that it is over":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const place = (item: string, ctx = w.ctx.ann) =>
+        act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item }, ctx);
+      const [hidden, open] = [document(w, true), document(w)];
+      value(await place(hidden));
+      const placed = value(await place(open, w.ctx.bo)).written;
+      assert.deepEqual(
+        [placed.stages[0]?.placed, placed.stages[0]?.over],
+        [[open], false],
+        "as with nothing hidden there",
+      );
+      refusedWith(await place(document(w), w.ctx.bo), "stage_full", "by the one bo sees");
+      const both = value(await act(w, readInstance, { progression: "meetings", entity: council })).stages[0];
+      assert.deepEqual([both?.placed, both?.over, both?.state], [[hidden, open], true, "present"]);
+    },
+
   // canon:ywy608 — An instance inherits the weakest connection grade along its chain
   // canon:1t7tht — An instance is assembled by following one entity
   "an instance follows one entity and takes the weakest grade of what is placed in it; a stage holds as many as it may":

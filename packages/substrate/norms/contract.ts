@@ -1162,7 +1162,7 @@ export type Adoption = {
   readonly withdrawn: Withdrawal | null;
 };
 
-/** The adopting act is neither a held norm nor an event the record holds with a date and not put off, or its passage is
+/** The adopting act is neither a held norm nor an event the record holds with a date, neither put off nor canceled, or its passage is
  *  not part of the act: of a norm's held text, or of a document an event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
@@ -1298,7 +1298,7 @@ export type Binding =
 
 /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the
  *  body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event
- *  that adopts has no date the call may read, or is put off and its new day not known. An adoption whose act is a norm
+ *  that adopts has no date the call may read, or is put off and its new day not known, or canceled. An adoption whose act is a norm
  *  the call may not see is neither read nor named (`NormUnknown`). Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -1333,7 +1333,7 @@ export type WhomItBinds = {
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,
  *  an event's band of days, each bound inclusive), or `null` where the event it starts at, or the event that adopts,
- *  has no date the call may read, or is put off and its new day not known. */
+ *  has no date the call may read, or is put off and its new day not known, or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type AdoptionHeld = {
   readonly adoption: Adoption;
@@ -1405,7 +1405,7 @@ export const recordKnownThrough: Op<
 /** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record
  *  it rests on; for not in force, the stated bound that excludes the date; for overridden, the overriding norm and
  *  portion; for undetermined, the bound not stated, the bounding event with no date (one put off included, until its new
- *  day is known), the two versions that both cover the date (naming both, the later never preferred), no version
+ *  day is known, and one canceled), the two versions that both cover the date (naming both, the later never preferred), no version
  *  deciding, the text not held, or a date past a codifier's current-through date with no later version held. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason

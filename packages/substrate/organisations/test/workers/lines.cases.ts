@@ -158,7 +158,7 @@ export const Cases = casesObject({
   },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "an appointment put off bounds its line at no day until its new day is held": async (s) => {
+  "an appointment put off or canceled bounds its line at no day until its day is held": async (s) => {
     const w = await world(s);
     const person = await entity(w, "person", "Pat Lee");
     const office = await entity(w, "office", "Town Clerk");
@@ -172,7 +172,11 @@ export const Cases = casesObject({
     assert.deepEqual([told.when?.value, told.putOff], ["2021-03-01", true]);
     const read = await looked<unknown, Line, string>(w, readLine, { line: id });
     assert.deepEqual(read.valid.valid.from, { ...from, at: null });
-    // The day it was put off from orders nothing: an end before it is no longer an end before the start.
+    const off = await wrote(w, setStatus, { event: appointed.id, status: "canceled", attestation });
+    assert.deepEqual([off.when?.value, off.putOff], ["2021-03-01", false]);
+    const canceled = await looked<unknown, Line, string>(w, readLine, { line: id });
+    assert.deepEqual(canceled.valid.valid.from, { ...from, at: null });
+    // The day it did not happen on orders nothing: an end before it is no longer an end before the start.
     await line(w, person, office, bounded("2020-01-01"));
   },
 

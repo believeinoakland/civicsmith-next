@@ -549,7 +549,7 @@ export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
  *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), with no date while
- *  that event is put off and its new day not known (`substrate/time`'s `Event.putOff`), a missing end "not stated" and
+ *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not stated" and
  *  never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never combined; for a
  *  member's declared tie, the attribution its disclosure takes; who recorded it and when, marked machine-written where
  *  a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
@@ -1551,7 +1551,7 @@ export const personFactsListed: (
 /** One end of an interest check's condition: a line kind (with the counterparty's sector, or `null`), a role in an
  *  event, or a money kind and side. Each has counterparties, which the two ends are joined by: the line's other end;
  *  the other entities taking part in the event or that it concerns; the money's other party. An event put off with no
- *  new day known (`substrate/time`'s `Event.putOff`) is before and after nothing. */
+ *  new day known, or canceled (`substrate/time`'s `dateGiven`), is before and after nothing. */
 export type CheckEnd =
   | { readonly line: LineKind; readonly sector: Sector | null }
   | { readonly eventRole: Role }

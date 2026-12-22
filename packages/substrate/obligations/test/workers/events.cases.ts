@@ -260,14 +260,22 @@ export const Cases = casesObject({
     await wrote(w, setStatus, { event: secret.id, status: "canceled", attestation: hidden });
     at(w, "2026-03-04T16:00:00Z");
     await fireOnce(w);
+    // What sets each occurrence running is placed nowhere, as the event did not happen on the day it holds.
+    const all = async (of: string, ctx = w.ctx.ann) => {
+      const { occurrences, undated } = await read(w, of, ctx);
+      const found = new Map([...occurrences, ...undated].map((one) => [one.trigger.ref, one]));
+      return [canceled, postponed, secret].map((one) => found.get(one.id) ?? assert.fail(one.id));
+    };
     const states = async (of: string, ctx = w.ctx.ann) =>
-      (await derived(w, of, ctx)).map((o) => [o.state, o.reason, o.transitions.map((t) => t.state)]);
+      (await all(of, ctx)).map((o) => [o.state, o.reason, o.transitions.map((t) => t.state)]);
     const off = ["discharged", null, ["discharged"]];
     const open = ["undetermined", "trigger_postponed", ["undetermined"]];
     assert.deepEqual(await states(id), [off, open, off]);
     assert.deepEqual(await states(own), [off, open, off]);
     assert.deepEqual(await states(stated), [off, ["overdue", null, ["overdue"]], off]);
-    assert.deepEqual((await derived(w, id))[0]?.due, {
+    const triggers = async (ctx = w.ctx.ann) => (await all(id, ctx)).map((one) => one.trigger.when?.value ?? null);
+    assert.deepEqual([await triggers(), await triggers(w.ctx.bo)], [Array(3).fill(null), [null, null, "2026-02-03"]]);
+    assert.deepEqual((await all(id))[0]?.due, {
       nothingOwed: "event_canceled",
       basisKind: "rule",
       lawSet: true,
@@ -282,7 +290,7 @@ export const Cases = casesObject({
     const moved = { testimony: { basis: "The new notice says so.", date: "2026-02-03" } };
     const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: moved });
     const ofMoved = async (one: string) => {
-      const found = (await derived(w, one)).find((o) => o.trigger.ref === postponed.id);
+      const found = (await all(one))[1];
       return [found?.state, found?.reason];
     };
     for (const one of [id, own]) assert.deepEqual(await ofMoved(one), ["undetermined", "trigger_postponed"]);

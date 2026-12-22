@@ -23,6 +23,7 @@ import {
   type AttestationId,
   type DueAsk,
   type DueDate,
+  dateGiven,
   dueDate,
   EVENTS_CONCERNING_MAX,
   type Event,
@@ -146,10 +147,15 @@ export type EventRests = {
   readonly putOff: boolean;
 };
 
+/** The when an event is placed at: none where it holds none, or time says that it gives none, being put off with no new
+ *  day known, or canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const placeOf = (event: Event): AsJson<DateTime> | null => dateGiven(event);
+
 export const startedBy = (event: Event): OccurrenceTrigger => ({
   kind: "event",
   ref: event.id,
-  when: event.when,
+  when: placeOf(event),
   label: null,
 });
 
@@ -406,15 +412,11 @@ function metState(
   return { state: "undetermined", reason: candidates ? "due_between_days" : "order_unsettled" };
 }
 
-/** The when an event is placed at: none where it holds none, or it was put off and its new day is not known. */
-// canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const placeOf = (event: Event): AsJson<DateTime> | null => (event.putOff ? null : event.when);
-
 /** A date something is met on, with the events it was read from and what each read rests on. */
 type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readonly DatedBy[] };
 
-/** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off, else
- *  its own period. */
+/** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once it
+ *  is canceled, else its own period. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
   const read = factOf(state.money, ctx, fact);
@@ -796,35 +798,74 @@ function matterFrom(value: unknown): Matter | null {
 }
 
 /** Takes up to 200 matters and an instant, and answers the standing obligations arising in them with their
- *  occurrences and what could not be read of them, whether all are met, and whether some were not answered for the
- *  call's sight. Not all are said to be met where an occurrence may have been left out unread. */
+ *  occurrences and what could not be read of them. Of one the call may not see it says nothing. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 export async function arisingRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly obligations: readonly Arising[]; readonly allMet: boolean; readonly partial: boolean },
+  { readonly obligations: readonly Arising[] },
   "arguments_malformed" | "date_malformed" | "matters_over" | "matter_unknown" | "proceedings_unreadable"
 > {
   const args = parseArising(given);
   if (!args.ok) return args;
-  if (args.value.matters.length > MATTERS_MAX) return refuse("matters_over");
+  const read = await readArising(state, ctx, args.value.matters, args.value.asOf, "paged");
+  return read.ok ? accept({ obligations: read.value.obligations }) : read;
+}
+
+/** Whether every duty arising in the matters is met or met late, as the system's own sight reads them. */
+// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
+export async function allMet(
+  state: ObligationsState,
+  ctx: CallContext,
+  { matters, asOf }: { readonly matters: readonly Matter[]; readonly asOf: Instant },
+): Answer<
+  { readonly allMet: boolean },
+  | "sight_not_whole"
+  | "arguments_malformed"
+  | "date_malformed"
+  | "matters_over"
+  | "matter_unknown"
+  | "proceedings_unreadable"
+> {
+  if (ctx.sight.projects !== "all") return refuse("sight_not_whole");
+  const read = await readArising(state, ctx, matters, asOf, "concerning");
+  if (!read.ok) return read;
+  const { obligations, whole } = read.value;
+  const met = (one: Arising) =>
+    one.occurrences.length > 0 && one.occurrences.every((o) => o.state === "met" || o.state === "met_late");
+  return accept({ allMet: whole && obligations.length > 0 && obligations.every(met) });
+}
+
+/** The standing obligations of the matters that the call may see, with whether every instance of their triggers was
+ *  read. */
+async function readArising(
+  state: ObligationsState,
+  ctx: CallContext,
+  given: readonly unknown[],
+  at: unknown,
+  events: EventsRead,
+): Answer<
+  { readonly obligations: readonly Arising[]; readonly whole: boolean },
+  "arguments_malformed" | "date_malformed" | "matters_over" | "matter_unknown" | "proceedings_unreadable"
+> {
+  if (given.length > MATTERS_MAX) return refuse("matters_over");
   const matters: Matter[] = [];
-  for (const one of args.value.matters) {
+  for (const one of given) {
     const read = matterFrom(one);
     if (read === null) return refuse("arguments_malformed");
     matters.push(read);
   }
-  const asOf = instantOf(args.value.asOf);
+  const asOf = instantOf(at);
   if (asOf === null) return refuse("date_malformed");
   for (const matter of matters) {
     const judged = judgeMatter(state, ctx, matter);
     if (judged !== null) return refuse(judged);
   }
   const out: Arising[] = [];
-  let partial = false;
   let whole = true;
   const seen = new Set<string>();
   for (const matter of matters) {
@@ -835,14 +876,11 @@ export async function arisingRun(
       sql`SELECT id FROM ${OBLIGATION} WHERE matter = ${key} AND withdrawn_at IS NULL ORDER BY id`,
     )) {
       const held = seenHeld(state, ctx, row.id);
-      if (held === null) {
-        partial = true;
-        continue;
-      }
+      if (held === null) continue;
       const fields = fieldsOf(held);
       const period = periodOf(state, ctx, fields);
       const today = dayOf(state, asOf);
-      const derived = await deriveAll(state, ctx, held, windowStart(state, held, today), today, asOf, period);
+      const derived = await deriveAll(state, ctx, held, windowStart(state, held, today), today, asOf, period, events);
       whole &&= derived.whole;
       out.push({
         obligation: text(held.row.id) as ObligationId,
@@ -854,11 +892,5 @@ export async function arisingRun(
       });
     }
   }
-  const allMet =
-    whole &&
-    out.length > 0 &&
-    out.every(
-      (one) => one.occurrences.length > 0 && one.occurrences.every((o) => o.state === "met" || o.state === "met_late"),
-    );
-  return accept({ obligations: out, allMet, partial });
+  return accept({ obligations: out, whole });
 }

@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { type Event, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, eventOf } from "@civicsmith/substrate-time";
 import { asJson, isObject } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 
@@ -41,11 +41,11 @@ export const NOT_STATED = (zone: string): HeldValidity => ({
   valid: { from: null, to: null, precision: "day", zone },
 });
 
-/** The moment an event states: its when, or `null` where it has none and while it is put off, since
- *  the day it then holds is the one it did not happen on. */
+/** The moment an event states: its when, or `null` where it has none and where time says that the event gives none, being
+ *  put off or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const whenOf = (event: Pick<Event, "putOff" | "when">): DateTime | null =>
-  event.putOff ? null : (event.when as DateTime | null);
+export const whenOf = (event: Pick<Event, "putOff" | "status" | "when">): DateTime | null =>
+  dateGiven(event) as DateTime | null;
 
 /** A bound's moment as civil time compares it, or `null` where it states none. */
 function moment(bound: string, precision: Precision, zone: string): When {

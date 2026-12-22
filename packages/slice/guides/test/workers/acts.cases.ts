@@ -54,13 +54,15 @@ const mark = (edited: boolean) => ({
 export const Cases = casesObject({
   // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
   // canon:mwn2ab — Every member may read a member's guide before it is the team's, marked as its author's
+  // canon:dcw5xt — An id carries no count and is never issued again
   "a guide is its author's own as soon as it is written, and every member reads it as theirs": async (state) => {
     const w = await world(state);
     const body = reading("meeting_minutes", item(), { label: "Votes", lookFor: "Look for each vote", where: null });
     await foreseesNothing(w, "ann", writeGuide, { body, basedOn: null, draft: null });
     const guide = await write(w, "ann", body);
+    assert.match(guide.id, /^GUD-2026-(?!\d+$)[0-9a-z]{16}$/, "no number of the guides before it");
     assert.deepEqual(guide, {
-      id: "GUD-2026-0001",
+      id: guide.id,
       body,
       origin: { from: "member", author: "ann" },
       standing: { state: "own" },
@@ -365,7 +367,7 @@ export const Cases = casesObject({
     await act(w, "bo", reviewGuide, { guide: id, words: "Clear." });
     await purged(w, null);
     refusedWith(await ask(w, "ann", readGuide, { guide: id }), "guide_unknown");
-    assert.equal((await write(w, "ann")).id, "GUD-2026-0002");
+    assert.notEqual((await write(w, "ann")).id, id);
   },
 
   "guides stand as they stood after a restart": async (state) => {
