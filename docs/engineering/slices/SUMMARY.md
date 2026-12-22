@@ -16,7 +16,7 @@
 
 **Cases.** One owner prepares and signs a case. No one else's approval is needed. Before signing, Civicsmith lists everything that would stop publication, and tells each person only what they may know. A published case can be checked by anyone with a program that runs on their own computer. Another team can import it, and hears of a later withdrawal when it watches the case.
 
-**The assistant.** It can look and propose. It never concludes, signs or publishes. It can ask for a public page whose address it found word for word in what Civicsmith fetched, and Civicsmith then fetches it. A run over a question sees no project at all; a run over a project sees only that one. Each part of it is offered only after the AI behind it passes your test.
+**The assistant.** It can look and propose. It never concludes, signs or publishes. It can ask for a public page whose address it found word for word in what Civicsmith fetched, and Civicsmith then fetches it. A run over a question sees no project at all; a run over a project sees only that one. Each part of it is offered only after the AI behind it passes your test. Members, projects and teams connect their own AI accounts, by subscription or API key, or use Cloudflare's built-in AI. All of these are in the first build, as you ruled (22 December 2026, item 313). A member's personal subscription serves only that member.
 
 **Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does.
 
@@ -41,7 +41,6 @@
 ## What comes later
 
 - **Before the beta, but not in the first build:** redacting a document inside Civicsmith; reading mail, calendar and the other extra file types you ruled in; fetching through a member's own browser, which still has to be designed.
-- **Connecting an AI by a subscription** is meant to be in the beta wherever a provider's terms allow it. Keys and Cloudflare's own AI are built first, while those terms are checked.
 - **After the beta, as you ruled:** publishing at a set time, "working on" notices, and team translations.
 - **After the beta, my recommendation:** a team testing its own unlisted AI.
 
