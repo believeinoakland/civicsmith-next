@@ -16,7 +16,7 @@ export interface Env {
   readonly VERSION?: string;
 }
 
-// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
 /** The image that reads archives. It is handed every byte it works on, and has no internet access. A request under way,
  *  its answer's last byte included, keeps it awake. */
 export class ArchiveReader extends Container<Env> {

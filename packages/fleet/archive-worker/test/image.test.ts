@@ -311,7 +311,7 @@ test("while it unpacks what compresses well, the reader answers others, and stop
   assert.ok(performance.now() - since < took / 2, "not kept until the reading would have ended");
 });
 
-// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
 test("told to stop, the container finishes the answer under way and ends", async () => {
   const stopping = await startImage("");
   try {
