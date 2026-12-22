@@ -71,6 +71,7 @@ test("an action, a hypothesis, a lead, a theme and an opinion are each refused b
     ["ACTN-2026-0001-records-request", "action"],
     ["HYP-2026-0001", "hypothesis"],
     ["LEAD-2026-0001-x", "lead"],
+    ["CTD-2026-0001-x", "lead"],
     ["THEME-2026-0001", "theme"],
   ])
     for (const [place, name] of [
