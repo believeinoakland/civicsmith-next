@@ -2,6 +2,7 @@
 // rendering in the order of their ids.
 import assert from "node:assert/strict";
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import { fire } from "@civicsmith/kernel-scheduler";
 import { type Exporter, exportRows, exportTables, exportTombstones, nameExporter } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -98,6 +99,21 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(markers.tombstones).includes(phone));
       assert.equal((await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null })).length, 1);
     },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "declaring a tie, withdrawing it and matching it change no row that leaves with an export": async (s) => {
+    const w = await world(s);
+    const office = await entity(w, "office", "Town Clerk");
+    const exporter = value(nameExporter(w.database, pkg("slice-export")));
+    // The first firing begins what the interest checks count, so that what follows is the tie's alone.
+    await fire(w.scheduler);
+    const before = [...leaving(exporter)];
+    const { line: tied } = await wrote(w, declareTie, tie(office));
+    assert.deepEqual([...leaving(exporter)], before);
+    await fire(w.scheduler);
+    await wrote(w, withdrawLine, { line: tied, reason: "It ended." });
+    assert.deepEqual([...leaving(exporter)], before);
+  },
 
   "a person's facts are read as one list in the order recorded, whichever table holds each": async (s) => {
     const w = await world(s);

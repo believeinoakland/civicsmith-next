@@ -145,7 +145,7 @@ export type MoneySetId = Id<"MSR">;
 // canon:crd775 — Money facts carry no project
 export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = MONEY_PACKAGEImpl;
 
-/** What money' rows name, for an export, stated for each table: each detector's versions, as its history; and no
+/** What money's rows name, for an export, stated for each table: each detector's versions, as its history; and no
  *  file or text. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides

@@ -1371,15 +1371,17 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *    presupposes exactly one other, and the entity, if named, is registered and of a kind the progression follows.
  *  - `measure` counts it as of an instant over what is held now, or answers `null` where it cannot: what `judge` answers
  *    false for, or more than 2,000 cases. It counts only what the whole team may see, whoever calls and whatever they
- *    see besides, so every caller is told one number and none tells of a restricted document.
- *  - `observations` answers a page (at most 500) of the cases it counts now that the call may see, in the order of
- *    their ids; none where it could not be counted.
+ *    see besides, so every caller is told one number and none tells of a restricted document: an event is dated by the
+ *    attestation that governs among those open to the team, as though it held no other.
+ *  - `observations` answers a page of the cases it counts now that the call may see, in the order of their ids; none
+ *    where it could not be counted. The limit is 1 to 500, and any other is read as the nearer of the two.
  *
  *  A case is each event or document placed in the stage presupposed, once however many instances hold it, but for an
- *  event canceled, or dated wholly after the instant or before the day counted from. What is placed in the late stage
- *  belongs to the event it concerns or answers, or that it attests, being a document; where it names no case and its
- *  instance holds one, to that one. It is met on the event's own when, or on the day a document states it was
- *  published. A case bears lateness out where everything belonging to it was met after the last day, on every reading
+ *  event canceled, or what is dated wholly after the instant or before the day counted from. What is placed in the late
+ *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
+ *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
+ *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by the
+ *  day it states it was published, or by the whole span of those days where it states several. A case bears lateness out where everything belonging to it was met after the last day, on every reading
  *  of the dates; does not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
  *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
  *  missing or a band does not settle it; or where what was placed is dated before the case. */

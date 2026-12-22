@@ -243,6 +243,34 @@ export const Cases = casesObject({
     },
 
   // canon:arfq6z — What each level's looks record
+  "a derivation as made names its documents strongest first and the strongest of its pairs, until the whole store is purged":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const weak = [await naming(w, ["Pat Lee"]), await naming(w, ["Pat Lee"])];
+      const strong = [await naming(w, ["C12345"]), await naming(w, ["C12345"])];
+      const more = [await naming(w, ["Pat Lee"])];
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [made] = derivationsMade(w.ties, null, 10).derivations;
+      assert.deepEqual(made?.documents, [...strong.sort(), ...[...weak, ...more].sort()]);
+      assert.equal(made?.pairs, 10);
+      const held = value(await act(w, connectionsOf, { of: person, after: null, limit: 20 })).items;
+      const best = held.filter((connection) => connection.grade.letter === "A");
+      assert.deepEqual(
+        best.map(({ id, from, to }) => ({ connection: id, from, to })),
+        [made?.strongest],
+      );
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      await w.purgeWhole();
+      assert.deepEqual(derivationsMade(w.ties, null, 10), { derivations: [], next: null });
+      value(await act(w, deriveThrough, { entity: await pat(w), bound: null }));
+      assert.deepEqual(
+        derivationsMade(w.ties, null, 10).derivations.map((one) => one.position),
+        [made?.position],
+      );
+    },
+
+  // canon:arfq6z — What each level's looks record
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "a derivation that left a pair out for a document not in use says so, and the pair rule turned off makes none":
     async (state) => {

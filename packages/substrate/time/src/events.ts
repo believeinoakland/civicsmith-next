@@ -312,23 +312,26 @@ export function givenWhere(
 // ---- the when ----
 
 /** The governing attestation's id and the when it gives: the latest member's choice still on the event, else the
- *  first attestation that states a date; both `null` where none does. */
+ *  first attestation that states a date; both `null` where none does. Where `among` names attestations, as though the
+ *  event held those alone. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function deriveWhen(
   state: TimeState,
   tx: Transaction | null,
   event: EventId,
+  among: ReadonlySet<string> | null = null,
 ): { readonly governing: AttestationId | null; readonly when: DateTime | null } {
+  const counts = (id: unknown): boolean => among === null || among.has(text(id));
   const dated = rowsIn(
     state,
     tx,
     sql`SELECT a.id, a.seq, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event} ORDER BY a.seq`,
-  ).filter((row) => row.value !== null);
-  const [chosen] = rowsIn(
+  ).filter((row) => row.value !== null && counts(row.id));
+  const chosen = rowsIn(
     state,
     tx,
-    sql`SELECT c.attestation FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation WHERE c.event = ${event} AND a.event = ${event} ORDER BY c.seq DESC LIMIT 1`,
-  );
+    sql`SELECT c.attestation FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation WHERE c.event = ${event} AND a.event = ${event} ORDER BY c.seq DESC`,
+  ).find((row) => counts(row.attestation));
   const governing = (chosen === undefined ? undefined : dated.find((row) => row.id === chosen.attestation)) ?? dated[0];
   if (governing === undefined) return { governing: null, when: null };
   return {

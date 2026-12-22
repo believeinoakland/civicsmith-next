@@ -156,10 +156,13 @@ export const TIE_NOTICED = table(
 );
 
 /** When each of the machine's periodic runs last finished a pass, whether one is due at once (a change since), the
- *  pass under way (its number, and the last unit it finished, `null` between passes). */
+ *  pass under way (its number, and the last unit it finished, `null` between passes). It never leaves: the row of the
+ *  ties' matching is written as a member declares a tie and so tells of one, and a copy holding no row runs at once. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const RUN = table(
   "run",
-  "exported",
+  "never",
   "mutable",
   [],
   created((t) => [

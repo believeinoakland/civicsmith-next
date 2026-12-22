@@ -1,5 +1,5 @@
-// What judgments' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes a row and
-// answers from it alone, `null` for one it cannot read.
+// What judgments' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
+// a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, versionsReading } from "@civicsmith/kernel-store";
 import { FACET, PACKAGE_NAME } from "./declare.ts";
 

@@ -1,5 +1,5 @@
-// What obligations' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes a row and
-// answers from it alone, `null` for one it cannot read.
+// What obligations' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
+// a row and answers from it alone, `null` for one it cannot read.
 import {
   type OwnerReadings,
   type Row,

@@ -211,12 +211,112 @@ export const Cases = casesObject({
       assert.deepEqual(count(w, asked(council), ctx), before);
       assert.deepEqual(cases(w, asked(council), ctx), { [open.id]: "against" });
     }
-    // A member's choice that rests the meeting's own date on the restricted document leaves it undated to the team, here
-    // as wherever the event is read.
+    // Nor does a member's choice that rests the meeting's own date on the restricted document: the count is by the date
+    // open to the team.
     const other = await wrote(w, attest, { event: open.id, attestation: { datedFact: fact.id, passage: null } });
     const governs = other.attestations.find((one) => "datedFact" in one.by)?.id;
     await wrote(w, chooseGoverning, { event: open.id, attestation: governs, reason: "The notice says so." });
-    assert.deepEqual(count(w, asked(council)), [0, 1, 1]);
+    assert.deepEqual(count(w, asked(council)), before);
+    // Nor a meeting's first date, stated by the restricted document, once an open attestation dates the meeting.
+    await wrote(w, attest, { event: hidden.id, attestation: testimony("I was there.", "2026-03-01") });
+    const minutes = await event(w, "publication", "2026-06-01", [hidden.id]);
+    await place(w, council, "minutes", minutes.id);
+    for (const ctx of [w.ctx.ann, w.ctx.bo, w.ctx.scheduler])
+      assert.deepEqual(cases(w, asked(council), ctx), { [open.id]: "against", [hidden.id]: "out" });
+  },
+
+  // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what names an event that is no case says nothing of the instance's only one, be it an event or a document that names it":
+    async (s) => {
+      const w = await world(s);
+      await flow(w);
+      const council = await entity(w, "body", "Harbor Council");
+      const board = await entity(w, "body", "Port Board");
+      const elsewhere = await event(w, "meeting", "2026-05-01");
+      const theirs = await event(w, "publication", "2026-05-10", [elsewhere.id]);
+      const ours = await met(w, council, "2026-02-01");
+      await place(w, council, "minutes", theirs.id);
+      assert.deepEqual(cases(w, asked(council)), { [ours.id]: "undetermined" });
+      const doc = document(w);
+      await datedFact(w, doc, "2026-05-10", "published");
+      const said = await datedFact(w, doc, "2026-05-01", "meeting", "B", 2);
+      const boards = await met(w, board, "2026-02-01");
+      await place(w, board, "minutes", doc);
+      assert.deepEqual(cases(w, asked(board)), { [boards.id]: "out" });
+      await wrote(w, attest, { event: elsewhere.id, attestation: { datedFact: said.id, passage: null } });
+      assert.deepEqual(cases(w, asked(board)), { [boards.id]: "undetermined" });
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "minutes that name no event are no meeting's where the instance holds another that is no case, canceled or outside the dates":
+    async (s) => {
+      const w = await world(s);
+      await flow(w);
+      const council = await entity(w, "body", "Harbor Council");
+      const board = await entity(w, "body", "Port Board");
+      const stray = await event(w, "publication", "2026-06-10");
+      const canceled = await event(w, "meeting", "2026-02-01", [], "canceled");
+      await place(w, council, "minutes", stray.id);
+      await place(w, council, "meeting", canceled.id);
+      assert.deepEqual(count(w, asked(council)), [0, 0, 0]);
+      const held = await met(w, council, "2026-02-08");
+      assert.deepEqual(cases(w, asked(council)), { [held.id]: "undetermined" });
+      await met(w, board, "2026-01-08");
+      const later = await met(w, board, "2026-02-08");
+      await place(w, board, "minutes", stray.id);
+      assert.deepEqual(cases(w, asked(board, "2026-02-01")), { [later.id]: "undetermined" });
+    },
+
+  // canon:25jh66 — Comparison is three-valued: before, after or undetermined
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a document that states two days it was published settles nothing where they lie on either side of the last day":
+    async (s) => {
+      const w = await world(s);
+      await flow(w);
+      const council = await entity(w, "body", "Harbor Council");
+      const meeting = await met(w, council, "2026-02-01");
+      const doc = document(w);
+      await place(w, council, "minutes", doc);
+      await datedFact(w, doc, "2026-06-10", "published");
+      assert.equal(cases(w, asked(council))[meeting.id], "out");
+      await datedFact(w, doc, "2026-07-10", "published", "B", 2);
+      assert.equal(cases(w, asked(council))[meeting.id], "out");
+      await datedFact(w, doc, "2026-02-10", "published", "B", 3);
+      assert.deepEqual(count(w, asked(council)), [0, 1, 1]);
+    },
+
+  // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+  "a document in the earlier stage is counted from the day it states it was published": async (s) => {
+    const w = await world(s);
+    await flow(w);
+    const council = await entity(w, "body", "Harbor Council");
+    const doc = document(w);
+    await place(w, council, "meeting", doc);
+    await place(w, council, "minutes", (await event(w, "publication", "2026-06-10")).id);
+    assert.deepEqual(cases(w, asked(council)), { [doc]: "undetermined" });
+    await datedFact(w, doc, "2026-02-01", "published");
+    assert.deepEqual(cases(w, asked(council)), { [doc]: "out" });
+    assert.deepEqual(count(w, asked(council, "2026-05-01")), [0, 0, 0]);
+  },
+
+  "at most 2,000 cases are counted, past which none are, and at most 500 answered a page": async (s) => {
+    const w = await world(s);
+    await flow(w);
+    // Placing answers the whole instance, so the cases are spread over many.
+    for (let n = 0; n < 100; n += 1) {
+      const body = await entity(w, "body", `Harbor Board ${n}`);
+      for (let m = 0; m < 20; m += 1) await place(w, body, "meeting", document(w));
+    }
+    const read = lateStage(w.time).observations;
+    assert.deepEqual(count(w, asked(null)), [0, 2000, 2000]);
+    const page = value(read(w.ctx.ann, asked(null), null, 501));
+    assert.equal(page.items.length, 500);
+    assert.equal(page.next, page.items.at(-1)?.item);
+    assert.equal(value(read(w.ctx.ann, asked(null), null, 0)).items.length, 1);
+    await place(w, await entity(w, "body", "Harbor Council"), "meeting", document(w));
+    assert.equal(count(w, asked(null)), null);
+    assert.deepEqual(value(read(w.ctx.ann, asked(null), null, 500)), { items: [], next: null });
   },
 
   // canon:s0whc2 — A measure's scope is defined by the registry, never hand-picked

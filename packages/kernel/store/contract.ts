@@ -1003,8 +1003,9 @@ export const SAYS_NOTHING: TableReading = SAYS_NOTHINGImpl;
 /** Takes a word for what the table's rows are versions of, the column naming the one a row is a version of, the column
  *  holding the version's number, and the lowest number a row of it can hold (1 unless given), and returns the reading of
  *  a table with one row for each version, each written over the one before: a row is one entry of its item's history, in
- *  the version's place, and names no file or text. The item is the word and the name joined by a colon, so two tables'
- *  items are never one. */
+ *  the version's place, and names no file or text. The item is the word and the name joined by a colon, which is all
+ *  that tells two tables' histories apart: nothing checks the word, so its caller chooses one no other table's reading
+ *  uses, in any package. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const versionsReading: (of: string, item: string, version: string, first?: number) => TableReading =
   versionsReadingImpl;

@@ -1,5 +1,5 @@
-// What analysis' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes a row and
-// answers from it alone, `null` for one it cannot read.
+// What analysis' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
+// a row and answers from it alone, `null` for one it cannot read.
 import { parseSha256 } from "@civicsmith/kernel-grammar";
 import { type OwnerReadings, type Row, type RowNames, SAYS_NOTHING, type TableReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";

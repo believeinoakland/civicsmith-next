@@ -1,5 +1,5 @@
-// What entities' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes a row and
-// answers from it alone, `null` for one it cannot read.
+// What entities' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
+// a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import { ALIAS, CHANGE, DISPUTE, ENTITY, IDENTIFIER, REFERENCE, RELATION, RESOLUTION } from "./tables.ts";

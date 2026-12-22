@@ -1,5 +1,5 @@
-// What organisations' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes a row and
-// answers from it alone, `null` for one it cannot read.
+// What organisations' exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
+// a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, SAYS_NOTHING, versionsReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
@@ -13,7 +13,6 @@ import {
   LINE_WITHDRAWAL,
   PERSON_FACT,
   PROPOSAL,
-  RUN,
   SECTOR,
   SEEDED_OFFICE,
   TIE_ATTESTATION,
@@ -29,7 +28,6 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
     [SECTOR.name]: SAYS_NOTHING,
     [SEEDED_OFFICE.name]: SAYS_NOTHING,
     [TIE_ATTESTATION.name]: SAYS_NOTHING,
-    [RUN.name]: SAYS_NOTHING,
     [IDENTITY_CLAIM.name]: SAYS_NOTHING,
     [PERSON_FACT.name]: SAYS_NOTHING,
     [CHECK_VERSION.name]: versionsReading("interest_check", "check_id", "version"),
