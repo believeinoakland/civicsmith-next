@@ -2,7 +2,7 @@
 
 22 December 2026. You put this tool in the first build (item 359). Its contract is written: what it does and promises, with no code yet. A member presses the tool on a page they are looking at, sees what will be taken and what it costs them, and gives a copy to their team's Civicsmith. The copy goes from one tab to the other inside their browser. The tool holds no password, and has no standing leave to read any website.
 
-**What you need to do.** Answer one question, below. It has not been put in the viewer; the coordinating session does that. The code does not wait for it; the first submission to a browser's store does.
+**What you need to do.** Nothing. Bob answered on 22 December 2026 (harvest map §6 item 377): the tool is listed in no store until he confirms it is ready for general release.
 
 **To know, not to answer.** Say so if one is wrong.
 - The member presses twice: "give" in the tool, and "file" on their team's page.

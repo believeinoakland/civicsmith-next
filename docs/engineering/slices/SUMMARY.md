@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-22 December 2026, brought up to date with harvest map §6 items 348 to 367. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+22 December 2026, brought up to date with harvest map §6 items 348 to 377. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -11,7 +11,7 @@
 **Capturing documents.** A member gives an address or uploads a file. It is kept as evidence at once. It can't be read, searched, cited or published until the safety scan clears it; until then the document says it is waiting, and why. A member may look at a safe picture of it meanwhile, marked as unchecked. If a scan finds something, two members (or a second scanner) can release the file, and it then returns to use.
 - When an attempt brings nothing in, the whole team sees who tried, and the capture screen says so before the member presses *(your ruling)*.
 - A site that offers only `http` is fetched. The copy says the connection was unprotected, and its grade is held down *(your ruling)*.
-- Civicsmith can fetch a page signed in, on a member's own act, with a browser of its own that remembers the member's sign-in *(your ruling)*. A member can also use their own browser: they save the file and drop it in, or use Civicsmith's optional browser tool, which is in the first build *(your ruling)*. What comes in that way carries the lower grade of received material.
+- Civicsmith can fetch a page signed in, on a member's own act, with a browser of its own that remembers the member's sign-in *(your ruling)*. A member can also use their own browser: they save the file and drop it in, or use Civicsmith's optional browser tool, which is in the first build *(your ruling)*. The tool isn't listed in any browser's store until you confirm it is ready for general release *(your ruling)*. What comes in that way carries the lower grade of received material.
 - Word and Excel files from before about 1993 are read too *(your ruling)*.
 
 **Reading and content.** Once cleared, the text of every document is read and searchable. The finer work (matching names to people and offices, dated facts, table cells) is done when a member opens, cites or asks for it. So an office's page has two lists: documents matched to it, and documents where its name appears but nobody has looked yet. A picture beside the text is read when a member asks; until then the document says it was read in part. A member can read a captured document in their own language, as a labeled machine translation beside the original. It is never cited or published *(your ruling)*.
@@ -36,7 +36,7 @@
 - The team alone decides which privacy checks an AI must meet, and may write its own. Civicsmith only suggests *(your ruling)*.
 - The plans of Kiro, Augment and ByteDance aren't offered. Z.ai's plan, and ChatGPT plans through Codex, are, with the provider's own words shown first *(your ruling)*.
 - **No subscription can be connected through a provider's own program yet.** The keyholder, the one small program that holds sign-ins, will start and run these programs itself, so that nothing else Civicsmith wrote can reach a sign-in *(your ruling)*. That is built. It still needs a trial on Cloudflare, the installer and its screens.
-- A few plans may be used only while the member is there, by the provider's own words: Mistral's, Kimi Code and Tabnine's regular accounts among them. Civicsmith doesn't use those for work that runs with nobody present, and says why.
+- Every supported plan will say whether its provider's terms allow work that runs with nobody present: allowed, ruled out or not clear, judged by one standard for all, with the provider's own words. Civicsmith refuses that work only where the terms unambiguously rule it out *(your ruling)*. So far that is Kimi Code alone. The words on Mistral's plans by sign-in, Tabnine's regular accounts and OpenCode's Go Teams key aren't clear enough to refuse on, and are being judged again.
 
 **Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. An action can also be made outside any project, and then every member sees it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
 
