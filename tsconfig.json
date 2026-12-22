@@ -248,6 +248,9 @@
       "path": "packages/slice/import/test"
     },
     {
+      "path": "packages/slice/contradiction/test"
+    },
+    {
       "path": "packages/slice/steps/test"
     }
   ]
