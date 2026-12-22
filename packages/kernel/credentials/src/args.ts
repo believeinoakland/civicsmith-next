@@ -117,6 +117,10 @@ export const TERM_DAYS = { least: 1, most: 365 } as const;
 /** The longest task scope kept, in characters. */
 const SCOPE_MAX = 500;
 
+/** Whether a term is one a credential may have: a whole number of days within the bounds. */
+export const termKept = (days: unknown): days is number =>
+  typeof days === "number" && Number.isInteger(days) && days >= TERM_DAYS.least && days <= TERM_DAYS.most;
+
 export function mintArgs(input: unknown): Outcome<ArgsOf<typeof C.mintAiCredential>, Malformed | C.TermMalformed> {
   const field = fieldsOf(input);
   const principal = field?.("principal");
@@ -125,8 +129,7 @@ export function mintArgs(input: unknown): Outcome<ArgsOf<typeof C.mintAiCredenti
   const days = field?.("days");
   if ((principal !== "self" && principal !== "team") || scope === "" || scope.length > SCOPE_MAX || days === undefined)
     return malformed();
-  if (typeof days !== "number" || !Number.isInteger(days) || days < TERM_DAYS.least || days > TERM_DAYS.most)
-    return refuse("term_malformed");
+  if (!termKept(days)) return refuse("term_malformed");
   return accept({ principal, scope, days });
 }
 
@@ -153,14 +156,16 @@ export function openRunArgs(input: unknown): Outcome<ArgsOf<typeof C.openRun>, M
 }
 
 /** Takes a context from outside, and returns it, or refuses an item of another kind than the context alike with one
- *  the caller cannot see, or a value that is not a context of the closed list naming an id. A question's id is read
- *  as any id that is not a project's: whether it names a question is the registered check's to say. */
+ *  the caller cannot see, or a value that is not a context of the closed list, naming an id or, for the record, none.
+ *  A question's id is read as any id that is not a project's: whether it names a question is the registered check's to
+ *  say. */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
 function contextOf(given: unknown): Outcome<C.RunContext, Malformed | C.ContextAbsent> {
   const field = fieldsOf(given);
   const kind = field?.("kind");
   const item = field?.("item");
+  if (kind === "record") return item === undefined ? accept({ kind }) : malformed();
   const asProject = parseId(PROJECT_ID, item);
   if (kind === "project") {
     if (asProject.ok) return accept({ kind, item: asProject.value });

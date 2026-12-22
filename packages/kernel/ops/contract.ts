@@ -83,9 +83,11 @@ export type Sight = {
 /** A run's id, as its credential's owner names it. */
 export type RunId = Branded<string, "RunId">;
 
-/** What a run is over: one question, or one project, by its id. */
+/** What a run is over: one question, or one project, by its id; or the team's record alone, for a run asked for outside
+ *  any question and project, which names no item and sees what a run over a question sees. */
 // canon:4d7cme — A run names its context, a question or a project
-export type RunSubject = { readonly kind: "question" | "project"; readonly item: Id<string> };
+export type RunSubject =
+  { readonly kind: "question" | "project"; readonly item: Id<string> } | { readonly kind: "record" };
 
 /** The run an AI credential is for: its id, and what it is over. */
 export type CallerRun = { readonly id: RunId; readonly context: RunSubject };

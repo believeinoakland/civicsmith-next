@@ -88,6 +88,7 @@ import {
   SECURITY_PERIOD_DAYS as SECURITY_PERIOD_DAYSImpl,
 } from "./src/security.ts";
 import {
+  exploringRuns as exploringRunsImpl,
   registerQuestionCheck as registerQuestionCheckImpl,
   runBearers as runBearersImpl,
   sessionReader as sessionReaderImpl,
@@ -752,8 +753,13 @@ export type QuestionContext = { readonly kind: "question"; readonly item: Id<str
 // canon:4d7cme — A run names its context, a question or a project
 export type ProjectContext = { readonly kind: "project"; readonly item: ProjectId };
 
+/** A run over the team's record alone, for what a member asks outside any question and project. It names no item, and
+ *  sees what a run over a question sees: no project. */
+// canon:4d7cme — A run names its context, a question or a project
+export type RecordContext = { readonly kind: "record" };
+
 /** What a run is over, from the closed list. */
-export type RunContext = QuestionContext | ProjectContext;
+export type RunContext = QuestionContext | ProjectContext | RecordContext;
 
 /** A run: its id, the credential that opened it, its principal, its context, and whether it is closed. */
 export type Run = {
@@ -787,8 +793,8 @@ export type QuestionsUnready = "questions_unready";
 
 /** Takes an AI credential the caller minted, live and holding no run, and a context, and opens the credential's one run
  *  for its principal. A project must be one the caller has joined; a credential minted for the team opens none over a
- *  project, which answers as absent. Admitted to a member's session, never to the assistant: a run starts at a
- *  member's act. */
+ *  project, which answers as absent. A run over the record needs nothing but its credential. Admitted to a member's
+ *  session, never to the assistant: a run starts at a member's act, but for exploring's (`ExploringRuns`). */
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
@@ -805,9 +811,11 @@ export const openRun: Op<
   "authored"
 > = openRunImpl;
 
-/** Takes the context of the member's call opening a run and an id that is not a project's, and answers whether it names
- *  a question that member can see and a run over it could read. A run over a question sees no project, so of one kept
- *  to a project it answers `false`, though that member can see it. */
+/** Takes the context a run is opened in and an id that is not a project's, and answers whether it names a question that
+ *  context can see and a run over it could read. The context is that of the member's own call; or, for a run that
+ *  explores, one made for that member while they are away, or the scheduler's for a run the team is the principal of. A
+ *  run over a question sees no project, so of one kept to a project it answers `false`, though the context can see
+ *  it. */
 // canon:388sqf — A run's context kind must match the item it names
 export type QuestionCheck = (ctx: CallContext, item: Id<string>) => Promise<boolean>;
 
@@ -821,6 +829,39 @@ export const registerQuestionCheck: (
   root: CredentialsRoot,
   check: QuestionCheck,
 ) => Outcome<true, QuestionCheckRegistered> = registerQuestionCheckImpl;
+
+/** Whom a run that explores is for: a member, whose own account explores; or the team, where an account of the team's
+ *  or a project's does, with the member who switched exploring on there. */
+// canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
+// canon:g9d4dd — A member's own subscription serves only that member
+export type ExploringFor = { readonly member: Actor } | { readonly team: true; readonly switchedOnBy: Actor };
+
+/** What opens a run with no member's call, in the hands of the package that runs the assistant, for exploring alone.
+ *  `open` takes whom the run is for, a question, and the credential's term in days; mints an AI credential for that
+ *  principal, its task scope `exploring`, and opens its one run over the question, both or neither. The credential is
+ *  recorded as minted by the member, whose switching exploring on is the act it rests on: for a member, that member;
+ *  for the team, the one given. The run is afterwards as any other: worked under bearers, seeing no more than a run a
+ *  member opened, and ended by its principal, its credential or its term.
+ *
+ *  It judges the member and the question as they stand: a member who is not active opens none, and a question that
+ *  member, or for the team every member, could not see is absent. Whether exploring is on, by whose act, and within
+ *  what limit is its holder's to judge before each one. It opens a run over no project and none over the record. */
+// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+// canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
+// canon:4d7cme — A run names its context, a question or a project
+export type ExploringRuns = {
+  readonly open: (asked: {
+    readonly for: ExploringFor;
+    readonly question: Id<string>;
+    readonly days: number;
+  }) => Promise<Outcome<Run, MemberNotActive | TermMalformed | QuestionsUnready | ContextAbsent>>;
+};
+
+/** Takes credentials' hold, and returns what opens exploring's runs. The composition root gives it to the package that
+ *  runs the assistant and to no other; no op opens a run without a member's session. */
+// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+export const exploringRuns: (root: CredentialsRoot) => ExploringRuns = exploringRunsImpl;
 
 /** A bearer issued: what the assistant presents, answered this once, and when it ends. */
 export type BearerIssued = { readonly bearer: RunBearer; readonly ends: Instant };

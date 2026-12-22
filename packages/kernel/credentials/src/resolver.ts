@@ -3,7 +3,8 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ClassResolver, ResolvedCaller } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import type { ResolveCode, RunContext, RunId, SchedulerCredential, SessionId } from "../contract.ts";
+import type { ResolveCode, RunId, SchedulerCredential, SessionId } from "../contract.ts";
+import { contextOfRow } from "./ai.ts";
 import { awayMember } from "./away.ts";
 import type { Credentials } from "./credentials.ts";
 import { aiCaller, OPERATOR, SCHEDULER, STRANGER } from "./names.ts";
@@ -63,7 +64,7 @@ function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCalle
     class: "assistant",
     actsFor: (row.principal ?? null) as Actor | null,
     session: null,
-    run: { id: row.run as RunId, context: { kind: row.kind, item: row.item } as RunContext },
+    run: { id: row.run as RunId, context: contextOfRow(row) },
   });
 }
 
