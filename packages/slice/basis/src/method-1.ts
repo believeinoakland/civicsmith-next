@@ -1,8 +1,7 @@
 // Version 1 of the grading method. A case published under it is graded again by strangers for as long as it is read, so
 // once one is published nothing here changes what it answers: another arithmetic is another version, in a file of its
 // own beside this one. For the same reason it takes nothing from code that later work may change: the axes, the order
-// of the letters and which legs rest on a finding are its own here, though others hold the same elsewhere. The one part
-// still provisional before then is `fromWithheldSource`.
+// of the letters and which legs rest on a finding are its own here, though others hold the same elsewhere.
 
 import type { GradeLetter } from "@civicsmith/kernel-grammar";
 import type {
@@ -31,13 +30,10 @@ const rank = (letter: GradeLetter): number => RANKS[letter];
 const ON_FINDING: readonly LegKind[] = ["inquiry", "published_case", "imported_finding"];
 const onFinding = (kind: LegKind): boolean => ON_FINDING.includes(kind);
 
-/** What a leg's own letter becomes where its source is withheld, and whether the leg then counts only where another
- *  bears it out. D stands: there is no letter below it. */
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
-function fromWithheldSource(letter: GradeLetter): { readonly letter: GradeLetter; readonly needsSupport: boolean } {
-  const lower = { A: "B", B: "C", C: "D", D: "D" } as const;
-  return { letter: lower[letter], needsSupport: letter === "D" };
-}
+/** What a letter becomes where it is taken from a withheld source's document that nothing independent shows to be
+ *  genuine. D stands: there is no letter below it. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+const LOWER = { A: "B", B: "C", C: "D", D: "D" } as const;
 
 /** A leg on one axis before its place in the basis is judged. `needsSupport` is a letter that counts only where
  *  another leg bears it out. */
@@ -73,8 +69,10 @@ function ownLetter(leg: LegFacts, axis: Axis): Letter {
   const letter = axis === "testimony" ? (leg.testimony ? "D" : "none") : weakest(leg.own[axis]);
   if (letter === "none") return inert("no_grade");
   if (letter === "unknown") return leg.kind === "content" ? inert("not_established") : undetermined("bound_unknown");
-  if (!leg.sourceWithheld) return { state: "counted", letter, loweredBy: [], beneath: [], needsSupport: false };
-  return { state: "counted", ...fromWithheldSource(letter), loweredBy: ["source_withheld"], beneath: [] };
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  const counts = leg.sourceWithheld === "document" ? LOWER[letter] : letter;
+  const loweredBy = counts === letter ? [] : (["source_withheld"] as const);
+  return { state: "counted", letter: counts, loweredBy, beneath: [], needsSupport: false };
 }
 
 /** Step 3 on connection: the leg's own connection beside what lies beneath it. */
@@ -83,9 +81,7 @@ function bounded(beneath: Letter, own: Letter): Letter {
   if (beneath.state !== "counted" || own.state === "inert") return beneath;
   if (own.state === "undetermined") return own;
   // On equal letters the one beneath sets it: nothing the leg says of itself made it weaker.
-  if (rank(beneath.letter) > rank(own.letter)) return own;
-  // A letter that counts only where it is borne out keeps the mark that says why.
-  return own.needsSupport ? { ...beneath, needsSupport: true, loweredBy: own.loweredBy } : beneath;
+  return rank(beneath.letter) > rank(own.letter) ? own : beneath;
 }
 
 /** Step 4: the statements applied to the leg. */
@@ -308,8 +304,9 @@ export function strengthReader(
     const axes = onEachAxis((axis) =>
       readAxis(
         letters.map((on, place): LegReading => {
-          const { role, ground } = legs[place] as LegFacts;
-          const at = { leg: place, role, ground };
+          const { role, ground, sourceWithheld } = legs[place] as LegFacts;
+          // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+          const at = { leg: place, role, ground, sourceWithheld: sourceWithheld !== null };
           const letter = on[axis];
           if (letter.state !== "counted") return { ...at, ...letter };
           if (letter.needsSupport && supported[place] !== true) return { ...at, state: "inert", why: "uncorroborated" };
