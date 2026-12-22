@@ -19,10 +19,11 @@ import type {
   Weighing,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { advance, outcomeOf, type Work } from "./advance.ts";
+import { advance, type Work } from "./advance.ts";
 import { CAPTURE_REQUEST_ID } from "./ids.ts";
 import { TERM_MS, unname } from "./keep.ts";
 import { accept, refuse } from "./outcome.ts";
+import { outcomeOf } from "./outcomes.ts";
 import { giveUpParts } from "./parts.ts";
 import {
   type Asked,

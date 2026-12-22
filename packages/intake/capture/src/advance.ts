@@ -25,10 +25,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import { appendLook, type LookAuthority, type LookGiven } from "@civicsmith/slice-looks";
 import type {
   AlreadyHeld,
-  Captured,
-  CaptureOutcome,
   Completeness,
-  GoingOn,
   InformationId,
   NotCaptured,
   NotCapturedReason,
@@ -38,13 +35,12 @@ import type {
 } from "../contract.ts";
 import { arrivalsAt, keyOf, versionsOf } from "./address.ts";
 import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
-import { noteOf } from "./grade.ts";
 import { keep, loosen, nameFiles, type Piece, TERM_MS, unname } from "./keep.ts";
 import { isShell, LARGEST, PAGE_READ_MAX, pageText } from "./kinds.ts";
 import { must } from "./outcome.ts";
-import { completenessOf, type Loaded, type PartsWork, startParts, takeParts } from "./parts.ts";
-import { endRequest, orderFor, type Refusal, requestRow } from "./requests.ts";
-import { limitedTo, sees } from "./sight.ts";
+import { type Loaded, type PartsWork, startParts, takeParts } from "./parts.ts";
+import { endRequest, orderFor, requestRow } from "./requests.ts";
+import { limitedTo } from "./sight.ts";
 import { type CaptureState, idOf, runIn } from "./state.ts";
 import { ARRIVAL, COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
@@ -540,7 +536,7 @@ async function filed(step: Step, found: Found): Promise<Next> {
     unname(tx, `request:${requestOf(step)}`);
     endRequest(state, tx, requestOf(step), "captured", {
       document,
-      outcome: { how: held === null ? "captured" : "already_held", confirmed: held } satisfies Outcome,
+      outcome: { how: held === null ? "captured" : "already_held", confirmed: held } satisfies Filed,
       inCall: going.inCall,
     });
     if (parts !== null) nameFiles(tx, `request:${requestOf(step)}`, filesOf(parts));
@@ -557,7 +553,8 @@ async function filed(step: Step, found: Found): Promise<Next> {
   return done.more ? "on" : "stop";
 }
 
-type Outcome = { readonly how: "captured" | "already_held"; readonly confirmed: AlreadyHeld["confirmed"] | null };
+/** What a request's filing came to, as its row keeps it. */
+export type Filed = { readonly how: "captured" | "already_held"; readonly confirmed: AlreadyHeld["confirmed"] | null };
 
 /** The parts of a page still to be taken up, where no earlier arrival of it took them. */
 function partsLeft(tx: Transaction, document: string, found: Found, member: Actor, at: Instant): PartsWork | null {
@@ -670,7 +667,7 @@ async function saidUnchanged(
     });
     endRequest(state, tx, requestOf(step), "captured", {
       document,
-      outcome: { how: "already_held", confirmed: "said_unchanged" } satisfies Outcome,
+      outcome: { how: "already_held", confirmed: "said_unchanged" } satisfies Filed,
       inCall: going.inCall,
     });
   });
@@ -927,67 +924,4 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
     runIn(tx, sql`UPDATE ${DOCUMENT} SET derive_due = ${state.now()} WHERE document = ${work.document}`);
   });
   return "stop";
-}
-
-// ---- how a request came out ----
-
-/** How a request's capture came out so far, for the call that asked for it. */
-// canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
-export function outcomeOf(state: CaptureState, ctx: CallContext, request: string): CaptureOutcome {
-  const row = requestRow(state, request);
-  if (row === null) throw new TypeError("capture: a request's row is gone");
-  const document = textOrNull(row.document);
-  if (document !== null && row.outcome !== null) {
-    const { how, confirmed } = json<Outcome>(row.outcome);
-    return filedOutcome(state, ctx, document, how === "captured" ? null : (confirmed ?? "same_bytes"));
-  }
-  const refusal = jsonOrNull<Refusal>(row.refusal);
-  if (refusal !== null && typeof refusal !== "string") return refusal;
-  const work = jsonOrNull<Work>(row.work);
-  const doing: GoingOn["doing"] =
-    row.state === "needs_login"
-      ? "needs_login"
-      : row.until_ms !== null
-        ? "waiting"
-        : work?.stage === "render"
-          ? "rendering"
-          : work?.stage === "file"
-            ? "keeping"
-            : "fetching";
-  const until = row.until_ms === null ? null : (new Date(Number(row.until_ms)).toISOString() as Instant);
-  return { outcome: "going_on", request: idOf<"CREQ">(request), doing, until };
-}
-
-/** The answer of a filing: the document it made, with the newest before it at its address, or the one that held the
- *  bytes already. */
-export function filedOutcome(
-  state: CaptureState,
-  ctx: CallContext,
-  document: string,
-  held: AlreadyHeld["confirmed"] | null,
-): Captured | AlreadyHeld {
-  const row = state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);
-  const id = idOf<"INFO">(document);
-  const capture = String(row?.capture) as Sha256Hex;
-  const grade = noteOf(state, ctx, document);
-  if (held !== null) return { outcome: "already_held", document: id, capture, confirmed: held, grade };
-  return {
-    outcome: "captured",
-    document: id,
-    capture,
-    grade,
-    page: row === null ? null : completenessOf(state, row),
-    earlier: earlierThan(state, ctx, document),
-  };
-}
-
-/** The newest document of the same address held before one, that the call may see. */
-// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
-function earlierThan(state: CaptureState, ctx: CallContext, document: string): InformationId | null {
-  const row = state.row(sql`SELECT seq, address_key, address_cut FROM ${DOCUMENT} WHERE document = ${document}`);
-  if (row === null || row.address_key === null || Number(row.address_cut) === 1) return null;
-  const before = versionsOf(arrivalsAt(state, String(row.address_key))).find(
-    (version) => version.seq < Number(row.seq) && sees(state, ctx, version.document),
-  );
-  return before === undefined ? null : idOf<"INFO">(before.document);
 }

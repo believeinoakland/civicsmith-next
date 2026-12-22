@@ -31,11 +31,11 @@ import type {
   UploadOpen,
   UploadUnknown,
 } from "../contract.ts";
-import { filedOutcome } from "./advance.ts";
 import { type Filing, fileArrival } from "./filing.ts";
 import { keep, type Piece, UPLOAD_PART_BYTES, unname } from "./keep.ts";
 import { LARGEST, shownByHead } from "./kinds.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { filedOutcome } from "./outcomes.ts";
 import { seesProject, seesPurpose } from "./sight.ts";
 import { type CaptureState, runIn } from "./state.ts";
 import { NAMED_FILE, UPLOAD } from "./tables.ts";

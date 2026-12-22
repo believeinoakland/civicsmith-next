@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { GradeBasis, GradeNote, ReceivedLetter } from "../contract.ts";
 import { documentRow } from "./sight.ts";
-import { type CaptureState, idOf } from "./state.ts";
+import type { CaptureState } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
 import { flagOf, textOrNull } from "./values.ts";
 
@@ -106,5 +106,3 @@ export function noteOf(state: CaptureState, ctx: CallContext, document: string):
     gap: "no_replayable_archive",
   };
 }
-
-export const documentId = idOf<"INFO">;

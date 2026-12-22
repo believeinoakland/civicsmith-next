@@ -152,10 +152,9 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
     given: Op<A, T, C, N>,
     guards: Guards<G>,
     on: ((args: A) => string) | null,
-    run: Run<A, T, Exclude<C, never>>,
+    run: Run<A, T, C>,
   ): void => {
-    const target = (given as unknown as { readonly description: { readonly target: string | null } }).description
-      .target;
+    const { target } = given.description;
     const standing: StandingCheck<C> | null =
       target === null
         ? null
@@ -307,7 +306,7 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
     ["document_not_in_use", inUse],
   ];
   // canon:p8n46s — Verifying a captured item is a named member's act
-  provideSet(D.releaseDocuments, RELEASING as never, ACTING, (ctx, { documents, reason, alike }) => {
+  provideSet(D.releaseDocuments, RELEASING, ACTING, (ctx, { documents, reason, alike }) => {
     if (!everyWord(reason, alike)) return refuse("words_malformed");
     if (documents.length > 1 && alike === null) return refuse("batch_unacknowledged");
     return accept(acts.releaseEach(state, ctx, documents, reason, alike));
@@ -427,7 +426,8 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
   return refusals[0] ?? null;
 
   /** Provides an act on a set: what is asked of each thing is asked by whoever wants to know what the act needs, and
-   *  by the act itself of every one, while the call is held only to what turns on the caller. */
+   *  by the act itself of every one, while the call is held only to what turns on the caller. What one thing is
+   *  refused with is a code of its own item, which an op's type states apart from its codes. */
   function provideSet<A, T extends JsonValue, C extends string, G extends string>(
     given: Op<A, T, C, "authored">,
     guards: Guards<G>,

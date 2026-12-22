@@ -45,7 +45,7 @@ import type {
 } from "../contract.ts";
 import { releaseJudge } from "./acts.ts";
 import { type Expunged, expungeIn } from "./expunge.ts";
-import { fileArrival, weigh } from "./filing.ts";
+import { type Filing, fileArrival, weigh } from "./filing.ts";
 import { strongest } from "./grade.ts";
 import { fileHeldFrom, weighingOf } from "./held.ts";
 import { fileFor, hold, keep, loosen, type Piece, readHeld } from "./keep.ts";
@@ -367,7 +367,7 @@ export async function approve(
         signedIn: null,
         // A copy that stays limited is opened by whoever could open the material.
         member: copyTo === "as_original" ? (String(source.brought_by) as Actor) : ctx.caller,
-        evidence: String(source.evidence) as never,
+        evidence: String(source.evidence) as Filing["evidence"],
         letter: { letter, by: null, rests: "original" },
         weighing: null,
         purpose: { question: null, project: null },

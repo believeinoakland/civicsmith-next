@@ -29,7 +29,6 @@ import type {
   NotInHand,
   NotLimited,
   NotPosted,
-  NotTheCapturer,
   NotTheReceiver,
   NotVerified,
   OpeningTells,
@@ -45,7 +44,6 @@ import type {
   Weighing,
   WeighingHeld,
 } from "../contract.ts";
-import { filedOutcome } from "./advance.ts";
 import { viewOf, writeEdges } from "./bundle.ts";
 import { fileArrival, weigh } from "./filing.ts";
 import { attested, isCoAttested } from "./grade.ts";
@@ -53,6 +51,7 @@ import { asideOf, heldOf, notInABatch, weighingOf } from "./held.ts";
 import { readHeld } from "./keep.ts";
 import { shownBy } from "./kinds.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { filedOutcome } from "./outcomes.ts";
 import type { PartServedAs } from "./parts.ts";
 import { documentRow, limitedTo, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
 import { add, CaptureState, digestOver, idOf, nextTurn, runIn } from "./state.ts";
@@ -477,9 +476,6 @@ export async function addAccount(
 /** Whether a member captured a document, or it was captured for them. */
 export const isCapturer = (state: CaptureState, document: string, member: string): boolean =>
   state.row(sql`SELECT turn FROM ${ARRIVAL} WHERE document = ${document} AND by_member = ${member} LIMIT 1`) !== null;
-
-export const notTheCapturer = (state: CaptureState, document: string, member: string): NotTheCapturer | null =>
-  isCapturer(state, document, member) ? null : "not_the_capturer";
 
 export const accountsOf = (state: CaptureState, document: string): readonly CaptureAccount[] =>
   state.rows(sql`SELECT * FROM ${ACCOUNT} WHERE document = ${document} ORDER BY turn`).map((row) => ({

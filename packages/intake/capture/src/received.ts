@@ -25,12 +25,12 @@ import type {
   WordsMalformed,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { filedOutcome } from "./advance.ts";
 import { createDocument } from "./bundle.ts";
 import { arrive, askFor, type Filing, fileArrival, weigh } from "./filing.ts";
 import { noteOf } from "./grade.ts";
 import { loosen, spare } from "./keep.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { filedOutcome } from "./outcomes.ts";
 import { ownSession, seesPurpose } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
 import { DOCUMENT, WAITING_FILE } from "./tables.ts";

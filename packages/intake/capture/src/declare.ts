@@ -3,11 +3,11 @@
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { type JsonValue, type Outcome, parseSha256 } from "@civicsmith/kernel-grammar";
 import {
-  type AnswerFor,
   type Applies,
   type AuthoredNature,
   type CallerClass,
   declareOp,
+  type ItemOutcome,
   type LookNature,
   type ModelUse,
   type Op,
@@ -199,61 +199,75 @@ const BOTH: readonly CallerClass[] = ["interface", "assistant"];
 const DOCUMENT = "document";
 const REQUEST = "capture_request";
 
-type Spec<A, M extends Applies> = {
+type Spec = {
   readonly name: string;
   readonly args: Readonly<Record<string, Check>>;
   readonly on?: string;
-  readonly applies?: M;
   readonly model?: ModelUse;
-  readonly parsed?: A;
 };
 
-const common = <A, M extends Applies>(spec: Spec<A, M>, classes: readonly CallerClass[]) => ({
+/** What every op states. Each op's codes hold the parser's own, so its parser is given as one that may refuse with any
+ *  of them. */
+const common = <A, Codes extends string, M extends Applies>(
+  spec: Spec,
+  classes: readonly CallerClass[],
+  applies: M,
+) => ({
   owner: PACKAGE_NAME,
   name: spec.name,
   classes,
-  applies: (spec.applies ?? "one") as M,
+  applies,
   target: spec.on ?? null,
   dryRun: false,
-  parse: parser<A>(spec.args),
+  parse: parser<A>(spec.args) as (input: unknown) => Outcome<A, ArgumentsMalformed & Codes>,
   model: spec.model,
 });
 
 const lookOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec<A, "one">,
+  spec: Spec,
   classes: readonly CallerClass[] = spec.model === undefined ? SESSION : BOTH,
 ): Op<A, T, Codes, LookNature> =>
   must(
-    declareOp<A, "one", T & AnswerFor<"one">, Codes | ArgumentsMalformed, LookNature>({
-      ...common(spec, classes),
-      nature: "look",
-    }),
+    declareOp<A, "one", T, Codes, LookNature>({ ...common<A, Codes, "one">(spec, classes, "one"), nature: "look" }),
     `the op ${spec.name}`,
-  ) as unknown as Op<A, T, Codes, LookNature>;
+  );
 
 const proposeOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec<A, "one">,
+  spec: Spec,
   classes: readonly CallerClass[],
 ): Op<A, T, Codes, ProposeNature> =>
   must(
-    declareOp<A, "one", T & AnswerFor<"one">, Codes | ArgumentsMalformed, ProposeNature>({
-      ...common(spec, classes),
+    declareOp<A, "one", T, Codes, ProposeNature>({
+      ...common<A, Codes, "one">(spec, classes, "one"),
       nature: "propose",
     }),
     `the op ${spec.name}`,
-  ) as unknown as Op<A, T, Codes, ProposeNature>;
+  );
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec<A, Applies> & { readonly weighs: Weight },
+  spec: Spec & { readonly weighs: Weight; readonly applies?: "one" | "all_or_nothing" },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
-    declareOp<A, Applies, never, Codes | ArgumentsMalformed, AuthoredNature>({
-      ...common(spec, SESSION),
+    declareOp<A, "one" | "all_or_nothing", T, Codes, AuthoredNature>({
+      ...common<A, Codes, "one" | "all_or_nothing">(spec, SESSION, spec.applies ?? "one"),
       nature: "authored",
       weight: spec.weighs,
     }),
     `the op ${spec.name}`,
-  ) as unknown as Op<A, T, Codes, AuthoredNature>;
+  );
+
+/** An act on several things that answers each by itself. */
+const authoredEach = <A, T extends readonly ItemOutcome<JsonValue, string>[], Codes extends string>(
+  spec: Spec & { readonly weighs: Weight },
+): Op<A, T, Codes, AuthoredNature> =>
+  must(
+    declareOp<A, "item_by_item", T, Codes, AuthoredNature>({
+      ...common<A, Codes, "item_by_item">(spec, SESSION, "item_by_item"),
+      nature: "authored",
+      weight: spec.weighs,
+    }),
+    `the op ${spec.name}`,
+  );
 
 // ---- capturing an address ----
 
@@ -355,11 +369,10 @@ export const recordUncaptured: typeof C.recordUncaptured = authoredOp({
 
 export const limitedDocuments: typeof C.limitedDocuments = lookOp({ name: "limited_documents", args: paged });
 
-export const openToTeam: typeof C.openToTeam = authoredOp({
+export const openToTeam: typeof C.openToTeam = authoredEach({
   name: "open_to_team",
   weighs: IRREVERSIBLE,
   on: DOCUMENT,
-  applies: "item_by_item",
   args: { documents: list(text, 1), reason: text },
 });
 
@@ -472,11 +485,10 @@ export const reviewForRelease: typeof C.reviewForRelease = lookOp({
 });
 
 // canon:08pw87 — Only an authenticated member releases an item, in their own signed-in session
-export const releaseDocuments: typeof C.releaseDocuments = authoredOp({
+export const releaseDocuments: typeof C.releaseDocuments = authoredEach({
   name: "release_documents",
   weighs: weight("attested"),
   on: DOCUMENT,
-  applies: "item_by_item",
   args: {
     documents: list(fields({ document: text, seen: orNull(text) }), 1),
     reason: text,
