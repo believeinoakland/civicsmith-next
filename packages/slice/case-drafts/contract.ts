@@ -118,11 +118,17 @@ export type GrantId = Id<"RVG">;
 /** The handle of case-drafts, given by the composition root to the packages that prepare and sign a case. */
 export type CaseDrafts = Branded<object, "CaseDrafts">;
 
+/** The kinds of lawful demand the team's active profiles list, as they stand at the moment asked; one the profiles
+ *  differ on is listed. */
+// canon:sqnf2v — No jurisdiction in the product's code
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindReader = () => readonly string[];
+
 /** What case-drafts is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler,
  *  work, bound with `DRAFTING_WORK`, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of capture, of sources,
  *  whose inbox holds what a reader sends, of inquiry, bias, the published record and the public door, which stamps a
- *  file; authority's readers; the team's jurisdiction, in whose zone a day is read; the clock and the randomness every
- *  secret is drawn from. */
+ *  file; authority's readers; the team's jurisdiction, in whose zone a day is read; the kinds of lawful demand its
+ *  profiles list; the clock and the randomness every secret is drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CaseDraftsStart = {
   readonly store: ProjectScopes;
@@ -141,6 +147,7 @@ export type CaseDraftsStart = {
   readonly counselMatter: CounselMatterReader;
   readonly projects: EveryProjectReader;
   readonly jurisdiction: () => Jurisdiction;
+  readonly demandKinds: DemandKindReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -1361,13 +1368,16 @@ export type ExpungedPlace =
 export type NothingThere = "nothing_there";
 /** A part of a draft that can still be written is changed first: nothing of its earlier words is kept. */
 export type ChangedFirst = "changed_first";
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a draft, what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground,
  *  by whom and when. Every read then says so where it stood (`PartShown`, `CommentShown`, `StatementReadings`,
  *  `GrantShown`); a proposal is simply gone from `openDraftings`. The evidence drawn into the copy goes too, and is
  *  drawn again. It answers the inbox items that still hold the same words, which `intake/sources` expunges. A grant
  *  whose reader's name goes stays as it is, and says that the name was removed. A published edition does not change.
- *  Under a litigation hold the confidential ground waits, and the other three go on. Rung: terminal; it can never be
- *  undone. */
+ *  Under a litigation hold the confidential ground waits, and the other three go on; a lawful demand only of a kind an
+ *  active profile lists (`DemandKindReader`). Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1383,7 +1393,14 @@ export declare const expungeFromDraft: Op<
     readonly reason: string;
   },
   { readonly draft: CaseDraftId; readonly stillInInbox: readonly InboxId[] },
-  EditRefused | NothingThere | ChangedFirst | GroundIncomplete | HoldInPlace | HoldUnknown | TextMalformed,
+  | EditRefused
+  | NothingThere
+  | ChangedFirst
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown
+  | TextMalformed,
   "authored"
 >;
 

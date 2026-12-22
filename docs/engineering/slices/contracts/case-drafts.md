@@ -75,8 +75,7 @@ Nothing has to change before the code can start: the reader's door, writing, gra
 
 **Smaller**
 - **`slice/network`** (or `kernel/record`): a way for a package that keeps rows to say in which weeks a member worked on a project, so that drafting counts (`mdtadz`).
-- **`kernel/work`**: the comments of `Acceptance`, `SettingAside` and `OpenProposalsAsked` call the shape the same for every package; one of a project's scope adds the project.
-- **`slice/case-document`**: `DraftablePart` admits `left_out`, `exclusions`, `acknowledgment` and `why_this_subject`, which no machine drafts. Harmless; a comment would say so.
+- Done with this contract, comments alone: **`kernel/work`** says that an op of a project's scope takes the project beside `Acceptance`, `SettingAside` and `OpenProposalsAsked`; **`slice/case-document`** says that `DraftablePart` admits statements no machine drafts.
 - **`slice/find`**: its notes expect a `registerTeamText` from here; there is none.
 
 **What the packages above do**
@@ -84,7 +83,7 @@ Nothing has to change before the code can start: the reader's door, writing, gra
 - `slice/case-preparation`: gives a new case its id before `nameDraft`, and names a draft only for the edition it stands for.
 - `slice/case-signing`: `draftWasPublished` among the consequences of the commit, again until done.
 - `slice/projects`: may read `drafts` for a project's page. `slice/assistant`: `readDraft`, `proposeDrafting`; "Help me write this" gives a `DraftMark`. The holds' package: `draftsExpungedUnderHold`.
-- The root: binds work with `DRAFTING_WORK` and items with `CASE_DRAFTS_ITEMS`; gives the secret of a link in the address's fragment, which no server is sent.
+- The root: gives the kinds of lawful demand the active profiles list (`demandKinds`; item 350 (b)); binds work with `DRAFTING_WORK` and items with `CASE_DRAFTS_ITEMS`; gives the secret of a link in the address's fragment, which no server is sent.
 
 ## Technical questions
 
