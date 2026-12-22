@@ -15,15 +15,17 @@
 |---|---|---|
 | `slice/guides` `GuideShown`; `GuideWithdrawal` (new); `withdrawGuide` | `withdrawn`, required, `null` where there was none and to the assistant; the last is a comment | none in another package |
 | `tool/case-checker` `TimestampFault` (new), `Difference`, `CheckerWordKey` | `tells_hour`, so one more word key, `timestamp.tells_hour` | none names them; `edge/words` when written. `slice/import` and `slice/public-read` use the package and type-check |
-| `slice/bias` `SetFindingCode`, `SetFinding`, `registerWorkProducts` | comments | `slice/inquiry` uses bias; nothing to do |
-| `slice/publication` `editionsOfFinding` | comment | `slice/inquiry` cites the old title of `ddfese` twice and of `3ez2qf` once: its own unit's |
+| `slice/bias` `SetFindingCode`, `SetFinding`, `registerWorkProducts` | comments | none names them; `slice/inquiry`, `slice/import` and `slice/case-drafts` use other items of bias |
+| `slice/publication` `editionsOfFinding` | comment | `slice/public-read` (`src/pages.ts`); nothing to do |
+
+Not a contract change: `slice/inquiry`'s contract cites the old title of `ddfese` four times (lines 328, 936, 1761, 1847) and of `3ez2qf` once (1645): its own unit's.
 
 **Tests.** No old test was ported: the old code has none of this. Added 2 (guides 1, bias 1), extended 3 (guides 2, checker 1), dropped 0. The bias test and the checker's failed before; the guides' could not, the field being new. In the checker's, the two same-day cases that passed are now the ones reported: `bas156` changed. Passing: bias's cases 94, guides 102, case-checker 113. Dependents of the three type-check. Packages with only a comment or key list changed were not run.
 
 **Decisions**
 1. The last withdrawal stays beside a guide after it is adopted again or retired. *Tradeoff:* an old objection stays in view, against a member adopting past one they never saw. Earlier ones are in the history.
 2. The assistant isn't given the reason, as it isn't given reviews. *Tradeoff:* it can't say why a guide was withdrawn; no rules check has read those words.
-3. The checker judges by the receipts' first day alone. *Tradeoff:* a source with no receipt isn't tested; `slice/case-document`'s `hour_told` is to cover custody.
+3. The checker judges by the earliest day of the source's receipts or, where there is none, of the hops of custody they made. *Tradeoff:* the token of a second handing over passes, as does a first one answered a day late; the format can't yet say which token it is, and the contract and the specification say so.
 4. The checker reports this before the format refuses it. *Tradeoff:* until `slice/case-document` changes, a case can be made that the checker faults; none is signed (item 356 (b)).
 5. `slice/network` keeps its own test of a restriction without `keptAway`, since `weeksToOpen` answers members alone and only an assistant's sight has it. *Tradeoff:* whoever opens it to the assistant must add it.
 
@@ -56,7 +58,7 @@ Reasons used more than once. **Ops:** the new context `away` reaches no op, and 
 | n8vafnvnk | bias | (a) | Tests; writes only in ops |
 | n8yne2wq1 | bias | (a) | Reads the five kinds of phrase alone (`wording.ts`) |
 | n92ckm062 | bias | (a) | `isMember` asks for a session too |
-| nce5w5y1n | bias | (a) | Ops |
+| nce5w5y1n | bias | (a) | Ops, once the key of positions is drawn as a set is made (V5): before, the feeds could write it |
 | nd3ewgpfj | bias | (c) | Words: `heldFor` was already passed on (`judge.ts`); the contract now says what it may be |
 | npv1s9jtp | bias | (a) | Asked only in acts |
 | nr3cbkbyj | bias | (a) | Only asks whether there is one |
@@ -133,3 +135,19 @@ Reasons used more than once. **Ops:** the new context `away` reaches no op, and 
 | ntz0e3kt2 | case-checker | left | The same |
 | nwajjkmjj | case-checker | (a) | A case's and a project's ids are opaque as before |
 | nc2ra61z0 | case-checker | (a) | Holds every version published; version 1 is still the only one |
+
+## Fixes
+After the blind verification (`notices-slices-verify.md`): 8 fixed, 0 rejected. Contract changes: the comment of `TimestampFault` alone, which no other package names.
+
+| Id | | Why |
+|---|---|---|
+| V1 | fixed | With no receipt, a token is judged by the earliest day of the custody hops whose maker is withheld, never of another's; the contract and the specification say so. The second case is stated as a limit and not faulted: a day-end token of the 4th may be dated the 8th where the source came again that day, so a fault could accuse a sound case |
+| V2 | fixed | The contract and the specification say that a later day doesn't prove which timestamp it is, and why |
+| V3 | fixed | Tested: several receipts out of order; none, with hops of the source and of another; no day at all |
+| V4 | fixed | `trshaz` cited at the fault, the judgment and the test; `fj0ceq` at the fault and the judgment, whose limit it is |
+| V5 | fixed | The key is drawn in the act that makes a set, without which no row a position names exists; both feeds now only read. Tested by counting the rows written |
+| V6 | fixed | Tested: `not_citable_yet` and `observation_withdrawn` each reach the finding as `heldFor` |
+| V7 | fixed | The table corrected as found; checked again by grep |
+| V8 | fixed | A page measures each guide as it is answered, with its reviews and withdrawal; so do the other pages of the package. Tested with thirty guides that fit alone and not with their reviews |
+
+The packages changed, bias, guides and the checker, type-check and pass; no contract's types changed, so no dependent was checked.
