@@ -4,6 +4,8 @@ Written 22 December 2026 (harvest map §6 items 32, 53, 69, 289, 309-311, 313; s
 
 *Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): `registerHoldCheck` and `expungedStillHeld` are gone: `sources-clear` clears inside the store's `askHold`, and `SOURCES_ITEMS` tells whoever may act on what still holds a removed file. `SourcesStart` gains `items`.*
 
+*Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): marking a paid result cuts its address back (T7); a case is given the day of a receipt, never the time (Q3); a waiting file's safe view is `intake/file-safety`'s, through `waitingFile` and `SourcesStart.forgetWaiting`; who is told of a file removed elsewhere depends on the ground. Q1 to Q3 and T1 to T9 are decided and folded.*
+
 ## Refusals and limits a member or a source would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.
@@ -25,7 +27,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 12. * A knock pulled for named projects disappears from everyone else's inbox, with its sender's other traces. They may remember that it was there.
 13. Discarding several answers each by itself. A pulled knock can't be returned to new, and nothing more can be done with an expunged one. Only a knock can be pulled; what waits for another part of Civicsmith is recorded there.
 14. A knock pulled for a hidden project sorts as having no project, for anyone who may not see that project.
-15. Only an administrator turns the gatekeeper on or off (question 1). It is off at first. It discards two things only: the same file again with nothing new said, and words that are nothing but ten or more web addresses; never from a sender who gave a secret or a contact. The sender isn't told.
+15. Only an administrator turns the gatekeeper on or off. It is off at first. It discards two things only: the same file again with nothing new said, and words that are nothing but ten or more web addresses; never from a sender who gave a secret or a contact. The sender isn't told.
 16. Totals of knocks turned away are kept for 30 days, by the UTC day.
 17. A waiting file is looked at only in file safety's safe view, never opened.
 
@@ -48,7 +50,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 31. * "Already public" needs a web address, or a document Civicsmith itself fetched as the public can: never something the source sent. Stating it shows the detail to every member who sees the entry. Where a hostile claim of the same kind was ever recorded, it isn't enough: the source's consent is needed.
 
 **Paid results**
-32. One arrival at a time, by the member who captured it, with the service named. A mark made in error can be taken back by them. When they have left the team nobody can.
+32. One arrival at a time, by the member who captured it, with the service named. A mark made in error can be taken back by them. When they have left the team nobody can. * Marking cuts the captured address to the end of its path, for good; where the path tells what was searched for, the member cuts it shorter, and is shown what stays.
 
 **Removing**
 33. Any contributing member who sees an item, or a source, can remove what it holds for good, on the four grounds, reader or not. While any litigation hold stands in the team, the confidential ground is refused: a hold can't be matched to an inbox item.
@@ -110,7 +112,6 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 
 ## Provisional
 
-- **Q1**, who turns the gatekeeper on: `setGatekeeper` says in the contract that it is provisional.
 - **`qbvmsv`** (a withheld source's grade): here only the fact that the source is withheld. **`57ccjg`**, **`2rav70`**, who takes over a sweep: not touched. `m99y27` and `eamk94` are provisional in the canon and followed. `f55t0n` (what a sender is told next) is open; the contract gives the receipt and no promise.
 
 ## Questions
@@ -118,7 +119,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **For Bob**
 - **Q1. Who may turn on the gatekeeper?** The canon says a team may have one and not who decides. An administrator can't, by the closed list of their powers (`y830vm`). *Recommend:* an administrator, added to that list, as for file safety tools. It decides for the whole team which strangers are heard. The contract does so meanwhile.
 - **Q2. May the assistant help write about a source?** The source's screen offers "Help me write this" (`6yvt2d`). The words would go to the AI's provider. *Recommend:* no; take that act off this screen. What a team knows of a source is the most dangerous thing it holds, and the entries are a line long. The contract gives the assistant nothing.
-- **Q3. May a published case give the exact time a source's material came in?** The published case must show "an unnamed source" with the receipt's fingerprint and time (`bas156`). A time to the second can point to a person: who was at work, whose network was used. *Recommend:* publish the day. The contract hands the instant to the package that publishes, as the canon says meanwhile.
+- **Q3. May a published case give the exact time a source's material came in?** The published case must show "an unnamed source" with the receipt's fingerprint and time (`bas156`). A time to the second can point to a person: who was at work, whose network was used. *Recommend:* publish the day. **Decided: the day,** by UTC; the contract gives no package the time.
 
 **Technical**
 - **T1. `k08zk3`: the doorbell is "the one route" with no account.** A stranger's docket submission needs none either (`cdnz03`). *Recommend:* say in `k08zk3` that the inbox takes other kinds, each with its own published bound.
@@ -127,6 +128,6 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - **T4. `84qp3v` (handled knocks stay visible) against `72kdx3`.** *Recommend:* by recency, except those limited to projects; say so in `84qp3v`.
 - **T5. `yt47r5` allows a detail "already public elsewhere"; `gdav1q` says the team never adopts a hostile exposure.** *Recommend:* limit 27, and a clause in `yt47r5`.
 - **T6. Limit 10's week.** *Recommend:* put "seven days after it was discarded" in `84qp3v`.
-- **T7. A captured address can hold the words a member searched for on a paid service,** which `pv4be6` says is not recorded. Capture keeps addresses whole. *Recommend:* on a result marked paid, capture keeps the host and path and drops the query; decide with capture.
+- **T7. A captured address can hold the words a member searched for on a paid service,** which `pv4be6` says is not recorded. Capture keeps addresses whole. *Recommend:* on a result marked paid, capture keeps the host and path and drops the query; decide with capture. **Decided so,** and the member cuts the path where it tells.
 - **T8. `gd690k`: "a later entry supersedes an earlier one on reading".** Taken to the letter, a wrong name recorded late pushes out a right one, and two employers can't both stand. *Recommend:* say "an entry supersedes the one it names", choice 4.
 - **T9. `e7sb3z` and `wphg6m` against `jp8djv`.** *Recommend:* say in `wphg6m`'s place for answers that the published bound is on consents and on answers not recognized, and that a withdrawal by a known secret is outside it (choice 15).

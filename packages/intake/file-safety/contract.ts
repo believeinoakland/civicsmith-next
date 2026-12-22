@@ -1,11 +1,12 @@
 // The contract of `intake/file-safety`: whether a captured file may be used. It scans every file the record takes in,
 // keeps each verdict as a note beside it, and alone says that a file is released for use: from its notes and holds,
 // each time it is asked, and never as something stored, since a later scan may withdraw it. It holds a file in which a
-// threat was found until two members, or a second engine, release it; grades how risky a file is to open; shows a file
-// as an inert view, and as a copy rebuilt without its active parts; says when the original opens; and keeps the outside
-// tools a team chose. It keeps no record of who opened, looked at or asked about which file. It is given the captured
-// files as they are (`intake/capture`'s `rawFiles`), and every other package reads captured bytes here, only once they
-// are released. It changes nothing of a capture. It lives in the corpus.
+// threat was found, or of which an engine warned, until two members, or a second engine, release it; grades how risky
+// a file is to open; shows a file as an inert view, one that waits in the inbox too, and as a copy rebuilt without its
+// active parts; says when the original opens; and keeps the outside tools a team chose. It keeps no record of who
+// opened, looked at or asked about which file. It is given the captured files as they are (`intake/capture`'s
+// `rawFiles`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
+// capture. It lives in the corpus.
 //
 // Everything is kept for a file of a document, never for bytes alone: two documents of the same bytes are judged apart,
 // and no answer about the one tells that the other is held, but to a reader who may see both (`verdictNotes`). A
@@ -80,7 +81,8 @@ import type {
 // ---- binding ----
 
 /** What file safety declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its tables
- *  and its dependencies. Every row about a file names its document, so a purge of the document takes it. Notes, holds
+ *  and its dependencies. Every row about a file names its document, so a purge of the document takes it; one about a
+ *  file that waits names its inbox item, and goes with it (`forgetWaiting`). Notes, holds
  *  and their releases are exported; what is waiting, the views and copies, the tools, their use and the hourly counts
  *  never are. No table holds a member beside a file, but for the members who released a hold or took that back. The use
  *  of a tool is kept by document, so that its count is taken through a reader's sight. */
@@ -108,8 +110,9 @@ export type OtherFiguresReader = (
   to: Instant,
 ) => Promise<{ readonly [Figure in OtherFigure]?: number } | null>;
 
-/** Answers the key a file is held under in the team's bucket, by its digest, for a worker that is given a file to read:
- *  a captured one, or one this package derived. The shape of `kernel/store`'s `fileKey` with the team's store given. */
+/** Answers the key a file is held under in the team's bucket, by its digest, for a worker that is given a file to
+ *  read: a captured one, one that waits in the inbox, or one this package derived. The shape of `kernel/store`'s
+ *  `fileKey` with the team's store given. */
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
 /** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
@@ -146,7 +149,8 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
  *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
  *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, which then gives `useReader` to `kernel/record` and `captureReader` to `substrate/analysis`.
+ *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/analysis` and
+ *  `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, looks
  *  its addresses up with each tool of web reputation, and does both again each week, a safe copy's scan too.
@@ -155,11 +159,11 @@ export type RegistrationRefused = "registration_refused";
  *  them. `file-forward` sends the team's log tools the figures of each whole hour, by the names of the scanner's
  *  `CountKind`: this package's own, a view or a copy counted when it is made and never when it is looked at, and those
  *  of `OtherFiguresReader`; one that cannot be read is left out, never zero. No screen is given them. `file-clear`
- *  removes views and copies no row names. Each takes a claim, which expires by itself, before it asks a tool for
- *  anything, writes what completes a piece of work last, waits for no answer past a bound, so that one large file holds
- *  up no other work, and asks nothing twice while an answer is owed. Where more is due than a batch, a file never
- *  scanned goes before one scanned again, and among each what has waited longest goes first. One with nothing to do
- *  wants no wake.
+ *  removes views and copies no row names, a waiting file's among them. Each takes a claim, which expires by itself,
+ *  before it asks a tool for anything, writes what completes a piece of work last, waits for no answer past a bound,
+ *  so that one large file holds up no other work, and asks nothing twice while an answer is owed. Where more is due
+ *  than a batch, a file never scanned goes before one scanned again, and among each what has waited longest goes
+ *  first. One with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
@@ -247,11 +251,9 @@ export type HeldWhy =
   /** What the storage holds is no longer the bytes that were captured, as the last to read it whole found. No verdict
    *  or release is about the bytes it holds now, so it is withdrawn whatever they were. */
   | "file_altered"
-  /** A scan hold stands on it. */
+  /** A scan hold stands on it, for a threat found or for a warning. */
   // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
   | "scan_hold"
-  /** An engine warned of it without naming a threat. */
-  | "suspicious"
   /** It, or a file inside it, needs a password. A document that opens without one is not encrypted here, whatever it
    *  forbids its reader. */
   // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
@@ -261,19 +263,19 @@ export type HeldWhy =
   /** It is over the most bytes a scanner takes. */
   | "too_large";
 
-/** Every `HeldWhy`, in the order in which one is given where several hold: altered bytes, a hold, encryption, a
- *  warning, then the cause of the latest scan. */
+/** Every `HeldWhy`, in the order in which one is given where several hold: altered bytes, a hold, encryption, then the
+ *  cause of the latest scan. */
 export declare const HELD_WHYS: readonly HeldWhy[];
 
-/** The causes for which a held file has no verdict. The other two are of a file that was looked at and flagged. */
+/** The causes for which a held file has no verdict. The other is of a file that was looked at and flagged. */
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export type UncheckedWhy = Exclude<HeldWhy, "scan_hold" | "suspicious">;
+export type UncheckedWhy = Exclude<HeldWhy, "scan_hold">;
 
-/** What could be done next about a held file: wait; ask for a deeper check, where another scanner is on; release the
- *  hold; ask for a copy without its password; ask the source for a readable copy; or tell an administrator, who can
- *  mend the scanner or add another. A warning ends only by the engine that gave it: where that engine's tool is on, a
- *  deeper check asks it again; where it was removed, is off or has spent its budget, an administrator is told. */
+/** What could be done next about a held file: wait; ask for a deeper check, where another scanner is on, or where the
+ *  tool of an engine whose warning alone holds the file is, which is then asked again; release the hold; ask for a copy
+ *  without its password; ask the source for a readable copy; or tell an administrator, who can mend the scanner or add
+ *  another. */
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
 export type NextTry =
   "wait" | "deeper_check" | "release_hold" | "copy_without_password" | "readable_copy" | "tell_administrator";
@@ -307,14 +309,14 @@ export type FileUse =
  *  asks at each use and keeps no answer.
  *
  *  A file is released when a scanner cleared it and nothing stands against it. A scanner cleared it when it looked at
- *  all of it and named nothing, or when it found only what releases now cover. These stand against it: bytes that are
- *  altered; a hold; encryption, whoever found it and whatever any engine says of the rest; and a warning, until the
- *  engine that gave it looks again and answers `clean`, and no other answer of its ends it. So releasing a hold lifts
- *  its findings and no more: a file that no scanner has looked at, or that none could look at whole, and in which a
- *  sandbox found a threat, is held for that cause still. A sandbox's word can hold a file, and can release a hold as a
- *  second engine's, and clears no file that no scanner cleared. No act of members clears one either: they release
- *  holds. A released file stays released while a later scan is late, cannot be made or cannot decide: only a finding, a
- *  warning, encryption or altered bytes withdraws it, or a release taken back. */
+ *  all of it and named nothing, or when it found, or warned of, only what releases now cover. These stand against it:
+ *  bytes that are altered; a hold, for a finding or a warning; and encryption, whoever found it and whatever any
+ *  engine says of the rest. So releasing a hold lifts its findings and its warnings and no more: a file that no
+ *  scanner has looked at, or that none could look at whole, and in which a sandbox found a threat, is held for that
+ *  cause still. A sandbox's word can hold a file, and can release a hold as a second engine's, and clears no file that
+ *  no scanner cleared. No act of members clears one either: they release holds. A released file stays released while a
+ *  later scan is late, cannot be made or cannot decide: only a finding, a warning, encryption or altered bytes
+ *  withdraws it, or a release taken back. */
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
 // canon:57ccjg — No member's act releases a file that no scanner can clear
@@ -473,11 +475,11 @@ export type ActivePart =
 
 /** One verdict note: what looked at the file, being a scan, a sandbox, a look at its web address, a scan of its safe
  *  copy, or this package's own check of its structure, which gives out nothing of the file; the tool, `structure` for
- *  that check; the engine and its version as it stated them; when the signatures or definitions it used were published,
- *  `null` where it said nothing; when; the result; the findings, by the engine's own names; why it was not scanned or
- *  not decided, or the limit or kind that kept the engine out; what the structure check found that could act; the
- *  deeper check of this document it was made for, `null` for none; and, for a finding carried here from another
- *  document of the same bytes, which one, `null` for its own. */
+ *  that check; the engine and its version as it stated them; when the signatures or definitions it used were
+ *  published, `null` where it said nothing; when; the result; what was found or warned of, by the engine's own names;
+ *  why it was not scanned or not decided, or the limit or kind that kept the engine out; what the structure check
+ *  found that could act; the deeper check of this document it was made for, `null` for none; and, for a finding or a
+ *  warning carried here from another document of the same bytes, which one, `null` for its own. */
 // canon:vnqq4n — Verdict note
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
@@ -502,11 +504,12 @@ export type VerdictNote = {
  *  removed while its document is held; a scan again adds one, except that a file not scanned again for the same reason,
  *  by the same tool, adds none.
  *
- *  A verdict is noted on the document it was made for. A finding alone is carried, with its hold, to another document
- *  of the same bytes, and only where every reader of that other may see the one it was made for: the one is open to the
- *  team, or is limited to at least every project the other is. It is judged as the two stand now, and anew when either
- *  is opened or another arrives, so one that arrives after a finding is told of it at once. Where it is not so, nothing
- *  is carried and nothing tells: the other is judged by its own scans.
+ *  A verdict is noted on the document it was made for. A finding or a warning alone is carried, with its hold, to
+ *  another document of the same bytes, and only where every reader of that other may see the one it was made for: the
+ *  one is open to the team, or is limited to at least every project the other is. It is judged as the two stand now,
+ *  and anew when either is opened or another arrives, so one that arrives after a finding is told of it at once. Each
+ *  hold is then released, or ends, by itself. Where it is not so, nothing is carried and nothing tells: the other is
+ *  judged by its own scans.
  *
  *  None says who asked. One may show a scan made off its week, as one before an opening is, and never says why.
  *  Admitted to a member's session and to the assistant. */
@@ -558,7 +561,7 @@ export type ThreatReason =
   // canon:z09fy7 — An upload, or a knock a member pulled, is never low
   | "not_fetched"
   /** Every address it was fetched from is listed, each by some tool of web reputation. */
-  // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens only in the safe view
+  // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens first in the safe view
   | "address_listed"
   /** No address it was fetched from is known to be unlisted, and one waits to be looked up by a tool that is on. */
   // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -605,9 +608,15 @@ export type ThreatGrade =
 /** A hold's id. */
 export type HoldId = Branded<string, "HoldId">;
 
-/** One finding a hold covers: the engine, the tool it answered through, and its own name for the threat. */
+/** One finding a hold covers: the engine, the tool it answered through, whether it named a threat (`found`) or only
+ *  warned, short of a finding (`warned`), and its own name for that. */
 // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
-export type HoldFinding = { readonly engine: string; readonly tool: VerdictTool; readonly name: string };
+export type HoldFinding = {
+  readonly engine: string;
+  readonly tool: VerdictTool;
+  readonly is: "found" | "warned";
+  readonly name: string;
+};
 
 /** One member's part in releasing a hold, with their reason. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
@@ -621,10 +630,20 @@ export type HoldRelease = { readonly hold: HoldId; readonly at: Instant; readonl
   | { readonly how: "second_engine"; readonly tool: VerdictTool; readonly engine: string; readonly note: NoteId }
 );
 
-/** A scan hold: the file it is on; the findings it names, which never change; when it was placed; whether it stands;
- *  the one member's word already given for its release, `null` for none; how it was released, `null` while it stands;
- *  every release taken back, with who did and why; and whether a second engine could release it, which one could only
- *  where every finding is the built-in scanner's. */
+/** How a hold that rests on warnings alone ended: each engine that warned looked at the whole file again and found it
+ *  clean, with each one's note. Nothing was released, so nothing of it is shown where the file is used; a later warning
+ *  places a new hold. */
+// canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
+export type WarningEnded = {
+  readonly at: Instant;
+  readonly looks: readonly { readonly tool: VerdictTool; readonly engine: string; readonly note: NoteId }[];
+};
+
+/** A scan hold: the file it is on; the findings it names, which never change; whether it rests on warnings alone, and
+ *  is then shown as a warning; when it was placed; whether it stands; the one member's word already given for its
+ *  release, `null` for none; how it was released, `null` while it stands or where it ended; how it ended without a
+ *  release, `null` where it did not; every release taken back, with who did and why; and whether a second engine could
+ *  release it, which one could only where every finding, and every warning, is the built-in scanner's. */
 // canon:hk24kp — Scan hold
 // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:a7gg5j — A hold is released by two different members, each with a reason
@@ -633,10 +652,12 @@ export type ScanHold = {
   readonly document: Id<string>;
   readonly file: Sha256Hex;
   readonly findings: readonly HoldFinding[];
+  readonly warning: boolean;
   readonly placed: Instant;
   readonly stands: boolean;
   readonly word: ReleaseWord | null;
   readonly released: HoldRelease | null;
+  readonly ended: WarningEnded | null;
   readonly takenBack: readonly (ReleaseWord & { readonly release: HoldRelease })[];
   readonly secondEngineMay: boolean;
 };
@@ -653,7 +674,7 @@ export declare const standingHolds: Op<
 
 /** No hold of that id is on a file the caller may see. */
 export type HoldUnknown = "hold_unknown";
-/** The hold was released already. */
+/** The hold was released already, or has ended (`WarningEnded`). */
 export type HoldReleased = "hold_released";
 /** The caller gave the first word already: another member gives the second. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
@@ -661,17 +682,21 @@ export type SameMember = "same_member";
 
 /** Takes a hold and a reason, and gives the caller's word for its release, answering the hold: the first word waits for
  *  a second, and the second, by another member, releases it. A first word lapses once its member has left the team, or
- *  while it cannot be told whether they have, and the next is then the first. A release covers this hold's findings
- *  alone, each as this engine's: another name, or the same from another engine, places a new hold, and a later scan
- *  that finds only what was released places none. The file returns to use when no hold stands and nothing else holds it
+ *  while it cannot be told whether they have, and the next is then the first. A release covers this hold's findings and
+ *  warnings alone, each as this engine's: another name, or the same from another engine, or a threat named where the
+ *  engine had only warned, places a new hold, and a later scan that finds or warns of only what was released places
+ *  none. The file returns to use when no hold stands and nothing else holds it
  *  (`useOf`).
  *
- *  A hold whose every finding is the built-in scanner's is also released, with no member's act, once a different engine
- *  looks at the whole file after the hold last began to stand, being when it was placed or when a release of it was
- *  last taken back, and finds it clean. A look made before that releases nothing. Admitted to a session of a member who
- *  holds contribute, at the reasoned rung: no machine gives a word. */
+ *  Two things end a hold with no member's act, each by a look at the whole file made after the hold last began to
+ *  stand, being when it was placed or when a release of it was last taken back; a look made before that ends nothing.
+ *  A hold whose every finding and warning is the built-in scanner's is released once a different engine finds the file
+ *  clean. One that rests on warnings alone ends once each engine that warned has found it clean (`WarningEnded`), and
+ *  no other answer of theirs ends it. Admitted to a session of a member who holds contribute, at the reasoned rung: no
+ *  machine gives a word. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 // canon:psrxfs — A release covers only the findings its hold named; a new finding places a new hold
+// canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 export declare const releaseHold: Op<
   { readonly hold: string; readonly reason: string },
@@ -685,8 +710,8 @@ export type NotYourWord = "not_your_word";
 
 /** Takes a hold and a reason, and takes back the caller's own word for its release. Before the second word it only
  *  leaves the hold standing. After it, the release is undone: the hold stands again, the file goes out of use, what
- *  cites it is flagged, and two new words release it, or a second engine's look made after this (`releaseHold`), never
- *  one made before. What was done stays readable. Only the two whose words released a hold take that back; a second
+ *  cites it is flagged, and two new words release it, or an engine's look made after this (`releaseHold`), never one
+ *  made before. What was done stays readable. Only the two whose words released a hold take that back; a second
  *  engine's release ends only with a new finding. Admitted to a member's session, at the reasoned rung. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 // canon:tnxf4b — The removal of cited material is never silent
@@ -698,10 +723,6 @@ export declare const takeBackRelease: Op<
 >;
 
 // ---- a file's safety, whole ----
-//
-// Provisional: how the original of a file whose every address is listed opens. `zwx918` says that it opens only in the
-// safe view; `a6888d`, by Bob's later ruling, that any high-risk original no scan hold is on opens after two warnings.
-// The later is followed here, and `zwx918` waits to be folded to it.
 
 /** How the original would open for a member now. */
 // canon:a6888d — When the original of a file opens
@@ -710,8 +731,8 @@ export type OriginalOpens =
    *  no scan of the last week stands, so one is run as it opens. */
   | { readonly opens: "in_one_step"; readonly after: "low" | "deeper_check"; readonly scanFirst: boolean }
   /** Once the member has read why it is high risk and confirmed each warning. One from a listed address is no
-   *  exception: provisional, as said above. */
-  // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens only in the safe view
+   *  exception. */
+  // canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens first in the safe view
   | { readonly opens: "after_warnings"; readonly confirm: readonly OpeningWarning[]; readonly scanFirst: boolean }
   /** Not now, and why. */
   | { readonly opens: "not_now"; readonly why: OriginalWithheld };
@@ -792,7 +813,7 @@ export type OriginalOpened = {
 /** Takes the handle, the context of a member's call, a file and the warnings the member confirmed, and opens the
  *  original, or refuses, as `FileSafetyShown.original` says. Where no clean scan of the last week stands, the file is
  *  scanned first, by the built-in scanner alone, and opens only if that is clean; what it finds is noted and holds the
- *  file as any scan's would. A scan that names only findings a release covers counts as clean here.
+ *  file as any scan's would. A scan that names only what a release covers counts as clean here.
  *
  *  Nothing records who opened it, that it was opened, or what was confirmed: not a row, a count or a log line. The note
  *  of a scan made first is all that is left, and it says neither why the scan was made nor that anyone opened it. It is
@@ -876,19 +897,17 @@ export type SheetSeen = {
   readonly unread: boolean;
 };
 
-/** A file's safe view, with whether the file is in use and, where it is held, why, so that one held for an
- *  `UncheckedWhy` is marked as not yet checked, and one held for what was found is marked as that. Each shows the file
- *  and could not act. None says when it was made, which would tell when somebody looked. `pages`: a PDF whose every
- *  page is one picture, with how many it shows of how many there are, `more` where the document has pages it does not
- *  show; `picture`: an image drawn again from its own pixels; both are read by `safeViewBytes`. `cells`: a
- *  spreadsheet's values. `text`: the file's own characters, as they are, for a plain text, a web page's or a message's
- *  source. `not_begun`: nobody has asked for it (`askSafeView`). `waiting`: it is being made, or will be tried again,
- *  with why the last try failed, `null` for none. `none`: it has none, and why; the cause is given for `not_drawable`
- *  and `not_drawn`. */
+/** What a safe view shows, or how it stands. Each shows the file and could not act. None says when it was made, which
+ *  would tell when somebody looked. `pages`: a PDF whose every page is one picture, with how many it shows of how many
+ *  there are, `more` where the document has pages it does not show; `picture`: an image drawn again from its own
+ *  pixels; both are read by `safeViewBytes`, or `waitingViewBytes`. `cells`: a spreadsheet's values. `text`: the
+ *  file's own characters, as they are, for a plain text, a web page's or a message's source. `not_begun`: nobody has
+ *  asked for it (`askSafeView`, `askWaitingView`). `waiting`: it is being made, or will be tried again, with why the
+ *  last try failed, `null` for none. `none`: it has none, and why; the cause is given for `not_drawable` and
+ *  `not_drawn`. */
 // canon:mmht2j — Safe view
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:cvskqv — The safe view shows up to 500 pages, and says so when a document has more
-export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & (
+export type ViewShown =
   | {
       readonly view: "pages";
       readonly digest: Sha256Hex;
@@ -909,8 +928,13 @@ export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & (
   | { readonly view: "waiting"; readonly failed: DrawingFailed | null }
   | { readonly view: "none"; readonly why: Exclude<NoView, "not_drawable" | "not_drawn"> }
   | { readonly view: "none"; readonly why: "not_drawable"; readonly cause: NotRenderableCause }
-  | { readonly view: "none"; readonly why: "not_drawn"; readonly cause: DrawingFailed }
-);
+  | { readonly view: "none"; readonly why: "not_drawn"; readonly cause: DrawingFailed };
+
+/** A file's safe view, with whether the file is in use and, where it is held, why, so that one held for an
+ *  `UncheckedWhy` is marked as not yet checked, and one held for what was found or warned of is marked as that. */
+// canon:mmht2j — Safe view
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & ViewShown;
 
 /** Takes a file, and where in a spreadsheet to begin (`null` for its start), and answers its safe view, or that it is
  *  not begun; it begins none. A file has one whether or not it is in use, under a scan hold too, for whoever may see
@@ -964,6 +988,91 @@ export declare const safeViewBytes: (
 ) => Promise<
   Outcome<DerivedOpened, ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotMade | FilesUnavailable>
 >;
+
+// ---- the safe view of a file that waits in the inbox ----
+
+/** No inbox item of that id is held, or the call may not see it; the two answer alike. */
+export type ItemUnknown = "item_unknown";
+/** The item holds no file that waits: it had none, it was pulled, or what it held was removed. */
+export type NothingWaits = "item_standing";
+
+/** Answers the file that waits with an inbox item, with the name and media type its sender gave, to a member's own
+ *  session that may see the item; or refuses. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+export type WaitingFileReader = (
+  ctx: CallContext,
+  item: Id<string>,
+) => Outcome<
+  {
+    readonly capture: Sha256Hex;
+    readonly bytes: number;
+    readonly name: string | null;
+    readonly mediaType: string | null;
+  },
+  ItemUnknown | NothingWaits
+>;
+/** A reader of waiting files is already registered. */
+export type WaitingFilesRegistered = "waiting_files_registered";
+/** Takes the handle and the reader `intake/sources` offers (its `waitingFile`), and registers it; there is one. Until
+ *  it is, every item is unknown here. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+export declare const registerWaitingFiles: (
+  safety: FileSafety,
+  reader: WaitingFileReader,
+) => Outcome<true, WaitingFilesRegistered>;
+
+/** The safe view of a file that waits in the inbox: the item, the file, and what the view shows. Nobody has judged the
+ *  file, and it is marked as not yet checked. */
+// canon:mmht2j — Safe view
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+export type WaitingView = { readonly item: Id<string>; readonly of: Sha256Hex } & ViewShown;
+
+/** Takes an inbox item, and where in a spreadsheet to begin (`null` for its start), and answers the safe view of the
+ *  file that waits with it, or that it is not begun; it begins none. Nothing here scans the file, or says whether the
+ *  record holds the same bytes, which pulling it does. It is derived, as any safe view is, and nothing can cite it.
+ *  Admitted to a member's session alone. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+// canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+export declare const waitingView: Op<
+  { readonly item: string; readonly from: { readonly sheet: string; readonly row: number } | null },
+  WaitingView,
+  ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
+  "look"
+>;
+
+/** Takes an inbox item, and has the view of the file that waits with it made, as `askSafeView` does for a document's.
+ *  It is drawn by the team's own scanner alone, or here, and the file is sent to no outside tool, whichever are on: its
+ *  sender could be exposed by it before anyone took it in. A view is made anew for each item, so none tells by being
+ *  there that the same file came before. Who asked is not kept, nor when. It carries no rung, on the ground of
+ *  machinery. Admitted to a member's session alone. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+// canon:m3nb22 — A count is a disclosure
+export declare const askWaitingView: Op<
+  { readonly item: string },
+  WaitingView,
+  ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
+  "authored"
+>;
+
+/** Takes the handle, the context of a member's call and an inbox item, and hands over the view of pages or the picture
+ *  made of the file that waits with it, or refuses. Nothing records it. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+export declare const waitingViewBytes: (
+  safety: FileSafety,
+  ctx: CallContext,
+  item: Id<string>,
+) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>>;
+
+/** Takes the handle, the open transaction of the package that keeps the inbox, which it joins, and an item whose file
+ *  waits no longer, being pulled, cleared or removed, and removes the view made of it, whose bytes are gone at the next
+ *  run. Given to `intake/sources` by the composition root. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export declare const forgetWaiting: (safety: FileSafety, tx: Transaction, item: Id<string>) => void;
 
 // ---- asking an outside tool ----
 
@@ -1068,8 +1177,8 @@ export type SafeCopy = { readonly of: Sha256Hex } & (
 );
 
 /** The file has no verdict: it is held for an `UncheckedWhy`, and only its safe view is looked at for as long as that
- *  lasts, which for one that is encrypted, unscannable or too large may be for good. One under a scan hold, or that an
- *  engine warned of, has been looked at and is not refused by this. */
+ *  lasts, which for one that is encrypted, unscannable or too large may be for good. One under a scan hold has been
+ *  looked at and is not refused by this. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
 export type NoVerdict = "no_verdict";
@@ -1161,7 +1270,8 @@ export type ToolOffered = {
 };
 
 /** The catalog, as the team's scanner holds it: the day its makers' statements were read; the tools offered; those
- *  refused, with why; and those held back until their makers say whether they share samples. */
+ *  refused, with why; and those held back until their makers say whether they share samples. A log tool is sent counts
+ *  and no sample, so none is held back, and how its maker treats what it receives is shown as any tool's is. */
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 export type ToolCatalogShown = {
@@ -1249,7 +1359,7 @@ export type ToolNotAdded =
   /** The maker keeps the files it judges malicious, and that was not confirmed. */
   // canon:h9bgvs — A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed
   | "keeping_not_confirmed"
-  /** The administrator states that the generic tool shares samples. */
+  /** The administrator states that the generic tool shares samples. A log tool is not asked. */
   // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
   | "shares_samples"
   /** The tool was to work on every file and is not on the organization's own servers. */
@@ -1318,10 +1428,9 @@ export declare const testSecurityTool: Op<
   "authored"
 >;
 
-/** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, what it found still
- *  holds, a warning of its engine's included, which nothing but that engine, added again, can then end; and what it
- *  cleared stays cleared. A setting is changed by removing the tool and adding it again. Admitted to an
- *  administrator's session. */
+/** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, what it found or
+ *  warned of still holds until members release it, and what it cleared stays cleared. A setting is changed by removing
+ *  the tool and adding it again. Admitted to an administrator's session. */
 // canon:pe24m0 — Security
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
 export declare const removeSecurityTool: Op<
@@ -1401,9 +1510,10 @@ export declare const forgetDocument: (safety: FileSafety, tx: Transaction, docum
 
 // ---- what members are told ----
 
-/** What an item about a scan hold placed says: that a threat was found in the file, by which engine and under what
- *  name; and whether the hold stands still or was released since. */
-export type HoldPlacedCode = "threat_found" | "hold_stands" | "hold_released";
+/** What an item about a scan hold placed says: that a threat was found in the file, or that an engine only warned of
+ *  it, by which engine and under what name; and whether the hold stands still, was released since, or ended as the
+ *  engine that warned found the file clean. */
+export type HoldPlacedCode = "threat_found" | "warned" | "hold_stands" | "hold_released" | "warning_ended";
 /** What an item about a listed address says: that every address the file was fetched from is listed as bad. */
 export type AddressListedCode = "addresses_listed";
 /** What an item about a hold waiting for its second word says: that one member gave theirs, with their reason. */
@@ -1436,7 +1546,7 @@ export type CopyLeftCode = "copy_left";
  *
  *  None of the last two names a file, a document or a member. */
 // canon:ms6qtr — When a finding holds a file, the members who can see it are told once, naming no one
-// canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens only in the safe view
+// canon:zwx918 — A document from a site known to be bad is still captured, as high risk, and opens first in the safe view
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled

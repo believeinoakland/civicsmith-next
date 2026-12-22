@@ -4,6 +4,8 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey B §1, §2.1, §
 
 *Integrated the same day: `integration-contracts-intake.md` says what was made for it in `intake/capture`, and holds its technical questions. `FOR-BOB-intake.md` sorts its limits and Q1 and Q2.*
 
+*Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): a picture nobody read makes a reading partial (choice 16); a search finds the names members stated or accepted (limit 21); a request to read again names several documents (limit 3); a date is seen by whoever sees the document (limit 17; T8); `declineReading` in `kernel/work`'s shape. Q1 is decided as written; T1 to T8 are folded.*
+
 **In short.** A document is read whole, by itself, once it is released for use: what it is, all its text, and what the reader of its kind finds in it. A part is *interpreted* (typed cells, names tied to the people and bodies the team knows, dates, an agenda's files) only when a member opens it, cites it or asks. It is read again only when a member asks. A reading that fails never takes away the one held.
 
 ## Refusals and limits a member would meet that the canon does not state
@@ -13,7 +15,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **While a document is read**
 1. * A passage cannot be cited until the document's first reading has ended, though it can be searched and read as it lands. A scan of thousands of pages takes hours, and none of its passages can be cited meanwhile (Q1).
 2. * A step that fails is tried three times within an hour. The page or part is then stated as unread, and is read later only if a member asks. So after a long outage of the OCR worker, scans captured during it wait for a member to ask.
-3. * Where a copy has no OCR worker, or gains one later, scans already read stay unread until a member asks for each. The list of texts that could be read better shows them.
+3. * Where a copy has no OCR worker, or gains one later, scans already read stay unread until a member asks. One request names at most 200 documents, with the cost of each and of all, and one reason, which the readers of each see. If any changed since the cost was shown, none is begun. The list of texts that could be read better shows them.
 4. A search says how far a document still being read was searched.
 5. The same file held as two documents is read twice, and one may be ready before the other.
 
@@ -33,14 +35,15 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **Interpreting**
 15. Asking for a part to be interpreted needs contribute. Opening one does not. Names, dates and an agenda's files wait until the document's first reading has ended, since none can be tied to a passage before; typed cells do not wait.
 16. * A part a member has only opened shows as interpreted, with no reason. So does one interpreted for a question or a project the reader cannot see. So whoever sees the document learns that somebody opened, cited or asked for that part, and, from the log of looks, when its names were matched. Nobody is told which of the three it was, who did it, or for what. In a team with no hidden project it therefore says that somebody opened the part. `2qbz34` asks for what is interpreted to be shown, and `9h9mg8` tells a document somebody opened for a name from one nobody has.
-17. Dates are drawn from a part only when it is cited or asked for, not when it is only opened. They are shown only to who sees the finding or request they were drawn for.
+17. Dates are drawn from a part only when it is cited or asked for, not when it is only opened. They are shown to whoever sees the document, so a date tells that somebody cited that part or asked for it; what it was drawn for is told only to who may see that.
 18. Typed cells are answered only for a part somebody opened, cited or asked for; otherwise the assistant reads the rows as text. One answer to a member holds 20,000 cells.
 19. Parts proposed from a question's own words are found by those words alone, without AI, and are not saved. The assistant's own proposals of parts, 50 at a time, are held until a member decides, and shown only to who sees the question or project.
 
 **Readings a member or a machine adds**
 20. A name added to a document must be quoted from it, letter for letter; an identifier must be in the quotation; 200 names at a time. A grade offered with it is refused. A table proposed has at most 2,000 cells, and is refused until the program that proposes it was measured; a cleaned text has at most 20,000 characters.
-21. * What the assistant proposed, and what a member stated, stay in lists of their own. They are not found by a search of what documents name, even once accepted (`hptb16` says so of proposals).
+21. * What the assistant proposed, and what a member stated, stay in lists of their own. A search of what documents name finds what a member stated or accepted, labeled as theirs, until they withdraw it; what nobody has decided, or was set aside, it does not (`hptb16`).
 22. A proposal says that a machine made it, and never which run or for whom.
+22a. A proposal set aside is so for good, with a reason or none (`b386fv`).
 23. Only the member who stated a reading withdraws it. Names already matched from it stay, and can be disputed.
 
 **The assistant.** 24. It gets, in one answer, five pages or 200 paragraphs of text, 2,000 cells, or 50 of any other list about one document, and never more than 30,000 characters of what the document says. It cannot interpret, read again, transcribe or accept.
@@ -71,7 +74,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 
 14. **What a member asked for has a consumer of its own**, so that a backlog of first readings does not hold it up, and each consumer keeps `pnt2q9`'s order through a slot, as `slice/bias` does. *Against:* one more consumer to wake.
 15. **A citation's part is handed over until it is answered**, as `slice/looks` takes a look from another scope. A slot by which acquisition would read findings was the other way; it would need the record's edges to name passages, which they do not.
-16. **`whole` means all text.** A page partly legible or partly undecoded makes a document `partial`. Pictures beside a page's own text do not, or nearly every report with a photograph would be; they are said apart.
+16. **`whole` means all text.** A page partly legible or partly undecoded makes a document `partial`. So does a picture nobody read, beside a page's own text too (`x48v7a`); the state says whether pictures are all that is missing, so a report with photographs does not read as one that lost pages. *Against:* nearly every such report is read "in part", and nothing here can read those pictures: the OCR worker is asked for pages that are pictures only.
 17. **One kind of proposal and one accepting act** for names, tables, cleaned text and parts to interpret, rather than four.
 18. **A failed or asked reading's reason is shown to every reader of the document**, as `s4czbj`'s record of who asked is.
 
@@ -80,14 +83,14 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **Blocks the implementation**
 - **`intake/capture`** (done at integration: `registerDocumentForgetter`): one forgetter for each package that keeps something of a document, all in the transaction that removes it, each given the ground and the member. The composition root names the packages, and nothing is removed until each has registered.
 - **`substrate/time`**: `recordDatedFacts` wants a bundle with an edge to the document. A member's request to interpret a part is a row (`PART_ASK_ID`), with none. It must accept such an id, as `f49wsh` says "cites or requests". Until then dates asked for read `not_done` with time's code; those of a citation work.
-- **`substrate/time`** again: `datedFactsFor` answers every dated fact of a document to whoever sees the document. It must keep each request and finding a fact was drawn for and answer the fact only to a call that sees one of them; and every other read of time's that shows a dated fact likewise. Until then a date tells an outsider that a finding or request they cannot see exists, and no date may be handed over.
+- **`substrate/time`** again: `datedFactsFor` answers every dated fact of a document to whoever sees the document. It must answer the fact to every such call (`f49wsh`), and what it was drawn for only to one that sees that. As merged it answers the fact itself only to who sees what it was drawn for: to be turned back.
 - **`slice/find`** fills `registerTextIndex`; **`slice/content`** fills `registerReadingListener`.
 
 **Smaller**
 - **`intake/capture`** (done at integration): `arrivalsOf` is for acquisition too; the item of limit 27 needs who brought a document in.
 - **`substrate/ties`**: the feed of its derivations that `looks.md` asks for, so that acquisition can hand them to the log with `carryLook`. No contract offers it yet, so nothing here promises it.
 - **`found/reading`**: `OcrWorkerAnswer` drops the OCR worker's `digestChecked`, which `PageShown` states. Acquisition can keep it from the worker's own answer; no change needed.
-- **`substrate/entities`**, **`time`**, **`ties`**: none lets the package that reads documents say that a name, a date or a membership is no longer in the text after a reading again. Each keeps what it was given, at its old passage. An op that marks those of a document that the new reading does not give would complete `syd3dk`.
+- **`substrate/entities`**, **`time`**, **`ties`**: none lets the package that reads documents say that a name, a date or a membership is no longer in the text after a reading again. **Done** (`markReferencesStale`, `markDatedFactsStale`, `markFileMembershipsStale`); `InterpretedPart` says that they are told.
 - **`found/runtime-limits`**: rows for the assistant's pages and units, and the ten minutes of limit 27, if it is to hold every figure.
 - **`kernel/store`**: a second reading of a large document needs a transaction that only switches; nothing new asked.
 
