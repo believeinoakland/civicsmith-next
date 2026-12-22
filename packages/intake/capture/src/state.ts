@@ -1,5 +1,6 @@
 // Capture's state, which its handle is: what it was given at startup and the slots other packages fill. It holds
 // nothing read from storage, so nothing outlives a request.
+import type { BrowserFault } from "@civicsmith/intake-fetch";
 import { type Id, type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { EdgeKind, MechanicalOperation, UseReader } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -149,3 +150,13 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 export const digestOver = (value: JsonValue): string => sha256(JSON.stringify(value));
 
 export const idOf = <P extends string>(value: unknown): Id<P> => String(value) as Id<P>;
+
+/** How long a request waits for a browser that may be back in a moment, and for one that somebody must set up first. */
+const BROWSER_AGAIN = 5 * 60_000;
+const BROWSER_SET_UP = 60 * 60_000;
+
+/** When a request that found no browser asks again: soon, unless somebody must set the browser up first. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export const browserAgain = (state: CaptureState, fault: BrowserFault): number =>
+  state.now() +
+  (fault === "absent" || fault === "not_installed" || fault === "other_build" ? BROWSER_SET_UP : BROWSER_AGAIN);

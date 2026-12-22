@@ -9,7 +9,7 @@ import {
 } from "@civicsmith/found-signatures";
 import { type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { hasFile, parseFileUpload } from "@civicsmith/kernel-store";
-import { type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDay, type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   abandonCarrying,
@@ -435,6 +435,29 @@ export const Cases = casesObject({
     refused(await clear(second, "2026-12-21T09:29:59Z"), "signing_misdated");
     w.clock.advance(1_000);
     assert.ok((await clear(second, "2026-12-21T09:30:00Z")).ok);
+  },
+
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "a signing given by its day alone is judged by days, and shown as a day": async (state, env) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    const clear = async (doc: CaseDocument, day: string) =>
+      clearEdition(w.publication, value(await verify(w, await signed(w, doc))), {
+        signedAt: day as CaseDay,
+        delivered: "by_signer",
+      });
+    // Prepared at 10:00 on the 20th, and now is 09:30 on the 21st.
+    refused(await clear(caseOf(of), "2026-12-22"), "signing_misdated");
+    refused(await clear(caseOf(of), "2026-12-19"), "signing_misdated");
+    assert.ok((await clear(caseOf(of), "2026-12-21")).ok);
+    const cleared = value(await clear(caseOf(of), "2026-12-20"));
+    await carry(w, cleared);
+    value(publishEdition(w.publication, value(await readyEdition(w.publication, w.ctx, cleared))));
+    assert.equal(value(publishedEdition(w.publication, at(of))).signedAt, "2026-12-20");
+    // The edition before was published on the 21st: that day will do, whatever the hour, and the one before won't.
+    const second = { ...revised(w, of), preparedAt: caseOf(of).preparedAt };
+    refused(await clear(second, "2026-12-20"), "signing_misdated");
+    assert.ok((await clear(second, "2026-12-21")).ok);
   },
 
   // canon:6cn64k — A finding serves many cases, and a project may span several

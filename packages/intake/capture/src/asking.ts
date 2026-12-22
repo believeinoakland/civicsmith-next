@@ -111,7 +111,7 @@ function staysHeld(state: CaptureState, request: string): boolean {
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${REQUEST} SET state = 'needs_login', due = NULL, mark = NULL, until_ms = NULL, stood_at = ${state.instant()}, answered = 1 WHERE request = ${request} AND work IS NOT NULL`,
+      sql`UPDATE ${REQUEST} SET state = 'needs_login', due = NULL, mark = NULL, until_ms = NULL, browser_said = NULL, stood_at = ${state.instant()}, answered = 1 WHERE request = ${request} AND work IS NOT NULL`,
     );
     deriveSoon(state, tx, String(document));
   });
@@ -225,7 +225,7 @@ async function goOnSigned(
     nameFiles(tx, forRequest(request), work === null || work === undefined ? [] : filesOf(json<Work>(work)));
     runIn(
       tx,
-      sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${work ?? null}, expires = ${before.expires ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, stood_at = ${before.stood_at ?? null} WHERE request = ${request}`,
+      sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${work ?? null}, expires = ${before.expires ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, stood_at = ${before.stood_at ?? null}, browser_said = ${before.browser_said ?? null} WHERE request = ${request}`,
     );
   });
   return refused;
@@ -243,7 +243,7 @@ function reopen(
   const due = how.mark === null ? state.now() : state.now() + TERM_MS;
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, expires = CASE WHEN asker = 'run' AND document IS NULL THEN coalesce(expires, ${state.now() + DAY}) ELSE expires END WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, browser_said = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, expires = CASE WHEN asker = 'run' AND document IS NULL THEN coalesce(expires, ${state.now() + DAY}) ELSE expires END WHERE request = ${request}`,
   );
 }
 
@@ -314,7 +314,7 @@ export async function takeOver(
   const taken = state.commit(ctx.caller, (tx): Outcome<true, OrderCode> => {
     runIn(
       tx,
-      sql`UPDATE ${REQUEST} SET member = ${ctx.caller}, begun = 0, state = CASE WHEN state = 'paused' THEN 'waiting' ELSE state END, due = CASE WHEN signed = 1 THEN NULL ELSE ${state.now()} END, mark = NULL, until_ms = NULL WHERE request = ${request}`,
+      sql`UPDATE ${REQUEST} SET member = ${ctx.caller}, begun = 0, state = CASE WHEN state = 'paused' THEN 'waiting' ELSE state END, due = CASE WHEN signed = 1 THEN NULL ELSE ${state.now()} END, mark = NULL, until_ms = NULL, browser_said = NULL WHERE request = ${request}`,
     );
     const may = judged(state, ctx, orderFor(requestRow(state, request) as Row, null, false));
     return may.ok ? accept(true) : may;

@@ -29,16 +29,10 @@ import {
   OWN_BROWSER_COSTS,
   registerMandateReader,
   registerUnattendedGate,
-  SOURCE_LOGIN,
   startFetch,
 } from "@civicsmith/intake-fetch";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
-import {
-  bindSecretsPackage,
-  CREDENTIALS_PACKAGE,
-  registerQuestionCheck,
-  startCredentials,
-} from "@civicsmith/kernel-credentials";
+import { CREDENTIALS_PACKAGE, registerQuestionCheck, startCredentials } from "@civicsmith/kernel-credentials";
 import {
   type Id,
   type Instant,
@@ -122,6 +116,7 @@ import {
   sourcesOf,
   startSources,
 } from "../../contract.ts";
+import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
 import { keepTime, START, timeless } from "./time.ts";
 
@@ -212,6 +207,7 @@ export type World = Awaited<ReturnType<typeof world>>;
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(options.startedAt ?? START);
   const net = internet(clock);
+  const team = teamBrowser(net, clock);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
@@ -322,15 +318,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      secrets: value(bindSecretsPackage(credentials.sealed, FETCH_PACKAGE.name, [SOURCE_LOGIN])),
       provenance,
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),
       ownHosts: () => ["team.example.org"],
       locale: () => null,
-      network: net.network,
-      browser: null,
+      ownNetwork: net.network,
+      browser: team.browser,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
@@ -543,6 +538,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     store,
     clock,
     net,
+    team,
     here,
     start,
     sources,

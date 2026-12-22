@@ -1,60 +1,64 @@
-// The keyholder's side of the program host's two doors: what its Worker asks of a sign-in, and what comes out of a
-// provider's own program's container: requests to the provider, and the files and the code of the sign-in, which `curl`
-// carries there and back.
+// What the keyholder keeps of the sign-ins in providers' own programs, as the code that runs those programs asks for it;
+// and the door of their containers, by which comes all that leaves one: requests to the provider, and the files and the
+// code of the sign-in, which `curl` carries there and back.
 
-import type {
-  GiveForm,
-  ProgramSignInAbsent,
-  ProgramSignInMalformed,
-  ProgramSignInRef,
-  ProgramUnknown,
-  Refused,
-  Unanswered,
-} from "../contract.ts";
+import {
+  type KeepingCode,
+  programDoor,
+  programReach,
+  type SignInId,
+  type SignInKeeping,
+} from "@civicsmith/fleet-provider-programs";
+import type { GiveForm, ProgramSignInName, Refused } from "../contract.ts";
 import { FORM, GIVE_PATHS } from "./browser.ts";
-import type { Deps, Settings } from "./deps.ts";
+import type { Deps, ProgramSignInObject, Settings } from "./deps.ts";
 import { PROGRAM_FILES_MAX, PROGRAM_FILES_MAX_BYTES } from "./limits.ts";
-import { isProgram, mayReach, programDoor } from "./program-reach.ts";
 import { codeOwner } from "./program-sign-in.ts";
 import { base64url, bytesOf, digestOf } from "./seal.ts";
-import { ANSWERED_BY, fieldsOf, isProgramSignInName, KEYHOLDER } from "./wire.ts";
+import { fieldsOf, isProgramSignInName } from "./wire.ts";
 
-const answer = (value: object): Response =>
-  Response.json(value, { headers: { [ANSWERED_BY]: KEYHOLDER, "cache-control": "no-store" } });
 const refused = <Code extends string>(code: Code): Refused<Code> => ({ ok: false, code });
 
 const isPart = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,512}$/.test(value);
 
 /** What a sign-in's files are sealed to: every part of what opens them, so that none opens them without the others. */
 // canon:g9d4dd — A member's own subscription serves only that member
-const ownerOf = (program: string, { signIn, member, holder }: ProgramSignInRef): string =>
-  `program files ${JSON.stringify([signIn, program, member, holder])}`;
+const ownerOf = (
+  program: string,
+  { signIn, member, holder }: { readonly signIn: string; readonly member: string; readonly holder: string },
+): string => `program files ${JSON.stringify([signIn, program, member, holder])}`;
 
-/** Answers one request of the program host's Worker. */
-export async function answerProgramHost(deps: Deps, request: Request): Promise<Response> {
-  const unknown = (field: string | null) =>
-    answer({ ok: false, code: "request-unknown", field, build: deps.build } satisfies Unanswered);
-  const name = new URL(request.url).pathname.slice(1);
-  const fields = request.method === "POST" ? fieldsOf(await request.text()) : null;
-  if (fields === null || !(name === "begin" || name === "state" || name === "end")) return unknown(null);
-  if (!deps.installed.ok) return answer(deps.installed);
-  const { signIn, member, holder, program, code } = fields;
-  if (!isProgramSignInName(signIn)) return answer(refused<ProgramSignInMalformed>("program-sign-in-malformed"));
-  const its = deps.programSignIn(signIn);
-  if (name === "end") {
-    await its.end();
-    return answer({ ok: true });
-  }
-  if (name === "state") {
-    const stands = await its.state();
-    return answer(stands === null ? refused<ProgramSignInAbsent>("program-sign-in-absent") : { ok: true, ...stands });
-  }
-  if (typeof code !== "boolean") return unknown("code");
-  if (!isPart(member) || !isPart(holder)) return answer(refused<ProgramSignInMalformed>("program-sign-in-malformed"));
-  if (!isProgram(program)) return answer(refused<ProgramUnknown>("program-unknown"));
-  const { ticket } = await its.begin(signIn, await digestOf(ownerOf(program, { signIn, member, holder })), code);
-  return answer({ ok: true, give: ticket === null ? null : giveCode(deps.installed.settings, ticket) });
+/** What is kept of the sign-ins, for the code that runs their programs. Each sign-in has an object of its own, which a
+ *  failure of the platform's may keep from answering. */
+export function keepingOver(deps: Pick<Deps, "installed" | "programSignIn">): SignInKeeping {
+  const { installed } = deps;
+  const asked = async <T>(work: (settings: Settings) => Promise<T>): Promise<T | Refused<KeepingCode>> => {
+    if (!installed.ok) return refused("keyholder-missing");
+    return work(installed.settings).catch(() => refused("container-unavailable"));
+  };
+  const objectOf = (signIn: SignInId): ProgramSignInObject => deps.programSignIn(nameOf(signIn));
+  return {
+    begin: ({ program, code, ...ref }) =>
+      asked(async (settings) => {
+        const owner = await digestOf(ownerOf(program, ref));
+        const { ticket } = await objectOf(ref.signIn).begin(nameOf(ref.signIn), owner, code);
+        return { ok: true, give: ticket === null ? null : giveCode(settings, ticket) } as const;
+      }),
+    state: (signIn) =>
+      asked(async () => {
+        const stands = await objectOf(signIn).state();
+        return stands === null ? refused("sign-in-absent") : ({ ok: true, ...stands } as const);
+      }),
+    end: (signIn) =>
+      asked(async () => {
+        await objectOf(signIn).end();
+        return { ok: true } as const;
+      }),
+  };
 }
+
+/** One sign-in has one name: the one its form and its files go by is the one its program runs under. */
+const nameOf = (signIn: SignInId): ProgramSignInName => signIn as string as ProgramSignInName;
 
 const giveCode = ({ address }: Settings, ticket: string): GiveForm => ({
   action: `${address}${GIVE_PATHS.program}`,
@@ -64,6 +68,27 @@ const giveCode = ({ address }: Settings, ticket: string): GiveForm => ({
 });
 
 const empty = (status: number): Response => new Response(null, { status });
+
+/** Whether a program may send a request to `url`. */
+function mayReach(program: string, url: URL): boolean {
+  if (
+    !Object.hasOwn(programReach, program) ||
+    url.protocol !== "https:" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
+    return false;
+  }
+  // A server may read an encoded slash as one, and so another path than the one judged here.
+  const plain = !/%2f|%5c/i.test(url.pathname);
+  return (programReach[program] ?? []).some(
+    ({ host, paths }) =>
+      (host.startsWith("*.") ? url.hostname.endsWith(host.slice(1)) : url.hostname === host) &&
+      (paths === undefined ||
+        (plain && paths.some((path) => (path.endsWith("/") ? url.pathname.startsWith(path) : url.pathname === path)))),
+  );
+}
 
 /** Answers one request out of the container of `program`. */
 export async function answerProgram(deps: Deps, program: string, request: Request): Promise<Response> {

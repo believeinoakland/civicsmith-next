@@ -12,12 +12,13 @@ import {
   timestampInstant,
   timestampRequest,
 } from "@civicsmith/found-signatures";
-import { type Instant, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AttestFailure, IncomingAnswer, OutgoingRequest, PublicAddress, TimestampAddress } from "../contract.ts";
 import { dropBody, whole } from "./body.ts";
 import { ask } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, filedAs, stampInstant } from "./memento.ts";
+import { restOf } from "./outlet.ts";
 import type { FetchState } from "./state.ts";
 
 /** How long a service may take to begin its answer; an archive copies the page before it answers. */
@@ -36,7 +37,7 @@ export type Copied = { readonly service: string; readonly at: Instant; readonly 
 export type Failure = { readonly service: string; readonly at: Instant; readonly why: AttestFailure };
 
 /** What asking came to: what was given, or `null`; each service that was asked and gave nothing; and, where some were
- *  held by the team's own pace, until when the first of them is. */
+ *  held by the team's own pace or could not be reached for want of its browser, until when the first of them is. */
 export type Asking<T> = {
   readonly given: T | null;
   readonly failures: readonly Failure[];
@@ -46,6 +47,7 @@ export type Asking<T> = {
 type Answered = Pick<IncomingAnswer, "status" | "headers" | "body"> & { readonly at: Instant };
 
 /** Sends one request, and answers what came back, until when the service is held, or that it did not answer. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 async function send(
   state: FetchState,
   request: OutgoingRequest,
@@ -54,8 +56,8 @@ async function send(
   const got = await ask(state, request, waitMs);
   if ("ok" in got) {
     if (got.code === "host_held") return { heldUntil: got.until };
-    // Nothing was sent: the platform allows this invocation no more, and a later one may ask at once.
-    if (got.code === "requests_spent") return { heldUntil: state.instant() };
+    if (got.code === "browser_down" || got.code === "browser_full")
+      return { heldUntil: instantAt(restOf(got, state.now()), "millisecond") };
     return { unreachedAt: state.instant() };
   }
   const { status, headers, body } = got.answer;
@@ -115,6 +117,10 @@ export async function askTimestamp(state: FetchState, digest: Sha256Hex): Promis
       continue;
     }
     const bytes = await whole(got.body, TIMESTAMP_BYTES);
+    if (bytes !== null && "ok" in bytes) {
+      until = earlier(until, instantAt(restOf(bytes, state.now()), "millisecond"));
+      continue;
+    }
     const read = got.status === 200 ? readToken(bytes, digest, query.nonce) : "refused";
     if (typeof read !== "string") return { given: { service, at: got.at, ...read }, failures, until };
     failures.push({ service, at: got.at, why: read });
@@ -131,7 +137,7 @@ const SAVED_WITHIN_MS = 60 * 60_000;
 // canon:yevgcz — Co-attestation
 function copyNamed(headers: IncomingAnswer["headers"], address: PublicAddress, at: Instant): string | null {
   const named = archiveLocatorFrom({ headers: { get: (name) => headerOf(headers, name) }, url: "" });
-  const copy = named === null ? null : copyAt(named.replace(/^http:/, "https:"));
+  const copy = named === null ? null : copyAt(named);
   const made = copy === null ? null : stampInstant(copy.stamp);
   if (copy === null || made === null || filedAs(copy.original) !== filedAs(address)) return null;
   return Math.abs(Date.parse(made) - Date.parse(at)) <= SAVED_WITHIN_MS ? named : null;

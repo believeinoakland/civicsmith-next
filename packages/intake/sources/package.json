@@ -21,6 +21,7 @@
     "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",

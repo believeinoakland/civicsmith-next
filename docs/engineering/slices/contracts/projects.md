@@ -66,7 +66,7 @@ None found. The nearest are 24, read from what he said of connections (item 304)
 7. **`measurements` says that progress came to stand otherwise, with no figure,** and only to whoever may see all it was read from. *Against:* thin. `pursuit` gives no figure of how far anything has come.
 8. **Slots are filled by functions typed as each slot is,** and the type tests hold them to it.
 9. **No proposals here,** so no hold on `kernel/work`. *Against:* the assistant can suggest a selection or a condition only in words.
-10. **`thinkingOf` is internal** and gives handles, not credits, which only the case knows.
+10. **`thinkingOf` is internal**, takes what the case being composed withholds (asked by `case-signing.md`), and gives handles, not credits, which only the case knows.
 
 ## What other packages must change
 
@@ -78,7 +78,7 @@ Made with this contract: `watchInvestigation` takes a transaction or `null`, and
 |---|---|---|
 | `kernel/authority` | a reader of a project's stake that asks no caller, and word to this package when it changes | `showStake`, `project-stakes`; until then `stake_unread` |
 | `kernel/instance` | the team's default bar: read, set by an administrator with a reason, and a reader. Letters of `kernel/grammar`, so it needs nothing of `slice/basis` | `DefaultBarReader`; until then `null` |
-| `slice/inquiry`, `understanding`, `steps`, `case-drafts` | their code; and what `understanding.md` asks of inquiry's `LegCondition` | every reading and `lookAgain` |
+| `slice/inquiry`, `understanding`, `steps`, `case-drafts` | their code (what `understanding.md` asked of inquiry's `LegCondition` is in its contract) | every reading and `lookAgain` |
 
 **Blocks one promise each**
 
@@ -96,7 +96,7 @@ Made with this contract: `watchInvestigation` takes a transaction or `null`, and
 
 | Package | Change |
 |---|---|
-| `slice/inquiry` | the questions asked in a project, by project, so that one asked and never drawn on can be shown there. Until then the screen makes both acts |
+| `slice/inquiry` | (made) the questions asked in a project: `questions` with `asked_in` |
 | `kernel/authority` | where a clone came from, to whoever may know. `forkProject` keeps it and nothing reads it |
 | `kernel/authority` | its own `deactivateProject` keeps the owner's reason, and nothing expunges it |
 | `slice/network` | whether a bar or a closing counts as a week's work (T4) |

@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { programReach } from "@civicsmith/fleet-keyholder";
 import {
   type AnswerEvent,
   type ProgramId,
   type ProgramsBinding,
   programCatalog,
   programLimits,
-  programsConfiguration,
+  programReach,
   providerPrograms,
   readSignInRef,
 } from "../contract.ts";
@@ -17,7 +16,7 @@ const REF = readSignInRef(KEPT) ?? assert.fail("a ref in its form");
 const COPILOT = programCatalog.find((p) => p.program === "copilot")?.program as ProgramId;
 const ASK = { ...REF, ask: { instructions: "", prompt: "p", model: null } };
 
-/** A worker that answers everything alike. */
+/** A keyholder that answers everything alike. */
 const answering = (body: unknown, status = 200): ProgramsBinding => ({
   fetch: async () => new Response(typeof body === "string" ? body : `${JSON.stringify(body)}\n`, { status }),
 });
@@ -45,7 +44,7 @@ const events = async (binding: ProgramsBinding): Promise<AnswerEvent[]> => {
 const lines = (...values: unknown[]): string => values.map((v) => `${JSON.stringify(v)}\n`).join("");
 const HEAD = { ok: true, stream: "ndjson", version: "1.0.0" };
 
-test("every method says why it has no answer of the worker's", async () => {
+test("every method says why it has no answer of the keyholder's", async () => {
   const cases: readonly (readonly [ProgramsBinding | null, object])[] = [
     [null, { ok: false, code: "worker-absent" }],
     [{ fetch: () => Promise.reject(new Error("gone")) }, { ok: false, code: "worker-unreachable", status: null }],
@@ -209,15 +208,9 @@ test("a page to sign in on that is not a secure address is not given", async () 
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-test("every program has somewhere to go and a door of its own, and none is offered whose provider rules this use out", () => {
+test("every program has somewhere to go, and none is offered whose provider rules this use out", () => {
   const programs = programCatalog.map((p) => p.program);
   assert.deepEqual(Object.keys(programReach).sort(), [...programs].sort());
-  const { doors } = programsConfiguration;
-  assert.deepEqual(
-    doors.map((door) => door.program),
-    programs,
-  );
-  assert.equal(new Set(doors.map((door) => door.binding)).size, doors.length);
   for (const { provider } of programCatalog) assert.doesNotMatch(provider, /Amazon|Augment|ByteDance/);
 });
 

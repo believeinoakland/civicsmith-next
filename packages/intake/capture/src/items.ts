@@ -145,6 +145,7 @@ function endedItem(state: CaptureState, ctx: CallContext, row: Row): Item | null
     gap: note?.gap ?? null,
     rests: note?.rests ?? null,
     lowered: note?.lowered ?? null,
+    unprotected: note?.unprotected ?? null,
     coAttested: note?.coAttested ?? null,
     why: refusal === null ? null : typeof refusal === "string" ? refusal : refusal.why,
   };

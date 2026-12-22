@@ -35,7 +35,7 @@ Branch `claude/s-leaks2`, 22 December 2026, with `main` at pull request 241 merg
 | record `positionShown`, `positionRead`; time `dateGiven`; obligations `everyDutyMet`; organisations `CheckCut`; authority and instance items of 3; ai-gate `SETS_SCORED`, `redrawSet`; ai-list `claimedNames`, `checkName` | new | as in 1 to 4 |
 | record `CascadePosition`, `EditionsStand`, `AnnotationEmpty`, `ResponseMissing`; provenance's three reads; entities' and ties' positions | meaning | contracts of `slice/projects` and `content` name the cascades; no code reads one |
 | ties `derivationsMade` | positions no longer begin again after a purge | none |
-| obligations `arisingIn` | `allMet`, `partial` gone | `slice/action`, not written |
+| obligations `arisingIn` | `allMet`, `partial` gone | `slice/plans`, not written |
 | obligations `OccurrenceTrigger.when`, `Match`, `Occurrences`; norms, judgments, organisations and money comments | canceled as put off | analysis, export |
 | contracts `DebtService.undated` | why gains `event_canceled` | money |
 | time `StageReading.over` | new field | money reads `placed` alone |
@@ -83,7 +83,7 @@ Of the blind verifier's nine findings (`s-leaks2-verify.md`), nine are fixed and
 | Contract item changed by the fixes | Change | Contracts that use it |
 |---|---|---|
 | time `EventWindow` (`undated`), so `eventsConcerning` | those put off or canceled too | obligations, the only code that asks it; no contract names it |
-| obligations `everyDutyMet` | an event canceled is not counted | none (`slice/action` is not written) |
+| obligations `everyDutyMet` | an event canceled is not counted | none (`slice/plans` is not written) |
 | organisations `CheckCut` | told only where the reader sees what led there | none |
 | provenance's three reads | states a copy put back | none changed in type |
 
@@ -91,3 +91,12 @@ Tradeoffs:
 - A cut the reader sees is confirmed by walking the check for each person who led to it until one does, so a page of results costs more where many people lead to one entity by ways the reader can't see.
 - A run reads the first 500 facts alone, so facts a reader can't see can still keep a check from reaching someone; the reader is then told of neither a result nor a cut.
 - An obligation on an event now also shows, in `undated`, the events of its kind canceled long before it was adopted; past 500 the read says it was cut, and `everyDutyMet` is then not said.
+
+## Landing
+22 December 2026. `main` merged in, at pull request 251. The one conflict was the comment of obligations' `arisingIn`: the duties are answered alone, as here, and its reader is `slice/plans`, as `main` says; `everyDutyMet` is now said to be read by it too. The whole tree type-checks (97 of 97). Only the tests of `slice/ai-accounts` were run, whose code both sides had changed: all pass. In obligations `main` had changed comments alone.
+- **Nothing under "Owed elsewhere" was made here.** `slice/content`, `inquiry` and `operations` hold contracts and no code yet, and so does the composition root's part for `slice/projects`. The key of a copy put back belongs to the unit that puts copies back. The day an exported canceled event shows is not settled by any entry.
+- **For Bob:** nothing, so there is no `FOR-BOB` file. The question on `vh3ss6` is technical.
+
+## Technical decisions, for harvest map §6
+
+> **The second round against leaks, and a team's name on its test** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/s-leaks2-port.md`, which holds the contract changes). They build items 360, 367 (f) and 368. (a) *A list's position is its number passed through a key only the record holds,* so that no gap tells of a hidden row; one key serves every package's lists. *Tradeoff:* the record has two more items. (b) *After a copy is put back, those lists answer empty until their scope records something, and a reader begins again from the start.* *Tradeoff:* a gap until then, which the unit that puts copies back can close by making the key. (c) *Feeds that ask for no caller take the clock's position in entities and ties.* *Tradeoff:* it tells about when something was made, to a package alone. (d) *An event canceled or put off dates nothing, by one rule in `substrate/time` that every package asks.* *Tradeoff:* what it dated reads as undated until a member says otherwise. (e) *Whether every duty is met counts no canceled event, and still counts one put off.* *Tradeoff:* a duty on a meeting put off keeps the answer from being yes until its new day is held. (f) *An interest check cut at 500 facts says so, and only to whoever can see what led there.* *Tradeoff:* others are not told that a check they can't see in full was cut. (g) *A result made on an older set of test items is scored again without being held to its stated figures.* *Tradeoff:* one check fewer for those. (h) *A team's name is checked for that name on that result, and the first check stands;* names recorded before are not shown until checked. *Tradeoff:* a team that tests often is checked each time. (i) *Whoever keeps a watch on a team's stake also compares since when it stood,* since a telling that fails is not repeated. *Tradeoff:* one more comparison for each reader.

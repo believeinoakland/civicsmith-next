@@ -1867,9 +1867,10 @@ export declare const registerProjects: (
 // ---- for the packages below and above ----
 
 /** Takes the handle, and returns the reader of accepted findings that `startImport` registers with inquiry: in force
- *  only while an acceptance of that very edition is, and it is not suspended or its edition expunged; with the strength
- *  the edition published for it, which every finding accepted has, never what a lens or this team's bar makes of it. It
- *  answers `null` where none was ever accepted, and for what it can't read. */
+ *  only while an acceptance of that very edition is, and it is not suspended or its edition expunged; since when it
+ *  stands so, or stands no longer; with the strength the edition published for it, which every finding accepted has,
+ *  never what a lens or this team's bar makes of it. It answers `null` where none was ever accepted, and for what it
+ *  can't read. */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger

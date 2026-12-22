@@ -329,7 +329,7 @@ export async function approve(
     const told = jsonOrNull<CopyTold>(row.told);
     const leftOut: readonly LeftOut[] = told?.leftOut ?? [];
     const weighing = weighingOf(state, document);
-    const { letter } = strongest(state, document);
+    const { letter, unprotected } = strongest(state, document);
     const landing = fileArrival(state, tx, ctx, {
       // Whether a redacted page is a shell was the original's to say.
       taken: { capture: copy, bytes, parts: [], sized, archive, page },
@@ -351,6 +351,8 @@ export async function approve(
       came: "redacted",
       parent: { document: idOf<"INFO">(document), made: "redacted", at: null, limits: copyTo === "as_original" },
       signedIn: null,
+      place: null,
+      unprotected,
       // A copy that stays limited is opened by whoever could open the material.
       member: copyTo === "as_original" ? (String(source.brought_by) as Actor) : ctx.caller,
       evidence: String(source.evidence) as Filing["evidence"],

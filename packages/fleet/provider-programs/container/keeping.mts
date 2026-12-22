@@ -7,7 +7,7 @@ import { constants } from "node:fs";
 import { chmod, chown, lstat, mkdir, open, readdir, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
 import type { Writable } from "node:stream";
-import type { programDoor } from "@civicsmith/fleet-keyholder";
+import type { programDoor } from "../contract.ts";
 import { type HostRef, isFields, parsed } from "../src/wire.ts";
 import type { Runs } from "./process.mts";
 

@@ -1086,7 +1086,7 @@ export const transitionsOf: Op<
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
  *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
  *  when none was recorded, an occurrence just derived included.
- *  Read by `slice/action`, whose plan step in a project waits on it by date; no write crosses scopes. */
+ *  Read by `slice/plans`, whose plan step in a project waits on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const stateKnownOn: (
@@ -1140,7 +1140,7 @@ export type MattersOver = "matters_over";
 
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
  *  them that the call may see, with their occurrences as of the instant. One the call may not see is neither answered,
- *  counted nor told of, so no answer here says that all are met (`everyDutyMet`). Read by `slice/action`. */
+ *  counted nor told of, so no answer here says that all are met (`everyDutyMet`). Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
@@ -1157,7 +1157,7 @@ export type SightNotWhole = "sight_not_whole";
  *  An event canceled owes nothing, so its occurrence is not among them, while one put off is, and is not met. It is not
  *  said where an occurrence of one may have been left out unread, nor where none arises. It is the system's own
  *  question, asked from the scheduler, whose sight is every project; what a member is then shown says no more than
- *  their own `arisingIn` tells them. Read by `slice/action`. */
+ *  their own `arisingIn` tells them. Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: (
   obligations: Obligations,
