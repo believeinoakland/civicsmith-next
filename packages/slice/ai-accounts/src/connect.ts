@@ -309,7 +309,7 @@ async function openInProgram(
       case "no-sign-in-page":
         return refuse("provider_unavailable");
       case "request-malformed":
-        throw new TypeError("ai-accounts: the program host did not take a sign-in it was asked for");
+        throw new TypeError("ai-accounts: the keyholder did not take a sign-in it was asked for");
       default:
         return refuse("route_not_installed");
     }
@@ -495,7 +495,7 @@ async function finishInProgram(state: AiState, ctx: CallContext, row: Row): Prom
       return refuse("provider_unavailable");
     case "code-by-form":
     case "request-malformed":
-      throw new TypeError(`ai-accounts: the program host did not take what finishes a sign-in (${ended.code})`);
+      throw new TypeError(`ai-accounts: the keyholder did not take what finishes a sign-in (${ended.code})`);
     default:
       return refuse("route_not_installed");
   }

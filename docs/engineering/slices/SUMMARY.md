@@ -38,7 +38,7 @@
 - **No subscription can be connected through a provider's own program yet.** The keyholder, the one small program that holds sign-ins, will start and run these programs itself, so that nothing else Civicsmith wrote can reach a sign-in *(your ruling)*. That is being built.
 - A few plans may be used only while the member is there, by the provider's own words: Mistral's, Kimi Code and Tabnine's regular accounts among them. Civicsmith doesn't use those for work that runs with nobody present, and says why.
 
-**Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
+**Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. An action can also be made outside any project, and then every member sees it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
 
 **Leaving and moving.** A full export carries leads shared with a project, and leaves out private ones, telling each author *(your ruling)*. When a team's copy is put back into a new Civicsmith, one of its present administrators gets in first *(your ruling)*.
 
@@ -62,7 +62,7 @@
 
 **Confidential material**
 - A member who is handed material in confidence, or uploads it, may limit the material itself to named projects, not only hide who gave it. That member can open it to the team later. Before leaving, they hand it to another member of those projects, who takes their place; with no hand-off, those projects still read it and nobody can open it further *(your ruling)*. Nothing fetched from a public source can be limited this way.
-- A case with an unnamed source gives the day the material came in, never the hour. If the case would be published that same day, the publisher is warned and can set it for the next day.
+- A case with an unnamed source gives the day the material came in, never the hour. If the case would be published that same day, the publisher is warned and can wait until the next day.
 - A document's original stays as it is after a redacted copy is made, seen by whoever could already see it *(your ruling)*.
 
 **Members' work**

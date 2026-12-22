@@ -12,8 +12,6 @@
     "freeze.ts",
     "key-doors.ts",
     "limits.ts",
-    "program-client.ts",
-    "program-reach.ts",
     "providers.ts",
     "test-client.ts",
     "wire.ts"
@@ -21,6 +19,9 @@
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../../provider-programs"
     }
   ]
 }

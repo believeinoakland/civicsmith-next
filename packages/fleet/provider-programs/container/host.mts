@@ -55,7 +55,7 @@ const WRITTEN_MS = 500;
 /** How often the keyholder is tried once an answer has ended, and how long apart: what is not kept then is lost. */
 const TRIES = 3;
 const TRY_MS = 1000;
-/** How much of an answer waits for a worker that does not take it, in bytes. */
+/** How much of an answer waits for a keyholder that does not take it, in bytes. */
 const UNSENT_MAX = 8 * 1024 * 1024;
 const VERSION_MS = 60_000;
 const SIGN_OUT_MS = 60_000;

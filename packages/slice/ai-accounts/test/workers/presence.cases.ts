@@ -7,6 +7,8 @@ import {
   type AiAccount,
   type AiList,
   aiCatalog,
+  beginSignIn,
+  finishSignIn,
   type ListedPlan,
   type OwnerGiven,
   orderAccounts,
@@ -15,8 +17,8 @@ import {
   switchAccount,
   type UseAsked,
 } from "../../contract.ts";
-import { ai, from, KEYS, LARGE, listOf, PRICES, plan, reached, SMALL, stated } from "./lists.ts";
-import { Away, actor, QUESTION, refusedWith, value, type World, world } from "./support.ts";
+import { ai, from, KEYS, LARGE, listOf, NORTH, PRICES, plan, reached, SEAT, SMALL, stated, withPlan } from "./lists.ts";
+import { Away, actor, LIMITS, PASSWORD, QUESTION, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };
@@ -35,6 +37,12 @@ const WORDS = [
     read: from<never>("2026-12-22"),
   },
 ];
+/** What Tabnine's page on service accounts said that day of the account a person signs in to. */
+const IN_PROGRAM = {
+  text: "For automated workflows, use a Service Account rather than a regular user account.",
+  page: "https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits",
+  read: from<never>("2026-12-22"),
+};
 const DOOR = "opencode-go" as KeyDoorId;
 
 /** A form that door takes, in which the AI is asked. */
@@ -222,6 +230,31 @@ export const Cases = casesObject({
     const { account, door } = value(await standing());
     assert.deepEqual([account, door], [elsewhere.account, null]);
   },
+
+  // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
+  "a sign-in in its provider's own program is kept to the time its member is there by the words stated for that way":
+    async (state) => {
+      const w = await world(state, { list: withPlan(SEAT, { whilePresent: [{ ways: ["program"], ...IN_PROGRAM }] }) });
+      const ann = await w.member("ann");
+      const which = { owner: OWN, plan: SEAT, name: "My seat" };
+      const asked = { for: which, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
+      const { signIn } = await w.done(ann, beginSignIn, asked as never);
+      w.programs.gave();
+      const { account: seat } = await w.done(ann, finishSignIn, { signIn });
+      assert.deepEqual([seat.way, seat.whilePresent], ["program", [IN_PROGRAM]]);
+      await w.done(ann, switchAccount, { account: seat.account, on: true });
+      await w.done(ann, setAccountUses, { account: seat.account, uses: { ...NO_CHANGE, standing: true } });
+      const { hold, account } = value(await w.choose(ann, w.asked("ann")));
+      assert.equal(account, seat.account);
+      assert.equal(value(await w.seam.credential(await w.admit(ann), hold, true)).presents.by, "program");
+      const gone = refusedWith(await w.seam.credential(await w.admit(ann), hold, false), "while_present_only");
+      const standing = refusedWith(
+        await w.choose(w.scheduler, w.asked("ann", { use: "standing" })),
+        "while_present_only",
+      );
+      for (const { whilePresent } of [gone, standing])
+        assert.deepEqual(whilePresent, [{ account: seat.account, words: [IN_PROGRAM] }]);
+    },
 
   // canon:251ejq — One adapter per provider, with plans, prices and models held as data
   "a plan serves by its door no AI whose adapter writes none of the door's forms, and by another way it does": async (

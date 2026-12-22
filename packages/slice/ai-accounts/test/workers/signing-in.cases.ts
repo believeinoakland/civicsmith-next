@@ -242,6 +242,22 @@ export const Cases = casesObject({
     refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
   },
 
+  // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+  "by either way of signing in nothing is begun until a person was told both of the keyholder's limits": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    for (const [which, way] of [
+      [seat(), "program"],
+      [pass(), "keyholder"],
+      [pass(), "keyholder_token"],
+    ] as const)
+      for (const limitsTold of [[], LIMITS.slice(0, 1), LIMITS.slice(1)])
+        refusedWith(await w.act(ann, beginSignIn, asked(which, way, { limitsTold })), "limits_not_told");
+    assert.deepEqual([w.programs.signIns.size, w.holder.connections.size], [0, 0]);
+  },
+
   "beginning a sign-in refuses what connecting does, a way the plan has not, and what this copy has not": async (
     state,
   ) => {
