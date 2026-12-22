@@ -6,20 +6,22 @@ import { instrumentKey, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, transact } from "@civicsmith/kernel-store";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   ClauseHeld,
   ClauseNotInText,
   ClauseRef,
   ClauseUnknown,
   ContractInstrument,
   ContractRecord,
+  DocumentNotInUse,
+  HeldPassage,
   InstrumentHeld,
   InstrumentKeyUnresolved,
   KindUnknown,
   NotAContract,
-  PassageUnknown,
   Period,
   PeriodBound,
   PeriodInverted,
@@ -41,6 +43,7 @@ import {
   reviseRecord,
   versionCount,
 } from "./bundle.ts";
+import { citePassage, documentInUse } from "./citations.ts";
 import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
@@ -60,6 +63,22 @@ const PASSAGES_MAX = 500;
 export function contractOf(state: ContractsState, ctx: CallContext, value: unknown): EntityId | null {
   const entity = entityOf(state.entities, ctx, value);
   return entity.ok && entity.value.kind === "contract" ? entity.value.id : null;
+}
+
+/** The passages as they are held, or the first refusal of one. Asked before the act's transaction, which cannot wait,
+ *  and answered at its place among the act's refusals. */
+async function citeAll(
+  state: ContractsState,
+  ctx: CallContext,
+  given: readonly CitedPassage[],
+): Promise<Outcome<readonly HeldPassage[], CitationRefused, OffendingItems>> {
+  const held: HeldPassage[] = [];
+  for (const one of given) {
+    const cited = await citePassage(state.record, ctx, one);
+    if (!cited.ok) return cited;
+    held.push(cited.value);
+  }
+  return accept(held);
 }
 
 const attribution = (ctx: CallContext) => ({ producedBy: PRODUCED_BY, actor: ctx.caller });
@@ -105,6 +124,18 @@ export async function setKindRun(
   });
 }
 
+/** The version of the terms an act held, in its instrument. */
+type Held = { readonly instrument: ContractInstrument; readonly version: VersionNumber };
+type HoldTermsCode =
+  | ArgumentsMalformed
+  | NotAContract
+  | RecordAbsent
+  | CitationRefused
+  | InstrumentKeyUnresolved
+  | InstrumentHeld
+  | VersionUnknown
+  | VersionStale;
+
 /** Holds the next version of the contract's terms. The first composes the instrument's key from the citation and the
  *  profiles, or, where the citation names a body's contracts source the profiles mark as publishing no numbers and
  *  states none, holds the text under the instrument whose key reads unpublished at source, named by the contract; a
@@ -119,17 +150,7 @@ export async function holdTermsRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  { readonly instrument: ContractInstrument; readonly version: VersionNumber },
-  | ArgumentsMalformed
-  | NotAContract
-  | RecordAbsent
-  | PassageUnknown
-  | InstrumentKeyUnresolved
-  | InstrumentHeld
-  | VersionUnknown
-  | VersionStale
-> {
+): Answer<Held, HoldTermsCode> {
   const args = parseTerms(given);
   if (!args.ok) return args;
   const { citation, follows } = args.value;
@@ -140,7 +161,8 @@ export async function holdTermsRun(
   if (follows !== null && follows < 1) return refuse("arguments_malformed");
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
-  return transact(state.store, attribution(ctx), (tx) => {
+  const cited = await citeAll(state, ctx, held);
+  return transact<Held, HoldTermsCode>(state.store, attribution(ctx), (tx) => {
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
     const latest = versionCount(state, contract, tx);
@@ -148,8 +170,9 @@ export async function holdTermsRun(
     if ((follows ?? 0) !== latest) return refuse("version_stale");
     // The first text is not an amendment; every later one is.
     if ((latest === 0) !== (amendedBy === null)) return refuse("arguments_malformed");
-    for (const one of held) if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
-    if (amendedBy !== null && !state.sees(ctx, amendedBy)) return refuse("passage_unknown");
+    if (!cited.ok) return cited;
+    const amending = amendedBy === null ? null : documentInUse(state.record, ctx, amendedBy);
+    if (amending !== null && !amending.ok) return amending;
     let instrument = index.instrument;
     if (instrument === null) {
       const jurisdiction = state.jurisdiction();
@@ -165,7 +188,7 @@ export async function holdTermsRun(
     }
     const version = (latest + 1) as VersionNumber;
     const made = reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), instrument }, [
-      { version, text: held, amendedBy, clauses: [] },
+      { version, text: cited.value, amendedBy, clauses: [] },
     ]);
     dateVersion(tx, contract, version, made, ctx);
     return accept({ instrument, version });
@@ -184,7 +207,7 @@ export async function holdClauseRun(
   given: unknown,
 ): Answer<
   ClauseRef,
-  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | VersionUnknown | ClauseNotInText | ClauseHeld
+  ArgumentsMalformed | NotAContract | RecordAbsent | CitationRefused | VersionUnknown | ClauseNotInText | ClauseHeld
 > {
   const args = parseClause(given);
   if (!args.ok) return args;
@@ -197,8 +220,9 @@ export async function holdClauseRun(
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   // Sight first: a caller who may not see a passage learns nothing of the clauses held beside it.
-  const quoted = [at, ...requires.map((one) => one.quoted)];
-  if (!quoted.every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
+  const cited = await citeAll(state, ctx, [at, ...requires.map((one) => one.quoted)]);
+  if (!cited.ok) return cited;
+  const quoted = cited.value;
   return transact(state.store, attribution(ctx), (tx) => {
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
@@ -208,31 +232,35 @@ export async function holdClauseRun(
     const version = heldVersion(state, ctx, index.bundle, number);
     if (!quoted.every((one) => heldWithin(one, version.text))) return refuse("clause_not_in_text");
     if (version.clauses.some((clause) => clause.path === path)) return refuse("clause_held");
-    const revised: HeldVersion = { ...version, clauses: [...version.clauses, { path, passage: at, requires }] };
+    const [held = at, ...required] = quoted;
+    const clause = { path, passage: held, requires: required.map((one) => ({ quoted: one })), by: ctx.caller };
+    const revised: HeldVersion = { ...version, clauses: [...version.clauses, clause] };
     reviseRecord(state, tx, ctx, index.bundle, heldRecord(state, ctx, index.bundle), [revised]);
     return accept({ instrument: index.instrument, version: version.version, path });
   });
 }
 
-/** The bound given, its clause resolved in the contract's own instrument; `null` where no clause is held at that
- *  version and path, or the call may not see its passage, which `clauseAt` answers alike. */
+/** The bound given, its clause resolved in the contract's own instrument; refused where no clause is held at that
+ *  version and path, or the call may not see its passage, which `clauseAt` answers alike, and where the clause's
+ *  document is out of use, since the act rests a date on it. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function clauseBound(
   state: ContractsState,
   ctx: CallContext,
   index: Indexed,
   count: number,
   bound: GivenBound,
-): PeriodBound | null {
-  if (!bound.stated) return bound;
+): Outcome<PeriodBound, ClauseUnknown | DocumentNotInUse, OffendingItems> {
+  if (!bound.stated) return accept(bound);
   const { version, path } = bound.cites;
-  if (index.instrument === null || version > count) return null;
+  if (index.instrument === null || version > count) return refuse("clause_unknown");
   const clause = heldVersion(state, ctx, index.bundle, version).clauses.find((one) => one.path === path);
-  if (clause === undefined || !state.sees(ctx, clause.passage.document)) return null;
-  return {
-    stated: true,
-    value: bound.value,
-    cites: { instrument: index.instrument, version: version as VersionNumber, path },
-  };
+  if (clause === undefined) return refuse("clause_unknown");
+  const used = documentInUse(state.record, ctx, clause.passage.document);
+  if (!used.ok && used.code === "document_not_in_use") return refuse(used.code, { items: used.items ?? [] });
+  if (!used.ok) return refuse("clause_unknown");
+  const cites: ClauseRef = { instrument: index.instrument, version: version as VersionNumber, path };
+  return accept({ stated: true, value: bound.value, cites });
 }
 
 /** Sets the period: each bound stated with the clause of the contract's held terms that states it, or not stated; the
@@ -244,23 +272,34 @@ export async function setPeriodRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<Period, ArgumentsMalformed | NotAContract | RecordAbsent | ClauseUnknown | PeriodInverted> {
+): Answer<
+  Period,
+  ArgumentsMalformed | NotAContract | RecordAbsent | ClauseUnknown | DocumentNotInUse | PeriodInverted
+> {
   const args = parsePeriod(given);
   if (!args.ok) return args;
   const bounds = [boundOf(args.value.start), boundOf(args.value.end), boundOf(args.value.longestExtension)];
   if (bounds.some((bound) => bound === undefined)) return refuse("arguments_malformed");
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
-  return transact(state.store, attribution(ctx), (tx) => {
-    const index = indexed(state, contract, tx);
-    if (index === null) return refuse("record_absent");
-    const count = versionCount(state, contract, tx);
-    const cited = bounds.map((bound) => clauseBound(state, ctx, index, count, bound as GivenBound));
-    const [start, end, longestExtension] = cited;
-    if (start == null || end == null || longestExtension == null) return refuse("clause_unknown");
-    if (periodInverted(start, end, longestExtension)) return refuse("period_inverted");
-    const period = periodOf(start, end, longestExtension);
-    reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), period }, []);
-    return accept(period);
-  });
+  return transact<Period, RecordAbsent | ClauseUnknown | DocumentNotInUse | PeriodInverted>(
+    state.store,
+    attribution(ctx),
+    (tx) => {
+      const index = indexed(state, contract, tx);
+      if (index === null) return refuse("record_absent");
+      const count = versionCount(state, contract, tx);
+      const cited: PeriodBound[] = [];
+      for (const bound of bounds) {
+        const read = clauseBound(state, ctx, index, count, bound as GivenBound);
+        if (!read.ok) return read;
+        cited.push(read.value);
+      }
+      const [start, end, longestExtension] = cited as [PeriodBound, PeriodBound, PeriodBound];
+      if (periodInverted(start, end, longestExtension)) return refuse("period_inverted");
+      const period = periodOf(start, end, longestExtension);
+      reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), period }, []);
+      return accept(period);
+    },
+  );
 }

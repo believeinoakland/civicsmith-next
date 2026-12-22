@@ -6,10 +6,21 @@
 import { type Figure, parseFigure } from "@civicsmith/found-calc";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
-import type { BalanceClass, DebtPart, FactSource, MoneyFactId, MoneyKind, Party, Phase, Stage } from "../contract.ts";
+import type {
+  BalanceClass,
+  CitationRefused,
+  DebtPart,
+  FactSource,
+  MoneyFactId,
+  MoneyKind,
+  Party,
+  Phase,
+  Stage,
+} from "../contract.ts";
+import { citePassage, documentInUse } from "./citations.ts";
 import {
   BALANCE_CLASSES,
   BALANCE_FAMILIES,
@@ -23,7 +34,7 @@ import {
   STAGE_FAMILIES,
   STAGES,
 } from "./declare.ts";
-import { seenRow } from "./facts.ts";
+import { seenRow, tablePassage } from "./facts.ts";
 import { fundTypeNow } from "./funds.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type HeldPeriod, readPeriod } from "./period.ts";
@@ -58,7 +69,7 @@ export type JudgeCode =
   | "period_malformed"
   | "balance_class_refused"
   | "source_not_one"
-  | "passage_unknown"
+  | CitationRefused
   | "fact_unknown"
   | "binding_refused"
   | "bindings_unreadable"
@@ -181,25 +192,33 @@ function readConcerns(state: MoneyState, ctx: CallContext, given: readonly strin
   return out;
 }
 
+/** The document a held fact rests on in the end, by the passage or the table at the root of what it cites; `null` where
+ *  the table's binding names none to the call. */
+function restsOn(state: MoneyState, ctx: CallContext, row: Row): string | null {
+  return row.sight_document !== null ? text(row.sight_document) : (tablePassage(state, ctx, row)?.document ?? null);
+}
+
 /** The one source: a passage the call may see, a row of a table under a binding a member adopted, or a fact the call
- *  may see, whose sight the new fact then follows. */
+ *  may see, whose sight the new fact then follows. Whatever document it rests on must be in use. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:gcc1fk — Each money fact cites exactly one source
 // canon:9t1783 — A money fact's source is never a calculation
-function readSource(
+async function readSource(
   state: MoneyState,
   ctx: CallContext,
   value: unknown,
-): Judging<Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument">> {
+): Promise<Judging<Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument">>> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("source_not_one");
   if ("passage" in value) {
-    const cited = passageOf(value.passage);
-    if (cited === null) return refuse("arguments_malformed");
-    if (!state.sees(ctx, cited.document)) return refuse("passage_unknown");
+    const given = passageOf(value.passage);
+    if (given === null) return refuse("arguments_malformed");
+    const cited = await citePassage(state.record, ctx, given);
+    if (!cited.ok) return cited;
     return {
-      source: { passage: cited },
-      sight: { document: cited.document, table: null, binding: null },
+      source: { passage: cited.value },
+      sight: { document: given.document, table: null, binding: null },
       sourceFact: null,
-      sourceDocument: cited.document,
+      sourceDocument: given.document,
     };
   }
   if ("tableRow" in value) {
@@ -213,6 +232,10 @@ function readSource(
     if (resolver === null) return refuse("bindings_unreadable");
     const adopted = resolver(ctx, table as never, binding as never);
     if (!adopted.ok || adopted.value === null) return refuse("binding_refused");
+    if (adopted.value.passage !== undefined) {
+      const used = documentInUse(state.record, ctx, adopted.value.passage.document);
+      if (!used.ok) return used;
+    }
     return {
       source: { tableRow: { table: table as never, row: key, binding: binding as never } },
       sight: { document: null, table, binding },
@@ -223,6 +246,9 @@ function readSource(
   if ("fact" in value) {
     const held = seenRow(state, ctx, value.fact);
     if (held === null) return refuse("fact_unknown");
+    const document = restsOn(state, ctx, held);
+    const used = document === null ? null : documentInUse(state.record, ctx, document);
+    if (used !== null && !used.ok) return used;
     return {
       source: { fact: text(held.id) as MoneyFactId },
       sight: {
@@ -256,7 +282,7 @@ function readBuys(value: unknown): Judging<Judged["buys"]> {
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:16881y — Which kinds take which stage family
 // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
-export function judgeFact(
+export async function judgeFact(
   state: MoneyState,
   ctx: CallContext,
   args: {
@@ -277,7 +303,7 @@ export function judgeFact(
     readonly method: string;
     readonly inquiry: unknown;
   },
-): Outcome<Judged, JudgeCode, OffendingItems> {
+): Promise<Outcome<Judged, JudgeCode, OffendingItems>> {
   const fence = hypothesisFence(state, Object.values(args));
   if (fence !== null) return fence;
   const figure = readFigure(args.figure);
@@ -309,7 +335,7 @@ export function judgeFact(
   if (refused(buys)) return buys;
   const concerns = readConcerns(state, ctx, args.concerns);
   if (refused(concerns)) return concerns;
-  const source = readSource(state, ctx, args.source);
+  const source = await readSource(state, ctx, args.source);
   if (refused(source)) return source;
   let adjusts: MoneyFactId | null = null;
   if (args.adjusts !== null) {

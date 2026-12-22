@@ -22,9 +22,17 @@ export const administers = (ctx: CallContext): boolean => isMember(ctx) && ctx.s
 export const seesTiesOf = (ctx: CallContext, member: Actor | string): boolean =>
   isMember(ctx) && (ctx.caller === member || ctx.sight.administers);
 
-/** Whether the call's sight holds a project as joined (never as a skeleton). */
-export const joined = (ctx: CallContext, project: string): boolean =>
+/** Whether the call's sight holds a project (never as a skeleton), which is not to have joined it. */
+export const seesProject = (ctx: CallContext, project: string): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+
+/** Whether the caller has joined a project, by their own position in it, never by what they see: an administrator who
+ *  never joined has not. No one has until the position reader is registered. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export function joined(state: OrgState, ctx: CallContext, project: string): boolean {
+  const position = state.slots.position?.(ctx, project as Id<string>);
+  return position === "joined" || position === "owner";
+}
 
 /** Whether a value from outside names a hypothesis anywhere; refused `hypotheses_unreadable` until the test is
  *  registered, and `hypothesis_cited` naming the id where it does. */

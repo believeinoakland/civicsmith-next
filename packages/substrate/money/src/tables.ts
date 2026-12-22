@@ -40,6 +40,7 @@ export const FACT = table(
     sql`CREATE INDEX ${t}_by_adjusts ON ${t} (adjusts)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (source_document)`,
     sql`CREATE INDEX ${t}_by_row ON ${t} (row_key)`,
+    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
   ]),
 );
 

@@ -15,8 +15,9 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
-import type { MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
+import type { CitationRefused, MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
+import { citePassage } from "./citations.ts";
 import { MONEY_WORK_KINDS } from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
@@ -29,7 +30,8 @@ import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** A proposal from outside, judged: a fact whose passage the call may see, or an inclusion of a fact the call may see
+/** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
+ *  it cites is out of use: a fact whose passage the call may see, or an inclusion of a fact the call may see
  *  in a held trail, with the reason proposed for it. */
 function judged(
   state: MoneyState,
@@ -85,12 +87,17 @@ export async function proposeToMoneyRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"
+  "arguments_malformed" | CitationRefused | "set_unknown" | "fact_unknown"
 > {
   const args = parseProposed<MoneyProposal>(given);
   if (!args.ok) return args;
-  const proposal = judged(state, ctx, args.value.proposal);
+  let proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  if ("fact" in proposal) {
+    const cited = await citePassage(state.record, ctx, proposal.fact.passage);
+    if (!cited.ok) return cited;
+    proposal = { fact: { ...proposal.fact, passage: cited.value } };
+  }
   const id = newProposalId(state.work);
   const set = "inclusion" in proposal ? proposal.inclusion.set : null;
   const fact = "inclusion" in proposal ? proposal.inclusion.fact : null;
@@ -169,7 +176,7 @@ export async function acceptMoneyProposalRun(
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
   if ("fact" in content) {
     const p = content.fact;
-    const fact = judgeFact(state, ctx, {
+    const fact = await judgeFact(state, ctx, {
       figure: p.figure,
       kind: p.kind,
       phase: p.phase,

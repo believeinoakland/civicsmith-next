@@ -37,6 +37,7 @@ export const LINE = table(
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, kind)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (from_member)`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (source_key)`,
+    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
   ]),
 );
 
@@ -145,6 +146,7 @@ export const IDENTITY_CLAIM = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
     sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
+    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
   ]),
 );
 
@@ -160,6 +162,7 @@ export const PERSON_FACT = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
+    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
   ]),
 );
 

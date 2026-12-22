@@ -45,6 +45,7 @@ import {
   withdrawSubcontract,
 } from "./declare.ts";
 import { contractFileReferences } from "./file-references.ts";
+import { contractsFind } from "./find.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   clauseAtRun,
@@ -97,6 +98,7 @@ export function startContracts(
       if (state.subcontractOf === null) throw new TypeError("contracts: subcontract_of was not registered");
       return neighboursOf(state, state.subcontractOf, ctx, ask);
     },
+    find: contractsFind(state),
   });
   if (!registered.ok)
     return refuse("registration_refused", { kernel: "kernel/dimension", kernelCode: registered.code });

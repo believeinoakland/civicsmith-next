@@ -7,7 +7,7 @@ import type { InstrumentKey } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type GivenFile, type Promoted, promote, readBundle, readFile, readOwnFile } from "@civicsmith/kernel-record";
-import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type {
   Clause,
@@ -36,12 +36,15 @@ export type HeldRecord = {
   readonly period: Period;
 };
 
+/** A clause as its version's file holds it, with who held it. */
+export type HeldClause = Clause & { readonly by: Actor };
+
 /** What a version's file holds; who held it and when are the version table's. */
 export type HeldVersion = {
   readonly version: VersionNumber;
   readonly text: TermsVersion["text"];
   readonly amendedBy: DocumentId | null;
-  readonly clauses: readonly Clause[];
+  readonly clauses: readonly HeldClause[];
 };
 
 /** A contract's index row: the bundle that holds its record, its kind and its instrument; how many versions it holds is
@@ -200,6 +203,9 @@ export function versionCount(state: ContractsState, contract: EntityId, tx: Tran
   return Number(row?.n ?? 0);
 }
 
+/** A held clause as it is answered, without who held it. */
+export const clauseOf = ({ by: _by, ...clause }: HeldClause): Clause => clause;
+
 /** One version's file. */
 export function heldVersion(state: ContractsState, ctx: CallContext, bundle: Id<string>, version: number): HeldVersion {
   return fileOf(state, ctx, bundle, termsPath(version)) as HeldVersion;
@@ -219,7 +225,7 @@ export function recordOf(state: ContractsState, ctx: CallContext, contract: Enti
       amendedBy: one.amendedBy,
       by: text(row.author) as TermsVersion["by"],
       at: text(row.made_at) as TermsVersion["at"],
-      clauses: one.clauses,
+      clauses: one.clauses.map(clauseOf),
     };
   });
   return {

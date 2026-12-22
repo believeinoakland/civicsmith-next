@@ -9,6 +9,7 @@ import { type AsJson, type EntityId, entitiesByAlias, entityByIdentifier } from 
 import { datedFactsFor } from "@civicsmith/substrate-time";
 import type {
   Candidate,
+  CitationRefused,
   ClaimBasis,
   ClaimKind,
   IdentityClaim,
@@ -19,6 +20,7 @@ import type {
   LineKind,
 } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
+import { citePassage } from "./citations.ts";
 import {
   CLAIM_KINDS,
   IDENTITY_CLAIM_ID,
@@ -65,6 +67,26 @@ function readClaimBasis(value: unknown): ClaimBasis | null {
     return word === null ? null : { memberWord: word };
   }
   return null;
+}
+
+/** A basis with each passage it cites as it is held, or the refusal of the first that may not be cited. */
+async function citedBasis(
+  state: OrgState,
+  ctx: CallContext,
+  basis: ClaimBasis,
+): Promise<Outcome<ClaimBasis, CitationRefused, OffendingItems>> {
+  const pair = "corroborated" in basis ? basis.corroborated : "name" in basis ? basis.name : null;
+  if (pair === null) return accept(basis);
+  const a = await citePassage(state.record, ctx, pair.a);
+  if (!a.ok) return a;
+  const b = await citePassage(state.record, ctx, pair.b);
+  if (!b.ok) return b;
+  const cited = { a: a.value, b: b.value };
+  return accept(
+    "corroborated" in basis
+      ? { corroborated: { ...basis.corroborated, ...cited } }
+      : { name: { ...(pair as Extract<ClaimBasis, { name: unknown }>["name"]), ...cited } },
+  );
 }
 
 /** The documents a basis cites. */
@@ -143,7 +165,7 @@ async function documentDate(state: OrgState, ctx: CallContext, document: string)
 }
 
 /** A claim as held, with its withdrawal. */
-function claimOf(row: Row): IdentityClaim {
+export function claimOf(row: Row): IdentityClaim {
   return {
     id: text(row.id) as IdentityClaimId,
     a: text(row.a) as EntityId,
@@ -167,7 +189,7 @@ function claimOf(row: Row): IdentityClaim {
 }
 
 /** Whether the call may see a claim: every document its basis cites. */
-const claimSeen = (state: OrgState, ctx: CallContext, row: Row): boolean =>
+export const claimSeen = (state: OrgState, ctx: CallContext, row: Row): boolean =>
   json<string[]>(row.documents).every((document) => state.sees(ctx, document));
 
 /** The standing claims naming a record, as the call sees them. */
@@ -195,7 +217,7 @@ export async function claimIdentityRun(
   | "not_a_member"
   | "claim_ends_refused"
   | "vocabulary_unknown"
-  | "passage_unknown"
+  | CitationRefused
   | "grade_above_basis"
   | "text_malformed"
   | "hypothesis_cited"
@@ -204,8 +226,8 @@ export async function claimIdentityRun(
   const args = parseClaimIdentity(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const basis = readClaimBasis(args.value.basis);
-  if (basis === null) return refuse("arguments_malformed");
+  const stated = readClaimBasis(args.value.basis);
+  if (stated === null) return refuse("arguments_malformed");
   const a = entityAt(state, ctx, args.value.a);
   const b = entityAt(state, ctx, args.value.b);
   if (a === null || b === null || a.kind !== "person" || b.kind !== "person" || a.id === b.id)
@@ -214,8 +236,10 @@ export async function claimIdentityRun(
   const letter = args.value.grade;
   if (letter !== "A" && letter !== "B" && letter !== "C" && letter !== "D")
     return refuse("vocabulary_unknown", { detail: "grade" });
+  const cited = await citedBasis(state, ctx, stated);
+  if (!cited.ok) return cited;
+  const basis = cited.value;
   const documents = documentsOf(basis);
-  if (!documents.every((document) => state.sees(ctx, document))) return refuse("passage_unknown");
   const earns = await earned(state, ctx, basis, a.id, b.id);
   // The letter asked is the member's, and is refused where it is above what the basis earns, never lowered to it.
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);

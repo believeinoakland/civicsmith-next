@@ -15,10 +15,11 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
-import type { LineId, OrganisationsProposal } from "../contract.ts";
+import type { CitationRefused, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
+import { citePassage } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { entityAt, holdLine, judgeLine, type LineCode } from "./lines.ts";
+import { citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -27,7 +28,8 @@ import { complete, release, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** A proposal from outside, judged: a person named at a passage the call may see; a line between entities the call
+/** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
+ *  it cites is out of use: a person named at a passage the call may see; a line between entities the call
  *  reads, from such a passage; or a match between two records, as candidates explain it. */
 function judged(
   state: OrgState,
@@ -61,6 +63,27 @@ function judged(
   return "arguments_malformed";
 }
 
+/** A proposal with the passage it cites as it is held, or the refusal of one that may not be cited; a match cites
+ *  none. */
+async function citedProposal(
+  state: OrgState,
+  ctx: CallContext,
+  proposal: OrganisationsProposal,
+): Promise<Outcome<OrganisationsProposal, CitationRefused, OffendingItems>> {
+  if ("match" in proposal) return accept(proposal);
+  const cited = await citePassage(
+    state.record,
+    ctx,
+    "person" in proposal ? proposal.person.passage : proposal.line.passage,
+  );
+  if (!cited.ok) return cited;
+  return accept(
+    "person" in proposal
+      ? { person: { ...proposal.person, passage: cited.value } }
+      : { line: { ...proposal.line, passage: cited.value } },
+  );
+}
+
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
 
@@ -84,11 +107,14 @@ export async function proposeToOrganisationsRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly proposal: WorkProposalId }, "arguments_malformed" | "entity_refused" | "passage_unknown"> {
+): Answer<{ readonly proposal: WorkProposalId }, "arguments_malformed" | "entity_refused" | CitationRefused> {
   const args = parseProposed<OrganisationsProposal>(given);
   if (!args.ok) return args;
-  const proposal = judged(state, ctx, args.value.proposal);
-  if (typeof proposal === "string") return refuse(proposal);
+  const read = judged(state, ctx, args.value.proposal);
+  if (typeof read === "string") return refuse(read);
+  const cited = await citedProposal(state, ctx, read);
+  if (!cited.ok) return cited;
+  const proposal = cited.value;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -151,7 +177,6 @@ export async function acceptOrganisationsProposalRun(
   | "not_a_member"
   | "proposal_unknown"
   | "entity_refused"
-  | "passage_unknown"
   | LineCode
   | "hypothesis_cited"
   | "hypotheses_unreadable"
@@ -169,20 +194,26 @@ export async function acceptOrganisationsProposalRun(
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  if ("person" in content) return await registerPerson(state, ctx, content.person.label, taking);
+  if ("person" in content) {
+    const cited = await citedProposal(state, ctx, content);
+    return cited.ok ? await registerPerson(state, ctx, content.person.label, taking) : cited;
+  }
   if (!("line" in content)) {
     const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
     return taken.ok ? accept({ made: null }) : taken;
   }
   const p = content.line;
+  const basis = { passage: p.passage };
+  const cited = await citedBy(state, ctx, basis);
   const line = judgeLine(
     state,
     ctx,
     { ...p, title: null, valid: { valid: { from: null, to: null } } },
-    { passage: p.passage },
+    basis,
     ctx.caller,
+    cited,
   );
-  if ("code" in line) return refuse(line.code, line.detail === null ? {} : { detail: line.detail });
+  if ("code" in line) return refusalOf(line);
   const hypothesis = hypothesisIn(state, p);
   if (!hypothesis.ok) return hypothesis;
   return inTransaction(state, ctx, (tx) => {

@@ -19,6 +19,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
@@ -28,6 +29,7 @@ import {
   type CallContext,
   call,
   createOps,
+  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -45,7 +47,9 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerPassageReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindEveryScope,
@@ -187,6 +191,10 @@ export type Bound = {
   readonly caller: PackageOps;
   readonly ctx: Contexts;
   readonly current: { jurisdiction: Jurisdiction };
+  /** Why a captured document is held out of use, by its id; any other is released. */
+  readonly heldFor: Map<string, string>;
+  /** Whether a document's passages lie inside it, by its id; any other's do. */
+  readonly inside: Map<string, boolean | null>;
   /** Admits the test callers; the ops admit no binding after. */
   admit(): Promise<Contexts>;
 };
@@ -195,10 +203,12 @@ export type Bound = {
 export type World = Bound & { readonly contracts: Contracts };
 
 /** Binds every package as the composition root would, short of starting contracts and admitting a caller; contracts'
- *  tables are the ones given, to bind them in an earlier shape. */
+ *  tables are the ones given, to bind them in an earlier shape; the record's reader of passages is registered unless
+ *  said otherwise. */
 export function bound(
   state: DurableObjectState,
   tables: PackageDeclaration<MeaningScope>["tables"] = CONTRACTS_PACKAGE.tables,
+  options: { readonly passageReader?: boolean } = {},
 ): Omit<Bound, "ctx"> {
   const clock = testClock();
   const store = value(
@@ -209,6 +219,20 @@ export function bound(
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
+  const heldFor = new Map<string, string>();
+  const inside = new Map<string, boolean | null>();
+  value(
+    registerUseReader(kernel, (document) => {
+      const code = heldFor.get(document);
+      return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
+    }),
+  );
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(kernel, ({ document }) =>
+        inside.has(document) ? (inside.get(document) as boolean | null) : true,
+      ),
+    );
   const intakeStore = value(bindPackage(store, INTAKE));
   const intake = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
   const own = value(bindPackage(store, { ...CONTRACTS_PACKAGE, tables }));
@@ -269,6 +293,8 @@ export function bound(
     intake,
     caller,
     current,
+    heldFor,
+    inside,
     admit: async () => ({
       ann: value(await admitCaller(ops, "ann")),
       bo: value(await admitCaller(ops, "bo")),
@@ -282,8 +308,9 @@ export function bound(
 export async function world(
   state: DurableObjectState,
   fill: (contracts: Contracts) => void = () => {},
+  options: { readonly passageReader?: boolean } = {},
 ): Promise<World> {
-  const b = bound(state);
+  const b = bound(state, undefined, options);
   const contracts = value(
     startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction, b.clock),
   );
@@ -373,7 +400,11 @@ export function captured(w: World, hidden = false): Id<string> {
             ...(hidden ? { restrictedTo: [ANNS] } : {}),
           },
           writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text: doc, sha256: null }],
+          files: [
+            { held: "inline", path: "bundle.md", text: doc, sha256: null },
+            // What was captured is a large file, so whether the document is in use is asked for.
+            { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 },
+          ],
           resolves: [],
         });
         if (!promoted.ok) return promoted;

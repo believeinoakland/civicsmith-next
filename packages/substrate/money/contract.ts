@@ -670,9 +670,10 @@ export const attestFigure: Op<
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give
- *  is refused as `recordFact` refuses it. */
+ *  is refused as `recordFact` refuses it, or the table's document went out of use as the rows were written. */
 export type RowRefusal =
   | BindingRefused
+  | DocumentNotInUse
   | FigureMalformed
   | TextMalformed
   | VocabularyUnknown

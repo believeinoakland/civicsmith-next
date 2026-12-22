@@ -7,7 +7,25 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../contracts"
+    },
+    {
+      "path": "../entities"
+    },
+    {
+      "path": "../money"
+    },
+    {
+      "path": "../time"
+    },
+    {
       "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/query"
     },
     {
       "path": "../../kernel/dimension"
@@ -29,18 +47,6 @@
     },
     {
       "path": "../../kernel/work"
-    },
-    {
-      "path": "../contracts"
-    },
-    {
-      "path": "../entities"
-    },
-    {
-      "path": "../money"
-    },
-    {
-      "path": "../time"
     }
   ]
 }

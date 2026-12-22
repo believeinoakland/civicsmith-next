@@ -9,8 +9,17 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql, transact } from "@civicsmith/kernel-store";
 import { type AsJson, entityOf, type Page } from "@civicsmith/substrate-entities";
-import type { CheckParameter, Detector, DetectorId, MoneyFactId, Noticed, Population } from "../contract.ts";
+import type {
+  CheckParameter,
+  CitationRefused,
+  Detector,
+  DetectorId,
+  MoneyFactId,
+  Noticed,
+  Population,
+} from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
+import { citePassage } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -199,7 +208,7 @@ export async function defineDetectorRun(
   | "detector_unknown"
   | "population_refused"
   | "recipe_malformed"
-  | "passage_unknown"
+  | CitationRefused
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
@@ -213,8 +222,8 @@ export async function defineDetectorRun(
   const derivation = memberText(args.value.derivation, PROSE_MAX);
   if (label === null || denominator === null || derivation === null) return refuse("text_malformed");
   if ([label, denominator, derivation].some((words) => FORBIDDEN.test(words))) return refuse("text_malformed");
-  const held = args.value.detector === null ? null : versionRow(state, args.value.detector);
-  if (args.value.detector !== null && held === null) return refuse("detector_unknown");
+  const named = args.value.detector;
+  if (named !== null && versionRow(state, named) === null) return refuse("detector_unknown");
   const population = readPopulation(args.value.population);
   if (population === null) return refuse("population_refused");
   const at = state.now();
@@ -233,8 +242,9 @@ export async function defineDetectorRun(
     if (isObject(cites) && keysAre(cites, ["passage"])) {
       const p = passage(cites.passage);
       if (p === null) return refuse("arguments_malformed");
-      if (!state.sees(ctx, p.document)) return refuse("passage_unknown");
-      cited = { passage: p };
+      const held = await citePassage(state.record, ctx, p);
+      if (!held.ok) return held;
+      cited = { passage: held.value };
     } else if (isObject(cites) && keysAre(cites, ["memberWord"]) && memberText(cites.memberWord) !== null)
       cited = { memberWord: memberText(cites.memberWord) as string };
     else return refuse("arguments_malformed");
@@ -257,6 +267,8 @@ export async function defineDetectorRun(
     return entity.ok && entity.value.kind === "person";
   });
   if (person !== undefined) return refuse("population_refused", { items: [person as Id<string>] });
+  // Read only now, after the last wait: another version may have been defined while the citations were judged.
+  const held = named === null ? null : versionRow(state, named);
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
   const stated = parameters.map((p) => ({ ...p, check: detector }));
@@ -283,8 +295,9 @@ export async function defineDetectorRun(
   return done.ok ? accept({ detector, version }) : done;
 }
 
-/** Switches a detector off or on for a project, as the caller's act: a participant who has joined it (the call's sight
- *  takes it in, never as a skeleton) and holds contribute. */
+/** Switches a detector off or on for a project, as the caller's act: a participant who has joined it, by their own
+ *  position, and holds contribute. An administrator's sight of a project they never joined is not joining. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export async function switchDetectorRun(
   state: MoneyState,
@@ -292,16 +305,20 @@ export async function switchDetectorRun(
   given: unknown,
 ): Answer<
   { readonly detector: DetectorId; readonly project: Id<string>; readonly on: boolean },
-  "arguments_malformed" | "detector_unknown" | "not_a_contributor"
+  "arguments_malformed" | "detector_unknown" | "not_a_contributor" | "positions_unreadable"
 > {
   const args = parseSwitchDetector(given);
   if (!args.ok) return args;
-  const held = versionRow(state, args.value.detector);
-  if (held === null) return refuse("detector_unknown");
+  const version = versionRow(state, args.value.detector);
+  if (version === null) return refuse("detector_unknown");
   const project = idText(args.value.project);
   if (project === null) return refuse("arguments_malformed");
-  if (!isMember(ctx) || !seesProject(ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
-  const detector = text(held.detector) as DetectorId;
+  if (!isMember(ctx)) return refuse("not_a_contributor");
+  const position = state.slots.position;
+  if (position === null) return refuse("positions_unreadable");
+  const held = position(ctx, project as Id<string>);
+  if ((held !== "joined" && held !== "owner") || !state.contribute(ctx)) return refuse("not_a_contributor");
+  const detector = text(version.detector) as DetectorId;
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,

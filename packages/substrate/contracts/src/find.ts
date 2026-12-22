@@ -1,0 +1,205 @@
+// What contracts answers to a search: each contract's own record, by its entity, to a call that sees all it rests on.
+import { bounds, type DateTime, type Validity } from "@civicsmith/found-civil-time";
+import type { FindDeclaration, FindField, RecordedAt } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
+import type { ContractRecord, HeldPassage, PeriodBound, TermsVersion } from "../contract.ts";
+import { contractOf } from "./acts.ts";
+import { heldVersion, indexed, recordOf } from "./bundle.ts";
+import { CONTRACT_KINDS, CONTRACT_TYPE } from "./declare.ts";
+import { isObject } from "./passages.ts";
+import {
+  type Candidate,
+  count,
+  field,
+  find,
+  type Holding,
+  keys,
+  madeAt,
+  parts,
+  recordedAt,
+  type Source,
+} from "./search.ts";
+import { type ContractsState, text } from "./state.ts";
+import { CONTRACT, SUBCONTRACT } from "./tables.ts";
+
+export const CONTRACTS_LOOK_MAX = 500 as const;
+
+/** How many contracts one statement of a look reads. */
+const ROWS = 100;
+
+export const CONTRACTS_FIND_FIELDS: readonly FindField[] = Object.freeze([
+  field("kind", "closed", { values: CONTRACT_KINDS }),
+  field("instrument", "id"),
+  field("versions", "number"),
+  field("terms_held", "date"),
+  field("start", "date"),
+  field("end", "date"),
+  field("longest_extension", "date"),
+]);
+
+/** The zone the jurisdiction holds, in which the days a search asks are read, or `null` where it holds none. */
+function zoneOf(state: ContractsState): string | null {
+  const zone = state.jurisdiction().view.time_zone as unknown;
+  return isObject(zone) && typeof zone.value === "string" ? zone.value : null;
+}
+
+/** Every passage a version of the terms cites: its text's, and each clause's and requirement's. */
+const passagesOf = (version: TermsVersion): readonly HeldPassage[] => [
+  ...version.text,
+  ...version.clauses.flatMap((clause) => [clause.passage, ...clause.requires.map((one) => one.quoted)]),
+];
+
+/** The record of a contract, where the call may see everything it rests on: the passages and the amending document of
+ *  every version of its terms, among which are the clauses its period cites. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function seenWhole(state: ContractsState, ctx: CallContext, contract: string): ContractRecord | null {
+  const entity = contractOf(state, ctx, contract);
+  const index = entity === null ? null : indexed(state, entity);
+  if (entity === null || index === null) return null;
+  const record = recordOf(state, ctx, entity, index);
+  const documents = (record.terms?.versions ?? []).flatMap((version) => [
+    ...passagesOf(version).map((one) => one.document),
+    ...(version.amendedBy === null || version.amendedBy === "withheld" ? [] : [version.amendedBy]),
+  ]);
+  return [...new Set(documents)].every((document) => state.sees(ctx, document)) ? record : null;
+}
+
+/** A bound of the period as a search asks of it: the instants its value covers, or undetermined where it is not
+ *  stated, which says neither that there is no bound nor when it falls. */
+// canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+// canon:8ghvb1 — Undetermined is a first-class answer
+function boundHolding(bound: PeriodBound): Holding {
+  const span = bound.stated === true ? bounds(bound.value as DateTime) : null;
+  if (span === null || "refused" in span) return { holds: "undetermined" };
+  const at = (instant: string | null) => (instant === null ? null : Date.parse(instant));
+  return { holds: "date", from: at(span.earliest), to: at(span.latest) };
+}
+
+function candidate(record: ContractRecord): Candidate {
+  const { contract, kind, terms, period } = record;
+  const versions = terms?.versions ?? [];
+  const latest = versions.at(-1);
+  const instrument = typeof terms?.instrument === "string" ? terms.instrument : null;
+  const cited = new Map(versions.flatMap(passagesOf).map((one) => [JSON.stringify(one.extent) + one.document, one]));
+  const stated = (bound: PeriodBound) => (bound.stated === true ? bound.value.value : null);
+  return {
+    place: { at: "", id: contract },
+    type: CONTRACT_TYPE,
+    concerns: () => [contract],
+    cites: () => [...cited.values()].map((one) => ({ document: one.document, extent: one.extent as never })),
+    texts: () => (instrument === null ? [] : [instrument]),
+    field: (name) => {
+      switch (name) {
+        case "kind":
+          return keys(kind);
+        case "instrument":
+          return keys(instrument);
+        case "versions": {
+          const held = versions.length;
+          return {
+            holds: "number",
+            order: held,
+            stands: (asked) => (held < asked ? "lower" : held > asked ? "higher" : "equal"),
+          };
+        }
+        case "terms_held":
+          return latest === undefined ? null : madeAt(latest.at);
+        case "start":
+          return boundHolding(period.start);
+        case "end":
+          return boundHolding(period.end);
+        case "longest_extension":
+          return boundHolding(period.longestExtension);
+        default:
+          return null;
+      }
+    },
+    valid: () => ({ valid: (period.term as unknown as Validity).valid }),
+    shown: () =>
+      parts({
+        kind,
+        instrument: instrument ?? undefined,
+        unpublished_at_source: terms !== null && instrument === null ? true : undefined,
+        versions: versions.length,
+        terms_held: latest?.at,
+        start: stated(period.start),
+        end: stated(period.end),
+        longest_extension: stated(period.longestExtension),
+      }),
+    grounds: () => ({
+      basis: { cites: [...new Set([...cited.values()].map((one) => one.document))] },
+      grade: { scale: "capture", letter: null },
+    }),
+  };
+}
+
+/** The contracts whose records the call sees whole, in the order of their entities' ids. */
+function* recordsSeen(state: ContractsState, ctx: CallContext, after: string): Iterable<ContractRecord> {
+  for (let id = after; ; ) {
+    const rows = state.rows(sql`SELECT entity FROM ${CONTRACT} WHERE entity > ${id} ORDER BY entity LIMIT ${ROWS}`);
+    for (const row of rows) {
+      const record = seenWhole(state, ctx, text(row.entity));
+      if (record !== null) yield record;
+    }
+    const last = rows.at(-1);
+    if (last === undefined || rows.length < ROWS) return;
+    id = text(last.entity);
+  }
+}
+
+const contracts = (state: ContractsState, ctx: CallContext): Source =>
+  function* (after) {
+    for (const record of recordsSeen(state, ctx, after?.id ?? "")) yield candidate(record);
+  };
+
+/** What is recorded at a document's passages: the text of each version, by who held the version; each clause and its
+ *  requirements, by who held the clause; and each standing join of a subcontract, by who joined it, as the
+ *  subcontract's. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+function* recordedIn(state: ContractsState, ctx: CallContext, document: string): Iterable<RecordedAt> {
+  if (!state.sees(ctx, document as Id<string>)) return;
+  const at = (contract: EntityId, passage: CitedPassage, by: string): RecordedAt[] =>
+    passage.document === document
+      ? [{ record: contract, type: CONTRACT_TYPE, extent: passage.extent as never, recordedBy: by as never }]
+      : [];
+  for (const record of recordsSeen(state, ctx, "")) {
+    const bundle = indexed(state, record.contract)?.bundle;
+    for (const version of record.terms?.versions ?? []) {
+      for (const one of version.text) yield* at(record.contract, one, version.by);
+      const held = bundle === undefined ? [] : heldVersion(state, ctx, bundle, Number(version.version)).clauses;
+      for (const clause of held)
+        for (const one of [clause.passage, ...clause.requires.map((required) => required.quoted)])
+          yield* at(record.contract, one, clause.by);
+    }
+  }
+  const joins: readonly Row[] = state.rows(
+    sql`SELECT subcontract, cites, author FROM ${SUBCONTRACT} WHERE withdrawn_by IS NULL ORDER BY seq`,
+  );
+  for (const row of joins)
+    yield* at(text(row.subcontract) as EntityId, JSON.parse(text(row.cites)) as CitedPassage, text(row.author));
+}
+
+/** What contracts declares to a search. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export function contractsFind(state: ContractsState): FindDeclaration {
+  const served = (): ContractsState => {
+    state.serve();
+    return state;
+  };
+  return {
+    fields: CONTRACTS_FIND_FIELDS,
+    find: (ctx, ask) => find(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX, /^$/),
+    count: (ctx, ask) => ({
+      ok: true,
+      value: count(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX),
+    }),
+    recordedAt: (ctx, ask) => ({
+      ok: true,
+      value: recordedAt(recordedIn(served(), ctx, ask.document), ask, CONTRACTS_LOOK_MAX),
+    }),
+  };
+}

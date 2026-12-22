@@ -3,6 +3,8 @@ import { workersSuite } from "@civicsmith/workers-test";
 
 workersSuite(new URL("./workers/start.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/facts.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/citations.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/find.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/sets.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/flows.cases.ts", import.meta.url));

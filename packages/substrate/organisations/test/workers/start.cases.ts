@@ -18,6 +18,7 @@ import {
   recordLine,
   registerBindingReader,
   registerHypothesisTest,
+  registerPositionReader,
   registerProjectConcerns,
   registerRosterSource,
   registerSourceReader,
@@ -94,6 +95,7 @@ export const Cases = casesObject({
       bindingReader: false,
       sourceReader: false,
       projectReader: false,
+      positionReader: false,
       before: (organisations) => {
         value(registerRosterSource(organisations, "payroll", () => ({ ok: true, value: [] })));
         refusedWith(
@@ -109,6 +111,10 @@ export const Cases = casesObject({
     await act(fresh, readLine, { line: "LIN-2026-0001" });
     refusedWith(
       registerHypothesisTest(fresh.organisations, () => false),
+      "slot_closed",
+    );
+    refusedWith(
+      registerPositionReader(fresh.organisations, () => null),
       "slot_closed",
     );
     refusedWith(

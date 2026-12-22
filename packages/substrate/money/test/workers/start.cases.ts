@@ -10,6 +10,7 @@ import {
   registerBindingResolver,
   registerHypothesisTest,
   registerLineReader,
+  registerPositionReader,
   startMoney,
 } from "../../contract.ts";
 import { act, document, factArgs, refusedWith, world } from "./support.ts";
@@ -47,7 +48,12 @@ export const Cases = casesObject({
       registerHypothesisTest(w.money, () => false),
       "slot_closed",
     );
-    const fresh = await world(s, { hypothesisTest: false, lineReader: false, bindingResolver: false });
+    const fresh = await world(s, {
+      hypothesisTest: false,
+      lineReader: false,
+      bindingResolver: false,
+      positionReader: false,
+    });
     await act(fresh, readFact, { fact: "MNY-2026-0001" });
     refusedWith(
       registerHypothesisTest(fresh.money, () => false),
@@ -59,6 +65,10 @@ export const Cases = casesObject({
     );
     refusedWith(
       registerBindingResolver(fresh.money, () => ({ ok: true, value: null })),
+      "slot_closed",
+    );
+    refusedWith(
+      registerPositionReader(fresh.money, () => null),
       "slot_closed",
     );
   },

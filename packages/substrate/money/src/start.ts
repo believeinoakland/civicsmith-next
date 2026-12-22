@@ -1,4 +1,4 @@
-// Starting money: its facts registered as a row kind with `kernel/record`, the flow kind and its read with
+// Starting money: its facts registered as a row kind with `kernel/record`, the flow kind, its read and find's with
 // `kernel/dimension`, the detectors' consumer with `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -25,6 +25,7 @@ import {
   switchDetectorRun,
 } from "./detectors.ts";
 import { seenRow } from "./facts.ts";
+import { moneyFind } from "./find.ts";
 import { authorityChainRun, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -62,9 +63,10 @@ export function startMoney(
   const row = registerRowKind(state.record, D.MONEY_FACT_ID, (id, ctx) => seenRow(state, ctx, id) !== null);
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const registered = registerDimension(state.dimension, {
-    recordTypes: [],
+    recordTypes: [D.MONEY_FACT_TYPE],
     relationshipKinds: [{ name: "money_flow", graded: true, hubBound: HUB_BOUND, class: "evidenced" }],
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    find: moneyFind(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const [flow] = registered.value;
