@@ -235,6 +235,28 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(shown).includes("conflict"));
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  "how many people a check counted is told as the reader may see them": async (s) => {
+    const w = await world(s);
+    const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+    await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+    await line(w, town, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
+    const pat = await entity(w, "person", "Pat Lee");
+    await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+    await line(w, pat, firm, { valid: days("2021-06-01", null) });
+    const basis = { passage: onPage(document(w, true)) };
+    await line(w, await entity(w, "person", "Kim Ray"), town, { valid: days("2018-01-01", "2020-12-31"), basis });
+    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
+    await fireOnce(w);
+    const counted = async (ctx: typeof w.ctx.ann, project: string) =>
+      (
+        await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx)
+      ).items.map((one) => one.counted);
+    assert.deepEqual(await counted(w.ctx.ann, PROJECT_A), [2]);
+    assert.deepEqual(await counted(w.ctx.bo, PROJECT_B), [1], "a post only a document Bo may not see states");
+  },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a result that holds only by a sector read from a document the reader may not see is withheld from them": async (
     s,
