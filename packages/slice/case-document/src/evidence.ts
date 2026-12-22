@@ -17,6 +17,7 @@ import {
   amountsOf,
   cellWords,
   countsWords,
+  creditWords,
   deletedWords,
   figureIn,
   figureWords,
@@ -310,8 +311,14 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "contradiction": {
         const contradiction = document.contradictions[cite.item];
         if (contradiction === undefined) return null;
-        const [one, other] = contradiction.sides;
-        return texts(one.says, "says" in other ? other.says : null, contradiction.publisherSays);
+        const { sides, standing, acknowledged, publisherSays } = contradiction;
+        return texts(
+          ...sides.map((side) => ("says" in side ? side.says : say("contradiction.not_carried"))),
+          say(`contradiction.${standing}`),
+          creditWords(say, acknowledged.by),
+          acknowledged.at,
+          publisherSays,
+        );
       }
       case "previous_edition": {
         const { previous } = document;

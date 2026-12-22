@@ -112,6 +112,7 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "chain[].grounds[].at": true,
   "chain[].legs[].accepted.accepted.at": true,
   "comments[].at": true,
+  "contradictions[].acknowledged.at": true,
   "materials[].attestations[].at": true,
   "materials[].author.asOf": true,
   "materials[].custody[].at": true,
@@ -338,7 +339,7 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
   for (const { text } of thinking) yield { text };
-  for (const { publisherSays: text } of contradictions) yield { text };
+  for (const { publisherSays: text, acknowledged } of contradictions) yield { text, on: acknowledged.at };
   for (const { ties: said, at: on } of ties) for (const text of said) yield { text, on };
   for (const { calculation, disclosed: text } of document.calculations) yield { text, at: { calculation } };
   for (const { key: finding, grounds, legs } of document.chain) {

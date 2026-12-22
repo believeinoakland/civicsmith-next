@@ -1217,16 +1217,40 @@ export const lensFingerprint: (
   statements: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[],
 ) => Sha256Hex = lensFingerprintImpl;
 
-/** One contradiction in the record that bears on a finding and stands unresolved, disclosed: which findings; its two
- *  sides, the first always one the case carries, the second perhaps a document's that it does not, said to be so and no
- *  more; and the publisher's words on it, if any. */
+/** How a contradiction that a case discloses stands. `in_tension`: it is not resolved.
+ *  `explained`: a member said how both sides can be so, and nothing shows it yet. `held_irreconcilable`: the team holds
+ *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
+ *  record that is not shown, because the publisher, or some member of the team, may not see it; that is all that is said
+ *  of how it stands, since more would tell of that record. */
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export type ContradictionStanding = "in_tension" | "explained" | "held_irreconcilable" | "not_shown";
+
+/** One contradiction in the record that bears on a finding, unresolved or held irreconcilable, disclosed: which findings;
+ *  how it stands; its two sides, the first always one the case carries, the second perhaps a document's that it does
+ *  not, said to be so and no more; who acknowledged it for this edition, credited as they chose, and when; and the
+ *  publisher's words on it, if any.
+ *
+ *  One that is `not_shown` has the side the case carries and no other. Neither this nor `notCarried` stands for the
+ *  other: a document not carried is one that every member of the team may see. Each form of the page marks one that is
+ *  `not_shown`, and says that the record and who holds it are not named. That the publisher's words name neither is not
+ *  judged here, and only somebody who knows of the record could. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
 export type DisclosedContradiction = {
   readonly findings: readonly string[];
-  readonly sides: readonly [CarriedSide, CarriedSide | { readonly notCarried: true }];
+  readonly acknowledged: { readonly by: Credit; readonly at: CaseMoment };
   readonly publisherSays: string | null;
-};
+} & (
+  | {
+      readonly standing: Exclude<ContradictionStanding, "not_shown">;
+      readonly sides: readonly [CarriedSide, CarriedSide | { readonly notCarried: true }];
+    }
+  | { readonly standing: "not_shown"; readonly sides: readonly [CarriedSide] }
+);
 
 /** One side of a contradiction that the case carries: where it is, and what it says. */
 export type CarriedSide = { readonly at: Cite; readonly says: string };
@@ -1705,8 +1729,10 @@ export type DocumentCheck =
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
    *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
-   *  with nothing cited for it, is one too. */
+   *  with nothing cited for it, is one too; and so is a contradiction that bears on no finding, a side of one that says
+   *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   | "reference_unlisted"
@@ -1747,8 +1773,13 @@ export type RecordCheck =
   /** A finding is not concluded by the project at the version named, or a version, bar or grade moved since. */
   // canon:enk06k — Only a concluded finding may be a member of a case
   | "finding_moved"
-  /** An unresolved contradiction on a finding is not disclosed, or the record's contradictions could not be read. */
+  /** A contradiction on a finding, unresolved or held irreconcilable, is not disclosed; it is disclosed otherwise than the
+   *  record has it, in how it stands or in who acknowledged it and when, or as anything but `not_shown` where some member
+   *  of the team may not see its other side; or the record's contradictions could not be read. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   | "contradiction_undisclosed"
   /** A document relied on is not released for use by the file safety verdict. */
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -2116,6 +2147,7 @@ export type FixedLabel =
   | `place_${EnvelopeItem}`
   | OpenedThinking["is"]
   | "accepted_by"
+  | "acknowledged"
   | "addressed_for"
   | "addressed_to"
   | "applied_to_claim"
@@ -2481,6 +2513,9 @@ export type FixedWordKey =
   | "photo.file_bytes_only"
   // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
   | "thinking.never_relied_on"
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  | `contradiction.${ContradictionStanding}`
   | "contradiction.not_carried"
   // canon:renb8p — Recreating is not endorsing
   | "check.what_it_shows"

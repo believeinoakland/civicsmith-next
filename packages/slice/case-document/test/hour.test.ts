@@ -122,6 +122,21 @@ test("an instant on the day an unnamed source's material came in is found wherev
     ["a reading", (at) => ({ acknowledgments: { ...acknowledgments, read: [{ by: ANA, at }] } }), {}],
     ["a draft tied", (at) => ({ acknowledgments: { ...acknowledgments, draft: { tiedBy: ANA, at } } }), {}],
     ["a tie", (at) => ({ ties: [{ by: ANA, at, signs: true, ties: [] }] }), {}],
+    [
+      "a contradiction acknowledged",
+      (at) => ({
+        contradictions: [
+          {
+            findings: [],
+            standing: "not_shown",
+            acknowledged: { by: ANA, at },
+            sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "x" }],
+            publisherSays: null,
+          },
+        ],
+      }),
+      {},
+    ],
     ["a comment", (at) => ({ comments: [{ by: ANA, at, text: "Good" }] }), {}],
     [
       "a set of reasons",
@@ -376,6 +391,8 @@ test("the hour in the team's own words of what it did is found wherever a case h
         contradictions: [
           {
             findings: [],
+            standing: "in_tension",
+            acknowledged: { by: ANA, at: day(april) },
             sides: [{ at: { to: "leg", ...ofLease, leg: 0 }, says: "x" }, { notCarried: true }],
             publisherSays,
           },
