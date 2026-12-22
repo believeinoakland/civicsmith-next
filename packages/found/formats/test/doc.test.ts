@@ -1780,7 +1780,7 @@ test("a file's own properties are read as it writes them, and where they are dam
     assert.deepEqual(await unreadOf(bytes), ["properties-unread \u0005SummaryInformation"]);
   }
   // Of a text in a code page that is not read, what is not ASCII is not guessed at; the rest is given.
-  for (const page of [437, 10006, 10029, 37]) {
+  for (const page of [864, 10006, 10029, 37]) {
     const bytes = file(
       set(
         property(1, [...u32(2), ...u16(page), 0, 0]),

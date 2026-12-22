@@ -637,12 +637,15 @@ test("a workbook of Excel 5 or 95 is read in the code page it states, its refere
   assert.deepEqual(externalLinks, [{ part: "Book/SП", type: "SupBook", target: "D:\\b.xls" }]);
 
   // A page this package does not decode leaves its plain texts read, and no other guessed.
-  const dos = await cells(X.xls({ ...given, before: [rec(0x0042, u16(850))] }), "S\uFFFD");
+  const dos = await cells(X.xls({ ...given, before: [rec(0x0042, u16(864))] }), "S\uFFFD");
   assert.deepEqual(dos.rows[0], [null, "plain"]);
   assert.deepEqual(dos.undetermined[0], { row: 1, column: 1, code: "encoding-undetermined" });
+  // One of DOS is read in its own characters, which no platform decodes.
+  const western = await cells(X.xls({ ...given, before: [rec(0x0042, u16(850))] }), "S\u00a4");
+  assert.deepEqual(western.undetermined, []);
   // The envelope has no place to say that a name of a sheet, or of what the workbook defines, is read in part.
   const undecodable = { ok: false, code: "part-undecodable", part: "Book", detail: null };
-  const rough = { before: [rec(0x0042, u16(850))], biff5: true };
+  const rough = { before: [rec(0x0042, u16(864))], biff5: true };
   assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S\xcf" }], ...rough })), undecodable);
   const named = rec(0x0018, u16(0), [0, 2], u16(3, 0, 0), u32(0), X.latin("n\xcf"), INT(1));
   assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S" }], after: [named], ...rough })), undecodable);

@@ -380,7 +380,7 @@ test("a directory known in part, and names that cannot be read whole, are stated
   const lost = rec(0x0017, [9, 1, 1], X.latin("D"));
   const old = X.xls({
     biff5: true,
-    before: [rec(0x0042, u16(850))],
+    before: [rec(0x0042, u16(864))],
     sheets: [{ name: "S\xcf", records: [num(0, 0, 1), rec(0x0017, [4, 1, 1], X.latin("Dx\xcf"))] }],
     after: [name, lost],
   });
