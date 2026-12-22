@@ -167,6 +167,21 @@ export const DERIVATION_MADE = table(
   ]),
 );
 
+/** Each document that a derivation through an entity left a pair out for, since it was not released for use, and when the
+ *  consumer last asked whether it is: the record tells nobody of a release, so it is asked again until the pairs are
+ *  made. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export const AWAITING_USE = table(
+  "awaiting_use",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT NOT NULL, document TEXT NOT NULL, asked_ms INTEGER NOT NULL, PRIMARY KEY (entity, document))`,
+  ]),
+);
+
 /** How far the consumer has read entities' feed of changed resolutions. */
 export const FEED = table(
   "feed",
@@ -187,5 +202,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLACEMENT,
   DERIVATION,
   DERIVATION_MADE,
+  AWAITING_USE,
   FEED,
 ]);

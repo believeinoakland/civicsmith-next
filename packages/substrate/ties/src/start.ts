@@ -60,7 +60,7 @@ import {
   withdrawFromTheme,
   withdrawStepSource,
 } from "./declare.ts";
-import { chooseRun, derivationOwed, deriveChanged, deriveRun } from "./derive.ts";
+import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
 import { attachRun, judgeFileRun, judgeSharedRun, recordFilesRun } from "./evidenced.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -149,7 +149,7 @@ export function startTies(
       subject.edges.some(restsOnTheme) ? [{ code: "theme_leg", severity: "error", path: "bundle.md" }] : [],
   });
   if (!check.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: check.code });
-  const owed = (now: Instant) => (derivationOwed(state) ? now : null);
+  const owed = (now: Instant) => derivationDue(state, now);
   const consumer = registerConsumer(start.scheduler, {
     name: "connection-derive",
     phase: must(parsePhase(DERIVE_PHASE), "the consumer's phase"),

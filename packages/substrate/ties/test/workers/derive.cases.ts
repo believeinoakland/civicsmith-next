@@ -290,6 +290,34 @@ export const Cases = casesObject({
       assert.deepEqual([one?.pairs, one?.overBound, one?.notInUse, one?.strongest], [0, false, true, null]);
     },
 
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:cfey59 — Every consumer states its own due; the scheduler supplies none
+  "a document released again reaches the pairs left out for it, with no resolution changed, within the hour it is asked again":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const held = capture(w, { original: true });
+      value(await act(w, resolve, { document: held, references: [ref(held, "Pat Lee")] }));
+      const clear = await naming(w, ["Pat Lee"]);
+      const ends = async () =>
+        value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items.map((one) =>
+          [one.from, one.to].sort(),
+        );
+      const ran = async () => (await fire(w.scheduler)).ran.includes("connection-derive" as never);
+      w.outOfUse.add(held);
+      assert.equal(await ran(), true);
+      assert.deepEqual(await ends(), []);
+      w.outOfUse.clear();
+      assert.equal(await ran(), false, "asked at the derivation, it is not asked again at once");
+      assert.deepEqual(await ends(), []);
+      w.clock.advance(3_600_000);
+      assert.equal(await ran(), true);
+      assert.deepEqual(await ends(), [[held, clear].sort()]);
+      w.clock.advance(3_600_000);
+      assert.equal(await ran(), false, "nothing is waited for once the pairs are made");
+      assert.equal(derivationsMade(w.ties, null, 10).derivations.length, 2);
+    },
+
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
   "the consumer derives through at most a batch of entities a firing, and the rest at the next": async (state) => {

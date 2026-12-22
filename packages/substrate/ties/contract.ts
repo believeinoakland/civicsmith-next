@@ -456,7 +456,7 @@ export type BoundMalformed = "bound_malformed";
  *  documents that resolve to it, one per pair, each graded by its weaker end's strongest resolution, asserted by the
  *  system on the pair rule's current version, as the scheduler's consumer does for every entity whose resolutions
  *  changed. A pair with a document not released for use is never made: held already, it stays as it was; otherwise it
- *  is left out until a derivation runs after the document's release. With the pair rule turned off, it derives nothing.
+ *  is left out, and the consumer, which asks again each hour whether the document is released, makes it once it is. With the pair rule turned off, it derives nothing.
  *  A derivation never runs through a declared relation or a theme. */
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most

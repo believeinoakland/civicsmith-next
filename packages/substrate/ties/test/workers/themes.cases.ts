@@ -7,15 +7,18 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askForWork, parseWorkProposalId } from "@civicsmith/kernel-work";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptThemeProposal,
+import {
+  acceptThemeProposal,
   connectionKinds,
   declareTheme,
   placeInTheme,
   proposeForTheme,
   readTheme,
+  setAsideThemeProposal,
   THEME_PLACEMENT_WORK,
   themes,
-  withdrawFromTheme, setAsideThemeProposal } from "../../contract.ts";
+  withdrawFromTheme,
+} from "../../contract.ts";
 import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
 
 const D = (who: string) => ({ scale: "testimony", letter: "D", author: actor(who) });
