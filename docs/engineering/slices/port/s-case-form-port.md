@@ -21,7 +21,7 @@
 | `case-preparation` | two causes in `CHECK_VOIDS`, and `hour` left out of `FaultPlace`: nothing compiled without them, and item 368 had merged | none |
 
 ## Tests
-Run once at the end, all passing: basis 73, case-document 185, bias 100, publication 84, public-read 80, case-checker 117, network 61 (its fixture changed); type-check and Biome clean. Added 15, and 4 that proved the old rule replaced (basis 2, case-document 2). The checker has no new test: its specification test is wider, and it grades by the changed code. The old tests were read for DEC-102 alone; the old code has none of the rest.
+Run once at the end, all passing: basis 73, case-document 185, bias 100, publication 84, public-read 80, case-checker 117, network 61 (its fixture changed); type-check and Biome clean. Added 15, and 4 that proved the old rule replaced (basis 2, case-document 2). The checker has no new test: its specification test is wider, and it grades by the changed code. No old test was ported: these rules are later than the old code, and its tests were not read.
 
 ## Notices met: to be closed with this pull request
 - `basis`, all: `ntdpcemgn` `nwz0jxjz9` `n9bfm481g`. `case-document`, all: `nefgpkf8x` `nhh9tz6cm` `n1sk5cyrq` `n7jfj7awk`. `case-checker`, all: `n46rz4036` `nkjye5gh4` `nx6evjb8w`. `bias`, all: `nkvtrt7a8` `nbek6e76q` `nwg8hfjmx` `nkqfphggk`.
@@ -41,9 +41,8 @@ Run once at the end, all passing: basis 73, case-document 185, bias 100, publica
 ## `sayHowTheyKnow` and `how_they_know`, read as if new
 Both stand in `slice/case-preparation`, not in `slice/case-drafts`, so they are for the coordinator:
 1. The comment on `CaseWant` doesn't list `how_they_know` among what the owners alone are told. It should: it tells that the material came from somebody unnamed.
-2. `NotInTheCase` should be the answer for material the owner may not see; the refusal as written would tell that it is there.
-3. `WANTED_AS` should map it to `withheld_source_unexplained`. `HowTheyKnow` and `HourToldBy` are `slice/case-document`'s now, with two codes more (`instant`, `order`).
-4. Nothing asks a member whether they know the source, nor records what shows a document genuine. The act otherwise does what `c9t9tb` asks.
+2. `WANTED_AS` should map it to `withheld_source_unexplained`. `HowTheyKnow` and `HourToldBy` are `slice/case-document`'s now, with two codes more (`instant`, `order`).
+3. Nothing asks a member whether they know the source, nor records what shows a document genuine. The act otherwise does what `c9t9tb` asks.
 
 ## Owed by others
 - **`intake/sources`:** record, and give by `attributionOf`, which member knows the source and what shows a document genuine. Recommended there, since it already keeps why a name is withheld. Its `WithheldReason` keeps back whether the team knows who they are; `c9t9tb` is Bob's and later, so a case now says it.
