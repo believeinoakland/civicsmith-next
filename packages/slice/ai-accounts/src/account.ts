@@ -12,7 +12,7 @@ import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts"
 import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { ACCOUNT, LISTED, LOAN, ORDER_RULE } from "./tables.ts";
-import { PAID_USES } from "./words.ts";
+import { type KeyWay, PAID_USES } from "./words.ts";
 
 /** What a provider was last said to be doing, and the instant from which it is tried again. */
 export type HealthHeld = {
@@ -21,8 +21,6 @@ export type HealthHeld = {
   readonly until: Instant | null;
   readonly over: number;
 };
-
-type KeyWay = "key" | "key_at_gateway";
 
 export type Account = {
   readonly account: C.AiAccountId;
@@ -322,6 +320,12 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
 
 // ---- as it is answered ----
 
+/** The words of its provider's that keep an account, as it is connected, to the time its person is there. */
+export const presenceWords = (catalog: Catalog, { plan, way }: Account): readonly C.PresenceWords[] =>
+  (catalog.plan(plan)?.whilePresent ?? [])
+    .filter(({ ways }) => ways.includes(way))
+    .map(({ ways: _, ...words }) => words);
+
 /** The AIs an account serves, in its order: the order set, or every one its plan reaches, those listed since among
  *  them. */
 export function servedBy(catalog: Catalog, held: Account): readonly AiView[] {
@@ -363,6 +367,7 @@ export const wholeOf = (
   connected: held.connected,
   uses: held.uses,
   exploring: held.exploring,
+  whilePresent: presenceWords(catalog, held),
   openedTo: {
     projects: openFor(state, held, "projects") !== null,
     members: openFor(state, held, "members") !== null,

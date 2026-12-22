@@ -2,20 +2,21 @@
 // provider's account. The main program names a connection and asks for a call; the keyholder adds the token, calls only
 // the addresses its provider's row fixes, and streams the answer back. A token comes to it from the provider's own
 // sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through the
-// main program. A provider is a row of data. By the same address it takes two keys that no connection holds: an API key
-// for the installation's gateway, which it puts in Cloudflare's store and keeps nowhere; and the key of one test of an
-// AI, which it holds for that test alone and adds to the tester's calls. Where a provider has a program of its own, the
-// keyholder starts and runs it for each member's sign-in, by the code of `fleet/provider-programs`, which it bundles; it
-// keeps that sign-in between the program's runs, takes the code its page gave, and is the program's one way to its
-// provider. This module is what the main program imports, and the AI tester's Worker for its own door: the rows, the
-// requests and answers, and typed clients over the bindings they hold. What the main program asks of the providers'
-// programs has its client in `fleet/provider-programs`. It never reaches the program itself, whose entry is
-// `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and
+// main program. A provider is a row of data, and so is each door where one takes a key. By the same address it takes
+// two keys that no connection holds: an API key for the installation's gateway, which it puts in Cloudflare's store and
+// keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the tester's calls.
+// Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of
+// `fleet/provider-programs`, which it bundles; it keeps that sign-in between the program's runs, takes the code its
+// page gave, and is the program's one way to its provider. This module is what the main program imports, and the AI
+// tester's Worker for its own door: the rows, the requests and answers, and typed clients over the bindings they hold.
+// What the main program asks of the providers' programs has its client in `fleet/provider-programs`. It never reaches
+// the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and
 // nothing here carries a sentence a person reads.
 
 import type { GiveForm } from "@civicsmith/fleet-provider-programs";
 import { keyholder as keyholderImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
+import { keyDoors as keyDoorsImpl } from "./src/key-doors.ts";
 import { keyholderLimits as keyholderLimitsImpl } from "./src/limits.ts";
 import { providers as providersImpl } from "./src/providers.ts";
 import { testCalls as testCallsImpl } from "./src/test-client.ts";
@@ -63,6 +64,9 @@ export type StorePlace = Named<"place">;
 /** A provider as the gateway names it in its addresses, one of the account's own custom providers among them: 1 to 100
  *  small letters, digits, `-` or `_`. */
 export type GatewayProvider = Named<"gateway-provider">;
+
+/** A door's id, as its row has it. */
+export type KeyDoorId = Named<"key-door">;
 
 /** The name of one test of an AI, new for each: 1 to 128 letters, digits, `-` or `_`. */
 export type TestName = Named<"test">;
@@ -153,6 +157,46 @@ export type ProviderRow = {
  *  installed may be another build: what it serves is what its `version` says. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const providers: readonly ProviderRow[] = providersImpl;
+
+// ---- where a key is taken ----
+
+/** A form in which an AI is asked, by the name of the adapter that writes it: OpenAI's Responses, the chat completions
+ *  that most hosts take, or Anthropic's Messages. */
+export type CallForm = "openai-responses" | "openai-chat" | "anthropic-messages";
+
+/** Where a provider takes an API key, as data, by which a call made under that key is addressed through the gateway. No
+ *  key passes by a door here: `beginKey` puts it in the gateway's store under `gateway`, and the gateway adds it.
+ *
+ *  - `gateway` is the provider as the gateway names it, in its addresses and in its store.
+ *  - `custom` is what the account's gateway is told of a provider it doesn't know by itself, `null` for one it does. The
+ *    installation tells it before a key is given for the door.
+ *  - `forms` are the forms the provider takes there: each with its path after the gateway's own address for the
+ *    provider, and the field that bounds the tokens an answer may take. In the chat form, where providers name it in two
+ *    ways, it is the one the provider's pages give, `null` where they give none, so an answer there has no bound; in the
+ *    other two it is the form's own. What a provider counts under it is the provider's: xAI's leaves out what the AI
+ *    reasons, so an answer there may take more than was allowed it.
+ *  - `conversation` is the header in which the provider requires a steady name for each conversation, `null` for one that
+ *    doesn't.
+ *
+ *  A provider with a second address for another kind of account has a door for each. Every door is as the provider's
+ *  pages and the gateway's say, and none was tried with a key: the first call by one is what proves it. */
+export type KeyDoor = {
+  readonly id: KeyDoorId;
+  readonly gateway: GatewayProvider;
+  readonly custom: { readonly slug: string; readonly name: string; readonly base: string } | null;
+  readonly forms: readonly {
+    readonly form: CallForm;
+    readonly path: string;
+    readonly bound: "max_output_tokens" | "max_tokens" | "max_completion_tokens" | null;
+  }[];
+  readonly conversation: string | null;
+};
+
+/** The doors this build knows. One is added by a row. A row says how a key is used there, and not whether a kind of
+ *  account may be: that is for the list of AIs, which names the door of each plan it offers by key. */
+// canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+export const keyDoors: readonly KeyDoor[] = keyDoorsImpl;
 
 // ---- a connection ----
 
