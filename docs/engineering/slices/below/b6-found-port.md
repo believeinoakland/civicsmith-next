@@ -89,7 +89,7 @@
 | `found/formats-pdf` `PageRange`, `images-over-bound` | a range also ends at 65,536 pictures (V4) | `found/reading` |
 | `found/jurisdictions` `ConflictCode`, `GuideState` | wording: the new conflict (V9) | `slice/guides` |
 
-**Tests:** formats 504, formats-pdf 213, reading 132, jurisdictions 223, all passing; every package that uses `found/formats-pdf` type-checks; Biome clean. Four assertions were changed because the finding showed that they held the defect: a stray byte in a text was in no part (V1); the older Excel picture had no cell (V8); a workbook's view and a silent profile (V9, V10).
+**Tests:** formats 504, formats-pdf 213, reading 132, jurisdictions 223, all passing; every package that uses `found/formats-pdf` type-checks; Biome clean. Assertions changed because they held a defect: a stray byte in a text was in no part, and parts were of 1 MB (V1); a kind one profile says follows no procedure, beside a silent one, needed no guide (V9). The older Excel picture's test now writes a real anchor (V8).
 
 **For the merge:** `claude/s-structure` changes the same files of `found/formats` (`contract.ts`, `cursor.ts`, `docx/story.ts`, `docx/index.ts` among them). The cursor's form is 3 here, as before; if both land, it moves once more.
 
