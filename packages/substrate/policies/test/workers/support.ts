@@ -526,6 +526,12 @@ export function captured(
       const receipt = recordReceipt(w.provenance, t, w.ctx.ann, digest, made.bundle, "document", {
         route: "direct",
         locator: { locator: "address", address: `https://clerk.example.gov/${captures}.pdf` },
+        fetch: {
+          retrievedFrom: `https://clerk.example.gov/${captures}.pdf`,
+          onBehalfOf: w.ctx.ann.caller,
+          directedBy: { directed: "none" },
+          signedInAs: null,
+        },
         servedBy: "clerk.example.gov",
         hostAlone: true,
         otherOrigins: [],

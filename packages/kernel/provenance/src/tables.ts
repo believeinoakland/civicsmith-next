@@ -75,9 +75,9 @@ export const PARTS = table(
 );
 
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
- *  built (as JSON), the instant, the actor and its class, the kind of evidence, the content authority assigned at
- *  capture (as JSON, its status apart for reading), the source address it was read at (or `null`), and how many
- *  containers it lies inside. */
+ *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
+ *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
+ *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. */
 // canon:pspvfz — Provenance
 export const RECEIPTS = table(
   "receipts",
@@ -85,7 +85,7 @@ export const RECEIPTS = table(
   ["seq"],
   restricted(
     created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
+      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, fetch TEXT, source TEXT, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
       sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
       sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
       sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,

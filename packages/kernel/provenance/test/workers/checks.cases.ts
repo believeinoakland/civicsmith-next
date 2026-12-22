@@ -261,6 +261,13 @@ function receiptRow(bytes: Sha256Hex, columns: Readonly<Record<string, string>>)
     project: null,
     route: "direct",
     fetched: 1,
+    fetch: canonicalJson({
+      retrievedFrom: "https://clerk.example.gov/minutes.pdf",
+      onBehalfOf: "ann",
+      directedBy: { directed: "none" },
+      signedInAs: null,
+    }),
+    source: null,
     hops: canonicalJson([{ who: "clerk.example.gov" }]),
     at: "2026-12-21T09:30:00.250Z",
     by_actor: "ann",

@@ -108,10 +108,11 @@ export function weightOf(
   const sourceAuthority = authorityOf(kernel, ctx, capture);
   if (receipts.length === 0 || sourceAuthority === null) return refuse("capture_unseen");
   const chainIntegrity = receipts.map(
-    ({ receipt }): ChainIntegrity =>
+    ({ fetch, receipt }): ChainIntegrity =>
       Object.freeze({
         route: receipt.route,
         fetched: receipt.fetched,
+        signedInAs: fetch?.signedInAs ?? null,
         hops: receipt.hops,
         length: receipt.hops.length,
         stated: receipt.hops.filter((hop) => hop.binding === "stated").length,
