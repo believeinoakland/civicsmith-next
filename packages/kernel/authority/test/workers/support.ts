@@ -50,12 +50,15 @@ import {
   joinProject,
   type KeepAway,
   type MemberSecrets,
+  type PauseKind,
   type ProjectId,
   type ProjectName,
   type ProjectSight,
   registerKeepAway,
   registerMemberSecrets,
+  registerPauseReader,
   type SightCode,
+  type StoodBehind,
   startAuthority,
   type WorkingCapability,
 } from "../../contract.ts";
@@ -145,11 +148,12 @@ export const ONE_TIME = "the-one-time-password";
 export const PASSWORD = "a long enough password";
 
 /** Authority bound over the case's own object and started, with ops' seams registered and a dependent package bound;
- *  `register` false leaves the seam of member secrets unregistered, and `keepAway` false the reader of what is kept
- *  from AI, which otherwise answers `limit.away`: nothing, until a case sets it. */
+ *  `register` false leaves the seam of member secrets unregistered; `keepAway` false the reader of what is kept from
+ *  AI, which otherwise answers `limit.away`: nothing, until a case sets it; and `pauses` names the kinds of what a
+ *  deactivation pauses that have a reader, both unless given, each answering `behind`: nothing, until a case sets it. */
 export function world(
   state: DurableObjectState,
-  options: { readonly register?: boolean; readonly keepAway?: boolean } = {},
+  options: { readonly register?: boolean; readonly keepAway?: boolean; readonly pauses?: readonly PauseKind[] } = {},
 ) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -175,6 +179,18 @@ export function world(
   if (options.register !== false) value(registerMemberSecrets(root, secrets));
   const limit: { away: KeepAway | null } = { away: { team: false, projects: [] } };
   if (options.keepAway !== false) value(registerKeepAway(root, () => limit.away));
+  const behind: Record<PauseKind, () => Promise<readonly StoodBehind[] | null>> = {
+    watch: async () => [],
+    sweep: async () => [],
+  };
+  const asked: Actor[] = [];
+  for (const kind of options.pauses ?? (["watch", "sweep"] as const))
+    value(
+      registerPauseReader(root, kind, async (member) => {
+        asked.push(member);
+        return behind[kind]();
+      }),
+    );
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const admit = async (credential?: string): Promise<CallContext> => value(await admitCaller(ops, credential));
@@ -276,6 +292,8 @@ export function world(
     own,
     kept,
     limit,
+    behind,
+    asked,
     seedAdministrator,
     admit,
     act,

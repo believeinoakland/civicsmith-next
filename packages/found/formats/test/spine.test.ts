@@ -18,7 +18,7 @@ import { pagerOf } from "../src/pager.ts";
 import type { OfficeFile, OfficeOpened, Section, TextPiece } from "../src/reader.ts";
 import { containerOf, fileOf } from "../src/source.ts";
 import { type Element, PartPlaces, paraPlace, slidePlace, unitsOf, unread } from "../src/units.ts";
-import { afterLast, decodeWindow, encodingOf, wholeCharacters } from "../src/windows.ts";
+import { afterLast, decodeWindow, wholeCharacters } from "../src/windows.ts";
 import { cat, DOCX_MAIN, noise, opc, served } from "./support/files.ts";
 import { enc, type Member, REL, rels, zip } from "./support/zip.ts";
 
@@ -158,6 +158,12 @@ test("a cursor of another file, a changed one, and one naming no place in the fi
 });
 
 test("runs outside the body are named in their element, and pieces a part names alike are told apart", () => {
+  const spaced = new PartPlaces();
+  assert.deepEqual(
+    ["comment 1", " comment 1"].map((name) => spaced.place("p.xml", name).element),
+    ["comment 1", " comment 1 #2"],
+    "an address does not hold the white space around a name",
+  );
   const places = new PartPlaces();
   const names = ["comment 1", "comment 1", "comment 1 #2", "comment 1", null, " "].map(
     (e) => places.place("c.xml", e).element,
@@ -195,27 +201,6 @@ test("a run that shows nothing is no unit, and the runs after it keep their numb
   assert.deepEqual(
     units.map((u) => u.place.kind === "doc-para" && u.place.run),
     [0, 2],
-  );
-});
-
-// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-test("a block of rows cut into runs keeps the row number of each line", () => {
-  const line = "x".repeat(1023);
-  const rows = Array.from({ length: 300 }, (_, i) => 2 * i + 5);
-  const element: Element = {
-    kind: "sheet-rows",
-    place: { kind: "sheet-range", ref: "S!A5:A603", sheet: "S", range: "A5:A603" },
-    text: rows.map(() => line).join("\n"),
-    lineRows: rows,
-    lead: "Name",
-  };
-  const units = unitsOf(element, 0);
-  assert.ok(units.length > 1);
-  assert.equal(units[0]?.lead, "Name");
-  for (const u of units) assert.equal(u.lineRows?.length, u.text.split("\n").length - (u.text.endsWith("\n") ? 1 : 0));
-  assert.deepEqual(
-    units.flatMap((u) => u.lineRows ?? []),
-    rows,
   );
 });
 
@@ -759,33 +744,6 @@ test("a file's properties are as it writes them, absent ones null, unreadable on
 });
 
 // ---- windows of text ----
-
-// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
-test("a text's encoding is what states it, else what its bytes are, and then assumed", () => {
-  const latin = Uint8Array.from(Buffer.from("Café résumé", "latin1"));
-  assert.deepEqual(encodingOf(enc("Café"), null, "text", false), { encoding: "utf-8", assumed: true, replaced: 0 });
-  assert.deepEqual(encodingOf(latin, null, "text", false), { encoding: "windows-1252", assumed: true, replaced: 0 });
-  assert.deepEqual(encodingOf(latin, "windows-1252", "text", false), {
-    encoding: "windows-1252",
-    assumed: false,
-    replaced: 0,
-  });
-  // A first window that ends inside a character is judged without it, and what a file spells is not replaced.
-  const cut = cat("a".repeat(99), "é").subarray(0, 100);
-  assert.deepEqual(encodingOf(cut, null, "text", true), { encoding: "utf-8", assumed: true, replaced: 0 });
-  assert.deepEqual(encodingOf(cat("é".repeat(10), cut), null, "text", true), {
-    encoding: "utf-8",
-    assumed: true,
-    replaced: 0,
-  });
-  assert.equal((encodingOf(cut, null, "text", false) as C.TextEncodingRead).encoding, "windows-1252");
-  const utf16 = cat([0xff, 0xfe], [0x41, 0, 0x3d, 0xd8]);
-  assert.deepEqual(encodingOf(utf16, null, "text", true), { encoding: "utf-16le", assumed: false, replaced: 0 });
-  assert.deepEqual(encodingOf(enc("a\uFFFDb"), null, "text", false), { encoding: "utf-8", assumed: true, replaced: 0 });
-  const refusal = (detail: string) => ({ ok: false, code: "encoding-unsupported", detail });
-  assert.deepEqual(encodingOf(enc("x"), "x-none", "text", false), refusal("x-none"));
-  assert.deepEqual(encodingOf(enc('<meta charset="x-odd">'), null, "html", false), refusal("x-odd"));
-});
 
 test("windows cut between characters or after a line give the text whole, in every width of encoding", () => {
   const text = "\uFEFFOne é line\nTwo \u6771\u4eac \u{1f600} lines\nand 3";

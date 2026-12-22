@@ -145,16 +145,27 @@ export function readDate(state: OrgState, given: unknown): AsJson<DateTime> | nu
   return at as AsJson<DateTime>;
 }
 
+/** The moment a bound of a validity states, or `null` where it states none or its event's is not read. */
+function statedAt(valid: AsJson<Validity>, side: "from" | "to"): When | null {
+  const bound = valid.valid[side];
+  if (typeof bound === "string")
+    return moment(bound, (valid.valid.precision ?? "day") as Precision, valid.valid.zone ?? "UTC");
+  return isObject(bound) && bound.at !== undefined && bound.at !== null ? (bound.at as When) : null;
+}
+
+/** A validity as a search is answered it: as read, or with neither bound stated where an event has since moved and left
+ *  its end before its start, so that every day of it is undetermined. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function inOrder(valid: AsJson<Validity>): AsJson<Validity> {
+  const [from, to] = [statedAt(valid, "from"), statedAt(valid, "to")];
+  if (from === null || to === null || compare(from, to) !== "after") return valid;
+  return { valid: { ...valid.valid, from: null, to: null } };
+}
+
 /** The first moment a validity states, as civil time compares it, or `null` where its start is not stated or not
  *  read; ordering a career by it puts undated lines last. */
 export function startOf(valid: AsJson<Validity>): string | null {
-  const from = valid.valid.from;
-  const at: When | null =
-    typeof from === "string"
-      ? moment(from, (valid.valid.precision ?? "day") as Precision, valid.valid.zone ?? "UTC")
-      : isObject(from) && from.at !== undefined && from.at !== null
-        ? (from.at as When)
-        : null;
+  const at = statedAt(valid, "from");
   if (at === null) return null;
   const span = bounds(at);
   return "refused" in span ? null : span.earliest;
@@ -162,13 +173,7 @@ export function startOf(valid: AsJson<Validity>): string | null {
 
 /** The last moment a validity states (the first instant after its end), or `null` where its end is not stated. */
 export function endOf(valid: AsJson<Validity>): string | null {
-  const to = valid.valid.to;
-  const at: When | null =
-    typeof to === "string"
-      ? moment(to, (valid.valid.precision ?? "day") as Precision, valid.valid.zone ?? "UTC")
-      : isObject(to) && to.at !== undefined && to.at !== null
-        ? (to.at as When)
-        : null;
+  const at = statedAt(valid, "to");
   if (at === null) return null;
   const span = bounds(at);
   return "refused" in span ? null : span.latest;

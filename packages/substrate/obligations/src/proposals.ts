@@ -19,10 +19,11 @@ import {
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
 import { type HeldProposal, type NormId, normOf, type ProposalId, readProposal } from "@civicsmith/substrate-norms";
-import type { ObligationId, ObligationsProposal } from "../contract.ts";
-import { holdObligation, judgeForWrite } from "./acts.ts";
+import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
+import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
+import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { type FieldCode, judgeProposed } from "./fields.ts";
+import { type FieldCode, judgeProposed, passagesCited } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -131,17 +132,20 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | "passage_unknown" | "norm_unknown" | "clause_unknown" | "entity_unknown"
+  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown"
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  const fields = proposal.fields as ObligationFields;
+  const cited = await judgeCitations(state, ctx, [...passagesCited(fields), proposal.from], matterDocument(fields));
+  if (!cited.ok) return cited;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
     );
     return accept({ proposal: id });
   });
@@ -154,7 +158,7 @@ export async function openObligationsProposalsRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<OpenProposal<ObligationsProposal>>, "arguments_malformed" | "position_malformed"> {
+): Answer<Page<OpenObligationsProposal>, "arguments_malformed" | "position_malformed"> {
   const args = parseOpenProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit } = args.value;
@@ -168,7 +172,7 @@ export async function openObligationsProposalsRun(
   const rows = state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
-  const items: OpenProposal<ObligationsProposal>[] = [];
+  const items: OpenObligationsProposal[] = [];
   for (const row of rows) {
     const held = json<ObligationsProposal>(row.proposal);
     if (!(await seen(state, ctx, held))) continue;
@@ -177,6 +181,7 @@ export async function openObligationsProposalsRun(
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
       proposal: held,
+      passagesUndetermined: json<OpenObligationsProposal["passagesUndetermined"]>(row.undetermined),
       by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
@@ -194,7 +199,7 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId }, FieldCode | "not_a_member" | "proposal_unknown"> {
+): Answer<{ readonly obligation: ObligationId }, FieldCode | CitationCode | "not_a_member" | "proposal_unknown"> {
   const args = parseAcceptance<ObligationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -214,12 +219,20 @@ export async function acceptRun(
   const at = passage(content.from);
   if (at === null || memberText(content.why) === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+  const read = await judgeCitations(state, ctx, [at]);
+  if (!read.ok) return read;
   const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
   if (!fields.ok) return fields;
+  // The passage it was read from is one the adoption rests on, so where the record cannot place it the first version
+  // says so with the rest.
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  const unplaced = [...fields.value.passagesUndetermined, ...read.value];
+  const passagesUndetermined = [...new Map(unplaced.map((one) => [passageKey(one.passage), one])).values()];
+  const adopted = { ...fields.value, passagesUndetermined };
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
   const taking: Taking = { id, uptake: uptake as unknown as Taking["uptake"] };
   return inTransaction(state, ctx, (tx) => {
-    const obligation = holdObligation(state, tx, ctx, fields.value, clause, from);
+    const obligation = holdObligation(state, tx, ctx, adopted, clause, from);
     // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.
     const taken = takeUp(state, tx, ctx, taking, obligation);
     return taken.ok ? accept({ obligation }) : taken;

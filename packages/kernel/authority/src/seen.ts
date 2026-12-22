@@ -135,7 +135,7 @@ export function judged<T, C extends string>(judge: (ctx: CallContext, target: st
 
 /** The check an act on a project makes of its caller and the project before anything that turns on its arguments:
  *  a session, the capability asked, the position needed, then any further check of the project as it stands. */
-export function standingOf<N extends Need, K extends "create_projects" | null, C extends string = never>(
+export function standingOf<N extends Need, K extends "create_projects" | "contribute" | null, C extends string = never>(
   auth: Authority,
   need: N,
   capability: K,
@@ -145,8 +145,7 @@ export function standingOf<N extends Need, K extends "create_projects" | null, C
   return judged((ctx, project): Outcome<Standing, Code> => {
     const session = auth.session(ctx);
     if (!session.ok) return session;
-    if (capability !== null && !auth.holds(session.value, "create_projects").ok)
-      return refuse("capability_missing" as Code);
+    if (capability !== null && !auth.holds(session.value, capability).ok) return refuse("capability_missing" as Code);
     const seen = seenBy(auth, session.value.member, project);
     const code = judgePosition(seen, need);
     if (code !== null || seen === null) return refuse((code ?? "project_absent") as Code);

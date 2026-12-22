@@ -5,7 +5,7 @@ import { contentTypesPart, normalizePartName, readVbaProject } from "@civicsmith
 import type { ActivePart, DocumentRefusal, Macros } from "../../contract.ts";
 import type { OfficeFile } from "../reader.ts";
 import { refused } from "../units.ts";
-import { hasPart, partNames, type Relationships, resolveTarget, scanPart, sourceOfRels } from "./parts.ts";
+import { hasPart, partNames, type Relationships, resolveTarget, sameName, scanPart, sourceOfRels } from "./parts.ts";
 
 const HYPERLINK = /\/relationships\/hyperlink$/;
 
@@ -35,15 +35,6 @@ const BY_CONTENT_TYPE: ReadonlyMap<string, Acts> = new Map([
 
 /** What of a package can act, as its parts are named by one thing: the first of these a part is. */
 const ORDER: readonly Acts[] = ["macros", "macro-sheet", "control", "object", "embedded-file"];
-
-// Part names are the same whatever their case, and a target may write a character by its number.
-function sameName(name: string): string {
-  try {
-    return decodeURIComponent(name).toLowerCase();
-  } catch {
-    return name.toLowerCase();
-  }
-}
 
 /** The content type the package states for a part, in lower case: its own, else its extension's. */
 async function contentTypes(file: OfficeFile): Promise<((part: string) => string | null) | DocumentRefusal> {

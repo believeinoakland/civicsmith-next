@@ -21,7 +21,7 @@ import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from
 import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
 import { concernsOf, factSeen, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { rowNow } from "./period.ts";
+import { rowNow, validityOf } from "./period.ts";
 import { json, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
@@ -43,10 +43,7 @@ function flowOf(
   at: Instant | null,
 ): Relationship | null {
   const period = json<AccountingPeriod>(rowNow(state, ctx, row).period).period as DateTime | null;
-  const valid =
-    period === null
-      ? { valid: { from: null, to: null } }
-      : { valid: { from: period.value, to: period.value, precision: period.precision, zone: period.zone } };
+  const valid = validityOf(period);
   let undetermined = period === null && at !== null;
   if (at !== null && period !== null) {
     const holds = validAt(valid, at);

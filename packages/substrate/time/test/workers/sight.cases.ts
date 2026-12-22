@@ -294,4 +294,36 @@ export const Cases = casesObject({
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a status and a where read as the latest the call may see states them, through a merge and a split": async (s) => {
+    const w = await world(s);
+    const secret = await datedFact(w, document(w, true), "2026-12-01");
+    const hidden = { datedFact: secret.id, passage: null };
+    const [keep, absorb] = [await event(w), await event(w)];
+    const read = async (id: string, ctx = w.ctx.ann) => {
+      const { status, where } = value(await act(w, readEvent, { event: id }, ctx));
+      return [status, where];
+    };
+    const pier = { stated: "Pier shed" };
+    await wrote(w, setWhere, { event: keep.id, where: pier, attestation: testimony("The notice says so.") });
+    await wrote(w, setStatus, { event: keep.id, status: "canceled", attestation: hidden });
+    await wrote(w, setWhere, { event: keep.id, where: null, attestation: hidden });
+    await wrote(w, setStatus, { event: absorb.id, status: "postponed", attestation: testimony("Posted.") });
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One meeting." });
+    assert.deepEqual(await read(keep.id), ["canceled", null], "the kept event's own stand");
+    assert.deepEqual(await read(keep.id, w.ctx.bo), ["scheduled", pier]);
+    const { split } = await wrote(w, splitEvent, {
+      event: keep.id,
+      attestations: [absorb.attestations[0]?.id],
+      reason: "Two meetings.",
+    });
+    assert.deepEqual(
+      [await read(split.id), await read(split.id, w.ctx.bo)],
+      [
+        ["canceled", null],
+        ["scheduled", pier],
+      ],
+    );
+  },
 });

@@ -50,7 +50,8 @@ export const FACT = table(
   ]),
 );
 
-/** A norm's portions: its path, the passage it points at, and its requirements as quoted passages. */
+/** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and
+ *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). */
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",
@@ -60,7 +61,10 @@ export const PORTION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_by_path ON ${t} (norm, path)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
+  }),
 );
 
 /** Confirmed forces, one provision each. */
@@ -169,6 +173,20 @@ export const DETAIL_NAMES = table(
   ]),
 );
 
+/** The passages of a norm, a fact or a proposal (`subject` its id) whose place in their document could not be told when
+ *  it was recorded, held only where there are any. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export const PLACE_UNDETERMINED = table(
+  "place_undetermined",
+  "exported",
+  "append-only",
+  ["subject"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (subject TEXT NOT NULL, passages TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_subject ON ${t} (subject)`,
+  ]),
+);
+
 /** Withdrawals, one per fact, kept with who, when and why. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const WITHDRAWAL = table(
@@ -215,4 +233,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WITHDRAWAL,
   PROPOSAL,
   DETAIL_NAMES,
+  PLACE_UNDETERMINED,
 ]);

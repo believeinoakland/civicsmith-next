@@ -6,7 +6,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { CascadeReach, EventId, EventKind, EventStatus, Role, Where } from "../contract.ts";
+import type { AttestationId, CascadeReach, EventId, EventKind, EventStatus, Role, Where } from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
@@ -16,6 +16,7 @@ import {
   entityHeld,
   holdAttestation,
   holdEventRow,
+  holdStated,
   isEventKind,
   isEventStatus,
   isRole,
@@ -25,7 +26,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, EVENT, PARTICIPANT } from "./tables.ts";
+import { ATTESTATION, EVENT, PARTICIPANT, STATED } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -150,24 +151,36 @@ export async function importSourceRowsRun(
           );
           logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
-        runIn(tx, sql`UPDATE ${EVENT} SET status = ${row.status} WHERE id = ${event}`);
+        runIn(
+          tx,
+          sql`DELETE FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${text(held.id)}`,
+        );
+        holdStated(state, tx, ctx, event, text(held.id) as AttestationId, { status: row.status });
         if (rebuildWhen(state, tx, event).moved) moved.push(event);
         continue;
       }
       const id = newEventId(state, tx);
-      holdEventRow(state, tx, ctx, { kind: row.kind, status: row.status, where: row.where, within: null }, id);
-      const attestation = holdAttestation(state, tx, ctx, id, {
-        form: "source_row",
-        datedFact: null,
-        passage: null,
-        system: row.system,
-        key: row.key,
-        testifier: null,
-        basis: null,
-        date: row.date === null ? null : plain(row.date),
-        directness: "direct",
-        grade: { scale: "capture", letter: null },
-      });
+      holdEventRow(state, tx, ctx, { kind: row.kind, within: null }, id);
+      const attestation = holdAttestation(
+        state,
+        tx,
+        ctx,
+        id,
+        {
+          form: "source_row",
+          datedFact: null,
+          passage: null,
+          system: row.system,
+          key: row.key,
+          testifier: null,
+          basis: null,
+          date: row.date === null ? null : plain(row.date),
+          directness: "direct",
+          grade: { scale: "capture", letter: null },
+        },
+        false,
+      );
+      holdStated(state, tx, ctx, id, attestation, { status: row.status, place: row.where });
       addConcerns(tx, id, attestation, [body as Id<string>]);
       rebuildWhen(state, tx, id);
       written.push(id);

@@ -46,17 +46,22 @@ export const CALCULATION_ID: IdKind<"CALC"> = must(
   "the calculation id kind",
 );
 
+/** A staling's id: opaque, so a position in the feed tells nothing of how many were marked, withheld ones included. */
+// canon:m3nb22 — A count is a disclosure
+export const STALING_ID: IdKind<"STL"> = must(declareIdKind("STL", "opaque", null, false), "the staling id kind");
+
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([CALCULATION_ID]),
+  idKinds: Object.freeze([CALCULATION_ID, STALING_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-authority"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),

@@ -6,7 +6,6 @@ import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bundleHistory,
-  changesForProjection,
   declareMechanicalOperation,
   INLINE_MAX,
   judge,
@@ -16,17 +15,20 @@ import {
   readBundle,
   readFile,
   registerCheck,
+  registerFileReferences,
   type VersionKey,
 } from "../../contract.ts";
 import {
   attribution,
   caseStore,
+  changesIn,
   cites,
   documentOf,
   type Fields,
   id,
   inline,
   inTx,
+  PROJECT_A,
   PROJECT_B,
   refusedWith,
   value,
@@ -63,7 +65,7 @@ const revise = (w: World, bundle: string, base: VersionKey, fields: Fields = {},
     }),
   );
 
-const feedOf = (w: World) => changesForProjection(w.notes, null, 100).changes.map((change) => change.change);
+const feedOf = (w: World) => changesIn(w).map((change) => change.change);
 
 export const Cases = casesObject({
   // canon:y3v11t — A canonical id is assigned at creation and never changes
@@ -71,6 +73,7 @@ export const Cases = casesObject({
   // canon:nh7zae — A stored digest is of the stored bytes
   "a creation is given its id, the real instant, and digests and sizes the record computes": async (state) => {
     const w = await world(state);
+    value(registerFileReferences(w.notes, "note" as ObjectTypeName, () => []));
     const landed = create(w, {}, [inline("data/table.json", '{"a":1}')]);
     assert.equal(landed.bundle, "NOTE-2026-0001");
     assert.equal(landed.at, "2026-12-21T09:30:00.250Z");
@@ -205,7 +208,7 @@ export const Cases = casesObject({
       }),
     );
     refusedWith(refused, "checks_failed");
-    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesIn(w), []);
     refusedWith(readBundle(w.notes, w.ctx.ann, id("NOTE-2026-0001")), "bundle_unknown");
     assert.equal(create(w).bundle, "NOTE-2026-0001", "the refused creation spent no id");
   },
@@ -328,6 +331,7 @@ export const Cases = casesObject({
     state,
   ) => {
     const w = await world(state);
+    value(registerFileReferences(w.notes, "note" as ObjectTypeName, () => []));
     const landed = create(w, {}, [inline("data/a.json", "[1]")]);
     w.clock.advance(1000);
     const revised = value(revise(w, landed.bundle, landed.version, { title: "Second" })) as Promoted;
@@ -628,7 +632,7 @@ export const Cases = casesObject({
       findings.map((finding) => finding.code),
       ["edge_target_unresolved"],
     );
-    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesIn(w), []);
     refusedWith(judge(w.notes, w.ctx.ann, { ...write, files: [inline("x.md", "")] }), "document_missing");
     refusedWith(judge(w.notes, w.ctx.ann, { ...write, files: [inline("bundle.md", "plain")] }), "document_unreadable");
     refusedWith(
@@ -709,7 +713,7 @@ export const Cases = casesObject({
     assert.ok(landed !== undefined);
     refusedWith(readBundle(w.notes, w.ctx.ann, landed.bundle), "bundle_unknown");
     refusedWith(bundleHistory(w.notes, w.ctx.ann, landed.bundle, 0, 10), "bundle_unknown");
-    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesIn(w), []);
   },
 
   // canon:s12nnt — The record keeps one set of bundle tables in each scope
@@ -726,7 +730,7 @@ export const Cases = casesObject({
     assert.throws(() =>
       transact(caseStore(w, PROJECT_B), attribution(), (tx) => promote(w.cases, tx, w.ctx.ann, write)),
     );
-    assert.deepEqual(changesForProjection(w.cases, null, 10).changes, []);
+    assert.deepEqual(changesIn(w, { project: PROJECT_A }), []);
   },
 
   // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it

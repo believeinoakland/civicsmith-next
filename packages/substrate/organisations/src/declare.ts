@@ -1,6 +1,12 @@
 // What organisations declares: its package and id kinds, its closed lists, its work kinds, and its ops with the parsers
 // their arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
-import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareIdKind,
+  type IdKind,
+  type JsonValue,
+  type Outcome,
+  parseObjectTypeName,
+} from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
   type CallerClass,
@@ -55,6 +61,11 @@ export const PERSON_FACT_ID: IdKind<"PFA"> = must(
 );
 // Every check is answered to every caller (`interestChecks`), so a counter tells nothing hidden.
 export const CHECK_ID: IdKind<"CHK"> = must(declareIdKind("CHK", "sequential", null, false), "the check id kind");
+
+/** The record types organisations answers to a search as. */
+export const LINE_TYPE = must(parseObjectTypeName("line"), "the line's record type");
+export const IDENTITY_CLAIM_TYPE = must(parseObjectTypeName("identity_claim"), "the claim's record type");
+export const PERSON_FACT_TYPE = must(parseObjectTypeName("person_fact"), "the person fact's record type");
 
 // canon:3yeakw — The registry of people is team-wide
 export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({

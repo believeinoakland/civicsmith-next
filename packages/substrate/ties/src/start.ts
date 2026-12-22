@@ -1,5 +1,6 @@
-// Starting ties: its kinds and reads registered with `kernel/dimension`, `links_to`, the theme row kind and the
-// theme-leg check with `kernel/record`, its consumer with `kernel/scheduler`, its ops provided, and its handle made.
+// Starting ties: its kinds, its reads and what it answers to a search registered with `kernel/dimension`, `links_to`,
+// the theme row kind and the theme-leg check with `kernel/record`, its consumer with `kernel/scheduler`, its ops
+// provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import { type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import {
@@ -64,6 +65,7 @@ import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
 import { allRules, editRuleRun } from "./rules.ts";
+import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { TiesState } from "./state.ts";
 import {
   acceptRun,
@@ -105,7 +107,7 @@ export function startTies(
 > {
   const state = new TiesState(start);
   const kinds = registerDimension(start.dimension, {
-    recordTypes: [],
+    recordTypes: RECORD_TYPES,
     relationshipKinds: KINDS.map(({ kind, class: cls }) => ({
       name: kind,
       graded: cls !== "hunch",
@@ -114,6 +116,7 @@ export function startTies(
     })),
     neighbours: (ctx, ask) => neighboursOf(state, ctx, ask),
     rederive: (ctx, ask) => rederiveOf(state, ctx, ask),
+    find: searchOf(state),
   });
   if (!kinds.ok) return refuse("registration_refused", { kernel: "kernel-dimension", kernelCode: kinds.code });
   const names = {} as Record<ConnectionKind, (typeof kinds.value)[number]>;

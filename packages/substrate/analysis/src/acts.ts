@@ -21,8 +21,8 @@ export function hypothesisFence(state: AnalysisState, values: readonly unknown[]
 
 /** Whether a focus given may be named: none, or a project the caller has joined. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-export const focusAllowed = (ctx: CallContext, focus: string | null): boolean =>
-  focus === null || seesProject(ctx, focus);
+export const focusAllowed = (state: AnalysisState, ctx: CallContext, focus: string | null): boolean =>
+  focus === null || state.joined(ctx, focus);
 
 /** A focus as the call reads it: the project, to who may see it, else `null`. */
 export const focusSeen = (ctx: CallContext, focus: unknown): Id<string> | null =>

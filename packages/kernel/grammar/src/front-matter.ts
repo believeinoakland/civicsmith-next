@@ -50,6 +50,8 @@ const INDENTED_KEY_LINE = /^( +)([A-Za-z_][A-Za-z0-9_]*):(.*)$/;
 const ITEM_LINE = /^( +)- (.*)$/;
 const INTEGER = /^-?\d+$/;
 const DECIMAL = /^-?\d+\.\d+$/;
+// U+2028 and U+2029 count: the line patterns above stop at them, so a line holding one would not be read back.
+const LINE_BREAK = /[\r\n\u2028\u2029]/;
 
 const isCore = (key: string): boolean => (CORE_FIELDS as readonly string[]).includes(key);
 const aliasOf = (key: string): CoreFieldName | null =>
@@ -275,7 +277,7 @@ const scalarCandidates = (value: FrontMatterScalar): string[] =>
 
 // A value the layout cannot carry, such as a string holding a line break, is a defect of the caller and throws.
 function writeScalar(value: FrontMatterScalar, place: Place): string {
-  const written = scalarCandidates(value).find((raw) => !/[\r\n]/.test(raw) && readsBack(raw, value, place));
+  const written = scalarCandidates(value).find((raw) => !LINE_BREAK.test(raw) && readsBack(raw, value, place));
   if (written === undefined) throw new RangeError("front matter cannot carry this value");
   return written;
 }
@@ -286,7 +288,7 @@ function writeInlineList(list: readonly FrontMatterScalar[]): string {
   const written: string[] = [];
   for (const [i, value] of list.entries()) {
     const raw = scalarCandidates(value).find((candidate) => {
-      if (/[\r\n]/.test(candidate)) return false;
+      if (LINE_BREAK.test(candidate)) return false;
       const read = parseKeyedValue(`[${[...written, candidate].join(", ")}]`);
       return Array.isArray(read) && read.length === i + 1 && read.every((item, j) => Object.is(item, list[j]));
     });

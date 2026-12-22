@@ -21,6 +21,7 @@ import type {
   FocusReader,
   KindNotDeclared,
   MechanicalOperation,
+  NewerDocumentsReader,
   OperationMalformed,
   OperationTaken,
   PassageReader,
@@ -65,6 +66,7 @@ export class Kernel {
   projectReader: ProjectReader | null = null;
   passageReader: PassageReader | null = null;
   useReader: UseReader | null = null;
+  newerDocuments: NewerDocumentsReader | null = null;
   /** The reader of what each bundle type's files name, by the type's name. */
   readonly fileReferences = new Map<string, FileReferencesReader>();
   /** The reader of the project each team-wide bundle type's bundles name as their focus, by the type's name. */

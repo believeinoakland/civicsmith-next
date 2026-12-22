@@ -74,13 +74,21 @@ function admittedBy({ text, undetermined }: LadderPage): number {
   return marks.reduce((n, mark) => n + mark.count, 0);
 }
 
-/** Whether tier 2's text of a page takes tier 1's place. The first condition is tier 1's own admission; the second is
- *  a fact about the texts, and can only withhold the award: the PDF worker's text admits almost no failure, so the
- *  first alone would hand it pages tier 1 read better. */
+/** A page as the PDF worker gives it: its text, and the characters it could not decode and left out of the text, `null`
+ *  where it cannot tell. */
+type WorkerPage = { readonly page: number; readonly text: string; readonly undetermined: number | null };
+
+/** Whether tier 2's text of a page takes tier 1's place. The first condition is what each tier says it failed on; the
+ *  second is a fact about the texts, and can only withhold the award. A count tier 2 cannot tell is never taken for the
+ *  fewer, but beside a page tier 1 failed on whole: any glyph tier 2 decoded there makes its failures the fewer. */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:0mw9ck — A character count never promotes a page; it may only prevent a worse reading replacing it
-const tier2Wins = (page: LadderPage, text: string): boolean =>
-  failedIn(text) < admittedBy(page) && glyphs(text) > glyphs(page.text);
+function tier2Wins(page: LadderPage, { text, undetermined }: WorkerPage): boolean {
+  const admitted = admittedBy(page);
+  const fewer =
+    undetermined === null ? admitted === Number.POSITIVE_INFINITY : failedIn(text) + undetermined < admitted;
+  return fewer && glyphs(text) > glyphs(page.text);
+}
 
 /** What tier 2's text of a page leaves undecoded, as one mark: its worker names neither the fonts nor the codes. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -92,23 +100,21 @@ function undecodedIn(page: number, text: string): readonly Marker[] {
 const byNumber = (a: LadderPage, b: LadderPage): number => a.page - b.page;
 
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
-export function mergePdfWorker(
-  pages: readonly LadderPage[],
-  answer: readonly { readonly page: number; readonly text: string }[],
-): MergedPages {
-  const offered = new Map(answer.map((page) => [page.page, page.text]));
+export function mergePdfWorker(pages: readonly LadderPage[], answer: readonly WorkerPage[]): MergedPages {
+  const offered = new Map(answer.map((page) => [page.page, page]));
   const held = new Set(pages.map((page) => page.page));
   const won: number[] = [];
   const merged = pages.map((page): LadderPage => {
-    const text = offered.get(page.page);
-    if (text === undefined || !tier2Wins(page, text)) return page;
+    const given = offered.get(page.page);
+    if (given === undefined || !tier2Wins(page, given)) return page;
+    const { text } = given;
     won.push(page.page);
     const pictures = page.undetermined.filter((mark) => ofPicture(mark.reason) !== null);
     return { page: page.page, text, undetermined: [...undecodedIn(page.page, text), ...pictures] };
   });
   const adopted = [...offered]
     .filter(([page]) => !held.has(page))
-    .map(([page, text]): LadderPage => ({ page, text, undetermined: undecodedIn(page, text) }));
+    .map(([page, { text }]): LadderPage => ({ page, text, undetermined: undecodedIn(page, text) }));
   const ofTier2 = new Set([...won, ...adopted.map((page) => page.page)]);
   const all = [...merged, ...adopted].sort(byNumber);
   // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text

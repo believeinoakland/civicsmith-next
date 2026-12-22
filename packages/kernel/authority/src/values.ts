@@ -8,9 +8,11 @@ import type {
   ExpertiseLabel,
   HandleMalformed,
   HandleReserved,
+  KindOfWork,
   ProjectName,
   ProjectSight,
   Remark,
+  Stake,
   WorkingCapability,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -79,6 +81,24 @@ export function workingOf(value: unknown): readonly WorkingCapability[] | null {
   const given = new Set<unknown>(value);
   for (const capability of given) if (!(WORKING as readonly unknown[]).includes(capability)) return null;
   return WORKING.filter((capability) => given.has(capability));
+}
+
+/** The kinds of work, in order. */
+export const KINDS_OF_WORK: readonly KindOfWork[] = ["reporting", "fixing", "legal", "oversight", "other"];
+
+/** Takes a value from outside and returns it as a set of kinds of work in order, each once, or `null`. */
+export function kindsOf(value: unknown): readonly KindOfWork[] | null {
+  if (!Array.isArray(value)) return null;
+  const given = new Set<unknown>(value);
+  for (const kind of given) if (!(KINDS_OF_WORK as readonly unknown[]).includes(kind)) return null;
+  return KINDS_OF_WORK.filter((kind) => given.has(kind));
+}
+
+/** Takes a value from outside and returns it as a stake, or `null`: it is shown on one line of what the team sends, so
+ *  it holds no line break and no other control character. */
+export function stakeOf(value: unknown): Stake | null {
+  const text = textOf(value, 1000);
+  return text === null || /[\p{Cc}\u2028\u2029]/u.test(text) ? null : (text as Stake);
 }
 
 /** Takes a value from outside and returns it as a project's sight setting, or `null`. */

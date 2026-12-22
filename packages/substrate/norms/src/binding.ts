@@ -60,7 +60,8 @@ type Grounds = {
   restsOn: C.BindingBasis[];
 };
 
-/** The grounds on which the norm binds the body on the date: what puts it in force, or what leaves that undetermined. */
+/** The grounds on which the norm binds the body on the date: what puts it in force, or what leaves that undetermined.
+ *  */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
@@ -180,22 +181,34 @@ export async function bindsAtRun(
   return bindsOf(state, ctx, args.value);
 }
 
+/** The rows of what names a body the norm binds or is measured against: each standing adoption whose act the call may
+ *  see, imposition by a law it may see, and benchmark declaration. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function standingFactsSeen(
+  state: NormsState,
+  ctx: CallContext,
+  norm: string,
+): { readonly adoptions: readonly Row[]; readonly impositions: readonly Row[]; readonly benchmarks: readonly Row[] } {
+  return {
+    adoptions: standingRows(state, ADOPTION, norm, null).filter((one) => adoptionSeen(state, ctx, one)),
+    impositions: standingRows(state, IMPOSITION, norm, null).filter(
+      (one) =>
+        state.normRow(ctx, one.by_norm) !== null && state.sees(ctx, json<{ document: string }>(one.cites).document),
+    ),
+    benchmarks: standingRows(state, BENCHMARK, norm, null),
+  };
+}
+
 /** Whom the norm binds: each standing adoption whose act the call may see, imposition by a law it may see, and
  *  benchmark declaration, and apart, the commitments under contracts through the registered reader. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export function whomOf(state: NormsState, ctx: CallContext, row: Row): C.WhomItBinds {
   const id = text(row.id);
-  const adoptions = standingRows(state, ADOPTION, id, null)
-    .filter((one) => adoptionSeen(state, ctx, one))
-    .map((one) => adoptionFrom(state, one));
-  const impositions = standingRows(state, IMPOSITION, id, null)
-    .filter(
-      (one) =>
-        state.normRow(ctx, one.by_norm) !== null && state.sees(ctx, json<{ document: string }>(one.cites).document),
-    )
-    .map((one) => impositionFrom(state, one));
-  const benchmarks = standingRows(state, BENCHMARK, id, null).map((one) => benchmarkFrom(state, one));
+  const standing = standingFactsSeen(state, ctx, id);
+  const adoptions = standing.adoptions.map((one) => adoptionFrom(state, ctx, one));
+  const impositions = standing.impositions.map((one) => impositionFrom(state, ctx, one));
+  const benchmarks = standing.benchmarks.map((one) => benchmarkFrom(state, one));
   let commitments: C.WhomItBinds["commitments"] = { unread: true };
   if (state.commitments !== null) {
     const read = state.commitments(ctx, id as C.NormId);
@@ -233,7 +246,7 @@ export function adoptionsOf(
       .map((one) => {
         const start = adoptionStart(state, ctx, one);
         return {
-          adoption: adoptionFrom(state, one),
+          adoption: adoptionFrom(state, ctx, one),
           start:
             start.earliest === null || start.latest === null ? null : { first: start.earliest, last: start.latest },
         };

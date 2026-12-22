@@ -19,6 +19,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import {
@@ -27,6 +28,7 @@ import {
   type CallContext,
   call,
   createOps,
+  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -45,8 +47,10 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   registerEdgeKind,
+  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -85,6 +89,7 @@ import {
   MONEY_WORK_KINDS,
   type Money,
   type MoneyFactId,
+  type PositionReader,
   recordFact,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
@@ -114,6 +119,7 @@ import {
   recordLine,
   registerBindingReader,
   registerHypothesisTest,
+  registerPositionReader,
   registerProjectConcerns,
   registerRosterSource,
   registerSourceReader,
@@ -266,6 +272,12 @@ export type World = {
   readonly covers: Map<string, string>;
   /** Called each time the project reader is asked what a project concerns, where set. */
   readonly hooks: { concerns: (() => void) | null };
+  /** Why a captured document is held out of use, by its id; any other is released. */
+  readonly heldFor: Map<string, string>;
+  /** Whether a document's passages lie inside it, by its id; any other's do. */
+  readonly inside: Map<string, boolean | null>;
+  /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
+  readonly positions: Map<string, ReturnType<PositionReader>>;
 };
 
 export type Options = {
@@ -274,6 +286,9 @@ export type Options = {
   readonly bindingReader?: boolean;
   readonly sourceReader?: boolean;
   readonly projectReader?: boolean;
+  readonly positionReader?: boolean;
+  /** Registers the record's reader of passages (`true` unless said otherwise). */
+  readonly passageReader?: boolean;
   /** Roster sources to register, by name. */
   readonly rosters?: Readonly<Record<string, (ask: unknown) => Outcome<readonly RosterAnswer[], string>>>;
   /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
@@ -291,6 +306,20 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
   value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  const heldFor = new Map<string, string>();
+  const inside = new Map<string, boolean | null>();
+  value(
+    registerUseReader(record, (document) => {
+      const code = heldFor.get(document);
+      return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
+    }),
+  );
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(record, ({ document }) =>
+        inside.has(document) ? (inside.get(document) as boolean | null) : true,
+      ),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -423,6 +452,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     );
   for (const [name, source] of Object.entries(options.rosters ?? {}))
     value(registerRosterSource(organisations, name, (_ctx, ask) => source(ask) as never));
+  const positions: World["positions"] = new Map([
+    [`ann ${PROJECT_A}`, "joined"],
+    [`bo ${PROJECT_B}`, "owner"],
+    [`ada ${PROJECT_A}`, "uninvited"],
+    [`ivy ${PROJECT_A}`, "invited"],
+  ]);
+  if (options.positionReader !== false)
+    value(registerPositionReader(organisations, (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null));
   options.before?.(organisations, start);
   await startScheduler(scheduler);
   const caller = value(
@@ -468,6 +505,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     contributors,
     covers,
     hooks,
+    heldFor,
+    inside,
+    positions,
   };
 }
 
@@ -556,7 +596,11 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
           },
           writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text: bundleText(cites), sha256: null }],
+          files: [
+            { held: "inline", path: "bundle.md", text: bundleText(cites), sha256: null },
+            // What was captured is a large file, so whether the document is in use is asked for.
+            { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 },
+          ],
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };

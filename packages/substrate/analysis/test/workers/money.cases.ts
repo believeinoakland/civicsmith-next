@@ -7,12 +7,15 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { adoptBinding, bindingResolver, readMoneyIngest, writeMoneyFromTable } from "../../contract.ts";
 import {
   act,
+  capture,
   column,
   entity,
   fireOnce,
   identifier,
+  later,
   looked,
   refusedWith,
+  spreadsheet,
   table,
   value,
   world,
@@ -129,6 +132,44 @@ export const Cases = casesObject({
     refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 0 }), "arguments_malformed");
   },
 
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "no money fact is written from a table whose document is no longer released for use, asked before or after": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, vendor, "vendor", "V-100");
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const document = w.fakes.captures.get(t.capture)?.document as string;
+    const { payer_fund: _f, ...roles } = ROLES;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles });
+    const ask = () => act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+    const outcomes = async (ingest: string) => {
+      const read = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+      return [read.done, read.outcomes.items];
+    };
+    const { ingest } = value(await ask()).written;
+    w.fakes.notInUse.add(document);
+    assert.deepEqual(await ask(), { ok: false, code: "document_not_in_use", items: [document] });
+    await fireOnce(w);
+    assert.deepEqual(await outcomes(ingest), [
+      true,
+      [{ row: "2", refused: "binding_refused", detail: "document_not_in_use" }],
+    ]);
+    // The same table declared from another capture, which is released, is written from.
+    assert.equal(value(await table(w, CSV.replaceAll(",", ";"), COLUMNS)).written.key, t.key);
+    later(w, 1);
+    const again = value(await ask()).written;
+    await fireOnce(w);
+    const [done, [written]] = (await outcomes(again.ingest)) as [boolean, [object]];
+    assert.deepEqual([done, "written" in written], [true, true]);
+    // What was written stays read after its document's release is withdrawn.
+    for (const one of w.fakes.captures.values()) w.fakes.notInUse.add(one.document);
+    await looked(w, readFact, { fact: (written as { readonly written: string }).written });
+  },
+
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   "a party's column read through a captured crosswalk resolves through its other end's space": async (s) => {
     const w = await world(s);
@@ -167,13 +208,40 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
     const resolver = bindingResolver(w.analysis);
+    const document = w.fakes.captures.get(t.capture)?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
       binding: binding.key,
       table: t.key,
+      passage: { document, extent: { kind: "document", ref: "the whole document" } },
       adoptedBy: "ann",
       at: binding.at,
     });
     assert.equal(value(resolver(w.ctx.ann, sha256("other") as never, binding.key)), null);
     assert.equal(value(resolver(w.ctx.ann, t.key, sha256("other") as never)), null);
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "the passage a binding names is the sheet's range, of a declaration whose document is in use where one is": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const cells = CSV.trim()
+      .split("\r\n")
+      .map((line) => line.split(",").map((text) => ({ text })));
+    const extent = { sheet: "Ledger", range: "A1:E4" };
+    const t = value(
+      await table(w, "", COLUMNS, { capture: capture(w, spreadsheet([{ name: "Ledger", rows: cells }])), extent }),
+    ).written;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const named = () => value(bindingResolver(w.analysis)(w.ctx.ann, t.key, binding.key))?.passage;
+    const first = w.fakes.captures.get(t.capture)?.document as string;
+    const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };
+    assert.deepEqual(named(), { document: first, extent: ranged });
+    w.fakes.notInUse.add(first);
+    assert.equal(named()?.document, first, "with no other, the one it was adopted over");
+    const other = value(await table(w, CSV, COLUMNS)).written;
+    assert.equal(other.key, t.key);
+    const second = [...w.fakes.captures.values()].map((one) => one.document).find((one) => one !== first);
+    assert.deepEqual(named(), { document: second, extent: { kind: "document", ref: "the whole document" } });
   },
 });

@@ -79,10 +79,14 @@ export const KINDS: readonly RelationshipKind[] = [
   { name: "suspected_tie", graded: false, hubBound: 1000 },
 ];
 
+/** The inquiry the sample's hunches are held in. */
+export const INQUIRY = id("INQ-2026-0001");
+
 export const GRADED: Grounds = { basis: { cites: [id("CAP-2026-0001")] }, grade: { scale: "connection", letter: "B" } };
 export const HUNCH: Grounds = { basis: { cites: [] }, grade: null };
 
-/** A relationship of the sample dimension, from the node to another, held through 2026 in UTC, as a read gives it. */
+/** A relationship of the sample dimension, from the node to another, held through 2026 in UTC, as a read gives it; a
+ *  hunch, in the sample's inquiry. */
 export function relationship(
   relationshipId: string,
   kind: string,
@@ -97,6 +101,7 @@ export function relationship(
     valid: { valid: { from: "2026-01-01", to: "2026-12-31", precision: "day", zone: "UTC" } },
     grounds: kind === "suspected_tie" ? HUNCH : GRADED,
     undeterminedAt: false,
+    ...(kind === "suspected_tie" ? { inquiry: INQUIRY } : {}),
     ...overrides,
   } as NeighboursPage["items"][number];
 }

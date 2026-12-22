@@ -162,7 +162,8 @@ const pieceOfRun = (name: string): string | null => RUN_NAME.exec(name)?.[1] ?? 
 
 /** Gives the pieces of text outside a document's body their places, one place each: where a part names two pieces
  * alike, the later takes ` #2`, ` #3`, in document order. A name that is a run's of another piece is alike too, since
- * a file may write any name. One is kept for a whole document. */
+ * a file may write any name; and so are two told apart only by the white space around them, which an address does not
+ * hold. One is kept for all the pieces of a part that could be named alike. */
 export class PartPlaces {
   private readonly taken = new Set<string>();
   // The pieces a name given is in the form of a run of.
@@ -171,9 +172,9 @@ export class PartPlaces {
   /** The place of a part's piece; a piece with no name of its own is named by its part. */
   place(part: string, element: string | null): DocPartExtent {
     const name = element === null || element.trim() === "" ? part : element;
-    const key = (e: string): string => `${part}\u0000${e}`;
+    const key = (e: string): string => `${part}\u0000${e.trim()}`;
     const alike = (e: string): boolean => {
-      const piece = pieceOfRun(e);
+      const piece = pieceOfRun(e.trim());
       return this.taken.has(key(e)) || this.runsOf.has(key(e)) || (piece !== null && this.taken.has(key(piece)));
     };
     let given = name;
@@ -184,7 +185,7 @@ export class PartPlaces {
       given = `${name} #${n}`;
     }
     this.taken.add(key(given));
-    const piece = pieceOfRun(given);
+    const piece = pieceOfRun(given.trim());
     if (piece !== null) this.runsOf.add(key(piece));
     return { kind: "doc-part", ref: given, part, element: given };
   }

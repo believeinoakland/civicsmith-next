@@ -7,6 +7,7 @@ import { incorporate, incorporatesKind } from "../../contract.ts";
 import {
   act,
   captured,
+  citedOver,
   entity,
   norm,
   on,
@@ -156,4 +157,25 @@ export const Cases = casesObject({
       restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id } }],
     });
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "an incorporation is refused where its document is not in use or does not hold the passage, and says a place not told":
+    async (s) => {
+      const w = await world(s);
+      const lawDoc = captured(w);
+      const law = await norm(w, {}, lawDoc);
+      const code = await standard(w, { edition: "2020 edition" });
+      const { refused, written } = await citedOver(w, () =>
+        act(w, incorporate, {
+          law: { norm: law.id, path: null },
+          standard: code.id,
+          edition: "2020 edition",
+          cites: page(lawDoc, 0),
+          reason: "Section 3 adopts the code by reference.",
+        }),
+      );
+      assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+      assert.deepEqual(written.written.placeUndetermined, [page(lawDoc, 0)]);
+    },
 });

@@ -1,16 +1,19 @@
 // The contract of `kernel/dimension`: what a dimension declares, the grade and basis every fact carries, and the
-// typed read each dimension publishes for traversal. A dimension writes its records through `kernel/record` and
+// typed reads each dimension publishes for traversal and for find. A dimension writes its records through `kernel/record` and
 // registers its relationship kinds here, with how they are graded and the read that walks them; a kind not registered
 // is refused. A dimension's relationship kinds are a closed list of their own, apart from the record's edge kinds
 // between bundles. This package holds no relationship and walks nothing: `substrate/traverse` walks, through the reads
-// registered here.
+// registered here; and it searches nothing: `slice/find` asks each owner, through the read registered here.
 
 import type { Validity } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
+import type { FieldCondition, QueryField, Words } from "@civicsmith/found-query";
 import {
   type Branded,
   gradeRank as gradeRankInOrder,
   type Id,
   type Instant,
+  type JsonValue,
   type ObjectTypeName,
   type GradeLetter as OrderedLetter,
   type GradeRank as OrderedRank,
@@ -20,6 +23,13 @@ import {
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import { derivedRelationshipId as derivedRelationshipIdImpl } from "./src/derived.ts";
+import {
+  countIn as countInImpl,
+  FIND_IDS_MAX as FIND_IDS_MAXImpl,
+  FIND_PAGE_MAX as FIND_PAGE_MAXImpl,
+  findIn as findInImpl,
+  recordedAtIn as recordedAtInImpl,
+} from "./src/find.ts";
 import { isEstablished as isEstablishedImpl } from "./src/grades.ts";
 import { parseSearchLevel as parseSearchLevelImpl, SEARCH_LEVELS as SEARCH_LEVELSImpl } from "./src/levels.ts";
 import {
@@ -207,9 +217,12 @@ export type Derivation = { readonly method: string; readonly asOf: string };
  *  does: its validity then states no bound (`from` and `to` both `null`) and is read as every moment, so it holds at
  *  any moment asked, is never marked undetermined, and sets no start a path holds from. Absent, a validity that states
  *  no bound is undetermined at every moment, never "always" (harvest map §6 item 286). A reader reads `timeless`
- *  before `valid`. */
+ *  before `valid`.
+ *
+ *  `inquiry`, present exactly on a hunch, names the inquiry that holds it, which is the one asked. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 export type Relationship = {
   readonly id: RelationshipId;
   readonly from: Id<string>;
@@ -221,6 +234,7 @@ export type Relationship = {
   readonly undeterminedAt: boolean;
   readonly derivation?: Derivation;
   readonly timeless?: true;
+  readonly inquiry?: Id<string>;
 };
 
 /** Takes a derived relationship's kind, its two ends and its derivation, and returns its id: the SHA-256 of the
@@ -239,14 +253,19 @@ export const derivedRelationshipId: (
 export type NeighboursCursor = Branded<string, "NeighboursCursor">;
 
 /** What a traversal asks one owner: the node, the kinds asked (or `null` for all the owner's), the moment the
- *  relationships must hold at (or `null` for any), the position to read after (or `null` for the start), and the
- *  page's limit. */
+ *  relationships must hold at (or `null` for any), the position to read after (or `null` for the start), the page's
+ *  limit, and the inquiry the walk is in, absent or `null` for none. Outside an inquiry no hunch is answered: a hunch
+ *  kind asked by name is refused, and with every kind asked an owner leaves its hunches out. In one, an owner answers
+ *  only the hunches that inquiry holds, and none where the call's sight does not hold the inquiry, just as for an
+ *  inquiry that holds none; every other kind is answered as outside it. */
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 export type NeighboursAsk = {
   readonly node: Id<string>;
   readonly kinds: readonly RelationshipKindName[] | null;
   readonly at: Instant | null;
   readonly after: NeighboursCursor | null;
   readonly limit: number;
+  readonly inquiry?: Id<string> | null;
 };
 
 /** One page of an owner's neighbours of a node: the relationships, each with the node at one end, of the kinds asked,
@@ -283,14 +302,144 @@ export type RederiveAsk = {
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export type RederiveRead = (ctx: CallContext, ask: RederiveAsk) => Outcome<Relationship | null, ForeignCode>;
 
+// ---- what a dimension answers to a search ----
+
+/** The most records one page of a search's answer, or of `recordedAt`'s, holds. */
+export const FIND_PAGE_MAX: 200 = FIND_PAGE_MAXImpl;
+/** The most entities, documents or passages one ask names. */
+export const FIND_IDS_MAX: 1000 = FIND_IDS_MAXImpl;
+
+/** A field of a dimension's records a search may ask of, as the query language reads it, its name without a point. */
+export type FindField = QueryField;
+
+/** A position in one owner's answer to one search, to read the next page after: opaque, telling nothing of what was
+ *  passed over. Made only by an owner's read. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type FindCursor = Branded<string, "FindCursor">;
+
+/** What a search asks one owner to count: of which of its record types (or `null` for all it declares), and, each
+ *  `null` or empty where nothing is asked, the words the texts it shows must match (by `found/query`'s `wordsMatch`),
+ *  the entities of which a record must concern one, the documents of which it must rest on one, the conditions on its
+ *  declared fields, every one of which must hold, and the local days, both included, in which it must hold or have
+ *  happened. A list of entities or documents, where given, names at least one. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+export type CountAsk = {
+  readonly types: readonly ObjectTypeName[] | null;
+  readonly terms: Words | null;
+  readonly entities: readonly Id<string>[] | null;
+  readonly documents: readonly Id<string>[] | null;
+  readonly fields: readonly FieldCondition[];
+  readonly on: { readonly from: string; readonly to: string } | null;
+};
+
+/** What a search asks one owner for: what `CountAsk` states, the order (by a sortable field, or `null` for the owner's
+ *  own), which the owner always ends with the record's id, the position to read after (or `null` for the start), and
+ *  the page's limit. */
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+export type FindAsk = CountAsk & {
+  readonly order: { readonly field: string; readonly descending: boolean } | null;
+  readonly after: FindCursor | null;
+  readonly limit: number;
+};
+
+/** One thing a record shows in an answer: a code naming it (a declared field, or another code of the owner's) and its
+ *  value, `null` where undetermined. Codes and values, never sentences. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type FindPart = { readonly part: string; readonly value: string | number | boolean | null };
+
+/** A passage of a document a record rests on: the document, and an extent of `found/passages`' grammar as plain
+ *  data. */
+export type CitedPassage = { readonly document: Id<string>; readonly extent: JsonValue };
+
+/** A record as an owner answers it to a search: its id and type, what it shows, the entities it concerns, the passages
+ *  it rests on, its grounds, and its validity, or `null` where it has none; whether the days asked are undetermined for
+ *  it; and which of the fields asked are. A record undetermined in what was asked is answered so marked, never left
+ *  out and never matched as if it held a value.
+ *
+ *  The owner applies the call's sight: a record resting on anything the caller may not see is left out whole, never
+ *  blanked, and nothing in the answer tells of it. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
+export type FindItem = {
+  readonly record: Id<string>;
+  readonly type: ObjectTypeName;
+  readonly shown: readonly FindPart[];
+  readonly concerns: readonly Id<string>[];
+  readonly cites: readonly CitedPassage[];
+  readonly grounds: Grounds;
+  readonly valid: Validity | null;
+  readonly undeterminedAt: boolean;
+  readonly undetermined: readonly string[];
+};
+
+/** One page of an owner's answer to a search: its records, none twice; the position to read the next page after, or
+ *  `null`; and whether everything the caller may see was looked at for this page, or the owner's own bound on one look
+ *  cut it (`bounded`), which counts only what the caller may see. */
+export type FindPage = {
+  readonly items: readonly FindItem[];
+  readonly next: FindCursor | null;
+  readonly scanned: "whole" | "bounded";
+};
+
+/** How many records match, through the call's sight: those that match (`n`), apart from them those undetermined in what
+ *  was asked, and whether the owner's bound cut the count, so that both are at least and not in all. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:m3nb22 — A count is a disclosure
+export type FindCount = { readonly n: number; readonly undetermined: number; readonly bounded: boolean };
+
+/** What "find in this" asks one owner: a document, passages of it, and the most records to answer. */
+export type RecordedAtAsk = {
+  readonly document: Id<string>;
+  readonly extents: readonly Extent[];
+  readonly limit: number;
+};
+
+/** A record that cites one of the passages asked, or a part of one: its id and type, the passage it cites, and who
+ *  recorded it. */
+export type RecordedAt = {
+  readonly record: Id<string>;
+  readonly type: ObjectTypeName;
+  readonly extent: JsonValue;
+  readonly recordedBy: Actor;
+};
+
+/** An owner's records at the passages asked, as the call's sight allows, none twice at one passage; and whether there
+ *  are more than were answered. */
+export type RecordedAtAnswer = { readonly items: readonly RecordedAt[]; readonly bounded: boolean };
+
+/** A dimension's read for a search: takes the call's context and what is asked, and returns a page, or refuses with one
+ *  of its own package's codes. Synchronous: it reads only through its owner's own handles. */
+export type FindRead = (ctx: CallContext, ask: FindAsk) => Outcome<FindPage, ForeignCode>;
+/** A dimension's count over the same records, through the same sight. */
+export type CountRead = (ctx: CallContext, ask: CountAsk) => Outcome<FindCount, ForeignCode>;
+/** A dimension's read of which of its records already cite a passage. */
+export type RecordedAtRead = (ctx: CallContext, ask: RecordedAtAsk) => Outcome<RecordedAtAnswer, ForeignCode>;
+
+/** What a dimension declares of itself to a search: the fields that may be asked of its records, its read, its count,
+ *  and its read of what is recorded at a passage, or `null` where its records cite none. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export type FindDeclaration = {
+  readonly fields: readonly FindField[];
+  readonly find: FindRead;
+  readonly count: CountRead;
+  readonly recordedAt: RecordedAtRead | null;
+};
+
 /** What a dimension declares: the record types it owns (which it also gives `kernel/record`), its relationship kinds,
  *  its read for traversal (`null` when it declares no relationship kind), and its re-derivation, declared exactly when
- *  one of its kinds is derived (absent or `null` otherwise). Its package is its hold's. */
+ *  one of its kinds is derived (absent or `null` otherwise), and what it answers to a search (absent or `null` until it
+ *  answers one, which `findIn` then refuses and `dimensions` shows). Its package is its hold's. */
 export type DimensionDeclaration = {
   readonly recordTypes: readonly ObjectTypeName[];
   readonly relationshipKinds: readonly RelationshipKind[];
   readonly neighbours: NeighboursRead | null;
   readonly rederive?: RederiveRead | null;
+  readonly find?: FindDeclaration | null;
 };
 
 // ---- the registry ----
@@ -310,7 +459,7 @@ export type DimensionPackageBound = "dimension_package_bound";
 
 /** Takes the registry and a package's declaration (the same value the store binds), and returns the package's hold, or
  *  refuses. Called once per dimension's package by the composition root, at startup; called after the registry's first
- *  `neighbours` read, it is a defect and throws. */
+ *  read, it is a defect and throws. */
 export const bindDimensionPackage: (
   dimensions: Dimensions,
   declaration: PackageDeclaration,
@@ -334,12 +483,15 @@ export type KindNameMalformed = "kind_name_malformed";
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export type KindTaken = "kind_taken";
 /** The declaration has relationship kinds and no read, or a read and no relationship kind; or a derived kind and no
- *  re-derivation, or a re-derivation and no derived kind. */
+ *  re-derivation, or a re-derivation and no derived kind; or a find declaration and no record type. */
 export type ReadMismatch = "read_mismatch";
 /** A kind's class is not one of the four, or disagrees with whether the kind is graded: evidenced and derived kinds are
  *  graded, declared and hunch kinds are not. The detail names the kind. */
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 export type KindClassMalformed = "kind_class_malformed";
+/** A field declared to a search is not one the query language takes (`found/query`'s `createVocabulary`), is declared
+ *  twice, or has a point in its name; the detail names it. */
+export type FindFieldMalformed = "find_field_malformed";
 /** A hub bound is not a positive whole number. */
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export type HubBoundMalformed = "hub_bound_malformed";
@@ -348,7 +500,7 @@ export type HubBoundMalformed = "hub_bound_malformed";
  *  relationship kinds' names in the order declared; or refuses. Called once per dimension at startup, after the
  *  dimension has registered its bundle types with `kernel/record`. A relationship kind exists only once registered
  *  here, and a relationship of any other kind is refused (`neighbours` refuses an answer that carries one). Called after
- *  the registry's first `neighbours` read, it is a defect and throws. */
+ *  the registry's first read, it is a defect and throws. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export const registerDimension: (
   hold: DimensionHold,
@@ -361,15 +513,20 @@ export const registerDimension: (
   | KindClassMalformed
   | KindTaken
   | ReadMismatch
-  | HubBoundMalformed,
-  { readonly heldBy?: PackageName; readonly kind?: string }
+  | HubBoundMalformed
+  | FindFieldMalformed,
+  { readonly heldBy?: PackageName; readonly kind?: string; readonly field?: string }
 > = registerDimensionImpl;
 
-/** A dimension as the registry lists it: its package, its record types and its relationship kinds. */
+/** A dimension as the registry lists it: its package, its record types, its relationship kinds, and what a search may
+ *  ask of it: its fields and whether it answers what is recorded at a passage, or `null` until it declares a read, when
+ *  a search names its record types as not searched. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export type DimensionEntry = {
   readonly owner: PackageName;
   readonly recordTypes: readonly ObjectTypeName[];
   readonly relationshipKinds: readonly RegisteredKind[];
+  readonly find: { readonly fields: readonly FindField[]; readonly recordedAt: boolean } | null;
 };
 
 /** Takes the reader and returns every registered dimension, in the order registered. */
@@ -378,11 +535,18 @@ export const dimensions: (reader: DimensionsReader) => readonly DimensionEntry[]
 /** Takes the reader and a relationship kind's name, and returns the package that owns it, or `null` when none does. */
 export const ownerOf: (reader: DimensionsReader, kind: RelationshipKindName) => PackageName | null = ownerOfImpl;
 
-/** No dimension of that package is registered, or it declares no read (for `rederive`, no re-derivation). */
+/** No dimension of that package is registered, or, for `neighbours`, it declares no read, and for `rederive`, no
+ *  re-derivation. */
 export type OwnerUnknown = "owner_unknown";
-/** The limit is not a whole number from 1 to the page maximum, or a kind asked is not the owner's; for `rederive`, the
+/** The limit is not a whole number from 1 to the page maximum, a kind asked is not the owner's, the inquiry is not an
+ *  id, or a hunch kind is asked by name outside an inquiry; for `rederive`, the
  *  kind is not one of the owner's derived kinds, an end is not a string, or the derivation is not as `Derivation`
- *  states (its method blank or past 512 characters, its as-of neither a calendar date nor an instant). */
+ *  states (its method blank or past 512 characters, its as-of neither a calendar date nor an instant);
+ *  for a search, the types are none or one is not the owner's, the words are not in the form `found/query` states, a
+ *  condition is not on a declared field or does not fit it, the order is not by a sortable field, a list of entities or
+ *  documents is empty, too long or holds what is not an id, the days are not calendar days in order, or the limit is not
+ *  a whole number from 1 to `FIND_PAGE_MAX`; for `recordedAtIn`, the document is not an id, the extents are none, too
+ *  many or not extents, or the limit is as for a search. */
 export type AskMalformed = "ask_malformed";
 /** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end or with
  *  an end that is not an id, out at the moment asked, marked undetermined where it holds there or where no moment was
@@ -391,8 +555,8 @@ export type AskMalformed = "ask_malformed";
  *  ends' grades that break those rules or whose weaker is not the weaker of the two; of a derived kind without a
  *  derivation, with a malformed one, or under an id not made from it, or of another kind with a derivation; for
  *  `rederive`, a relationship other than the one asked, or marked undetermined; a page over its limit; a hub with
- *  items or a next
- *  page, or whose set is not over the least hub bound of the kinds asked; or a refusal whose code is not a code or is
+ *  items or a next page, or whose set is not over the least hub bound of the kinds asked; a hunch outside an inquiry, or
+ *  one that does not name the inquiry asked, or another kind naming any; or a refusal whose code is not a code or is
  *  one of this registry's own); it is refused whole, never trimmed. A validity that states no zone, which the owner
  *  reads with the team's jurisdiction, is judged in every offset a zone keeps: unmarked, it must hold in one; marked
  *  undetermined, it must hold or be undetermined in one and not hold in another. A relationship marked timeless whose
@@ -400,11 +564,17 @@ export type AskMalformed = "ask_malformed";
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 export type AnswerNonconforming = "answer_nonconforming";
 
+/** The dimension declares no answer to a search, or, for `recordedAtIn`, none to what is recorded at a passage: its
+ *  records are not searched, which a search says by name and never as "none found". */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export type FindUndeclared = "find_undeclared";
+
 /** Takes the reader, the call's context, a dimension's package and what is asked, passes the ask to that dimension's
  *  read, judges its answer against the read's promise, and returns the page; or refuses with the registry's code or
  *  the owner's own. One read of one owner; it walks nothing. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 export const neighbours: (
   reader: DimensionsReader,
   ctx: CallContext,
@@ -424,3 +594,48 @@ export const rederive: (
   owner: PackageName,
   ask: RederiveAsk,
 ) => Outcome<Relationship | null, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> = rederiveImpl;
+
+/** The owner's answer to a search breaks the read's promise, and is refused whole, never trimmed: it is given
+ *  asynchronously or is not a page; a page over its limit, its next position the one it was asked after, or empty with a
+ *  next page though everything was looked at; a record of a type not the owner's or not asked, given twice, showing a
+ *  part whose name is no code or whose value is no plain value, concerning none of the entities asked or resting on none
+ *  of the documents asked, citing what is not a passage, with grounds that are not as `Grounds` states (a grade on
+ *  capture, connection or testimony with a letter of its scale, or none), with a validity that is not one (a bound
+ *  missing or no real time, or its end before its start), or marked undetermined in days or a field not asked; a count
+ *  that is not whole numbers of zero or more; for `recordedAtIn`, a record at a passage none of those asked covers, given twice at one, or recorded by no actor; or a refusal as
+ *  `AnswerNonconforming` states. What only the owner can see is its own duty: its sight, its match of the words, the
+ *  fields and the days, and its order. */
+export type FindNonconforming = AnswerNonconforming;
+
+/** Takes the reader, the call's context, a dimension's package and what a search asks, passes the ask to that
+ *  dimension's read unchanged, judges its answer against the read's promise, and returns the page; or refuses with the
+ *  registry's code or the owner's own. One read of one owner, in the owner's own order; nothing is merged or ranked
+ *  across owners here. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
+export const findIn: (
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: FindAsk,
+) => Outcome<FindPage, OwnerUnknown | FindUndeclared | AskMalformed | FindNonconforming | ForeignCode> = findInImpl;
+
+/** Takes what `findIn` takes, less the order, position and limit, and returns how many of the owner's records match,
+ *  judged alike. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export const countIn: (
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: CountAsk,
+) => Outcome<FindCount, OwnerUnknown | FindUndeclared | AskMalformed | FindNonconforming | ForeignCode> = countInImpl;
+
+/** Takes the reader, the call's context, a dimension's package and passages of one document, and returns which of the
+ *  owner's records cite one of them or a part of one, and who recorded each, judged alike. */
+export const recordedAtIn: (
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: RecordedAtAsk,
+) => Outcome<RecordedAtAnswer, OwnerUnknown | FindUndeclared | AskMalformed | FindNonconforming | ForeignCode> =
+  recordedAtInImpl;

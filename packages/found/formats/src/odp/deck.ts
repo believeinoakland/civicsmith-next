@@ -1,0 +1,406 @@
+// The slides of an OpenDocument deck, in the order the file holds them, which is the deck's own: each slide's shapes
+// numbered as they open, its text outside its text boxes, and what hangs on it: its text boxes, its speaker notes and
+// its comments; and the headers and footers the file states once for the slides that show them.
+
+import type { Extent } from "@civicsmith/found-passages";
+import type { UnitKind } from "../../contract.ts";
+import {
+  DECK_NO_TEXT,
+  Frames,
+  Holder,
+  LINKS,
+  type Made,
+  type Missed,
+  Paragraph,
+  Piece,
+  unsigned,
+  Walk,
+} from "../odf/walk.ts";
+import type { Gathered } from "../office/parts.ts";
+import type { Attributes } from "../office/scan.ts";
+import { isVisible, slidePlace } from "../units.ts";
+
+/** The drawings a slide's shapes are numbered over. A shape's number is part of the addresses of what is cited on it, so
+ * the list does not change: another drawing's words are the slide's, under no number of their own. */
+const NUMBERED: ReadonlySet<string> = new Set([
+  "draw:frame",
+  "draw:custom-shape",
+  "draw:rect",
+  "draw:ellipse",
+  "draw:circle",
+  "draw:line",
+  "draw:polyline",
+  "draw:polygon",
+  "draw:path",
+  "draw:connector",
+  "draw:measure",
+  "draw:caption",
+  "draw:g",
+  "draw:page-thumbnail",
+  "draw:control",
+  "draw:object",
+  "draw:image",
+]);
+
+const RUNNING: ReadonlyMap<string, readonly [UnitKind, string]> = new Map([
+  ["presentation:header-decl", ["header", "header"]],
+  ["presentation:footer-decl", ["footer", "footer"]],
+  ["presentation:date-time-decl", ["footer", "date"]],
+]);
+
+/** A shape's own words: the paragraphs in it that are in no shape within it. */
+export class Shape extends Holder {
+  /** Its number on the slide; `null` for the slide's words outside every numbered shape. */
+  readonly number: number | null;
+  /** Whether it is a frame that is no placeholder of the slide's layout: a text box in it is then a free one. */
+  readonly frame: boolean;
+  /** Whether the slide does not show it, itself or with the group that holds it. */
+  readonly hidden: boolean;
+  /** Whether it is a free text box. */
+  box = false;
+  constructor(number: number | null, frame: boolean, hidden = false) {
+    super();
+    this.number = number;
+    this.frame = frame;
+    this.hidden = hidden;
+  }
+}
+
+/** The words of several shapes, one after another, those that hold none left out. */
+export const textOf = (shapes: readonly Holder[]): string =>
+  shapes
+    .map((s) => s.text)
+    .filter((t) => t !== "")
+    .join("\n");
+
+/** A slide's speaker notes: the words of its boxes, then those outside any. */
+export class Notes extends Piece {
+  readonly boxes: Holder[] = [];
+  override get text(): string {
+    return [textOf(this.boxes), this.lines.join("\n")].filter((t) => t !== "").join("\n");
+  }
+}
+
+export type Slide = {
+  readonly number: number;
+  readonly hidden: boolean;
+  readonly shapes: Shape[];
+  /** How many shapes are numbered. */
+  count: number;
+  /** The shapes the file itself says are hidden, by their numbers. */
+  readonly hiddenShapes: number[];
+  notes: Notes | null;
+  readonly comments: Piece[];
+};
+
+type Around = { readonly href: string | null; placed: boolean };
+
+export class Deck extends Walk {
+  readonly slides: Slide[] = [];
+  /** The headers and footers stated for the whole deck, and the name the slides ask each by. */
+  readonly running: { readonly piece: Piece; readonly name: string }[] = [];
+  readonly links: Made[] = [];
+  readonly missed: Missed[] = [];
+  readonly objects = new Map<string, () => Extent | null>();
+  readonly names = new Map<string, number>();
+  /** The place each named shape is at. */
+  readonly shapeNames = new Map<string, Extent>();
+  /** Whether the part holds the body of a deck at all. */
+  found = false;
+
+  private readonly placeOf: (piece: Piece) => Extent | null;
+  private inBody = false;
+  // Bodies within the body, which no file has: their ends are not its end.
+  private nested = 0;
+  private slide: Slide | null = null;
+  // Whether a page's style hides it, by the style's name.
+  private readonly hides = new Map<string, boolean>();
+  private style: string | null = null;
+  private readonly lineEnds: ((text: string) => void)[] = [];
+  // Each link open, and those of them around shapes that no shape has opened in yet: the first to open is what such a
+  // link is of.
+  private readonly around: Around[] = [];
+  private waiting: Around[] = [];
+  private readonly frames = new Frames();
+  // What the words and the links at each open holder are of: the innermost piece or numbered shape about it.
+  private readonly owners: (Holder | null)[] = [];
+  // The comments open, the innermost last.
+  private readonly remarks: Piece[] = [];
+
+  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"]) {
+    super(part, gathered, DECK_NO_TEXT);
+    this.placeOf = placeOf;
+  }
+
+  private stands(holder: Holder): void {
+    this.holders.push(holder);
+    const owns = holder instanceof Piece || (holder instanceof Shape && holder.number !== null);
+    this.owners.push(owns ? holder : (this.owners.at(-1) ?? null));
+  }
+
+  private ends(): Holder | undefined {
+    this.owners.pop();
+    return this.holders.pop();
+  }
+
+  // ---- paragraphs ----
+
+  protected override paragraphOpens(): Holder | null {
+    let { holder } = this;
+    const { slide } = this;
+    if (holder === null) {
+      if (slide === null) return null;
+      // Words on the slide in no numbered shape are the slide's, where they stand among its shapes.
+      holder = new Shape(null, false);
+      this.gathered.object();
+      slide.shapes.push(holder as Shape);
+      this.loose = holder;
+      this.stands(holder);
+    }
+    this.lineEnds.push(this.lineOf(holder));
+    return holder;
+  }
+
+  private loose: Holder | null = null;
+
+  protected override paragraphCloses(holder: Holder, paragraph: Paragraph): void {
+    this.lineEnds.pop()?.(paragraph.text);
+    if (holder === this.loose && holder.paragraphs.length === 0) {
+      this.loose = null;
+      this.ends();
+    }
+  }
+
+  // ---- everything else ----
+
+  protected override enter(name: string, attrs: Attributes): void {
+    if (!this.inBody) {
+      this.styled(name, attrs);
+      return;
+    }
+    this.frames.enter(name);
+    if (name === "office:presentation") {
+      this.nested++;
+      return;
+    }
+    const running = RUNNING.get(name);
+    if (running !== undefined && this.slide === null) {
+      const [kind, what] = running;
+      const stated = attrs.get("name") ?? what;
+      this.keeps(stated);
+      const piece = new Piece(kind, this.part, null);
+      this.running.push({ piece, name: `${stated} (${what})` });
+      this.stands(piece);
+      this.reopen(piece);
+      return;
+    }
+    if (name === "draw:page") {
+      this.paged(attrs);
+      return;
+    }
+    const { slide } = this;
+    if (slide === null) return;
+    if (name === "presentation:notes") {
+      this.gathered.object();
+      slide.notes ??= new Notes("speaker-note", this.part, null);
+      this.stands(slide.notes);
+      return;
+    }
+    const { notes } = slide;
+    if (name === "office:annotation") {
+      this.gathered.object();
+      const comment = new Piece("comment", this.part, null, unsigned());
+      slide.comments.push(comment);
+      this.remarks.push(comment);
+      this.stands(comment);
+      return;
+    }
+    if (LINKS.has(name) || name === "presentation:event-listener") {
+      this.linked(name, attrs);
+      return;
+    }
+    // The shapes of a slide's notes have no number of the slide's; a box of them is a box of the notes.
+    if (notes !== null && this.holders[0] === notes) {
+      if (name === "draw:object" || name === "draw:object-ole") this.drawn(attrs.get("href"));
+      if (name !== "draw:text-box") return;
+      const box = new Holder();
+      this.gathered.object();
+      notes.boxes.push(box);
+      this.stands(box);
+      return;
+    }
+    this.shaped(name, attrs, slide);
+  }
+
+  protected override leave(name: string): void {
+    if (!this.inBody) {
+      if (name === "style:style") this.style = null;
+      return;
+    }
+    const pictured = this.frames.leave(name);
+    if (name === "office:presentation") {
+      if (this.nested > 0) this.nested--;
+      else this.inBody = false;
+      return;
+    }
+    if (RUNNING.has(name) && this.slide === null) {
+      const piece = this.ends();
+      const words = piece?.paragraphs.pop();
+      if (piece !== undefined && words !== undefined) {
+        piece.lines.push(words.text);
+        this.paragraphsOpen--;
+      }
+      return;
+    }
+    if (name === "draw:page") {
+      this.turned();
+      return;
+    }
+    const { slide } = this;
+    if (slide === null) return;
+    if (name === "presentation:notes") this.ends();
+    else if (name === "office:annotation") {
+      this.ends();
+      const comment = this.remarks.pop();
+      if (comment?.picture && !isVisible(comment.text)) this.misses(slide.number, null);
+    } else if (name === "text:a" || name === "draw:a") {
+      const link = this.around.pop();
+      if (link === undefined || link.placed) return;
+      this.waiting.pop();
+      if (link.href !== null) this.links.push({ href: link.href, from: this.place() });
+    } else if (slide.notes !== null && this.holders[0] === slide.notes) {
+      if (name === "draw:text-box") this.ends();
+      if (pictured) (this.remarks.at(-1) ?? slide.notes).picture = true;
+    } else if (NUMBERED.has(name)) {
+      const shape = this.ends();
+      const shows = this.remarks.at(-1) ?? shape;
+      if (pictured && shows !== undefined) shows.picture = true;
+    }
+  }
+
+  /** A declaration's words stand in it with no paragraph of their own. */
+  private reopen(piece: Piece): void {
+    piece.paragraphs.push(new Paragraph());
+    this.paragraphsOpen++;
+  }
+
+  private styled(name: string, attrs: Attributes): void {
+    if (name === "office:presentation") {
+      this.inBody = true;
+      this.found = true;
+    } else if (name === "style:style" && attrs.get("family") === "drawing-page") this.style = attrs.get("name");
+    else if (name === "style:drawing-page-properties" && this.style !== null) {
+      const visibility = attrs.get("visibility");
+      if (visibility === null) return;
+      this.keeps(this.style);
+      this.hides.set(this.style, visibility === "hidden");
+    }
+  }
+
+  private paged(attrs: Attributes): void {
+    // A page within a page is no deck: it ends the one it stands in.
+    this.turned();
+    this.gathered.object();
+    const own = attrs.get("visibility");
+    const hidden = own === null ? this.hides.get(attrs.get("style-name") ?? "") === true : own === "hidden";
+    const number = this.slides.length + 1;
+    const slide: Slide = { number, hidden, shapes: [], count: 0, hiddenShapes: [], notes: null, comments: [] };
+    this.slides.push(slide);
+    this.slide = slide;
+    const name = attrs.get("name");
+    if (name !== null && !this.names.has(name)) {
+      this.keeps(name);
+      this.names.set(name, number);
+    }
+  }
+
+  private turned(): void {
+    const { slide } = this;
+    if (slide === null) return;
+    // A slide that shows nothing but pictures is one whose text, if it has any, is unread.
+    const pictures = slide.shapes.filter((s) => s.picture);
+    if (pictures.length > 0 && !slide.shapes.some((s) => isVisible(s.text)))
+      for (const shape of pictures) this.misses(slide.number, shape.number);
+    if (slide.notes?.picture && !isVisible(slide.notes.text)) this.misses(slide.number, null);
+    this.remarks.length = 0;
+    this.owners.length = 0;
+    this.around.length = 0;
+    this.waiting = [];
+    this.holders.length = 0;
+    this.slide = null;
+  }
+
+  /** A place whose only content is a picture is stated. */
+  private misses(slide: number, shape: number | null): void {
+    const place = slidePlace(slide, shape);
+    this.gathered.object();
+    this.missed.push({ code: "picture-unread", at: () => place });
+  }
+
+  /** An object is drawn here. */
+  private drawn(href: string | null): void {
+    const at = this.place();
+    this.keeps(href ?? "");
+    if (href === null) this.missed.push({ code: "part-not-opened", at });
+    else if (!this.objects.has(href)) this.objects.set(href, at);
+  }
+
+  private shaped(name: string, attrs: Attributes, slide: Slide): void {
+    const within = this.holder;
+    // An object is at the frame it stands in, not at a shape of its own.
+    if (name === "draw:object" || name === "draw:object-ole") this.drawn(attrs.get("href"));
+    if (name === "draw:text-box") {
+      if (within instanceof Shape && within.frame) within.box = true;
+      return;
+    }
+    if (NUMBERED.has(name)) {
+      this.gathered.object();
+      const marked = attrs.get("display") === "none";
+      const number = slide.count++;
+      // What a hidden group holds is hidden with it.
+      const hidden = marked || (within instanceof Shape && within.hidden);
+      const shape = new Shape(number, name === "draw:frame" && attrs.get("class") === null, hidden);
+      slide.shapes.push(shape);
+      if (marked) slide.hiddenShapes.push(number);
+      const named = attrs.get("name");
+      if (named !== null && !this.shapeNames.has(named)) {
+        this.keeps(named);
+        this.shapeNames.set(named, slidePlace(slide.number, shape.number));
+      }
+      if (this.waiting.length > 0) {
+        const place = slidePlace(slide.number, shape.number);
+        for (const link of this.waiting) {
+          link.placed = true;
+          if (link.href !== null) this.links.push({ href: link.href, from: () => place });
+        }
+        this.waiting = [];
+      }
+      this.stands(shape);
+    }
+  }
+
+  // ---- links ----
+
+  /** The place of what stands here: the innermost shape, the piece whose words these are, or the slide. */
+  private place(): Made["from"] {
+    const owner = this.owners.at(-1) ?? null;
+    const place = slidePlace(this.slide?.number ?? 1, owner instanceof Shape ? owner.number : null);
+    return owner instanceof Piece ? () => this.placeOf(owner) ?? place : () => place;
+  }
+
+  private linked(name: string, attrs: Attributes): void {
+    const href = attrs.get("href");
+    // What a click on a shape does is a link where it shows a slide or a document.
+    const follows = name !== "presentation:event-listener" || attrs.get("action") === "show";
+    if (href !== null && follows) this.keeps(href);
+    const opens = name === "text:a" || name === "draw:a";
+    // Words are a link where they stand; a link outside a paragraph is of the shape it wraps.
+    const wraps = opens && this.paragraphsOpen === 0;
+    if (opens) {
+      const link = { href, placed: !wraps };
+      this.around.push(link);
+      if (wraps) this.waiting.push(link);
+    }
+    if (href !== null && follows && !wraps) this.links.push({ href, from: this.place() });
+  }
+}

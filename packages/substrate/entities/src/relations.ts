@@ -12,6 +12,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql, transact } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   DeclaredRelation,
   DocumentId,
   DocumentUnknown,
@@ -24,11 +25,12 @@ import type {
   RelationUnknown,
   TextMalformed,
 } from "../contract.ts";
+import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity } from "./registry.ts";
 import { citedIfSeen, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
-import { type EntitiesState, runIn, text } from "./state.ts";
+import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
 import { RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -37,6 +39,7 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
  *  document. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function relationOf(row: Row, sees: (document: DocumentId) => boolean): DeclaredRelation {
+  const cites = citedIfSeen(row.cites, sees);
   return {
     id: text(row.id) as RelationId,
     from: text(row.from_entity) as EntityId,
@@ -45,7 +48,8 @@ export function relationOf(row: Row, sees: (document: DocumentId) => boolean): D
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
     justification: text(row.justification),
-    cites: citedIfSeen(row.cites, sees),
+    cites,
+    ...uncheckedIf(cites !== null && Number(row.unchecked) === 1),
   };
 }
 
@@ -60,13 +64,22 @@ export async function declareRelationRun(
   given: unknown,
 ): Answer<
   { readonly relation: RelationId },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | RelationKindUnknown
+  | RelationSelf
+  | TextMalformed
 > {
   const args = parseDeclareRelation(given);
   if (!args.ok) return args;
   const cites = passageOrNone(args.value.cites);
   if (cites === undefined) return refuse("arguments_malformed");
   if (cites !== null && !state.sees(ctx, cites.document as DocumentId)) return refuse("document_unknown");
+  const judged = await judgeCited(state, ctx, [cites]);
+  if (!judged.ok) return judged;
+  const unchecked = judged.value[0] === true ? 1 : 0;
   type Code = EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed;
   return transact(
     state.store,
@@ -88,7 +101,7 @@ export async function declareRelationRun(
       const cited = cites === null ? null : canonicalJson(cites as unknown as JsonValue);
       runIn(
         tx,
-        sql`INSERT INTO ${RELATION} (id, from_entity, to_entity, kind, justification, cites, author, made_at) VALUES (${id}, ${from}, ${to}, ${args.value.kind}, ${justification}, ${cited}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${RELATION} (id, from_entity, to_entity, kind, justification, cites, unchecked, author, made_at) VALUES (${id}, ${from}, ${to}, ${args.value.kind}, ${justification}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
       );
       return accept({ relation: id });
     },

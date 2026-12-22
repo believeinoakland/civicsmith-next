@@ -12,6 +12,7 @@ import {
   type PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
+import { judgeCited } from "@civicsmith/substrate-norms";
 import { type ProceedingParties, partiesFor } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import {
@@ -68,6 +69,7 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
     kind: text(row.kind),
     description,
     caption,
+    placeUndetermined: caption !== null && Number(row.caption_undetermined) === 1 ? [caption] : [],
     label,
     by: text(row.author) as Actor,
     at: text(row.made_at) as C.ProceedingFacet["at"],
@@ -123,7 +125,18 @@ type FacetCodes =
   | C.ProceedingKindUnknown
   | N.PassageUnknown;
 
-/** The facet's fields from outside, judged: the member, the texts, the proceeding entity, the forum, the kind and the
+/** A facet's fields, judged. */
+type Facet = {
+  readonly proceeding: EntityId;
+  readonly forum: EntityId;
+  readonly number: string;
+  readonly kind: string;
+  readonly description: string;
+  readonly caption: CitedPassage | null;
+  readonly reason: string | null;
+};
+
+/** The facet's fields from outside, judged: the member, the texts (a correction's reason among them), the proceeding entity, the forum, the kind and the
  *  caption, in that order. */
 function judgedFacet(
   state: JudgmentsState,
@@ -135,22 +148,16 @@ function judgedFacet(
     readonly kind: string;
     readonly description: string;
     readonly caption: unknown;
+    /** A correction's reason; a registration gives none. */
+    readonly reason?: string;
   },
-): Outcome<
-  {
-    readonly proceeding: EntityId;
-    readonly forum: EntityId;
-    readonly number: string;
-    readonly kind: string;
-    readonly description: string;
-    readonly caption: CitedPassage | null;
-  },
-  FacetCodes
-> {
+): Outcome<Facet, FacetCodes> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const number = memberText(given.number, NUMBER_MAX);
   const description = memberText(given.description, DESCRIPTION_MAX);
-  if (number === null || description === null) return refuse("text_malformed");
+  const reason = given.reason === undefined ? null : memberText(given.reason, REASON_MAX);
+  if (number === null || description === null || (given.reason !== undefined && reason === null))
+    return refuse("text_malformed");
   const caption = given.caption === null ? null : passage(given.caption);
   if (given.caption !== null && caption === null) return refuse("arguments_malformed");
   const proceeding = entityOf(state.given.entities, ctx, given.proceeding);
@@ -168,15 +175,34 @@ function judgedFacet(
     kind: given.kind,
     description,
     caption,
+    reason,
   });
+}
+
+/** The facet's fields judged, its caption with the record too: judged whole, then the record asked and waited for, then
+ *  judged again, so that nothing runs between the last judgment and the write that follows it. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+async function citedFacet(
+  state: JudgmentsState,
+  ctx: CallContext,
+  given: Parameters<typeof judgedFacet>[2],
+): Promise<Outcome<Facet & { readonly captionUndetermined: boolean }, FacetCodes | N.CitationRefused>> {
+  const first = judgedFacet(state, ctx, given);
+  if (!first.ok) return first;
+  const { caption } = first.value;
+  if (caption === null) return accept({ ...first.value, captionUndetermined: false });
+  const cited = await judgeCited(state.layer(), ctx, [caption]);
+  const now = judgedFacet(state, ctx, given);
+  if (!now.ok) return now;
+  return cited.ok ? accept({ ...now.value, captionUndetermined: cited.value.length > 0 }) : cited;
 }
 
 /** Writes one version of a facet, the first when `version` is 1, and answers it as read. */
 function written(
   state: JudgmentsState,
   ctx: CallContext,
-  facet: Exclude<ReturnType<typeof judgedFacet>, { readonly ok: false }>["value"],
-  reason: string | null,
+  facet: Facet & { readonly captionUndetermined: boolean },
   version: (held: Row | null) => Outcome<number, C.ProceedingHeld | C.ProceedingAbsent>,
 ): Outcome<C.ProceedingFacet, C.ProceedingHeld | C.ProceedingAbsent> {
   const at = state.now();
@@ -191,7 +217,8 @@ function written(
       kind: facet.kind,
       description: facet.description,
       caption: facet.caption === null ? null : JSON.stringify(facet.caption),
-      reason,
+      caption_undetermined: facet.captionUndetermined ? 1 : 0,
+      reason: facet.reason,
       author: ctx.caller,
       made_at: at,
     };
@@ -206,12 +233,12 @@ export async function registerProceedingRun(
   state: JudgmentsState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.ProceedingFacet, FacetCodes | C.ProceedingHeld> {
+): Answer<C.ProceedingFacet, FacetCodes | N.CitationRefused | C.ProceedingHeld> {
   const args = parseRegisterProceeding(given);
   if (!args.ok) return args;
-  const facet = judgedFacet(state, ctx, args.value);
+  const facet = await citedFacet(state, ctx, args.value);
   if (!facet.ok) return facet;
-  const out = written(state, ctx, facet.value, null, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
+  const out = written(state, ctx, facet.value, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
   if (!out.ok && out.code === "proceeding_absent") throw new TypeError("judgments: a registration found no facet");
   return out as Outcome<C.ProceedingFacet, C.ProceedingHeld>;
 }
@@ -220,15 +247,13 @@ export async function correctProceedingRun(
   state: JudgmentsState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.ProceedingFacet, Exclude<FacetCodes, C.NotAProceeding> | C.ProceedingAbsent> {
+): Answer<C.ProceedingFacet, Exclude<FacetCodes, C.NotAProceeding> | N.CitationRefused | C.ProceedingAbsent> {
   const args = parseCorrectProceeding(given);
   if (!args.ok) return args;
-  const facet = judgedFacet(state, ctx, args.value);
+  const facet = await citedFacet(state, ctx, args.value);
   // An entity of another kind holds no facet, so it is answered as one with none.
   if (!facet.ok) return refuse(facet.code === "not_a_proceeding" ? "proceeding_absent" : facet.code);
-  const reason = memberText(args.value.reason, REASON_MAX);
-  if (reason === null) return refuse("text_malformed");
-  const out = written(state, ctx, facet.value, reason, (held) =>
+  const out = written(state, ctx, facet.value, (held) =>
     held === null ? refuse("proceeding_absent") : accept(Number(held.version) + 1),
   );
   if (!out.ok && out.code === "proceeding_held") throw new TypeError("judgments: a correction found a facet held");

@@ -41,6 +41,7 @@ export type ExploreArgs = {
   readonly kinds: readonly string[] | null;
   readonly at: string;
   readonly depth: number | null;
+  readonly inquiry?: string | null;
 };
 
 type Loose = { readonly [key: string]: unknown };
@@ -48,8 +49,8 @@ const isObject = (value: unknown): value is Loose => typeof value === "object" &
 /** An optional field from outside: absent is `null`. */
 const optional = (value: unknown): unknown => (value === undefined ? null : value);
 
-/** Reads the explore op's arguments from outside: `from` and `at` are text, the moment always stated; `to`, `kinds`
- *  and `depth` may be absent or `null`. What each holds is judged when the walk is checked. */
+/** Reads the explore op's arguments from outside: `from` and `at` are text, the moment always stated; `to`, `kinds`,
+ *  `depth` and `inquiry` may be absent or `null`. What each holds is judged when the walk is checked. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 export function parseExplore(input: unknown): Outcome<ExploreArgs, ArgumentsMalformed> {
   if (!isObject(input)) return refuse("arguments_malformed");
@@ -57,12 +58,14 @@ export function parseExplore(input: unknown): Outcome<ExploreArgs, ArgumentsMalf
   const to = optional(input.to);
   const kinds = optional(input.kinds);
   const depth = optional(input.depth);
+  const inquiry = optional(input.inquiry);
   if (typeof from !== "string" || typeof at !== "string") return refuse("arguments_malformed");
   if (to !== null && typeof to !== "string") return refuse("arguments_malformed");
   if (kinds !== null && !(Array.isArray(kinds) && kinds.every((kind) => typeof kind === "string")))
     return refuse("arguments_malformed");
   if (depth !== null && typeof depth !== "number") return refuse("arguments_malformed");
-  return accept({ from, to, kinds, at, depth });
+  if (inquiry !== null && typeof inquiry !== "string") return refuse("arguments_malformed");
+  return accept({ from, to, kinds, at, depth, inquiry });
 }
 
 /** Reads the verifyChain op's arguments from outside: a list of hops, each read when the chain is verified. */

@@ -7,6 +7,7 @@ import { LINK_KINDS, linkJudgment, recordTreatment, TREATMENTS } from "../../con
 import {
   act,
   captured,
+  citedOver,
   decision,
   detail,
   event,
@@ -331,5 +332,20 @@ export const Cases = casesObject({
       assert.equal(stay?.id, made);
       assert.equal(stay?.kind, "court_stayed");
       assert.deepEqual(stay?.detail, within);
+    },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a link and a treatment are refused where a document is not in use or does not hold the passage, and say a place not told":
+    async (s) => {
+      const w = await world(s);
+      const [earlier, later] = [await norm(w), await norm(w, { citation: "Harbour Trust v. Port Ellery (No. 2)" })];
+      const statute = await law(w, "12", "statute");
+      const link = await citedOver(w, () => act(w, linkJudgment, linkArgs("applies", later, statute.id)));
+      const treatment = await citedOver(w, () => act(w, recordTreatment, treatArgs("reversed", earlier.id, later)));
+      for (const { refused, written } of [link, treatment]) {
+        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(written.written.placeUndetermined, [second(later)]);
+      }
     },
 });

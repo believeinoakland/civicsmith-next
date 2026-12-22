@@ -10,7 +10,7 @@ import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import { factOf, factsOfParty, type MoneyKind } from "@civicsmith/substrate-money";
 import { eventOf, eventsFor, type Role } from "@civicsmith/substrate-time";
 import type { CheckCondition, CheckEnd, CheckId, CheckNoticed, InterestCheck, LineKind } from "../contract.ts";
-import { administers, hypothesisIn, inTransaction, isMember, joined } from "./acts.ts";
+import { administers, hypothesisIn, inTransaction, isMember, joined, seesProject } from "./acts.ts";
 import {
   CHECK_ID,
   LINE_KINDS,
@@ -247,13 +247,15 @@ export async function switchCheckRun(
   given: unknown,
 ): Answer<
   { readonly check: CheckId; readonly project: Id<string>; readonly on: boolean },
-  "arguments_malformed" | "check_unknown" | "not_a_contributor"
+  "arguments_malformed" | "check_unknown" | "not_a_contributor" | "positions_unreadable"
 > {
   const args = parseSwitchCheck(given);
   if (!args.ok) return args;
   if (versionsOf(state, args.value.check).length === 0) return refuse("check_unknown");
   const project = args.value.project;
-  if (!isMember(ctx) || !joined(ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
+  if (!isMember(ctx)) return refuse("not_a_contributor");
+  if (state.slots.position === null) return refuse("positions_unreadable");
+  if (!joined(state, ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
   const { check, on } = args.value;
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -337,7 +339,7 @@ export async function checkResultsRun(
   const after = args.value.after;
   if (after !== null && !isPosition(after)) return refuse("position_malformed");
   const project = args.value.project;
-  if (!joined(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
+  if (!seesProject(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
   const items: CheckNoticed[] = [];
   let last = "";
   for (const row of state.rows(

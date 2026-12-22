@@ -52,10 +52,17 @@ const at = (w: World, n: Norm, date: string, ctx = w.ctx.ann, path: string | nul
 
 const firstText = (n: Norm) => (n.held.state === "text" ? n.held.text[0] : undefined) as never;
 
-function relate(w: World, hold: LayerHold, role: string, from: Norm, to: Norm, over: Record<string, unknown> = {}) {
+async function relate(
+  w: World,
+  hold: LayerHold,
+  role: string,
+  from: Norm,
+  to: Norm,
+  over: Record<string, unknown> = {},
+) {
   const kinds = roleKinds(w.norms) as Record<string, string>;
   return value(
-    writeRelation(hold, w.ctx.ann, {
+    await writeRelation(hold, w.ctx.ann, {
       kind: (kinds[role] ?? role) as never,
       from: { norm: from.id, path: null },
       to: { norm: to.id, path: null },
@@ -141,7 +148,7 @@ export const Cases = casesObject({
     const decision = await norm(w, { kind: "agency", citation: "MHC Decision 21-01" });
     for (const n of [1, 2, 3]) {
       const policy = await norm(w, { kind: "policy", citation: `HSO ${n}/22`, restrictedTo: [PROJECT_A] }, hidden);
-      relate(w, w.layers.judgments, "court_interprets", decision, policy);
+      await relate(w, w.layers.judgments, "court_interprets", decision, policy);
     }
     const ask = { node: decision.id as Id<string>, kinds: null, at: null, after: null, limit: 10 };
     assert.deepEqual(value(neighbours(w.reader, w.ctx.bo, NORMS_PACKAGE.name, ask)), {
@@ -182,7 +189,7 @@ export const Cases = casesObject({
       doc,
     );
     const amending = await norm(w, { citation: "Harbour notice 31" });
-    const amendment = relate(w, w.layers.law, "amends", amending, old, { effective: { event: secret.id } });
+    const amendment = await relate(w, w.layers.law, "amends", amending, old, { effective: { event: secret.id } });
     assert.ok(!factHeld(w, amendment.id, w.ctx.bo));
     const relations = value(
       await act(
@@ -230,7 +237,7 @@ export const Cases = casesObject({
     );
     await portion(w, policy, "1");
     const override = value(
-      writeOverride(w.layers.policies, w.ctx.ann, {
+      await writeOverride(w.layers.policies, w.ctx.ann, {
         by: { norm: policy.id, path: "1" as never },
         target: { norm: target.id, path: "2" as never },
         until: { event: secret.id },

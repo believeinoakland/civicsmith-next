@@ -7,7 +7,6 @@ import {
   addParticipant,
   aliasAct,
   attest,
-  cascadesAfter,
   chooseGoverning,
   correctParticipant,
   eventForAct,
@@ -22,6 +21,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  cascadesFed,
   datedFact,
   document,
   entity,
@@ -121,15 +121,7 @@ export const Cases = casesObject({
         { flagged: [], named: [], unreached: [] },
         "a choice that moves nothing cascades nothing",
       );
-      const feed = cascadesAfter(w.time, null, 10);
-      assert.deepEqual(feed.items, [
-        { cause: "date_moved", event: held.id, participant: null, at: "2026-12-21T17:30:00.250Z" },
-      ]);
-      assert.deepEqual(
-        cascadesAfter(w.time, feed.next, 10),
-        { items: [], next: feed.next },
-        "the feed is read on from its position",
-      );
+      assert.deepEqual(cascadesFed(w), [["date_moved", held.id]], "the record's feed carries it to other scopes");
     },
 
   "choosing refuses a member's absence, an unknown event, an attestation not the event's or undated, and a blank reason":
@@ -380,7 +372,7 @@ export const Cases = casesObject({
       { participant: part, cascade: { flagged: [], named: [], unreached: [] } },
       "a correction to the entity already named changes nothing and flags nothing",
     );
-    assert.deepEqual(cascadesAfter(w.time, null, 10).items, [], "nor is it fed on");
+    assert.deepEqual(cascadesFed(w), [], "nor is it fed on");
     const corrected = await wrote(w, correctParticipant, {
       participant: part.id,
       entity: right,
@@ -395,9 +387,12 @@ export const Cases = casesObject({
       unreached: [{ fact: part.id, why: "other_scope" }],
     });
     assert.deepEqual(
-      cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event, one.participant]),
-      [["participant_corrected", held.id, part.id]],
-      "the feed names the participant corrected",
+      cascadesFed(w),
+      [
+        ["participant_corrected", part.id],
+        ["participant_corrected", held.id],
+      ],
+      "the feed names the participant corrected, and its event",
     );
     assert.deepEqual(value(await act(w, readEvent, { event: held.id })).participants, [corrected.participant]);
     refusedWith(

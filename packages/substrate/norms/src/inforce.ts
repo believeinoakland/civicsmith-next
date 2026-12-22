@@ -149,15 +149,7 @@ export function versionAt(
   const start = readBound(state, ctx, period.start);
   const end = readBound(state, ctx, period.end);
   const ends = relationEnds(state, ctx, id, path);
-  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
-  let captures: { readonly after: string | null; readonly through: string | null } | null = null;
-  if (basis !== null && "captures" in basis) {
-    const [earlier, later] = basis.captures;
-    captures = {
-      after: retrievalDays(state, ctx, earlier.document)?.latest ?? null,
-      through: retrievalDays(state, ctx, later.document)?.earliest ?? null,
-    };
-  }
+  const captures = captureDays(state, ctx, row);
   // A stated bound that excludes the date decides first.
   if ("days" in start && start.days.earliest !== null && date < start.days.earliest)
     return decided("not_in_force", { excludedBy: "start", boundBy: null }, null);
@@ -217,9 +209,79 @@ export function versionAt(
   return answer;
 }
 
+/** How a norm stands over a stretch of days: `in` where it is the version in force on one of them; `out` where, on
+ *  each, its own bounds or a relation exclude it, or its instrument's in-force answer is another version or none; else
+ *  `undetermined`. */
+export type HeldOver = "in" | "out" | "undetermined";
+
+/** The days on which `versionAt`'s answer for a version may change: where its start's band begins and ends, the same
+ *  of its captures, and the day after each last day its end, a relation, a known-through record or a current-through
+ *  date leaves it. */
+function turns(state: NormsState, ctx: CallContext, row: Row): readonly string[] {
+  const id = text(row.id);
+  const period = periodSeen(state, ctx, json<C.Period>(row.period));
+  const [start, end] = [readBound(state, ctx, period.start), readBound(state, ctx, period.end)];
+  const captured = captureDays(state, ctx, row);
+  const begins = [...("days" in start ? [start.days.earliest, start.days.latest] : []), captured?.through ?? null];
+  const lasts = [
+    captured?.after ?? null,
+    ...("days" in end ? [end.days.earliest, end.days.latest] : []),
+    ...relationEnds(state, ctx, id, null).flatMap((one) => ("first" in one ? [one.first, one.last] : [])),
+    knownThrough(state, ctx, id)?.through ?? null,
+    copySeen(state, ctx, json<C.Copy>(row.copy)).currentThrough?.date ?? null,
+  ];
+  return [...begins, ...lasts.map((day) => (day === null ? null : addDays(day, 1)))].filter((day) => day !== null);
+}
+
+/** How the norm, and with it every version of its instrument the call may see, stands over the days from one to
+ *  another, both included, by norm: each day as `inForceOf` answers it of the instrument, read on the first day and on
+ *  each on which an answer for one of the versions may change. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+export function heldOver(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+  from: string,
+  to: string,
+): ReadonlyMap<string, HeldOver> {
+  const rows = instrumentRows(state, ctx, row);
+  const competing = rows.filter((one) => !supersededEntry(state, ctx, one));
+  const met = competing.flatMap((one) => turns(state, ctx, one)).filter((day) => day > from && day <= to);
+  const over = new Map<string, HeldOver>(rows.map((one) => [text(one.id), "out"]));
+  for (const day of new Set([from, ...met])) {
+    const answers = answersAt(state, ctx, competing, null, day);
+    const { answer, version } = amongVersions(answers);
+    const excluded = new Set(answers.filter((one) => one.answer.answer === "not_in_force").map((one) => one.id));
+    for (const [id, before] of over) {
+      if (before === "in" || excluded.has(id as C.NormId)) continue;
+      if (answer === "in_force" && version === id) over.set(id, "in");
+      else if (answer === "undetermined") over.set(id, "undetermined");
+    }
+  }
+  return over;
+}
+
+/** The days a version resting on two captures starts between: after the earlier's last retrieval, and by the later's
+ *  first; `null` for one resting on none the call may see. */
+// canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
+function captureDays(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+): { readonly after: string | null; readonly through: string | null } | null {
+  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
+  if (basis === null || !("captures" in basis)) return null;
+  const [earlier, later] = basis.captures;
+  return {
+    after: retrievalDays(state, ctx, earlier.document)?.latest ?? null,
+    through: retrievalDays(state, ctx, later.document)?.earliest ?? null,
+  };
+}
+
 /** The override in force on the date over the version's portion, or `null`: an overriding norm the call may see, not
- *  itself excluded on the date, until an event (or its own key's next revision) not yet come. An end that cannot be read
- *  answers undetermined, never overridden. */
+ *  itself excluded on the date, until an event (or its own key's next revision) not yet come. An end that cannot be
+ *  read answers undetermined, never overridden. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 function overriddenAt(
   state: NormsState,
@@ -270,6 +332,36 @@ function supersededEntry(state: NormsState, ctx: CallContext, row: Row): boolean
 const holdsPortion = (state: NormsState, ctx: CallContext, row: Row, path: string) =>
   portionSeen(state, ctx, row, portionRow(state, text(row.id), path));
 
+/** The norm alone where it has no key, else its instrument's versions the call may see. */
+const instrumentRows = (state: NormsState, ctx: CallContext, row: Row): readonly Row[] =>
+  row.instrument === null ? [row] : versionRows(state, ctx, text(row.instrument));
+
+type VersionAnswer = { readonly id: C.NormId; readonly answer: C.InForceAnswer };
+
+const answersAt = (
+  state: NormsState,
+  ctx: CallContext,
+  rows: readonly Row[],
+  path: string | null,
+  date: string,
+): readonly VersionAnswer[] =>
+  rows.map((row) => ({ id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, path, date) }));
+
+/** The one answer of an instrument's competing versions on a date, from each one's own. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+function amongVersions(answers: readonly VersionAnswer[]): C.InForceAnswer {
+  const [only] = answers;
+  if (answers.length === 1 && only !== undefined) return only.answer;
+  const covering = answers.filter((one) => one.answer.answer === "in_force" || one.answer.answer === "overridden");
+  const unsure = answers.filter((one) => one.answer.answer === "undetermined");
+  const [one] = covering;
+  if (covering.length === 1 && unsure.length === 0 && one !== undefined) return one.answer;
+  if (covering.length > 1) return decided("undetermined", { versionsCover: covering.map((v) => v.id) }, null);
+  if (unsure.length > 0)
+    return decided("undetermined", { noVersionDecides: [...covering, ...unsure].map((v) => v.id) }, null);
+  return answers.at(-1)?.answer ?? decided("undetermined", { noVersionDecides: [] }, null);
+}
+
 /** What was in force on a date: of the norm alone where it has no key, else of its instrument's versions. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
 // canon:7twzkr — The in-force read writes nothing
@@ -284,7 +376,7 @@ export function inForceOf(
     const row = state.normRow(ctx, ask.norm);
     if (row === null) return refuse("norm_unknown");
     if (ask.path !== null && !holdsPortion(state, ctx, row, ask.path)) return refuse("portion_unknown");
-    rows = row.instrument === null ? [row] : versionRows(state, ctx, text(row.instrument));
+    rows = instrumentRows(state, ctx, row);
   } else rows = versionRows(state, ctx, ask.instrument);
   const path = ask.path;
   if (path !== null) {
@@ -292,22 +384,7 @@ export function inForceOf(
     if (rows.length === 0) return refuse("portion_unknown");
   }
   rows = rows.filter((row) => !supersededEntry(state, ctx, row));
-  if (rows.length === 0) return accept(decided("undetermined", { noVersionDecides: [] }, null));
-  const answers = rows.map((row) => ({
-    id: text(row.id) as C.NormId,
-    answer: versionAt(state, ctx, row, path, ask.date),
-  }));
-  const [only] = answers;
-  if (answers.length === 1 && only !== undefined) return accept(only.answer);
-  const covering = answers.filter((one) => one.answer.answer === "in_force" || one.answer.answer === "overridden");
-  const unsure = answers.filter((one) => one.answer.answer === "undetermined");
-  const [one] = covering;
-  if (covering.length === 1 && unsure.length === 0 && one !== undefined) return accept(one.answer);
-  if (covering.length > 1) return accept(decided("undetermined", { versionsCover: covering.map((v) => v.id) }, null));
-  if (unsure.length > 0)
-    return accept(decided("undetermined", { noVersionDecides: [...covering, ...unsure].map((v) => v.id) }, null));
-  const lastOne = answers[answers.length - 1];
-  return accept(lastOne === undefined ? decided("undetermined", { noVersionDecides: [] }, null) : lastOne.answer);
+  return accept(amongVersions(answersAt(state, ctx, rows, path, ask.date)));
 }
 
 export function inForce(

@@ -2,7 +2,7 @@
 // year's label placed by the fiscal year of the body it names, or, naming none, the team's own or its jurisdiction's;
 // where no year can be read, held with its period undetermined, stating why, and read afresh at every read.
 // The period is never the date the money moved, which is the event's.
-import { bounds, type DateTime, fiscalPeriod, type Jurisdiction } from "@civicsmith/found-civil-time";
+import { bounds, type DateTime, fiscalPeriod, type Jurisdiction, type Validity } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
@@ -225,3 +225,10 @@ export function rowNow(state: MoneyState, ctx: CallContext, row: Row): Row {
 
 /** Whether a fact's row, as read afresh, holds its period undetermined. */
 export const rowUndetermined = (row: Row): boolean => isUndetermined(json<AccountingPeriod>(row.period));
+
+/** A fact holds over its accounting period; one whose period is undetermined states no bound. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const validityOf = (period: DateTime | null): Validity =>
+  period === null
+    ? { valid: { from: null, to: null } }
+    : { valid: { from: period.value, to: period.value, precision: period.precision, zone: period.zone } };

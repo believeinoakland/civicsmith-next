@@ -19,7 +19,7 @@ import type {
 } from "../contract.ts";
 import type { CursorState } from "./cursor.ts";
 import type { FileSource } from "./source.ts";
-import { type Element, refused } from "./units.ts";
+import type { Element } from "./units.ts";
 
 /** An office file as its reader is given it: its container's directory read, its main part known. `breathe` is awaited
  * between slices of long work, and never rejects. */
@@ -86,8 +86,3 @@ export interface TextOpened {
 export type OfficeReader = (file: OfficeFile) => Promise<OfficeOpened | DocumentRefusal>;
 /** The reader of a text format. */
 export type TextReader = (file: TextFile) => Promise<TextOpened | DocumentRefusal>;
-
-/** A reader that is not there: the document is refused by code, so its reading fails as such. */
-// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-export const readerAbsent = async (file: { readonly format: DocumentFormat }): Promise<DocumentRefusal> =>
-  refused("reader-absent", file.format);

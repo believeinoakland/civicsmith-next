@@ -45,6 +45,9 @@ test("explore answers as walk does, its fields from outside; absent optional fie
   assert.deepEqual(byOp.paths.map(ids), ["h-ab>h-bc"]);
   const bare = value(await w.act(await w.context("assistant"), explore, { from: A, at: AT }));
   assert.deepEqual([bare.depth, bare.reached, bare.paths.length], [8, null, 2]);
+  assert.equal(w.asked.get("lines")?.at(-1)?.inquiry, null);
+  value(await w.act(ctx, explore, { from: A, at: AT, inquiry: "Q-1" }));
+  assert.equal(w.asked.get("lines")?.at(-1)?.inquiry, "Q-1");
 });
 
 test("explore refuses what walk refuses, and a missing or malformed field or moment as malformed", async () => {
@@ -59,6 +62,8 @@ test("explore refuses what walk refuses, and a missing or malformed field or mom
     { from: A, at: AT, to: 3 },
     { from: A, at: AT, kinds: "part_of" },
     { from: A, at: AT, depth: "2" },
+    { from: A, at: AT, inquiry: 3 },
+    { from: A, at: AT, inquiry: "" },
   ])
     refusedWith(await w.act(ctx, explore, args), { code: "arguments_malformed" }, JSON.stringify(args));
   refusedWith(await w.act(ctx, explore, { from: A, at: AT, kinds: ["nope"] }), {

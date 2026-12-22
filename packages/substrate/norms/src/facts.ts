@@ -8,6 +8,7 @@ import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith
 import { type CitedPassage, type DocumentId, type EntityKind, entityOf } from "@civicsmith/substrate-entities";
 import { type EventId, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { acted, holdUndetermined, type Ready, undeterminedOf } from "./cited.ts";
 import {
   FACT_ID,
   FORCES,
@@ -26,7 +27,8 @@ import {
   heldText,
   kindOf,
   normDetail,
-  portionFrom,
+  portionPassage,
+  portionPassages,
   portionRow,
   portionSeen,
   textReadable,
@@ -106,15 +108,7 @@ export function judgedDetail<J, V extends JsonValue | C.NamedDetail>(
 
 // ---- portions ----
 
-/** Holds a portion of a norm whose text is held: its path, its passage and its requirements, each within the text. */
-// canon:fgppdq — A portion's passage must be part of the norm's held text
-// canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
-export async function holdPortionRun(
-  state: NormsState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<
-  C.HeldPortion,
+type PortionJudgedCodes =
   | C.ArgumentsMalformed
   | C.NotAMember
   | C.NormUnknown
@@ -122,8 +116,24 @@ export async function holdPortionRun(
   | C.TextNotHeld
   | C.PortionNotInText
   | C.PortionHeld
-  | C.RestrictionRefused
-> {
+  | C.RestrictionRefused;
+
+/** Holds a portion of a norm whose text is held: its path, its passage and its requirements, each within the text. */
+// canon:fgppdq — A portion's passage must be part of the norm's held text
+// canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
+export async function holdPortionRun(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<C.HeldPortion, PortionJudgedCodes | C.CitationRefused> {
+  return acted(state, ctx, null, () => portionJudged(state, ctx, given));
+}
+
+function portionJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Ready<C.HeldPortion, PortionJudgedCodes, OffendingItems> {
   const args = parseHoldPortion(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -145,18 +155,34 @@ export async function holdPortionRun(
   };
   if (!checkPortion(portion, held as never).ok) return refuse("portion_not_in_text");
   const norm = text(row.id);
-  return state.transact(ctx, (tx) => {
-    if (state.rowsIn(tx, sql`SELECT id FROM ${PORTION} WHERE norm = ${norm} AND path = ${path.path}`).length > 0)
-      return refuse("portion_held");
-    const id = newFact(state, tx, "portion", norm);
-    appendRow(tx, PORTION, {
-      id,
-      norm,
-      path: path.path,
-      passage: canonical(at),
-      requires: canonical(requires),
-    });
-    return accept({ id, path: path.path, passage: at, requires });
+  return accept({
+    cites: [at, ...requires],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        if (state.rowsIn(tx, sql`SELECT id FROM ${PORTION} WHERE norm = ${norm} AND path = ${path.path}`).length > 0)
+          return refuse("portion_held");
+        const id = newFact(state, tx, "portion", norm);
+        const instant = state.now();
+        appendRow(tx, PORTION, {
+          id,
+          norm,
+          path: path.path,
+          passage: canonical(at),
+          requires: canonical(requires),
+          by: ctx.caller,
+          at: instant,
+        });
+        holdUndetermined(tx, id, undetermined);
+        return accept({
+          id,
+          path: path.path,
+          passage: at,
+          requires,
+          placeUndetermined: undetermined,
+          by: ctx.caller,
+          at: instant,
+        });
+      }),
   });
 }
 
@@ -175,23 +201,12 @@ export function forceFrom(state: NormsState, ctx: CallContext, row: Row): C.Prov
     by: text(row.by) as C.ProvisionForce["by"],
     at: text(row.at) as C.ProvisionForce["at"],
     reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
     withdrawn: withdrawalOf(state, id),
   };
 }
 
-/** Confirms the force of one provision, citing its own words in the norm's held text. */
-// canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
-// canon:j5zbxx — A member confirms each force, and a machine's force label is a proposal until then
-// canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
-// canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
-// canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
-export async function recordForceRun(
-  state: NormsState,
-  ctx: CallContext,
-  given: unknown,
-  taking: Taking | null = null,
-): Answer<
-  C.ProvisionForce,
+type ForceJudgedCodes =
   | C.ArgumentsMalformed
   | C.TextMalformed
   | C.NotAMember
@@ -204,8 +219,29 @@ export async function recordForceRun(
   | C.ForceHeld
   | C.DetailRefused
   | C.DetailNotTaken
-  | C.RestrictionRefused
-> {
+  | C.RestrictionRefused;
+
+/** Confirms the force of one provision, citing its own words in the norm's held text. */
+// canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
+// canon:j5zbxx — A member confirms each force, and a machine's force label is a proposal until then
+// canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
+// canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
+// canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
+export async function recordForceRun(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+  taking: Taking | null = null,
+): Answer<C.ProvisionForce, ForceJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+  return acted(state, ctx, taking, () => forceJudged(state, ctx, given, taking));
+}
+
+function forceJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+  taking: Taking | null,
+): Ready<C.ProvisionForce, ForceJudgedCodes, OffendingItems> {
   const args = parseRecordForce(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -224,7 +260,7 @@ export async function recordForceRun(
   const norm = text(row.id);
   const provision = portionRow(state, norm, path.path);
   if (!portionSeen(state, ctx, row, provision)) return refuse("portion_unknown");
-  const own = provision === null ? null : portionFrom(provision).passage;
+  const own = provision === null ? null : portionPassage(provision);
   if (own === null || !within(cites, held) || !within(cites, [own])) return refuse("portion_not_in_text");
   const force = args.value.force;
   if (!(FORCES as readonly string[]).includes(force)) return refuse("force_unknown");
@@ -243,47 +279,53 @@ export async function recordForceRun(
   if (!named.every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
   if (!restrictionCovers(state, ctx, named, normRestriction(state, ctx, args.value.norm)))
     return refuse("restriction_refused");
-  return state.transact(ctx, (tx) => {
-    const standing = state.rowsIn(
-      tx,
-      sql`SELECT f.id FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
-    );
-    if (standing.length > 0) return refuse("force_held");
-    const id = newFact(state, tx, "force", norm);
-    takeUp(state, tx, ctx, taking, id);
-    const at = state.now();
-    appendRow(tx, FORCE, {
-      id,
-      norm,
-      path: path.path,
-      force,
-      cites: canonical(cites),
-      detail: canonical(detail.detail),
-      proposal: taking?.id ?? null,
-      by: ctx.caller,
-      at,
-      reason,
-    });
-    holdNames(tx, id, detail.names);
-    return accept({
-      id,
-      path: path.path,
-      force: force as C.Force,
-      cites,
-      detail: detail.detail,
-      proposal: (taking?.id ?? null) as C.ProposalId | null,
-      by: ctx.caller,
-      at,
-      reason,
-      withdrawn: null,
-    });
+  return accept({
+    cites: [cites, ...named],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const standing = state.rowsIn(
+          tx,
+          sql`SELECT f.id FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
+        );
+        if (standing.length > 0) return refuse("force_held");
+        const id = newFact(state, tx, "force", norm);
+        takeUp(state, tx, ctx, taking, id);
+        const at = state.now();
+        appendRow(tx, FORCE, {
+          id,
+          norm,
+          path: path.path,
+          force,
+          cites: canonical(cites),
+          detail: canonical(detail.detail),
+          proposal: taking?.id ?? null,
+          by: ctx.caller,
+          at,
+          reason,
+        });
+        holdNames(tx, id, detail.names);
+        holdUndetermined(tx, id, undetermined);
+        return accept({
+          id,
+          path: path.path,
+          force: force as C.Force,
+          cites,
+          detail: detail.detail,
+          proposal: (taking?.id ?? null) as C.ProposalId | null,
+          by: ctx.caller,
+          at,
+          reason,
+          placeUndetermined: undetermined,
+          withdrawn: null,
+        });
+      }),
   });
 }
 
 // ---- adoptions, impositions and benchmarks ----
 
 /** An adoption as held, with its withdrawal. */
-export function adoptionFrom(state: NormsState, row: Row): C.Adoption {
+export function adoptionFrom(state: NormsState, ctx: CallContext, row: Row): C.Adoption {
   const id = text(row.id);
   return {
     id: id as C.FactId,
@@ -297,9 +339,23 @@ export function adoptionFrom(state: NormsState, row: Row): C.Adoption {
     by: text(row.by) as C.Adoption["by"],
     at: text(row.at) as C.Adoption["at"],
     reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
     withdrawn: withdrawalOf(state, id),
   };
 }
+
+type AdoptionJudgedCodes =
+  | C.ArgumentsMalformed
+  | C.TextMalformed
+  | C.DateMalformed
+  | C.NotAMember
+  | C.NormUnknown
+  | C.EntityUnknown
+  | C.EventUnknown
+  | C.PassageUnknown
+  | C.AdoptingActRefused
+  | C.DetailRefused
+  | C.DetailNotTaken;
 
 /** Records a body's adoption of a norm: the adopting act a held norm (the body its issuer) or an event the record
  *  holds with a date (the body named), its passage within the act, and the adoption's start. */
@@ -312,20 +368,16 @@ export async function recordAdoptionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<
-  C.Adoption,
-  | C.ArgumentsMalformed
-  | C.TextMalformed
-  | C.DateMalformed
-  | C.NotAMember
-  | C.NormUnknown
-  | C.EntityUnknown
-  | C.EventUnknown
-  | C.PassageUnknown
-  | C.AdoptingActRefused
-  | C.DetailRefused
-  | C.DetailNotTaken
-> {
+): Answer<C.Adoption, AdoptionJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+  return acted(state, ctx, taking, () => adoptionJudged(state, ctx, given, taking));
+}
+
+function adoptionJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+  taking: Taking | null,
+): Ready<C.Adoption, AdoptionJudgedCodes, OffendingItems> {
   const args = parseRecordAdoption(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -385,32 +437,37 @@ export async function recordAdoptionRun(
   const norm = text(row.id);
   const start = fromDate ? { date: from.date as string } : { event: from.event as EventId };
   const heldAct = actIsNorm ? { norm: (judgedAct as { norm: string }).norm } : { event: act.event as EventId };
-  return state.transact(ctx, (tx) => {
-    const id = newFact(state, tx, "adoption", norm);
-    takeUp(state, tx, ctx, taking, id);
-    const at = state.now();
-    appendRow(tx, ADOPTION, {
-      id,
-      norm,
-      body,
-      act: canonical(heldAct),
-      act_norm: actIsNorm ? (heldAct as { norm: string }).norm : null,
-      cites: canonical(cites),
-      start: canonical(start),
-      detail: canonical(detail.value),
-      proposal: taking?.id ?? null,
-      by: ctx.caller,
-      at,
-      reason,
-    });
-    const [held] = state.rowsIn(tx, sql`SELECT * FROM ${ADOPTION} WHERE id = ${id}`);
-    if (held === undefined) throw new TypeError("norms: an adoption just recorded is not read back");
-    return accept(adoptionFrom(state, held));
+  return accept({
+    cites: [cites],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const id = newFact(state, tx, "adoption", norm);
+        takeUp(state, tx, ctx, taking, id);
+        const at = state.now();
+        appendRow(tx, ADOPTION, {
+          id,
+          norm,
+          body,
+          act: canonical(heldAct),
+          act_norm: actIsNorm ? (heldAct as { norm: string }).norm : null,
+          cites: canonical(cites),
+          start: canonical(start),
+          detail: canonical(detail.value),
+          proposal: taking?.id ?? null,
+          by: ctx.caller,
+          at,
+          reason,
+        });
+        holdUndetermined(tx, id, undetermined);
+        const [held] = state.rowsIn(tx, sql`SELECT * FROM ${ADOPTION} WHERE id = ${id}`);
+        if (held === undefined) throw new TypeError("norms: an adoption just recorded is not read back");
+        return accept(adoptionFrom(state, ctx, held));
+      }),
   });
 }
 
 /** An imposition as held, with its withdrawal. */
-export function impositionFrom(state: NormsState, row: Row): C.Imposition {
+export function impositionFrom(state: NormsState, ctx: CallContext, row: Row): C.Imposition {
   const id = text(row.id);
   return {
     id: id as C.FactId,
@@ -421,9 +478,21 @@ export function impositionFrom(state: NormsState, row: Row): C.Imposition {
     author: text(row.author) as C.Imposition["author"],
     at: text(row.at) as C.Imposition["at"],
     reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
     withdrawn: withdrawalOf(state, id),
   };
 }
+
+type ImpositionJudgedCodes =
+  | C.ArgumentsMalformed
+  | C.TextMalformed
+  | C.NotAMember
+  | C.NormUnknown
+  | C.EntityUnknown
+  | C.PortionUnknown
+  | C.PortionNotInText
+  | C.PassageUnknown
+  | C.NotAnImposer;
 
 /** Records that a held law imposes a norm on a named body, citing the passage that says so. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
@@ -433,18 +502,16 @@ export async function recordImpositionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<
-  C.Imposition,
-  | C.ArgumentsMalformed
-  | C.TextMalformed
-  | C.NotAMember
-  | C.NormUnknown
-  | C.EntityUnknown
-  | C.PortionUnknown
-  | C.PortionNotInText
-  | C.PassageUnknown
-  | C.NotAnImposer
-> {
+): Answer<C.Imposition, ImpositionJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+  return acted(state, ctx, taking, () => impositionJudged(state, ctx, given, taking));
+}
+
+function impositionJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+  taking: Taking | null,
+): Ready<C.Imposition, ImpositionJudgedCodes, OffendingItems> {
   const args = parseRecordImposition(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -468,26 +535,31 @@ export async function recordImpositionRun(
   const lawText = heldText(law);
   if (state.kinds.get(kindOf(law))?.registration.imposes !== true || lawText === null) return refuse("not_an_imposer");
   if (!within(cites, lawText)) return refuse("portion_not_in_text");
-  if (provision !== null && !within(cites, [portionFrom(provision).passage])) return refuse("portion_not_in_text");
+  if (provision !== null && !within(cites, [portionPassage(provision)])) return refuse("portion_not_in_text");
   const norm = text(row.id);
-  return state.transact(ctx, (tx) => {
-    const id = newFact(state, tx, "imposition", norm);
-    takeUp(state, tx, ctx, taking, id);
-    appendRow(tx, IMPOSITION, {
-      id,
-      norm,
-      body,
-      by_norm: text(law.id),
-      by_path: path === null ? null : path.path,
-      cites: canonical(cites),
-      proposal: taking?.id ?? null,
-      author: ctx.caller,
-      at: state.now(),
-      reason,
-    });
-    const [held] = state.rowsIn(tx, sql`SELECT * FROM ${IMPOSITION} WHERE id = ${id}`);
-    if (held === undefined) throw new TypeError("norms: an imposition just recorded is not read back");
-    return accept(impositionFrom(state, held));
+  return accept({
+    cites: [cites],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const id = newFact(state, tx, "imposition", norm);
+        takeUp(state, tx, ctx, taking, id);
+        appendRow(tx, IMPOSITION, {
+          id,
+          norm,
+          body,
+          by_norm: text(law.id),
+          by_path: path === null ? null : path.path,
+          cites: canonical(cites),
+          proposal: taking?.id ?? null,
+          author: ctx.caller,
+          at: state.now(),
+          reason,
+        });
+        holdUndetermined(tx, id, undetermined);
+        const [held] = state.rowsIn(tx, sql`SELECT * FROM ${IMPOSITION} WHERE id = ${id}`);
+        if (held === undefined) throw new TypeError("norms: an imposition just recorded is not read back");
+        return accept(impositionFrom(state, ctx, held));
+      }),
   });
 }
 
@@ -544,21 +616,16 @@ export async function declareBenchmarkRun(
 
 // ---- known through a date ----
 
-/** A known-through record as held, with its withdrawal. */
-export function knownFrom(state: NormsState, row: Row): C.KnownThrough {
-  const id = text(row.id);
-  return {
-    id: id as C.FactId,
-    norm: text(row.norm) as C.NormId,
-    through: text(row.through),
-    source: json(row.source),
-    as: text(row.as_kind) as C.KnownThrough["as"],
-    by: text(row.by) as C.KnownThrough["by"],
-    at: text(row.at) as C.KnownThrough["at"],
-    reason: text(row.reason),
-    withdrawn: withdrawalOf(state, id),
-  };
-}
+type KnownThroughJudgedCodes =
+  | C.ArgumentsMalformed
+  | C.TextMalformed
+  | C.DateMalformed
+  | C.NotAMember
+  | C.NormUnknown
+  | C.PassageUnknown
+  | C.TextNotHeld
+  | C.ThroughPastRetrieval
+  | C.RestrictionRefused;
 
 /** Records that a version whose text is held is known in force through a date, from a passage of a source checked that
  *  day: as retrieved, never past the source capture's latest retrieval day, where it has a receipt; as stated where it
@@ -569,18 +636,15 @@ export async function recordKnownThroughRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  C.KnownThrough,
-  | C.ArgumentsMalformed
-  | C.TextMalformed
-  | C.DateMalformed
-  | C.NotAMember
-  | C.NormUnknown
-  | C.PassageUnknown
-  | C.TextNotHeld
-  | C.ThroughPastRetrieval
-  | C.RestrictionRefused
-> {
+): Answer<C.KnownThrough, KnownThroughJudgedCodes | C.CitationRefused> {
+  return acted(state, ctx, null, () => knownThroughJudged(state, ctx, given));
+}
+
+function knownThroughJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Ready<C.KnownThrough, KnownThroughJudgedCodes, OffendingItems> {
   const args = parseRecordKnownThrough(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -599,12 +663,18 @@ export async function recordKnownThroughRun(
   const retrieved = retrievalDays(state, ctx, source.document);
   if (retrieved !== null && through > retrieved.latest) return refuse("through_past_retrieval");
   const norm = text(row.id);
-  return state.transact(ctx, (tx) => {
-    const id = newFact(state, tx, "known_through", norm);
-    const at = state.now();
-    const as = retrieved === null ? "stated" : "retrieved";
-    appendRow(tx, KNOWN, { id, norm, through, source: canonical(source), as_kind: as, by: ctx.caller, at, reason });
-    return accept({ id, norm: norm as C.NormId, through, source, as, by: ctx.caller, at, reason, withdrawn: null });
+  return accept({
+    cites: [source],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const id = newFact(state, tx, "known_through", norm);
+        const at = state.now();
+        const as = retrieved === null ? "stated" : "retrieved";
+        appendRow(tx, KNOWN, { id, norm, through, source: canonical(source), as_kind: as, by: ctx.caller, at, reason });
+        holdUndetermined(tx, id, undetermined);
+        const made = { id, norm: norm as C.NormId, through, source, as, by: ctx.caller, at, reason } as const;
+        return accept({ ...made, placeUndetermined: undetermined, withdrawn: null });
+      }),
   });
 }
 
@@ -635,7 +705,7 @@ function namedBy(
   };
   switch (kind) {
     case "portion":
-      return { norms: [text(row.norm)], passages: [p(row.passage), ...json<CitedPassage[]>(row.requires)] };
+      return { norms: [text(row.norm)], passages: [...portionPassages(row)] };
     case "force":
       return { norms: [text(row.norm)], passages: [p(row.cites)] };
     case "relation":
@@ -718,5 +788,3 @@ export async function withdrawFactRun(
 
 /** Whether the fact stands: it is not withdrawn. */
 export const standing = (state: NormsState, id: unknown): boolean => withdrawalOf(state, text(id)) === null;
-
-export { portionFrom };

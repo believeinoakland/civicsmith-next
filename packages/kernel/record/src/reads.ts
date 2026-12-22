@@ -12,6 +12,7 @@ import type {
   ChangeKind,
   DeletionEntry,
   DerivedEdge,
+  ExpungedEntry,
   FeedPosition,
   RecordHold,
   ReleaseEntry,
@@ -21,10 +22,12 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
+import { expungedOf } from "./expunge.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
 import {
+  deleted,
   inSight,
   query,
   type Reach,
@@ -97,6 +100,7 @@ function statesIn(fields: Readonly<Record<string, unknown>> | null): StateEntry[
 
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function bundleHistory(
   given: RecordHold,
   ctx: CallContext,
@@ -110,6 +114,7 @@ export function bundleHistory(
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
     readonly release: ReleaseEntry | null;
+    readonly expunged: readonly ExpungedEntry[];
     readonly next: number;
   },
   BundleUnknown
@@ -166,12 +171,14 @@ export function bundleHistory(
     branches,
     deletion,
     release,
+    expunged: expungedOf(reach, bundle),
     next: from + page.length,
   });
 }
 
-/** Where a bundle's versions are held, live or deleted, where the hold is or in a team-wide scope, in the sight's
- *  projects; or `null`. A project-scoped hold not opened on a project reaches nothing. */
+/** Where a bundle's versions are held, live or deleted, or were until an expunging removed a deleted one's, where the
+ *  hold is or in a team-wide scope, in the sight's projects; or `null`. A project-scoped hold not opened on a project
+ *  reaches nothing. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 function historyHeld(
   hold: Hold,
@@ -182,7 +189,7 @@ function historyHeld(
   for (const reach of readReaches(hold)) {
     if (!visible(sight, reach.project)) continue;
     const versions = versionRows(reach, bundle, writerReader(hold.kernel));
-    if (versions.length > 0) return { reach, versions };
+    if (versions.length > 0 || deleted(reach, bundle)) return { reach, versions };
   }
   return null;
 }
@@ -317,21 +324,4 @@ export function changesHeld(reach: Reach, from: number, size: number): readonly 
     reach,
     sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
   ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted)));
-}
-
-// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function changesForProjection(
-  given: RecordHold,
-  after: FeedPosition | null,
-  limit: number,
-): { readonly changes: readonly Change[]; readonly next: FeedPosition | null } {
-  const hold = Hold.of(given);
-  const reach = readReach(hold);
-  const from = after === null ? 0 : positionOf(after);
-  const size = pageOf(limit);
-  if (reach === null || size === 0) return { changes: [], next: after };
-  const changes = changesHeld(reach, from, size);
-  const last = changes.at(-1);
-  return { changes, next: last === undefined ? after : last.position };
 }
