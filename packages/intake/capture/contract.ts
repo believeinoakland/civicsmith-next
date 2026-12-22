@@ -109,6 +109,7 @@ import type {
   ExpungeGround,
   FileStore,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   PackageDeclaration,
@@ -187,12 +188,14 @@ export type RegistrationRefused = "registration_refused";
  *  fetch, a page's parts and its rendering, an archive's files, the whole of a file that arrived in parts, and the
  *  requests waiting. A file put in the store in parts is read back whole from there and held to its digest before
  *  anything names it as held (`filesArrived`), and one that is not its digest's bytes is put again from the parts it
- *  came in, which are kept until it is: whoever reads one page of it later has no such check to make. `capture-derive`
- *  makes, once a document is released for use, what `digestsOf`, `companionOf` and `linksOf` answer, and reads what
- *  `adjacentFrontier` does. `capture-clear` removes the files no row names any longer: those of an expunging, a purge
- *  or an abandoned upload. Each takes a claim, which expires by itself, before it creates anything, writes what
- *  completes a piece of work last, and leaves nothing that a second run would double. Where more is due than a batch,
- *  what has waited longest goes first: capture cannot see what objective a capture serves. */
+ *  came in, which are kept until it is: whoever reads one page of it later has no such check to make. Where the parts
+ *  no longer make that digest either, the file is given as not sound (`FileArrived.sound`), so that its document says
+ *  what is wrong with it and not that it waits. `capture-derive` makes, once a document is released for use, what
+ *  `digestsOf`, `companionOf` and `linksOf` answer, and reads what `adjacentFrontier` does. `capture-clear` removes the
+ *  files no row names any longer: those of an expunging, a purge or an abandoned upload. Each takes a claim, which
+ *  expires by itself, before it creates anything, writes what completes a piece of work last, and leaves nothing that a
+ *  second run would double. Where more is due than a batch, what has waited longest goes first: capture cannot see what
+ *  objective a capture serves. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -367,10 +370,14 @@ export declare const gradeOf: (
 
 // ---- how a capture came out ----
 
+/** The page's address was cut back (`cutPaidAddress`) before the part was fetched, so it can be asked for no more. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type AddressCutBack = "address_cut_back";
+
 /** Why a part of a page is not held: as `found/html-capture` says for one the page names, or what became of what the
- *  page loaded as it was rendered. */
+ *  page loaded as it was rendered; or that the page's address was cut back first. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
-export type PartNotHeld = PartReason | Exclude<RenderLoad["outcome"], "completed">;
+export type PartNotHeld = PartReason | Exclude<RenderLoad["outcome"], "completed"> | AddressCutBack;
 
 /** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
  *  rendered; how many of its parts are held, and how many are not, with why; how many are still to come; and whether
@@ -388,9 +395,10 @@ export type Completeness = {
   readonly shell: boolean;
 };
 
-/** New bytes were captured, as a new document: the document; its capture; its grade note, whole; for a page, how
- *  whole it is; and the newest document of the same address held before it that the call may see, `null` for none.
- *  It is held out of use until its files are judged, and nobody has vouched for it. */
+/** New bytes were captured, as a new document: the document; its capture; its grade note, whole; for a page, how whole
+ *  it is; and the newest document of the same address held before it that the call may see, one whose address was cut
+ *  back (`cutPaidAddress`) left out, `null` for none. It is held out of use until its files are judged, and nobody has
+ *  vouched for it. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
@@ -532,12 +540,13 @@ export type PageAs = "as_served" | "as_seen";
  *  anything is sent; whatever the source answered is recorded, and is no refusal.
  *
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
- *  conditionally, so an unchanged source costs it little. What is captured is held at `collected`, is seen by every
- *  member whatever project it was captured for, and is never limited to projects: where the record holds the same bytes
- *  only in a document that is, they are filed as though they were new, and nothing tells of the other. A look is
- *  recorded in the same commit, for a document or for the address; one that brought nothing in names the project the
- *  member was working in and no other. The answer waits some seconds at most, and what is not done by then goes on by
- *  itself.
+ *  conditionally, so an unchanged source costs it little; but never by a document whose address was cut back, since the
+ *  source would be asked whether one page is unchanged by what is held of another. What is captured is held at
+ *  `collected`, is seen by every member whatever project it was captured for, and is never limited to projects: where
+ *  the record holds the same bytes only in a document that is, they are filed as though they were new, and nothing
+ *  tells of the other. A look is recorded in the same commit, for a document or for the address; one that brought
+ *  nothing in names the project the member was working in and no other. The answer waits some seconds at most, and what
+ *  is not done by then goes on by itself.
  *
  *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may run,
  *  and what is still to be fetched or rendered then waits for the member to go on with it (`needs_login`). What needs
@@ -637,7 +646,7 @@ export type RequestState =
    *  act does. A run's request never pauses: it ends with its run, or when it expires. */
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   | "paused"
-  /** Its asker withdrew it. */
+  /** Its asker withdrew it; or its address was cut back (`cutPaidAddress`) before it brought anything in. */
   | "withdrawn";
 
 /** One request to capture one address: its id; the address; who asked and when; how a page is captured; what it is
@@ -739,8 +748,9 @@ export type RequestStanding = "request_standing";
 
 /** Takes a request of the member's own that was refused or needs a login, with a login or `null`, and goes on with it:
  *  with a login at once, in this call alone, as `captureAddress` does; and else when its turn comes. One that needs a
- *  login goes on only with one. Another's request is tried again by naming its address oneself.
- *  Admitted to a session of a member who holds contribute. */
+ *  login goes on only with one, and one whose address was cut back not at all: what is left of it names another page.
+ *  Another's request is tried again by naming its address oneself. Admitted to a session of a member who holds
+ *  contribute. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:y550ez — Add
 export declare const retryCaptureRequest: Op<
@@ -1350,12 +1360,13 @@ export declare const heldAt: Op<
 >;
 
 /** Takes the handle, and returns the reader `kernel/record` asks which documents the source served at a document's
- *  address after it last served that one, the last served first; `null` where the address's history cannot be read,
- *  and none for a document of no address. A second sighting is a serving too: a source that goes back to an earlier
- *  text makes that earlier document newer than what came between, and nothing newer than itself. A document that
- *  repeats the version served just before it is no change and is never one, but one that repeats an older version is;
- *  one that a member only says was published there never is; and a document whose address was cut back has none newer
- *  and is none, since two results of a service may share what is left. It applies no sight, which the record does. */
+ *  address after it last served that one, the last served first; `null` where the address's history cannot be read, as
+ *  that of a document whose address was cut back, which no longer says which page it was; and none for a document of no
+ *  address. A second sighting is a serving too: a source that goes back to an earlier text makes that earlier document
+ *  newer than what came between, and nothing newer than itself. A document that repeats the version served just before
+ *  it is no change and is never one, but one that repeats an older version is; one that a member only says was
+ *  published there never is; and a document whose address was cut back is newer than none, since two results of a
+ *  service may share what is left. It applies no sight, which the record does. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:pr6j14 — "No newer version" is said only where the version history was read
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
@@ -1514,11 +1525,17 @@ export type EntryState =
   | { readonly entry: "waiting" };
 
 /** Why an archive was refused whole: as `found/formats-container` says, or it lies too deep inside others. An archive
- *  within the limits that needs more memory to open than there is here is not refused: it waits. */
+ *  within the limits that needs more memory to open than there is here is not refused: it waits (`ArchiveWaits`). */
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
 export type ArchiveRefused =
   | Exclude<ArchiveRefusal["code"] | PackedRefusal["code"], SourceUnreadableCode | OverInlineCode | "not-the-format">
   | ContainerTooDeep;
+
+/** Why none of an archive's files is listed yet, and since when. `not_opened`: its turn has not come. `needs_memory`:
+ *  it is within the published limits and its compression needs more memory than the main program has, so it waits, held
+ *  whole, for the fleet's archive worker, and for as long as the team has none. */
+// canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
+export type ArchiveWaits = { readonly why: "not_opened" | "needs_memory"; readonly since: Instant };
 
 /** One entry of an archive: its place; its name as the archive states it or, for a single compressed file that states
  *  none, the archive's own name without its ending; its stated size; and where it stands. */
@@ -1535,12 +1552,14 @@ export type ArchiveEntry = {
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export type NotAnArchive = "not_an_archive";
 
-/** Takes an archive's document, a state to list or `null` for all, a position (or `null`) and a limit, and answers
- *  the archive's count of files in each state; why it was refused whole, `null` where it was not; and its entries in
- *  their order. A file whose bytes are held only in a document limited otherwise is `filed`, as its own document.
- *  Admitted to a member's session and to the assistant. */
+/** Takes an archive's document, a state to list or `null` for all, a position (or `null`) and a limit, and answers the
+ *  archive's count of files in each state; why it was refused whole, `null` where it was not; why it waits to be
+ *  opened, `null` where it does not, so that it never reads as an archive with nothing in it; and its entries in their
+ *  order. A file whose bytes are held only in a document limited otherwise is `filed`, as its own document. Admitted to
+ *  a member's session and to the assistant. */
 // canon:2r9zeb — Archive
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
+// canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
 export declare const archiveEntries: Op<
   {
     readonly document: string;
@@ -1551,6 +1570,7 @@ export declare const archiveEntries: Op<
   {
     readonly counts: Readonly<Record<EntryState["entry"], number>>;
     readonly refused: { readonly why: ArchiveRefused; readonly limit: number | null } | null;
+    readonly waits: ArchiveWaits | null;
     readonly entries: CapturePage<ArchiveEntry>;
   },
   ArgumentsMalformed | DocumentUnknown | NotAnArchive | PositionMalformed,
@@ -1643,12 +1663,13 @@ export type Furniture = {
   readonly at: Instant;
 };
 
-/** One link of a captured page, which is the source's own statement that two things are connected, and no citation:
- *  its place; the address as written and as compared; its partition; why it was refused, `null` where it was not,
- *  which is not the same as nothing being held; whether it is furniture; the document held for its target now that
- *  the call may see, the one the page pointed at where that is known and else the newest; and the latest verdict on
- *  it of those that rest on no capture the call may not see, `null` where there is none. A target the call may not see
- *  reads in every part as nothing held. */
+/** One link of a captured page, which is the source's own statement that two things are connected, and no citation: its
+ *  place; the address as written and as compared; its partition; why it was refused, `null` where it was not, which is
+ *  not the same as nothing being held; whether it is furniture; the document held for its target now that the call may
+ *  see, the one the page pointed at where that is known and else the newest; and the latest verdict on it of those that
+ *  rest on no capture the call may not see, `null` where there is none. A target the call may not see reads in every
+ *  part as nothing held, and so does a document whose address was cut back (`cutPaidAddress`), which names no one
+ *  document. */
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
@@ -1704,8 +1725,8 @@ export declare const classifyLink: Op<
   "authored"
 >;
 
-/** Answers whether an address was watched from one instant to another with no change found, or `null` when that
- *  cannot be told. */
+/** Answers whether an address was watched from one instant to another with no change found, or `null` when that cannot
+ *  be told. It is never asked of a document whose address was cut back, which is no link's target. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 export type WatchedReader = (address: string, from: Instant, to: Instant) => boolean | null;
 /** A watched reader is already registered. */
@@ -1721,9 +1742,10 @@ export declare const registerWatchedReader: (
 /** Takes the handle, and returns the links channel of the log's frontier at the document level: every address a held
  *  page in use links to, with that page, as the call may see it. Startup registers it with the log.
  *
- *  Between two held documents a link is also an edge of the record, `links_to`, from the page to its target, written
- *  as the system's own act when both are in use, whichever came first. None is written to a document that fewer
- *  members see than see the page, since the edge would name it to the rest. */
+ *  Between two held documents a link is also an edge of the record, `links_to`, from the page to its target, written as
+ *  the system's own act when both are in use, whichever came first. None is written to a document that fewer members
+ *  see than see the page, since the edge would name it to the rest, nor to one whose address was cut back; an edge
+ *  written before the cut stays, and names no address. */
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
@@ -2197,13 +2219,18 @@ export type RedactorCode =
   | "file_unreadable"
   /** What was to be removed could still be found in the copy, by reading the copy again, and none was kept. */
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-  | "removal_unproven";
+  | "removal_unproven"
+  /** A passage to be removed also stands elsewhere where a reader sees it, and was not let stand there. The places are
+   *  told by `redactionsOf`. */
+  // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+  | "still_shown";
 
 /** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
  *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it; where a
  *  removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
  *  person must look; the last two each by its extent. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
   readonly stillShown: readonly JsonValue[];
   readonly unread: readonly JsonValue[];
@@ -2211,6 +2238,7 @@ export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
 
 /** What becomes of a removed passage that also stands elsewhere where a reader sees it: the copy is refused, and the
  *  member marks those places too; or it is made, and says where they are (`CopyTold.stillShown`). */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type ShownElsewhere = "refuse" | "allow";
 
 /** Makes a redacted copy: takes the original's digest and media type, its bytes by range, the removals, and what
@@ -2271,14 +2299,29 @@ export type Redaction = {
   } | null;
 };
 
-/** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each
- *  was flagged by the assistant, and its redactions, newest first. Admitted to a member's session. */
+/** A copy that could not be made: when it was asked for; why; what that rests on, as `found/redaction` says; the index
+ *  of the removal it concerns, `null` for none; and each place where a passage to be removed still stands, by its
+ *  extent, for the member to mark too or to let stand. It holds no word of the file. */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+export type CopyRefused = {
+  readonly at: Instant;
+  readonly why: RedactorCode;
+  readonly detail: RedactRefusal["detail"];
+  readonly place: RedactRefusal["place"];
+  readonly shownAt: readonly JsonValue[];
+};
+
+/** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
+ *  flagged by the assistant; its redactions, newest first; and why the caller's own last try to have a copy made here
+ *  was refused, `null` where it was not. Admitted to a member's session. */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export declare const redactionsOf: Op<
   { readonly document: string },
   {
     readonly candidates: readonly (Removal & { readonly candidate: number; readonly byAssistant: boolean })[];
     readonly redactions: readonly Redaction[];
+    readonly refused: CopyRefused | null;
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
@@ -2424,21 +2467,24 @@ export type DocumentExpunged = {
  *  it in; or, once they have left, the owners of the projects it is limited to, or for an open one the
  *  administrators. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
 
-/** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history,
- *  its receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when.
- *  Whatever cites it is flagged. The bytes are gone from the store within the consumer's next run, unless another
- *  document holds them still, or a file of the same bytes waits outside the record: the caller is told of the documents
- *  they may see, and `CAPTURE_ITEMS` and `intake/sources` tell whoever may act on the rest, as far as the ground
- *  allows. The reason is kept for good, so it never holds what was
- *  removed. The ids, its looks in the log and past published editions stay.
+/** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history, its
+ *  receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when. Beside
+ *  that, and only while a document or a file that waits still holds the bytes, it is kept which projects the document
+ *  was limited to and, for such a file, the digest: by them it is judged who is told, no screen shows them, and they
+ *  are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
+ *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
+ *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
+ *  tell whoever may act on the rest, as far as the ground allows. The reason is kept for good, so it never holds what
+ *  was removed. The ids, its looks in the log and past published editions stay.
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
- *  is refused, and so it is while the hold cannot be asked. The other
- *  three proceed, recording the hold, or that it could not be asked; on the ground that the material is unlawful to
- *  hold, whoever placed the hold and the administrators are told. Admitted to a session of a member who holds
- *  contribute and may see the document. Its rung is irreversible. */
+ *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
+ *  could not be asked; on the ground that the material is unlawful to hold, whoever placed the hold and the
+ *  administrators are told. Admitted to a session of a member who holds contribute and may see the document. Its rung
+ *  is irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -2483,14 +2529,16 @@ export declare const expungedUnderHold: (
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document removed,
  *  in order: whether it was expunged, or was an original given up for its redacted copy; on what ground, by whom and
- *  when; the projects it was limited to then, `null` where it was open, by which it is judged who could see it; and its
- *  digest where a file of the same bytes waits outside the record (`waitingFiles`), `null` where none does. It is for
+ *  when; and what is kept of it while its bytes are still held elsewhere, `null` once they are not: the projects it was
+ *  limited to then, `null` where it was open, by which it is judged who could see it; and its digest where a file of
+ *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. It is for
  *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
  *  act on an item that still holds the bytes. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export declare const documentsGone: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
@@ -2503,8 +2551,10 @@ export declare const documentsGone: (
     readonly ground: ExpungeGround;
     readonly by: Actor;
     readonly at: Instant;
-    readonly limitedTo: readonly Id<string>[] | null;
-    readonly waits: Sha256Hex | null;
+    readonly remains: {
+      readonly limitedTo: readonly Id<string>[] | null;
+      readonly waits: Sha256Hex | null;
+    } | null;
   }[];
   readonly next: CaptureFeedPosition | null;
 };
@@ -2514,6 +2564,7 @@ export declare const documentsGone: (
  *  it applies no sight. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export declare const holdersOf: (
   capturing: Capturing,
   capture: Sha256Hex,
@@ -2588,7 +2639,10 @@ export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) =>
 
 /** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
  *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and
- *  media type it came with; and whether the system fetched it. A file cut from an archive is a document's capture. */
+ *  media type it came with; whether the system fetched it; and whether what is held is that digest's bytes, which is
+ *  false only where the parts it came in no longer make them (`startCapture`): `intake/file-safety` then holds it as
+ *  altered, and never as waiting. A file cut from an archive is a document's capture. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
@@ -2602,12 +2656,14 @@ export type FileArrived = {
   readonly name: string | null;
   readonly mediaType: string | null;
   readonly fetched: boolean;
+  readonly sound: boolean;
 };
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the files taken in
- *  since, in order, each once its whole is held under its digest and, where it was put in parts, was read back and
- *  found to be that digest's bytes, with the position to read on from: every one is to be judged for safety, each as
- *  its own. An arrival wakes the alarm. Internal: it applies no sight. */
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the files taken in since,
+ *  in order, each once its whole is held under its digest and, where it was put in parts, was read back and found to be
+ *  that digest's bytes, or to be so no longer (`FileArrived.sound`), with the position to read on from: every one is to
+ *  be judged for safety, each as its own. One given as not sound is put again from the next arrival of the same bytes,
+ *  and is then given again. An arrival wakes the alarm. Internal: it applies no sight. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
@@ -2662,32 +2718,51 @@ export declare const registerPaidReader: (
 ) => Outcome<true, PaidReaderRegistered>;
 
 /** The address a paid result is to be kept under is not the captured one cut back: it is of another host, or its path
- *  is not where the captured one's begins, or something follows its path. */
+ *  is not where the captured one's begins, or something follows its path; or one was given where there is nothing to
+ *  cut, the arrival being of no address or no service being named for it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type AddressNotCut = "address_not_cut";
 
-/** Takes the handle, the open transaction in which the package that keeps paid marks records one, which it joins, the
- *  context of the member's own call, a document, the instant of their own arrival of it, and the shorter address the
- *  member cut it back to (`null` for the captured address as far as its path ends), and keeps the address of that
- *  arrival so from then on, answering it, `null` for an arrival of no address; or refuses, writing nothing. Given again
- *  with one shorter still, it cuts further; nothing brings back what was cut. An arrival the document does not have is
- *  a defect and throws.
- *
- *  What followed is gone from every place that kept it: the document's address and its versions, the request, what was
- *  observed of the fetch (`Transport`), a name taken from the address, the receipts of the document and of each cut
- *  from it, the addresses beside it (`adjacentFrontier`), and what `intake/fetch` and the log of looks hold under it.
- *  Where another arrival, unmarked, is of that very address, that one keeps it, and so do fetch and the log. The
- *  captured bytes are never touched, so words that stand in the page itself stay, and so does what left before in an
- *  export or a published case. */
+/** The address kept of a paid result: the shorter one, `null` for an arrival of none; and whether the longer one still
+ *  stands whole in the record, by an arrival that is no paid result (`cutPaidAddress`), so that the member is told. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type AddressKept = { readonly address: string | null; readonly wholeElsewhere: boolean };
+
+/** Takes the handle, the open transaction in which the package that keeps paid marks records one, which it joins, what
+ *  the litigation hold's check answered of the whole store (`kernel/store`'s `askHold`), the context of the member's
+ *  own call, a document, the instant of their own arrival of it, and the shorter address the member cut it back to
+ *  (`null` for the captured address as far as its path ends), and keeps the address so from then on, answering it; or
+ *  refuses, writing nothing. Given again with one shorter still, it cuts further; nothing brings back what was cut. An
+ *  arrival the document does not have is a defect and throws.
+ *
+ *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
+ *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport`), a name taken from it,
+ *  the receipts of each document and of each cut from it, the addresses beside it (`adjacentFrontier`), and what
+ *  `intake/fetch` and the log of looks hold under it. So it is not for this arrival alone, but for each other of that
+ *  address, in this document or another, that is the same member's, or came signed in, or of which that cannot be told.
+ *  Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then fetch and
+ *  the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The captured bytes
+ *  are never touched, so words that stand in the page itself stay, and so does what left before in an export or a
+ *  published case.
+ *
+ *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to
+ *  be fetched read as not held (`address_cut_back`), a rendering or a login it waited for is given up, what needs
+ *  nothing of the source goes on, and one that brought nothing in yet ends `withdrawn`.
+ *
+ *  It is no expunging, whose grounds are not asked, but destroys as one does: while any litigation hold stands in the
+ *  team, or none can be asked about, it is refused, as one on the confidential ground is, since the words kept with a
+ *  look belong to no document a hold could be asked of. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const cutPaidAddress: (
   capturing: Capturing,
   tx: Transaction,
+  hold: HoldAnswer,
   ctx: CallContext,
   document: Id<string>,
   arrived: Instant,
   keep: string | null,
-) => Outcome<{ readonly address: string | null }, DocumentUnknown | NotTheCapturer | AddressNotCut>;
+) => Outcome<AddressKept, DocumentUnknown | NotTheCapturer | AddressNotCut | HoldInPlace | HoldUnknown>;
 
 /** The captured files as they are, whether or not they may be used. It is the one way their bytes leave this
  *  package. `size` answers a file's size, and `read` a range of its bytes, one past the end cut there, of any file the
@@ -2747,6 +2822,7 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export declare const CAPTURE_ITEMS: readonly [
   ItemKind<CaptureEndedCode>,
   ItemKind<RequestPausedCode>,

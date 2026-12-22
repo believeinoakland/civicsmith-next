@@ -50,7 +50,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 31. * "Already public" needs a web address, or a document Civicsmith itself fetched as the public can: never something the source sent. Stating it shows the detail to every member who sees the entry. Where a hostile claim of the same kind was ever recorded, it isn't enough: the source's consent is needed.
 
 **Paid results**
-32. One arrival at a time, by the member who captured it, with the service named. A mark made in error can be taken back by them. When they have left the team nobody can. * Marking cuts the captured address to the end of its path, for good; where the path tells what was searched for, the member cuts it shorter, and is shown what stays.
+32. One arrival at a time, by the member who captured it, with the service named. A mark made in error can be taken back by them. When they have left the team nobody can. * Marking cuts the captured address to the end of its path, for good; where the path tells what was searched for, the member cuts it shorter, and is shown what stays, and whether the longer address still stands by somebody else's public capture. * While any litigation hold stands in the team no result can be marked.
 
 **Removing**
 33. Any contributing member who sees an item, or a source, can remove what it holds for good, on the four grounds, reader or not. While any litigation hold stands in the team, the confidential ground is refused: a hold can't be matched to an inbox item.

@@ -385,9 +385,11 @@ export type TextComplete = Exclude<Completeness, "stated">;
  *  searched and can be read, and cannot be cited yet. `read`: it was read to its end, how much of it as `TextComplete`
  *  says and `unreadOf` lists; and, of one read in part, whether pictures nobody read are among what is missing
  *  (`picturesUnread`, and `false` for every other) and whether they are all of it (`onlyPictures`), so that a report
- *  with photographs is not told as one that lost pages. `not_read`: its reading was refused whole, and why: a kind
- *  with no reader yet, an archive, whose files are documents of their own, a kind that cannot be told, encryption, a
- *  limit with its figure, damage, or a reader that failed. `no_capture`: a source cited and not captured. */
+ *  with photographs is not told as one that lost pages. A picture here is one beside text that was read; a page with no
+ *  text read of it, as every page of a scan nobody read, is a page lost or owed and never a picture, so where one is
+ *  unread `onlyPictures` is `false`. `not_read`: its reading was refused whole, and why: a kind with no reader yet, an
+ *  archive, whose files are documents of their own, a kind that cannot be told, encryption, a limit with its figure,
+ *  damage, or a reader that failed. `no_capture`: a source cited and not captured. */
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
@@ -411,6 +413,7 @@ export type TextState =
       readonly progress: Progress;
       readonly stalled: Stalled | null;
     }
+  // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
   | {
       readonly text: "read";
       readonly complete: TextComplete;
@@ -661,9 +664,11 @@ export type UnitNumber = Branded<number, "UnitNumber">;
 /** One unit of a document's text as it is read: its number; what it is and whether its text is the document's own or
  *  what the file carries beside it; its place, which a citation names; its text, never cut; what stands before a seam
  *  and is not in it; the numbers its lists show its paragraphs with, which are not in it either, absent where it has
- *  none; whether the file hides it, by a hidden slide, shape or sheet or by words formatted as hidden; a heading's
- *  level; the table cell it stands in; where in the body a unit outside it hangs; the row numbers of a sheet's lines;
- *  who produced it, this program where it read text as text; and whether a machine read it from a picture. */
+ *  none; whether the file hides it, by a hidden slide, one the deck's order leaves out, a hidden shape or sheet, or
+ *  words formatted as hidden (a sheet's hidden rows and columns, which stand among others that show, are told by
+ *  `BesideItem`); a heading's level; the table cell it stands in; where in the body a unit outside it hangs; the row
+ *  numbers of a sheet's lines; who produced it, this program where it read text as text; and whether a machine read it
+ *  from a picture. */
 // canon:3qg8af — Indexed unit
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -767,9 +772,10 @@ export declare const linesOf: Op<
 /** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
  *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
  *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`). `envelope`: a tracked
- *  change, a comment, a hidden slide or shape, or a slide's notes, with its author and date as the file states them; or
- *  a workbook's hidden sheet, rows or columns, whose cells are read as any others and said to be hidden.
- *  `active`: a part that could act if the file were opened, found and never run. */
+ *  change, a comment, a hidden slide, which one the deck's order leaves out is too, a hidden shape, or a slide's notes,
+ *  with its author and date as the file states them; or a workbook's hidden sheet, rows or columns, whose cells are
+ *  read as any others and said to be hidden. `active`: a part that could act if the file were opened, found and never
+ *  run. */
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 // canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
@@ -969,9 +975,9 @@ export type InterpretedFor =
  *  That a part is interpreted is told to whoever sees the document, and with it that somebody opened it, cited it or
  *  asked for it. Who, and for what, is told by a visible reason alone. A part a member only opened, and one interpreted
  *  for a question, a project or a finding the call may not see, both give no reason. Dates are never drawn for an
- *  opening, so where `dates` is among the kinds somebody cited the part or asked for it, and that much is told. A date
- *  is seen by whoever sees the document, as `substrate/time` answers it; it is given there with every request and
- *  finding it was drawn for, each told only to a call that sees it.
+ *  opening, so where `dates` is among the kinds somebody cited the part or asked for it, and that much is told. This
+ *  package answers no date: each is given to `substrate/time` with every request and finding it was drawn for, and who
+ *  sees it is said there.
  *
  *  Names, dates and an agenda's files are each tied to a passage, and none can be cited before the document's first
  *  reading has ended (`citedFacts`); so until then these kinds wait, and `cells` alone does not. When a document is

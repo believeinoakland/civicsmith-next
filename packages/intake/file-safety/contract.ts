@@ -152,18 +152,18 @@ export type RegistrationRefused = "registration_refused";
  *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/analysis` and
  *  `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
  *
- *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, looks
- *  its addresses up with each tool of web reputation, and does both again each week, a safe copy's scan too.
- *  `file-view` makes the safe views and safe copies asked for. `file-deeper` runs deeper checks and asks sandboxes for
- *  their results. `file-lists` keeps the web-reputation lists current and, where no signatures are mirrored, asks for
- *  them. `file-forward` sends the team's log tools the figures of each whole hour, by the names of the scanner's
- *  `CountKind`: this package's own, a view or a copy counted when it is made and never when it is looked at, and those
- *  of `OtherFiguresReader`; one that cannot be read is left out, never zero. No screen is given them. `file-clear`
- *  removes views and copies no row names, a waiting file's among them. Each takes a claim, which expires by itself,
- *  before it asks a tool for anything, writes what completes a piece of work last, waits for no answer past a bound,
- *  so that one large file holds up no other work, and asks nothing twice while an answer is owed. Where more is due
- *  than a batch, a file never scanned goes before one scanned again, and among each what has waited longest goes
- *  first. One with nothing to do wants no wake.
+ *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
+ *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
+ *  reputation, and does both again each week, a safe copy's scan too. `file-view` makes the safe views and safe copies
+ *  asked for. `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the
+ *  web-reputation lists current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's
+ *  log tools the figures of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a
+ *  copy counted when it is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be
+ *  read is left out, never zero. No screen is given them. `file-clear` removes views and copies no row names, a waiting
+ *  file's among them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what
+ *  completes a piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and
+ *  asks nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one
+ *  scanned again, and among each what has waited longest goes first. One with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
@@ -249,7 +249,9 @@ export type HeldWhy =
   /** The scanner could not read the file from the team's own storage; it is asked again. */
   | "file_unreadable"
   /** What the storage holds is no longer the bytes that were captured, as the last to read it whole found. No verdict
-   *  or release is about the bytes it holds now, so it is withdrawn whatever they were. */
+   *  or release is about the bytes it holds now, so it is withdrawn whatever they were. So too of a file that came in
+   *  parts which no longer make the bytes captured (`intake/capture`'s `FileArrived.sound`), until they come again. */
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   | "file_altered"
   /** A scan hold stands on it, for a threat found or for a warning. */
   // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
@@ -396,7 +398,7 @@ export declare const readForUse: (
 /** Takes the handle, the call's context, a document and one of its files, and returns the file as a worker of the fleet
  *  is told of one: its key, size and digest; or refuses. It is for one call to a worker, made at once. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:sppjdb — The six fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
 export declare const objectForUse: (
   safety: FileSafety,
   ctx: CallContext,
@@ -1428,9 +1430,12 @@ export declare const testSecurityTool: Op<
   "authored"
 >;
 
-/** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, what it found or
- *  warned of still holds until members release it, and what it cleared stays cleared. A setting is changed by removing
- *  the tool and adding it again. Admitted to an administrator's session. */
+/** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, and what it cleared
+ *  stays cleared. A hold for what it found or warned of stands and ends as any other does (`releaseHold`): one that
+ *  rests on warnings alone, by members or once the engine that warned finds the file clean, which it can only when the
+ *  tool is added again. A setting is changed by removing the tool and adding it again. Admitted to an administrator's
+ *  session. */
+// canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:pe24m0 — Security
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
 export declare const removeSecurityTool: Op<

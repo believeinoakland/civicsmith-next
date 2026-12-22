@@ -8,6 +8,7 @@
 // tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
 import type {
+  AddressKept,
   AddressNotCut,
   AlreadyHeld,
   ArrivalMalformed,
@@ -1368,15 +1369,22 @@ export type PaidMark = {
 };
 
 /** Takes a document, the instant of the caller's own arrival of it, the service it is a result of, or `null` for none,
- *  which takes back a mark made in error, and, where the captured address' path itself tells what was searched for,
- *  the shorter address the member cuts it back to (`null` where the path tells nothing, and with no service); and
- *  marks that one arrival, answering the address kept of it, `null` for an arrival of none. The latest mark governs,
- *  and none is removed.
+ *  which takes back a mark made in error, and, where the captured address' path itself tells what was searched for, the
+ *  shorter address the member cuts it back to (`null` where the path tells nothing, and with no service); and marks
+ *  that one arrival, answering the address kept of it and whether the longer one still stands whole (`AddressKept`).
+ *  The latest mark governs, and none is removed.
  *
  *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
- *  (`intake/capture`'s `cutPaidAddress`). The screen shows the member the path that stays, before and after. A mark
- *  made again may cut it further; one taken back brings nothing back. What was searched for is not asked, and is not
- *  to be written. Admitted to a session of the member who captured it, holding contribute. */
+ *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
+ *  `cutPaidAddress`). It stays whole only where another captured it as a public page. The screen shows the member the
+ *  path that stays, before and after, and says that the rest is destroyed. A mark made again may cut it further; one
+ *  taken back brings nothing back. What was searched for is not asked, and is not to be written: so no reason is taken
+ *  but the service.
+ *
+ *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
+ *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken
+ *  back. Its rung is irreversible. Admitted to a session of the member who captured it, holding contribute. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:waqscn — A paid people-search database is used only by a member's own act, on their own account or the team's, under the vendor's terms
 export declare const markPaidResult: Op<
@@ -1386,7 +1394,7 @@ export declare const markPaidResult: Op<
     readonly service: string | null;
     readonly keep: string | null;
   },
-  { readonly document: InformationId; readonly mark: PaidMark | null; readonly address: string | null },
+  { readonly document: InformationId; readonly mark: PaidMark | null } & AddressKept,
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -1394,6 +1402,8 @@ export declare const markPaidResult: Op<
   | ArrivalUnknown
   | NotTheCapturer
   | AddressNotCut
+  | HoldInPlace
+  | HoldUnknown
   | WordsMalformed,
   "authored"
 >;
@@ -1532,4 +1542,5 @@ export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:ta4bwf — The doorbell's inbox and the task inbox share the word and nothing else
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export declare const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>];
