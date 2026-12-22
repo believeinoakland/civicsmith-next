@@ -1,0 +1,211 @@
+// A staff directory: a document whose body is a list of one organization's people or offices with the points at which
+// each is reached. Measured on directories and on four documents a naive matcher takes for one: a candidates' contact
+// list (many domains), a meeting schedule naming its coordinators (dated rows: a reference to staff read as membership),
+// a business directory naming the city's contact, and a roster with no contact points. Three facts decide: density,
+// one organization's domain, and no dates in the same number as the contacts. Self-naming raises likely to certain.
+// It cannot see a directory without addresses, and on a two-column page an entry's `line` is that line, never a
+// pairing guessed across columns.
+
+import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
+import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
+import { diffEntities, entity, intactCount } from "../entities.ts";
+import { counted, firstLines, flatCount, spend } from "../windows.ts";
+
+/** The fewest distinct addresses at one domain that make contact points a document's body: below every measured
+ *  directory (the smallest held 11) and above every measured reference but the schedule, which dates refuse. */
+export const DIRECTORY_FLOOR = 5;
+/** The share of distinct addresses at the commonest domain: measured directories sit at 0.88 to 1.00 and the
+ *  candidates' list, mostly at one free-mail provider, at 0.61. Mail providers are not enumerated, so a list of
+ *  unrelated people all at one provider is a named blind spot. */
+export const ONE_ORGANISATION = 0.8;
+/** The most distinct addresses read from one document; past it the reading says where it stopped. */
+export const ENTRIES_MAX = 10_000;
+/** The longest `line` an entry carries; a longer line is cut around the address, and the entry says so. */
+export const LINE_MAX = 600;
+
+// An address found by its `@`, in work linear in the characters walked.
+const EMAIL_AT = /\b[A-Za-z0-9][A-Za-z0-9._%+-]*@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b/y;
+const LOCAL = /[A-Za-z0-9._%+-]/;
+const WORD = /[A-Za-z0-9_]/;
+const ALNUM = /[A-Za-z0-9]/;
+const PHONE = /(?:\(\d{3}\)\s?|\b\d{3}[-.\s])?\b\d{3}[-.]\d{4}\b/g;
+// A date as a schedule prints it; a bare `08/23` revision stamp is not one.
+const DATE =
+  /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/gi;
+const SELF_NAMING = /\b(?:directory|staff|roster|contacts)\b/i;
+
+function emailAt(
+  raw: string,
+  p: number,
+  from: number,
+): { start: number; end: number; address: string; domain: string } | null {
+  let r0 = p;
+  while (r0 > from && LOCAL.test(raw[r0 - 1] ?? "")) r0--;
+  let s = r0;
+  for (; s < p; s++) {
+    if (!ALNUM.test(raw[s] ?? "")) continue;
+    if (s === 0 || !WORD.test(raw[s - 1] ?? "")) break;
+  }
+  if (s >= p) return null;
+  EMAIL_AT.lastIndex = s;
+  const m = EMAIL_AT.exec(raw);
+  if (!m) return null;
+  return { start: s, end: s + m[0].length, address: m[0], domain: m[1] ?? "" };
+}
+
+interface Address {
+  readonly address: string;
+  readonly domain: string;
+  readonly offset: number;
+}
+
+// The distinct addresses, case-folded, as far as the ENTRIES_MAX'th; `read` is how far the text was read.
+function addresses(raw: string): {
+  all: Address[];
+  domain: string | null;
+  atDomain: number;
+  read: number;
+  cut: boolean;
+} {
+  spend(raw.length);
+  const all = new Map<string, Address>();
+  let read = raw.length;
+  let cut = false;
+  for (let from = 0, p = raw.indexOf("@"); p >= 0; p = raw.indexOf("@", from)) {
+    const m = emailAt(raw, p, from);
+    if (!m) {
+      from = p + 1;
+      continue;
+    }
+    from = m.end;
+    const a = m.address.toLowerCase().replace(/\.+$/, "");
+    if (all.has(a)) continue;
+    if (all.size >= ENTRIES_MAX) {
+      read = m.start;
+      cut = true;
+      break;
+    }
+    all.set(a, { address: a, domain: m.domain.toLowerCase().replace(/\.+$/, ""), offset: m.start });
+  }
+  const byDomain = new Map<string, number>();
+  for (const x of all.values()) byDomain.set(x.domain, (byDomain.get(x.domain) ?? 0) + 1);
+  let domain: string | null = null;
+  let atDomain = 0;
+  for (const [d, n] of byDomain)
+    if (n > atDomain) {
+      domain = d;
+      atDomain = n;
+    }
+  return { all: [...all.values()], domain, atDomain, read, cut };
+}
+
+// The title line, when the document names itself as this kind in its first five lines.
+const titleLine = (raw: string): string | null => firstLines(raw, 5).find((l) => SELF_NAMING.test(l)) ?? null;
+
+export const staffDirectory: ContentType = counted({
+  key: "staff_directory",
+  version: 1,
+  watching: "membership",
+  detect(ctx) {
+    const raw = String(ctx.text ?? "");
+    const { all, domain, atDomain, read, cut } = addresses(raw);
+    // Density at one organization's domain is the deciding leg: nothing else makes a directory.
+    if (atDomain < DIRECTORY_FLOOR || atDomain / all.length < ONE_ORGANISATION)
+      return { match: false, confidence: "none" };
+    const signals: Signal[] = [
+      {
+        code: cut ? "addresses_at_one_domain_cut" : "addresses_at_one_domain",
+        count: atDomain,
+        ...(domain !== null ? { text: domain } : {}),
+      },
+    ];
+    const seen = cut ? raw.slice(0, read) : raw;
+    // A schedule names its contacts; its rows are changes.
+    const floor = Math.max(3, atDomain / 2);
+    if (flatCount(seen, DATE, Math.ceil(floor)) >= floor) return { match: false, confidence: "none" };
+    spend(seen.length);
+    const phones = new Set<string>();
+    for (const p of seen.matchAll(PHONE)) {
+      if (phones.size >= ENTRIES_MAX) break;
+      phones.add(p[0].replace(/\D/g, ""));
+    }
+    if (phones.size) signals.push({ code: "phone_numbers", count: phones.size });
+    const title = titleLine(raw);
+    if (title) {
+      signals.push({ code: "self_titled", text: title.slice(0, 80) });
+      return { match: true, confidence: "certain", signals };
+    }
+    return { match: true, confidence: "likely", signals };
+  },
+  // One entry per distinct address, keyed by the bare address: an identifier the document assigns and stable across
+  // revisions, where a person's name is not.
+  parse(ctx) {
+    const raw = String(ctx.text ?? "");
+    const { all, domain, atDomain, read, cut } = addresses(raw);
+    const entities: Entity[] = [];
+    let lineAt = -1;
+    let lineEndAt = -1;
+    for (const a of all) {
+      if (a.offset > lineEndAt || a.offset < lineAt) {
+        lineAt = raw.lastIndexOf("\n", a.offset) + 1;
+        const nl = raw.indexOf("\n", a.offset);
+        lineEndAt = nl < 0 ? raw.length : nl;
+      }
+      // A line longer than LINE_MAX is cut around the address, so many addresses on one line are not as many copies.
+      const long = lineEndAt - lineAt > LINE_MAX;
+      const ws = long ? Math.max(lineAt, Math.min(a.offset - LINE_MAX / 2, lineEndAt - LINE_MAX)) : lineAt;
+      const line = raw
+        .slice(ws, long ? ws + LINE_MAX : lineEndAt)
+        .replace(/\s+/g, " ")
+        .trim();
+      const phones = [...new Set(line.match(PHONE) ?? [])];
+      entities.push(
+        entity(
+          a.address,
+          "contact",
+          line.slice(0, 160) || a.address,
+          {
+            address: a.address,
+            organisation: a.domain === domain,
+            line,
+            phone: phones.join(", ") || null,
+            ...(long ? { line_cut: true, line_length: lineEndAt - lineAt } : {}),
+          },
+          ctx.locate(a.offset),
+        ),
+      );
+    }
+    const title = titleLine(raw);
+    return {
+      entities,
+      domain,
+      entries: atDomain,
+      ...(cut
+        ? { entriesCut: true, entriesLimit: ENTRIES_MAX, readTo: read, chars: raw.length, entriesWhy: "entries_cut" }
+        : {}),
+      title,
+      titleWhy: title ? null : "no_title_line",
+      alsoSatisfies: ctx.alsoSatisfies(),
+      at: ctx.at,
+    };
+  },
+  assess(a: Reading, b: Reading): Assessment {
+    if (!a.entities.length || !b.entities.length)
+      return { meaningful: null, significance: null, changes: [], confirmed: null, why: "directory_unread" };
+    const d = diffEntities(a.entities, b.entities);
+    const changes: Change[] = [];
+    for (const e of d.gone) changes.push(change("item_pulled", { key: e.key, label: e.label }));
+    for (const e of d.appeared) changes.push(change("item_added", { key: e.key, label: e.label }));
+    for (const x of d.altered)
+      changes.push(change("item_changed", { key: x.entity.key, label: x.entity.label, moved: x.moved }));
+    const sorted = bySeverity(changes);
+    const intact = intactCount(a.entities, b.entities);
+    return {
+      meaningful: isMeaningful(sorted),
+      significance: worstSignificance(sorted),
+      changes: sorted,
+      confirmed: intact ? { entries: b.entities.length, intact } : null,
+      why: sorted.length ? "directory_changes" : "directory_unchanged",
+    };
+  },
+});
