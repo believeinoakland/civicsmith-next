@@ -267,7 +267,7 @@ export declare const keepBrowser: (fetching: Fetching, ctx: CallContext) => void
 
 /** How a fetch is signed in: a login held for the source, and what the member was shown that the source charges, `null`
  *  where the login states no charge. */
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type SignIn = { readonly login: SourceLoginId; readonly chargeShown: string | null };
 
 /** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
@@ -308,7 +308,7 @@ export type LoginAbsent = "login_absent";
 /** The login is for another host. */
 export type LoginOtherHost = "login_other_host";
 /** The source charges, and the member was not shown the charge the login states. */
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeUnshown = "charge_unshown";
 /** The login cannot be opened: no key is set to open it by, or it was sealed under another. */
 export type LoginUnreadable = "login_unreadable";
@@ -678,6 +678,19 @@ export declare const fetchAddress: (
   bounds: FetchBounds,
 ) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)>;
 
+/** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
+ *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
+ *  the act that directs it of the order's own address alone. It sends nothing, books no admission, keeps no browser
+ *  and records nothing, so it may be called inside a transaction; and it opens no login, so `login_unreadable` shows
+ *  only at the fetch. It promises nothing of the fetch itself, which is judged again when it is made. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:f5meeh — Fetching is governed by policy, never by the caller
+export declare const judgeOrder: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+) => Outcome<true, Exclude<OrderCode, LoginUnreadable>>;
+
 /** Answers the other public addresses by which the publisher itself serves the record at an address, best first; none
  *  where it knows none. It makes them from what the system knows of the publisher's own interfaces. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
@@ -1014,7 +1027,7 @@ export declare const withdrawSourceLogin: Op<
 // ---- a fetch in a member's own browser ----
 
 /** What fetching in one's own browser tells others, each shown to the member before they act: */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export type OwnBrowserCost =
   /** the source sees the member's own network address, and can tell when they asked; */
@@ -1025,7 +1038,7 @@ export type OwnBrowserCost =
   | "record_names_you";
 
 /** Every such cost, in the order shown. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export declare const OWN_BROWSER_COSTS: readonly OwnBrowserCost[];
 
 /** The one-time mark of one fetch a member began in their own browser. It is no credential: it carries no one's name
@@ -1040,7 +1053,7 @@ export type CostsUnshown = "costs_unshown";
  *  ticket and when that ends, an hour on. The interface then opens the address on the member's device, over their own
  *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Admitted
  *  to a member's session alone, so that none is ever begun by the assistant or unattended. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const beginOwnBrowserFetch: Op<
@@ -1059,7 +1072,7 @@ export type HandOverMeans = "page" | "saved_file" | "browser_tool";
  *  the bytes came, and whose account the browser was signed in under at the source, as the member says. That the bytes
  *  are what the address served is the member's statement, bound by nothing: they are received, not fetched, and take
  *  the grade of received material. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
 // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
 export type HandOver = {
@@ -1073,11 +1086,11 @@ export type HandOver = {
 /** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
 export type HandOverAbsent = "hand_over_absent";
 
-/** Takes fetch's handle, the open transaction of the commit that captures the bytes, which it joins, the call's
+/** Takes fetch's handle, the open transaction of the commit that begins the bytes' upload, which it joins, the call's
  *  context, a ticket from outside, the means and the account the member states, and spends the ticket, returning what
- *  the capture is to record; or refuses. It is spent once, in the session of the member who began it, and only if the
- *  commit lands. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+ *  the capture is to record once the bytes are in; or refuses, before any are sent. It is spent once, in the session of
+ *  the member who began it, and only if the commit lands. The upload may outlast the ticket. */
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export declare const takeHandOver: (
   fetching: Fetching,
@@ -1221,7 +1234,7 @@ export type Attestations = {
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
 // canon:9s2frx — The team signs its own receipt for an archive-sourced capture
 // canon:rmtktn — The consequences of a change are written before the record of the change
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -1264,7 +1277,7 @@ export declare const timestampToken: (
  *  signed. */
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
 export declare const retryAttestations: (
   fetching: Fetching,
   ctx: CallContext,
@@ -1274,7 +1287,7 @@ export declare const retryAttestations: (
 /** Takes a capture and asks now for a trusted timestamp over it, answering how that came out. The service is sent the
  *  digest alone. Admitted to a member's session. */
 // canon:erg9nx — Get a trusted timestamp or co-attest a capture
-// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
 export declare const requestTimestamp: Op<
   { readonly capture: Sha256Hex },
   TimestampHeld | AttestationFailed | AttestationPaced,
@@ -1304,7 +1317,7 @@ export declare const requestArchiveSave: Op<
  *  by having made them. It takes the bytes, never a digest, so none is asked over what was not seen; and it keeps
  *  nothing. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
 export declare const timestampMade: (
   fetching: Fetching,
   made: Uint8Array,

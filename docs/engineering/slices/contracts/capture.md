@@ -2,6 +2,8 @@
 
 Written 22 December 2026 (harvest map §6 items 248, 285-291, 309-311, 313; survey A §1, §2.3, §2.7, §3-§5, §7). Contract only, type-checked; no test run. "Old" is the read-only repository.
 
+*Integrated the same day: `integration-contracts-intake.md` says what was made for it (`judgeOrder`, `takeHandOver`'s comment, the log's reader for `request`; no new row in `found/runtime-limits`) and what item 315 changes here (choice 20, limit 9).*
+
 ## What is here, and what is not
 
 | Asked for | Where the canon puts it |
