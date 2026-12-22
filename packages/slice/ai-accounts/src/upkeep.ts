@@ -1,0 +1,228 @@
+// The two consumers. What each has to do is found from the tables whenever it is asked, and each marks when it began
+// before it does anything, so one that fails or is cut short waits its turn and never keeps the alarm firing.
+import type { ProjectId } from "@civicsmith/kernel-authority";
+import { destroySecret, type SealedSecretId, sealedSecrets } from "@civicsmith/kernel-credentials";
+import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { accountsBeyondTeam } from "./account.ts";
+import { Catalog, judgeShipped, takeList } from "./catalog.ts";
+import { DAY_MS, instantOf, utcDay } from "./days.ts";
+import { type MarkName, mark, setMark } from "./marks.ts";
+import { must } from "./outcome.ts";
+import { readTest } from "./own-ai.ts";
+import { keyOf, memberOf, TEAM } from "./owners.ts";
+import { emptyPlace, PLACE_GRACE, strayPlaces } from "./places.ts";
+import { setting } from "./settings.ts";
+import { type AiState, MACHINE } from "./state.ts";
+import { ACCOUNT, AI_CALL, EXPLORE_ASK, LISTED, ORDER_RULE, OWN_AI_TEST, SIGN_IN, USE_HOLD } from "./tables.ts";
+
+/** How soon what could not be done is tried again, and how often a running test is read. */
+const RETRY = 15 * 60_000;
+const READ_TESTS = 60_000;
+/** How long a sealed token may be held with no account naming it yet: longer than a connecting takes. */
+const SEAL_GRACE = PLACE_GRACE;
+/** The most UTC days of counts sent at one run: a copy that could not reach the service catches up over several. */
+const COUNT_DAYS = 31;
+
+const PHASE = must(parsePhase(0), "the consumers' phase");
+
+const ranAt = (state: AiState, name: MarkName): number | null => {
+  const held = mark(state, name);
+  return held === null ? null : Number(held);
+};
+
+/** A consumer that is due when it next has something to do. */
+function consumer(
+  state: AiState,
+  name: string,
+  ran: MarkName,
+  next: (state: AiState, ran: number | null) => number | null,
+  run: (state: AiState, ctx: CallContext) => Promise<void>,
+): ConsumerSpec {
+  const when = (now: Instant): Instant | null => {
+    const at = next(state, ranAt(state, ran));
+    return at === null ? null : instantOf(Math.max(at, Date.parse(now)));
+  };
+  return {
+    name,
+    phase: PHASE,
+    wake: when,
+    due: when,
+    run: async (ctx) => {
+      setMark(state, ran, String(state.nowMs()));
+      await run(state, ctx);
+      return { endedRows: false };
+    },
+    holdsItself: false,
+  };
+}
+
+// ---- the list of AIs ----
+
+const sharesCounts = (state: AiState): boolean =>
+  state.given.reach.send !== null && setting(state, TEAM, "counts")?.value === true;
+
+/** Once a day, while there is anywhere to fetch the list from or a count to send. */
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+export const listConsumer = (state: AiState): ConsumerSpec =>
+  consumer(
+    state,
+    "ai-list",
+    "list_ran",
+    (_, ran) => (state.given.reach.fetchList === null && !sharesCounts(state) ? null : (ran ?? -DAY_MS) + DAY_MS),
+    async () => {
+      await judgeShipped(state);
+      // The request says nothing of the team, and an address that does not answer is asked again tomorrow.
+      const fetched = await state.given.reach.fetchList?.();
+      if (fetched) await takeList(state, fetched, "fetched");
+      if (sharesCounts(state)) await sendCounts(state);
+    },
+  );
+
+/** Sends the counts of each UTC day that has ended since the team chose to share them, and remembers the last day the
+ *  service received, so a day is sent again until it is received and not after. */
+async function sendCounts(state: AiState): Promise<void> {
+  const { send } = state.given.reach;
+  const chosen = setting(state, TEAM, "counts");
+  if (send === null || chosen === null) return;
+  const through = mark(state, "counts_through");
+  const today = Date.parse(utcDay(state.nowMs()));
+  const from = Math.max(
+    Date.parse(chosen.at),
+    through === null ? 0 : Date.parse(through) + DAY_MS,
+    today - COUNT_DAYS * DAY_MS,
+  );
+  const ends = Math.min(today, from + COUNT_DAYS * DAY_MS);
+  if (from >= ends) return;
+  const listed = new Set((new Catalog(state).list?.ais ?? []).map((entry) => String(entry.ai)));
+  const counts = state
+    .rows(
+      sql`SELECT ai, ms / ${DAY_MS} AS day, COUNT(*) AS calls, SUM(ended = ${"failed"}) AS errors, SUM(ended = ${"refused"}) AS refusals, SUM(other_model) AS others
+        FROM ${AI_CALL} WHERE ms >= ${from} AND ms < ${ends} GROUP BY ai, day ORDER BY day, ai`,
+    )
+    // A team's own AI is not on the list, and its id would tell the service only that the team has one.
+    .filter((row) => listed.has(String(row.ai)))
+    .map((row) => ({
+      ai: row.ai as C.AiId,
+      day: utcDay(Number(row.day) * DAY_MS),
+      calls: Number(row.calls),
+      errors: Number(row.errors),
+      refusals: Number(row.refusals),
+      otherModel: Number(row.others),
+    }));
+  if (counts.length === 0 || (await send({ what: "counts", counts })))
+    setMark(state, "counts_through", utcDay(ends - DAY_MS));
+}
+
+// ---- the upkeep ----
+
+/** When there is next something to finish, or `null`. An account that is not the team's, or a project named, has it look
+ *  once a day, since nothing tells this package that a member left or a project was purged. */
+function nextUpkeep(state: AiState, ran: number | null): number | null {
+  const again = (after: number): number => (ran === null ? 0 : ran + after);
+  const wants: number[] = [];
+  if (state.given.reach.keys !== null)
+    for (const { made } of strayPlaces(state)) wants.push(Math.max(made + PLACE_GRACE, again(RETRY)));
+  for (const { kept } of straySecrets(state)) wants.push(Math.max(kept + SEAL_GRACE, again(RETRY)));
+  const lapses = state.row(sql`SELECT MIN(lapses) AS first FROM ${SIGN_IN}`)?.first ?? null;
+  if (lapses !== null) wants.push(Date.parse(String(lapses)));
+  if (
+    state.given.reach.tester !== null &&
+    state.row(sql`SELECT 1 AS held FROM ${OWN_AI_TEST} WHERE state = ${"running"} LIMIT 1`) !== null
+  )
+    wants.push(again(READ_TESTS));
+  const isBeyondTeam =
+    state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
+  if (isBeyondTeam || projectsNamed(state).length > 0) wants.push(again(DAY_MS));
+  return wants.length === 0 ? null : Math.min(...wants);
+}
+
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const upkeepConsumer = (state: AiState): ConsumerSpec =>
+  consumer(state, "ai-accounts-upkeep", "upkeep_ran", nextUpkeep, async (_, ctx) => {
+    // Room is held only until its instant, so a step cut short gives its room back with nothing written here.
+    endLeft(state);
+    dropLapsed(state);
+    for (const { place, made } of strayPlaces(state))
+      if (made + PLACE_GRACE <= state.nowMs()) await emptyPlace(state, place);
+    for (const { id, kept } of straySecrets(state))
+      if (kept + SEAL_GRACE <= state.nowMs()) await destroySecret(state.given.secrets, ctx, id);
+    for (const row of state.rows(sql`SELECT test FROM ${OWN_AI_TEST} WHERE state = ${"running"} ORDER BY made_ms`))
+      await readTest(state, row.test as C.AiTestId);
+  });
+
+/** Ends what the accounts of members who left present, and does away with those of projects that were purged. */
+// canon:szpcqh — A member is never deleted
+function endLeft(state: AiState): void {
+  for (const held of accountsBeyondTeam(state)) {
+    const { owner, account } = held;
+    if (owner.kind === "member") {
+      const { left } = memberOf(state, owner.member);
+      const hasLeft = left !== null && compareInstants(left as Instant, held.connected) >= 0;
+      if (hasLeft && (held.place !== null || held.keyDue !== null || held.secret !== null))
+        state.write(MACHINE, (put) =>
+          put(
+            sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${left}, place = NULL, key_due = NULL, secret = NULL WHERE account = ${account}`,
+          ),
+        );
+    }
+  }
+  for (const project of projectsNamed(state)) {
+    if (state.given.projects(project) !== null) continue;
+    const key = keyOf({ kind: "project", project });
+    state.write(MACHINE, (put) => {
+      // Its question was put to whoever's account; without its project it would read as one administrators may see.
+      put(
+        sql`DELETE FROM ${EXPLORE_ASK} WHERE project = ${project} OR account IN (SELECT account FROM ${ACCOUNT} WHERE owner = ${key})`,
+      );
+      put(sql`DELETE FROM ${LISTED} WHERE owner = ${key}`);
+      put(sql`DELETE FROM ${ORDER_RULE} WHERE owner = ${key}`);
+      // The calls its account paid for stay, as each member's own use; what names the project goes.
+      put(sql`DELETE FROM ${USE_HOLD} WHERE owner = ${key}`);
+      put(sql`UPDATE ${USE_HOLD} SET project = NULL WHERE project = ${project}`);
+      put(sql`DELETE FROM ${ACCOUNT} WHERE owner = ${key}`);
+    });
+  }
+}
+
+/** Every project named in a table that no purge of the project clears: as an owner, or as where work was done or a
+ *  question stood, whoever's account paid. */
+function projectsNamed(state: AiState): readonly ProjectId[] {
+  const owner = "project:%";
+  return state
+    .rows(
+      sql`SELECT substr(owner, 9) AS project FROM ${ACCOUNT} WHERE owner LIKE ${owner}
+        UNION SELECT substr(owner, 9) FROM ${LISTED} WHERE owner LIKE ${owner}
+        UNION SELECT substr(owner, 9) FROM ${ORDER_RULE} WHERE owner LIKE ${owner}
+        UNION SELECT project FROM ${USE_HOLD} WHERE project IS NOT NULL
+        UNION SELECT project FROM ${EXPLORE_ASK} WHERE project IS NOT NULL`,
+    )
+    .map((row) => row.project as ProjectId);
+}
+
+/** Drops sign-ins that lapsed; what was sealed for them is then named by nothing. */
+function dropLapsed(state: AiState): void {
+  const now = state.nowMs();
+  for (const row of state.rows(sql`SELECT sign_in, lapses FROM ${SIGN_IN}`))
+    if (Date.parse(String(row.lapses)) <= now)
+      state.write(MACHINE, (put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${row.sign_in ?? null}`));
+}
+
+/** Every sealed secret no account and no open sign-in names, as one an act cut short left, and when it was kept. */
+function straySecrets(state: AiState): readonly { readonly id: SealedSecretId; readonly kept: number }[] {
+  const named = new Set(
+    state
+      .rows(
+        sql`SELECT secret FROM ${ACCOUNT} WHERE secret IS NOT NULL AND removed_at IS NULL UNION SELECT secret FROM ${SIGN_IN}`,
+      )
+      .map((row) => String(row.secret)),
+  );
+  return sealedSecrets(state.given.secrets).flatMap(({ id, kept, destroyed }) =>
+    destroyed === null && !named.has(id) ? [{ id, kept: Date.parse(kept) }] : [],
+  );
+}
