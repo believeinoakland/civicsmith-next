@@ -52,7 +52,7 @@ const turnOn = (w: World, session: string, { account }: AiAccount) =>
 /** What a member's step presents, in a call by whoever is given. */
 async function presents(w: World, session: string, who: string, by: unknown = session) {
   const { hold } = value(await w.choose(session, w.asked(who)));
-  return value(await w.seam.credential(await w.admit(by), hold)).presents;
+  return value(await w.seam.credential(await w.admit(by), hold, true)).presents;
 }
 
 export const Cases = casesObject({
@@ -99,8 +99,8 @@ export const Cases = casesObject({
       assert.deepEqual(given.signIn.reveal(), { signIn: id, member: held?.member, holder: held?.holder });
       assert.ok(!JSON.stringify(given).includes(PLANTED));
       const { hold } = value(await w.choose(ann, w.asked("ann")));
-      refusedWith(await w.seam.credential(await w.admit(w.fay), hold), "hold_absent");
-      refusedWith(await w.seam.credential(await w.admit(await w.assistant(w.fay)), hold), "hold_absent");
+      refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "hold_absent");
+      refusedWith(await w.seam.credential(await w.admit(await w.assistant(w.fay)), hold, true), "hold_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "program");
     },
 
@@ -147,7 +147,7 @@ export const Cases = casesObject({
       // canon:g9d4dd — A member's own subscription serves only that member
       const { hold } = value(await w.choose(ann, w.asked("ann")));
       for (const other of [w.fay, await w.assistant(w.fay)])
-        refusedWith(await w.seam.credential(await w.admit(other), hold), "hold_absent");
+        refusedWith(await w.seam.credential(await w.admit(other), hold, true), "hold_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "keyholder");
       assert.equal((await presents(w, ann, "ann", w.scheduler)).by, "keyholder");
     },
@@ -326,10 +326,10 @@ export const Cases = casesObject({
       const { hold } = value(await w.choose(w.fay, w.asked("fay")));
       const { signIn } = await begun(w, w.fay);
       const again = await world(state, { sealKey: undefined, session: w.fay });
-      refusedWith(await again.seam.credential(await again.admit(w.fay), hold), "seal_key_missing");
+      refusedWith(await again.seam.credential(await again.admit(w.fay), hold, true), "seal_key_missing");
       refusedWith(await again.act(w.fay, finishSignIn, { signIn }), "seal_key_missing");
       w.spoil("sealed");
-      refusedWith(await w.seam.credential(await w.admit(w.fay), hold), "secret_unreadable");
+      refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "secret_unreadable");
       refusedWith(await w.act(w.fay, finishSignIn, { signIn }), "secret_unreadable");
       assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
     },
@@ -436,7 +436,7 @@ export const Cases = casesObject({
       const uses = { ...(await w.look(ann, myAi, { project: null })).accounts[0]?.uses, standing: true };
       await w.done(ann, setAccountUses, { account, uses } as never);
       const { hold } = value(await standing());
-      assert.equal(value(await w.seam.credential(await w.admit(w.scheduler), hold)).presents.by, "program");
+      assert.equal(value(await w.seam.credential(await w.admit(w.scheduler), hold, true)).presents.by, "program");
     },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used

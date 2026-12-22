@@ -39,7 +39,7 @@ const args = (change: object = {}) => ({
 /** What an account presents for a call, as a connection's test is given it. */
 async function presents(w: World, account: AiAccountId, session = w.fay) {
   const { hold } = value(await w.seam.chooseToTest(await w.admit(session), account));
-  return value(await w.seam.credential(await w.admit(session), hold)).presents;
+  return value(await w.seam.credential(await w.admit(session), hold, true)).presents;
 }
 
 export const Cases = casesObject({
@@ -90,6 +90,7 @@ export const Cases = casesObject({
             suggestion: true,
           },
           exploring: "no",
+          whilePresent: [],
           openedTo: { projects: false, members: false },
           lentTo: [],
           limits: [],
@@ -327,7 +328,7 @@ export const Cases = casesObject({
     const w = await world(state);
     await w.account(w.fay, TEAM, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD, SOUTHERN] });
     const { hold } = value(await w.choose(w.fay, w.asked("fay")));
-    assert.deepEqual(value(await w.seam.credential(await w.admit(w.fay), hold)).presents, { by: "built_in" });
+    assert.deepEqual(value(await w.seam.credential(await w.admit(w.fay), hold, true)).presents, { by: "built_in" });
   },
 
   // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
@@ -348,7 +349,7 @@ export const Cases = casesObject({
       atProvider: "may_stay",
     });
     assert.equal(w.keys.size, 0);
-    refusedWith(await w.seam.credential(await w.admit(ann), hold), "account_absent");
+    refusedWith(await w.seam.credential(await w.admit(ann), hold, true), "account_absent");
     refusedWith(await w.choose(ann, w.asked("ann")), "no_account");
     refusedWith(await w.act(ann, switchAccount, { account, on: true }), "account_absent");
     const mine = await w.look(ann, myAi, { project: null });
