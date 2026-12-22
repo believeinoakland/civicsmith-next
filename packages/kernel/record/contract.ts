@@ -1424,8 +1424,9 @@ export type TransitionIllegal = "transition_illegal";
 // canon:97q32s — A member authors every transition that binds
 // canon:p8n46s — Verifying a captured item is a named member's act
 export type TransitionUnauthored = "transition_unauthored";
-/** The reason is empty; or, for a state change, a release or a re-evaluation, is on more than one line or longer than
- *  one sentence allows. */
+/** The reason is empty, or holds half of a surrogate pair, which no stored text keeps; or, for a state change, a release
+ *  or a re-evaluation, is on more than one line or longer than one sentence allows; or, for a state change, whose reason
+ *  is kept in the document, is one front matter cannot carry exactly as it is (`frontMatterCarries`). */
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export type ReasonMissing = "reason_missing";

@@ -11,7 +11,8 @@ import { test } from "node:test";
 import { drawSet, FULL_SET, measure, PASS_MARKS, partResults, readRuns } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
 import type { TestResults } from "../contract.ts";
-import { type Behaves, KEY, plain, provider, refusal } from "./provider.ts";
+import { FORM } from "./keyholder.ts";
+import { type Behaves, plain, provider, refusal } from "./provider.ts";
 import { asked, only, SECRET, SERVICE, small, world } from "./world.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -47,8 +48,8 @@ function opened(sealed: string, key: KeyObject): string {
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a team's test asks a full set of its own, scores it as the gate does, and holds all that is needed to score it again", async () => {
   const ai = provider("openai-responses");
-  const { tester, found, allowed, reached, stored } = world(ai, { resultsKey });
-  assert.deepEqual(await tester.start(asked(ai.form, only("case_account", "explore"))), { ok: true, value: true });
+  const { tester, found, allowed, reached } = world(ai, { resultsKey });
+  assert.deepEqual(await tester.start(asked(ai.form, only("case_account", "explore"))), { ok: true, value: FORM });
   const { holds, parts, measure: measured, day, endedEarly, unsealed } = await found();
   assert.deepEqual([day, endedEarly, unsealed], ["2026-12-22", null, null]);
   assert.ok(holds !== null && holds.secret !== null);
@@ -66,10 +67,11 @@ test("a team's test asks a full set of its own, scores it as the gate does, and 
   assert.deepEqual(parts, partResults(again.measure, PASS_MARKS, day, null));
   assert.equal(parts.ask.verdict, "not_tested");
 
-  // It reaches the AI and the service and nothing else, and what is kept of it says nothing of the key.
-  assert.deepEqual(allowed, [["ai.provider.example", "list.civicsmith.example"]]);
+  // It reaches the AI and the service and nothing else, the AI by the keyholder.
+  assert.deepEqual(allowed, [
+    { hosts: { ai: "ai.provider.example", service: "list.civicsmith.example" }, key: "AITEST-1" },
+  ]);
   assert.deepEqual([...new Set(reached)], [`${SERVICE}/ai/challenge`, "https://ai.provider.example/v1/responses"]);
-  assert.equal(JSON.stringify([...stored.values()]).includes(KEY), false);
 });
 
 // canon:jg6v82 — Test an AI that isn't listed
@@ -182,7 +184,7 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
   }));
   const { tester, found, reached } = world(ai, { resultsKey });
   const settings = { reasoning: { effort: "low" }, model: "another", store: true };
-  await tester.start({ ...asked(ai.form), key: null, own: small({ answersAs: ["model-1"], settings }) });
+  await tester.start({ ...asked(ai.form), withKey: false, own: small({ answersAs: ["model-1"], settings }) });
   const { holds, unsealed, measure: measured, parts } = await found();
   const drawn = drawSet(SECRET, 1, sha256);
   assert.ok(drawn.ok && holds !== null);
@@ -215,7 +217,7 @@ test("the first call under a key states how it was entered and what for, and is 
 
   const open = provider("anthropic-messages");
   const second = world(open);
-  await second.tester.start({ ...asked(open.form), key: null, own: small() });
+  await second.tester.start({ ...asked(open.form), withKey: false, own: small() });
   assert.equal((await second.found()).holds?.disclosure, null);
   assert.equal(
     open.heard.some(({ headers }) => "x-api-key" in headers),
@@ -271,16 +273,4 @@ test("Civicsmith's own run says that the key is its own, and a team's that an ad
   const [ours, theirs] = [await said(small()), await said(undefined)];
   assert.deepEqual([ours.includes("administrator"), ours.includes("an account of Civicsmith's own")], [false, true]);
   assert.equal(theirs.includes("entered by an administrator, for use by a group of members"), true);
-});
-
-test("a key that the address answers back is in nothing the test holds", async () => {
-  const ai = provider("openai-chat", ({ headers }) => ({
-    text: `I was sent ${headers.authorization}`,
-    model: `m ${KEY}`,
-  }));
-  const { tester, found } = world(ai, { resultsKey });
-  await tester.start(asked(ai.form));
-  const { holds } = await found();
-  assert.equal(JSON.stringify(holds).includes(KEY), false);
-  assert.equal(holds?.runs[0]?.replies[0]?.text, "I was sent Bearer [key]");
 });

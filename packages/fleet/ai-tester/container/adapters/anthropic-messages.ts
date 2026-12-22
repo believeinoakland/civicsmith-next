@@ -13,8 +13,7 @@ const STOPPED: { readonly [reason: string]: "calls" | "length" | "refused" } = {
 };
 
 export const anthropicMessages: Adapter = {
-  path: "/messages",
-  headers: (key) => ({ "anthropic-version": "2023-06-01", ...(key === null ? {} : { "x-api-key": key }) }),
+  headers: { "anthropic-version": "2023-06-01" },
   said: (messages) => [
     {
       role: "user",

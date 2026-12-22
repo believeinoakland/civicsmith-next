@@ -230,6 +230,9 @@
       "path": "packages/slice/content/test"
     },
     {
+      "path": "packages/slice/import/test"
+    },
+    {
       "path": "packages/slice/operations/test"
     },
     {
@@ -245,7 +248,7 @@
       "path": "packages/slice/inquiry/test"
     },
     {
-      "path": "packages/slice/import/test"
+      "path": "packages/slice/case-drafts/test"
     },
     {
       "path": "packages/slice/contradiction/test"

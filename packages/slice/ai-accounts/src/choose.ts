@@ -11,8 +11,8 @@ import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
-import { against, covers, isMeasurable, unitOf } from "./limits.ts";
-import { boundBy, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
+import { against, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
+import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, memberOf, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
@@ -56,8 +56,16 @@ type Refusal<Code extends string = C.ChooseCode> = {
 
 type Serves = { readonly ok: true; readonly held: Account; readonly view: AiView; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
-type Passes = "limit" | "no_credit" | "use_switched_off" | "no_ai_offered";
+type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered";
 type Cannot = Refusal & { readonly passes: Passes | null };
+
+type NoRoom = "limit_reached" | "free_amount_used" | "room_taken" | "money_not_measurable";
+const PASSED_AS: { readonly [C in NoRoom]: Passes | null } = {
+  limit_reached: "limit",
+  free_amount_used: "free_amount_used",
+  room_taken: null,
+  money_not_measurable: null,
+};
 
 // ---- one account ----
 
@@ -78,7 +86,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (held.stop !== null) return cannot("account_stopped");
   if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
-  if (!pays(held, work)) return cannot("use_switched_off", {}, "use_switched_off");
+  if (!pays(held, work)) return cannot("use_switched_off");
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
@@ -103,9 +111,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (health.state === "at_provider_limit") return cannot("limit_reached", { until: health.until }, "limit");
 
   const room = roomFor(bench, held, view, work);
-  return "code" in room
-    ? cannot(room.code, room.detail, room.code === "limit_reached" ? "limit" : null)
-    : { ok: true, held, view, room };
+  return "code" in room ? cannot(room.code, room.detail, PASSED_AS[room.code]) : { ok: true, held, view, room };
 }
 
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
@@ -127,13 +133,25 @@ function roomFor(
   held: Account,
   view: AiView,
   work: Work,
-):
-  | C.Room
-  | { readonly code: "limit_reached" | "room_taken" | "money_not_measurable"; readonly detail: C.ChooseDetail } {
+): C.Room | { readonly code: NoRoom; readonly detail: C.ChooseDetail } {
   let { tokens, calls } = work.room;
   const most = boundBy(view.prices(held.plan), "most", tokens, calls);
   let money: C.Money | null = null;
   let taken: C.ChooseDetail | null = null;
+  /** The money a step may take where so much is left, or less if another limit has said so. */
+  const holdTo = (free: Decimal, currency: string): void => {
+    const wants = most ?? typicalCost(state, catalog, view, held.plan, work.part, currency);
+    const part = wants === null ? free : least(decimal(wants.amount), free);
+    money = moneyOf(money === null ? part : least(decimal(money.amount), part), currency);
+  };
+  const given = freeLeft(state, catalog, held);
+  if (given !== null) {
+    const { isReached, free, currency, until } = given;
+    if (!isMeasurable(catalog, held, { currency })) return { code: "money_not_measurable", detail: {} };
+    if (isReached) return { code: "free_amount_used", detail: { until } };
+    if (!isAbove(free, ZERO)) taken = { until };
+    holdTo(free, currency);
+  }
   for (const limit of held.limits) {
     if (limit.does !== "stop" || !covers(limit, work.use)) continue;
     // A limit on each member's use says nothing of work that is no member's.
@@ -145,11 +163,7 @@ function roomFor(
     if (isReached) return { code: "limit_reached", detail };
     if (unit === "tokens") tokens = Math.min(tokens, Math.floor(Number(plain(free))));
     else if (unit === "calls") calls = Math.min(calls, Number(plain(free)));
-    else {
-      const wants = most ?? typicalCost(state, catalog, view, held.plan, work.part, unit.currency);
-      const part = wants === null ? free : least(decimal(wants.amount), free);
-      money = moneyOf(money === null ? part : least(decimal(money.amount), part), unit.currency);
-    }
+    else holdTo(free, unit.currency);
     if (!isAbove(free, ZERO)) taken ??= detail;
   }
   return taken !== null ? { code: "room_taken", detail: taken } : { tokens, calls, money };
@@ -178,12 +192,16 @@ export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner,
   );
 }
 
+/** What ends the search wherever along the accounts it is met. */
+const ENDS: ReadonlySet<C.ChooseCode> = new Set(["use_switched_off", "provider_down", "room_taken"]);
+
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.AiAccountId | null };
 
 /** Goes along the accounts available to the account that serves, and answers it with the accounts it passed, or why
- *  none does. Past the first, an account that cannot serve for whatever cause is not available, save one whose provider
- *  is down, which the member is told of, or whose limits' room steps under way hold, which waits. */
+ *  none does. Past the first, an account that cannot serve for whatever cause is not available, save one whose owner has
+ *  switched the use off, which refuses it; one whose provider is down, which the member is told of; and one whose limits'
+ *  room steps under way hold, which waits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function along(
   bench: Bench,
@@ -200,8 +218,7 @@ function along(
     const judged = judge(bench, held, work);
     if (judged.ok) return { list, passed, end: judged };
     if (judged.passes !== null) passed.set(held.account, judged.passes);
-    else if (first === null || judged.code === "provider_down" || judged.code === "room_taken")
-      return { list, passed, end: judged };
+    else if (first === null || ENDS.has(judged.code)) return { list, passed, end: judged };
     first ??= judged;
   }
   return { list, passed, end: first };

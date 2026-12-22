@@ -186,18 +186,26 @@ function planAt(spot: Spot): C.ListedPlan {
   const signIn = nullOr(field(spot, "signIn"), signInAt);
   if (ways.length === 0) throw new Fault(field(spot, "ways").at);
   if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
+  const kind = wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]);
+  const money = wordAt(field(spot, "money"), ["reported", "priced", "none"]);
+  const freeEachDay = nullOr(field(spot, "freeEachDay"), (held) => factAt(held, moneyAt));
+  // Without both, nothing could tell when the team begins to be charged.
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  if (kind === "built_in" && money === "none") throw new Fault(field(spot, "money").at);
+  if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
     name: wordsAt(field(spot, "name")),
-    kind: wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]),
+    kind,
     ways,
     signIn,
     guide: itemsAt(field(spot, "guide")).map((step) => ({
       words: wordsAt(field(step, "words")),
       page: nullOr(field(step, "page"), pageAt),
     })),
-    money: wordAt(field(spot, "money"), ["reported", "priced", "none"]),
+    money,
+    freeEachDay,
     trainsOnContent: nullOr(field(spot, "trainsOnContent"), (held) => ({
       version: textAt(field(held, "version"), ID_MAX),
       warning: wordsAt(field(held, "warning")),
