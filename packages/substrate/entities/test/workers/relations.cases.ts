@@ -2,7 +2,14 @@
 // exactly as far as declared.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declaredReach, declareRelation, RELATION_KINDS, relationsOf, withdrawRelation } from "../../contract.ts";
+import {
+  declaredReach,
+  declareRelation,
+  RELATION_KINDS,
+  reachedFrom,
+  relationsOf,
+  withdrawRelation,
+} from "../../contract.ts";
 import { act, entity, refusedWith, value, whole, world } from "./support.ts";
 
 export const Cases = casesObject({
@@ -143,6 +150,14 @@ export const Cases = casesObject({
         "both directions",
       );
       refusedWith(await act(w, declaredReach, { entity: "ENT-2026-0404" }), "entity_unknown");
+      for (const id of [a, b, c])
+        assert.deepEqual(
+          value(reachedFrom(w.entities, w.ctx.ann, id)),
+          value(await act(w, declaredReach, { entity: id })),
+          "the handle's read answers as the op does",
+        );
+      refusedWith(reachedFrom(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
+      refusedWith(reachedFrom(w.entities, w.ctx.ann, 3), "arguments_malformed");
       refusedWith(await act(w, relationsOf, { entity: "ENT-2026-0404" }), "entity_unknown");
     },
 });

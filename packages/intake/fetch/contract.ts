@@ -7,6 +7,7 @@
 // receipts them. Every refusal is a code with what was tried and what could be done next; the words are the edge's.
 
 import type { CapturePlan, Fence } from "@civicsmith/found-html-capture";
+import type { NS_TEAM } from "@civicsmith/found-signatures";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -1314,9 +1315,9 @@ export declare const timestampMade: (
 
 // ---- the team's own signature ----
 
-/** The namespace every signature of the team's own key is made in, so that none is read as a member's or a
- *  release's. */
-export declare const TEAM_NAMESPACE: "civicsmith-team";
+/** The namespace every signature of the team's own key is made in, `found/signatures`' `NS_TEAM`, so that none is read
+ *  as a member's or a release's. */
+export declare const TEAM_NAMESPACE: typeof NS_TEAM;
 
 /** What kind of statement the team signs for another package: lower-case words of `[a-z0-9]` joined by hyphens, a slash
  *  and a version. It is never a `TeamReceipt`'s own kind. Made by `parseStatementKind`. */
