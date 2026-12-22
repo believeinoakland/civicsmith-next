@@ -1211,7 +1211,9 @@ export declare function readPublishedFile(
 // ---- the case file ----
 
 /** The most bytes of files a part holds before the next part begins. A file larger than this has a part to itself, so no
- *  case is refused for its size and nothing is left out. */
+ *  case is refused for its size and nothing is left out. With its manifest a part stays within what the reader of
+ *  archives takes, in files and in bytes unpacked (`boundOf` of `found/runtime-limits`, `archive`), so that the open
+ *  checker can read every part but one whose only file is itself past that. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export declare const CASE_PART_BYTES: number;
 
