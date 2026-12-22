@@ -76,12 +76,17 @@ function shared(definition: RowDefinition | null, before: RowDefinition | null |
 }
 
 export class Tables {
-  private readonly read: TableRead[] = [];
+  private readonly read = new Map<number, TableRead>();
   private readonly open: Open[] = [];
   private readonly gathered: Gathered;
+  private readonly keeps: () => boolean;
+  /** How many tables there are. */
+  count = 0;
 
-  /** `gathered` counts the rows of the tables open, which are kept until every row has said where its columns are. */
-  constructor(gathered: Gathered) {
+  /** `gathered` counts the rows of the tables open, which are kept until every row has said where its columns are;
+   * `keeps` says of a table as it opens whether it is one to be given. */
+  constructor(gathered: Gathered, keeps: () => boolean) {
+    this.keeps = keeps;
     this.gathered = gathered;
   }
 
@@ -90,8 +95,8 @@ export class Tables {
   cellAt(depth: number): Cell | null {
     this.closeTo(depth);
     while (this.open.length < depth) {
-      const table = this.read.length;
-      this.read.push({ place: tablePlace(table), rows: null, columns: null });
+      const table = this.count++;
+      if (this.keeps()) this.read.set(table, { place: tablePlace(table), rows: null, columns: null });
       this.open.push({ table, rows: [], row: null, cell: null });
     }
     const top = this.open.at(-1);
@@ -130,10 +135,10 @@ export class Tables {
     top.row = null;
   }
 
-  /** Every table, in the order they open. */
+  /** Every table to be given, in the order they open. */
   all(): readonly TableRead[] {
     this.closeTo(0);
-    return this.read;
+    return [...this.read.values()];
   }
 
   private closeTo(depth: number): void {
@@ -181,11 +186,12 @@ export class Tables {
       }
       above = next;
     }
-    this.read[table] = {
+    if (!this.read.has(table)) return;
+    this.read.set(table, {
       place: tablePlace(table),
       // A row its file does not end is one the table is cut in.
       rows: row === null ? rows.length : null,
       columns: widest > 0 && widest <= GRID_COLUMNS ? widest : null,
-    };
+    });
   }
 }

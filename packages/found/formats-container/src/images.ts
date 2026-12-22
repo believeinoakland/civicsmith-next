@@ -1,14 +1,19 @@
 import type { Container, ImageRef, ImagesUnread, ImageTypes, ReadParts, Sha256Hex, Source } from "../contract.ts";
 import { sizeGuard } from "./guard.ts";
-import { sha256Digest } from "./platform.ts";
+import { decoder, sha256Digest } from "./platform.ts";
 import { keyOf, listEntries, normalizePartName, readPart } from "./zip.ts";
 
-const hexDigits = "0123456789abcdef";
+const hexDigits = Uint8Array.from("0123456789abcdef", (c) => c.charCodeAt(0));
+const digitsAsText = decoder("utf-8");
 
 export function hex(d: Uint8Array): string {
-  let out = "";
-  for (let i = 0; i < d.length; i++) out += hexDigits[d[i]! >> 4]! + hexDigits[d[i]! & 15]!;
-  return out;
+  // Made in one piece: a text added to two characters at a time keeps every step it was made by.
+  const out = new Uint8Array(2 * d.length);
+  for (let i = 0; i < d.length; i++) {
+    out[2 * i] = hexDigits[d[i]! >> 4]!;
+    out[2 * i + 1] = hexDigits[d[i]! & 15]!;
+  }
+  return digitsAsText.decode(out);
 }
 
 // The address is the member's content, never its name: two saves of one document may renumber `image1.png`, while the
