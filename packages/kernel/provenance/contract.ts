@@ -21,6 +21,10 @@ import type {
   CorpusScope,
   ExpungeGround,
   GroundIncomplete,
+  HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -29,6 +33,7 @@ import type {
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
+import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
   awaitingDetermination as awaitingDeterminationImpl,
   receiptsAt as receiptsAtImpl,
@@ -59,6 +64,14 @@ export type CheckUnregistered = "check_unregistered";
  *  `startProvenance`. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PACKAGEImpl;
+
+/** What provenance's rows name, for an export: a row of the register, its capture as a captured file; a list of parts,
+ *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
+ *  that a giver or a directing act is withheld, and those tables never leave. The composition root registers it with
+ *  the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const PROVENANCE_READINGS: OwnerReadings = PROVENANCE_READINGSImpl;
 
 /** Takes provenance's own store handle, its hold on the record, its ops hold and the clock its rows are stamped by;
  *  registers the register check with the gate and with the audit, and the check that a capture is published only with
@@ -98,10 +111,10 @@ export type StatedAssertion = "stated";
 /** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
  *  the time served), the evidence, and whether the assertion is bound or only stated. The hop's confidence is its
  *  evidence and its binding, recorded here; it has no scale of its own. `who` is the host or archive that served the
- *  bytes, the publishing team, the member for a record made in person, or the system for a file cut from a container;
- *  for received material it is where that came from: the giver in the member's own words, or, for an unnamed sender,
- *  the id of the knock's receipt, which names no one. The receipt's `source` says which. Built by the system, never
- *  accepted from a caller. */
+ *  bytes, the publishing team, the member for a record made in person or for what their own browser fetched, or the
+ *  system for a file cut from a container; for material someone gave it is where that came from: the giver in the
+ *  member's own words, or, for an unnamed sender, the id of the knock's receipt, which names no one. The receipt's
+ *  `source` says which. Built by the system, never accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -196,9 +209,26 @@ export type StatedGiver = { readonly source: "stated"; readonly giver: string };
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 export type UnnamedSender = { readonly source: "unnamed_sender"; readonly receipt: string };
 
-/** Where received material came from. The member who brought it in is the receipt's `by`, and never its source. */
+/** How the bytes came from the member's browser into their session: read by Civicsmith's own page, where the source
+ *  lets other sites read it; a file the member saved and gave; or read by a tool installed in the browser. */
+export type OwnBrowserMeans = "page" | "saved_file" | "browser_tool";
+
+/** No one gave it: the member who brought it in fetched it in their own browser, over their own network, by their own
+ *  act. When they began, by what means the bytes came, and whose account at the source the browser was signed in
+ *  under, as the member says (`null` for none); the public cannot repeat a fetch that was signed in. The address is the
+ *  observation's locator. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+export type OwnBrowser = {
+  readonly source: "own_browser";
+  readonly began: Instant;
+  readonly means: OwnBrowserMeans;
+  readonly signedInAs: Fetch["signedInAs"];
+};
+
+/** Where received material came from. The member who brought in what someone gave is the receipt's `by`, and never
+ *  its source. */
 // canon:hpw9ba — The capturing member is never recorded as the source
-export type ReceivedSource = StatedGiver | UnnamedSender;
+export type ReceivedSource = StatedGiver | UnnamedSender | OwnBrowser;
 
 // ---- what a capturing component observed ----
 
@@ -231,8 +261,17 @@ export type Uploaded = { readonly route: "upload"; readonly locator: Locator; re
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 export type PulledKnock = { readonly route: "doorbell"; readonly locator: Locator; readonly source: UnnamedSender };
+/** The capture was received, not fetched by the system: the member whose own call this is fetched it in their own
+ *  browser and handed it over. That the address served these bytes is their statement, bound by nothing. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+export type FetchedInOwnBrowser = {
+  readonly route: "own_browser";
+  readonly locator: AddressLocator;
+  readonly source: OwnBrowser;
+};
 /** The capture was received, not fetched. */
-export type Received = Uploaded | PulledKnock;
+export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
 /** The capture was unpacked from a container already captured: the container's digest and the inner path. How the
  *  container was fetched, or where it came from, is how its files were and where they did, so a file's receipt tells
  *  whoever may see the file its container's hops, custody notes and giver. A file is therefore homed at a document seen
@@ -339,12 +378,13 @@ export type DocumentUnknown = "document_unknown";
 /** The register does not home the capture at the document: it is unregistered, or its home is another document. */
 export type CaptureUnhomed = "capture_unhomed";
 /** The observation cannot be what happened: an address or a name it gives (who served or archived the bytes, another
- *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the act
- *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
- *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
- *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
- *  signed in anywhere was directed by a sweep or something followed, or is not that member's own call. A member's own
- *  call is one of the interface's class whose caller is the member. */
+ *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the
+ *  act that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control
+ *  character, or carries a user name or a password, its own or that of an address within it; a fetch names no member
+ *  it was made for, or a name that is none; a fetch no act directed was not made for the member whose own call this
+ *  is; or a fetch signed in anywhere was directed by a sweep or something followed, or is not that member's own
+ *  call; or a fetch in a member's own browser is recorded in a call that is no member's own. A member's own call is
+ *  one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";
 /** The caller is of the assistant's class, which performs no capture. What the assistant asked for is captured by the
  *  system in a call of its own, with the run or the request as the act that directed it. */
@@ -573,9 +613,15 @@ export const undeterminedRaised: (
 
 // ---- expunging ----
 
-/** An expunging of what provenance holds of a document asked for: the document and the ground. */
+/** An expunging of what provenance holds of a document asked for: the document, the ground, and what the litigation
+ *  hold's check answered of that document (`kernel/store`'s `askHold`). */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export type DocumentExpunging = { readonly document: Id<string>; readonly ground: ExpungeGround };
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type DocumentExpunging = {
+  readonly document: Id<string>;
+  readonly ground: ExpungeGround;
+  readonly hold: HoldAnswer;
+};
 
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
  *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`); and the documents
@@ -603,15 +649,16 @@ export type DocumentUnheld = "document_unheld";
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
  *  context and an expunging, and removes, in that transaction, every row provenance holds of the document, which a
  *  gated deletion has already removed from the live record: its register rows, the parts they were stated in, its
- *  receipts, its determinations and what it raised, leaving a tombstone for each table, which names the document alone;
- *  or refuses, and writes nothing. The caller's own op admits the act and asks first whether a litigation hold covers
- *  the document, which nothing here asks: under a hold the confidential ground waits for its release, and the caller
- *  refuses it; the other three grounds proceed, and the caller records the hold on the act, for which the tombstone has
- *  no place. A file cut from the document as a container is a document of its own: its receipts, which state the
- *  container's hops and giver, go only when it is expunged itself, and the answer names it. A number a removed row held
- *  is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
- *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
- *  defect and throws. */
+ *  receipts with their givers and directing acts, its determinations and what it raised, leaving a tombstone for
+ *  each table, which names the document alone; or refuses, and writes nothing. The caller's own op admits the act
+ *  and asks the litigation hold of the document, inside whose answer it opens the transaction; an answer asked of
+ *  another document is a defect and throws. Under a hold, or where it cannot be told whether one stands, the
+ *  confidential ground is refused; the other three proceed, and each tombstone says what was answered. A file cut
+ *  from the document as a container is a document of its own: its receipts, which state the container's hops and
+ *  giver, go only when it is expunged itself, and the answer names it. A number a removed row held is given to no
+ *  later one, so a reader of the pages and the feed misses nothing. It works only when the caller's transaction is
+ *  open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
+ *  throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -622,14 +669,17 @@ export const expungeDocument: (
   tx: Transaction,
   ctx: CallContext,
   expunging: DocumentExpunging,
-) => Outcome<DocumentExpunged, ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete> =
-  expungeDocumentImpl;
+) => Outcome<
+  DocumentExpunged,
+  ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete | HoldInPlace | HoldUnknown
+> = expungeDocumentImpl;
 
 // ---- weight ----
 
 /** One receipt's chain, as its integrity is read: the route, whether it was fetched, whose account the fetch was signed
- *  in under (`null` when it was not signed in, or not fetched), its hops, how many hops it has and how many of them are
- *  only stated. The public cannot repeat a fetch that was signed in. Facts of the chain, on no scale of their own. */
+ *  in under, one made in the member's own browser included (`null` when it was not signed in, or was neither), its
+ *  hops, how many hops it has and how many of them are only stated. The public cannot repeat a fetch that was signed
+ *  in. Facts of the chain, on no scale of their own. */
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type ChainIntegrity = {

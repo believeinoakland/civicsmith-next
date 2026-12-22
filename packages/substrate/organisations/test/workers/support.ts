@@ -60,6 +60,7 @@ import {
   bindEveryScope,
   bindPackage,
   type Clock,
+  type HoldCheck,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -278,6 +279,8 @@ export type Options = {
   readonly rosters?: Readonly<Record<string, (ask: unknown) => Outcome<readonly RosterAnswer[], string>>>;
   /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
   readonly zone?: boolean;
+  /** The litigation hold's check (one that finds none unless said otherwise). */
+  readonly holds?: HoldCheck;
   readonly before?: (organisations: Organisations, start: OrganisationsStart) => void;
 };
 
@@ -286,7 +289,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  value(registerHoldCheck(store, options.holds ?? (async () => false)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));

@@ -6,6 +6,9 @@ import {
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
+  type HoldAnswer,
+  type HoldInPlace,
+  type HoldUnknown,
   type Row,
   sql,
   type TableDeclaration,
@@ -46,14 +49,23 @@ type Removal = readonly [TableDeclaration, Row];
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function expungeHistory(
   given: RecordHold,
   tx: Transaction,
   ctx: CallContext,
-  { bundle, versions: asked, ground }: HistoryExpunging,
+  { bundle, versions: asked, ground, hold: answer }: HistoryExpunging,
 ): Outcome<
   HistoryExpunged,
-  BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand | GroundIncomplete | VersionUnknown | VersionLive,
+  | BundleUnknown
+  | TypeNotOwned
+  | ExpungingUnauthored
+  | EditionsStand
+  | GroundIncomplete
+  | HoldInPlace
+  | HoldUnknown
+  | VersionUnknown
+  | VersionLive,
   { readonly version?: VersionKey }
 > {
   const hold = Hold.of(given);
@@ -93,7 +105,7 @@ export function expungeHistory(
   // Of a deleted bundle whose versions were each expunged by name, the annotations are left for this to remove.
   if (removals.length === 0) return refuse("version_unknown");
   for (const [table, key] of removals) {
-    const removed = expungeRows(reach, table, key, ground, ctx);
+    const removed = expungeRows(reach, table, key, ground, answer, ctx);
     if (!removed.ok) return removed;
   }
   const kept = digestsOf(staying, "large");
@@ -106,12 +118,15 @@ function expungeRows(
   table: TableDeclaration,
   key: Row,
   ground: ExpungeGround,
+  hold: HoldAnswer,
   ctx: CallContext,
-): Outcome<true, GroundIncomplete> {
+): Outcome<true, GroundIncomplete | HoldInPlace | HoldUnknown> {
   if (reach.tx === null) throw new Error("record: an expunging goes through a transaction");
-  const removed = expunge(reach.tx, table, key, ground, ctx.caller);
+  const removed = expunge(reach.tx, table, key, ground, ctx.caller, hold);
   if (removed.ok) return accept(true);
-  if (removed.code === "ground_incomplete") return refuse(removed.code);
+  if (removed.code === "ground_incomplete" || removed.code === "hold_in_place" || removed.code === "hold_unknown") {
+    return refuse(removed.code);
+  }
   throw new Error(`record: an expunging of rows it holds is refused (${removed.code})`);
 }
 

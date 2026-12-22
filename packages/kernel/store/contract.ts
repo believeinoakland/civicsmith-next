@@ -779,9 +779,9 @@ export type WholeStore = { readonly form: "whole" };
 /** Purge only the rows keyed to one bundle. */
 export type OneBundle = { readonly form: "bundle"; readonly bundle: Id<string> };
 
-/** Asks whether a hold stands: for the whole store, whether any hold is in place; for one bundle, whether it is under
- *  a hold or its project cannot be determined. Answers `null` when it cannot tell. Asked by a purge and by an expunging.
- *  Registered by the package that owns holds. */
+/** Asks whether a hold stands: for the whole store, whether any hold is in place; for one bundle, whether it is
+ *  under a hold or its project cannot be determined. Answers `null` when it cannot tell. Asked by a purge and by an
+ *  expunging. Registered by the package that owns holds. */
 export type HoldCheck = (target: WholeStore | OneBundle) => Promise<boolean | null>;
 
 /** A hold check is already registered. */
@@ -931,10 +931,10 @@ export type ExportedPurge = {
 
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  purges, at most 1,000, in the order they ran, with the position to read the next page after, which also tells a
- *  later purge from these. None remain once a page holds none. A purge of the whole store is given whether or not it cleared a row; one of a bundle only where it did. A
- *  table whose class is `never`, or that no bound package declares, is left out, since that its rows were cleared tells
- *  that it held some; so a purge may name no table. In the project scope it is of every project the storage object
- *  holds. */
+ *  later purge from these. None remain once a page holds none. A purge of the whole store is given whether or not it
+ *  cleared a row; one of a bundle only where it did. A table whose class is `never`, or that no bound package
+ *  declares, is left out, since that its rows were cleared tells that it held some; so a purge may name no table. In
+ *  the project scope it is of every project the storage object holds. */
 // canon:0c6kn6 — Purge
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportPurges: (

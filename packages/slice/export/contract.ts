@@ -22,6 +22,7 @@ import type {
   FilesUnavailable,
   HeadScope,
   NeverExported,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -78,60 +79,7 @@ export declare function startExport(start: ExportStart): Outcome<Exporting, OpNo
 
 // ---- what a row names, as its owner reads it ----
 
-/** A file a row names by the digest of its bytes: one in a file store, with the size its writer stated (`null` when it
- *  states none), or a text the record holds in a row of its own. */
-// canon:nh7zae — A stored digest is of the stored bytes
-export type NamedBytes =
-  | { readonly held: "file"; readonly files: FileKind; readonly sha256: Sha256Hex; readonly size: number | null }
-  | { readonly held: "text"; readonly sha256: Sha256Hex; readonly size: number | null };
-
-/** One entry of an item's history: the item, the entry's own key, its place counted from 1 without a gap, and the key
- *  of the entry it was written over, or `null` for the first. */
-export type HistoryEntry = {
-  readonly item: string;
-  readonly entry: string;
-  readonly place: number;
-  readonly base: string | null;
-};
-
-/** What one row says that a check follows: the bytes it names; the texts it holds, each under its digest; the parts, in
- *  order, a whole file's bytes are held in, each a captured file (the list last stated for a whole governs, by
- *  `listing`); the history entries it is; and the entry it says an item now stands at. A list with nothing is empty. */
-export type RowNames = {
-  readonly names: readonly NamedBytes[];
-  readonly texts: readonly { readonly sha256: Sha256Hex; readonly text: string }[];
-  readonly wholes: readonly {
-    readonly sha256: Sha256Hex;
-    readonly listing: number;
-    readonly parts: readonly Sha256Hex[];
-  }[];
-  readonly history: readonly HistoryEntry[];
-  readonly standsAt: readonly { readonly item: string; readonly entry: string }[];
-};
-
-/** What the rows of a table may say, by the list of `RowNames` that holds it. */
-export type RowSays = keyof RowNames;
-
-/** One table's reading, as its owner states it: which lists of `RowNames` its rows may fill, empty for a table whose
- *  rows say nothing a check follows; and the reader, which takes a row as an export carries it and answers what it
- *  says, or `null` for a row it cannot read. A row that fills a list `says` leaves out counts as one it cannot read.
- *  Pure, so that the sender and the receiver read a row alike. */
-export type TableReading = { readonly says: readonly RowSays[]; readonly read: (row: Row) => RowNames | null };
-
-/** What a marker accounts for, so that its absence is no fault: the items some of whose history entries were
- *  removed, and the texts. */
-// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export type MarkerAccounts = { readonly items: readonly string[]; readonly texts: readonly Sha256Hex[] };
-
-/** One package's statement about its own tables: a reading for every table whose rows travel, by the table's name, one
- *  whose rows say nothing included; and a reader of what a marker in one of its tables accounts for. A table whose
- *  rows never leave, or which travels as its rule, has none. Pure, as every reader here. */
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export type OwnerReadings = {
-  readonly owner: PackageName;
-  readonly tables: Readonly<Record<string, TableReading>>;
-  readonly accounts: (marker: ExportedTombstone) => MarkerAccounts;
-};
+// The shapes an owner states its readings in are `kernel/store`'s, so that every package below can state its own.
 
 /** That package's readings are already registered. */
 export type ReadingsRegistered = "readings_registered";

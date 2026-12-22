@@ -1,5 +1,6 @@
 // Expunging, and the tombstones it leaves. A tombstone holds what was removed from (table and key), the ground, the
-// member, the instant and what the hold's check answered; the key is kept as the values it was given, each tagged where JSON alone would lose it.
+// member, the instant and what the hold's check answered; the key is kept as the values it was given, each tagged where
+// JSON alone would lose it.
 import { canonicalJson, type Id, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type {
   Actor,

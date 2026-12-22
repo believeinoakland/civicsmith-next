@@ -7,7 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { type Kernel, rows } from "./kernel.ts";
 import { lastListing, lastParts } from "./register.ts";
 import { text } from "./rows.ts";
-import { RECEIPTS, REGISTER } from "./tables.ts";
+import { GIVERS, RECEIPTS, REGISTER } from "./tables.ts";
 
 type Judged<C extends string> = {
   readonly code: C;
@@ -110,14 +110,17 @@ export function publishedCheck(
     judge: (subject) => {
       const found: Judged<"route_unrecorded" | "hop_unattested" | "authority_unstated">[] = [];
       for (const file of subject.files) {
-        const receipts = rows(kernel, sql`SELECT hops, authority FROM ${RECEIPTS} WHERE capture = ${file.sha256}`);
+        const receipts = rows(
+          kernel,
+          sql`SELECT r.hops AS hops, r.authority AS authority, g.name AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${file.sha256}`,
+        );
         if (receipts.length === 0) {
           if (homeNamed(kernel, file.sha256) !== null) {
             found.push({ code: "route_unrecorded", severity: "error", path: file.path });
           }
           continue;
         }
-        const chains = receipts.map((row) => stated(row.hops, row.authority));
+        const chains = receipts.map((row) => stated(row.hops, row.authority, row.giver));
         if (chains.some((one) => !one.route))
           found.push({ code: "route_unrecorded", severity: "error", path: file.path });
         if (chains.some((one) => !one.attested))
@@ -136,17 +139,18 @@ const isMap = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 const named = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
-// A stored value that cannot be read states nothing.
+// A stored value that cannot be read states nothing. A hop that withholds who attests it is the giver's.
 function stated(
   hops: unknown,
   authority: unknown,
+  giver: unknown,
 ): { readonly route: boolean; readonly attested: boolean; readonly authority: boolean } {
   const chain = parsed(hops);
   const basis = parsed(authority);
   const list = Array.isArray(chain) ? (chain as readonly unknown[]) : [];
   return {
     route: list.length > 0,
-    attested: list.every((hop) => isMap(hop) && named(hop.who)),
+    attested: list.every((hop) => isMap(hop) && named(hop.who === null ? giver : hop.who)),
     authority:
       isMap(basis) &&
       named(basis.by) &&

@@ -30,6 +30,10 @@ import type {
   EveryScopeDeclaration,
   ExpungeGround,
   GroundIncomplete,
+  HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   Randomness,
@@ -76,6 +80,8 @@ import {
   projectedBundle as projectedBundleImpl,
   projectedChanges as projectedChangesImpl,
 } from "./src/projector.ts";
+import { purgedBundle as purgedBundleImpl } from "./src/purged.ts";
+import { RECORD_READINGS as RECORD_READINGSImpl } from "./src/readings.ts";
 import {
   annotationsOf as annotationsOfImpl,
   bundleHistory as bundleHistoryImpl,
@@ -130,12 +136,22 @@ export const createRecord: (clock: Clock, randomness: Randomness) => RecordKerne
 /** What the record declares to the store, which the composition root binds with `bindEveryScope`: its name, its one
  *  set of tables (bundles, their versions and texts, edges, annotations, deletions, the change feed and the key its
  *  positions are read under, the cascades set off, the restrictions of team-wide bundles and their releases, and the
- *  ids of the bundles held and of those a purge cleared), kept in each scope, and no id kind. A purge clears them all
- *  but the key and the ids it cleared, which hold no content: a reader of the feed then keeps its place, and a
- *  projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, which name it alone,
- *  for the scopes still to replay them. The handles that binding returns are the ones `bindRecordPackage` takes. */
+ *  ids of the bundles held and of those a purge cleared, each with whether the whole team could see it), kept in
+ *  each scope, and no id kind. A purge clears them all but the key and the ids it cleared, which hold no content: a
+ *  reader of the feed then keeps its place, and a projection learns what to drop. A purge of one bundle leaves the
+ *  cascades it was the source of, which name it alone, for the scopes still to replay them. The handles that binding
+ *  returns are the ones `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
+
+/** What the record's rows name, for an export: a version, its place in its bundle's history, the version it was
+ *  written over and its files (an inline one as a text the record holds; a large one as a published file in the
+ *  published scope, and elsewhere as a captured one); a text, itself; a live bundle, the version it stands at. Its
+ *  other tables name nothing a check follows. A tombstone of its versions accounts for that bundle's history, and one
+ *  of a text for that text. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
 
 /** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
  *  edge kinds, and reads bundles in the package's scope. Held by that package alone. */
@@ -737,7 +753,8 @@ export type Branch = {
 };
 
 /** An expunging of a bundle's history (`expungeHistory`), as its tombstone holds it: the version removed (`null` for
- *  every version), the ground, the member and the instant; never the content. */
+ *  every version), the ground, the member and the instant; never the content. What the litigation hold's check
+ *  answered stays in the tombstone, since a reader of the bundle may not see what the hold was placed on. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type ExpungedEntry = {
   readonly version: VersionKey | null;
@@ -821,6 +838,20 @@ export const heldAndVisible: (
   ctx: CallContext,
   id: Id<string>,
 ) => Outcome<HeldBundle | HeldRow, IdUnknown> = heldAndVisibleImpl;
+
+/** A bundle a purge cleared, and whether the whole team could see it then: it was recorded under no project, and was
+ *  not restricted to projects or had been released. A gated deletion before the purge changes neither. */
+// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+export type PurgedBundle = { readonly openToTeam: boolean };
+
+/** Takes a package's hold and an id, and answers what a purge left of the bundle, or `null` for an id no purge cleared
+ *  a bundle of: one held, one deleted and not purged, one expunged, and one never held alike. It is looked for where
+ *  the hold is and then in each team-wide scope, as `readBundle` looks, so another project's is `null` too. Internal:
+ *  it takes no context and applies no sight, for a package that kept a reference of its own; whatever it shows for one
+ *  not open to the team tells its reader that there was something they could not see. */
+// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+// canon:0c6kn6 — Purge
+export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => PurgedBundle | null = purgedBundleImpl;
 
 // ---- focus ----
 
@@ -1443,12 +1474,15 @@ export const deleteBundle: (
 /** Every version the bundle has had, and every annotation it held with its answer. */
 export type EveryVersion = "every";
 
-/** An expunging of a bundle's history asked for: the bundle, the versions to remove, and the ground. */
+/** An expunging of a bundle's history asked for: the bundle, the versions to remove, the ground, and what the
+ *  litigation hold's check answered of that bundle (`kernel/store`'s `askHold`). */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HistoryExpunging = {
   readonly bundle: Id<string>;
   readonly versions: readonly VersionKey[] | EveryVersion;
   readonly ground: ExpungeGround;
+  readonly hold: HoldAnswer;
 };
 
 /** What an expunging of a bundle's history answers: the bundle, and the digests of the large files the versions removed
@@ -1481,9 +1515,10 @@ export type EditionsStand = "editions_stand";
  *  for every version, it removes the bundle's annotations and their answers too. What names the bundle and holds none
  *  of its content stays: its deletion entry with the reason given for it, its restriction and release, which still say
  *  who sees its history, and its rows of the feeds. An annotation made on a live bundle is not of one version and is
- *  not removed with one. The caller's own op admits the act and asks first whether a litigation hold covers the bundle,
- *  which nothing here asks: under a hold the confidential ground waits for its release, and the caller refuses it; the
- *  other three grounds proceed, and the caller records the hold on the act, for which the tombstone has no place. What
+ *  not removed with one. The caller's own op admits the act and asks the litigation hold of the bundle, inside whose
+ *  answer it opens the transaction; an answer asked of another bundle is a defect and throws. Under a hold, or where it
+ *  cannot be told whether one stands, the confidential ground is refused; the other three proceed, and each tombstone
+ *  says what was answered. What
  *  other packages hold of the bundle each expunges itself, in the same transaction where it is in the same scope. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1497,7 +1532,15 @@ export const expungeHistory: (
   expunging: HistoryExpunging,
 ) => Outcome<
   HistoryExpunged,
-  BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand | GroundIncomplete | VersionUnknown | VersionLive,
+  | BundleUnknown
+  | TypeNotOwned
+  | ExpungingUnauthored
+  | EditionsStand
+  | GroundIncomplete
+  | HoldInPlace
+  | HoldUnknown
+  | VersionUnknown
+  | VersionLive,
   { readonly version?: VersionKey }
 > = expungeHistoryImpl;
 

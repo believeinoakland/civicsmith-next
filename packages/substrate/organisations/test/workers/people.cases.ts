@@ -367,4 +367,27 @@ export const Cases = casesObject({
     assert.deepEqual("records" in cluster ? cluster.records : null, [a]);
     void ({} as IdentityClaim);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "while any hold stands, or it cannot be told, nothing here is expunged as confidential, and under an order it is":
+    async (s) => {
+      const standing = { now: true as boolean | null };
+      const w = await world(s, { holds: async () => standing.now });
+      const doc = document(w);
+      const a = await entity(w, "person", "Pat Lee");
+      const { fact } = await wrote(w, recordPersonFact, {
+        person: a,
+        kind: "name",
+        value: "Pat Lee",
+        valid: days(null, null),
+        cites: onPage(doc),
+      });
+      const confidential = { item: { fact }, ground: { ground: "confidential" } } as const;
+      refusedWith(await act(w, expunge, confidential), "hold_in_place");
+      standing.now = null;
+      refusedWith(await act(w, expunge, confidential), "hold_unknown");
+      standing.now = true;
+      await wrote(w, expunge, { item: { fact }, ground: { ground: "court_order", order: "Order 14" } });
+      assert.deepEqual(await looked(w, personFactsOf, { person: a }), []);
+    },
 });

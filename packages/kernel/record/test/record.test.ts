@@ -18,6 +18,8 @@ for (const cases of [
   "cascades",
   "expunge",
   "projector",
+  "purged",
+  "readings",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
 }

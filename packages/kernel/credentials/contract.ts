@@ -26,6 +26,7 @@ import type {
   Actor,
   Clock,
   HeadScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -69,7 +70,10 @@ import {
   runBearers as runBearersImpl,
   startCredentials as startCredentialsImpl,
 } from "./src/start.ts";
-import { CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl } from "./src/tables.ts";
+import {
+  CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl,
+  CREDENTIALS_READINGS as CREDENTIALS_READINGSImpl,
+} from "./src/tables.ts";
 import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } from "./src/tokens.ts";
 
 // ---- issued secrets and ids ----
@@ -124,6 +128,11 @@ export const liveToken: (value: unknown) => boolean = liveTokenImpl;
 /** What credentials declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
  *  composition root binds it once to each. */
 export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = CREDENTIALS_PACKAGEImpl;
+
+/** What credentials' rows name, for an export: no file, text or history, stated for each table whose rows travel. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const CREDENTIALS_READINGS: OwnerReadings = CREDENTIALS_READINGSImpl;
 
 /** The value presented is not one of this package's credentials in form. */
 export type CredentialMalformed = "credential_malformed";

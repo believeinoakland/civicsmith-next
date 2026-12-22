@@ -9,8 +9,10 @@ import {
   type ExportClass,
   type HeadScope,
   type Migration,
+  type OwnerReadings,
   type PackageDeclaration,
   parsePackageName,
+  SAYS_NOTHING,
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
@@ -149,4 +151,15 @@ export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
   ],
   idKinds: [],
   dependsOn: [AUTHORITY_PACKAGE.name],
+});
+
+/** What the exported rows name: no file, text or history. A table that comes to name one states it here. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const CREDENTIALS_READINGS: OwnerReadings = Object.freeze({
+  owner: PACKAGE_NAME,
+  tables: Object.freeze({
+    [KEYS.name]: SAYS_NOTHING,
+    [RUNS.name]: SAYS_NOTHING,
+  }),
+  accounts: () => ({ items: [], texts: [] }),
 });

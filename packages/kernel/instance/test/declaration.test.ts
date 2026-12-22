@@ -5,6 +5,7 @@ import { describeOp } from "@civicsmith/kernel-ops";
 import {
   chooseProfiles,
   INSTANCE_PACKAGE,
+  INSTANCE_READINGS,
   instanceReport,
   producingTeam,
   profiles,
@@ -83,4 +84,13 @@ test("recording the team, internal and with no way back, is published at the ter
 test("choosing profiles and setting the zone or the fiscal year, whose rungs no entry assigns, are published as reasoned", () => {
   for (const description of [describeOp(chooseProfiles), describeOp(setTeamZone), describeOp(setTeamFiscalYear)])
     assert.equal(description.weight?.rung, "reasoned", description.name);
+});
+
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+test("every table whose rows travel in an export has a reading, and no other does", () => {
+  const travelling = INSTANCE_PACKAGE.tables
+    .filter((table) => table.exportClass !== "never")
+    .map((table) => table.name);
+  assert.equal(INSTANCE_READINGS.owner, INSTANCE_PACKAGE.name);
+  assert.deepEqual(Object.keys(INSTANCE_READINGS.tables).sort(), [...travelling].map(String).sort());
 });

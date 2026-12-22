@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bindPackage, type ExpungeGround, type PackageDeclaration } from "@civicsmith/kernel-store";
+import {
+  askHold,
+  bindPackage,
+  type ExpungeGround,
+  type PackageDeclaration,
+  registerHoldCheck,
+  tombstones,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addressAnnotation,
@@ -51,10 +58,13 @@ const ground: ExpungeGround = { ground: "unlawful_to_hold" };
 
 const expunging = (
   w: World,
-  asked: Omit<HistoryExpunging, "ground">,
+  asked: Omit<HistoryExpunging, "ground" | "hold">,
   ctx: CallContext = w.ctx.ann,
   on: ExpungeGround = ground,
-) => inTx(w.notesStore, (tx) => expungeHistory(w.notes, tx, ctx, { ...asked, ground: on }));
+) =>
+  askHold(w.notesStore, { form: "bundle", bundle: asked.bundle }, (hold) =>
+    inTx(w.notesStore, (tx) => expungeHistory(w.notes, tx, ctx, { ...asked, ground: on, hold })),
+  );
 
 const revise = (w: World, from: Promoted, words: string, files: Parameters<typeof writeNote>[1] = {}) =>
   value(
@@ -98,7 +108,7 @@ export const Cases = casesObject({
     assert.ok(everythingHeld(w).includes("the secret words"));
     w.clock.advance(1000);
     const order: ExpungeGround = { ground: "court_order", order: "Order 14" };
-    const done = value(expunging(w, { bundle: first.bundle, versions: [first.version] }, w.ctx.ann, order));
+    const done = value(await expunging(w, { bundle: first.bundle, versions: [first.version] }, w.ctx.ann, order));
     assert.deepEqual(done, {
       landed: "history_expunged",
       bundle: first.bundle,
@@ -149,23 +159,26 @@ export const Cases = casesObject({
         ),
       );
       const both = (reason: string) =>
-        inTx(w.notesStore, (tx) => {
-          const deleted = deleteBundle(w.notes, tx, w.ctx.ann, {
-            bundle: first.bundle,
-            base: second.version,
-            reason: "It may not be held.",
-          });
-          if (!deleted.ok) return deleted;
-          assert.deepEqual(deleted.value.flagged, [citer.bundle]);
-          return expungeHistory(w.notes, tx, w.ctx.ann, {
-            bundle: first.bundle,
-            versions: "every",
-            ground: { ground: "court_order", order: reason },
-          });
-        });
-      refusedWith(both(" "), "ground_incomplete");
+        askHold(w.notesStore, { form: "bundle", bundle: first.bundle }, (hold) =>
+          inTx(w.notesStore, (tx) => {
+            const deleted = deleteBundle(w.notes, tx, w.ctx.ann, {
+              bundle: first.bundle,
+              base: second.version,
+              reason: "It may not be held.",
+            });
+            if (!deleted.ok) return deleted;
+            assert.deepEqual(deleted.value.flagged, [citer.bundle]);
+            return expungeHistory(w.notes, tx, w.ctx.ann, {
+              bundle: first.bundle,
+              versions: "every",
+              ground: { ground: "court_order", order: reason },
+              hold,
+            });
+          }),
+        );
+      refusedWith(await both(" "), "ground_incomplete");
       assert.equal(value(readBundle(w.notes, w.ctx.ann, first.bundle)).version, second.version, "nothing was written");
-      assert.deepEqual(value(both("Order 14")).largeFiles, [sha256("one")]);
+      assert.deepEqual(value(await both("Order 14")).largeFiles, [sha256("one")]);
       assert.ok(!everythingHeld(w).includes("secret"));
       refusedWith(readBundle(w.notes, w.ctx.ann, first.bundle), "bundle_unknown");
       const history = value(historyOf(w, first.bundle));
@@ -181,7 +194,7 @@ export const Cases = casesObject({
         [citer.bundle],
       );
       assert.equal(value(focusOf(w.notes, first.bundle)), PROJECT_A, "a litigation hold still reaches it");
-      refusedWith(expunging(w, { bundle: first.bundle, versions: "every" }), "version_unknown", "none is left");
+      refusedWith(await expunging(w, { bundle: first.bundle, versions: "every" }), "version_unknown", "none is left");
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -198,15 +211,15 @@ export const Cases = casesObject({
           deleteBundle(w.notes, tx, w.ctx.ann, { bundle, base: version, reason: "Not ours." }),
         ),
       );
-      value(expunging(w, { bundle, versions: [version] }));
+      value(await expunging(w, { bundle, versions: [version] }));
       assert.ok(everythingHeld(w).includes("the annotated secret"), "an annotation is not of one version");
-      assert.deepEqual(value(expunging(w, { bundle, versions: "every" })).largeFiles, []);
+      assert.deepEqual(value(await expunging(w, { bundle, versions: "every" })).largeFiles, []);
       assert.ok(!everythingHeld(w).includes("secret"));
       assert.deepEqual(
         value(historyOf(w, bundle)).expunged.map((one) => one.version),
         [version],
       );
-      refusedWith(expunging(w, { bundle, versions: "every" }), "version_unknown", "none is left");
+      refusedWith(await expunging(w, { bundle, versions: "every" }), "version_unknown", "none is left");
     },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -221,19 +234,23 @@ export const Cases = casesObject({
     const { bundle } = secret;
     const versions = [secret.version];
     for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator]) {
-      refusedWith(expunging(w, { bundle, versions }, ctx), "expunging_unauthored", ctx.class);
+      refusedWith(await expunging(w, { bundle, versions }, ctx), "expunging_unauthored", ctx.class);
     }
-    refusedWith(expunging(w, { bundle, versions }, w.ctx.bo), "bundle_unknown", "out of sight");
-    refusedWith(expunging(w, { bundle: id("NOTE-2026-0404"), versions }), "bundle_unknown");
-    refusedWith(expunging(w, { bundle, versions: [] }), "version_unknown");
+    refusedWith(await expunging(w, { bundle, versions }, w.ctx.bo), "bundle_unknown", "out of sight");
+    refusedWith(await expunging(w, { bundle: id("NOTE-2026-0404"), versions }), "bundle_unknown");
+    refusedWith(await expunging(w, { bundle, versions: [] }), "version_unknown");
     const absent = `${bundle}#9` as VersionKey;
-    const refused = expunging(w, { bundle, versions: [secret.version, absent] });
+    const refused = await expunging(w, { bundle, versions: [secret.version, absent] });
     refusedWith(refused, "version_unknown");
     assert.equal(!refused.ok && refused.version, absent);
-    refusedWith(expunging(w, { bundle, versions: [secret.version, live.version] }), "version_live");
-    refusedWith(expunging(w, { bundle, versions: "every" }), "version_live");
+    refusedWith(await expunging(w, { bundle, versions: [secret.version, live.version] }), "version_live");
+    refusedWith(await expunging(w, { bundle, versions: "every" }), "version_live");
     refusedWith(
-      expunging(w, { bundle, versions }, w.ctx.ann, { ground: "lawful_demand", demandKind: "subpoena", demand: "" }),
+      await expunging(w, { bundle, versions }, w.ctx.ann, {
+        ground: "lawful_demand",
+        demandKind: "subpoena",
+        demand: "",
+      }),
       "ground_incomplete",
     );
     const term = value(
@@ -246,9 +263,13 @@ export const Cases = casesObject({
         }),
       ),
     ) as Promoted;
-    refusedWith(expunging(w, { bundle: term.bundle, versions: "every" }), "bundle_unknown", "held in another scope");
+    refusedWith(
+      await expunging(w, { bundle: term.bundle, versions: "every" }),
+      "bundle_unknown",
+      "held in another scope",
+    );
     assert.equal(value(historyOf(w, bundle)).revisions.length, 2, "nothing was removed");
-    value(expunging(w, { bundle, versions }));
+    value(await expunging(w, { bundle, versions }));
     refusedWith(historyOf(w, bundle, w.ctx.bo), "bundle_unknown", "its tombstone is seen as the bundle is");
   },
 
@@ -276,7 +297,9 @@ export const Cases = casesObject({
     const note = value(writeNote(w)) as Promoted;
     const asked = { bundle: note.bundle, versions: "every", ground } as const;
     refusedWith(
-      inTx(otherStore, (tx) => expungeHistory(otherHold, tx, w.ctx.ann, asked)),
+      await askHold(otherStore, { form: "bundle", bundle: note.bundle }, (answer) =>
+        inTx(otherStore, (tx) => expungeHistory(otherHold, tx, w.ctx.ann, { ...asked, hold: answer })),
+      ),
       "type_not_owned",
     );
     const edition = value(
@@ -290,7 +313,9 @@ export const Cases = casesObject({
       ),
     ) as Promoted;
     refusedWith(
-      inTx(store, (tx) => expungeHistory(hold, tx, w.ctx.ann, { ...asked, bundle: edition.bundle })),
+      await askHold(store, { form: "bundle", bundle: edition.bundle }, (answer) =>
+        inTx(store, (tx) => expungeHistory(hold, tx, w.ctx.ann, { ...asked, bundle: edition.bundle, hold: answer })),
+      ),
       "editions_stand",
     );
   },
@@ -303,12 +328,35 @@ export const Cases = casesObject({
     const branch = value(writeNote(w, { target: { bundle: first.bundle, base: first.version } }));
     if (branch.landed !== "diverged") assert.fail("the write diverged");
     assert.deepEqual(branch.divergence, { divergence: "disjoint" });
-    value(expunging(w, { bundle: first.bundle, versions: [first.version] }));
+    value(await expunging(w, { bundle: first.bundle, versions: [first.version] }));
     assert.deepEqual(value(classifyDivergence(w.notes, w.ctx.ann, first.bundle, branch.branch)), {
       divergence: "overlapping",
       paths: ["bundle.md"],
     });
-    value(expunging(w, { bundle: first.bundle, versions: [branch.branch] }));
+    value(await expunging(w, { bundle: first.bundle, versions: [branch.branch] }));
     assert.deepEqual(value(historyOf(w, first.bundle)).branches, []);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "under a hold a history is not expunged as confidential, and is under an order, its tombstones saying the hold stood":
+    async (s) => {
+      const w = await world(s);
+      const standing = { now: true as boolean | null };
+      value(registerHoldCheck(w.store, async () => standing.now));
+      const first = value(writeNote(w)) as Promoted;
+      const second = revise(w, first, "later words");
+      const asked = { bundle: first.bundle, versions: [first.version] };
+      refusedWith(await expunging(w, asked, w.ctx.ann, { ground: "confidential" }), "hold_in_place");
+      standing.now = null;
+      refusedWith(await expunging(w, asked, w.ctx.ann, { ground: "confidential" }), "hold_unknown");
+      assert.equal(value(historyOf(w, first.bundle)).revisions.length, 2, "nothing was written");
+      standing.now = true;
+      value(await expunging(w, asked, w.ctx.ann, { ground: "court_order", order: "Order 14" }));
+      const over = { form: "bundle", bundle: first.bundle };
+      assert.deepEqual(
+        tombstones(w.stores.corpus, 0, 10).tombstones.map((one) => one.hold),
+        tombstones(w.stores.corpus, 0, 10).tombstones.map(() => ({ over, stands: true })),
+      );
+      assert.equal(value(readBundle(w.notes, w.ctx.ann, first.bundle)).version, second.version);
+    },
 });

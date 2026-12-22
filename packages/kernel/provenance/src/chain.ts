@@ -3,7 +3,16 @@
 import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
-import type { ContentAuthority, Fetch, Hop, Locator, Observation, ReceivedSource } from "../contract.ts";
+import type {
+  ContentAuthority,
+  Fetch,
+  Hop,
+  Locator,
+  Observation,
+  ReceivedSource,
+  StatedGiver,
+  UnnamedSender,
+} from "../contract.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
  *  came from when received, and how many containers it lies inside itself. */
@@ -78,7 +87,7 @@ const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch)
     signedInAs,
   });
 
-const sourceHeld = (source: ReceivedSource): ReceivedSource =>
+const sourceHeld = (source: StatedGiver | UnnamedSender): ReceivedSource =>
   source.source === "stated"
     ? Object.freeze({ source: "stated", giver: source.giver })
     : Object.freeze({ source: "unnamed_sender", receipt: source.receipt });
@@ -183,6 +192,27 @@ export function buildChain(
         hops: [hop(who, capture, observed.locator, null, evidence(observed.route), "stated")],
         authority: undetermined([], system, at),
         address: observed.locator.locator === "address" ? observed.locator.address : null,
+        depth: 0,
+      };
+    }
+    // The member asserts that their browser was given these bytes at that address; that its host served them is only
+    // their word, so the publisher is reached by a second hop, as through an archive.
+    // canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+    // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+    // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+    case "own_browser": {
+      const { began, means, signedInAs } = observed.source;
+      const { address } = observed.locator;
+      return {
+        fetched: false,
+        fetch: null,
+        source: Object.freeze({ source: "own_browser", began, means, signedInAs }),
+        hops: [
+          hop(caller, capture, observed.locator, began, evidence("own_browser", { means }), "stated"),
+          hop(hostOf(address), capture, observed.locator, began, evidence("member_claim"), "stated"),
+        ],
+        authority: undetermined([], system, at),
+        address,
         depth: 0,
       };
     }
@@ -325,6 +355,8 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
       return soundAddress(observed.servedBy) && observed.otherOrigins.every(soundAddress);
     case "archive":
       return soundAddress(observed.archive);
+    case "own_browser":
+      return ctx.class === "interface";
     case "imported":
       return named(observed.publisher);
     case "unpacked":

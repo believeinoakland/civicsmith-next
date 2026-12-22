@@ -8,8 +8,10 @@ import {
   type Exposure,
   type HeadScope,
   type Migration,
+  type OwnerReadings,
   type PackageDeclaration,
   parsePackageName,
+  SAYS_NOTHING,
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
@@ -342,3 +344,25 @@ export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> 
   ),
   "the members' exposure",
 );
+
+/** What the exported rows name: no file, text or history. A table that comes to name one states it here. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const AUTHORITY_READINGS: OwnerReadings = Object.freeze({
+  owner: PACKAGE_NAME,
+  tables: Object.freeze({
+    [MEMBERS.name]: SAYS_NOTHING,
+    [MEMBER_EVENTS.name]: SAYS_NOTHING,
+    [EXPERTISE.name]: SAYS_NOTHING,
+    [ADDITIONS.name]: SAYS_NOTHING,
+    [ENDORSEMENTS.name]: SAYS_NOTHING,
+    [REMOVAL_VOTES.name]: SAYS_NOTHING,
+    [HOSTING.name]: SAYS_NOTHING,
+    [PROJECTS.name]: SAYS_NOTHING,
+    [PARTICIPANTS.name]: SAYS_NOTHING,
+    [HISTORY.name]: SAYS_NOTHING,
+    [OWNER_VOTES.name]: SAYS_NOTHING,
+    [REQUESTS.name]: SAYS_NOTHING,
+    [MARKS.name]: SAYS_NOTHING,
+  }),
+  accounts: () => ({ items: [], texts: [] }),
+});
