@@ -359,7 +359,8 @@ test("a caller that stands still is let go of, and one that is only slow is not"
 
     const still = new ReadableStream({ start: (c) => c.enqueue(NO_ROWS) });
     await assert.rejects(sendList(strict, still, archive.digest, "xz"));
-    assert.ok((await over.list(archive, "xz")).ok);
+    // The caller learns that it was let go of before the reader has cleared away what it sent.
+    assert.ok((await freed(archive, over)).ok);
 
     // More than the sockets between them hold, so the rest waits on a taker.
     const list = await over.list(archive, "xz");
