@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
+import { claimSeen } from "./identity.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factView } from "./people.ts";
@@ -93,8 +94,7 @@ function expungeUnder(
     ];
   } else if (keysAre(item, ["claim"])) {
     const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${String(item.claim)}`);
-    const documents = row === undefined ? [] : (JSON.parse(text(row.documents)) as string[]);
-    if (row === undefined || !documents.every((document) => state.sees(ctx, document))) return refuse("claim_unknown");
+    if (row === undefined || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
     removals = [{ table: IDENTITY_CLAIM, key: { id: text(row.id) }, held: true }];
   } else if (keysAre(item, ["fact"])) {
     const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${String(item.fact)}`);

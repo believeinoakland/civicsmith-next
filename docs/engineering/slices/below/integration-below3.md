@@ -12,9 +12,14 @@ Branch `claude/below3` starts from `claude/below2` and merges, in order, `claude
 
 The whole tree type-checks and Biome is clean on what changed. Two branches changed `kernel/authority`, `kernel/credentials` and `kernel/instance`: their tests were run once and pass (106, 107 and 45, as the runner counts them). `slice/looks` and `intake/fetch` hold only a contract, with no test. The rest is left to `ci`.
 
+## The finished substrate, and `main`
+
+`origin/main` was merged without a conflict. Then `claude/below2` as it stands with its last four units (`82ec0cf`): one conflict, a blank line in `kernel/dimension`'s `src/grounds.ts`. The tree type-checks. `substrate/organisations` is the one package both sides changed; its tests were run once and pass (108). `../BELOW.md` marks the hold on expunging done.
+
 ## Left open
 
 **Small**
+- `kernel/store`: tombstones read by table and key (`../BELOW.md`).
 - `kernel/record`: nothing needs `PurgedBundle.openToTeam` any more. Drop it, with the marks the purge triggers keep for it, before `slice/looks` is built. Not made here: it changes the record's tables.
 - Notices to close with the pull request: on `kernel/authority` nc78gwx87, nqt6y0q30, n52rm1mm2, n6tb7mb4y; on `kernel/store` n0fe3qqwr, n767em0vf, njt3rhq0a, nt3r6qpta.
 

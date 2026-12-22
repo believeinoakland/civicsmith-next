@@ -18,8 +18,16 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ContractMoney, DebtServiceRow, MoneySide } from "@civicsmith/substrate-contracts";
 import { type AsJson, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
-import type { AmountCheck, AmountCheckName, CheckParameter, MoneyFactId, Noticed } from "../contract.ts";
+import type {
+  AmountCheck,
+  AmountCheckName,
+  CheckParameter,
+  CitationRefused,
+  MoneyFactId,
+  Noticed,
+} from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { factSeen, withdrawnOf } from "./facts.ts";
 import { eventsConcerning, eventsRelated } from "./flows.ts";
@@ -253,7 +261,7 @@ export async function stateParameterRun(
   | "vocabulary_unknown"
   | "parameter_unknown"
   | "figure_malformed"
-  | "passage_unknown"
+  | CitationRefused
   | "not_a_contract"
   | "hypothesis_cited"
   | "hypotheses_unreadable"
@@ -272,8 +280,9 @@ export async function stateParameterRun(
   if (isObject(cites) && keysAre(cites, ["passage"])) {
     const at = passage(cites.passage);
     if (at === null) return refuse("arguments_malformed");
-    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
-    cited = { passage: at };
+    const held = await citePassage(state.record, ctx, at);
+    if (!held.ok) return held;
+    cited = { passage: held.value };
   } else if (isObject(cites) && keysAre(cites, ["memberWord"])) {
     const word = memberText(cites.memberWord, PROSE_MAX);
     if (word === null) return refuse("arguments_malformed");
@@ -283,6 +292,8 @@ export async function stateParameterRun(
   if (contract === "not_a_contract") return refuse("not_a_contract");
   const at = state.now();
   const done = inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, "passage" in cited ? [cited.passage.document] : []);
+    if (!used.ok) return used;
     runIn(
       tx,
       sql`INSERT INTO ${CHECK_PARAMETER} (check_name, name, value, cites, contract, author, made_at) VALUES (${check}, ${name}, ${JSON.stringify(value)}, ${JSON.stringify(cited)}, ${contract ?? ""}, ${ctx.caller}, ${at})`,

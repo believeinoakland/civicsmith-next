@@ -15,8 +15,8 @@ import { sql, transact } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   NotAContract,
-  PassageUnknown,
   PositionMalformed,
   SubcontractAbsent,
   SubcontractHeld,
@@ -24,6 +24,7 @@ import type {
   TextMalformed,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import { PACKAGE_NAME, PRODUCED_BY, parseJoin, parseWithdraw } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { passage } from "./passages.ts";
@@ -64,25 +65,34 @@ export async function joinSubcontractRun(
   given: unknown,
 ): Answer<
   { readonly subcontract: EntityId; readonly contract: EntityId },
-  ArgumentsMalformed | NotAContract | PassageUnknown | SubcontractSelf | SubcontractHeld
+  ArgumentsMalformed | NotAContract | CitationRefused | SubcontractSelf | SubcontractHeld
 > {
   const args = parseJoin(given);
   if (!args.ok) return args;
-  const cites = passage(args.value.cites);
-  if (cites === null) return refuse("arguments_malformed");
+  const stated = passage(args.value.cites);
+  if (stated === null) return refuse("arguments_malformed");
   const subcontract = contractOf(state, ctx, args.value.subcontract);
   const contract = contractOf(state, ctx, args.value.contract);
   if (subcontract === null || contract === null) return refuse("not_a_contract");
   if (subcontract === contract) return refuse("subcontract_self");
-  if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
-  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-    if (standing(tx, subcontract, contract) !== null) return refuse("subcontract_held");
-    runIn(
-      tx,
-      sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller})`,
-    );
-    return accept({ subcontract, contract });
-  });
+  const cited = await citePassage(state.record, ctx, stated);
+  if (!cited.ok) return cited;
+  const cites = cited.value;
+  type Joined = { readonly subcontract: EntityId; readonly contract: EntityId };
+  return transact<Joined, SubcontractHeld | CitationRefused>(
+    state.store,
+    { producedBy: PRODUCED_BY, actor: ctx.caller },
+    (tx) => {
+      if (standing(tx, subcontract, contract) !== null) return refuse("subcontract_held");
+      const used = documentsInUse(state.record, ctx, [cites.document]);
+      if (!used.ok) return used;
+      runIn(
+        tx,
+        sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller})`,
+      );
+      return accept({ subcontract, contract });
+    },
+  );
 }
 
 /** Withdraws a standing join, keeping it with who withdrew it and why. */

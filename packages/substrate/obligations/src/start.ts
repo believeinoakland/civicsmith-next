@@ -1,5 +1,5 @@
-// Starting obligations: its obligations registered as a row kind with `kernel/record`, its kinds and their read with
-// `kernel/dimension`, the consumer `obligation-transitions` with `kernel/scheduler`, every op provided, and its handle
+// Starting obligations: its obligations registered as a row kind with `kernel/record`, its kinds, their read and its
+// answer to a search with `kernel/dimension`, the consumer `obligation-transitions` with `kernel/scheduler`, every op provided, and its handle
 // made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -17,6 +17,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Obligations, ObligationsStart, RegistrationRefused } from "../contract.ts";
 import { declareRun, fromRuleRun, reviseRun, withdrawRun } from "./acts.ts";
 import * as D from "./declare.ts";
+import { findDeclaration, OBLIGATION_TYPE } from "./find.ts";
 import { seenHeld } from "./held.ts";
 import { setAgainstRun } from "./money.ts";
 import { HUB_BOUND, neighboursOf, rederiveOf } from "./neighbours.ts";
@@ -64,10 +65,11 @@ export function startObligations(
   const row = registerRowKind(state.record, D.OBLIGATION_ID, (id, ctx) => seenHeld(state, ctx, id) !== null);
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const registered = registerDimension(state.dimension, {
-    recordTypes: [],
+    recordTypes: [OBLIGATION_TYPE],
     relationshipKinds: KINDS,
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
     rederive: (ctx, ask) => rederiveOf(state.serve(), ctx, ask),
+    find: findDeclaration(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const [owes, owedTo, holdsPower, metBy, usedIn] = registered.value;

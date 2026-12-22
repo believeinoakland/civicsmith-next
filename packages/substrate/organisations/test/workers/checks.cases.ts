@@ -95,6 +95,24 @@ export const Cases = casesObject({
     },
 
   // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  "an administrator who sees a project they never joined does not switch its checks, and does once they have joined":
+    async (s) => {
+      const w = await world(s);
+      const defined = { check: null, name: "Door", condition: DOOR, denominator: "posts" };
+      const { check } = await wrote(w, defineCheck, defined);
+      const off = { check, project: PROJECT_A, on: false };
+      w.contributors.add("ada");
+      refusedWith(await act(w, switchCheck, off, w.ctx.admin), "not_a_contributor");
+      w.positions.set(`ada ${PROJECT_A}`, "owner");
+      assert.deepEqual(await wrote(w, switchCheck, off, w.ctx.admin), off);
+      const unread = await world(s, { positionReader: false });
+      unread.contributors.add("ann");
+      const again = await wrote(unread, defineCheck, defined);
+      refusedWith(await act(unread, switchCheck, { ...off, check: again.check }), "positions_unreadable");
+    },
+
+  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
   // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
   "only a joined participant holding contribute switches a check; only an administrator records a gate": async (s) => {
     const w = await world(s);

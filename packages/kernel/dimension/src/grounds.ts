@@ -1,6 +1,5 @@
 // Whether the grounds an owner answers keep the promise every fact keeps: a basis that cites, a grade of its scale or
 // none, and, on a connection through an entity, each end's grade with the weaker beside them.
-
 import { gradeRank, weakerGrade } from "@civicsmith/kernel-grammar";
 import { parseActor } from "@civicsmith/kernel-store";
 import type { Grade } from "../contract.ts";

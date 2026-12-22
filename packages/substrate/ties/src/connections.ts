@@ -16,6 +16,7 @@ import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Reference } from "@civicsmith/substrate-entities";
 import type { AssertedBy, Connection, ConnectionKind, MembershipJudgment, Nature, SystemRuleKey } from "../contract.ts";
+import { uncheckedIf } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
 
@@ -63,6 +64,8 @@ export type Held = {
   readonly derivation?: Derivation | null;
   readonly relation?: string | null;
   readonly pairKey?: string | null;
+  readonly unchecked?: boolean;
+  readonly recordedBy: Actor;
   readonly at: Instant;
 };
 
@@ -76,7 +79,7 @@ export function writeConnection(tx: Transaction, held: Held): RelationshipId {
   const by = held.assertedBy;
   runIn(
     tx,
-    sql`INSERT INTO ${CONNECTION} (id, kind, from_id, to_id, author_kind, author, rule, rule_version, grade, rank, through, ends, ref_from, ref_to, basis, cites, inferred, method, as_of, relation, pair_key, made_at) VALUES (${id}, ${held.kind}, ${held.from}, ${held.to}, ${by.by}, ${by.by === "member" ? by.member : null}, ${by.by === "system" ? by.rule : null}, ${by.by === "system" ? by.version : null}, ${JSON.stringify(held.grade)}, ${gradeRank(held.grade)}, ${held.through ?? null}, ${json(held.ends)}, ${json(held.references?.from)}, ${json(held.references?.to)}, ${held.basis ?? null}, ${JSON.stringify(held.cites ?? [])}, ${held.inferred === true ? 1 : 0}, ${held.derivation?.method ?? null}, ${held.derivation?.asOf ?? null}, ${held.relation ?? null}, ${held.pairKey ?? null}, ${held.at})`,
+    sql`INSERT INTO ${CONNECTION} (id, kind, from_id, to_id, author_kind, author, rule, rule_version, grade, rank, through, ends, ref_from, ref_to, basis, cites, unchecked, inferred, method, as_of, relation, pair_key, recorded_by, made_at) VALUES (${id}, ${held.kind}, ${held.from}, ${held.to}, ${by.by}, ${by.by === "member" ? by.member : null}, ${by.by === "system" ? by.rule : null}, ${by.by === "system" ? by.version : null}, ${JSON.stringify(held.grade)}, ${gradeRank(held.grade)}, ${held.through ?? null}, ${json(held.ends)}, ${json(held.references?.from)}, ${json(held.references?.to)}, ${held.basis ?? null}, ${JSON.stringify(held.cites ?? [])}, ${held.unchecked === true ? 1 : 0}, ${held.inferred === true ? 1 : 0}, ${held.derivation?.method ?? null}, ${held.derivation?.asOf ?? null}, ${held.relation ?? null}, ${held.pairKey ?? null}, ${held.recordedBy}, ${held.at})`,
   );
   return id as RelationshipId;
 }
@@ -90,24 +93,25 @@ function assertedByOf(row: Row): AssertedBy {
   return { by: "source" };
 }
 
+/** A mention a member chose: the reference, its grade, and whether its passage went unchecked. */
+type Chosen = { readonly reference: Reference; readonly grade: Grade; readonly unchecked: boolean };
+
 /** A member's standing choice of mention on each end of a derived connection's pair, if any. */
 function choicesOf(
   state: TiesState,
   pairKey: string,
 ): {
-  readonly from: { reference: Reference; grade: Grade } | null;
-  readonly to: { reference: Reference; grade: Grade } | null;
+  readonly from: Chosen | null;
+  readonly to: Chosen | null;
 } {
-  const out: {
-    from: { reference: Reference; grade: Grade } | null;
-    to: { reference: Reference; grade: Grade } | null;
-  } = { from: null, to: null };
+  const out: { from: Chosen | null; to: Chosen | null } = { from: null, to: null };
   for (const row of state.rows(
-    sql`SELECT side, reference, grade FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
+    sql`SELECT side, reference, grade, unchecked FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
   )) {
     const chosen = {
       reference: JSON.parse(text(row.reference)) as Reference,
       grade: JSON.parse(text(row.grade)) as Grade,
+      unchecked: Number(row.unchecked) === 1,
     };
     if (row.side === "from") out.from = chosen;
     else out.to = chosen;
@@ -133,9 +137,10 @@ function judgmentOf(state: TiesState, connection: string): MembershipJudgment | 
 
 /** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
  *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
- *  then the weaker of the two ends. */
+ *  then the weaker of the two ends. It is unchecked where any passage it cites or shows as a reference is. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export function connectionOf(state: TiesState, row: Row): Connection {
   const kind = text(row.kind) as ConnectionKind;
   let grade = JSON.parse(text(row.grade)) as Grade;
@@ -144,6 +149,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     from: jsonOrNull<Reference>(row.ref_from),
     to: jsonOrNull<Reference>(row.ref_to),
   };
+  let unchecked = Number(row.unchecked) === 1;
   if (kind === "mentioned_together" && ends !== null && row.pair_key !== null) {
     const chosen = choicesOf(state, text(row.pair_key));
     if (chosen.from !== null || chosen.to !== null) {
@@ -152,6 +158,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
       const weaker = weakerGrade(from, to);
       ends = { from, to, weaker };
       grade = weaker;
+      unchecked ||= chosen.from?.unchecked === true || chosen.to?.unchecked === true;
       references = {
         from: chosen.from?.reference ?? references.from,
         to: chosen.to?.reference ?? references.to,
@@ -177,6 +184,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     derivation: method === null || asOf === null ? null : { method, asOf },
     judgment: kind === "file_member" ? judgmentOf(state, text(row.id)) : null,
     at: text(row.made_at) as Instant,
+    ...uncheckedIf(unchecked),
   };
 }
 

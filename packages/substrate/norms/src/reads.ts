@@ -24,7 +24,7 @@ function portionsOf(state: NormsState, ctx: CallContext, norm: Row): C.HeldPorti
   return state
     .rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${text(norm.id)} ORDER BY write_order`)
     .filter((one) => portionSeen(state, ctx, norm, one))
-    .map(portionFrom);
+    .map((one) => portionFrom(state, ctx, one));
 }
 
 /** A norm with its portions, its provisions' forces (withdrawn ones marked) and whom it binds. */
@@ -66,7 +66,7 @@ export function portionOf(
   if (held === null) return refuse("norm_unknown");
   const row = portionRow(state, norm, path);
   if (row === null || !portionSeen(state, ctx, held, row)) return refuse("portion_unknown");
-  return accept(portionFrom(row));
+  return accept(portionFrom(state, ctx, row));
 }
 
 /** The most norms one page of a layer's listing holds. */

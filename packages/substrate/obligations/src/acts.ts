@@ -6,9 +6,17 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
-import type { ObligationFields, ObligationId, RuleProposal, Withdrawal } from "../contract.ts";
+import type {
+  ObligationFields,
+  ObligationId,
+  ObligationVersion,
+  PassageUndetermined,
+  RuleProposal,
+  Withdrawal,
+} from "../contract.ts";
+import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
-import { FIELD_KEYS, type FieldCode, hypothesisFence, judgeFields, ruleHeld } from "./fields.ts";
+import { FIELD_KEYS, type FieldCode, hypothesisFence, judgeFields, passagesCited, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
@@ -33,22 +41,51 @@ export function markDue(tx: Transaction): void {
   );
 }
 
+/** An obligation's fields judged for a write, with the passages newly or still cited that the record could not place. */
+export type Judged = {
+  readonly fields: ObligationFields;
+  readonly passagesUndetermined: readonly PassageUndetermined[];
+};
+
+/** What a revision revises: the version before, and its focus where the reviser may not see it. */
+type Before = { readonly version: ObligationVersion; readonly unseenFocus: string | null };
+
+/** The document the fields name as their matter, or `null`. */
+export const matterDocument = (fields: ObligationFields): string | null =>
+  fields.matter !== null && "document" in fields.matter ? fields.matter.document : null;
+
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis, and the focus: a project the member may see, or the focus a revision keeps unseen. */
+ *  hypothesis; the focus: a project the member may see, or the focus a revision keeps unseen; and each citation the
+ *  version before does not hold already, asked of the record. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function judgeForWrite(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
   words: readonly string[],
-  kept: string | null = null,
-): Promise<{ readonly ok: true; readonly value: ObligationFields } | { readonly ok: false; readonly code: FieldCode }> {
+  before: Before | null = null,
+): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return refuse(fence);
   const judged = await judgeFields(state, ctx, value);
   if (!judged.ok) return judged;
   const focus = judged.value.focus;
-  if (focus !== null && focus !== kept && !seesProject(ctx, focus)) return refuse("arguments_malformed");
-  return judged;
+  if (focus !== null && focus !== (before?.unseenFocus ?? null) && !seesProject(ctx, focus))
+    return refuse("arguments_malformed");
+  const fields = judged.value;
+  const cited = passagesCited(fields);
+  const already = new Set(before === null ? [] : passagesCited(before.version.fields).map(passageKey));
+  const matter = matterDocument(fields);
+  const asked = await judgeCitations(
+    state,
+    ctx,
+    cited.filter((one) => !already.has(passageKey(one))),
+    before !== null && matterDocument(before.version.fields) === matter ? null : matter,
+  );
+  if (!asked.ok) return asked;
+  const standing = new Set(cited.map(passageKey));
+  const kept = (before?.version.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
+  return accept({ fields, passagesUndetermined: [...kept, ...asked.value] });
 }
 
 /** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given. */
@@ -56,7 +93,7 @@ export function holdObligation(
   state: ObligationsState,
   tx: Transaction,
   ctx: CallContext,
-  fields: ObligationFields,
+  { fields, passagesUndetermined }: Judged,
   clause: string,
   from: FromProposal | null,
 ): ObligationId {
@@ -71,6 +108,7 @@ export function holdObligation(
       obligation: id,
       version: 1,
       fields: canonical(fields),
+      undetermined: canonical(passagesUndetermined),
       reason: null,
       author: ctx.caller,
       made_at: at,
@@ -90,7 +128,7 @@ export async function declareRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId; readonly version: 1 }, FieldCode | "not_a_member"> {
+): Answer<{ readonly obligation: ObligationId; readonly version: 1 }, FieldCode | CitationCode | "not_a_member"> {
   const args = parseDeclare(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -111,7 +149,7 @@ export async function reviseRun(
   given: unknown,
 ): Answer<
   { readonly obligation: ObligationId; readonly version: number },
-  FieldCode | "not_a_member" | "obligation_unknown" | "obligation_withdrawn"
+  FieldCode | CitationCode | "not_a_member" | "obligation_unknown" | "obligation_withdrawn"
 > {
   const args = parseRevise(given);
   if (!args.ok) return args;
@@ -127,17 +165,19 @@ export async function reviseRun(
   const stored = fieldsOf(held);
   const unseen = stored.focus !== null && !seesProject(ctx, stored.focus) ? stored.focus : null;
   const merged = { ...stored, ...changes, ...(unseen === null ? {} : { focus: unseen }) };
-  const judged = await judgeForWrite(state, ctx, merged, [reason], unseen);
+  const version = held.versions.at(-1) as ObligationVersion;
+  const judged = await judgeForWrite(state, ctx, merged, [reason], { version, unseenFocus: unseen });
   if (!judged.ok) return judged;
-  const fields = judged.value;
+  const { fields, passagesUndetermined } = judged.value;
   const id = text(held.row.id) as ObligationId;
-  const version = Number(held.row.version) + 1;
+  const next = Number(held.row.version) + 1;
   const written = inTransaction(state, ctx, (tx) => {
     must(
       append(tx, VERSION, {
         obligation: id,
-        version,
+        version: next,
         fields: canonical(fields),
+        undetermined: canonical(passagesUndetermined),
         reason,
         author: ctx.caller,
         made_at: state.now(),
@@ -146,12 +186,12 @@ export async function reviseRun(
     );
     runIn(
       tx,
-      sql`UPDATE ${OBLIGATION} SET version = ${version}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo} WHERE id = ${id}`,
+      sql`UPDATE ${OBLIGATION} SET version = ${next}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo} WHERE id = ${id}`,
     );
     markDue(tx);
     return accept(true);
   });
-  return written.ok ? accept({ obligation: id, version }) : written;
+  return written.ok ? accept({ obligation: id, version: next }) : written;
 }
 
 /** Takes an obligation and a reason, and withdraws it: it stays, shown withdrawn with who, when and why. */

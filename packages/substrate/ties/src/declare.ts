@@ -25,7 +25,7 @@ import {
   parseProposed,
   type WorkKind,
 } from "@civicsmith/kernel-work";
-import type { Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitationRefused, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   BoundMalformed,
@@ -33,6 +33,7 @@ import type {
   ConnectionSelf,
   ConnectionUnknown,
   Derived,
+  DocumentNotInUse,
   EndNotInSpace,
   EndUnknown,
   HypothesesUnreadable,
@@ -53,6 +54,8 @@ import type {
   SharedJudged,
   SystemRule,
   TextMalformed,
+  TextsUnreadable,
+  TextUnread,
   Theme,
   ThemeAsk,
   ThemeId,
@@ -273,6 +276,7 @@ export const assertConnection: Op<
   | ArgumentsMalformed
   | NotAMember
   | EndUnknown
+  | DocumentNotInUse
   | ConnectionSelf
   | TextMalformed
   | HypothesisCited
@@ -295,7 +299,7 @@ export const deriveThrough: Op<DeriveArgs, Derived, ArgumentsMalformed | BoundMa
 export const chooseMention: Op<
   ChooseArgs,
   Connection,
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | MentionUnknown,
+  ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown,
   "authored"
 > = authoredOp("choose_mention", parseChoose);
 
@@ -317,7 +321,7 @@ export const editSystemRule: Op<
 export const judgeSharedIdentifier: Op<
   JudgeSharedArgs,
   SharedJudged,
-  ArgumentsMalformed | EndUnknown | EndNotInSpace | ValueNotCaptured,
+  ArgumentsMalformed | EndUnknown | DocumentNotInUse | EndNotInSpace | ValueNotCaptured | TextUnread | TextsUnreadable,
   "authored"
 > = authoredOp("judge_shared_identifier", parseJudgeShared, ["interface"]);
 
@@ -325,7 +329,7 @@ export const judgeSharedIdentifier: Op<
 export const attachStepSource: Op<
   AttachArgs,
   Connection,
-  ArgumentsMalformed | NotAMember | RelationUnknown | PassageUnknown,
+  ArgumentsMalformed | CitationRefused | NotAMember | RelationUnknown | PassageUnknown,
   "authored"
 > = authoredOp("attach_step_source", parseAttach);
 
@@ -336,13 +340,15 @@ export const withdrawStepSource: Op<
   "authored"
 > = authoredOp("withdraw_step_source", parseWithdraw);
 
+// The scheduler's class is admitted as well: the slice that reads documents reads what a member asked for in the
+// background.
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const recordFileMemberships: Op<
   FileMembershipsArgs,
   readonly Connection[],
-  ArgumentsMalformed | EndUnknown,
+  ArgumentsMalformed | CitationRefused | EndUnknown,
   "authored"
-> = authoredOp("record_file_memberships", parseFileMemberships, ["interface"]);
+> = authoredOp("record_file_memberships", parseFileMemberships, ["interface", "scheduler"]);
 
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const judgeFileMembership: Op<
@@ -360,7 +366,7 @@ export const declareTheme: Op<DeclareThemeArgs, Theme, ArgumentsMalformed | NotA
 export const placeInTheme: Op<
   PlaceArgs,
   Placement,
-  ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed,
+  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed,
   "authored"
 > = authoredOp("place_in_theme", parsePlace);
 
@@ -368,14 +374,14 @@ export const placeInTheme: Op<
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | ThemeUnknown | PassageUnknown,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
   "propose"
 > = must(
   declareOp<
     Proposed<ThemeProposal>,
     "one",
     Placement,
-    ArgumentsMalformed | ThemeUnknown | PassageUnknown,
+    ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -395,7 +401,7 @@ export const proposeForTheme: Op<
 export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
+  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
 > = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>);
 

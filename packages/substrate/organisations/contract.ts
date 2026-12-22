@@ -10,8 +10,24 @@
 // project.
 
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
-import type { DimensionHold, EndGrades, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type {
+  DimensionHold,
+  EndGrades,
+  FindField,
+  Grade,
+  RelationshipKindName,
+  SearchLevel,
+} from "@civicsmith/kernel-dimension";
+import type {
+  Branded,
+  Id,
+  IdKind,
+  Instant,
+  JsonValue,
+  ObjectTypeName,
+  Outcome,
+  Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -44,17 +60,23 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { PartyReader } from "@civicsmith/substrate-contracts";
+import type { HeldPassage, PartyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
-  CitedPassage,
   Entities,
   EntityId,
   JurisdictionReader,
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { ContributeReader, LineReader, Money, MoneyFactId, MoneyKind } from "@civicsmith/substrate-money";
+import type {
+  ContributeReader,
+  LineReader,
+  Money,
+  MoneyFactId,
+  MoneyKind,
+  PositionReader,
+} from "@civicsmith/substrate-money";
 import type { Role, Time } from "@civicsmith/substrate-time";
 import {
   acceptOrganisationsProposal as acceptOrganisationsProposalImpl,
@@ -71,18 +93,21 @@ import {
   expunge as expungeImpl,
   holderAt as holderAtImpl,
   IDENTITY_CLAIM_ID as IDENTITY_CLAIM_IDImpl,
+  IDENTITY_CLAIM_TYPE as IDENTITY_CLAIM_TYPEImpl,
   identityOf as identityOfImpl,
   importSourceLines as importSourceLinesImpl,
   interestChecks as interestChecksImpl,
   LINE_ID as LINE_IDImpl,
   LINE_KINDS as LINE_KINDSImpl,
   LINE_ROLES as LINE_ROLESImpl,
+  LINE_TYPE as LINE_TYPEImpl,
   linesOf as linesOfImpl,
   linkSourceToPerson as linkSourceToPersonImpl,
   ORGANISATIONS_PACKAGE as ORGANISATIONS_PACKAGEImpl,
   ORGANISATIONS_WORK_KINDS as ORGANISATIONS_WORK_KINDSImpl,
   openOrganisationsProposals as openOrganisationsProposalsImpl,
   PERSON_FACT_ID as PERSON_FACT_IDImpl,
+  PERSON_FACT_TYPE as PERSON_FACT_TYPEImpl,
   partiesOf as partiesOfImpl,
   personAt as personAtImpl,
   personFactsOf as personFactsOfImpl,
@@ -108,6 +133,10 @@ import {
   withdrawPersonFact as withdrawPersonFactImpl,
 } from "./src/declare.ts";
 import {
+  ORGANISATIONS_FIND_FIELDS as ORGANISATIONS_FIND_FIELDSImpl,
+  ORGANISATIONS_LOOK_MAX as ORGANISATIONS_LOOK_MAXImpl,
+} from "./src/find.ts";
+import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
@@ -116,6 +145,7 @@ import {
   partyReader as partyReaderImpl,
   registerBindingReader as registerBindingReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
+  registerPositionReader as registerPositionReaderImpl,
   registerProjectConcerns as registerProjectConcernsImpl,
   registerRosterSource as registerRosterSourceImpl,
   registerSourceReader as registerSourceReaderImpl,
@@ -200,7 +230,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity, and
  *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
- *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), the
+ *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), with what
+ *  organisations answers to a search, which never answers or counts one either; the
  *  consumer `interest-checks` with `kernel/scheduler` (it evaluates the checks over what the record already holds,
  *  fetching nothing, and holds their results, idempotently), the consumer `tie-matches` (it matches each member's
  *  standing declared ties against every project's concerns, read through the project reader and money's `factOf`,
@@ -225,6 +256,18 @@ export const startOrganisations: (
 /** A slot was filled after organisations served its first call, or a one-filler slot was filled twice; registration
  *  is closed. */
 export type SlotClosed = "slot_closed";
+
+/** Takes the handle and the reader of the caller's position in a project, and registers it; there is one. Filled once at
+ *  startup by the composition root with `kernel/authority`'s `positionReader`. A joined participant is one whose
+ *  position is `joined` or `owner`, never one who only sees the project; until the reader is filled, no one switches a
+ *  check and only administrators read the ties disclosed to a project. */
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+// canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export const registerPositionReader: (
+  organisations: Organisations,
+  reader: PositionReader,
+) => Outcome<true, SlotClosed> = registerPositionReaderImpl;
 
 /** One obligation binding a person on a date: the obligation's id, which organisations holds opaque, and whether the
  *  person is its obligor or its obligee. */
@@ -303,8 +346,9 @@ export const registerRosterSource: (
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. A line (a member's declared tie included), an identity claim, a person fact or a check naming
- *  a hypothesis anywhere is refused, and until the test is filled every such write is refused. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. A line (a member's declared tie
+ *  included), an identity claim, a person fact or a check naming a hypothesis anywhere is refused, and until the test
+ *  is filled every such write is refused. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (organisations: Organisations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -336,8 +380,8 @@ export type ProjectConcernsReader = {
   readonly concerns: (ctx: CallContext, project: Id<string>) => ProjectConcerns | null;
 };
 
-/** Takes the handle and the reader of the package above that holds projects' subjects and money facts, and registers
- *  it; there is one. Until it is filled, no tie is matched and no tie is disclosed to a project: `tieMatches` and
+/** Takes the handle and the reader of projects' subjects and money facts, and registers it; there is one. Filled once
+ *  at startup by the composition root with `slice/projects`' reader. Until it is filled, no tie is matched and no tie is disclosed to a project: `tieMatches` and
  *  `discloseTie` refuse. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
@@ -394,7 +438,7 @@ export type Sector =
 export type SectorHeld = {
   readonly entity: EntityId;
   readonly sector: Sector;
-  readonly basis: CitedPassage | null;
+  readonly basis: HeldPassage | null;
   readonly by: Actor;
   readonly at: Instant;
 };
@@ -470,7 +514,7 @@ export const LINE_ROLES: Readonly<Partial<Record<LineKind, readonly string[]>>> 
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export type LineBasis =
-  | { readonly passage: CitedPassage }
+  | { readonly passage: HeldPassage }
   | { readonly rule: { readonly profile: string; readonly entry: string } }
   | { readonly sourceRow: { readonly system: string; readonly key: string; readonly identifier: string } }
   | { readonly testimony: { readonly author: Actor; readonly statement: string } };
@@ -548,6 +592,21 @@ export type ValidityMalformed = "validity_malformed";
 export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
+ *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
+ *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
+ *  fact already held on it is still read. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export type DocumentNotInUse = "document_not_in_use";
+/** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
+ *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PassageOutside = "passage_outside_document";
+/** The record has no passage reader yet, so no passage can be judged and none is cited. */
+export type PassagesUnreadable = "passages_unreadable";
+/** Why an act that cites a passage is refused for that passage. */
+export type CitationRefused = PassageUnknown | DocumentNotInUse | PassageOutside | PassagesUnreadable;
 /** The basis is missing, or of a form the act does not take: the machine writes only from a rule backed by an
  *  identifier, and a line from a name match is a member's decision. */
 // canon:nb5m8x — Any line from a name match is a member's decision
@@ -592,6 +651,8 @@ export type DateMalformed = "date_malformed";
 
 /** Takes a kind, two entities, a role, a capacity and a title (where the kind takes them), a validity and a basis, and
  *  records the line, as the caller's act; its grade is earned from its basis and the ends' resolutions, never given.
+ *  A passage must lie in a document in use and inside it; where the record cannot tell whether it is inside, the line
+ *  is recorded and its basis says so (`HeldPassage`), as every act below that takes a passage does.
  *  The machine never writes one through this op. A member's declared tie is not recorded here. */
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
@@ -619,7 +680,7 @@ export const recordLine: Op<
   | LineSelf
   | ValidityMalformed
   | EventUnknown
-  | PassageUnknown
+  | CitationRefused
   | BasisRefused
   | AmountRefused
   | HypothesisCited
@@ -686,7 +747,7 @@ export const importSourceLines: Op<
 export const setSector: Op<
   { readonly entity: string; readonly sector: string; readonly basis: unknown },
   SectorHeld,
-  ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | PassageUnknown,
+  ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | CitationRefused,
   "authored"
 > = setSectorImpl;
 
@@ -895,6 +956,38 @@ export const staffingAt: Op<
   "look"
 > = staffingAtImpl;
 
+// ---- what organisations answers to a search ----
+
+/** The record type a line is answered to a search as; a member's declared tie never is. */
+export const LINE_TYPE: ObjectTypeName = LINE_TYPEImpl;
+/** The record type an identity claim is answered to a search as. */
+export const IDENTITY_CLAIM_TYPE: ObjectTypeName = IDENTITY_CLAIM_TYPEImpl;
+/** The record type a person fact is answered to a search as. */
+export const PERSON_FACT_TYPE: ObjectTypeName = PERSON_FACT_TYPEImpl;
+
+/** The most records the caller may see that one look of a search, a count or "find in this" goes through; past it the
+ *  answer says it is bounded. Records the caller may not see, members' declared ties among them, are never counted
+ *  towards it. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export const ORGANISATIONS_LOOK_MAX: 2000 = ORGANISATIONS_LOOK_MAXImpl;
+
+/** The fields a search may ask. Of a line: its `line_kind`, `role`, `capacity` and `title`. Of an identity claim: its
+ *  `claim_kind`. Of a person fact: its `fact_kind`. Of each: the entities it is `from` and `to` (a claim's two records;
+ *  a person fact's person, as `from`), its `grade`, and when it was `recorded`.
+ *
+ *  Only standing records are answered, each as the call's sight allows: lines first, then claims, then person facts.
+ *  Their texts are a line's title and stated testimony, a claim's note and a member's word for it, and a person fact's
+ *  value. The days asked are set against each one's validity, a bound not stated leaving it undetermined; a line whose
+ *  events have since moved its end before its start is answered with neither bound. A claim is answered only where the
+ *  call sees the lines corroborating it too. A person fact
+ *  carries no grade of its own, so a search reads it undetermined. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+export const ORGANISATIONS_FIND_FIELDS: readonly FindField[] = ORGANISATIONS_FIND_FIELDSImpl;
+
 // ---- members' declared ties ----
 
 /** Takes an entity, a line kind of a person's family (or `holds`, with its capacity, for an employer), a note in the
@@ -1046,8 +1139,8 @@ export const tieDisclosuresOf: Op<
   "look"
 > = tieDisclosuresOfImpl;
 
-/** Takes a project, and answers the ties disclosed to it, each as a `DisclosedTie`: to a caller whose sight holds the
- *  project as joined (never as skeleton) or who administers, and never to a caller of the assistant's class, who is
+/** Takes a project, and answers the ties disclosed to it, each as a `DisclosedTie`: to a caller who has joined the
+ *  project (`registerPositionReader`) or who administers, and never to a caller of the assistant's class, who is
  *  answered, as any other caller, exactly as for none. The one read that widens a tie's sight by a member's act. */
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1108,12 +1201,12 @@ export type ClaimBasis =
   | { readonly identifiers: { readonly space: string; readonly value: string } }
   | {
       readonly corroborated: {
-        readonly a: CitedPassage;
-        readonly b: CitedPassage;
+        readonly a: HeldPassage;
+        readonly b: HeldPassage;
         readonly fact: { readonly a: LineId; readonly b: LineId };
       };
     }
-  | { readonly name: { readonly a: CitedPassage; readonly b: CitedPassage; readonly directory: boolean } }
+  | { readonly name: { readonly a: HeldPassage; readonly b: HeldPassage; readonly directory: boolean } }
   | { readonly memberWord: string };
 
 /** An identity claim: its id, the two person records (which stay two), its kind, basis and grade, the member's note,
@@ -1163,7 +1256,7 @@ export const claimIdentity: Op<
   | NotAMember
   | ClaimEndsRefused
   | VocabularyUnknown
-  | PassageUnknown
+  | CitationRefused
   | GradeAboveBasis
   | TextMalformed
   | HypothesisCited
@@ -1229,7 +1322,7 @@ export type PersonFact = {
   readonly kind: PersonFactKind;
   readonly value: string;
   readonly valid: AsJson<Validity>;
-  readonly cites: CitedPassage;
+  readonly cites: HeldPassage;
   readonly by: Actor;
   readonly at: Instant;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
@@ -1257,7 +1350,7 @@ export const recordPersonFact: Op<
   | VocabularyUnknown
   | TextMalformed
   | ValidityMalformed
-  | PassageUnknown
+  | CitationRefused
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -1458,6 +1551,8 @@ export type ConditionRefused = "condition_refused";
 /** The caller has not joined the project, or does not hold contribute. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type NotAContributor = "not_a_contributor";
+/** The position reader is not registered yet, so no one can be shown to have joined. */
+export type PositionsUnreadable = "positions_unreadable";
 /** The rate is not a share from 0 to 1, or the known set is not named. */
 export type GateMalformed = "gate_malformed";
 
@@ -1481,13 +1576,13 @@ export const defineCheck: Op<
 
 /** Takes a check, a project and on or off, and switches the check for that project, as the caller's act, kept as a row
  *  keyed by the project; the latest act governs, and with no act a check is on. Admitted to a joined participant
- *  holding contribute. */
+ *  holding contribute, by the caller's own position in the project and never by their sight of it. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 export const switchCheck: Op<
   { readonly check: string; readonly project: string; readonly on: boolean },
   { readonly check: CheckId; readonly project: Id<string>; readonly on: boolean },
-  ArgumentsMalformed | CheckUnknown | NotAContributor,
+  ArgumentsMalformed | CheckUnknown | NotAContributor | PositionsUnreadable,
   "authored"
 > = switchCheckImpl;
 
@@ -1524,7 +1619,7 @@ export const checkResults: Op<
  *  member's request; it never explores a person on its own. */
 // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
 export type OrganisationsProposal =
-  | { readonly person: { readonly label: string; readonly passage: CitedPassage } }
+  | { readonly person: { readonly label: string; readonly passage: HeldPassage } }
   | {
       readonly line: {
         readonly kind: LineKind;
@@ -1532,7 +1627,7 @@ export type OrganisationsProposal =
         readonly to: EntityId;
         readonly role: string | null;
         readonly capacity: Capacity | null;
-        readonly passage: CitedPassage;
+        readonly passage: HeldPassage;
       };
     }
   | { readonly match: { readonly a: EntityId; readonly candidate: Candidate } };
@@ -1546,7 +1641,7 @@ export type OrganisationsProposal =
 export const proposeToOrganisations: Op<
   Proposed<OrganisationsProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | EntityRefused | PassageUnknown,
+  ArgumentsMalformed | EntityRefused | CitationRefused,
   "propose"
 > = proposeToOrganisationsImpl;
 
@@ -1583,7 +1678,7 @@ export const acceptOrganisationsProposal: Op<
   | LineSelf
   | ValidityMalformed
   | EventUnknown
-  | PassageUnknown
+  | CitationRefused
   | BasisRefused
   | HypothesisCited
   | HypothesesUnreadable,

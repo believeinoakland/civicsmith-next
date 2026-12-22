@@ -11,6 +11,7 @@ import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { acted, holdUndetermined } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
 import { normFrom } from "./norms.ts";
@@ -497,6 +498,7 @@ export function writeNorm(
   state: NormsState,
   ctx: CallContext,
   d: Declaration,
+  undetermined: C.PlaceUndetermined,
   taking: Taking | null,
 ): Outcome<C.Norm, C.SupersessionRefused | C.RestrictionRefused> {
   const proposal = taking?.id ?? null;
@@ -580,6 +582,7 @@ export function writeNorm(
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
     holdNames(tx, promoted.bundle, d.names);
+    holdUndetermined(tx, promoted.bundle, undetermined);
     takeUp(state, tx, ctx, taking, promoted.bundle);
     return accept(promoted.bundle as string);
   });
@@ -601,10 +604,14 @@ export async function declareNormRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Norm, Codes> {
-  const judged = judge(state, ctx, given);
-  if (!judged.ok) return refuse(judged.code);
-  return writeNorm(state, ctx, judged.value, taking);
+): Answer<C.Norm, Codes | C.CitationRefused | C.ProposalAdopted> {
+  return acted<C.Norm, Codes, OffendingItems>(state, ctx, taking, () => {
+    const judged = judge(state, ctx, given);
+    if (!judged.ok) return refuse(judged.code);
+    const d = judged.value;
+    const cites = [...passagesNamed(d.held, d.copy, d.period, d.basis), ...namedPassages(d.names)];
+    return accept({ cites, write: (undetermined) => writeNorm(state, ctx, d, undetermined, taking) });
+  });
 }
 
 /** A foreign code, for the layers' own codes carried in a detail. */

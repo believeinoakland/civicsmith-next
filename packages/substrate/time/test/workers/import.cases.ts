@@ -160,4 +160,23 @@ export const Cases = casesObject({
     w.follows.refuses = true;
     refusedWith(await act(w, importSourceRows, args([row("E-1", "2026-12-08")])), "follows_unreadable");
   },
+
+  // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
+  "a re-import brings an event to the status its row now states": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const importing = (status: string) =>
+      wrote(w, importSourceRows, {
+        body: council,
+        from: "2026-12-01",
+        to: "2026-12-31",
+        rows: [row("E-1", "2026-12-08", { status })],
+      });
+    const [id] = (await importing("scheduled")).written;
+    for (const status of ["canceled", "canceled", "rescheduled"]) {
+      assert.deepEqual((await importing(status)).written, []);
+      assert.equal(value(await act(w, readEvent, { event: id })).status, status);
+    }
+  },
 });

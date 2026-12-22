@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   Disputed,
   DocumentId,
   DocumentUnknown,
@@ -28,12 +29,13 @@ import type {
   TextMalformed,
   Unresolved,
 } from "../contract.ts";
+import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.ts";
 import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
-import { type EntitiesState, runIn, text } from "./state.ts";
+import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -121,9 +123,11 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
   return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
-/** Keeps the reference as read in the document, once. */
-function keepReference(tx: Transaction, document: DocumentId, ref: Reference): string {
+/** Keeps the reference as read in the document, once, with whether its passage went unchecked when first cited. */
+function keepReference(tx: Transaction, document: DocumentId, ref: Reference, unchecked: boolean): string {
   const key = referenceKey(ref);
+  const held = runIn(tx, sql`SELECT 1 AS held FROM ${REFERENCE} WHERE document = ${document} AND ref_key = ${key}`);
+  if (held.length > 0) return key;
   must(
     append(tx, REFERENCE, {
       document,
@@ -132,6 +136,7 @@ function keepReference(tx: Transaction, document: DocumentId, ref: Reference): s
       text_fold: fold(ref.text),
       key_fold: ref.key === null ? null : fold(ref.key),
       name_fold: ref.name === null ? null : fold(ref.name),
+      unchecked: unchecked ? 1 : 0,
     }),
     "a reference's row",
   );
@@ -187,9 +192,9 @@ function hold(
   changed(tx, made.entity);
 }
 
-/** The resolutions of the rows given (each a resolution row with its reference's `body`), with the latest report on
- *  each: a report stands until the resolution is made again by a stronger method, or a member testifies after it
- *  that the reference names another entity. */
+/** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), with the
+ *  latest report on each: a report stands until the resolution is made again by a stronger method, or a member
+ *  testifies after it that the reference names another entity. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export function resolutionsOfRows(
   read: (statement: Statement) => readonly Row[],
@@ -234,6 +239,7 @@ export function resolutionsOfRows(
       at: madeAt,
       basis: row.basis === null ? null : text(row.basis),
       disputed,
+      ...uncheckedIf(Number(row.unchecked) === 1),
     };
   });
 }
@@ -246,17 +252,19 @@ function heldFor(
   only: ReadonlySet<string> | null,
 ): readonly (Resolution | Unresolved)[] {
   const references = read(
-    sql`SELECT ref_key, body FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
+    sql`SELECT ref_key, body, unchecked FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
   );
   const rows = read(
-    sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
+    sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
   );
   const resolutions = resolutionsOfRows(read, rows);
   return references.flatMap((ref): readonly (Resolution | Unresolved)[] => {
     const key = text(ref.ref_key);
     if (only !== null && !only.has(key)) return [];
     const mine = resolutions.filter((_, i) => text(rows[i]?.ref_key) === key);
-    return mine.length > 0 ? mine : [{ reference: JSON.parse(text(ref.body)) as Reference, unresolved: true }];
+    if (mine.length > 0) return mine;
+    const reference = JSON.parse(text(ref.body)) as Reference;
+    return [{ reference, unresolved: true, ...uncheckedIf(Number(ref.unchecked) === 1) }];
   });
 }
 
@@ -270,7 +278,10 @@ export async function resolveRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<readonly (Resolution | Unresolved)[], ArgumentsMalformed | DocumentUnknown | ReferencesOver> {
+): Answer<
+  readonly (Resolution | Unresolved)[],
+  ArgumentsMalformed | CitationRefused | DocumentUnknown | ReferencesOver
+> {
   const args = parseResolve(given);
   if (!args.ok) return args;
   const document = documentId(args.value.document);
@@ -283,12 +294,18 @@ export async function resolveRun(
   }
   if (!state.sees(ctx, document)) return refuse("document_unknown");
   if (references.length > REFERENCES_MAX) return refuse("references_over");
+  const judged = await judgeCited(
+    state,
+    ctx,
+    references.map((ref) => ref.passage),
+  );
+  if (!judged.ok) return judged;
   const jurisdiction = state.jurisdiction();
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(state, tx) };
     const keys: string[] = [];
-    for (const ref of references) {
-      const refKey = keepReference(tx, document, ref);
+    for (const [index, ref] of references.entries()) {
+      const refKey = keepReference(tx, document, ref, judged.value[index] === true);
       keys.push(refKey);
       const found = recognizeReference(context, tx, ref);
       if (found === null) continue;
@@ -314,23 +331,25 @@ export async function testifyRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Resolution, ArgumentsMalformed | DocumentUnknown | EntityUnknown | TextMalformed> {
+): Answer<Resolution, ArgumentsMalformed | CitationRefused | DocumentUnknown | EntityUnknown | TextMalformed> {
   const args = parseTestify(given);
   if (!args.ok) return args;
   const document = documentId(args.value.document);
   const ref = document === null ? null : reference(args.value.reference, document);
   if (document === null || ref === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("document_unknown");
+  const judged = await judgeCited(state, ctx, [ref.passage]);
+  if (!judged.ok) return judged;
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const entity = heldEntity(state, args.value.entity, tx);
     if (entity === null) return refuse("entity_unknown");
     const basis = memberText(args.value.basis, PROSE_MAX, false);
     if (basis === null) return refuse("text_malformed");
-    const refKey = keepReference(tx, document, ref);
+    const refKey = keepReference(tx, document, ref, judged.value[0] === true);
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
     const read = (statement: Statement) => runIn(tx, statement);
     const rows = read(
-      sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.ref_key = ${refKey} AND r.entity = ${entity} ORDER BY r.testifier = ${ctx.caller} DESC, r.rank DESC LIMIT 1`,
+      sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.ref_key = ${refKey} AND r.entity = ${entity} ORDER BY r.testifier = ${ctx.caller} DESC, r.rank DESC LIMIT 1`,
     );
     const [held] = resolutionsOfRows(read, rows);
     if (held === undefined) throw new TypeError("entities: a testimony was not held");

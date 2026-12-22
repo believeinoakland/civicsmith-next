@@ -2,7 +2,7 @@
 // afresh and its caption kept to its document's sight, its parties read from organisations' lines, the judgments made
 // in it, and the page of proceedings.
 import assert from "node:assert/strict";
-import { sql } from "@civicsmith/kernel-store";
+import { append, bindPackage, declareTable, openStore, parseStoreName, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   correctProceeding,
@@ -13,11 +13,13 @@ import {
   readProceeding,
   registerProceeding,
 } from "../../contract.ts";
-import { FACET } from "../../src/declare.ts";
+import { FACET, JUDGMENTS_PACKAGE } from "../../src/declare.ts";
 import { JudgmentsState } from "../../src/state.ts";
 import {
   act,
+  actor,
   captured,
+  citedOver,
   detail,
   entity,
   facetArgs,
@@ -50,6 +52,7 @@ export const Cases = casesObject({
       kind: "commitment_suit",
       description: "Suit on the harbour dredging commitment",
       caption,
+      placeUndetermined: [],
       label: "Marlow County Court, MC-2026-114, Suit on the harbour dredging commitment",
       by: "ann",
       at: facet.at,
@@ -305,5 +308,102 @@ export const Cases = casesObject({
     );
     for (const limit of [0, 201, 1.5])
       refusedWith(await act(w, proceedings, { forum: null, kind: null, after: null, limit }), "arguments_malformed");
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a caption is refused where its document is not in use or does not hold it, and a place not told is said to who sees it":
+    async (s) => {
+      const w = await world(s);
+      const forum = await entity(w, "institution", "Marlow County Court");
+      const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+      const caption = page(captured(w, true), 0);
+      const registered = await citedOver(w, () => act(w, registerProceeding, facetArgs(held, forum, { caption })));
+      const reason = "The number was misread.";
+      const corrected = await citedOver(w, () =>
+        act(w, correctProceeding, { ...facetArgs(held, forum, { caption }), reason }),
+      );
+      for (const { refused, written } of [registered, corrected]) {
+        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(written.written.placeUndetermined, [caption]);
+      }
+      const seen = (ctx: typeof w.ctx.ann) => {
+        const facet = value(proceedingOf(w.judgments, ctx, held));
+        return [facet.caption, facet.placeUndetermined];
+      };
+      assert.deepEqual(seen(w.ctx.ann), [caption, [caption]]);
+      assert.deepEqual(seen(w.ctx.bo), [null, []]);
+      const again = { ...facetArgs(held, forum, { caption }), reason };
+      assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, []);
+    },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a correction's blank or overlong reason is refused before the record is asked of its caption": async (s) => {
+    const w = await world(s);
+    const { proceeding: held, forum } = await proceeding(w);
+    const caption = page(captured(w), 0);
+    w.passages.holds = false;
+    for (const reason of [" ", "x".repeat(2001)])
+      refusedWith(
+        await act(w, correctProceeding, { ...facetArgs(held, forum, { caption }), reason }),
+        "text_malformed",
+      );
+    refusedWith(
+      await act(w, correctProceeding, { ...facetArgs(held, forum, { caption }), reason: "Misread." }),
+      "passage_outside_document",
+    );
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a facet registered before a caption's place was kept is read on after it, and corrected": async (s) => {
+    // The table as its first step made it.
+    const first = value(
+      declareTable({
+        name: "proceeding_facet",
+        mode: "append-only",
+        key: ["proceeding", "version"],
+        purge: "clear",
+        exportClass: "exported",
+        bundleColumn: null,
+        migrations: [
+          {
+            step: 1,
+            statements: (t) => [
+              sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, forum TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, description TEXT NOT NULL, caption TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
+              sql`CREATE INDEX ${t}_by_forum ON ${t} (forum)`,
+            ],
+          },
+        ],
+      }),
+    );
+    const clock = { now: () => Date.UTC(2026, 11, 1) };
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const store = value(openStore(s.storage, value(parseStoreName("ellery-team")), clock, randomness));
+    const own = value(bindPackage(store, { ...JUDGMENTS_PACKAGE, tables: [first] }));
+    const [held, forum] = ["ENT-2026-0001", "ENT-2026-0002"];
+    const row = {
+      proceeding: held,
+      version: 1,
+      forum,
+      number: "MC-2026-114",
+      kind: "commitment_suit",
+      description: "Suit on the harbour dredging commitment",
+      caption: JSON.stringify(page("DOC-2026-0001", 0)),
+      reason: null,
+      author: "ann",
+      made_at: "2026-12-01T00:00:00.000Z",
+    };
+    const attribution = { producedBy: { component: JUDGMENTS_PACKAGE.name, version: "0.0.9" }, actor: actor("ann") };
+    value(transact(own, attribution, (tx) => append(tx, first, row)));
+    // The same store under this release, its entities and document made with the ids the row names.
+    const w = await world(s);
+    assert.equal(await entity(w, "proceeding", "Harbour Trust v. Port Ellery"), held);
+    assert.equal(await entity(w, "institution", "Marlow County Court"), forum);
+    const caption = page(captured(w), 0);
+    const facet = value(proceedingOf(w.judgments, w.ctx.ann, held as never));
+    assert.deepEqual([facet.number, facet.caption, facet.placeUndetermined], ["MC-2026-114", caption, []]);
+    w.passages.holds = null;
+    const again = { ...facetArgs(held, forum, { caption }), reason: "The caption was read again." };
+    assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, [caption]);
   },
 });

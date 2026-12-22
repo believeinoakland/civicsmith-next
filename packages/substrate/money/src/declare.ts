@@ -1,6 +1,12 @@
 // What money declares: its package and id kinds, its closed lists, its work kinds, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
-import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareIdKind,
+  type IdKind,
+  type JsonValue,
+  type Outcome,
+  parseObjectTypeName,
+} from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
   type CallerClass,
@@ -40,6 +46,8 @@ export const PACKAGE_NAME = named("@civicsmith/substrate-money");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const MONEY_FACT_ID: IdKind<"MNY"> = must(declareIdKind("MNY", "opaque", null, false), "the fact id kind");
+/** The record type a fact is answered to a search as. */
+export const MONEY_FACT_TYPE = must(parseObjectTypeName("money_fact"), "the fact's record type");
 export const MONEY_SET_ID: IdKind<"MSR"> = must(declareIdKind("MSR", "sequential", null, false), "the set id kind");
 
 // canon:crd775 — Money facts carry no project

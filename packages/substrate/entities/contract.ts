@@ -13,6 +13,7 @@ import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/ker
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import { registerPassageJudge as registerPassageJudgeImpl } from "./src/citing.ts";
 import {
   addAlias as addAliasImpl,
   addIdentifier as addIdentifierImpl,
@@ -77,7 +78,8 @@ export type RelationId = Id<"REL">;
 /** A captured document, named by the record's id of the bundle that holds it, which this package holds opaque. */
 export type DocumentId = Id<string>;
 
-/** A passage of a captured document: what a resolution, a testimony's document or a relation's citation points at. */
+/** A passage of a captured document: what a resolution, a testimony's document or a relation's citation points at. Its
+ *  extent is one of `found/passages`' grammar; any other is malformed where it is given. */
 export type CitedPassage = AsJson<Passage<DocumentId>>;
 
 // ---- binding ----
@@ -100,6 +102,57 @@ export type DocumentSight = (ctx: CallContext, document: DocumentId) => boolean;
 /** Entities' handle: given by the composition root to the packages that depend on entities, which read through the
  *  functions below that take it. */
 export type Entities = Branded<object, "Entities">;
+
+// ---- a passage about to be cited ----
+
+/** The document is held and the call may see it, and it is not released for use, so nothing new cites it; the detail
+ *  names it. A fact already held on it is read as before. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type DocumentNotInUse = "document_not_in_use";
+/** The passage's extent does not lie inside its document; the detail names the document. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PassageOutside = "passage_outside";
+/** Nothing can say whether a passage lies inside its document, since the reader that says it is not registered. */
+export type PassagesUnreadable = "passages_unreadable";
+/** Why a passage is not cited, besides its document being unknown: what every act of entities, ties and time that
+ *  takes a citation may refuse. */
+export type CitationRefused = DocumentNotInUse | PassageOutside | PassagesUnreadable;
+
+/** On a fact that cites a passage: `unchecked` is present, as `true`, exactly where the record could not tell, when
+ *  the passage was first cited, whether it lies inside its document, because that document's text had not been read.
+ *  Such a citation is admitted, and says so here. Absent, the passage was found inside, or the fact shows none.
+ *  `kernel/record`'s `readPassage` answers how the passage stands now. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export type Unchecked = { readonly unchecked?: true };
+
+/** Answers, under the call's sight, whether a passage lies inside its document (`holds`: `null` where that cannot be
+ *  told), or why it cannot be cited: the document is unknown or unseen, is not released for use, or no passage can be
+ *  read. Asked at each new citation, its answer never kept. */
+export type PassageJudge = (
+  ctx: CallContext,
+  passage: CitedPassage,
+) => Promise<
+  Outcome<{ readonly holds: boolean | null }, "passage_unknown" | DocumentNotInUse | PassagesUnreadable, object>
+>;
+
+/** Answers whether a document the call may see is released for use now. Asked of each document an act cites once every
+ *  passage of the act is judged, since its use may be withdrawn while a passage is read; its answer is never kept. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type DocumentUse = (ctx: CallContext, document: DocumentId) => boolean;
+
+/** A passage judge is already registered. */
+export type PassageJudgeRegistered = "passage_judge_registered";
+
+/** Takes the handle, the judge and what answers a document's use, and registers them; there is one of each. Filled once
+ *  at startup by the composition root with `kernel/record`'s `readPassage`, asked of the live version, and the `inUse`
+ *  its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them first; until
+ *  they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export const registerPassageJudge: (
+  entities: Entities,
+  judge: PassageJudge,
+  inUse: DocumentUse,
+) => Outcome<true, PassageJudgeRegistered> = registerPassageJudgeImpl;
 
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
@@ -155,7 +208,7 @@ export type SchemeIdentifier = {
   readonly value: string;
   readonly valid: AsJson<Validity> | null;
   readonly basis: CitedPassage | null;
-};
+} & Unchecked;
 
 /** An entity as the registry holds it: its id, kind and label, its standing aliases, and its standing scheme
  *  identifiers. */
@@ -238,7 +291,7 @@ export type DeclaredRelation = {
   readonly at: Instant;
   readonly justification: string;
   readonly cites: CitedPassage | null;
-};
+} & Unchecked;
 
 /** The relation's kind is not one of `RELATION_KINDS`. */
 export type RelationKindUnknown = "relation_kind_unknown";
@@ -260,7 +313,13 @@ export const declareRelation: Op<
     readonly cites: unknown;
   },
   { readonly relation: RelationId },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | RelationKindUnknown
+  | RelationSelf
+  | TextMalformed,
   "authored"
 > = declareRelationImpl;
 
@@ -296,7 +355,13 @@ export const addIdentifier: Op<
     readonly basis: unknown;
   },
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | SpaceUnknown
+  | IdentifierUnrecognized
+  | IdentifierHeld,
   "authored"
 > = addIdentifierImpl;
 
@@ -350,10 +415,10 @@ export type Resolution = {
   readonly at: Instant;
   readonly basis: string | null;
   readonly disputed: Disputed | null;
-};
+} & Unchecked;
 
 /** A reference the recognizer could not resolve, kept so a member may testify to it and later imports may match. */
-export type Unresolved = { readonly reference: Reference; readonly unresolved: true };
+export type Unresolved = { readonly reference: Reference; readonly unresolved: true } & Unchecked;
 
 /** The document is not one the call's sight may see, or the record holds no such document. */
 export type DocumentUnknown = "document_unknown";
@@ -362,15 +427,16 @@ export type ReferencesOver = "references_over";
 
 /** Takes a document and the references a reading of it carries, resolves each with the recognizer against the
  *  registry and the active profiles' identifier spaces, and holds every resolution, raising an earlier one only where
- *  the new method is stronger. Called by the slice that reads documents, on a member's request or act; resolving is
- *  not extraction of a fact, and not a bias-bearing judgment. */
+ *  the new method is stronger. Called by the slice that reads documents, on a member's request or act, or from the
+ *  scheduler, where that slice reads what a member asked for in the background; resolving is not extraction of a fact,
+ *  and not a bias-bearing judgment. */
 // canon:9h9mg8 — From readings to entities
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export const resolve: Op<
   { readonly document: string; readonly references: readonly unknown[] },
   readonly (Resolution | Unresolved)[],
-  ArgumentsMalformed | DocumentUnknown | ReferencesOver,
+  ArgumentsMalformed | CitationRefused | DocumentUnknown | ReferencesOver,
   "authored"
 > = resolveImpl;
 
@@ -381,7 +447,7 @@ export const resolve: Op<
 export const testify: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly basis: string },
   Resolution,
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | TextMalformed,
+  ArgumentsMalformed | CitationRefused | DocumentUnknown | EntityUnknown | TextMalformed,
   "authored"
 > = testifyImpl;
 
@@ -390,7 +456,7 @@ export type ResolutionUnknown = "resolution_unknown";
 
 /** Takes a document, a reference, the entity it was resolved to and a reason, and records that the resolution is
  *  wrong, as the caller's act. The resolution stays, marked disputed, until the recognizer is improved or a member
- *  testifies otherwise. */
+ *  testifies otherwise. It cites nothing new, so a document no longer in use does not refuse it. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export const reportWrongResolution: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly reason: string },

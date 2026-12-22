@@ -1,5 +1,6 @@
 // How text is folded for comparison, the limits on what a member writes, and the shapes read from outside: a passage,
 // a reference and a document's id. Pure: nothing here reads storage, the clock or the profiles.
+import { readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CitedPassage, DocumentId, Reference } from "../contract.ts";
 
@@ -74,33 +75,15 @@ export function documentId(value: unknown): DocumentId | null {
   return /^[^\s\p{C}]+$/u.test(value) ? (value as DocumentId) : null;
 }
 
-/** The kinds of extent the passage grammar names. */
-const EXTENT_KINDS: ReadonlySet<string> = new Set([
-  "document",
-  "pdf-page",
-  "sheet-cell",
-  "sheet-range",
-  "slide-shape",
-  "doc-para",
-  "doc-table",
-  "image",
-  "doc-part",
-  "envelope",
-]);
-
-/** A passage from outside, or `null`: a document's id and an extent naming one of the grammar's kinds with a form a
- *  person reads, kept as given. The extent's own fields are the passage grammar's to judge, at the edge that read
- *  it; this package keeps the passage as a citation and reads no part of it. */
+/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as given. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value)) return null;
   const document = documentId(value.document);
-  const extent = value.extent;
-  if (document === null || !isObject(extent)) return null;
-  if (typeof extent.kind !== "string" || !EXTENT_KINDS.has(extent.kind)) return null;
-  if (typeof extent.ref !== "string" || extent.ref.trim().length === 0) return null;
+  if (document === null || !readExtent(value.extent).ok) return null;
   if (Object.keys(value).some((key) => key !== "document" && key !== "extent")) return null;
-  const json = asJson(extent);
+  const json = asJson(value.extent);
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 

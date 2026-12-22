@@ -2,13 +2,12 @@
 // whether a newer capture holds it; the reads for the layers; a page of norms by filters and in force on a date; an
 // instrument's versions; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { normOf, normsIn, normsOfKinds, portionOf, readNorm, versionsOf } from "../../contract.ts";
 import {
   act,
   captured,
+  inUse,
   norm,
   on,
   PROJECT_A,
@@ -35,23 +34,30 @@ const period = (doc: string, start: string | null, end: string | null) => ({
 
 export const Cases = casesObject({
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  // canon:pr6j14 — "No newer version" is said only where the version history was read
   "a read gives each passage's standing, and once a newer capture is held, whether it holds the passage; nothing moves":
     async (s) => {
       const w = await world(s);
       const doc = captured(w);
       const n = await norm(w, {}, doc);
       const before = value(await act(w, readNorm, { norm: n.id })).norm.passages;
-      assert.deepEqual(before, [{ passage: whole(doc), standing: "captured", newerCaptureHolds: null }]);
+      const read = { passage: whole(doc), standing: "captured" };
+      assert.deepEqual(before, [{ ...read, newerCapture: "none", newerCaptureHolds: null }]);
+      w.recaptures.set(doc, null);
+      const unread = value(await act(w, readNorm, { norm: n.id })).norm.passages;
+      assert.deepEqual(unread, [{ ...read, newerCapture: "unread", newerCaptureHolds: null }]);
       recapture(w, doc);
       w.passages.holds = false;
       const after = value(await act(w, readNorm, { norm: n.id })).norm;
-      assert.deepEqual(after.passages, [{ passage: whole(doc), standing: "captured", newerCaptureHolds: false }]);
+      assert.deepEqual(after.passages, [{ ...read, newerCapture: "held", newerCaptureHolds: false }]);
       assert.deepEqual(after.held, n.held);
       w.passages.holds = true;
       assert.equal(value(await act(w, readNorm, { norm: n.id })).norm.passages[0]?.newerCaptureHolds, true);
       w.passages.holds = null;
-      assert.equal(value(await act(w, readNorm, { norm: n.id })).norm.passages[0]?.newerCaptureHolds, null);
-      assert.equal(value(normOf(w.norms, w.ctx.ann, n.id)).passages[0]?.newerCaptureHolds, null);
+      const untold = value(await act(w, readNorm, { norm: n.id })).norm.passages;
+      assert.deepEqual(untold, [{ ...read, newerCapture: "held", newerCaptureHolds: null }]);
+      const synchronous = value(normOf(w.norms, w.ctx.ann, n.id)).passages;
+      assert.deepEqual(synchronous, [{ ...read, newerCapture: "unread", newerCaptureHolds: null }]);
     },
 
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
@@ -61,12 +67,14 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const n = await norm(w, {}, doc);
-    const live = value(readBundle(w.intake.hold, w.ctx.ann, doc as Id<string>));
-    for (const file of live.files) if (file.held === "large") w.withdrawn.add(file.sha256);
+    inUse(w, doc, false);
+    const none = value(await act(w, readNorm, { norm: n.id })).norm.passages[0];
+    assert.deepEqual([none?.newerCapture, none?.newerCaptureHolds], ["none", null]);
     recapture(w, doc);
     for (const holds of [true, false]) {
       w.passages.holds = holds;
-      assert.equal(value(await act(w, readNorm, { norm: n.id })).norm.passages[0]?.newerCaptureHolds, holds);
+      const read = value(await act(w, readNorm, { norm: n.id })).norm.passages[0];
+      assert.deepEqual([read?.newerCapture, read?.newerCaptureHolds], ["held", holds]);
     }
   },
 
