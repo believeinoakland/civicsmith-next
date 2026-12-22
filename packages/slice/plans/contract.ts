@@ -175,7 +175,7 @@ export declare const PLAN_TEAM_TEXTS: readonly TeamText[];
 // canon:mfsxfm — Action plan
 export type ShortReader = (ctx: CallContext, project: Id<string>, finding: RestsOn) => boolean | null;
 /** Answers the versions of the instructions a run was told, in turn, or `null` for no such run. The composition root
- *  makes it from `slice/assistant`. It asks no caller: plans keeps the answer with what the run proposed. */
+ *  gives `slice/assistant`'s `runInstructions`. It asks no caller: plans keeps the answer with what the run proposed. */
 // canon:mfsxfm — Action plan
 export type InstructionsReader = (run: RunId) => readonly string[] | null;
 
@@ -221,7 +221,7 @@ export type PlansStart = {
 
 /** What plans registers with the scheduler. For each reply recorded, it reads again every open or paused plan of the
  *  same project and of the projects linked to it by a reply, and marks what changed (`PlanMark`); and it notes since
- *  when every promise a matter rests on has been met, for `planReader`. A reply on an action of no project reaches the
+ *  when every promise a matter rests on has been met (`substrate/obligations`' `everyDutyMet`), for `planReader`. A reply on an action of no project reaches the
  *  plan that action came from, and those of no project that share a matter with it. It changes no option, scenario,
  *  judgment or start, asks no AI and no outside host, takes a bounded batch a firing, writes what it found before it
  *  moves its position, marks nothing twice on a second run, and wants no wake with nothing to read. What has waited

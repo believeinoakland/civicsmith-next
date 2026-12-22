@@ -65,8 +65,8 @@ None found.
 
 ## What other packages must offer or change
 **Must change first, for part of the code**
-- **`substrate/obligations`**: `arisingIn` admits a member's session and the assistant alone, and the consumer calls as the scheduler. *Ask:* admit the scheduler, or offer it as a function for a package. Until then no watch is asked about because its promises were met; closing a plan still asks.
-- **`slice/assistant`**: a function that gives a run's instructions with no caller's sight, for `InstructionsReader`. `readRun` answers sessions alone. Until then `instructions` reads `null`, and the disclosure can't name the version.
+- **`substrate/obligations`**: met by `everyDutyMet`, merged with its code (pull request 254), which the consumer asks from the scheduler. `arisingIn` no longer says whether all are met. For the build: `everyDutyMet` says nothing where no duty arises, and what a member is shown says no more than their own `arisingIn` tells them.
+- **`slice/assistant`**: `runInstructions`, added when this landed, fills `InstructionsReader`. Until its code stands `instructions` reads `null`, and the disclosure can't name the version.
 - **`ShortReader`**: the root needs a finding's strength against a project's bar from `slice/publication`, `slice/case-preparation` and `slice/import`. The last gives it already; a published or held finding is known only to have met its own case's bar.
 - **Who registers `cites`**: as in `escalation.md`.
 
@@ -78,7 +78,7 @@ None found.
 - `slice/assistant`: the root gives it `PLAN_WORK` as a `WorkTaken`; such a run reads `closed.differently` of the project's earlier plans (`q97db6`).
 - `slice/guides`: next routes after a reply go by `procedureGuides` and each route's `after`; an outcome's words are `ReplyOutcome`.
 
-**What blocks the code.** The code of `slice/escalation`, `slice/filings` and `slice/action`, and `arisingIn` for one part. Matters, options, scenarios and notes can be written first with stand-ins.
+**What blocks the code.** The code of `slice/escalation`, `slice/filings` and `slice/action`. Matters, options, scenarios and notes can be written first with stand-ins.
 
 ## Items of survey G §2.6, each with one owner
 

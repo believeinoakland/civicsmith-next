@@ -99,3 +99,35 @@
 - `slice/plans`. Changed: `MatterShown`, `OptionSupport`, `OptionAsked.lobbies`, `OptionOrigin`, `OptionProposed`, `optionProposals`, `PlanListed.suspectedAlone`, `PlanShown`, `PlanNote`, `PlanChange`, `ScenarioShown`, `judgeCheckpoint`, `takeUpItem`, `remindMeOfOption`. New: `ShortReader` and `InstructionsReader` (at start), `MatterSupport`, `OutcomeSays`, `RequirementMissing`, `CheckpointUnknown`, `LegalBeside`. Gone: `CheckpointJudged`.
 
 **Checked.** `turbo run typecheck test` on the three packages passes; they hold no test but the type tests, which the type-check runs. `biome check` is clean on their folders.
+
+## Landing
+
+22 December 2026. `main` merged in at pull request 257, without a conflict; the lockfile needed no change. The whole tree type-checks (101 of 101), no citation of the three is stale, and no test was run: none of the packages both sides changed is here, and what was changed below is contract alone.
+
+- **Made here, both small and with no code behind them yet:** `slice/action` has a slot, `registerBundleAction`, that `actionOfFiling` fills, so a hold on an action keeps its drafts, approved texts and packets from a purge. `slice/assistant` has `runInstructions`, which fills `InstructionsReader`.
+- **Met by `main` meanwhile:** `substrate/obligations` answers whether every promise is met by `everyDutyMet`, from the scheduler (pull request 254). `arisingIn` no longer says it, and `slice/plans`' consumer now names the right one.
+- **Left listed, with why:** the op that keeps a member's own advocacy text (`rdj7v6`, `slice/projects`), a new op with shapes still to be designed: until it is added, half of that entry is owned by nobody. An owner for the edge kind `cites` (`kernel/record`, which has code). Dated entries taken by `createFor` (`slice/action`): decision 21 of `plans.md` does without. The Oakland profile's templates, phrasings, evidence standards and legal organizations (`found/jurisdictions`).
+- **Canon changes still to be folded before the code:** plans T1 (`g9q390`), escalation T2 (`ksjztj`, `jd70fs`), filings T1 and T2 (links of `g137f4`). The rest of the three lists can follow.
+- **Notices:** none was open for any of the three, so none was closed. `slice/action`'s open ones are about canon entries, for its own code.
+- **For Bob:** nothing, so there is no `FOR-BOB` file.
+
+**Promises that rest on others, and takers, by package**, for the order of the code:
+
+| Package | What |
+|---|---|
+| `kernel/record` | before all three: who registers `cites` |
+| `slice/determinations` | before all three: `determinationOf`, `breachStands`, its feed, declines |
+| `slice/action` | before all three: `actionOf`, `recordSentFor`, `createFor`, `linkMatter`, `actionsChangedAfter`, `responsesAfter`, clocks and correspondence. It takes `actionOfFiling` (`registerBundleAction`), escalation's `escalationActs` (`registerOutwardActSource`), and the expungings under a hold of each of the three (`registerRemovedUnderHold`) |
+| `slice/content`, `slice/import` | before filings: the passages and accepted findings a sentence rests on |
+| `slice/escalation`, `slice/filings` | before `slice/plans`, which reads where each matter stands from both. They don't need each other |
+| `slice/assistant` | gives plans `runInstructions`; takes `FILINGS_WORK` and `PLAN_WORK`. Neither waits for it: without it nothing is proposed |
+| `slice/publication`, `slice/case-preparation`, `slice/import` | a finding's strength against another project's bar, for the root's `ShortReader`. Until then plans says that it can't be told |
+| `slice/following` | takes `planReader` and `planMarkable` from plans; no watch is asked about for a plan until then |
+| `slice/case-signing` | fills `registerOpened` of all three |
+| `slice/projects` | the op for `rdj7v6`; its page takes `plans` and `remindersLeft` is taken by plans |
+
+Can be written first, on merged packages and stand-ins: escalation's stage table, declines and exit; filings' templates and their reviews; plans' matters, options, scenarios and notes.
+
+## Technical decisions, for harvest map §6
+
+> **The contracts of filings, escalation and plans** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/escalation.md`, points 11 to 25, `filings.md`, points 13 to 36, and `plans.md`, points 15 to 38, each with its structure, which hold every other point with its tradeoff). (a) *An escalation goes on with the determination that takes its own's place.* *Tradeoff:* "one determination" becomes one line of them. (b) *An evaluation is in force only for the reply it judged.* *Tradeoff:* one more evaluation for a second reply that says the same. (c) *A filing that claims a breach waits for a member to state its risk; one that claims none never waits.* *Tradeoff:* a filing that claims nothing can go out with nobody having judged its risk, and the page says so. (d) *Everything pointed out in a text is settled before its approval, the assistant's pointings too; a policy position or an ask for the team's own benefit can be settled by the member's own words that it is neither.* *Tradeoff:* a poor pointing costs a line, and a member may let a real one stand, by name. (e) *A counsel packet needs a named counsel only at the highest tier, and is seen by nobody who may not see a matter it is about.* *Tradeoff:* a packet can say that nobody stated the risk, and a colleague may make a second one unknowing. (f) *A plan may name no project, and may take up another project's determination or question.* *Tradeoff:* less private by default, and two members can read one plan differently. (g) *After a reply no planning run starts by itself; the item offers one.* *Tradeoff:* the help takes a click. (h) *A question somebody concluded is still planned for as suspected, until a member determines.* *Tradeoff:* the page has to say "concluded, not yet determined". (i) *A litigation hold on an action also keeps the texts and packets made for it,* by a slot of `slice/action` that `slice/filings` fills. *Tradeoff:* one more thing for the root to wire, and one forgotten is silent.

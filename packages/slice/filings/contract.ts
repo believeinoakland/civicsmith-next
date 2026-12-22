@@ -1321,8 +1321,8 @@ export type TextOfAction = {
  *  once. */
 export declare const textsOfAction: (filings: Filings, ctx: CallContext, action: ActionId) => readonly TextOfAction[];
 /** Takes the handle and a bundle, and returns the action a text or a packet of that id is for, or `null`, for the check
- *  by which a hold on the action keeps it from a purge too (`slice/action`'s `holdCheck`). Internal: it applies no
- *  sight. */
+ *  by which a hold on the action keeps it from a purge too (`slice/action`'s `registerBundleAction`). Internal: it
+ *  applies no sight. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export declare const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId | null;

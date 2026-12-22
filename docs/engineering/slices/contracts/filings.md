@@ -66,7 +66,7 @@ None found.
 - **A list of phrasings, English at least, for assertions, positions and own benefit.** `found/jurisdictions` holds only what a profile adds. *Recommend* that the lists stand in this package's `src/`, from the old `action-grammar`. Not a contract change.
 
 - **`slice/projects`** (`rdj7v6`): an op that keeps a member's own advocacy text, with the check as `checkOwnWords` answered it, in their own hidden project, never opened with it. This package lives in the team's scope and can't. Until then the check is given and not kept, and half of the entry is missing.
-- **`slice/action`**: `holdCheck` should ask which action a bundle of another package is for (`actionOfFiling`), by a slot. Until then a hold on the action alone stops an expunging here but not a purge of the draft by itself.
+- **`slice/action`**: `registerBundleAction`, added when this landed, takes `actionOfFiling`, so that `holdCheck` counts a hold on a text's action. Until its code stands a hold on the action alone stops an expunging here but not a purge of the draft by itself.
 
 **Smaller**
 - `found/jurisdictions`, data: the Oakland profile has no templates, phrasings, evidence standards or legal organizations to show (survey C6). Until it has, a team there writes its own words.
