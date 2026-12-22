@@ -660,8 +660,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
- *  would paint more images than one reading lists (65,536) or make as many links. At least one page is read, however
- *  many it holds. */
+ *  would paint more images than one reading lists (65,536) or make more links than that, the files attached to the whole
+ *  document counting as links of its first page. At least one page is read, however many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;

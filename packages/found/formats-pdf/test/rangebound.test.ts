@@ -235,6 +235,31 @@ test("very many links end a range before the page that would pass what one lists
   ]);
 });
 
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("the files attached to the whole count as links of its first page, so they end its range sooner", async () => {
+  const page = (text: string, n: number) => ({ content: T(text), extra: `/Annots [${"30 0 R ".repeat(n)}]` });
+  const open = await openPdfRange(
+    doc([page("one", 1), page("two", 35_535), page("three", 1)], {
+      objs: {
+        1: `<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [${"(a) 41 0 R ".repeat(30_000)}] >> >> >>`,
+        30: "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (https://example.org/) >> >>",
+        40: { dict: "/Type /EmbeddedFile", data: "kept" },
+        41: "<< /Type /Filespec /F (kept.txt) /EF << /F 40 0 R >> >>",
+      },
+    }),
+  );
+  const got: [number, number][] = [];
+  for (let from = 0; from < 3; ) {
+    const r = await open.range({ from });
+    got.push([r.count, r.links.length]);
+    from += r.count;
+  }
+  assert.deepEqual(got, [
+    [2, 65_536],
+    [1, 1],
+  ]);
+});
+
 test("maxBytes is judged against each page's own decoded size: a heavy page among light ones is a range of its own", async () => {
   const unit = T("w") + "\n";
   const heavy = flate(unit.repeat(2000)); // about 2000 * 33 decoded bytes
