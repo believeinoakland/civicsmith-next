@@ -1,0 +1,800 @@
+// What others can check a capture by: what each arrival owes and when it is asked for, how each asking came out, whose
+// choice an archive save is, the team's signed receipts, and what a cut file carries of its container.
+import assert from "node:assert/strict";
+import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signatures";
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Observation } from "@civicsmith/kernel-provenance";
+import { parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type ArchiveSaveChoice,
+  type Attestations,
+  archiveFolder,
+  archiveRows,
+  archiveSaving,
+  armAttestations,
+  attemptsAfter,
+  attestationsOf,
+  beginOwnBrowserFetch,
+  cutAddress,
+  FETCH_PACKAGE,
+  fetchAddress,
+  forgetDocument,
+  type NoArchiveSave,
+  OWN_BROWSER_COSTS,
+  parseStatementKind,
+  reachabilityOf,
+  requestArchiveSave,
+  requestTimestamp,
+  retryAttestations,
+  setArchiveSaving,
+  signStatement,
+  TEAM_NAMESPACE,
+  teamKeys,
+  timestampMade,
+  timestampToken,
+} from "../../contract.ts";
+import {
+  archiveSaves,
+  authoritiesAnswer,
+  digestSent,
+  REJECTED,
+  saved,
+  stamped,
+  stampsAsked,
+  TSA,
+} from "./authority.ts";
+import type { Sent } from "./internet.ts";
+import {
+  at,
+  bounds,
+  DAY,
+  HOUR,
+  MINUTE,
+  named,
+  PAGE,
+  refusedWith,
+  SIGNING_KEY,
+  START,
+  value,
+  type World,
+  web,
+  world,
+} from "./support.ts";
+
+const TSAS = ["http://timestamp.digicert.com", "http://timestamp.sectigo.com", "http://rfc3161.ai.moda"];
+const ARCHIVE = "web.archive.org/save (anonymous)";
+
+/** A page fetched openly from its publisher by the caller. */
+const direct = (ctx: CallContext, address = PAGE, signedInAs: "member" | null = null): Observation => ({
+  route: "direct",
+  locator: { locator: "address", address },
+  fetch: { retrievedFrom: address, onBehalfOf: ctx.caller, directedBy: { directed: "none" }, signedInAs },
+  servedBy: "records.example.gov",
+  hostAlone: true,
+  otherOrigins: [],
+});
+const COPY = `https://web.archive.org/web/20200102030405id_/${PAGE}`;
+const fromArchive = (ctx: CallContext): Observation => ({
+  route: "archive",
+  locator: { locator: "address", address: PAGE },
+  fetch: { retrievedFrom: COPY, onBehalfOf: ctx.caller, directedBy: { directed: "none" }, signedInAs: null },
+  archive: "web.archive.org",
+  archivedAt: at(Date.UTC(2020, 0, 2, 3, 4, 5)),
+});
+const UPLOAD: Observation = {
+  route: "upload",
+  locator: { locator: "in_hand", custody: "handed over at the counter" },
+  source: { source: "stated", giver: "the city clerk" },
+};
+const cut = (container: Sha256Hex, innerPath = "a.pdf"): Observation => ({ route: "unpacked", container, innerPath });
+const IN_PERSON: Observation = {
+  route: "in_person",
+  locator: { locator: "in_hand", custody: "my own recording" },
+  madeAt: at(START),
+  deviceOrSetting: "a phone",
+  attestation: "I made it",
+};
+
+async function begun(state: DurableObjectState, options?: Parameters<typeof world>[1]) {
+  const w = await world(state, options);
+  authoritiesAnswer(w.net);
+  archiveSaves(w.net);
+  return { w, ann: await w.as("ann") };
+}
+
+const standing = (w: World, ctx: CallContext, capture: Sha256Hex): Attestations =>
+  value(attestationsOf(w.fetching, ctx, capture));
+
+/** Runs the consumer at its own wake, answering when that was. */
+async function atWake(w: World): Promise<number> {
+  const wake = await armAttestations(w.fetching);
+  if (wake === null) assert.fail("nothing is wanted");
+  w.clock.advance(Math.max(0, Date.parse(wake) - w.clock.now()));
+  const fired = await w.fire();
+  assert.deepEqual([fired.threw, fired.held], [[], []]);
+  return Date.parse(wake);
+}
+
+const failing = (w: World) => {
+  w.net.on(TSA, "no_answer");
+  w.net.on(/\/save\//, { status: 523 });
+};
+
+const save = async (w: World, who: "ann" | "bo", capture: Sha256Hex) =>
+  w.ask(await w.as(who), requestArchiveSave, { capture });
+const turn = async (w: World, on: boolean) => w.done(await w.as("adm"), setArchiveSaving, { on });
+
+export const Cases = casesObject({
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  // canon:yevgcz — Co-attestation
+  "a capture is owed both attestations in its own commit, asking no one, and is given them at the consumer's next run":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = w.capture(ann, "minutes", direct(ann));
+      assert.equal(w.net.sent.length, 0);
+      assert.deepEqual(standing(w, ann, capture), {
+        attempts: [],
+        owed: ["timestamp", "archive_save"],
+        noArchiveSave: null,
+        archiveSaveEnded: null,
+        coAttested: false,
+        signedReceipts: [],
+        carried: [],
+      });
+      assert.equal(await atWake(w), START);
+      const held = standing(w, ann, capture);
+      const [timestamp, copy] = held.attempts;
+      assert.ok(timestamp?.kind === "timestamp" && timestamp.outcome === "held");
+      const { token, ...stated } = timestamp;
+      assert.deepEqual(stated, {
+        kind: "timestamp",
+        outcome: "held",
+        service: TSAS[0],
+        states: at(START),
+        asked: "at_capture",
+        at: at(START),
+      });
+      assert.deepEqual(copy, {
+        kind: "archive_save",
+        outcome: "held",
+        service: ARCHIVE,
+        copy: `https://web.archive.org/web/20261222093000/${PAGE}`,
+        asked: "at_capture",
+        at: at(START),
+      });
+      assert.deepEqual([held.owed, held.coAttested], [[], true]);
+      const bytes = value(timestampToken(w.fetching, ann, capture, token));
+      assert.equal(sha256(bytes), token);
+      assert.equal(timestampInstant(bytes).ok, true);
+      refusedWith(timestampToken(w.fetching, ann, capture, capture), "token_unknown");
+      // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+      assert.equal(await armAttestations(w.fetching), null);
+      // Asked anonymously: an authority is sent the digest and an archive the address, with nothing of who asks.
+      assert.equal(w.net.sent.length, 2);
+      for (const sent of w.net.sent) {
+        if (TSA.test(sent.address)) assert.equal(digestSent(sent), capture);
+        assert.ok(!sent.headers.some(({ name }) => name === "user-agent" || name === "authorization"));
+      }
+      assert.deepEqual(saved(w.net), [PAGE]);
+    },
+
+  "what is held already is not owed again, and a capture its caller may not see is refused": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    await atWake(w);
+    w.capture(ann, "minutes", direct(ann));
+    assert.deepEqual(standing(w, ann, capture).owed, []);
+    refusedWith(attestationsOf(w.fetching, ann, sha256("other")), "capture_unseen");
+    refusedWith(timestampToken(w.fetching, ann, sha256("other"), sha256("x")), "capture_unseen");
+    refusedWith(await retryAttestations(w.fetching, ann, sha256("other")), "capture_unseen");
+    for (const other of [sha256("other"), "nothing" as Sha256Hex]) {
+      refusedWith(await w.ask(ann, requestTimestamp, { capture: other }), "capture_unseen");
+      refusedWith(await w.ask(ann, requestArchiveSave, { capture: other }), "capture_unseen");
+    }
+  },
+
+  // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
+  "each authority is asked in turn, each failure is kept with its reason, and only the right token is taken": async (
+    state,
+  ) => {
+    const { w } = await begun(state);
+    const why: string[] = [];
+    for (const [n, [first, second]] of (
+      [
+        ["unreachable", { body: "not a token" }],
+        [REJECTED, (sent: Sent) => stamped(sent, sent.at, { digest: true })],
+        [{ status: 500 }, (sent: Sent) => stamped(sent, sent.at, { nonce: true })],
+      ] as const
+    ).entries()) {
+      w.net.on("http://timestamp.digicert.com", first);
+      w.net.on("http://timestamp.sectigo.com", second);
+      const ann = await w.as("ann");
+      const { capture } = w.capture(ann, `minutes ${n}`, UPLOAD);
+      await atWake(w);
+      const { attempts } = standing(w, ann, capture);
+      why.push(...attempts.map((attempt) => (attempt.outcome === "failed" ? attempt.why : attempt.service)));
+      w.clock.advance(MINUTE);
+    }
+    assert.deepEqual(why, [
+      ...["not_reached", "unreadable", TSAS[2]],
+      ...["refused", "other_bytes", TSAS[2]],
+      ...["refused", "other_request", TSAS[2]],
+    ]);
+  },
+
+  "a token whose instant cannot be read is held, saying so": async (state) => {
+    const { w, ann } = await begun(state);
+    authoritiesAnswer(w.net, { instant: true });
+    const { capture } = w.capture(ann, "minutes", UPLOAD);
+    await atWake(w);
+    const [held] = standing(w, ann, capture).attempts;
+    assert.ok(held?.kind === "timestamp" && held.outcome === "held" && held.states === null);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "where every service asked failed it is asked again an hour and a day later, and then left as failed": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    failing(w);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    const first = await atWake(w);
+    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "archive_save"]);
+    const second = await atWake(w);
+    assert.ok(second - first >= HOUR && second - first < HOUR + MINUTE);
+    const third = await atWake(w);
+    assert.ok(third - second >= DAY && third - second < DAY + MINUTE);
+    const left = standing(w, ann, capture);
+    assert.deepEqual([left.owed, left.noArchiveSave, left.coAttested], [[], null, false]);
+    assert.equal(left.attempts.length, 12);
+    assert.ok(left.attempts.every(({ outcome, asked }) => outcome === "failed" && asked === "at_capture"));
+    assert.equal(await armAttestations(w.fetching), null);
+    // A member may ask again at any time.
+    authoritiesAnswer(w.net);
+    const stamp = await w.done(ann, requestTimestamp, { capture });
+    assert.deepEqual([stamp.outcome, stamp.outcome === "held" && stamp.asked], ["held", "later"]);
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a service the team's own pace holds was not asked, which spends no try and is told as such": async (state) => {
+    const { w, ann } = await begun(state);
+    w.net.on(/\/save\//, { status: 429, headers: { "retry-after": "7200" } });
+    const one = w.capture(ann, "one", direct(ann));
+    await atWake(w);
+    const two = w.capture(ann, "two", direct(ann, `${PAGE}/2`));
+    // The archive is held for two hours: the second capture is owed its save, untried, until then.
+    const asked = saved(w.net).length;
+    await atWake(w);
+    assert.deepEqual(
+      standing(w, ann, two.capture).attempts.map(({ kind }) => kind),
+      ["timestamp"],
+    );
+    assert.equal(saved(w.net).length, asked);
+    assert.deepEqual(standing(w, ann, two.capture).owed, ["archive_save"]);
+    const paced = await w.done(ann, requestArchiveSave, { capture: one.capture });
+    assert.ok(paced.outcome === "paced" && Date.parse(paced.until) >= START + 2 * HOUR);
+    archiveSaves(w.net);
+    await atWake(w);
+    await atWake(w);
+    assert.equal(standing(w, ann, one.capture).coAttested, true);
+    assert.equal(standing(w, ann, two.capture).coAttested, true);
+  },
+
+  "a timestamp a member asks for while every authority is held is owed, and asked for then": async (state) => {
+    const { w, ann } = await begun(state);
+    w.net.on(TSA, { status: 503 });
+    const { capture } = w.capture(ann, "minutes", UPLOAD, null);
+    assert.equal((await w.done(ann, requestTimestamp, { capture })).outcome, "failed");
+    assert.deepEqual(standing(w, ann, capture).owed, [], "a member's own failed asking is not retried by itself");
+    const paced = await w.done(ann, requestTimestamp, { capture });
+    assert.equal(paced.outcome, "paced");
+    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp"]);
+    authoritiesAnswer(w.net);
+    assert.equal(w.alarm(), paced.outcome === "paced" && paced.until);
+    await atWake(w);
+    assert.equal(standing(w, ann, capture).attempts.at(-1)?.asked, "later");
+  },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  "more than one run's work is asked for a batch at a time, what has waited longest first": async (state) => {
+    const { w, ann } = await begun(state, { settings: { appetitePerMinute: 60 } });
+    const captures: Sha256Hex[] = [];
+    for (let n = 0; n < 12; n++) {
+      captures.push(w.capture(ann, `n${n}`, UPLOAD).capture);
+      w.clock.advance(1);
+    }
+    w.clock.advance(HOUR);
+    await w.fire();
+    const stamped = captures.map((capture) => standing(w, ann, capture).attempts.length > 0);
+    assert.deepEqual(stamped, [...Array(10).fill(true), false, false]);
+    await atWake(w);
+    assert.ok(captures.every((capture) => standing(w, ann, capture).attempts.length > 0));
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "two runs at once ask for one attestation once, and one cut short is taken up again": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    let answer = () => {};
+    w.net.waits = new Promise((settle) => {
+      answer = settle;
+    });
+    const first = w.fire();
+    while (w.net.sent.length === 0) await new Promise((settle) => setImmediate(settle));
+    // The copy starts again while the first run still waits.
+    const { w: again } = await begun(state);
+    await again.fire();
+    assert.equal(stampsAsked(again.net), 0);
+    assert.deepEqual(saved(again.net), [PAGE]);
+    answer();
+    await first;
+    assert.equal(standing(w, ann, capture).coAttested, true);
+    assert.deepEqual([stampsAsked(w.net), saved(w.net).length], [1, 0]);
+    // One whose holder never came back is taken up once its claim has ended.
+    const other = w.capture(ann, "other", direct(ann)).capture;
+    w.net.waits = new Promise(() => {});
+    void w.fire();
+    while (w.net.sent.length === 1) await new Promise((settle) => setImmediate(settle));
+    const { w: later } = await begun(state, { startedAt: START + 3 * MINUTE });
+    await later.fire();
+    assert.equal(stampsAsked(later.net), 0);
+    await atWake(later);
+    assert.ok(later.clock.now() >= START + 10 * MINUTE);
+    assert.equal(standing(later, ann, other).coAttested, true);
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a member's own asking made while the consumer asks for the same asks nothing, and is owed until that one ends":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = w.capture(ann, "minutes", direct(ann));
+      let answer = () => {};
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const wake = await armAttestations(w.fetching);
+      assert.ok(wake !== null);
+      const first = w.fire();
+      while (w.net.sent.length === 0) await new Promise((settle) => setImmediate(settle));
+      const [asking] = w.net.sent.map(({ address }) => (TSA.test(address) ? "timestamp" : "archive_save"));
+      assert.equal(asking, "timestamp");
+      const stamp = await w.done(ann, requestTimestamp, { capture });
+      assert.deepEqual([stamp.outcome, stamp.kind], ["paced", "timestamp"]);
+      value(await retryAttestationsWhile(w, ann, capture, answer));
+      await first;
+      assert.deepEqual([stampsAsked(w.net), saved(w.net).length], [1, 1]);
+      const held = standing(w, ann, capture);
+      assert.deepEqual([held.owed, held.coAttested, held.attempts.length], [[], true, 2]);
+      // And the consumer leaves to a member's asking what that one is asking for.
+      const other = w.capture(ann, "other", direct(ann, `${PAGE}/2`)).capture;
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const before = w.net.sent.length;
+      const saving = save(w, "ann", other);
+      while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+      const run = w.fire();
+      while (w.net.sent.length === before + 1) await new Promise((settle) => setImmediate(settle));
+      answer();
+      await Promise.all([saving, run]);
+      assert.equal(saved(w.net).length, 2);
+      assert.equal(standing(w, ann, other).coAttested, true);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an answer that comes after its document has gone is not kept": async (state) => {
+    const { w, ann } = await begun(state);
+    const inFlight = async (asking: () => Promise<unknown>) => {
+      let answer = () => {};
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const before = w.net.sent.length;
+      const going = asking();
+      while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+      return async () => {
+        answer();
+        w.net.waits = null;
+        return going;
+      };
+    };
+    const kept = () => value(read(w.start.store, sql`SELECT document FROM ${table("attestation")}`)).length;
+    const wanted = () => value(read(w.start.store, sql`SELECT document FROM ${table("wanted")}`)).length;
+    const one = w.capture(ann, "one", UPLOAD);
+    const run = await inFlight(() => w.fire());
+    w.inTx((tx) => forgetDocument(w.fetching, tx, one.document));
+    await run();
+    assert.deepEqual([kept(), wanted()], [0, 0]);
+    const two = w.capture(ann, "two", UPLOAD, null);
+    for (const [answers, code] of [
+      [(sent: Sent) => stamped(sent, sent.at), "capture_unseen"],
+      [{ status: 503 }, "capture_unseen"],
+    ] as const) {
+      w.clock.advance(HOUR);
+      w.net.on(TSA, answers);
+      const asked = await inFlight(() => w.ask(ann, requestTimestamp, { capture: two.capture }));
+      w.inTx((tx) => forgetDocument(w.fetching, tx, two.document));
+      refusedWith((await asked()) as object, code);
+      assert.deepEqual([kept(), wanted()], [0, 0]);
+    }
+  },
+
+  "a capture whose document is gone from the record is asked nothing over": async (state) => {
+    const { w, ann } = await begun(state);
+    const { document } = w.capture(ann, "minutes", direct(ann));
+    value(registerHoldCheck(w.store, async () => false));
+    value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: document }));
+    await w.fire();
+    assert.deepEqual(w.net.sent, []);
+    assert.equal(await armAttestations(w.fetching), null);
+  },
+
+  // ---- whose choice an archive save is ----
+
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  "the member's choice for one capture stands over the team's setting, either way": async (state) => {
+    const { w, ann } = await begun(state);
+    await turn(w, false);
+    const choose = (bytes: string, choice: ArchiveSaveChoice) => {
+      const { capture } = w.capture(ann, bytes, direct(ann, `${PAGE}/${bytes}`), choice);
+      const { owed, noArchiveSave } = standing(w, ann, capture);
+      return [owed.includes("archive_save"), noArchiveSave];
+    };
+    assert.deepEqual(choose("a", "ask"), [true, null]);
+    assert.deepEqual(choose("b", "declined"), [false, "declined"]);
+    assert.deepEqual(choose("c", "team_setting"), [false, "team_off"]);
+    // One act that left it to the setting tells more than one that declined, and one that asks outweighs both.
+    assert.deepEqual(choose("b", "team_setting"), [false, "team_off"]);
+    assert.deepEqual(choose("c", "declined"), [false, "team_off"]);
+    assert.deepEqual(choose("c", "ask"), [true, null]);
+    await turn(w, true);
+    assert.deepEqual(choose("d", "team_setting"), [true, null]);
+    assert.deepEqual(choose("e", "declined"), [false, "declined"]);
+    assert.deepEqual(choose("b", "declined"), [false, "team_off"], "turned on, it asks for nothing captured before");
+  },
+
+  // canon:y830vm — An administrator's powers beyond membership, and nothing else
+  "the setting is on until an administrator turns it off, and every session and the assistant read it": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const seen = async (who: "ann" | "run") => value(await w.ask(await w.as(who), archiveSaving, {}));
+    assert.deepEqual(await seen("run"), { on: true, setBy: null, at: null });
+    refusedWith(await w.ask(ann, setArchiveSaving, { on: false }), "not_an_administrator");
+    refusedWith(await w.ask(await w.as("run"), setArchiveSaving, { on: false }), "assistant_fenced");
+    const off = await turn(w, false);
+    assert.deepEqual(off, { on: false, setBy: "adm", at: at(START) });
+    assert.deepEqual(await seen("ann"), off);
+    w.here.gone.add("adm");
+    refusedWith(await w.ask(await w.as("adm"), setArchiveSaving, { on: true }), "not_a_session");
+  },
+
+  "turned off, the setting ends each save owed by it alone, and the capture says so with when from then on": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const byTeam = w.capture(ann, "team", direct(ann)).capture;
+    const byMember = w.capture(ann, "member", direct(ann, `${PAGE}/2`), "ask").capture;
+    const tried = w.capture(ann, "tried", direct(ann, `${PAGE}/3`)).capture;
+    failing(w);
+    await atWake(w);
+    w.clock.advance(MINUTE);
+    await turn(w, false);
+    const ended = at(w.clock.now());
+    for (const capture of [byTeam, tried]) {
+      const { noArchiveSave, archiveSaveEnded, owed } = standing(w, ann, capture);
+      assert.deepEqual([noArchiveSave, archiveSaveEnded, owed], ["team_turned_off", ended, ["timestamp"]]);
+    }
+    assert.deepEqual(standing(w, ann, byMember).owed, ["timestamp", "archive_save"]);
+    w.clock.advance(HOUR);
+    await turn(w, true);
+    assert.equal(standing(w, ann, byTeam).archiveSaveEnded, ended, "unmoved when it is turned on again");
+    archiveSaves(w.net);
+    const before = saved(w.net).length;
+    await atWake(w);
+    assert.deepEqual(saved(w.net).slice(before), [`${PAGE}/2`]);
+    // A member may still ask for the one that ended.
+    assert.equal(value(await save(w, "ann", byTeam)).written.outcome, "held");
+    const now = standing(w, ann, byTeam);
+    assert.deepEqual([now.noArchiveSave, now.archiveSaveEnded], [null, null]);
+  },
+
+  "the setting is read again before an archive is asked for its sake": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    // As a save owed by a commit that landed after the setting was turned off, whose act had read it on.
+    await turn(w, false);
+    state.storage.sql.exec(
+      `UPDATE "${String([...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%wanted' AND type = 'table'")][0]?.name)}" SET state = 'owed', ended = NULL WHERE kind = 'archive_save'`,
+    );
+    await atWake(w);
+    assert.deepEqual(saved(w.net), []);
+    assert.equal(standing(w, ann, capture).noArchiveSave, "team_turned_off");
+  },
+
+  "nothing that was received, signed in for, brought from an archive, cut out or made in person is saved": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const container = w.capture(ann, "a zip", UPLOAD).capture;
+    for (const [bytes, observed, why] of [
+      ["received", UPLOAD, "received"],
+      ["signed in", direct(ann, PAGE, "member"), "signed_in"],
+      ["archived", fromArchive(ann), "from_archive"],
+      ["cut", cut(container), "unpacked"],
+      ["made", IN_PERSON, "in_person"],
+    ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
+      const { capture } = w.capture(ann, bytes, observed, "ask");
+      const { noArchiveSave, owed } = standing(w, ann, capture);
+      assert.deepEqual([noArchiveSave, owed.includes("archive_save")], [why, false], bytes);
+      refusedWith(await save(w, "ann", capture), "not_archivable");
+    }
+    // The same bytes, once fetched openly as well, may be asked for: at the address that arrival came from.
+    const { capture } = w.capture(ann, "received", direct(ann, `${PAGE}/open`));
+    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "archive_save"]);
+    assert.equal(value(await save(w, "ann", capture)).written.outcome, "held");
+    assert.deepEqual(saved(w.net), [`${PAGE}/open`]);
+  },
+
+  "an archive that names no copy, or refuses, gave none": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    for (const [answers, why] of [
+      [{ status: 200, body: "queued" }, "no_copy_named"],
+      // One of another address, or of another time, shows nothing of the capture.
+      [{ status: 302, headers: { location: "/web/20261222093000/https://other.example.com/" } }, "no_copy_named"],
+      [{ status: 302, headers: { location: `/web/20010101000000/${PAGE}` } }, "no_copy_named"],
+      [{ status: 302, headers: { location: `/web/2026/${PAGE}` } }, "no_copy_named"],
+      [{ status: 520 }, "refused"],
+      ["unreachable", "not_reached"],
+    ] as const) {
+      w.net.on(/\/save\//, answers);
+      const brought = value(await save(w, "ann", capture)).written;
+      assert.ok(brought.outcome === "failed" && brought.why === why, why);
+      w.clock.advance(MINUTE);
+    }
+    assert.equal(standing(w, ann, capture).coAttested, false);
+    // The archive's own spelling of the address is the address.
+    w.net.on(/\/save\//, ({ at: sent }) => ({
+      headers: {
+        "content-location": `/web/${new Date(sent - 20 * MINUTE).toISOString().slice(0, 19).replace(/[-:T]/g, "")}/http://records.example.gov:80/minutes/2026-03`,
+      },
+    }));
+    assert.equal(value(await save(w, "ann", capture)).written.outcome, "held");
+  },
+
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+  "a retry asks for what is not held, and an archive only where a member or the setting on now chose it": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state, { signingKey: undefined });
+    failing(w);
+    const declined = w.capture(ann, "declined", direct(ann), "declined").capture;
+    const setting = w.capture(ann, "setting", direct(ann, `${PAGE}/2`)).capture;
+    const asked = w.capture(ann, "asked", direct(ann, `${PAGE}/3`), "ask").capture;
+    authoritiesAnswer(w.net);
+    archiveSaves(w.net);
+    const bo = await w.as("bo");
+    const retry = async (capture: Sha256Hex) => value(await retryAttestations(w.fetching, bo, capture));
+    const first = await retry(declined);
+    assert.deepEqual([first.attempts.length, first.noArchiveSave, saved(w.net)], [1, "declined", []]);
+    assert.equal(first.attempts[0]?.asked, "later");
+    await turn(w, false);
+    w.clock.advance(MINUTE);
+    assert.equal((await retry(setting)).coAttested, false);
+    w.clock.advance(MINUTE);
+    assert.equal((await retry(asked)).coAttested, true);
+    await turn(w, true);
+    w.clock.advance(MINUTE);
+    assert.equal((await retry(setting)).coAttested, true);
+    // What is held is not asked for again.
+    const before = w.net.sent.length;
+    await retry(setting);
+    assert.equal(w.net.sent.length, before);
+    for (const who of ["run", "scheduler", "operator"] as const)
+      refusedWith(await retryAttestations(w.fetching, await w.as(who), setting), "not_a_session");
+  },
+
+  // ---- a file cut from a container ----
+
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  "a file cut from a container is owed nothing of its own and carries each container's, nearest first": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const outer = w.capture(ann, "outer", direct(ann)).capture;
+    const inner = w.capture(ann, "inner", cut(outer, "inner.zip")).capture;
+    const file = w.capture(ann, "file", cut(inner)).capture;
+    assert.deepEqual(standing(w, ann, file).owed, []);
+    assert.equal(standing(w, ann, file).coAttested, false);
+    // Asking again for the file asks for its containers.
+    const after = value(await retryAttestations(w.fetching, ann, file));
+    assert.deepEqual(after.attempts, []);
+    assert.deepEqual(
+      after.carried.map(({ container, attempts, coAttested }) => [container, attempts.length, coAttested]),
+      [
+        [inner, 1, false],
+        [outer, 2, true],
+      ],
+    );
+    assert.equal(after.coAttested, true);
+    assert.equal(after.noArchiveSave, "unpacked");
+    // A member may still ask for a timestamp of the file's own.
+    w.clock.advance(MINUTE);
+    assert.equal((await w.done(ann, requestTimestamp, { capture: file })).outcome, "held");
+    assert.equal(standing(w, ann, file).attempts.length, 1);
+  },
+
+  // ---- the team's signature ----
+
+  // canon:9s2frx — The team signs its own receipt for an archive-sourced capture
+  // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+  "the team signs a receipt of an archive's copy, as an SSH signature its own namespace alone verifies": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state, { signingKey: SIGNING_KEY });
+    const { capture } = w.capture(ann, "minutes", fromArchive(ann));
+    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "signed_receipt"]);
+    await atWake(w);
+    const { signedReceipts, owed } = standing(w, ann, capture);
+    assert.deepEqual(owed, []);
+    const [receipt] = signedReceipts;
+    assert.ok(receipt);
+    assert.equal(
+      receipt.statement,
+      `{"fetchedAt":"${at(START)}","fetchedFrom":"${COPY}","kind":"capture-receipt/1","sha256":"${capture}"}\n`,
+    );
+    const message = new TextEncoder().encode(receipt.statement);
+    assert.equal(TEAM_NAMESPACE, NS_TEAM);
+    assert.equal((await verifySshsig(receipt.signature, message, TEAM_NAMESPACE, [receipt.publicKey])).ok, true);
+    const other = await verifySshsig(receipt.signature, message, "bio-ratify", [receipt.publicKey]);
+    assert.equal(other.ok, false);
+    assert.deepEqual(teamKeys(w.fetching), [{ publicKey: receipt.publicKey, firstUsed: at(START) }]);
+    assert.match(receipt.publicKey, /^ssh-ed25519 AAAA/);
+  },
+
+  "a receipt waits for a signing key without holding the alarm, and a start with one finds it": async (state) => {
+    for (const signingKey of [undefined, "", "no key", "AAAA", 7]) {
+      const { w, ann } = await begun(state, { signingKey });
+      const { capture } = w.capture(ann, `minutes ${String(signingKey)}`, fromArchive(ann));
+      w.clock.advance(HOUR);
+      const fired = await w.fire();
+      assert.deepEqual([fired.threw, fired.held], [[], []]);
+      assert.deepEqual(standing(w, ann, capture).owed, ["signed_receipt"], String(signingKey));
+      assert.equal(await armAttestations(w.fetching), null);
+      refusedWith(
+        await signStatement(w.fetching, value(parseStatementKind("week-seal/1")), capture),
+        "signing_key_missing",
+      );
+      assert.deepEqual(teamKeys(w.fetching), []);
+    }
+    const { w, ann } = await begun(state, {
+      signingKey: `-----BEGIN PRIVATE KEY-----\n${SIGNING_KEY}\n-----END PRIVATE KEY-----\n`,
+    });
+    assert.equal(w.alarm(), at(START));
+    await w.fire();
+    assert.deepEqual(standing(w, ann, sha256("minutes undefined")).owed, []);
+  },
+
+  "a statement for another package says its kind and its digest": async (state) => {
+    const { w } = await begun(state, { signingKey: SIGNING_KEY });
+    const digest = sha256("the week");
+    const made = value(await signStatement(w.fetching, value(parseStatementKind("week-seal/1")), digest));
+    assert.equal(made.statement, `{"kind":"week-seal/1","sha256":"${digest}"}\n`);
+    const message = new TextEncoder().encode(made.statement);
+    assert.equal((await verifySshsig(made.signature, message, NS_TEAM, [made.publicKey])).ok, true);
+  },
+
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  "bytes the team made are timestamped by their digest, and nothing is kept": async (state) => {
+    const { w } = await begun(state);
+    const made = new TextEncoder().encode("a sealed week");
+    const answer = value(await timestampMade(w.fetching, made));
+    assert.deepEqual([answer.service, answer.states], [TSAS[0], at(START)]);
+    assert.equal(digestSent(w.net.sent[0] as Sent), sha256(made));
+    assert.equal(stampsAsked(w.net), 1);
+    assert.deepEqual(value(read(w.start.store, sql`SELECT * FROM ${table("attestation")}`)), []);
+    w.net.on(TSA, { status: 503 });
+    w.clock.advance(MINUTE);
+    refusedWith(await timestampMade(w.fetching, made), "refused");
+    refusedWith(await timestampMade(w.fetching, made), "host_held", { until: at(w.clock.now() + 30_000) });
+  },
+
+  // ---- when a document or an address goes ----
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a document that goes takes everything held here of its captures, and no other's": async (state) => {
+    const { w, ann } = await begun(state, { signingKey: SIGNING_KEY });
+    const one = w.capture(ann, "one", fromArchive(ann));
+    const two = w.capture(ann, "two", direct(ann));
+    await atWake(w);
+    const three = w.capture(ann, "three", direct(ann, `${PAGE}/3`), "declined");
+    const held = () =>
+      FETCH_PACKAGE.tables.flatMap((declared) => value(read(w.start.store, sql`SELECT * FROM ${declared}`)));
+    for (const { document } of [one, three]) {
+      w.inTx((tx) => forgetDocument(w.fetching, tx, document));
+      assert.ok(!held().some((row) => row.document === document));
+    }
+    assert.equal(standing(w, ann, two.capture).coAttested, true);
+    assert.equal(teamKeys(w.fetching).length, 1);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is kept nowhere here as it was": async (state) => {
+    const { w, ann } = await begun(state, { signingKey: SIGNING_KEY });
+    const paid = "https://paid.example.org/results?name=jane+doe&b=1";
+    const respelled = "https://paid.example.org/results?b=1&name=jane+doe";
+    w.net.on(paid, { body: "x" });
+    const listed = [
+      "http://www.paid.example.org:80/results?b=1&name=jane%20doe",
+      paid,
+      "https://paid.example.org/other",
+    ];
+    w.net.on(/cdx/, {
+      body: JSON.stringify([
+        ["timestamp", "original", "mimetype", "statuscode", "digest"],
+        ...listed.map((original, n) => [`2020010100000${n}`, original, "text/html", "200", `D${n}`]),
+      ]),
+    });
+    const folder = async (who: "ann" | "bo") =>
+      value(await archiveFolder(w.fetching, await w.as(who), named("https://paid.example.org/x"), at(START))).rows.map(
+        ({ original }) => original,
+      );
+    assert.deepEqual(new Set(await folder("ann")), new Set(listed));
+    value(await archiveRows(w.fetching, ann, named(paid), at(START)));
+    // Another address leads there, and a member began it in their own browser.
+    w.net.on(PAGE, { status: 302, headers: { location: paid } });
+    value(await fetchAddress(w.fetching, ann, named(), bounds()));
+    value(await w.ask(ann, beginOwnBrowserFetch, { address: web(paid), costsShown: OWN_BROWSER_COSTS }));
+    const near = "https://paid.example.org/results?b=1&name=jane+doe2";
+    w.net.on(near, { body: "x" });
+    w.clock.advance(MINUTE);
+    value(await fetchAddress(w.fetching, ann, named(near), bounds()));
+    value(await fetchAddress(w.fetching, ann, named(paid), bounds()));
+    const { capture } = w.capture(ann, "result", direct(ann, paid));
+    await atWake(w);
+    assert.equal(standing(w, ann, capture).coAttested, true);
+    w.inTx((tx) => cutAddress(w.fetching, tx, web(respelled), web("https://paid.example.org/results")));
+    const rows = JSON.stringify(
+      FETCH_PACKAGE.tables.map((declared) =>
+        value(read(w.start.store, sql`SELECT * FROM ${declared}`)).map((row) => ({ ...row, token: null })),
+      ),
+    );
+    // What only begins as it does is another address, and stays.
+    assert.ok(rows.includes(near));
+    assert.ok(!rows.replaceAll(near, "").includes("jane"), rows);
+    assert.deepEqual(
+      attemptsAfter(w.fetching, null, 9).attempts.map(({ address, movedTo }) => [address, movedTo]),
+      [
+        [PAGE, null],
+        [near, null],
+        ["https://paid.example.org/results", null],
+      ],
+    );
+    assert.deepEqual(await folder("bo"), ["https://paid.example.org/other"]);
+    assert.equal(reachabilityOf(w.fetching, web(paid)), null);
+    assert.deepEqual(
+      standing(w, ann, capture).attempts.map(({ kind }) => kind),
+      ["timestamp"],
+    );
+  },
+});
+
+/** Asks again for what is not held while a run is asking for it, whose answers then come. */
+async function retryAttestationsWhile(w: World, ctx: CallContext, capture: Sha256Hex, answer: () => void) {
+  const claimed = await w.ask(ctx, requestTimestamp, { capture });
+  assert.equal(value(claimed).written.outcome, "paced");
+  answer();
+  w.net.waits = null;
+  return retryAttestations(w.fetching, ctx, capture);
+}
+
+const table = (name: string) => {
+  const found = FETCH_PACKAGE.tables.find((declared) => String(declared.name) === name);
+  if (found === undefined) throw new Error(`no table ${name}`);
+  return found;
+};

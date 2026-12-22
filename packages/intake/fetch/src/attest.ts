@@ -1,0 +1,639 @@
+// What others can check a capture by: what is owed over each, asked for after the capture's own commit; what was
+// brought; and why no archive is asked. Which arrivals a capture had is `kernel/provenance`'s to say, read each time.
+
+import type { NotASession } from "@civicsmith/kernel-authority";
+import {
+  type Accepted,
+  type Id,
+  type Instant,
+  type Outcome,
+  parseSha256,
+  type Refused,
+  type Sha256Hex,
+  sha256,
+} from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CaptureUnseen, type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
+import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import {
+  type Actor,
+  acquireClaim,
+  joinTransaction,
+  type Row,
+  releaseClaim,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import type {
+  ArchiveCopyHeld,
+  ArchiveSaveChoice,
+  Asked,
+  AttestationAttempt,
+  AttestationFailed,
+  AttestationPaced,
+  Attestations,
+  AttestFailure,
+  Fetching,
+  HostHeld,
+  NoArchiveSave,
+  NotArchivable,
+  PublicAddress,
+  TeamReceipt,
+  TeamSignature,
+  TimestampHeld,
+  TokenUnknown,
+} from "../contract.ts";
+import { readPublicAddress } from "./address.ts";
+import { rowsOfHeld } from "./archive.ts";
+import { type Asking, askArchiveSave, askTimestamp } from "./asking.ts";
+import { keyOf } from "./attempts.ts";
+import { keepBrowserOf } from "./browsers.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { archiveSavingNow } from "./saving.ts";
+import { keySet, RECEIPT_KIND, signed } from "./signing.ts";
+import { FetchState, ownSession, runIn } from "./state.ts";
+import { ATTESTATION, HELD_ADDRESS, HELD_INDEX_ROW, TEAM_RECEIPT, UNSAVED, WANTED } from "./tables.ts";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** How long after each failed asking the next is made; after the last there is none. */
+const RETRIES = [HOUR, 24 * HOUR];
+/** How many askings one run makes. */
+const BATCH = 10;
+/** How long one asking is held for the run making it: longer than every service may take to answer. */
+const CLAIM_MS = 10 * MINUTE;
+/** The least the consumer waits before it asks again for what was not asked. */
+const REST_MS = MINUTE;
+
+type Kind = "timestamp" | "archive_save";
+
+// ---- a capture's arrivals ----
+
+/** The containers a file was cut from, nearest first, by the chain its receipt carries: every hop after the file's own
+ *  asserts the bytes of the container it is of. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+function containersOf(receipts: readonly Receipt[]): readonly Sha256Hex[] {
+  const found = new Set<Sha256Hex>();
+  for (const { route, capture, hops } of receipts)
+    if (route === "unpacked") for (const { asserts } of hops) if (asserts.sha256 !== capture) found.add(asserts.sha256);
+  return [...found];
+}
+
+/** The address a public archive may be asked to save for an arrival: one fetched openly from the source itself. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+function savable({ route, fetch, hops }: Receipt): PublicAddress | null {
+  if ((route !== "direct" && route !== "imported") || fetch === null || fetch.signedInAs !== null) return null;
+  const locator = hops[0]?.asserts.locator;
+  const read = locator?.locator === "address" ? readPublicAddress(locator.address) : null;
+  return read?.ok === true ? read.value : null;
+}
+
+const latestSavable = (receipts: readonly Receipt[]): PublicAddress | null =>
+  receipts.map(savable).findLast((address) => address !== null) ?? null;
+
+/** Why a capture can have no archive save, by its latest arrival. */
+function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
+  const latest = receipts.at(-1);
+  switch (latest?.route) {
+    case "archive":
+      return "from_archive";
+    case "unpacked":
+      return "unpacked";
+    case "in_person":
+      return "in_person";
+    case "direct":
+    case "imported":
+      return "signed_in";
+    default:
+      return "received";
+  }
+}
+
+// ---- what is owed ----
+
+const wantedRow = (state: FetchState, capture: Sha256Hex, kind: Kind): Row | null =>
+  state.row(sql`SELECT * FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind}`);
+
+type Because = "always" | "asked" | "setting";
+
+/** Owes an attestation of a capture, unless one is held. */
+function owe(
+  state: FetchState,
+  tx: Transaction,
+  capture: Sha256Hex,
+  document: string,
+  kind: Kind,
+  because: Because,
+  asked: Asked = "at_capture",
+  due: number = state.now(),
+): void {
+  const now = state.now();
+  runIn(
+    tx,
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, ${kind}, ${document}, ${because}, ${asked}, 'owed', ${now}, ${due}, 0, NULL) ON CONFLICT (capture, kind) DO UPDATE SET because = CASE WHEN because = 'asked' THEN because ELSE excluded.because END, asked = CASE WHEN state = 'owed' THEN asked ELSE excluded.asked END, since = CASE WHEN state = 'owed' THEN since ELSE excluded.since END, due = CASE WHEN state = 'owed' AND ${asked} = 'at_capture' THEN due ELSE excluded.due END, tries = CASE WHEN state = 'owed' THEN tries ELSE 0 END, state = 'owed', ended = NULL WHERE state <> 'held'`,
+  );
+}
+
+// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
+// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
+// canon:rmtktn — The consequences of a change are written before the record of the change
+export function oweAttestations(
+  fetching: Fetching,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  archiveSave: ArchiveSaveChoice,
+): void {
+  const state = FetchState.of(fetching);
+  const own = joinTransaction(tx, state.store);
+  const arrival = receiptsOf(state.provenance, ctx, capture).findLast((receipt) => receipt.document === document);
+  if (arrival === undefined) throw new TypeError("fetch: attestations are owed only over a capture with a receipt");
+  const locator = arrival.hops[0]?.asserts.locator;
+  if (locator?.locator === "address" && arrival.fetched && arrival.route !== "unpacked") {
+    const key = keyOf(locator.address);
+    runIn(own, sql`INSERT INTO ${HELD_ADDRESS} (key, document) VALUES (${key}, ${document}) ON CONFLICT DO NOTHING`);
+    rowsOfHeld(own, key, document);
+  }
+  if (arrival.route === "unpacked") return;
+  owe(state, own, capture, document, "timestamp", "always");
+  if (arrival.route === "archive" && arrival.fetch !== null)
+    runIn(
+      own,
+      sql`INSERT INTO ${TEAM_RECEIPT} (capture, document, fetched_at, fetched_from) VALUES (${capture}, ${document}, ${arrival.at}, ${arrival.fetch.retrievedFrom}) ON CONFLICT DO NOTHING`,
+    );
+  if (savable(arrival) === null) return;
+  if (archiveSave === "ask") owe(state, own, capture, document, "archive_save", "asked");
+  else if (archiveSave === "team_setting" && archiveSavingNow(state).on)
+    owe(state, own, capture, document, "archive_save", "setting");
+  else
+    runIn(
+      own,
+      sql`INSERT INTO ${UNSAVED} (capture, document, setting_off) VALUES (${capture}, ${document}, ${archiveSave === "declined" ? 0 : 1}) ON CONFLICT (capture) DO UPDATE SET setting_off = MAX(setting_off, excluded.setting_off)`,
+    );
+}
+
+export const armAttestations = (fetching: Fetching): Promise<Instant | null> => arm(FetchState.of(fetching).scheduler);
+
+// ---- what was brought ----
+
+const textOrNull = (value: Row[string] | undefined): string | null =>
+  value === null || value === undefined ? null : String(value);
+
+function attemptOf(row: Row): AttestationAttempt {
+  const shared = {
+    kind: String(row.kind) as Kind,
+    service: String(row.service),
+    asked: String(row.asked) as Asked,
+    at: String(row.at) as Instant,
+  };
+  const why = textOrNull(row.why);
+  if (why !== null) return { ...shared, outcome: "failed", why: why as AttestFailure };
+  if (shared.kind === "timestamp")
+    return {
+      ...shared,
+      kind: "timestamp",
+      outcome: "held",
+      states: textOrNull(row.states) as Instant | null,
+      token: String(row.token_digest) as Sha256Hex,
+    };
+  return { ...shared, kind: "archive_save", outcome: "held", copy: String(row.copy) };
+}
+
+const attemptsOf = (state: FetchState, capture: Sha256Hex): readonly AttestationAttempt[] =>
+  state
+    .rows(
+      sql`SELECT kind, service, why, states, token_digest, copy, asked, at FROM ${ATTESTATION} WHERE capture = ${capture} ORDER BY attestation`,
+    )
+    .map(attemptOf);
+
+const holds = (attempts: readonly AttestationAttempt[], kind: Kind): boolean =>
+  attempts.some((attempt) => attempt.kind === kind && attempt.outcome === "held");
+
+// canon:yevgcz — Co-attestation
+const coAttested = (attempts: readonly AttestationAttempt[]): boolean =>
+  holds(attempts, "timestamp") && holds(attempts, "archive_save");
+
+/** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. */
+function whyNoSave(
+  state: FetchState,
+  capture: Sha256Hex,
+  receipts: readonly Receipt[],
+  wanted: Row | null,
+): NoArchiveSave | null {
+  if (wanted !== null) return wanted.state === "ended" ? "team_turned_off" : null;
+  if (latestSavable(receipts) === null) return unsavable(receipts);
+  const unsaved = state.row(sql`SELECT setting_off FROM ${UNSAVED} WHERE capture = ${capture}`);
+  if (unsaved === null) return null;
+  return unsaved.setting_off === 1 ? "team_off" : "declined";
+}
+
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+export function attestationsOf(
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+): Outcome<Attestations, CaptureUnseen> {
+  const state = FetchState.of(fetching);
+  const receipts = receiptsOf(state.provenance, ctx, capture);
+  if (receipts.length === 0) return refuse("capture_unseen");
+  const attempts = attemptsOf(state, capture);
+  const save = wantedRow(state, capture, "archive_save");
+  const signatures = state.rows(sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${capture} ORDER BY fetched_at`);
+  const carried = containersOf(receipts)
+    .filter((container) => receiptsOf(state.provenance, ctx, container).length > 0)
+    .map((container) => {
+      const held = attemptsOf(state, container);
+      return { container, attempts: held, coAttested: coAttested(held) };
+    });
+  const noArchiveSave = whyNoSave(state, capture, receipts, save);
+  return accept({
+    attempts,
+    owed: [
+      ...(wantedRow(state, capture, "timestamp")?.state === "owed" ? (["timestamp"] as const) : []),
+      ...(save?.state === "owed" ? (["archive_save"] as const) : []),
+      ...(signatures.some((row) => row.signature === null) ? (["signed_receipt"] as const) : []),
+    ],
+    noArchiveSave,
+    archiveSaveEnded: noArchiveSave === "team_turned_off" ? (textOrNull(save?.ended) as Instant | null) : null,
+    coAttested: coAttested(attempts) || carried.some((container) => container.coAttested),
+    signedReceipts: signatures
+      .filter((row) => row.signature !== null)
+      .map(
+        (row): TeamSignature => ({
+          statement: String(row.statement),
+          signature: String(row.signature),
+          publicKey: String(row.public_key),
+        }),
+      ),
+    carried,
+  });
+}
+
+export function timestampToken(
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  token: Sha256Hex,
+): Outcome<Uint8Array, CaptureUnseen | TokenUnknown> {
+  const state = FetchState.of(fetching);
+  if (receiptsOf(state.provenance, ctx, capture).length === 0) return refuse("capture_unseen");
+  const row = state.row(
+    sql`SELECT token FROM ${ATTESTATION} WHERE capture = ${capture} AND token_digest = ${token} LIMIT 1`,
+  );
+  if (row === null) return refuse("token_unknown");
+  return accept(new Uint8Array(row.token as Uint8Array));
+}
+
+// ---- asking ----
+
+type Brought = TimestampHeld | ArchiveCopyHeld | AttestationFailed | AttestationPaced;
+
+/** What became of an asking whose document was expunged before its answer came. */
+type Gone = { readonly outcome: "gone" };
+
+/** Whose asking it is: the consumer's, for what is owed, or a member's now. `ctx` is the call's. */
+type For = {
+  readonly asked: Asked;
+  readonly actor: Actor | null;
+  readonly document: string;
+  readonly ctx: CallContext;
+};
+
+type GivenRow = {
+  readonly states: Instant | null;
+  readonly token: Uint8Array | null;
+  readonly copy: string | null;
+};
+
+/** Whether a capture is still what it was when it was asked for: wanted by the same row, and received at the same
+ *  document. An expunging meanwhile took both, and nothing of the capture is written back. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const stillThere = (state: FetchState, capture: Sha256Hex, wanted: Row, { ctx, document }: For): boolean =>
+  wantedRow(state, capture, String(wanted.kind) as Kind)?.document === wanted.document &&
+  receiptsOf(state.provenance, ctx, capture).some((receipt) => receipt.document === document);
+
+/** Keeps every asking a call made and, where one brought what was wanted, that it is held. Answers the last. */
+// canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+function keepAskings(
+  state: FetchState,
+  capture: Sha256Hex,
+  wanted: Row,
+  whose: For,
+  got: Asking<{ readonly service: string; readonly at: Instant } & GivenRow>,
+): Brought | Gone {
+  const { given, failures, until } = got;
+  const { asked, actor, document } = whose;
+  const kind = String(wanted.kind) as Kind;
+  if (!stillThere(state, capture, wanted, whose)) return { outcome: "gone" };
+  if (given === null && failures.length === 0) return { kind, outcome: "paced", until: until ?? state.instant() };
+  const last = state.write(actor, (tx) => {
+    const add = (service: string, at: Instant, why: AttestFailure | null, held: GivenRow | null): Row | undefined =>
+      runIn(
+        tx,
+        sql`INSERT INTO ${ATTESTATION} (capture, document, kind, service, why, states, token_digest, token, copy, asked, at) VALUES (${capture}, ${document}, ${kind}, ${service}, ${why}, ${held?.states ?? null}, ${held?.token ? sha256(held.token) : null}, ${held?.token ?? null}, ${held?.copy ?? null}, ${asked}, ${at}) RETURNING *`,
+      )[0];
+    let row: Row | undefined;
+    for (const failure of failures) row = add(failure.service, failure.at, failure.why, null);
+    if (given !== null) {
+      row = add(given.service, given.at, null, given);
+      runIn(tx, sql`UPDATE ${WANTED} SET state = 'held', ended = NULL WHERE capture = ${capture} AND kind = ${kind}`);
+    }
+    return row;
+  });
+  if (last === undefined) throw new TypeError("fetch: an asking was not kept");
+  return attemptOf(last);
+}
+
+/** Asks for one attestation of a capture, for the row that says it is wanted, and keeps what came. Where another run or
+ *  call is asking for the same it asks nothing, and answers when that one's claim ends. `unless` says, once the claim is
+ *  taken, that there is nothing left to ask for. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function attest(
+  state: FetchState,
+  capture: Sha256Hex,
+  kind: Kind,
+  address: PublicAddress | null,
+  whose: For,
+  unless: (wanted: Row) => boolean = () => false,
+): Promise<Brought | Gone> {
+  const claim = acquireClaim(state.store, `attest:${kind}:${capture}`, whose.ctx.caller, CLAIM_MS);
+  if (!claim.ok) {
+    if (claim.code !== "claim_held") throw new TypeError(`fetch: an asking could not be claimed (${claim.code})`);
+    return { kind, outcome: "paced", until: claim.until ?? state.instant() };
+  }
+  try {
+    const wanted = wantedRow(state, capture, kind);
+    if (wanted === null || unless(wanted)) return { outcome: "gone" };
+    if (kind === "timestamp" || address === null) {
+      const got = await askTimestamp(state, capture);
+      const given = got.given === null ? null : { ...got.given, copy: null };
+      return keepAskings(state, capture, wanted, whose, { ...got, given });
+    }
+    const got = await askArchiveSave(state, address);
+    const given = got.given === null ? null : { ...got.given, states: null, token: null };
+    return keepAskings(state, capture, wanted, whose, { ...got, given });
+  } finally {
+    releaseClaim(state.store, claim.value);
+  }
+}
+
+/** Signs the receipts of a capture's archive copies that no key has signed yet, as far as one is set. */
+// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
+async function signReceipts(state: FetchState, rows: readonly Row[]): Promise<boolean> {
+  let any = false;
+  for (const row of rows) {
+    const stated: TeamReceipt = {
+      kind: RECEIPT_KIND,
+      fetchedAt: String(row.fetched_at) as Instant,
+      fetchedFrom: String(row.fetched_from),
+      sha256: String(row.capture) as Sha256Hex,
+    };
+    const made = await signed(state, stated);
+    if (!made.ok) return any;
+    const { statement, signature, publicKey } = made.value;
+    state.put(
+      sql`UPDATE ${TEAM_RECEIPT} SET statement = ${statement}, signature = ${signature}, public_key = ${publicKey} WHERE capture = ${stated.sha256} AND fetched_at = ${stated.fetchedAt} AND fetched_from = ${stated.fetchedFrom} AND signature IS NULL`,
+    );
+    any = true;
+  }
+  return any;
+}
+
+// ---- a member's own asking ----
+
+const homeOf = (receipts: readonly Receipt[]): string => String(receipts.at(-1)?.document);
+
+/** A digest from outside whose receipts the caller may see. */
+function seen(
+  state: FetchState,
+  ctx: CallContext,
+  given: string,
+): Outcome<{ readonly capture: Sha256Hex; readonly receipts: readonly Receipt[] }, CaptureUnseen> {
+  const capture = parseSha256(given);
+  const receipts = capture.ok ? receiptsOf(state.provenance, ctx, capture.value) : [];
+  return capture.ok && receipts.length > 0 ? accept({ capture: capture.value, receipts }) : refuse("capture_unseen");
+}
+
+/** Keeps that a member asks for a timestamp, which every asking needs a row to be for. */
+const stampAskedFor = (state: FetchState, capture: Sha256Hex, document: string, by: Actor): void =>
+  state.put(
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'timestamp', ${document}, 'always', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT DO NOTHING`,
+    by,
+  );
+
+/** What was wanted and not asked is owed, for the consumer to ask for then. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+async function oweWhenPaced(
+  state: FetchState,
+  capture: Sha256Hex,
+  document: string,
+  brought: Brought | Gone,
+  actor: Actor | null,
+): Promise<void> {
+  if (brought.outcome !== "paced") return;
+  const { kind, until } = brought;
+  state.write(actor, (tx) =>
+    owe(state, tx, capture, document, kind, kind === "timestamp" ? "always" : "asked", "later", Date.parse(until)),
+  );
+  await arm(state.scheduler);
+}
+
+// canon:erg9nx — Get a trusted timestamp or co-attest a capture
+export async function requestTimestampRun(
+  state: FetchState,
+  ctx: CallContext,
+  given: string,
+): Promise<Outcome<TimestampHeld | AttestationFailed | AttestationPaced, CaptureUnseen>> {
+  const found = seen(state, ctx, given);
+  if (!found.ok) return found;
+  const { capture, receipts } = found.value;
+  const document = homeOf(receipts);
+  keepBrowserOf(state, ctx);
+  stampAskedFor(state, capture, document, ctx.caller);
+  const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+  const brought = await attest(state, capture, "timestamp", null, whose);
+  if (brought.outcome === "gone") return refuse("capture_unseen");
+  await oweWhenPaced(state, capture, document, brought, ctx.caller);
+  return accept(brought as TimestampHeld | AttestationFailed | AttestationPaced);
+}
+
+/** Keeps that a member asked for the save, by which it may be tried again whatever the team's setting. */
+const saveAskedFor = (state: FetchState, capture: Sha256Hex, document: string, by: Actor): void =>
+  state.put(
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'ended' THEN 'left' ELSE state END, ended = NULL`,
+    by,
+  );
+
+// canon:a91wgz — Document
+export async function requestArchiveSaveRun(
+  state: FetchState,
+  ctx: CallContext,
+  given: string,
+): Promise<Outcome<ArchiveCopyHeld | AttestationFailed | AttestationPaced, CaptureUnseen | NotArchivable>> {
+  const found = seen(state, ctx, given);
+  if (!found.ok) return found;
+  const { capture, receipts } = found.value;
+  const address = latestSavable(receipts);
+  if (address === null) return refuse("not_archivable");
+  const document = homeOf(receipts);
+  keepBrowserOf(state, ctx);
+  saveAskedFor(state, capture, document, ctx.caller);
+  const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+  const brought = await attest(state, capture, "archive_save", address, whose);
+  if (brought.outcome === "gone") return refuse("capture_unseen");
+  await oweWhenPaced(state, capture, document, brought, ctx.caller);
+  return accept(brought as ArchiveCopyHeld | AttestationFailed | AttestationPaced);
+}
+
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+export async function retryAttestations(
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+): Promise<Outcome<Attestations, NotASession | CaptureUnseen>> {
+  const state = FetchState.of(fetching);
+  if (!ownSession(state, ctx)) return refuse("not_a_session");
+  const found = seen(state, ctx, capture);
+  if (!found.ok) return found;
+  // A cut file's containers stand for it, unless it also came by itself.
+  const alone = found.value.receipts.some(({ route }) => route !== "unpacked");
+  for (const one of [...(alone ? [capture] : []), ...containersOf(found.value.receipts)]) {
+    const receipts = receiptsOf(state.provenance, ctx, one);
+    if (receipts.length === 0) continue;
+    const document = homeOf(receipts);
+    const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+    // Another call may have brought it since this one began.
+    const held = ({ kind }: Row): boolean => holds(attemptsOf(state, one), String(kind) as Kind);
+    if (!holds(attemptsOf(state, one), "timestamp")) {
+      stampAskedFor(state, one, document, ctx.caller);
+      const brought = await attest(state, one, "timestamp", null, whose, held);
+      await oweWhenPaced(state, one, document, brought, ctx.caller);
+    }
+    // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+    const wanted = wantedRow(state, one, "archive_save");
+    const chosen = wanted?.because === "asked" || (wanted?.because === "setting" && archiveSavingNow(state).on);
+    const address = latestSavable(receipts);
+    if (chosen && address !== null && !holds(attemptsOf(state, one), "archive_save")) {
+      const brought = await attest(state, one, "archive_save", address, whose, held);
+      if (brought.outcome === "paced")
+        state.put(
+          sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND state <> 'held'`,
+          ctx.caller,
+        );
+    }
+    await signReceipts(
+      state,
+      state.rows(sql`SELECT * FROM ${TEAM_RECEIPT} WHERE capture = ${one} AND signature IS NULL`),
+    );
+  }
+  await arm(state.scheduler);
+  return attestationsOf(fetching, ctx, capture);
+}
+
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+export async function timestampMade(
+  fetching: Fetching,
+  made: Uint8Array,
+): Promise<
+  | Accepted<{ readonly service: string; readonly states: Instant | null; readonly token: Uint8Array }>
+  | Refused<AttestFailure>
+  | Refused<HostHeld, { readonly until: Instant }>
+> {
+  const state = FetchState.of(fetching);
+  const { given, failures, until } = await askTimestamp(state, sha256(made));
+  if (given !== null) return accept({ service: given.service, states: given.states, token: given.token });
+  const last = failures.at(-1);
+  return last === undefined ? refuse("host_held", { until: until ?? state.instant() }) : refuse(last.why);
+}
+
+// ---- the consumer ----
+
+const unsignedRows = (state: FetchState, limit: number): readonly Row[] =>
+  keySet(state)
+    ? state.rows(sql`SELECT * FROM ${TEAM_RECEIPT} WHERE signature IS NULL ORDER BY fetched_at LIMIT ${limit}`)
+    : [];
+
+/** When the consumer next has something to ask for: a receipt to sign now, or the earliest asking due. */
+// canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+function nextDue(state: FetchState, now: Instant): Instant | null {
+  if (unsignedRows(state, 1).length > 0) return now;
+  const row = state.row(sql`SELECT MIN(due) AS due FROM ${WANTED} WHERE state = 'owed'`);
+  return row === null || row.due === null || row.due === undefined
+    ? null
+    : (new Date(Number(row.due)).toISOString() as Instant);
+}
+
+/** Asks for one attestation owed, and says when it is next to be asked for. */
+async function work(state: FetchState, ctx: CallContext, row: Row): Promise<boolean> {
+  const capture = String(row.capture) as Sha256Hex;
+  const kind = String(row.kind) as Kind;
+  const to = (set: "left" | "ended", at: string | null = null) =>
+    state.put(
+      sql`UPDATE ${WANTED} SET state = ${set}, ended = ${at} WHERE capture = ${capture} AND kind = ${kind} AND state = 'owed'`,
+    );
+  const later = (due: number, tried: 0 | 1) =>
+    state.put(
+      sql`UPDATE ${WANTED} SET due = ${due}, tries = tries + ${tried} WHERE capture = ${capture} AND kind = ${kind} AND state = 'owed'`,
+    );
+  const receipts = receiptsOf(state.provenance, ctx, capture);
+  if (receipts.length === 0) {
+    // What the capture was is gone from the record, and nothing is asked over what no receipt shows.
+    state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind}`);
+    return true;
+  }
+  const address = latestSavable(receipts);
+  if (kind === "archive_save" && address === null) {
+    to("left");
+    return true;
+  }
+  if (kind === "archive_save" && row.because === "setting" && !archiveSavingNow(state).on) {
+    to("ended", state.instant());
+    return true;
+  }
+  const whose: For = { asked: String(row.asked) as Asked, actor: null, document: String(row.document), ctx };
+  const brought = await attest(state, capture, kind, address, whose, (wanted) => wanted.state !== "owed");
+  if (brought.outcome === "held" || brought.outcome === "gone") return true;
+  if (brought.outcome === "paced") {
+    later(Math.max(state.now() + REST_MS, Date.parse(brought.until)), 0);
+    return false;
+  }
+  const rest = RETRIES[Number(row.tries)];
+  if (rest === undefined) {
+    to("left");
+    return true;
+  }
+  later(state.now() + rest, 1);
+  return false;
+}
+
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+export const attestConsumer = (state: FetchState): ConsumerSpec => ({
+  name: "attest-captures",
+  phase: must(parsePhase(2), "the consumer's phase"),
+  wake: (now) => nextDue(state, now),
+  due: (now) => nextDue(state, now),
+  holdsItself: false,
+  run: async (ctx) => {
+    let ended = await signReceipts(state, unsignedRows(state, BATCH));
+    const due = state.rows(
+      sql`SELECT * FROM ${WANTED} WHERE state = 'owed' AND due <= ${state.now()} ORDER BY since, capture, kind DESC LIMIT ${BATCH}`,
+    );
+    for (const row of due) ended = (await work(state, ctx, row)) || ended;
+    return { endedRows: ended };
+  },
+});
+
+// ---- when a document goes ----
+
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function forgetDocument(fetching: Fetching, tx: Transaction, document: Id<string>): void {
+  const own = joinTransaction(tx, FetchState.of(fetching).store);
+  for (const table of [WANTED, UNSAVED, ATTESTATION, TEAM_RECEIPT, HELD_INDEX_ROW, HELD_ADDRESS])
+    runIn(own, sql`DELETE FROM ${table} WHERE document = ${document}`);
+}
