@@ -66,6 +66,11 @@ import {
   registerTeamReader as registerTeamReaderImpl,
 } from "./src/kernel.ts";
 import {
+  openProjector as openProjectorImpl,
+  projectedBundle as projectedBundleImpl,
+  projectedChanges as projectedChangesImpl,
+} from "./src/projector.ts";
+import {
   annotationsOf as annotationsOfImpl,
   bundleHistory as bundleHistoryImpl,
   changesAfter as changesAfterImpl,
@@ -73,11 +78,6 @@ import {
   dependentsOf as dependentsOfImpl,
   readBundle as readBundleImpl,
 } from "./src/reads.ts";
-import {
-  openProjector as openProjectorImpl,
-  projectedBundle as projectedBundleImpl,
-  projectedChanges as projectedChangesImpl,
-} from "./src/projector.ts";
 import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
@@ -122,11 +122,12 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const createRecord: (clock: Clock, randomness: Randomness) => RecordKernel = createRecordImpl;
 
-/** What the record declares to the store, which the composition root binds with `bindEveryScope`: its name, its one set
- *  of tables (bundles, their versions and texts, edges, annotations, deletions, the change feed and the key its
+/** What the record declares to the store, which the composition root binds with `bindEveryScope`: its name, its one
+ *  set of tables (bundles, their versions and texts, edges, annotations, deletions, the change feed and the key its
  *  positions are read under, the restrictions of team-wide bundles and their releases, and the ids of the bundles held
  *  and of those a purge cleared), kept in each scope, and no id kind. A purge clears them all but the key and the ids
- *  it cleared, which hold no content: a reader of the feed then keeps its place, and a projection learns what to drop. The handles that binding returns are the ones `bindRecordPackage` takes. */
+ *  it cleared, which hold no content: a reader of the feed then keeps its place, and a projection learns what to drop.
+ *  The handles that binding returns are the ones `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 
@@ -254,9 +255,9 @@ export type PassageRef = { readonly document: Id<string>; readonly extent: JsonV
 
 /** One version of a document's bundle, as the passage reader is shown it: the bundle, the version, that version's
  *  files, the one of them stated to be the captured original (`null` when none is stated, which is never guessed at;
- *  `Promotion.capture`), and the text of one of them by its path, read from the record when asked: `null` for a large file, whose
- *  bytes the record does not hold and the reader reads under its content address, and for a path the version does not
- *  hold. */
+ *  `Promotion.capture`), and the text of one of them by its path, read from the record when asked: `null` for a large
+ *  file, whose bytes the record does not hold and the reader reads under its content address, and for a path the
+ *  version does not hold. */
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
 export type DocumentVersion = {
   readonly bundle: Id<string>;
@@ -314,13 +315,14 @@ export type PassagesUnreadable = "passages_unreadable";
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 
-/** Takes a package's hold, the call's context, a passage and the version of its document it was cited from (`null`
- *  for the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
+/** Takes a package's hold, the call's context, a passage and the version of its document it was cited from (`null` for
+ *  the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
  *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
  *  `readBundle` applies it, a restriction included; then whether the version cited is released for use; then the
- *  passage reader judges that version and, when one is held and released, the newest later capture. A fact already held
- *  on the document is its owner's to answer, and is not refused for the document's use. A document held in another project's scope is reached only through a hold opened on that
- *  project, and a project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */
+ *  passage reader judges that version and, when one is held and released, the newest later capture. A fact already
+ *  held on the document is its owner's to answer, and is not refused for the document's use. A document held in
+ *  another project's scope is reached only through a hold opened on that project, and a project-scoped hold not opened
+ *  on one reaches none, as `readBundle` does. Writes nothing. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -1656,9 +1658,9 @@ export const changesAfter: (
 /** Takes a package's hold, a position to read after (`null` for the start) and a limit, and returns every change in
  *  the hold's scope in the order they committed, each with its bundle's whole restriction, with the position to read
  *  the next page after; its positions only increase. A purged bundle's changes are gone from it, and only a projector
- *  is told of the purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself, such as a projection into another scope, which carries each
- *  change's restriction; never for what a member is shown. The feed is how anything is projected into another
- *  scope. */
+ *  is told of the purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself,
+ *  such as a projection into another scope, which carries each change's restriction; never for what a member is shown.
+ *  The feed is how anything is projected into another scope. */
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const changesForProjection: (
@@ -1718,8 +1720,8 @@ export type Projected = BundleChanged | BundlePurged | RowsExpunged;
 /** Takes a projector, a place, a position to read after (`null` for the start) and a limit, and returns what happened
  *  there since: purges and expungings first, so that nothing removed waits behind a long feed, then changes in the order
  *  they committed; with the position to read the next page after. A purged bundle's changes are never given after its
- *  purge. Internal, as `changesForProjection` is: it returns what a caller may not see, for a consumer that applies sight itself
- *  to all it answers. */
+ *  purge. Internal, as `changesForProjection` is: it returns what a caller may not see, for a consumer that applies
+ *  sight itself to all it answers. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

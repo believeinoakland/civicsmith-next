@@ -1,0 +1,247 @@
+// The projector: one consumer's reads over the scopes it was opened on, carrying every change, what a purge cleared
+// and what an expunging removed; and the feed's positions, which a purge never gives again.
+import assert from "node:assert/strict";
+import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  expunge,
+  type PackageDeclaration,
+  parseStoreName,
+  purge,
+  registerHoldCheck,
+  type Scope,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  changesAfter,
+  changesForProjection,
+  deleteBundle,
+  type FeedPosition,
+  openProjector,
+  type Projected,
+  type Projector,
+  type ProjectorPlace,
+  type ProjectorPosition,
+  type Promoted,
+  projectedBundle,
+  projectedChanges,
+  promote,
+  registerProjectReader,
+  releaseRestriction,
+} from "../../contract.ts";
+import {
+  actor,
+  attribution,
+  caseStore,
+  documentOf,
+  inline,
+  inTx,
+  PROJECT_A,
+  PROJECT_B,
+  pkg,
+  refusedWith,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
+
+const CORPUS: ProjectorPlace = { scope: "corpus" };
+
+/** A world with a projector open on the scopes given, and no litigation hold in the way of a purge. */
+async function projected(
+  s: DurableObjectState,
+  scopes: readonly Scope[] = ["corpus", "project"],
+): Promise<{ readonly w: World; readonly projector: Projector }> {
+  const w = await world(s);
+  value(registerHoldCheck(w.store, async () => false));
+  return { w, projector: value(openProjector(w.record, scopes)) };
+}
+
+const NAME = value(parseStoreName("oakland-team"));
+const purgeOne = async (w: World, bundle: Id<string>) => value(await purge(w.store, NAME, { form: "bundle", bundle }));
+
+const caseOf = (w: World) =>
+  value(
+    inTx(caseStore(w), (tx) =>
+      promote(w.cases, tx, w.ctx.ann, {
+        target: { create: "case" as ObjectTypeName, year: 2026, slug: null },
+        writer: { writer: "authored" },
+        files: [inline("bundle.md", documentOf("case"))],
+        resolves: [],
+      }),
+    ),
+  ) as Promoted;
+
+/** What happened, each as a short word: a change's kind and bundle, a purged bundle, or an expunged table. */
+const told = (happened: readonly Projected[]) =>
+  happened.map((one) =>
+    one.happened === "changed"
+      ? `${one.change.change} ${one.change.bundle}`
+      : one.happened === "purged"
+        ? `purged ${one.bundle}`
+        : `expunged ${one.table}`,
+  );
+
+export const Cases = casesObject({
+  // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
+  "there is one projector, opened at startup on the scopes named, and it reads no other place": async (s) => {
+    const w = await world(s);
+    refusedWith(openProjector(w.record, []), "scopes_empty");
+    const projector = value(openProjector(w.record, ["corpus", "meaning"]));
+    refusedWith(openProjector(w.record, ["corpus"]), "projector_taken");
+    const note = value(writeNote(w));
+    assert.deepEqual(told(projectedChanges(projector, CORPUS, null, 10).happened), [`created ${note.bundle}`]);
+    assert.throws(() => openProjector(w.record, ["corpus"]), TypeError, "after the record serves");
+    assert.throws(() => projectedChanges(projector, { project: PROJECT_A }, null, 10), /not opened on the project/);
+    assert.throws(() => projectedBundle(projector, { scope: "head" }, note.bundle), /not opened on the head/);
+    assert.throws(() => projectedChanges(projector, { scope: "meaning" }, null, 10), /no place bound/);
+    assert.throws(() => projectedChanges({} as Projector, CORPUS, null, 10), TypeError);
+    assert.throws(() => projectedChanges(projector, CORPUS, "7" as ProjectorPosition, 10), TypeError);
+  },
+
+  // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a projector reads each place's changes by page, creations and releases with the whole restriction, and its bundles":
+    async (s) => {
+      const { w, projector } = await projected(s);
+      value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+      const both = value(writeNote(w, { restrictedTo: [PROJECT_A, PROJECT_B], ctx: w.ctx.operator })) as Promoted;
+      const kase = caseOf(w);
+      const first = projectedChanges(projector, CORPUS, null, 1);
+      assert.deepEqual(told(first.happened), [`created ${both.bundle}`]);
+      const [created] = first.happened;
+      assert.deepEqual(created?.happened === "changed" && created.change.restrictedTo, [PROJECT_A, PROJECT_B]);
+      assert.deepEqual(value(projectedBundle(projector, CORPUS, both.bundle)).restrictedTo, [PROJECT_A, PROJECT_B]);
+      assert.deepEqual(projectedChanges(projector, CORPUS, first.next, 10), { happened: [], next: first.next });
+      assert.deepEqual(projectedChanges(projector, CORPUS, first.next, 0), { happened: [], next: first.next });
+      value(
+        inTx(w.notesStore, (tx) =>
+          releaseRestriction(w.notes, tx, w.ctx.ann, { bundle: both.bundle, reason: "It was published." }),
+        ),
+      );
+      const then = projectedChanges(projector, CORPUS, first.next, 10);
+      assert.deepEqual(told(then.happened), [`released ${both.bundle}`]);
+      assert.equal(then.happened[0]?.happened === "changed" && then.happened[0].change.restrictedTo, null);
+      const a: ProjectorPlace = { project: PROJECT_A };
+      const b: ProjectorPlace = { project: PROJECT_B };
+      assert.deepEqual(told(projectedChanges(projector, a, null, 10).happened), [`created ${kase.bundle}`]);
+      assert.deepEqual(projectedChanges(projector, b, null, 10), { happened: [], next: null });
+      assert.equal(value(projectedBundle(projector, a, kase.bundle)).project, PROJECT_A);
+      refusedWith(projectedBundle(projector, b, kase.bundle), "bundle_unknown", "another project's");
+      refusedWith(projectedBundle(projector, CORPUS, kase.bundle), "bundle_unknown", "another scope's");
+    },
+
+  // canon:0c6kn6 — Purge
+  // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
+  "a projector is told of each bundle a purge cleared, a deleted one's too, before any later change": async (s) => {
+    const { w, projector } = await projected(s);
+    const gone = value(writeNote(w)) as Promoted;
+    const deleted = value(writeNote(w)) as Promoted;
+    const kase = caseOf(w);
+    value(
+      inTx(w.notesStore, (tx) =>
+        deleteBundle(w.notes, tx, w.ctx.ann, { bundle: deleted.bundle, base: deleted.version, reason: "A duplicate." }),
+      ),
+    );
+    const before = projectedChanges(projector, CORPUS, null, 10);
+    assert.deepEqual(told(before.happened).at(-1), `deleted ${deleted.bundle}`, "a gated deletion is no purge");
+    await purgeOne(w, gone.bundle);
+    await purgeOne(w, deleted.bundle);
+    await purgeOne(w, kase.bundle);
+    const after = value(writeNote(w)) as Promoted;
+    const next = projectedChanges(projector, CORPUS, before.next, 10);
+    assert.deepEqual(told(next.happened), [
+      `purged ${gone.bundle}`,
+      `purged ${deleted.bundle}`,
+      `created ${after.bundle}`,
+    ]);
+    const paged: string[] = [];
+    let at = before.next;
+    for (let page = projectedChanges(projector, CORPUS, at, 1); page.happened.length > 0; ) {
+      paged.push(...told(page.happened));
+      at = page.next;
+      page = projectedChanges(projector, CORPUS, at, 1);
+    }
+    assert.deepEqual([paged, at], [told(next.happened), next.next], "by page as whole");
+    const place: ProjectorPlace = { project: PROJECT_A };
+    assert.deepEqual(told(projectedChanges(projector, place, null, 10).happened), [`purged ${kase.bundle}`]);
+    refusedWith(projectedBundle(projector, CORPUS, gone.bundle), "bundle_unknown");
+  },
+
+  // canon:0c6kn6 — Purge
+  // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+  "a purge gives no position again, so every reader of the feed that kept its place misses no later change": async (
+    s,
+  ) => {
+    const { w, projector } = await projected(s);
+    writeNote(w);
+    const last = value(writeNote(w)) as Promoted;
+    for (const target of ["the last bundle", "the whole store"]) {
+      const kept: Readonly<{
+        projector: ProjectorPosition | null;
+        projection: FeedPosition | null;
+        reader: FeedPosition | null;
+      }> = {
+        projector: projectedChanges(projector, CORPUS, null, 100).next,
+        projection: changesForProjection(w.notes, null, 100).next,
+        reader: changesAfter(w.notes, null, 100, w.ctx.ann).next,
+      };
+      if (target === "the whole store") value(await purge(w.store, NAME, { form: "whole" }));
+      else await purgeOne(w, last.bundle);
+      const later = value(writeNote(w)) as Promoted;
+      const created = `created ${later.bundle}`;
+      assert.equal(told(projectedChanges(projector, CORPUS, kept.projector, 100).happened).at(-1), created, target);
+      const bundles = (changes: readonly { readonly bundle: string }[]) => changes.map((change) => change.bundle);
+      assert.deepEqual(bundles(changesForProjection(w.notes, kept.projection, 100).changes), [later.bundle], target);
+      assert.deepEqual(bundles(changesAfter(w.notes, kept.reader, 100, w.ctx.ann).changes), [later.bundle], target);
+    }
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a projector is told of what an expunging removed from any package's table in the place's scope": async (s) => {
+    const { w, projector } = await projected(s);
+    const FACTS = value(
+      declareTable({
+        name: "facts",
+        mode: "append-only",
+        key: ["fact"],
+        purge: "clear",
+        bundleColumn: null,
+        migrations: [
+          { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, words TEXT NOT NULL)`] },
+        ],
+      }),
+    );
+    const owner: PackageDeclaration<"corpus"> = {
+      name: pkg("slice-facts"),
+      scope: "corpus",
+      tables: [FACTS],
+      idKinds: [],
+      dependsOn: [],
+    };
+    const store = value(bindPackage(w.store, owner));
+    value(
+      transact(store, attribution(), (tx) => {
+        value(append(tx, FACTS, { fact: "F-1", words: "said in confidence" }));
+        return expunge(tx, FACTS, { fact: "F-1" }, { ground: "confidential" }, actor("ann"));
+      }),
+    );
+    const note = value(writeNote(w)) as Promoted;
+    const read = projectedChanges(projector, CORPUS, null, 10);
+    assert.deepEqual(read.happened[0], {
+      happened: "expunged",
+      owner: "@civicsmith/slice-facts",
+      table: "facts",
+      key: { fact: "F-1" },
+    });
+    assert.deepEqual(told(read.happened), ["expunged facts", `created ${note.bundle}`]);
+    assert.deepEqual(projectedChanges(projector, CORPUS, read.next, 10).happened, []);
+    assert.deepEqual(projectedChanges(projector, { project: PROJECT_A }, null, 10).happened, [], "another place's");
+  },
+});

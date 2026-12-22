@@ -10,6 +10,7 @@ import {
   type IdKind,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
@@ -49,6 +50,8 @@ import {
   declareBundleType,
   type GivenFile,
   onProject,
+  type Promotion,
+  promote,
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
@@ -300,6 +303,43 @@ export function documentOf(type = "note", fields: Fields = {}, body = "## Questi
 }
 
 export const inline = (path: string, text: string): GivenFile => ({ held: "inline", path, text, sha256: null });
+/** A large file, its bytes named by the text whose digest stands for them. */
+export const large = (path: string, bytes: string): GivenFile => ({
+  held: "large",
+  path,
+  sha256: sha256(bytes),
+  bytes: 1000,
+});
+
+/** Writes a note as Ann, or as the context given: created, its sight restricted if asked, or over the target given. */
+export function writeNote(
+  w: World,
+  given: {
+    readonly target?: Promotion["target"];
+    readonly restrictedTo?: readonly Id<string>[];
+    readonly writer?: Promotion["writer"];
+    readonly fields?: Fields;
+    readonly files?: readonly GivenFile[];
+    readonly capture?: string;
+    readonly ctx?: CallContext;
+  } = {},
+) {
+  const { restrictedTo, capture } = given;
+  return inTx(w.notesStore, (tx) =>
+    promote(w.notes, tx, given.ctx ?? w.ctx.ann, {
+      target: given.target ?? {
+        create: "note" as ObjectTypeName,
+        year: 2026,
+        slug: null,
+        ...(restrictedTo === undefined ? {} : { restrictedTo }),
+      },
+      writer: given.writer ?? { writer: "authored" },
+      files: [inline("bundle.md", documentOf("note", given.fields)), ...(given.files ?? [])],
+      resolves: [],
+      ...(capture === undefined ? {} : { capture }),
+    }),
+  );
+}
 
 /** The edge a document's references hold. */
 export const cites = (target: string, status = "confirmed") => ({ kind: "cites", target, status, note: "rests on it" });

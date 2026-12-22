@@ -15,6 +15,7 @@ import {
   promote,
   readBundle,
   readFile,
+  registerFileReferences,
   type VersionKey,
 } from "../../contract.ts";
 import {
@@ -121,6 +122,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const terms = bindTerms(w);
+      value(registerFileReferences(w.notes, NOTE, () => []));
       const source = note(w, {}, [
         inline("notes.txt", "seen"),
         { held: "large", path: "scan.pdf", sha256: sha256("not held anywhere"), bytes: 123_456 },

@@ -42,6 +42,7 @@ import type {
   BranchUnknown,
   BundleUnknown,
   BundleView,
+  CaptureUnknown,
   CheckReader,
   CheckSubject,
   ChecksFailed,
@@ -103,7 +104,18 @@ import {
   visible,
   type WriterReader,
 } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
+import {
+  ADDRESSINGS,
+  ANNOTATIONS,
+  BUNDLES,
+  EDGES,
+  FEED,
+  PURGED,
+  RESTRICTIONS,
+  ROLL,
+  TEXTS,
+  VERSIONS,
+} from "./tables.ts";
 import type { TypeValue } from "./types.ts";
 import { utf8Length } from "./words.ts";
 
@@ -200,9 +212,9 @@ export function readReaches(hold: Hold): readonly Reach[] {
   return reaches;
 }
 
-// Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
-// read), or `null`.
-function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
+/** Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
+ *  read), or `null`. */
+export function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
   const row = bundleRow(reach, id);
   if (row === null) return null;
   if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
@@ -324,7 +336,14 @@ export function feed(
   version: string,
   at: Instant,
 ): void {
+  // Past every position the feed has given, those of changes a purge has cleared included, so a reader that kept its
+  // place misses nothing.
+  const [last] = query(
+    reach,
+    sql`SELECT max((SELECT coalesce(max(position), 0) FROM ${FEED} WHERE project IS ${reach.project}), (SELECT coalesce(max(last), 0) FROM ${PURGED} WHERE project IS ${reach.project})) AS position`,
+  );
   add(reach, FEED, {
+    position: Number(last?.position) + 1,
     bundle: change.bundle,
     project: reach.project,
     type: change.type,
@@ -502,6 +521,7 @@ export type Landing = {
   readonly stamp: number;
   readonly team: string | null;
   readonly files: readonly HeldFile[];
+  readonly capture: string | null;
   readonly texts: ReadonlyMap<string, string>;
   readonly subject: CheckSubject;
   readonly kind:
@@ -562,6 +582,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     at: landing.at,
     stamp: landing.stamp,
     files: JSON.stringify(landing.files),
+    capture: landing.capture,
     resolves: JSON.stringify(landing.resolves),
     note: landing.note,
   });
@@ -575,6 +596,10 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     write(
       reach,
       sql`INSERT INTO ${BUNDLES} (id, project, owner, type, stamp, state, version, versions, team, member_authored, open_annotations) VALUES (${landing.id}, ${reach.project}, ${hold.pkg.name}, ${landing.type.name}, ${landing.stamp}, ${state}, ${version}, ${seq}, ${landing.team}, ${memberAuthored}, 0)`,
+    );
+    write(
+      reach,
+      sql`INSERT INTO ${ROLL} (bundle, project, type) VALUES (${landing.id}, ${reach.project}, ${landing.type.name})`,
     );
   } else {
     const open = pendingAnnotations(reach, landing.id);
@@ -694,6 +719,7 @@ type PromoteCode =
   | FileOversize
   | BaseUnknown
   | BranchUnknown
+  | CaptureUnknown
   | NotAccretive
   | FieldsUndeclared
   | CreationNotLowest
@@ -940,6 +966,11 @@ function prepare(
   });
   const givenHeld = files.value.held.map((file) => (file.path === DOCUMENT ? finalDocument : file));
   const newFiles = mergeFiles(baseFiles, givenHeld);
+  const capture = given.capture ?? base?.capture ?? null;
+  if (capture !== null && !judging && !newFiles.some((file) => file.path === capture && file.held === "large")) {
+    return refuse("capture_unknown");
+  }
+  const captureMoved = base !== null && capture !== base.capture;
   const replaces = live === null || base === null ? null : viewOf(reach, live.row, base, ctx.sight);
   const findings = kind === "replay" ? read.findings : readDocument(finalText).findings;
   const subject = subjectOf(
@@ -957,10 +988,14 @@ function prepare(
 
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
+    if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);
     if (changed.length > 0) return refuse("not_accretive", { paths: changed });
   }
   if (!creating && !judging) {
-    const undeclared = undeclaredChanges(subject);
+    const undeclared = [
+      ...undeclaredChanges(subject),
+      ...(captureMoved && writer.writer === "mechanical" ? ["capture"] : []),
+    ];
     if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
   }
 
@@ -994,6 +1029,7 @@ function prepare(
       stamp: stamp.version,
       team,
       files: newFiles,
+      capture,
       texts,
       subject,
       kind: landingKind,
@@ -1237,6 +1273,7 @@ export function prepareOwnWrite(
       stamp: live.row.stamp,
       team: live.row.team,
       files,
+      capture: live.version.capture,
       texts,
       subject,
       kind,

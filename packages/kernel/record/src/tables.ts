@@ -36,8 +36,8 @@ export const BUNDLES = table({
 });
 
 /** Every version a bundle has had, live or kept as a diverged branch, in the order written: its base, how and by whom
- *  it was written, its instant and stamp, its files (path, how held, digest and size, as JSON), the branches it
- *  resolved, and a re-evaluation's note. */
+ *  it was written, its instant and stamp, its files (path, how held, digest and size, as JSON), the path of the one
+ *  stated to be the captured original, the branches it resolved, and a re-evaluation's note. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const VERSIONS = table({
   name: "versions",
@@ -49,7 +49,7 @@ export const VERSIONS = table({
     {
       step: 1,
       statements: (t) => [
-        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, version TEXT NOT NULL, seq INTEGER NOT NULL, base TEXT, kind TEXT NOT NULL, live INTEGER NOT NULL, writer TEXT NOT NULL, operation TEXT, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL, stamp INTEGER NOT NULL, files TEXT NOT NULL, resolves TEXT NOT NULL, note TEXT)`,
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, version TEXT NOT NULL, seq INTEGER NOT NULL, base TEXT, kind TEXT NOT NULL, live INTEGER NOT NULL, writer TEXT NOT NULL, operation TEXT, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL, stamp INTEGER NOT NULL, files TEXT NOT NULL, capture TEXT, resolves TEXT NOT NULL, note TEXT)`,
       ],
     },
   ],
@@ -182,25 +182,9 @@ export const RELEASES = table({
   ],
 });
 
-/** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
- *  team-wide scope), made at the first change the feed records, so a position read under a context is opaque and
- *  tells nothing of the changes between two it shows. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const FEED_KEYS = table({
-  name: "feed_keys",
-  mode: "mutable",
-  key: ["project"],
-  purge: "clear",
-  bundleColumn: null,
-  migrations: [
-    {
-      step: 1,
-      statements: (t) => [sql`CREATE TABLE ${t} (project TEXT, key TEXT NOT NULL)`],
-    },
-  ],
-});
-
-/** The change feed: one row per change, written in the change's own commit; its `write_order` is its position. */
+/** The change feed: one row per change, written in the change's own commit; its position is greater than any its
+ *  project's feed has given, those of changes a purge cleared since included; `write_order`, counted from the rows left, would be given
+ *  again. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 // canon:g38qjw — The change feed is emitted from the first version
 export const FEED = table({
@@ -213,8 +197,72 @@ export const FEED = table({
     {
       step: 1,
       statements: (t) => [
-        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, type TEXT NOT NULL, change TEXT NOT NULL, entry TEXT NOT NULL, version TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL)`,
+        sql`CREATE TABLE ${t} (position INTEGER NOT NULL, bundle TEXT NOT NULL, project TEXT, type TEXT NOT NULL, change TEXT NOT NULL, entry TEXT NOT NULL, version TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_position ON ${t} (project, position)`,
       ],
+    },
+  ],
+});
+
+/** The bundles a purge cleared, in the order cleared: each id with its project, and the last position its project's feed
+ *  had given when it was cleared, below which no later change is placed. Written only by the roll's trigger, in the
+ *  purge's own commit; it holds no content, and no purge clears it. */
+// canon:0c6kn6 — Purge
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const PURGED = table({
+  name: "purged",
+  mode: "mutable",
+  key: ["position"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, bundle TEXT NOT NULL, project TEXT, last INTEGER NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_project ON ${t} (project, last)`,
+      ],
+    },
+  ],
+});
+
+/** Every bundle created where the scope is and not purged, live or removed by a gated deletion, with its type. The
+ *  store's purge clears tables without telling their owner, so this table's trigger is what sees one: it notes the
+ *  bundle in `PURGED` with the feed's last position, read before the purge clears the feed. The record declares this
+ *  table before the feed, and the store clears tables in the order declared. */
+// canon:0c6kn6 — Purge
+export const ROLL = table({
+  name: "roll",
+  mode: "mutable",
+  key: ["bundle"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT, type TEXT NOT NULL)`,
+        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} BEGIN INSERT INTO ${PURGED} (bundle, project, last) VALUES (OLD.bundle, OLD.project, (SELECT coalesce(max(f.position), 0) FROM ${FEED} AS f WHERE f.project IS OLD.project)); END`,
+      ],
+    },
+  ],
+});
+
+/** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
+ *  team-wide scope), made at the first change the feed records, so a position read under a context is opaque and
+ *  tells nothing of the changes between two it shows. It holds no content and outlives a purge, so a position a reader
+ *  kept across one still reads. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const FEED_KEYS = table({
+  name: "feed_keys",
+  mode: "mutable",
+  key: ["project"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [sql`CREATE TABLE ${t} (project TEXT, key TEXT NOT NULL)`],
     },
   ],
 });
@@ -226,6 +274,8 @@ if (!NAME.ok) throw new TypeError("record: its own name is refused");
 export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
   name: NAME.value,
   tables: Object.freeze([
+    PURGED,
+    ROLL,
     BUNDLES,
     VERSIONS,
     TEXTS,
