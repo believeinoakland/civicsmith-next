@@ -56,6 +56,8 @@ type Details = {
 };
 
 const FIELDS = new Set(["textbox", "searchbox", "combobox", "listbox", "spinbutton", "checkbox", "radio", "switch"]);
+/** What is set within a line, and begins no new one. */
+const INLINE = new Set(["strong", "emphasis", "mark", "code", "subscript", "superscript", "LabelText", "none"]);
 const PRESSED = new Set(["button", "link", "menuitem", "tab", "option", "DisclosureTriangle"]);
 
 function kindOf(role: string, { type, is, longest }: Details): SiteField["kind"] | null {
@@ -125,14 +127,17 @@ export async function lookAt(
   const texts = new Set<string>();
   const typed = { name: "", password: "", host: "" };
 
-  const say = (is: SiteText["is"], text: string): void => {
+  /** What holds the text last said: a line broken for its look alone reads as one. */
+  let holder: unknown = null;
+  const say = (is: SiteText["is"], text: string, block: unknown = null): void => {
     if (text === "" && is !== "picture") return;
     texts.add(text);
     const fresh = before !== null && before.document === document && !before.texts.has(text) && is !== "picture";
     const last = says.at(-1);
     const as = fresh ? "alert" : is;
-    // A line broken for its look alone reads as one.
-    if (as === "text" && last?.is === "text" && last.afterFields === fields.length)
+    const together = block !== null && block === holder && last?.is === as && last.afterFields === fields.length;
+    holder = block;
+    if (last !== undefined && together)
       says[says.length - 1] = { ...last, text: `${last.text} ${text}` };
     else says.push({ is: as, text, afterFields: fields.length });
   };
@@ -184,31 +189,34 @@ export async function lookAt(
         const child = byId.get(String(id));
         return child === undefined ? [] : [child];
       });
-    const walk = async (node: Fields): Promise<void> => {
+    const walk = async (node: Fields, block: unknown): Promise<void> => {
       const role = valueIn(node, "role");
+      const inner = INLINE.has(role) || node.ignored === true ? block : node.nodeId;
       if (node.ignored !== true) {
         const framed = within.get(`${session} ${node.backendDOMNodeId}`);
         if (framed !== undefined) return frame(framed).catch(() => {});
-        if (role === "StaticText") return say("text", valueIn(node, "name"));
+        if (role === "StaticText") return say("text", valueIn(node, "name"), block);
         if (role === "heading") {
           say("heading", valueIn(node, "name") || wordsIn(node));
           // A heading may hold a link, which is pressed and not read twice.
-          for (const child of childrenOf(node)) if (valueIn(child, "role") !== "StaticText") await walk(child);
+          for (const child of childrenOf(node)) if (valueIn(child, "role") !== "StaticText") await walk(child, inner);
           return;
         }
         if (role === "alert" || has(node, "live", (value) => value === "assertive")) {
           const words = wordsIn(node);
           if (words !== "") say("alert", words);
-          for (const child of childrenOf(node)) if (PRESSED.has(valueIn(child, "role"))) await walk(child);
+          for (const child of childrenOf(node)) if (PRESSED.has(valueIn(child, "role"))) await walk(child, inner);
           return;
         }
         if (role === "image" || role === "img") return say("picture", valueIn(node, "name"));
         if (FIELDS.has(role) || PRESSED.has(role)) return field(node, session, role).catch(() => {});
       }
-      for (const child of childrenOf(node)) await walk(child);
+      // A label's words are its field's own name, told with the field.
+      for (const child of childrenOf(node))
+        if (role !== "LabelText" || valueIn(child, "role") !== "StaticText") await walk(child, inner);
     };
     const first = nodes[0];
-    if (first !== undefined) await walk(first);
+    if (first !== undefined) await walk(first, null);
   };
   await frame(root);
 

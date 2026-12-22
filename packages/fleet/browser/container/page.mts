@@ -4,6 +4,7 @@
 import type { Header, Leaving, Load, Presenting, RenderEnded, Ruling } from "../contract.ts";
 import { type EngineEvent, EngineFault, type Fields, fieldsOf, listIn, textIn } from "./cdp.mts";
 import type { Context, Engine } from "./engine.mts";
+import type { Passing } from "./forwarder.mts";
 import { HOLD_BACK, HOLD_BACK_WORKER, socketAddress, TOLD } from "./held-back.mts";
 
 export type Asked = Omit<Leaving, "given">;
@@ -52,6 +53,10 @@ export type Answered = {
   readonly session: string;
   /** Whether the document was led here by a redirect or by itself. */
   readonly led: boolean;
+  /** Whether it came over a connection of the newer kind, whose header names are all in lower case. */
+  readonly newer: boolean;
+  /** The connection it is arriving over, as far as the forwarder can tell. */
+  readonly over: Passing | null;
 };
 
 export type Redirect = { readonly from: string; readonly to: string; readonly status: number };
@@ -132,14 +137,9 @@ const hostOf = (address: string): string => (URL.canParse(address) ? new URL(add
 const headerList = (given: Fields): readonly Header[] =>
   Object.entries(given).map(([name, value]) => ({ name: name.toLowerCase(), value: String(value) }));
 
-/** Whether a request is for a list of pages to fetch ahead, which a page may name in a header: the engine then fetches
- *  them by itself, held by nothing. It gives such a list no kind, and asks for it as for anything at all. */
-const listsAhead = (params: Fields): boolean =>
-  textIn(params, "resourceType") === "Other" &&
-  textIn(fieldsOf(params.request), "method") === "GET" &&
-  headerList(fieldsOf(fieldsOf(params.request).headers)).some(
-    ({ name, value }) => name === "accept" && value === "*/*",
-  );
+/** What an answer's headers may have the engine do by itself, held by nothing: fetch a list of pages ahead, and send
+ *  reports once a page has gone. The page is given its answer without them. */
+const LEADS_AHEAD = /^(?:speculation-rules|report-to|reporting-endpoints|nel)$/;
 
 /** The hints as the engine's own form of them, so that a page's code reads what its requests carry. */
 function hinted(hints: readonly Header[]): Fields | null {
@@ -177,6 +177,7 @@ export class Page {
   #quietSince: number | null = null;
   #restingSince: number | null = null;
   #over = false;
+  #closed = false;
   #next: "asked" | "member" | "page" = "page";
   seesScripts = false;
   /** Whether the engine showed the document it was given; it shows nothing of a file it would have saved. */
@@ -277,11 +278,11 @@ export class Page {
     await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   }
 
+  /** Holds a worker of a page's, whose requests the engine hands over with the page's own. */
   async #guardWorker(session: string): Promise<void> {
     const send = (method: string, params: Fields = {}) => this.send(method, params, session);
     await send("Network.enable");
     await send("Network.setUserAgentOverride", { userAgent: this.rules.presenting.identification ?? NO_NAME });
-    await send("Fetch.enable", HOLDS);
     await send("Runtime.evaluate", { expression: HOLD_BACK_WORKER });
   }
 
@@ -312,7 +313,7 @@ export class Page {
   async answer(withinMs: number): Promise<Answered | Failed> {
     const { outcome } = this;
     const late = async (): Promise<Failed> => {
-      while (this.landed === null && !this.engine.ended) {
+      while (this.landed === null && !this.engine.ended && !this.#closed) {
         await sleep(POLL_MS);
         // Counted from the last request of it that left: each redirect is a request of its own.
         if (this.#leftAt !== null && this.clock.now() - this.#leftAt >= withinMs) break;
@@ -329,7 +330,8 @@ export class Page {
     const until = this.clock.now() + withinMs;
     for (;;) {
       const now = this.clock.now();
-      if (typeof this.landed === "string" || now >= until || this.engine.ended) return "timed-out";
+      if (typeof this.landed === "string" || now >= until || this.engine.ended || this.#closed)
+        return "timed-out";
       const open = [...this.loads.values()].filter(({ outcome }) => outcome === "still-open");
       const young = open.filter(({ since }) => now - since < LONG_OPEN_MS);
       this.#quietSince = open.length === 0 ? (this.#quietSince ?? now) : null;
@@ -353,12 +355,39 @@ export class Page {
     return fieldsOf(got.result).value;
   }
 
+  /** Every frame of the page, the page's own first: the session it is told of in, and its name. */
+  async everyFrame(): Promise<readonly { readonly session: string; readonly frame: string }[]> {
+    const found: { readonly session: string; readonly frame: string }[] = [];
+    const walk = (session: string, at: Fields): void => {
+      found.push({ session, frame: textIn(fieldsOf(at.frame), "id") ?? "" });
+      for (const child of listIn(at, "childFrames")) walk(session, child);
+    };
+    for (const session of this.frames.keys()) {
+      const tree = await this.send("Page.getFrameTree", {}, session).catch(() => null);
+      if (tree !== null) walk(session, fieldsOf(tree.frameTree));
+    }
+    return found;
+  }
+
+  /** What an expression comes to in a frame, in a world of our own that its page has no part in. */
+  async evaluateIn({ session, frame }: { readonly session: string; readonly frame: string }, expression: string) {
+    const world = await this.send("Page.createIsolatedWorld", { frameId: frame }, session);
+    const got = await this.send(
+      "Runtime.evaluate",
+      { expression, returnByValue: true, contextId: world.executionContextId },
+      session,
+    );
+    return fieldsOf(got.result).value;
+  }
+
   /** Tells of no more loads. */
   finish(): void {
     this.#over = true;
   }
 
+  /** Closes the page. Whoever waits for it waits no longer. */
   close(): void {
+    this.#closed = true;
     this.finish();
     for (const session of this.frames.keys()) this.engine.cdp.forget(session);
     void this.send("Page.close").catch(() => {});
@@ -404,6 +433,14 @@ export class Page {
         const [id, address] = [textIn(params, "requestId"), textIn(params, "url")];
         if (id !== null && address !== null && !this.#over)
           this.ended({ ...this.#load(id, socketAddress(address), session, "websocket"), outcome: "blocked" });
+        return;
+      }
+      case "Page.frameNavigated": {
+        const frame = fieldsOf(params.frame);
+        const [address, isShown] = [textIn(frame, "url") ?? "", textIn(frame, "unreachableUrl") === null];
+        // A page gone back to may be shown as it was left, with no request of its own.
+        if (textIn(frame, "id") === this.frame && isShown && typeof this.landed === "string" && /^https:/i.test(address))
+          this.#settle({ address, status: 200, headers: [], request: "", session, led: true, newer: false, over: null });
         return;
       }
       case "Page.loadEventFired":
@@ -601,7 +638,6 @@ export class Page {
     redirected: boolean,
   ): Promise<Failed | { readonly to: string | null }> {
     if (!/^https:/i.test(address)) return "not-https";
-    if (listsAhead(params)) return "stopped";
     const by = redirected ? "redirect" : first || (main && this.#next === "member") ? this.#next : "page";
     const kind = (textIn(params, "resourceType") ?? "other").toLowerCase();
     const ruling = await this.clock.standing(() =>
@@ -649,14 +685,31 @@ export class Page {
       if (isRedirect(status, headers)) {
         this.redirects.push({ from: address, to: URL.canParse(to, address) ? new URL(to, address).href : to, status });
       } else {
-        const answered: Answered = { address, status, headers, request: requestId, session, led: this.#moves > 1 };
+        const names = listIn(params, "responseHeaders").map(({ name }) => String(name));
+        const answered: Answered = {
+          address,
+          status,
+          headers,
+          request: requestId,
+          session,
+          led: this.#moves > 1,
+          newer: names.every((name) => name === name.toLowerCase()),
+          over: this.engine.forwarder.passing(address),
+        };
         const takes = this.rules.takesBytes(answered);
         this.#settle(answered);
         // Its bytes are read by whoever waits for them, and the request then ends there.
         if (takes) return;
       }
     }
-    await this.send("Fetch.continueRequest", { requestId }, session);
+    const kept = headers.filter(({ name }) => !LEADS_AHEAD.test(name));
+    if (kept.length === headers.length) await this.send("Fetch.continueRequest", { requestId }, session);
+    else
+      await this.send(
+        "Fetch.continueResponse",
+        { requestId, responseCode: status, responseHeaders: kept },
+        session,
+      );
   }
 
   // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included

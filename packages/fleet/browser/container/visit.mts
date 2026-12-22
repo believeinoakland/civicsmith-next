@@ -72,20 +72,27 @@ function statedOf({ headers }: Answered): number | null {
     : null;
 }
 
+/** Whether a body that seems to have ended had in truth broken off, where the source stated no length of it to hold it
+ *  to. The engine tells no difference; but the end of an answer leaves its connection standing, unless the source said
+ *  that it would close it, or ends an answer in no other way. */
+function brokeOff({ headers, newer, over }: Answered): boolean {
+  if (over === null || !over.ended() || /\bclose\b/i.test(headerOf(headers, "connection") ?? "")) return false;
+  return newer || headerOf(headers, "transfer-encoding") !== null || headerOf(headers, "content-length") !== null;
+}
+
 // ---- whether a page asks for a password ----
 
-/** Whether a page shows a field for a password, in itself, in a frame of its own origin or in a part it keeps apart. */
+/** Whether a frame shows a field for a password, in itself or in a part it keeps apart. */
 const ASKS_PASSWORD = `(() => {
   const within = (root) => [...root.querySelectorAll("*")].some((node) =>
     (node.localName === "input" && node.type === "password" && node.getClientRects().length > 0) ||
-    (node.shadowRoot && within(node.shadowRoot)) ||
-    (node.localName === "iframe" && (() => { try { return node.contentDocument && within(node.contentDocument); } catch { return false; } })()));
+    (node.shadowRoot && within(node.shadowRoot)));
   return within(document);
 })()`;
 
 export async function asksPassword(page: Page): Promise<boolean> {
-  const asked = [...page.frames.keys()].map((session) => page.evaluate(ASKS_PASSWORD, session).catch(() => false));
-  return (await Promise.all(asked)).includes(true);
+  const frames = await page.everyFrame();
+  return (await Promise.all(frames.map((frame) => page.evaluateIn(frame, ASKS_PASSWORD).catch(() => false)))).includes(true);
 }
 
 // ---- a page's loads ----
@@ -344,7 +351,8 @@ export async function visitIn(visiting: Visiting): Promise<void> {
     } catch {
       return await line.send({ t: "broken" });
     }
-    await line.send({ t: stated !== null && size !== stated ? "broken" : "end" });
+    const whole = stated === null ? !brokeOff(answered) : size === stated;
+    await line.send({ t: whole ? "end" : "broken" });
   } finally {
     page?.close();
     await leave().catch(() => {});

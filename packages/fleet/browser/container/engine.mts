@@ -2,7 +2,7 @@
 // in contexts, each a browser of its own that knows nothing of the others and leaves nothing when it is closed.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { chown, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
@@ -27,9 +27,11 @@ const SWITCHES = [
   "--no-default-browser-check",
   "--no-startup-window",
   "--no-pings",
+  "--disable-auto-reload",
   "--disable-background-networking",
   "--disable-breakpad",
   "--disable-client-side-phishing-detection",
+  "--disable-component-extensions-with-background-pages",
   "--disable-component-update",
   "--disable-default-apps",
   "--disable-domain-reliability",
@@ -59,6 +61,10 @@ export type Context = {
 
 const HOLDS = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 
+/** The engine's own processes may write there for a moment after it has ended, and what is left then matters to nobody:
+ *  no page's anything is in it. */
+const removed = (folder: string): Promise<void> => rm(folder, { recursive: true, force: true, maxRetries: 10 }).catch(() => {});
+
 export class Engine {
   readonly cdp: Cdp;
   readonly forwarder: Forwarder;
@@ -84,8 +90,8 @@ export class Engine {
 
   static async start({ program, user, more, network }: EngineSettings): Promise<Engine> {
     const forwarder = await startForwarder(network);
-    const folder = mkdtempSync(join(tmpdir(), "engine-"));
-    if (user !== null) await import("node:fs/promises").then(({ chown }) => chown(folder, user.uid, user.gid));
+    const folder = await mkdtemp(join(tmpdir(), "engine-"));
+    if (user !== null) await chown(folder, user.uid, user.gid);
     const child = spawn(
       program,
       [...SWITCHES, `--proxy-server=http://127.0.0.1:${forwarder.port}`, `--user-data-dir=${folder}`, ...more],
@@ -112,7 +118,7 @@ export class Engine {
     } catch (why) {
       child.kill("SIGKILL");
       forwarder.close();
-      rmSync(folder, { recursive: true, force: true });
+      void removed(folder);
       throw why;
     }
   }
@@ -197,7 +203,7 @@ export class Engine {
     this.ended = true;
     this.cdp.end();
     this.forwarder.close();
-    rmSync(this.#folder, { recursive: true, force: true, maxRetries: 5 });
+    void removed(this.#folder);
   }
 
   close(): void {

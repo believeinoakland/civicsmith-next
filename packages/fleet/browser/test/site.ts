@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createServer as createPlainServer } from "node:http";
 import { createServer } from "node:https";
 import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
@@ -79,7 +80,7 @@ export async function internet(): Promise<Internet> {
   const sites = new Map<string, Answers>();
   const got: Got[] = [];
   const names = new Map<string, readonly string[]>();
-  const server = createServer({ key: keyText, cert: ca }, (request, response) => {
+  const answer = (request: IncomingMessage, response: ServerResponse): void => {
     const body: Buffer[] = [];
     request.on("data", (piece: Buffer) => body.push(piece));
     request.on("end", () => {
@@ -96,14 +97,18 @@ export async function internet(): Promise<Internet> {
       if (answers === undefined) page(response, "<!DOCTYPE html><title>nothing</title>");
       else answers(request, response, one);
     });
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  };
+  const server = createServer({ key: keyText, cert: ca }, answer);
+  const plain = createPlainServer(answer);
+  for (const one of [server, plain]) await new Promise<void>((resolve) => one.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
+  const { port: plainPort } = plain.address() as AddressInfo;
   return {
     network: {
       resolve: async (host) => names.get(host) ?? (host.endsWith(".missing") ? [] : [PUBLIC]),
       // An address the judging let by: only the public one leads anywhere.
-      dial: (address, to) => connect({ host: "127.0.0.1", port: address === PUBLIC && to === 443 ? port : 1 }),
+      dial: (address, to) =>
+        connect({ host: "127.0.0.1", port: address === PUBLIC ? (to === 443 ? port : to === 80 ? plainPort : 1) : 1 }),
     },
     spki,
     ca,
@@ -112,8 +117,10 @@ export async function internet(): Promise<Internet> {
     names,
     port,
     close() {
-      server.closeAllConnections();
-      server.close();
+      for (const one of [server, plain]) {
+        one.closeAllConnections();
+        one.close();
+      }
     },
   };
 }

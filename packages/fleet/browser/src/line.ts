@@ -88,7 +88,7 @@ export function socketLine(socket: SocketLike): Line {
       try {
         socket.send(encoded(head, bytes ?? null));
       } catch {
-        inbox.end();
+        // The other side has closed. What it sent before is still to be read, and its closing ends the line.
       }
     },
     next: () => inbox.next(),
@@ -146,8 +146,12 @@ export function streamLine(streams: {
       }
     },
     close() {
-      writer.close().catch(() => {});
-      reader.cancel().catch(() => {});
+      // What was sent goes out first: letting go of the reading side may end the connection at once.
+      void writer
+        .close()
+        .catch(() => {})
+        .then(() => reader.cancel())
+        .catch(() => {});
     },
   };
 }

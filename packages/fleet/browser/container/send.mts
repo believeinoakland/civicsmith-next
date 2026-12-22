@@ -75,6 +75,8 @@ export async function sendPlain(
     maxHeaderSize: 256 * 1024,
   });
   for (const { name, value } of asked.headers) request.appendHeader(name, value);
+  // Left to itself, Node would name the port, which no browser does of the usual one.
+  if (!asked.headers.some(({ name }) => name === "host")) request.setHeader("host", address.host);
   if (!request.hasHeader("connection")) request.setHeader("connection", "keep-alive");
   if (!request.hasHeader("accept-encoding")) request.setHeader("accept-encoding", TAKEN);
   if (body !== null) request.setHeader("content-length", body.length);
