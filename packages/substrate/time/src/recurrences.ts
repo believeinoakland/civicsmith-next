@@ -11,6 +11,7 @@ import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
 import { entityHeld, eventView, hypothesisFence, isMember, linkedEvents, nextSeq } from "./events.ts";
+import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -159,20 +160,30 @@ function dayOf(when: DateTime | null, zone: string): string | null {
   return typeof first === "string" && first === last ? first : null;
 }
 
-/** A body's expected meetings against its observed ones over inclusive local days: each instance its standing
- *  recurrences expand to, with the meeting held on that day or `null` (an absence at the record's meaning, never an
- *  event); the meetings on no expected day; and whether an expansion stopped at its bound. */
+/** Whether the call may see where a recurrence comes from: a profile, or a document it sees. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const recurrenceSeen = (state: TimeState, ctx: CallContext, from: Recurrence["from"]): boolean =>
+  "profile" in from || state.sees(ctx, from.observed.document);
+
+/** A body's expected meetings against its observed ones over inclusive local days, under the sight asked: each instance
+ *  its standing recurrences expand to, with the meeting held on that day or `null` (an absence at the record's meaning,
+ *  never an event); the meetings on no expected day; and whether an expansion stopped at its bound. The scheduler's own
+ *  sight is every project's, so it reads as the whole team alone. */
+// canon:m3nb22 — A count is a disclosure
 // canon:r87r8y — How far time reaches: six rungs
 // canon:aat24v — How far events reach: six rungs
 // canon:1c53r8 — Absence is never an event
 // canon:r6qz6p — A statement of absence names the search level it was found at
 export async function expectedMeetingsRun(
-  state: TimeState,
+  own: TimeState,
   ctx: CallContext,
   given: unknown,
 ): Answer<ExpectedMeetings, "arguments_malformed" | "entity_unknown" | "date_malformed"> {
   const args = parseExpectedMeetings(given);
   if (!args.ok) return args;
+  const { sight } = args.value;
+  if (sight !== "team" && (sight !== "own" || ctx.class === "scheduler")) return refuse("arguments_malformed");
+  const state = sight === "team" ? new OpenToTeam(own) : own;
   const body = entityHeld(state, ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
   const range = days(args.value.from, args.value.to);
@@ -180,8 +191,9 @@ export async function expectedMeetingsRun(
   const { from, to } = range;
   const recurrences = state
     .rows(sql`SELECT * FROM ${RECURRENCE} WHERE body = ${body} AND withdrawn_at IS NULL ORDER BY seq`)
-    .map(recurrenceOf);
-  // The body's meetings are those linked to it by an attestation the call may see.
+    .map(recurrenceOf)
+    .filter((recurrence) => recurrenceSeen(state, ctx, recurrence.from));
+  // The body's meetings are those linked to it by an attestation within the sight asked.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const meetings = linkedEvents(state, ctx, body, ["meeting"], null).flatMap((id) => {
     const view = eventView(state, ctx, id);

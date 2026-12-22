@@ -80,7 +80,7 @@ export async function assertRun(
       tx,
       sql`SELECT * FROM ${CONNECTION} WHERE kind = ${kind} AND pair_key = ${pairKey} AND author = ${ctx.caller} AND withdrawn_at IS NULL`,
     );
-    if (held !== undefined) return accept(connectionOf(state, held));
+    if (held !== undefined) return accept(connectionOf(state, ctx, held));
     const at = state.now();
     const id = writeConnection(tx, {
       kind,
@@ -95,7 +95,7 @@ export async function assertRun(
     });
     const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);
     if (row === undefined) throw new TypeError("ties: a connection written was not read back");
-    return accept(connectionOf(state, row));
+    return accept(connectionOf(state, ctx, row));
   });
 }
 

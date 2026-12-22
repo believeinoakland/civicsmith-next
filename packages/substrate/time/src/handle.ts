@@ -4,6 +4,8 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
+  DatedFact,
+  DatedFactId,
   DueAsk,
   Event,
   EventKind,
@@ -21,6 +23,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
+import { datedFactOfRun } from "./dated-facts.ts";
 import { dueDateRun } from "./due.ts";
 import { eventDocumentsRun, eventOfRun, eventsConcerningRun, eventsListedRun, PAGE_MAX } from "./event-reads.ts";
 import { lateStageOf } from "./lateness.ts";
@@ -102,6 +105,10 @@ export function eventOf(
   id: unknown,
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
+export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
+  return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
 }
 
 export function eventDocuments(

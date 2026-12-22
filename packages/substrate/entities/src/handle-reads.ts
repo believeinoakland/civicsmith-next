@@ -6,25 +6,31 @@ import { sql } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
   ConcernedDocument,
+  DocumentId,
   Entities,
   Entity,
   EntityId,
   EntityUnknown,
   Page,
   PositionMalformed,
+  Reference,
   RelationId,
   RelationKind,
+  Resolution,
   ResolutionFeedPosition,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { strongestAfter } from "./reads.ts";
+import { mentionsIn, strongestAfter } from "./reads.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reachOf } from "./relations.ts";
+import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
 import { CHANGE, ENTITY } from "./tables.ts";
 
 /** The most entities one page of the listing holds. */
 const LISTED_MAX = 1000;
+/** The most mentions one read of them answers. */
+const MENTIONS_MAX = 500;
 /** How many feed rows are read from storage at a time. */
 const FEED_BATCH = 500;
 
@@ -72,6 +78,31 @@ export function strongestByDocument(
   if (!Number.isInteger(limit) || limit < 1) return refuse("arguments_malformed");
   if (entityIdOf(entity) === null || entitiesOf(state, ctx, [entity]).length === 0) return refuse("entity_unknown");
   return accept(strongestAfter(state, ctx, entity, { rank: 5, document: "" }, limit));
+}
+
+// canon:zgzxbd — A connection points at the specific mention in each document that established it
+export function mentionsOf(
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+  entity: EntityId,
+  limit: number,
+): Outcome<{ readonly mentions: readonly Resolution[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> {
+  const state = EntitiesState.of(entities);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MENTIONS_MAX) return refuse("arguments_malformed");
+  const held = heldEntity(state, entity);
+  return held === null ? refuse("entity_unknown") : accept(mentionsIn(state, ctx, document, held, null, limit));
+}
+
+export function mentionAt(
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+  entity: EntityId,
+  reference: Reference,
+): Resolution | null {
+  const state = EntitiesState.of(entities);
+  return mentionsIn(state, ctx, document, entity, referenceKey(reference), 1).mentions[0] ?? null;
 }
 
 /** The entities whose resolutions changed after the position, each once, oldest change first: an entity changed

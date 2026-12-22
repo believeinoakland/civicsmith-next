@@ -26,6 +26,15 @@ import type {
 } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
+  ItemHold,
+  ItemKind,
+  ItemKindRaised,
+  ItemKindUnbound,
+  ItemProducerMalformed,
+  ItemProducerName,
+  ItemProducerTaken,
+} from "@civicsmith/kernel-notice";
+import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
@@ -117,6 +126,7 @@ import {
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import {
+  datedFactOf as datedFactOfImpl,
   dueDate as dueDateImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
@@ -133,6 +143,7 @@ import {
   registerLiveDeadlines as registerLiveDeadlinesImpl,
   registerTimelineSource as registerTimelineSourceImpl,
 } from "./src/handle.ts";
+import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
@@ -285,7 +296,7 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
 
-/** Whether a member follows a body over a period: takes the call's context, the body and the period's inclusive local
+/** Whether a member follows a body, or a proceeding, over a period: takes the call's context, the body and the period's inclusive local
  *  days, and answers true where some member follows that body for every day of it, or refuses with its owner's
  *  code. */
 export type FollowReader = (
@@ -295,9 +306,9 @@ export type FollowReader = (
   to: string,
 ) => Outcome<boolean, ForeignCode>;
 
-/** Takes the handle and the follow reader, and registers it; there is one. Filled once at startup by the composition
- *  root with the read of members' following that `slice/following` keeps ("Standing intent and monitoring"), which
- *  time does not import. `importSourceRows` asks it before writing; until it is filled, every import is refused
+/** Takes the handle and the follow reader, and registers it; there is one. Filled once, as it starts, by
+ *  `slice/following`, which keeps members' following ("Standing intent and monitoring") and which time does not
+ *  import. `importSourceRows` asks it before writing; until it is filled, every import is refused
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 export const registerFollowReader: (time: Time, reader: FollowReader) => Outcome<true, SlotClosed> =
@@ -902,7 +913,7 @@ export type BodyNotFollowed = "body_not_followed";
 /** No follow reader is registered, or it refused. */
 export type FollowsUnreadable = "follows_unreadable";
 
-/** Takes a followed body, a period and the rows the source itself publishes, each with the source's own identifier
+/** Takes a followed body, or the proceeding whose register is followed, a period and the rows the source itself publishes, each with the source's own identifier
  *  (`{ system, key, kind, date, status, where, within, participants }`: the identifier, the event's kind, the date
  *  the row states or `null`, its status, the words of where, the key of the row of the larger event, and each
  *  participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
@@ -1046,6 +1057,12 @@ export const eventOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = eventOfImpl;
+
+/** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
+ *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
+ *  its document. Read by the packages that show where an event's day comes from. */
+// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
@@ -1692,6 +1709,11 @@ export const withdrawRecurrence: Op<
   "authored"
 > = withdrawRecurrenceImpl;
 
+/** Under whose sight a body's meetings are read: `own`, the caller's; or `team`, what every member of the team may see,
+ *  nothing limited to a project among it though the caller sees that, for a reader whose answer others can tell
+ *  something from. */
+export type MeetingSight = "own" | "team";
+
 /** A body's expected meetings against its observed ones over inclusive local days: each instance its standing
  *  recurrences expand to, with the meeting event held on that local day (or `null`, an absence found at the search
  *  level named, never an event); the meetings held on no expected day; whether the expansion stopped at its bound; the
@@ -1711,12 +1733,14 @@ export type ExpectedMeetings = {
   readonly asOf: Instant;
 };
 
-/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held that an
- *  attestation the call may see links to the body, expanded by `found/civil-time` within its bounds. Derived on read;
- *  never stored. */
+/** Takes a body, inclusive local days and under whose sight it is read (`MeetingSight`), and answers its expected
+ *  meetings against the meeting events held that an attestation within that sight links to the body, expanded by
+ *  `found/civil-time` within its bounds. A recurrence observed in a document out of that sight expects none, and is not
+ *  named. Derived on read; never stored. Admitted to members, the assistant and the scheduler, which sees every project
+ *  and so reads as the team alone: asked for its own sight, it is refused as malformed. */
 // canon:r87r8y — How far time reaches: six rungs
 export const expectedMeetings: Op<
-  { readonly body: string; readonly from: string; readonly to: string },
+  { readonly body: string; readonly from: string; readonly to: string; readonly sight: string },
   ExpectedMeetings,
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
@@ -1864,3 +1888,38 @@ export const overdueRaised: (
   after: OverduePosition | null,
   limit: number,
 ) => { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } = overdueRaisedImpl;
+
+/** What an item about a stage overdue says: that a required stage has not appeared by its due date; the latest instance
+ *  to come overdue with its due day, how many are overdue, the level searched and the decision made on the question; and
+ *  how the due date was counted, an interval after what it is timed from, or to that very day. */
+export type SuccessorOverdueCode = "successor_overdue" | "not_appeared" | "counted_after" | "counted_to_the_day";
+
+/** The kinds of item time puts before members, for the composition root to bind to the catalog: one, a Noticed item for
+ *  each stage of a progression that is required (`always`, `usually` or `unless_exception`) and overdue, told to every
+ *  member who may see it. One item gathers every instance overdue, at most 100 of them named, counted as the caller sees
+ *  them; it stands from the scan that raises the first (`overdue-scan`, once each local day) for as long as the caller
+ *  reads one overdue, and says when the latest came to be so. It is a question about the body and never a violation. It
+ *  shows the decision made on the question and is not ended by it; at a new version of the progression it is another
+ *  item. It offers reading an instance, placing what was found, recording the document that excuses it, and deciding the
+ *  question. */
+// canon:qq843j — The items this construct generates
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+// canon:yhdy2t — One check across many instances is one item with many instances
+// canon:drcy2j — Derived questions are gathered one per progression and stage
+// canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
+// canon:ykvds9 — After a revision the question reopens at the new version, carrying the earlier decision
+// canon:m3nb22 — A count is a disclosure
+export const TIME_ITEMS: readonly [ItemKind<SuccessorOverdueCode>] = TIME_ITEMSImpl;
+
+/** Takes the handle and time's hold on the catalog of items, bound with `TIME_ITEMS`, and registers the producer that
+ *  raises them; or refuses as `registerItemProducer` does. Called once by the composition root, at startup. */
+// canon:8dfj47 — An item's kind is registered before the system starts, so an unregistered kind cannot refuse a member's queue
+export const registerTimeItems: (
+  time: Time,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageDeclaration<MeaningScope>["name"] }
+> = registerTimeItemsImpl;

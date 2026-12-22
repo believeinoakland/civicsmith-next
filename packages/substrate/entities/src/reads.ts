@@ -13,6 +13,7 @@ import type {
   KindUnknown,
   Page,
   PositionMalformed,
+  Resolution,
 } from "../contract.ts";
 import { ENTITY_KINDS, parsePage, parseSubjects } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -79,6 +80,26 @@ export function strongestAfter(
     }),
     more: kept.length > limit,
   };
+}
+
+/** The references in the document that resolve to the entity, each with its strongest resolution, in the order
+ *  `strongestAfter` picks one of them by; one reference alone where its key is given; at most `limit`, and whether more
+ *  are held. */
+// canon:zgzxbd — A connection points at the specific mention in each document that established it
+export function mentionsIn(
+  state: EntitiesState,
+  ctx: CallContext,
+  document: DocumentId,
+  entity: EntityId,
+  refKey: string | null,
+  limit: number,
+): { readonly mentions: readonly Resolution[]; readonly more: boolean } {
+  if (!state.sees(ctx, document)) return { mentions: [], more: false };
+  const rows = state.rows(
+    sql`SELECT * FROM (SELECT r.*, f.body, f.unchecked, row_number() OVER (PARTITION BY r.ref_key ORDER BY r.rank DESC, r.made_at, r.testifier) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.entity = ${entity} AND (${refKey} IS NULL OR r.ref_key = ${refKey})) WHERE pick = 1 ORDER BY rank DESC, made_at, ref_key LIMIT ${limit + 1}`,
+  );
+  const mentions = resolutionsOfRows((statement) => state.rows(statement), rows.slice(0, limit));
+  return { mentions, more: rows.length > limit };
 }
 
 /** A page of the documents that concern the entity, strongest first. */
