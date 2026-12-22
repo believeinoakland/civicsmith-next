@@ -2,6 +2,7 @@
 // owning packages (notes, team-wide in the corpus, and cases, kept per project), contexts admitted through ops, and
 // documents to write.
 import assert from "node:assert/strict";
+import type { ExtentBounds } from "@civicsmith/found-passages";
 import {
   declareIdKind,
   type FrontMatterValue,
@@ -215,6 +216,17 @@ export async function contexts(clock: Clock): Promise<Contexts> {
   return made as Contexts;
 }
 
+/** What a passage reader answers of a passage inside its document, of one past its last page, and of one in a document
+ *  whose paragraphs were never counted. */
+export const INSIDE: ExtentBounds = { ok: true, within: "inside" };
+export const OUTSIDE: ExtentBounds = { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+export const UNTOLD: ExtentBounds = {
+  ok: true,
+  within: "undetermined",
+  level: "paragraph_count",
+  why: "not_held",
+};
+
 /** Everything a case starts from. */
 export type World = {
   readonly state: DurableObjectState;
@@ -248,7 +260,10 @@ export async function world(
   const notesStore = value(bindPackage(store, NOTES()));
   const casesScopes = value(bindPackage(store, CASES()));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
-  const projector = options.projector === false ? null : value(openProjector(record, ["corpus", "meaning", "project"]));
+  const projector =
+    options.projector === false
+      ? null
+      : value(openProjector(record, pkg("slice-find"), ["corpus", "meaning", "project"]));
   const team = { current: "oakland-team" as TeamSlug | null };
   if (options.reader !== false) value(registerTeamReader(record, () => team.current));
   const notes = value(bindRecordPackage(record, stores.corpus, NOTES(), [NOTE_TYPE]));

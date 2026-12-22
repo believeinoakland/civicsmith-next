@@ -26,7 +26,9 @@ import type {
   Resolution,
   ResolutionMethod,
   ResolutionUnknown,
+  Stale,
   TextMalformed,
+  UncheckedBound,
   Unresolved,
 } from "../contract.ts";
 import { judgeCited } from "./citing.ts";
@@ -35,8 +37,8 @@ import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
-import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION } from "./tables.ts";
+import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
+import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -123,9 +125,16 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
   return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
-/** Keeps the reference as read in the document, once, with whether its passage went unchecked when first cited. */
-function keepReference(tx: Transaction, document: DocumentId, ref: Reference, unchecked: boolean): string {
+/** Keeps the reference as read in the document, once, no longer stale where it was, with the bound its passage went
+ *  unchecked at when first cited. */
+function keepReference(
+  tx: Transaction,
+  document: DocumentId,
+  ref: Reference,
+  unchecked: UncheckedBound | null,
+): string {
   const key = referenceKey(ref);
+  runIn(tx, sql`DELETE FROM ${STALE} WHERE document = ${document} AND ref_key = ${key}`);
   const held = runIn(tx, sql`SELECT 1 AS held FROM ${REFERENCE} WHERE document = ${document} AND ref_key = ${key}`);
   if (held.length > 0) return key;
   must(
@@ -136,7 +145,7 @@ function keepReference(tx: Transaction, document: DocumentId, ref: Reference, un
       text_fold: fold(ref.text),
       key_fold: ref.key === null ? null : fold(ref.key),
       name_fold: ref.name === null ? null : fold(ref.name),
-      unchecked: unchecked ? 1 : 0,
+      unchecked: heldBound(unchecked),
     }),
     "a reference's row",
   );
@@ -192,6 +201,23 @@ function hold(
   changed(tx, made.entity);
 }
 
+/** The mark of each reference, named by its document and key joined, that a later reading no longer gave. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+function staleAmong(
+  read: (statement: Statement) => readonly Row[],
+  pairs: string,
+): (document: string, refKey: string) => Stale {
+  const marks = new Map(
+    read(
+      sql`SELECT document, ref_key, marked_at FROM ${STALE} WHERE (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs}))`,
+    ).map((row) => [`${text(row.document)} ${text(row.ref_key)}`, text(row.marked_at) as Instant]),
+  );
+  return (document, refKey) => {
+    const at = marks.get(`${document} ${refKey}`);
+    return at === undefined ? {} : { stale: at };
+  };
+}
+
 /** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), with the
  *  latest report on each: a report stands until the resolution is made again by a stronger method, or a member
  *  testifies after it that the reference names another entity. */
@@ -208,6 +234,7 @@ export function resolutionsOfRows(
   )) {
     reports.set(`${text(report.document)} ${text(report.ref_key)} ${text(report.entity)}`, report);
   }
+  const stale = staleAmong(read, pairs);
   const testimonies = read(
     sql`SELECT document, ref_key, entity, made_at FROM ${RESOLUTION} WHERE method = 'testimony' AND (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs}))`,
   );
@@ -239,7 +266,8 @@ export function resolutionsOfRows(
       at: madeAt,
       basis: row.basis === null ? null : text(row.basis),
       disputed,
-      ...uncheckedIf(Number(row.unchecked) === 1),
+      ...uncheckedOf(row),
+      ...stale(text(row.document), text(row.ref_key)),
     };
   });
 }
@@ -258,13 +286,14 @@ function heldFor(
     sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
   );
   const resolutions = resolutionsOfRows(read, rows);
+  const stale = staleAmong(read, canonicalJson(references.map((ref) => `${document} ${text(ref.ref_key)}`)));
   return references.flatMap((ref): readonly (Resolution | Unresolved)[] => {
     const key = text(ref.ref_key);
     if (only !== null && !only.has(key)) return [];
     const mine = resolutions.filter((_, i) => text(rows[i]?.ref_key) === key);
     if (mine.length > 0) return mine;
     const reference = JSON.parse(text(ref.body)) as Reference;
-    return [{ reference, unresolved: true, ...uncheckedIf(Number(ref.unchecked) === 1) }];
+    return [{ reference, unresolved: true, ...uncheckedOf(ref), ...stale(document, key) }];
   });
 }
 
@@ -305,7 +334,7 @@ export async function resolveRun(
     const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(state, tx) };
     const keys: string[] = [];
     for (const [index, ref] of references.entries()) {
-      const refKey = keepReference(tx, document, ref, judged.value[index] === true);
+      const refKey = keepReference(tx, document, ref, judged.value[index] ?? null);
       keys.push(refKey);
       const found = recognizeReference(context, tx, ref);
       if (found === null) continue;
@@ -345,7 +374,7 @@ export async function testifyRun(
     if (entity === null) return refuse("entity_unknown");
     const basis = memberText(args.value.basis, PROSE_MAX, false);
     if (basis === null) return refuse("text_malformed");
-    const refKey = keepReference(tx, document, ref, judged.value[0] === true);
+    const refKey = keepReference(tx, document, ref, judged.value[0] ?? null);
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
     const read = (statement: Statement) => runIn(tx, statement);
     const rows = read(
@@ -354,6 +383,34 @@ export async function testifyRun(
     const [held] = resolutionsOfRows(read, rows);
     if (held === undefined) throw new TypeError("entities: a testimony was not held");
     return accept(held);
+  });
+}
+
+/** Marks as stale the references named that the document holds and a new reading of it no longer gives. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export async function markStaleRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly document: DocumentId; readonly marked: number },
+  ArgumentsMalformed | DocumentUnknown | ReferencesOver
+> {
+  const args = parseResolve(given);
+  if (!args.ok) return args;
+  const document = documentId(args.value.document);
+  if (document === null) return refuse("arguments_malformed");
+  const references = args.value.references.map((item) => reference(item, document));
+  if (references.some((ref) => ref === null)) return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  if (references.length > REFERENCES_MAX) return refuse("references_over");
+  const keys = canonicalJson(references.map((ref) => referenceKey(ref as Reference)));
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const marked = runIn(
+      tx,
+      sql`INSERT INTO ${STALE} (document, ref_key, marked_at) SELECT document, ref_key, ${state.now()} FROM ${REFERENCE} WHERE document = ${document} AND ref_key IN (SELECT value FROM json_each(${keys})) ON CONFLICT DO NOTHING RETURNING ref_key`,
+    );
+    return accept({ document, marked: marked.length });
   });
 }
 

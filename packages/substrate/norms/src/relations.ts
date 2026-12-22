@@ -42,7 +42,7 @@ import {
 } from "./shapes.ts";
 import { isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -243,7 +243,7 @@ export function relationSeen(state: NormsState, ctx: CallContext, row: Row): boo
   );
 }
 
-type RelationDetail = { readonly end?: "from" | "to"; readonly layerCode?: string };
+type RelationDetail = { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems;
 
 type RelationCodes =
   | C.NotAMember
@@ -316,7 +316,7 @@ export async function writeRelationAs(
   ctx: CallContext,
   relation: C.RelationWrite,
   taking: Taking | null = null,
-): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | C.ProposalAdopted, RelationDetail>> {
+): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | ProposalDecided, RelationDetail>> {
   state.serve();
   return acted(state, ctx, taking, () => relationJudged(state, layer, ctx, relation, taking));
 }
@@ -408,7 +408,7 @@ export async function judgeCited(
   hold: C.LayerHold,
   ctx: CallContext,
   passages: readonly CitedPassage[],
-): Promise<Outcome<C.PlaceUndetermined, C.PassageUnknown | C.CitationRefused>> {
+): Promise<Outcome<C.PlaceUndetermined, C.PassageUnknown | C.CitationRefused, OffendingItems>> {
   return citedJudged(LayerHoldOf.of(hold).state.serve(), ctx, passages);
 }
 
@@ -515,7 +515,7 @@ export async function writeOverride(
   hold: C.LayerHold,
   ctx: CallContext,
   override: Parameters<typeof C.writeOverride>[2],
-): Promise<Outcome<C.Override, OverrideCodes | C.CitationRefused>> {
+): Promise<Outcome<C.Override, OverrideCodes | C.CitationRefused, OffendingItems>> {
   const { state, layer } = LayerHoldOf.of(hold);
   state.serve();
   return acted(state, ctx, null, () => overrideJudged(state, layer, ctx, override));

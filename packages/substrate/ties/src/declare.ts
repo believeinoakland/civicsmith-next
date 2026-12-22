@@ -20,9 +20,12 @@ import {
 import {
   type Acceptance,
   declareWorkKind,
+  type ProposalSetAside,
   type Proposed,
   parseAcceptance,
   parseProposed,
+  parseSettingAside,
+  type SettingAside,
   type WorkKind,
 } from "@civicsmith/kernel-work";
 import type { CitationRefused, Page, PositionMalformed } from "@civicsmith/substrate-entities";
@@ -47,6 +50,7 @@ import type {
   PassageUnknown,
   Placement,
   PlacementAbsent,
+  ProposalAside,
   ProposalUnknown,
   RelationUnknown,
   RuleUnknown,
@@ -350,6 +354,14 @@ export const recordFileMemberships: Op<
   "authored"
 > = authoredOp("record_file_memberships", parseFileMemberships, ["interface", "scheduler"]);
 
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markFileMembershipsStale: Op<
+  FileMembershipsArgs,
+  { readonly marked: number },
+  ArgumentsMalformed,
+  "authored"
+> = authoredOp("mark_file_memberships_stale", parseFileMemberships, ["interface", "scheduler"]);
+
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const judgeFileMembership: Op<
   JudgeFileArgs,
@@ -374,14 +386,14 @@ export const placeInTheme: Op<
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
   "propose"
 > = must(
   declareOp<
     Proposed<ThemeProposal>,
     "one",
     Placement,
-    ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
+    ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -404,6 +416,14 @@ export const acceptThemeProposal: Op<
   ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
 > = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>);
+
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const setAsideThemeProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = authoredOp("set_aside_theme_proposal", parseSettingAside);
 
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

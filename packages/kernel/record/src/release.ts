@@ -19,7 +19,7 @@ import { accept, refuse } from "./outcome.ts";
 import { restrictionOf, shownTo } from "./rows.ts";
 import { RELEASES } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
-import { add, feed, liveOf, writeReach } from "./write.ts";
+import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
 
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function releaseRestriction(
@@ -59,7 +59,7 @@ export function releaseRestriction(
   feed(
     reach,
     ctx,
-    { bundle: release.bundle, type: live.row.type, change: "released", entry: live.row.version },
+    { bundle: release.bundle, type: live.row.type, change: "released", entry: live.row.version, writer: AUTHORED },
     live.row.version,
     at,
   );

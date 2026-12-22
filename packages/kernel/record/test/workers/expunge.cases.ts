@@ -38,6 +38,7 @@ import {
   bindTerms,
   cites,
   documentOf,
+  INSIDE,
   id,
   inline,
   inTx,
@@ -93,7 +94,7 @@ export const Cases = casesObject({
     const w = await world(s);
     value(registerFileReferences(w.notes, NOTE, () => []));
     value(registerUseReader(w.record, () => ({ use: "released" })));
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     const first = value(
       writeNote(w, {
         files: [

@@ -1,8 +1,8 @@
 // The shapes read from outside (a passage, a document's id, a member's text, plain JSON) and the limits on what a
 // member writes. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CitedPassage, Stale, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 
 /** The most characters a reason, a basis, a statement or how a fact was checked holds. */
 export const PROSE_MAX = 2000;
@@ -77,12 +77,32 @@ export function passage(value: unknown): CitedPassage | null {
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 
+/** The one shape a bound that went unchecked is kept and stated in. */
+export const uncheckedBound = ({ within, level, why }: UncheckedBound): UncheckedBound => ({ within, level, why });
+
 /** The mark a fact shows where the record could not check, when it was cited, that its passage lies in its document. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export const uncheckedIf = (unchecked: boolean): Unchecked => (unchecked ? { unchecked: true } : {});
+export const uncheckedAt = (bound: UncheckedBound | null): Unchecked => (bound === null ? {} : { unchecked: bound });
+/** The bound as a row holds it. */
+export const boundIn = (row: { readonly unchecked?: unknown }): UncheckedBound | null =>
+  row.unchecked === null || row.unchecked === undefined ? null : (JSON.parse(String(row.unchecked)) as UncheckedBound);
 /** The mark as a row holds it. */
-export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked =>
-  uncheckedIf(Number(row.unchecked ?? 0) === 1);
+export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked => uncheckedAt(boundIn(row));
+/** A bound as it is written in a row: its canonical JSON, or `null`. */
+export const heldBound = (bound: UncheckedBound | null): string | null =>
+  bound === null ? null : canonicalJson(bound);
+/** The mark of what a later reading no longer gave, from a row that carries when it was marked, or `null`. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const staleOf = (row: { readonly stale?: unknown }): Stale =>
+  row.stale === null || row.stale === undefined ? {} : { stale: String(row.stale) as Instant };
+/** The mark as a search shows it: the level the bound went unchecked at, and why. */
+export const uncheckedParts = (bound: UncheckedBound | null) =>
+  bound === null
+    ? []
+    : ([
+        { part: "unchecked", value: bound.level },
+        { part: "unchecked_why", value: bound.why },
+      ] as const);
 
 /** A list from outside of at most the limit's items. */
 export const boundedList = (value: unknown, max = LIST_MAX): readonly unknown[] | null =>

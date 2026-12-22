@@ -16,9 +16,10 @@ import type {
   Figure,
   MethodVersion,
   Recipe,
+  TableField,
   TraceStep,
 } from "@civicsmith/found-calc";
-import type { DateTime, Validity } from "@civicsmith/found-civil-time";
+import type { DateTime, Validity, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
@@ -48,7 +49,9 @@ import type {
   OpenProposal,
   OpenProposalsAsked,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -108,6 +111,7 @@ import {
   recordPatternGate as recordPatternGateImpl,
   recordSecondCheck as recordSecondCheckImpl,
   recordVisit as recordVisitImpl,
+  setAsideAnalysisProposal as setAsideAnalysisProposalImpl,
   spotCheck as spotCheckImpl,
   switchPattern as switchPatternImpl,
   tableValidOn as tableValidOnImpl,
@@ -117,6 +121,7 @@ import {
 } from "./src/declare.ts";
 import {
   bindingResolver as bindingResolverImpl,
+  calculationForCase as calculationForCaseImpl,
   gradeFactsOf as gradeFactsOfImpl,
   occurrenceEvidence as occurrenceEvidenceImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
@@ -395,11 +400,14 @@ export type DateMalformed = "date_malformed";
 export type NotAMember = "not_a_member";
 /** No capture of that address is held, or the call's sight may not see it. */
 export type CaptureUnknown = "capture_unknown";
-/** A passage lies in no document the call's sight may see, or its document does not hold it. */
+/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+ *  the document, and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
 /** A document newly cited is not released for use, whether for a passage, as the capture a table or workbook is read
  *  from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail
- *  names it. What rested on it before its release was withdrawn stays held and read. */
+ *  names it, and where it names that one alone, says why it is held (`heldFor`). What rested on it before its release
+ *  was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */
@@ -783,9 +791,10 @@ export type TargetReading = {
 };
 
 /** Why an input has its grade, a closed list the interface words: its capture's grade; capped by how it was derived;
- *  bound to no source, so testimony at D; or a third-party engine's value, undetermined until the engine's agreement
- *  is measured. */
-export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured";
+ *  bound to no source, so testimony at D; a third-party engine's value, undetermined until the engine's agreement
+ *  is measured; or what a workbook's formula reads, undetermined where the file's formula could not be read. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread";
 
 /** A calculation's grade on the capture scale, which it adds no scale to: each input's grade capped by how it was
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
@@ -1047,6 +1056,89 @@ export const gradeFactsOf: (
   { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
   CalculationUnknown
 > = gradeFactsOfImpl;
+
+/** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows,
+ *  each row its cells by field as the evaluator was given them, or a figure. Money facts, a frozen set and a draw are
+ *  tables; another calculation is the figure it gave. The threshold is the input named `threshold`. */
+// canon:fp4kz9 — What the case file holds
+export type ComputedOver = { readonly name: string } & (
+  | { readonly table: { readonly fields: readonly TableField[]; readonly rows: readonly ComputedRow[] } }
+  | { readonly figure: AsJson<Figure> }
+);
+
+/** One row of a table as computed over: each field's cell, empty text for an empty one. */
+export type ComputedRow = { readonly [field: string]: JsonValue };
+
+/** What an evaluation read besides its inputs, as it stood when the calculation was made, each kept only where a step
+ *  read it: which inputs' rows are people, whom no composed value may order; for business days, the days that were not
+ *  working days; and each identifier space a join ran through, with the profiles it was read from and its version, the
+ *  digest of what they say of it.
+ *
+ *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
+ *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
+ *  other closed days of those years, and `unsettled` each year whose closures the profiles do not settle, with
+ *  `found/civil-time`'s code for why: a span needing one is undetermined. `office` is the office whose closures
+ *  were counted: always `null`, since a calculation names none, and a closure of named offices alone is not counted. */
+// canon:fp4kz9 — What the case file holds
+export type EvaluationSettings = {
+  readonly people: readonly string[];
+  readonly businessDays: {
+    readonly office: null;
+    readonly weekend: readonly Weekday[] | null;
+    readonly from: number | null;
+    readonly to: number | null;
+    readonly closures: readonly { readonly day: string; readonly name: string | null }[];
+    readonly unsettled: readonly { readonly year: number; readonly why: string }[];
+  } | null;
+  readonly spaces: readonly {
+    readonly space: string;
+    readonly profiles: readonly string[];
+    readonly version: Sha256Hex;
+  }[];
+};
+
+/** A workbook as a case carries it: its capture's digest and document; each standing binding, with the rectangle bound,
+ *  the input it is tied to (named as in the inputs beside it: a table by its key, with the range taken, its header row
+ *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; and what the
+ *  latest recompute found, with the engine, or `null` where none was asked for. */
+// canon:fp4kz9 — What the case file holds
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export type WorkbookForCase = {
+  readonly capture: Sha256Hex;
+  readonly document: DocumentId;
+  readonly bindings: readonly {
+    readonly binding: string;
+    readonly sheet: string;
+    readonly range: string;
+    readonly source: { readonly input: string; readonly range: string | null; readonly cites: CitedPassage | null };
+    readonly agree: number;
+    readonly differ: number;
+  }[];
+  readonly recompute: Recompute | null;
+};
+
+/** A calculation as a case carries it: the calculation as read, its inputs as computed over, what the evaluation read
+ *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). */
+export type CalculationForCase = {
+  readonly calculation: Calculation;
+  readonly inputs: readonly ComputedOver[];
+  readonly settings: EvaluationSettings;
+  readonly workbook: WorkbookForCase | null;
+};
+
+/** An input of the calculation no longer reads as it was computed over, so its rows could not give its results. */
+export type CalculationStale = "calculation_stale";
+
+/** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
+ *  make it again; one the call may not see whole is refused exactly as one not held. Read by the slice that prepares a
+ *  case. */
+// canon:fp4kz9 — What the case file holds
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const calculationForCase: (
+  analysis: Analysis,
+  ctx: CallContext,
+  id: unknown,
+) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = calculationForCaseImpl;
 
 /** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
  *  only by `staleSince`. */
@@ -1364,10 +1456,13 @@ export const switchPattern: Op<
 
 /** Takes a project, a pattern (or `null` for every one), a position and a limit (at most 500), and answers a page of
  *  results of the patterns switched on for it: only from a version whose recorded false-alarm rate is at most 20%, and
- *  only results resting on rows the call may see, every other withheld whole and not counted. A member's own recipe
+ *  only results resting on rows the call may see, every other withheld whole and not counted. A position is that of a
+ *  result the call may see, telling nothing of any withheld; once a run has replaced that result it is refused, and the
+ *  reader begins again. A member's own recipe
  *  over the same data is an ordinary calculation and is not gated. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
 // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
 // canon:9wcqqv — A member's own recipe over the same data is an ordinary calculation and is not gated
 export const patternResults: Op<
   { readonly project: string; readonly pattern: string | null; readonly after: string | null; readonly limit: number },
@@ -1397,8 +1492,8 @@ export type WorkbookBinding = {
 };
 
 /** Each bound cell compared with its source as `found/calc`'s `sameCell` does, numbers by exact decimal value and text
- *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is held and shown as differing, never
- *  corrected or refused. */
+ *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is
+ *  held and shown as differing, never corrected or refused. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type BindingComparison = {
   readonly binding: string;
@@ -1445,11 +1540,20 @@ export type Recompute = {
 };
 
 /** A kind of lint finding, a closed list: a range that stops short of its data, a constant inside a formula, an input
- *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot. */
+ *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot; and a
+ *  formula the file holds in a form that could not be read, so that no other finding covers it and the cells it reads
+ *  are not known. */
 // canon:e6px83 — Lint
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type LintKind =
-  "range_short" | "constant_in_formula" | "hidden_input" | "number_as_text" | "error_value" | "totals_not_cross_footed";
+  | "range_short"
+  | "constant_in_formula"
+  | "hidden_input"
+  | "number_as_text"
+  | "error_value"
+  | "totals_not_cross_footed"
+  | "formula_unread";
 
 /** One lint finding: its kind, sheet and cell, and the notes members recorded against it. It blocks nothing. */
 export type LintFinding = {
@@ -1483,7 +1587,8 @@ export type SecondCheck = {
 /** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
  *  last; its lint findings; its method notes; its second checks; and its grade facts (each bound input its capture
  *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party
- *  engine's value, whatever the recompute found). Nothing about it is a gate. */
+ *  engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it may read,
+ *  undetermined as `unread`). Nothing about it is a gate. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1697,8 +1802,8 @@ export const openAnalysisProposals: Op<
   "look"
 > = openAnalysisProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, it names something the caller may not see, the caller's own
- *  suggestions are off, or another member sent it. */
+/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the
+ *  caller's own suggestions are off, or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
@@ -1737,3 +1842,17 @@ export const acceptAnalysisProposal: Op<
   | HypothesesUnreadable,
   "authored"
 > = acceptAnalysisProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
+ *  who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see, or where the caller could not take it up, their suggestions being
+ *  off or it being another member's. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideAnalysisProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideAnalysisProposalImpl;

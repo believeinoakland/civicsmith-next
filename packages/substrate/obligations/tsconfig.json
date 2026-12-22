@@ -19,6 +19,9 @@
       "path": "../../found/query"
     },
     {
+      "path": "../../kernel/authority"
+    },
+    {
       "path": "../../kernel/dimension"
     },
     {

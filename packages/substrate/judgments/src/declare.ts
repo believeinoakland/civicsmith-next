@@ -49,7 +49,7 @@ export const FACET = must(
       sql`CREATE INDEX ${t}_by_forum ON ${t} (forum)`,
     ]).concat({
       step: 2,
-      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN caption_undetermined INTEGER NOT NULL DEFAULT 0`],
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN caption_undetermined TEXT`],
     }),
   }),
   "the table proceeding_facet",

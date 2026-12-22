@@ -1,6 +1,17 @@
 // What contracts answers to a search: each contract's own record, by its entity, to a call that sees all it rests on.
 import { bounds, type DateTime, type Validity } from "@civicsmith/found-civil-time";
-import type { FindDeclaration, FindField, RecordedAt } from "@civicsmith/kernel-dimension";
+import { type Holding, instantHeld, keysHeld, numberHeld, validDuring } from "@civicsmith/found-query";
+import {
+  type FindDeclaration,
+  type FindField,
+  type FindRecord,
+  type FindSource,
+  findField,
+  findParts,
+  type RecordedAt,
+  recordedWithin,
+  searchOver,
+} from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -10,18 +21,6 @@ import { contractOf } from "./acts.ts";
 import { clausesHeld, indexed, recordOf } from "./bundle.ts";
 import { CONTRACT_KINDS, CONTRACT_TYPE } from "./declare.ts";
 import { isObject } from "./passages.ts";
-import {
-  type Candidate,
-  count,
-  field,
-  find,
-  type Holding,
-  keys,
-  madeAt,
-  parts,
-  recordedAt,
-  type Source,
-} from "./search.ts";
 import { type ContractsState, text } from "./state.ts";
 import { CONTRACT, SUBCONTRACT } from "./tables.ts";
 
@@ -31,13 +30,13 @@ export const CONTRACTS_LOOK_MAX = 500 as const;
 const ROWS = 100;
 
 export const CONTRACTS_FIND_FIELDS: readonly FindField[] = Object.freeze([
-  field("kind", "closed", { values: CONTRACT_KINDS }),
-  field("instrument", "id"),
-  field("versions", "number"),
-  field("terms_held", "date"),
-  field("start", "date"),
-  field("end", "date"),
-  field("longest_extension", "date"),
+  findField("kind", "closed", { values: CONTRACT_KINDS }),
+  findField("instrument", "id"),
+  findField("versions", "number"),
+  findField("terms_held", "date"),
+  findField("start", "date"),
+  findField("end", "date"),
+  findField("longest_extension", "date"),
 ]);
 
 /** The zone the jurisdiction holds, in which the days a search asks are read, or `null` where it holds none. */
@@ -85,35 +84,31 @@ function boundHolding(bound: PeriodBound): Holding {
   return { holds: "date", from: at(span.earliest), to: at(span.latest) };
 }
 
-function candidate(record: ContractRecord): Candidate {
+function candidate(record: ContractRecord): FindRecord {
   const { contract, kind, terms, period } = record;
   const versions = terms?.versions ?? [];
   const latest = versions.at(-1);
   const instrument = typeof terms?.instrument === "string" ? terms.instrument : null;
   const cited = new Map(versions.flatMap(restsOn).map((one) => [JSON.stringify(one.extent) + one.document, one]));
   const stated = (bound: PeriodBound) => (bound.stated === true ? bound.value.value : null);
+  const cites = [...cited.values()].map((one) => ({ document: one.document, extent: one.extent as never }));
+  const valid: Validity = { valid: (period.term as unknown as Validity).valid };
   return {
     place: { at: "", id: contract },
     type: CONTRACT_TYPE,
     concerns: () => [contract],
-    cites: () => [...cited.values()].map((one) => ({ document: one.document, extent: one.extent as never })),
+    cites: () => cites,
     texts: () => (instrument === null ? [] : [instrument]),
     field: (name) => {
       switch (name) {
         case "kind":
-          return keys(kind);
+          return keysHeld(kind);
         case "instrument":
-          return keys(instrument);
-        case "versions": {
-          const held = versions.length;
-          return {
-            holds: "number",
-            order: held,
-            stands: (asked) => (held < asked ? "lower" : held > asked ? "higher" : "equal"),
-          };
-        }
+          return keysHeld(instrument);
+        case "versions":
+          return numberHeld(versions.length);
         case "terms_held":
-          return latest === undefined ? null : madeAt(latest.at);
+          return latest === undefined ? null : instantHeld(latest.at);
         case "start":
           return boundHolding(period.start);
         case "end":
@@ -124,9 +119,11 @@ function candidate(record: ContractRecord): Candidate {
           return null;
       }
     },
-    valid: () => ({ valid: (period.term as unknown as Validity).valid }),
-    shown: () =>
-      parts({
+    during: (on, zone) => validDuring(valid, on, zone),
+    item: () => ({
+      record: contract,
+      type: CONTRACT_TYPE,
+      shown: findParts({
         kind,
         instrument: instrument ?? undefined,
         unpublished_at_source: terms !== null && instrument === null ? true : undefined,
@@ -136,9 +133,13 @@ function candidate(record: ContractRecord): Candidate {
         end: stated(period.end),
         longest_extension: stated(period.longestExtension),
       }),
-    grounds: () => ({
-      basis: { cites: [...new Set([...cited.values()].map((one) => one.document))] },
-      grade: { scale: "capture", letter: null },
+      concerns: [contract],
+      cites,
+      grounds: {
+        basis: { cites: [...new Set(cites.map((one) => one.document))] },
+        grade: { scale: "capture", letter: null },
+      },
+      valid,
     }),
   };
 }
@@ -157,7 +158,7 @@ function* recordsSeen(state: ContractsState, ctx: CallContext, after: string): I
   }
 }
 
-const contracts = (state: ContractsState, ctx: CallContext): Source =>
+const contracts = (state: ContractsState, ctx: CallContext): FindSource =>
   function* (after) {
     for (const record of recordsSeen(state, ctx, after?.id ?? "")) yield candidate(record);
   };
@@ -203,16 +204,14 @@ export function contractsFind(state: ContractsState): FindDeclaration {
     return state;
   };
   return {
-    fields: CONTRACTS_FIND_FIELDS,
-    find: (ctx, ask) =>
-      find(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX, /^$/, CONTRACTS_FIND_FIELDS),
-    count: (ctx, ask) => ({
-      ok: true,
-      value: count(contracts(served(), ctx), ask, zoneOf(state), CONTRACTS_LOOK_MAX),
-    }),
+    ...searchOver(
+      CONTRACTS_FIND_FIELDS,
+      () => ({ zone: zoneOf(state), most: CONTRACTS_LOOK_MAX, places: /^$/ }),
+      (ctx) => contracts(served(), ctx),
+    ),
     recordedAt: (ctx, ask) => ({
       ok: true,
-      value: recordedAt(recordedIn(served(), ctx, ask.document), ask, CONTRACTS_LOOK_MAX),
+      value: recordedWithin(recordedIn(served(), ctx, ask.document), ask, CONTRACTS_LOOK_MAX),
     }),
   };
 }

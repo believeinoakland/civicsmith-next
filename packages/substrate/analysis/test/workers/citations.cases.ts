@@ -31,6 +31,7 @@ import {
   refusedWith,
   requestId,
   spreadsheet,
+  UNCHECKED,
   value,
   type World,
   world,
@@ -76,7 +77,6 @@ const tableOf = (address: string) => ({
 
 const documentOf = (w: World, address: string) => w.fakes.captures.get(address)?.document as string;
 const extent = (n: number) => JSON.stringify(page("any", n).extent);
-const items = (outcome: unknown) => (outcome as { readonly items?: readonly string[] }).items;
 
 /** A spreadsheet with one constant to bind, held as a workbook. */
 async function workbook(w: World) {
@@ -127,9 +127,12 @@ export const Cases = casesObject({
     };
     for (const [what, [document, run]] of Object.entries(acts)) {
       w.fakes.notInUse.add(document);
-      const refused = (await run()) as Parameters<typeof refusedWith>[0];
-      refusedWith(refused, "document_not_in_use", what);
-      assert.deepEqual(items(refused), [document], what);
+      const refused = await run();
+      assert.deepEqual(
+        refused,
+        { ok: false, code: "document_not_in_use", items: [document], heldFor: "no_verdict" },
+        what,
+      );
       w.fakes.notInUse.clear();
       const taken = (await run()) as { readonly ok: boolean };
       assert.equal(taken.ok, true, what);
@@ -172,9 +175,7 @@ export const Cases = casesObject({
       const [figure, threshold] = [captured(w), captured(w)];
       const unsettled = (passage: unknown) => ({
         passage,
-        within: "undetermined",
-        level: "content",
-        why: "reader_cannot_tell",
+        ...UNCHECKED,
       });
       w.fakes.missingPassages.add(extent(1));
       refusedWith(await act(w, createCalculation, created(figure, threshold)), "passage_unknown");
@@ -236,4 +237,16 @@ export const Cases = casesObject({
         "document_not_in_use",
       );
     },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a set naming two documents not released for use names both, and says of neither why it is held": async (s) => {
+    const w = await world(s);
+    const ids = [captured(w), captured(w)];
+    for (const one of ids) w.fakes.notInUse.add(one);
+    assert.deepEqual(await act(w, freezeSet, { query: "q", ids, focus: null }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: ids,
+    });
+  },
 });

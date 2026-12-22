@@ -82,9 +82,11 @@ import {
   activeMemberReader as activeMemberReaderImpl,
   counselMatterReader as counselMatterReaderImpl,
   custodyReader as custodyReaderImpl,
+  everyProjectReader as everyProjectReaderImpl,
   founderReader as founderReaderImpl,
   hiddenReader as hiddenReaderImpl,
   joinedReader as joinedReaderImpl,
+  memberContributesReader as memberContributesReaderImpl,
   positionReader as positionReaderImpl,
   projectFence as projectFenceImpl,
   projectLister as projectListerImpl,
@@ -140,7 +142,8 @@ export type ProjectName = Branded<string, "ProjectName">;
 /** An expertise label, in the member's own words. */
 export type ExpertiseLabel = Branded<string, "ExpertiseLabel">;
 
-/** A reason or a comment an act carries, in the actor's own words. */
+/** A reason or a comment an act carries, in the actor's own words: 1 to 2,000 characters (Unicode code points), which
+ *  show something and hold no half of a surrogate pair. */
 export type Remark = Branded<string, "Remark">;
 
 /** A value given as a handle is not lower-case letters, digits and hyphens, two to forty-one of them, beginning with a
@@ -222,6 +225,11 @@ export type HandleTaken = "handle_taken";
 /** The password given to confirm the act is not the caller's. */
 // canon:0ww3af — Changing administrators always asks for the member's password again
 export type PasswordUnconfirmed = "password_unconfirmed";
+/** Too many attempts on the member's account, or from the same caller, were refused lately, wrong passwords given to
+ *  confirm an act among them, so the password given was not judged and nothing was written. */
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
+export type SignInPaused = "sign_in_paused";
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
@@ -426,6 +434,18 @@ export type ProjectLister = (
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export const projectLister: (root: AuthorityRoot) => ProjectLister = projectListerImpl;
 
+/** Answers the id of every project held, hidden and closed ones included, in order of id. It asks no caller, so that a
+ *  consumer asked for its wake, which is given no call, can reach each project; `ProjectLister` pages through them for
+ *  a call of the scheduler's class. Whoever holds it does the team's own housekeeping by the answer, and shows neither
+ *  an id nor their count to anybody. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+// canon:m3nb22 — A count is a disclosure
+export type EveryProjectReader = () => readonly ProjectId[];
+
+/** Takes authority's hold, and returns the reader of every project's id, for housekeeping done outside a call. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+export const everyProjectReader: (root: AuthorityRoot) => EveryProjectReader = everyProjectReaderImpl;
+
 /** Who keeps custody of the copy: the active administrators in order of handle, and the founder, or `null` before the
  *  claim and while the founder is deactivated. The founder may administer no longer. */
 export type Custody = { readonly administrators: readonly Actor[]; readonly founder: Actor | null };
@@ -463,6 +483,19 @@ export type ActiveMemberReader = (member: Actor) => boolean;
 /** Takes authority's hold, and returns the reader of whether a member is active. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const activeMemberReader: (root: AuthorityRoot) => ActiveMemberReader = activeMemberReaderImpl;
+
+/** Answers whether a member is active and holds the contribute capability now, an administrator holding it always:
+ *  `false` for one deactivated and for a handle no member holds. It asks no caller, so that work done for a member
+ *  under another credential, such as an assistant's fetch with a login of the team's, can ask whether that member may
+ *  have it done. It gives the credential no capability: whether the call's own caller holds contribute is
+ *  `ContributeReader`'s to answer. */
+// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+// canon:ghzhnq — An administrator holds every working capability, and nobody edits it
+export type MemberContributesReader = (member: Actor) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether a member holds contribute. */
+// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+export const memberContributesReader: (root: AuthorityRoot) => MemberContributesReader = memberContributesReaderImpl;
 
 /** Answers whether an active member has joined a project, or owns it: `false` for one only invited, for one who takes no
  *  part, administrators included, for a member deactivated, and where the project or the member does not exist. It asks
@@ -553,11 +586,18 @@ export type PasswordWeak = "password_weak";
 
 /** What enrollment, the claim and the acts that confirm a password ask of the package that holds passwords: `keep`
  *  takes a handle about to become a member's and the password as presented, and keeps it for that handle, replacing
- *  any kept for a handle no member holds, or refuses a weak password; `confirm` takes a member and a password as
- *  presented, and answers whether it is the member's. Authority never holds a password. */
+ *  any kept for a handle no member holds, or refuses a weak password; `confirm` takes the context of the call that asks
+ *  and a password as presented, and accepts it where it is the password of the member whose session makes the call. It
+ *  refuses a wrong one, which counts as a refused attempt to sign in to that member's account; any at all while those
+ *  attempts are paused; and a call whose session has ended since it was admitted. Neither is called inside a
+ *  transaction. Authority never holds a password. */
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
 export type MemberSecrets = {
   readonly keep: (member: Actor, presented: unknown) => Promise<Outcome<true, PasswordWeak>>;
-  readonly confirm: (member: Actor, presented: unknown) => Promise<boolean>;
+  readonly confirm: (
+    ctx: CallContext,
+    presented: unknown,
+  ) => Promise<Outcome<true, NotASession | PasswordUnconfirmed | SignInPaused>>;
 };
 
 /** A seam of member secrets is already registered. */
@@ -911,6 +951,7 @@ export const endorseAdministrator: Op<
   | NotAnAdministrator
   | SecretsUnready
   | PasswordUnconfirmed
+  | SignInPaused
   | MemberAbsent
   | MemberInactive
   | AlreadyAdministrator
@@ -967,6 +1008,7 @@ export const voteAdministratorRemoval: Op<
   | NotAnAdministrator
   | SecretsUnready
   | PasswordUnconfirmed
+  | SignInPaused
   | MemberAbsent
   | NotAdministrator
   | TargetCannotVote
@@ -985,7 +1027,13 @@ export type LastAdministrator = "last_administrator";
 export const stepDown: Op<
   { readonly password: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | NotASession | NotAnAdministrator | SecretsUnready | PasswordUnconfirmed | LastAdministrator,
+  | ArgumentsMalformed
+  | NotASession
+  | NotAnAdministrator
+  | SecretsUnready
+  | PasswordUnconfirmed
+  | SignInPaused
+  | LastAdministrator,
   "authored"
 > = stepDownImpl;
 
@@ -1255,7 +1303,7 @@ export const declareKindsOfWork: Op<
 > = declareKindsOfWorkImpl;
 
 /** What the team has at stake in a project's matter beyond its usual stake, in its members' own words: one line of 1 to
- *  1,000 characters. */
+ *  1,000 characters, counted and judged as a `Remark`'s are. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type Stake = Branded<string, "Stake">;
 

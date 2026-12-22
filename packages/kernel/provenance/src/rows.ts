@@ -100,7 +100,7 @@ export function withholding(held: {
 } {
   const { fetch, source, hops } = held;
   const direction = fetch !== null && fetch.directedBy.directed === "act" ? fetch.directedBy : null;
-  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: { directed: "standing_intent" } };
+  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: { directed: "withheld" } };
   const given = source === null || source.source === "own_browser" ? null : source;
   const name = given === null ? null : given.source === "stated" ? given.giver : given.receipt;
   const inHand = hops.map((hop) => hop.asserts.locator).find((locator) => locator.locator === "in_hand");
@@ -148,7 +148,7 @@ function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"]): Rec
 function fetchWhole(kept: FetchSeen | null, direction: DirectingAct | null): Fetch | null {
   if (kept === null) return null;
   const { directedBy, ...rest } = kept;
-  if (directedBy.directed !== "standing_intent") return { ...rest, directedBy };
+  if (directedBy.directed !== "withheld") return { ...rest, directedBy };
   if (direction === null) throw new Error("provenance: the act that directed a receipt's fetch is not held");
   return { ...rest, directedBy: direction };
 }

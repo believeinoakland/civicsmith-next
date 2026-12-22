@@ -23,8 +23,8 @@ const table = (
   );
 
 /** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
- *  it was read, its grade (as JSON), whether its passage went unchecked, what asked for it (a request, or the proposal
- *  taken up), who drew it and when. */
+ *  it was read, its grade (as JSON), the bound its passage went unchecked at, or
+ *  `null`, who drew it and when. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const DATED_FACT = table(
   "dated_fact",
@@ -33,13 +33,40 @@ export const DATED_FACT = table(
   ["id"],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, document TEXT NOT NULL, passage TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, precision TEXT NOT NULL, zone TEXT NOT NULL, method TEXT NOT NULL, grade TEXT NOT NULL, unchecked INTEGER NOT NULL, requested_by TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, document TEXT NOT NULL, passage TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, precision TEXT NOT NULL, zone TEXT NOT NULL, method TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, id)`,
   ]),
 );
 
-/** Every event: its id, kind, the event it is within, the event it was absorbed into (`null` while it stands), who held
- *  it and when. Its status and where are statements (`STATED`), its when derived. */
+/** Each dated fact that a later reading of its document no longer gave, and when that was marked; removed once a
+ *  reading gives it again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const STALE = table(
+  "stale_fact",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, document TEXT NOT NULL, marked_at TEXT NOT NULL)`]),
+);
+
+/** Everything a dated fact was drawn for, once each: a request or a finding of the record, or the proposal whose taking
+ *  up made it; who drew it then, and when. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const DRAWN_FOR = table(
+  "drawn_for",
+  "exported",
+  "append-only",
+  ["fact", "asked_by"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (fact TEXT NOT NULL, document TEXT NOT NULL, asked_by TEXT NOT NULL, proposal INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
+ *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements
+ *  (`STATED`), its when derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -48,7 +75,7 @@ export const EVENT = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, within_by TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
   ]),
 );
@@ -57,7 +84,7 @@ export const EVENT = table(
  *  form (`dated_fact`, `source_row` or `testimony`), the dated fact and the passage stating the happening (as JSON),
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
- *  whether its passage went unchecked, who held it and when. */
+ *  the bound its passage went unchecked at, or `null`, who held it and when. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -66,9 +93,10 @@ export const ATTESTATION = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT, form TEXT NOT NULL, dated_fact TEXT, passage TEXT, system TEXT, source_key TEXT, testifier TEXT, basis TEXT, value TEXT, precision TEXT, zone TEXT, directness TEXT NOT NULL, grade TEXT NOT NULL, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT, form TEXT NOT NULL, dated_fact TEXT, passage TEXT, system TEXT, source_key TEXT, testifier TEXT, basis TEXT, value TEXT, precision TEXT, zone TEXT, directness TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (system, source_key)`,
+    sql`CREATE INDEX ${t}_by_dated_fact ON ${t} (dated_fact)`,
   ]),
 );
 
@@ -224,7 +252,8 @@ export const PLACEMENT = table(
   ]),
 );
 
-/** Every exception document that discharges a stage's skip, with whether its passage went unchecked and its reason. */
+/** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
+ *  and its reason. */
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 export const DISCHARGE = table(
   "discharge",
@@ -233,7 +262,7 @@ export const DISCHARGE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, document TEXT NOT NULL, unchecked INTEGER NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, document TEXT NOT NULL, unchecked TEXT, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
   ]),
 );
 
@@ -265,8 +294,8 @@ export const FACT_ACT = table(
   ]),
 );
 
-/** Every body's recurrence held: its id, body, rule, start, zone, where it comes from (as JSON, with whether its
- *  passage went unchecked), who held it and when, and its withdrawal. */
+/** Every body's recurrence held: its id, body, rule, start, zone, where it comes from (as JSON, with the bound its
+ *  passage went unchecked at, or `null`), who held it and when, and its withdrawal. */
 // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
 export const RECURRENCE = table(
   "recurrence",
@@ -275,13 +304,14 @@ export const RECURRENCE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, body TEXT NOT NULL, rule TEXT NOT NULL, start TEXT NOT NULL, zone TEXT NOT NULL, origin TEXT NOT NULL, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, body TEXT NOT NULL, rule TEXT NOT NULL, start TEXT NOT NULL, zone TEXT NOT NULL, origin TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_body ON ${t} (body, seq)`,
   ]),
 );
 
-/** Every proposal received, held apart under its own id until a member takes it up; the request it answers (`null` for
- *  none); who proposed it and whether as machine work; and its uptake. */
+/** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it
+ *  answers (`null` for none); who proposed it and whether as machine work; its uptake; and who set it aside, when and
+ *  why. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -290,7 +320,7 @@ export const PROPOSAL = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),
 );
 
@@ -320,6 +350,8 @@ export const SCANNED = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATED_FACT,
+  DRAWN_FOR,
+  STALE,
   EVENT,
   ATTESTATION,
   CHOICE,

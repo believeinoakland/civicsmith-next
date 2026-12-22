@@ -15,7 +15,7 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused, Time, TimeStart } from "../contract.ts";
-import { datedFactsForRun, recordDatedFactsRun } from "./dated-facts.ts";
+import { datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
 import { factsDueRun, proposeDeadlineRun, rulesDueRun } from "./due.ts";
 import {
@@ -55,7 +55,7 @@ import {
   readInstanceRun,
   readProgressionRun,
 } from "./progressions.ts";
-import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun } from "./proposals.ts";
+import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
 import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
 import { overdueScan } from "./scan.ts";
@@ -121,6 +121,7 @@ export function startTime(
   ) => provideOp(state.ops, op, (ctx, given) => run(state.serve(), ctx, given), null, null);
   const provisions = [
     provide(D.recordDatedFacts, recordDatedFactsRun),
+    provide(D.markDatedFactsStale, markStaleRun),
     provide(D.datedFactsFor, datedFactsForRun),
     provide(D.holdEvent, holdEventRun),
     provide(D.attest, attestRun),
@@ -160,6 +161,7 @@ export function startTime(
     provide(D.proposeToTime, proposeToTimeRun),
     provide(D.openTimeProposals, openTimeProposalsRun),
     provide(D.acceptTimeProposal, acceptTimeProposalRun),
+    provide(D.setAsideTimeProposal, setAsideTimeProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

@@ -30,7 +30,7 @@ import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, 
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity } from "./registry.ts";
 import { citedIfSeen, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedIf } from "./state.ts";
+import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -49,7 +49,7 @@ export function relationOf(row: Row, sees: (document: DocumentId) => boolean): D
     at: text(row.made_at) as Instant,
     justification: text(row.justification),
     cites,
-    ...uncheckedIf(cites !== null && Number(row.unchecked) === 1),
+    ...(cites === null ? {} : uncheckedOf(row)),
   };
 }
 
@@ -79,7 +79,7 @@ export async function declareRelationRun(
   if (cites !== null && !state.sees(ctx, cites.document as DocumentId)) return refuse("document_unknown");
   const judged = await judgeCited(state, ctx, [cites]);
   if (!judged.ok) return judged;
-  const unchecked = judged.value[0] === true ? 1 : 0;
+  const unchecked = heldBound(judged.value[0]);
   type Code = EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed;
   return transact(
     state.store,

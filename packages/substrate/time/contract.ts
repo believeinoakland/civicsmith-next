@@ -8,6 +8,7 @@
 // and slices know only through the slots below. Everything it holds is team-wide, in the meaning scope.
 
 import type {
+  BasisKind,
   DateTime,
   DueAnswer,
   FactStatus,
@@ -47,7 +48,9 @@ import type {
   Acceptance,
   OpenProposal,
   OpenProposalsAsked,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -62,6 +65,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
@@ -87,6 +91,7 @@ import {
   importSourceRows as importSourceRowsImpl,
   instancesFor as instancesForImpl,
   localFact as localFactImpl,
+  markDatedFactsStale as markDatedFactsStaleImpl,
   mergeEvents as mergeEventsImpl,
   openTimeProposals as openTimeProposalsImpl,
   placeInStage as placeInStageImpl,
@@ -99,6 +104,7 @@ import {
   relateEvents as relateEventsImpl,
   rulesDue as rulesDueImpl,
   sequence as sequenceImpl,
+  setAsideTimeProposal as setAsideTimeProposalImpl,
   setStatus as setStatusImpl,
   setWhere as setWhereImpl,
   splitEvent as splitEventImpl,
@@ -343,7 +349,8 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
  *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`,
  *  `to`); a recurrence's body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and
- *  `unchecked`, as `Unchecked` says. A search's words are matched against the place, the labels, the basis and the
+ *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`; and a dated fact's `stale`, when a
+ *  later reading no longer gave it. A search's words are matched against the place, the labels, the basis and the
  *  names, and never against a code, an id or a grade.
  *
  *  An event is answered as `readEvent` answers it: resting on the attestations the call may see, with nothing that
@@ -373,7 +380,9 @@ export type TimePart =
   | "start"
   | "name"
   | "stage"
-  | "unchecked";
+  | "unchecked"
+  | "unchecked_why"
+  | "stale";
 
 // ---- codes ----
 
@@ -420,7 +429,7 @@ export type DatedFactId = Branded<string, "DatedFactId">;
 
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
- *  the happening it may attest. */
+ *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. */
 // canon:ez06sk — Dated fact
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -432,18 +441,20 @@ export type DatedFact = {
   readonly value: AsJson<DateTime>;
   readonly method: string;
   readonly grade: Grade;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
 
-/** Takes a document, the member's request it answers (a bundle the call must see, other than the document, with a
- *  standing edge to it: a finding that cites it, or a member's request for it), and the dates the slice that reads
- *  documents drew from it (each `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the
- *  date with its precision and zone or written plainly in the jurisdiction's zone, how it was read, and the capture
- *  letter or `null`), and holds them as dated facts; one already held is answered, not held twice. Drawn only for a
- *  document a member cites or requests, which is released for use. The scheduler is admitted, since that slice reads
- *  what a member asked for in the background. */
+/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each `{ passage,
+ *  kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone or written
+ *  plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as dated
+ *  facts; one already held is answered, not held twice, and keeps each thing it was drawn for. What asked is something
+ *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
+ *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that
+ *  it is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released
+ *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -453,7 +464,26 @@ export const recordDatedFacts: Op<
   "authored"
 > = recordDatedFactsImpl;
 
-/** Takes a document, and answers its dated facts. */
+/** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of
+ *  it no longer gives, saying how many it marked: one the document does not hold, the call may not see, or marked
+ *  already, is passed over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with
+ *  the mark, until `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the
+ *  slice that reads documents. It cites nothing new, so a document no longer in use does not refuse it. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markDatedFactsStale: Op<
+  { readonly document: string; readonly facts: readonly string[] },
+  { readonly document: Id<string>; readonly marked: number },
+  ArgumentsMalformed | PassageUnknown,
+  "authored"
+> = markDatedFactsStaleImpl;
+
+/** Takes a document, and answers its dated facts that the call may see. A date is drawn only for what a member cites or
+ *  requests, so one is answered here, and in every read and act of time's, only to a call that sees something it was
+ *  drawn for (a request, a finding, or a proposal a member took up), or an attestation resting on it, by which a member
+ *  cited it for the team; to any other it is as one not held. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:m3nb22 — A count is a disclosure
 export const datedFactsFor: Op<
   { readonly document: string },
   readonly DatedFact[],
@@ -521,7 +551,7 @@ export type AttestedBy =
 
 /** One record's support for an event: its id, what it rests on, whether it states the happening directly or reports
  *  it, its grade, and whether it is the governing one. `unchecked` is of the passage stating the happening; the dated
- *  fact says so of its own. */
+ *  fact says so of its own. `stale` is of the dated fact it rests on. */
 // canon:5bg7fg — Attestation, of an event
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export type Attestation = {
@@ -530,7 +560,8 @@ export type Attestation = {
   readonly directness: "direct" | "reported";
   readonly grade: Grade;
   readonly governs: boolean;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** A participant's role, a closed list. There is no payer or payee: the money fact owns its parties. */
 // canon:d5zbg0 — A participant's role is one of a closed list
@@ -592,12 +623,14 @@ export type EventRelation = {
   readonly attestation: AttestationId;
 };
 
-/** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
- *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
- *  within, as the call may see it (held with the event where it sees that event, else by a `within` relation through
- *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. Its status and
- *  where are the latest an attestation the call may see states: a status only hidden attestations state is `null`,
- *  undetermined, and such a where reads as not known. */
+/** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone (`null`
+ *  when none states one); where, if known; its participants; what it concerns; the larger event it is within, as the
+ *  call may see it (held with the event, where it sees that event and the attestation stating it, else by a `within`
+ *  relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases.
+ *  Its status and where are the latest an attestation the call may see states: a status only hidden attestations state
+ *  is `null`, undetermined, and such a where reads as not known. `statusBy` is the attestation its status is read from,
+ *  `null` with it, so what is derived from a status is shown only to who may see it stated; after a split it may be one
+ *  the other event holds. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -607,6 +640,7 @@ export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
   readonly status: EventStatus | null;
+  readonly statusBy: AttestationId | null;
   readonly when: AsJson<DateTime> | null;
   readonly where: Where;
   readonly participants: readonly Participant[];
@@ -632,9 +666,10 @@ export type SplitEmpty = "split_empty";
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
 
-/** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it
- *  took place (or `null`), what the event concerns and the event it is within (or `null`), and holds the event as the
- *  member's act. No event is created only to join two readings or to stand for an aggregate. */
+/** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
+ *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
+ *  them, and holds the event as the member's act. No event is created only to join two readings or to stand for an
+ *  aggregate. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export const holdEvent: Op<
@@ -780,7 +815,9 @@ export const correctParticipant: Op<
 > = correctParticipantImpl;
 
 /** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
- *  transaction; the absorbed id becomes an alias. Where the kept event's date moves, the cascade is set off as for
+ *  transaction; the absorbed id becomes an alias. The kept event stays within the larger event it was held within, and
+ *  where it was held within none it takes the absorbed one's, stated by the same attestation, unless it would then lie
+ *  within itself. Where the kept event's date moves, the cascade is set off as for
  *  `chooseGoverning`. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const mergeEvents: Op<
@@ -1017,25 +1054,28 @@ export const eventsListed: (
   limit: number,
 ) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = eventsListedImpl;
 
-/** The events concerning an entity, the limit's first in the order of their whens (undated last), and whether more
- *  were held than the limit let through. */
+/** The events concerning an entity, the limit's first in the order of their whens (one whose start is open or unknown
+ *  first, an undated one last), and whether more were held than the limit let through. */
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
-/** Inclusive local days, in the jurisdiction's zone, each `null` at an open end. */
+/** Inclusive local days, in the jurisdiction's zone, each `null` at an open end; or, asked apart since they lie in no
+ *  days, the events with no date the call may see. */
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
-export type EventWindow = { readonly from: string | null; readonly to: string | null };
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type EventWindow = { readonly from: string | null; readonly to: string | null } | { readonly undated: true };
 
 /** The largest limit `eventsConcerning` takes. */
 export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
 
 /** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
  *  most `EVENTS_CONCERNING_MAX`) and the window of days wanted (absent or `null` for any), and answers, synchronously,
- *  the events concerning the entity: those it
- *  takes part in through a participant the call may see, or that an attestation the call may see says concern it,
- *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
- *  entity, is not answered. In a window, an event is answered where its when may lie in the days, and one with no when
- *  only where neither end is given: the cut then falls within the window, so a caller reads past it by a later one.
- *  Read by `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
+ *  the events concerning the entity: those it takes part in through a participant the call may see, or that an
+ *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
+ *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
+ *  when may lie in the days, and one with no when only where neither end is given, or where those with none are asked:
+ *  the cut then falls within the window, and one whose start is open or unknown is answered before it, so a caller
+ *  reads past it by a later window, from the day the last one answered begins. Read by `substrate/organisations`'
+ *  party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1181,13 +1221,15 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `calendar_undetermined`, the count on the
- *  calendar is undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined.
- *  Codes, whose words are bound at the edge. */
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and the
+ *  day it holds may be the old one, so nothing is overdue for it; `calendar_undetermined`, the count on the calendar is
+ *  undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined. Codes, whose
+ *  words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type StageUndetermined =
-  "order_undetermined" | "anchor_undated" | "calendar_undetermined" | "basis_undetermined";
+  "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
 
 /** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
  *  the call may not see left out as if it were not placed; its state, which is present, not yet due, overdue (on the
@@ -1382,11 +1424,13 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  event canceled, or what is dated wholly after the instant or before the day counted from. What is placed in the late
  *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
  *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
- *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by the
- *  day it states it was published, or by the whole span of those days where it states several. A case bears lateness out where everything belonging to it was met after the last day, on every reading
- *  of the dates; does not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
- *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
- *  missing or a band does not settle it; or where what was placed is dated before the case. */
+ *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by
+ *  the day it states it was published, or by the whole span of those days where it states several, a date drawn for a
+ *  request or a finding not open to the whole team being none of them. A case bears lateness out where everything
+ *  belonging to it was met after the last day, on every reading of the dates; does not where anything was met by then;
+ *  and otherwise cannot be told: where nothing belonging to it was placed, however long ago, since the team's placing
+ *  nothing does not say that nothing appeared; where a date is missing or a band does not settle it; where the case is
+ *  an event put off, whose day may be the old one; or where what was placed is dated before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
@@ -1437,12 +1481,26 @@ export type RuleUnknown = "rule_unknown";
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type VenueUnknown = "venue_unknown";
 
+/** Nothing is owed: the event the due date is counted from, or the one a lead comes before, was canceled. With the
+ *  basis kind asked, and whether a rule would have set the date. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export type NothingOwed = {
+  readonly nothingOwed: "event_canceled";
+  readonly basisKind: BasisKind;
+  readonly lawSet: boolean;
+};
+
+/** A due date as time answers it: as `found/civil-time` counts it, or nothing owed. */
+export type DueDate = DueAnswer | NothingOwed;
+
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time`
  *  on the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with
- *  each local fact's confirmation
- *  read from time's own record, and answers the due date with its basis kind, its trace and whether law sets it
- *  (only a rule does), or undetermined with why. Derived on every read and never stored: the owner of the duty or the
+ *  each local fact's confirmation read from time's own record, and answers the due date with its basis kind, its trace
+ *  and whether law sets it (only a rule does), or undetermined with why. Counted from an event, or before one, it goes
+ *  by that event's status as the call may see it: nothing is owed for one canceled, and for one put off the date is
+ *  undetermined (`anchor_postponed`), whatever day it still holds. Derived on every read and never stored: the owner of the duty or the
  *  clock adopts the basis, not the date. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
@@ -1453,14 +1511,14 @@ export const dueDate: (
   time: Time,
   ctx: CallContext,
   ask: DueAsk,
-) => Outcome<DueAnswer, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
+) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
 
 /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, for a member to
  *  adopt in the owning package's one act; no deadline is invented. It writes nothing. */
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export const proposeDeadline: Op<
   { readonly ask: unknown },
-  AsJson<DueAnswer>,
+  AsJson<DueDate>,
   ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | DateMalformed | WhenStale,
   "look"
 > = proposeDeadlineImpl;
@@ -1696,8 +1754,8 @@ export const proposeToTime: Op<
 > = proposeToTimeImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work
- *  and whether its passage was `unchecked` when it was made; one that names anything the call may not see is neither
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work and
+ *  the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
  *  listed nor counted. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -1709,7 +1767,8 @@ export const openTimeProposals: Op<
   "look"
 > = openTimeProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+ *  see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
@@ -1733,6 +1792,19 @@ export const acceptTimeProposal: Op<
   | ForeignCode,
   "authored"
 > = acceptTimeProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideTimeProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideTimeProposalImpl;
 
 // ---- the overdue scan's output ----
 

@@ -59,6 +59,7 @@ import {
   acceptOrganisationsProposalRun,
   openOrganisationsProposalsRun,
   proposeToOrganisationsRun,
+  setAsideOrganisationsProposalRun,
 } from "./proposals.ts";
 import { OrgState } from "./state.ts";
 import {
@@ -191,6 +192,7 @@ export function startOrganisations(
     provide(D.proposeToOrganisations, proposeToOrganisationsRun),
     provide(D.openOrganisationsProposals, openOrganisationsProposalsRun),
     provide(D.acceptOrganisationsProposal, acceptOrganisationsProposalRun),
+    provide(D.setAsideOrganisationsProposal, setAsideOrganisationsProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

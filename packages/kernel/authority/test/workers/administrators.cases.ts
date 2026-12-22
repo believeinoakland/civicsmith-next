@@ -5,18 +5,22 @@ import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Cover,
+  claim,
   createWebsiteKey,
   deactivateMember,
   endorseAdministrator,
   enroll,
+  installClaim,
   invitations,
   inviteMember,
   inviteThroughJoinLink,
   inviteThroughWebsite,
+  type MemberSecrets,
   memberFacts,
   ownFacts,
   proposeAdministrator,
   type Remark,
+  registerMemberSecrets,
   roster,
   setJoinLink,
   stepDown,
@@ -25,7 +29,7 @@ import {
   withdrawWebsiteKey,
 } from "../../contract.ts";
 import { MEMBER_EVENTS, REMOVAL_VOTES } from "../../src/tables.ts";
-import { actor, DAY, PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, world } from "./support.ts";
 
 const reason = (text: string) => text as Remark;
 
@@ -241,6 +245,37 @@ export const Cases = casesObject({
       "secrets_unready",
     );
     refusedWith(await w.act("session:fay", stepDown, { password: PASSWORD }), "secrets_unready");
+  },
+
+  // canon:0ww3af — Changing administrators always asks for the member's password again
+  // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+  "a change of administrators the seam pauses, or whose voter was removed while it confirmed, writes nothing": async (
+    state,
+  ) => {
+    const w = world(state, { register: false });
+    let confirm: MemberSecrets["confirm"] = async () => ({ ok: false, code: "sign_in_paused" });
+    registerMemberSecrets(w.root, {
+      keep: async () => ({ ok: true, value: true }),
+      confirm: (ctx, presented) => confirm(ctx, presented),
+    });
+    installClaim(w.root, ONE_TIME);
+    await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+    w.seedAdministrator("ann");
+    w.seedAdministrator("bob");
+    const endorse = { candidate: { cover: "C" as Cover }, password: PASSWORD };
+    const vote = { member: actor("ann"), reason: reason("r"), password: PASSWORD };
+    refusedWith(await w.act("session:fay", endorseAdministrator, endorse), "sign_in_paused");
+    refusedWith(await w.act("session:fay", voteAdministratorRemoval, vote), "sign_in_paused");
+    refusedWith(await w.act("session:fay", stepDown, { password: PASSWORD }), "sign_in_paused");
+
+    confirm = async () => {
+      confirm = async () => ({ ok: true, value: true });
+      await w.done("session:bob", stepDown, { password: PASSWORD });
+      return { ok: true, value: true };
+    };
+    refusedWith(await w.act("session:bob", voteAdministratorRemoval, vote), "not_an_administrator");
+    assert.deepEqual(w.rows(sql`SELECT voter FROM ${REMOVAL_VOTES}`), []);
+    assert.equal((await w.look("session:fay", ownFacts, {})).administrator, true);
   },
 
   // canon:2yqzb2 — Only the last administrator may not step down

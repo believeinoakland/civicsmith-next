@@ -285,6 +285,14 @@ export const Cases = casesObject({
       });
     }
     assert.equal((await read(w.ctx.bo)).allMet, true);
+    w.fakes.evidence = "source_down";
+    const matched = await read(w.ctx.bo);
+    assert.deepEqual(
+      [matched.allMet, matched.obligations.map((one) => one.unread.map((source) => source.source))],
+      [true, [["analysis"], ["analysis"]]],
+      "evidence unread leaves out no occurrence, and is stated",
+    );
+    w.fakes.evidence = new Map();
     assert.equal((await read()).allMet, false, "the hidden one is not met");
     const ask = (matters: unknown) => act(w, arisingIn, { matters, asOf });
     refusedWith(await ask(Array.from({ length: 201 }, () => ({ document: report }))), "matters_over");
@@ -296,6 +304,32 @@ export const Cases = casesObject({
     const u = await world(s, { proceedingReader: false });
     refusedWith(await act(u, arisingIn, { matters: [{ proceeding }], asOf }), "proceedings_unreadable");
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a matter's obligations say what could not be read of them, and are not all met where an occurrence may be left out":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const report = captured(w);
+      const over = {
+        matter: { document: report },
+        trigger: { kind: "event", eventKind: "communication", entity: clerk },
+        due: { basis: "window", date: day("2026-04-01") },
+      };
+      const id = await declared(w, fields(clerk, await norm(w), over));
+      for (let n = 0; n < 501; n++) await event(w, "communication", null, [clerk]);
+      const read = () => looked(w, arisingIn, { matters: [{ document: report }], asOf: "2026-03-09T16:00:00Z" });
+      const [first] = (await read()).obligations;
+      const measured = { calculation: "CALC-2026-0001", when: day("2026-03-01"), grade: null, current: true };
+      w.fakes.evidence = new Map((first?.occurrences ?? []).map((one) => [one.key, [measured as never]]));
+      const { obligations, allMet } = await read();
+      assert.deepEqual(
+        obligations.map((one) => [one.obligation, one.occurrences.length, one.unread]),
+        [[id, 500, [{ source: "events", why: "truncated", code: null }]]],
+      );
+      assert.ok(obligations[0]?.occurrences.every((one) => one.state === "met"));
+      assert.equal(allMet, false);
+    },
 
   // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
   // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method

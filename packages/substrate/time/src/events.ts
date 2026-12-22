@@ -6,7 +6,7 @@ import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   Attestation,
   AttestationId,
@@ -25,6 +25,7 @@ import { plain, readDate } from "./dates.ts";
 import { EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { refuse } from "./outcome.ts";
 import {
+  heldBound,
   idText,
   isObject,
   json,
@@ -32,6 +33,7 @@ import {
   memberText,
   NAME_MAX,
   passage,
+  staleOf,
   text,
   textOrNull,
   uncheckedOf,
@@ -43,9 +45,11 @@ import {
   CHOICE,
   CONCERN,
   DATED_FACT,
+  DRAWN_FOR,
   EVENT,
   PARTICIPANT,
   RELATION,
+  STALE,
   STATED,
   WHEN,
 } from "./tables.ts";
@@ -99,7 +103,7 @@ function attestationsSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.*, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
@@ -173,7 +177,34 @@ export type GivenAttestation = {
 export type AttestationRefused =
   "arguments_malformed" | "text_malformed" | "date_malformed" | "part_unknown" | "passage_unknown";
 
-/** A dated fact's document and grade, where it is held and the call may see its document. */
+/** Whether the call may see a dated fact: its document, and something it was drawn for (a request or a finding it sees,
+ *  or a proposal a member took up), or an attestation resting on it that the call sees, by which a member cited it for
+ *  the team. Drawn only for what a member cites or requests, it would else tell of a request or a finding the call may
+ *  not see. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:m3nb22 — A count is a disclosure
+export function factSeen(
+  state: TimeState,
+  ctx: CallContext,
+  fact: { readonly id: string; readonly document: string },
+  tx: Transaction | null = null,
+): boolean {
+  if (!state.sees(ctx, fact.document)) return false;
+  return (
+    rowsIn(state, tx, sql`SELECT asked_by, proposal FROM ${DRAWN_FOR} WHERE fact = ${fact.id}`).some(
+      (row) => Number(row.proposal) === 1 || state.sees(ctx, text(row.asked_by)),
+    ) ||
+    rowsIn(
+      state,
+      tx,
+      sql`SELECT form, passage, ${fact.document} AS fact_document FROM ${ATTESTATION} WHERE dated_fact = ${fact.id}`,
+    ).some((row) => attestationSeen(state, ctx, row))
+  );
+}
+
+/** A dated fact's document and grade, where it is held and the call may see it: one drawn for what the call may not see
+ *  is as one not held. */
 function datedFactSeen(
   state: TimeState,
   ctx: CallContext,
@@ -183,6 +214,7 @@ function datedFactSeen(
   const [row] = rowsIn(state, tx, sql`SELECT document, grade FROM ${DATED_FACT} WHERE id = ${id}`);
   if (row === undefined) return "part_unknown";
   if (!state.sees(ctx, text(row.document))) return "passage_unknown";
+  if (!factSeen(state, ctx, { id, document: text(row.document) }, tx)) return "part_unknown";
   return { document: text(row.document), grade: json<Grade>(row.grade) };
 }
 
@@ -246,21 +278,21 @@ export function givenAttestation(
   return "arguments_malformed";
 }
 
-/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` says that
- *  the record could not tell whether its passage lies in its document. */
+/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` is
+ *  the bound at which the record could not tell whether its passage lies in its document, or `null`. */
 export function holdAttestation(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
   event: EventId | null,
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): AttestationId {
   const seq = nextSeq(tx, ATTESTATION);
   const id = `att-${seq}` as AttestationId;
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${unchecked ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
   );
   return id;
 }
@@ -422,16 +454,19 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
-/** The latest statement of an event's status or where that the call may see, as JSON, or `null` where it may see none:
- *  one stated only by a document it may not see, or by a purged one, tells it nothing. */
+/** A statement of an event's status or where: its value, as JSON, and the attestation stating it. */
+type Stated = { readonly value: string; readonly by: AttestationId };
+
+/** The latest statement of an event's status or where that the call may see, its value as JSON with the attestation
+ *  stating it, or `null` where it may see none: one stated only by a document it may not see, or by a purged one, tells it nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): string | null {
+function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): Stated | null {
   const latest = state
     .rows(
-      sql`SELECT s.value, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+      sql`SELECT s.value, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
     )
     .find((row) => attestationSeen(state, ctx, row));
-  return latest === undefined ? null : text(latest.value);
+  return latest === undefined ? null : { value: text(latest.value), by: text(latest.attestation) as AttestationId };
 }
 
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
@@ -467,12 +502,17 @@ export function linkedEvents(
   return [...new Set(linked)].sort();
 }
 
-/** The larger event an event is within, as the call may see it: the event's own `within` (held with the event) where
- *  the call may see that event, else the latest standing `within` relation whose attestation the call may see;
- *  `null` where neither is. */
+/** The larger event an event is within, as the call may see it: the one held with the event, where the call may see
+ *  both that event and the attestation stating that this one lies in it; else the latest standing `within` relation
+ *  whose attestation the call may see; `null` where neither is. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function withinSeen(state: TimeState, ctx: CallContext, id: EventId, held: string | null): EventId | null {
-  if (held !== null && seenStanding(state, ctx, held) !== null) return held as EventId;
+function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
+  const [own] = state
+    .rows(
+      sql`SELECT e.within, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.id = ${id} AND e.within IS NOT NULL`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row) && seenStanding(state, ctx, row.within) !== null);
+  if (own !== undefined) return text(own.within) as EventId;
   const [inside] = state
     .rows(
       sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY r.seq DESC`,
@@ -481,11 +521,15 @@ function withinSeen(state: TimeState, ctx: CallContext, id: EventId, held: strin
   return inside === undefined ? null : (text(inside.to_event) as EventId);
 }
 
-/** The standing events said to be within an event: those held within it, and those a standing `within` relation
- *  places in it through an attestation the call may see; each once, in id order. */
+/** The standing events said to be within an event through an attestation the call may see: those held within it, and
+ *  those a standing `within` relation places in it; each once, in id order. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId): readonly EventId[] {
-  const held = state.rows(sql`SELECT id AS event FROM ${EVENT} WHERE within = ${event} AND absorbed_into IS NULL`);
+  const held = state
+    .rows(
+      sql`SELECT e.id AS event, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.within = ${event} AND e.absorbed_into IS NULL`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row));
   const related = state
     .rows(
       sql`SELECT r.from_event AS event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.to_event = ${event} AND r.kind = 'within' AND r.withdrawn_at IS NULL`,
@@ -512,6 +556,7 @@ function attestationOf(row: Readonly<Record<string, unknown>>, governing: Attest
     grade: json<Grade>(row.grade),
     governs: row.id === governing,
     ...uncheckedOf(row),
+    ...staleOf(row),
   };
 }
 
@@ -547,7 +592,7 @@ export function eventView(
     .filter((part) => seen.has(text(part.attestation)))
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
-  const within = withinSeen(state, ctx, id, textOrNull(row.within));
+  const within = withinSeen(state, ctx, id);
   const status = statedSeen(state, ctx, id, "status");
   const where = statedSeen(state, ctx, id, "place");
   const aliases = [
@@ -557,12 +602,13 @@ export function eventView(
   return {
     id,
     kind: text(row.kind) as EventKind,
-    status: status === null ? null : json<EventStatus>(status),
+    status: status === null ? null : json<EventStatus>(status.value),
+    statusBy: status === null ? null : status.by,
     when: place.when,
-    where: where === null ? null : json<Where>(where),
+    where: where === null ? null : json<Where>(where.value),
     participants,
     concerns,
-    within: within === null ? null : (within as EventId),
+    within,
     attestations: rows.map((att) => attestationOf(att, governing)),
     aliases,
   };
@@ -576,17 +622,17 @@ export const isEventStatus = (value: string): value is EventStatus =>
 export const isRole = (value: string): value is Role => (ROLES as readonly string[]).includes(value);
 
 /** Holds a new event row in the transaction, its when rebuilt; returns its id. */
-export function holdEventRow(
-  state: TimeState,
-  tx: Transaction,
-  ctx: CallContext,
-  event: { readonly kind: EventKind; readonly within: EventId | null },
-  id: EventId,
-): void {
+export function holdEventRow(state: TimeState, tx: Transaction, ctx: CallContext, kind: EventKind, id: EventId): void {
   runIn(
     tx,
-    sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) VALUES (${id}, ${event.kind}, ${event.within}, ${null}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) VALUES (${id}, ${kind}, ${null}, ${ctx.caller}, ${state.now()})`,
   );
+}
+
+/** Holds the larger event an event is within, as the attestation states it, in place of the one held before. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function holdWithin(tx: Transaction, event: EventId, larger: EventId, attestation: string): void {
+  runIn(tx, sql`UPDATE ${EVENT} SET within = ${larger}, within_by = ${attestation} WHERE id = ${event}`);
 }
 
 /** Records what an attestation states of an event, its status, its where or both, as the latest statement of each. */

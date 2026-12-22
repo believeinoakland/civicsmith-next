@@ -22,6 +22,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -271,6 +272,12 @@ export const parseRecordDatedFacts = parser<Args<typeof C.recordDatedFacts>>({
 // the background, and names that request.
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp("record_dated_facts", parseRecordDatedFacts, [
+  "interface",
+  "scheduler",
+]);
+
+export const parseMarkStale = parser<Args<typeof C.markDatedFactsStale>>({ document: "text", facts: "list" });
+export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp("mark_dated_facts_stale", parseMarkStale, [
   "interface",
   "scheduler",
 ]);
@@ -534,6 +541,11 @@ export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_p
 export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
   "accept_time_proposal",
   parseAcceptance<C.TimeProposal>,
+);
+
+export const setAsideTimeProposal: typeof C.setAsideTimeProposal = authoredOp(
+  "set_aside_time_proposal",
+  parseSettingAside,
 );
 
 /** The one kind of work time asks for: a proposal in time, received by `proposeToTime`. Taking one up never has a

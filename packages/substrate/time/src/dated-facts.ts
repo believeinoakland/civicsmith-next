@@ -1,20 +1,23 @@
 // Dated facts: the dates a document states about itself, drawn only for a document a member cites or requests, each
 // with its passage, kind, value at its precision and zone, how it was read and its grade on the capture scale.
+
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { readBundle } from "@civicsmith/kernel-record";
-import { append, sql } from "@civicsmith/kernel-store";
-import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entities";
+import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
+import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { plain, readDate } from "./dates.ts";
-import { DATED_FACT_KINDS, parseDocumentArgs, parseRecordDatedFacts } from "./declare.ts";
+import { DATED_FACT_KINDS, parseDocumentArgs, parseMarkStale, parseRecordDatedFacts } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
+import { factSeen } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundedList,
+  heldBound,
   idText,
   isObject,
   json,
@@ -22,11 +25,12 @@ import {
   memberText,
   NAME_MAX,
   passage,
+  staleOf,
   text,
   uncheckedOf,
 } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { DATED_FACT } from "./tables.ts";
+import { DATED_FACT, DRAWN_FOR, STALE } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 export type Given = {
@@ -35,7 +39,7 @@ export type Given = {
   readonly value: DateTime;
   readonly method: string;
   readonly grade: Grade;
-  readonly unchecked: boolean;
+  readonly unchecked: UncheckedBound | null;
 };
 
 /** One fact from outside, as the slice that reads documents draws it: the passage in the document that states the
@@ -77,20 +81,24 @@ const factOf = (row: Readonly<Record<string, unknown>>): DatedFact => ({
   method: text(row.method),
   grade: json<Grade>(row.grade),
   ...uncheckedOf(row),
+  ...staleOf(row),
 });
 
-/** Whether the request names the document: a bundle the call may see, other than the document, whose standing edges
- *  include one to it, as a finding citing it or a member's request for it holds. */
+/** Whether something the call may see asked for the document: a bundle other than it whose standing edges include one
+ *  to it, as a finding citing it holds; or a row, as a member's request to interpret a part of it is, which the record
+ *  answers only as held and seen, so that it is of this document is the word of the package that draws the dates. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
 function requests(state: TimeState, ctx: CallContext, request: string, document: string): boolean {
   if (request === document) return false;
+  const held = heldAndVisible(state.record, ctx, request as Id<string>);
+  if (held.ok && held.value.held === "row") return true;
   const read = readBundle(state.record, ctx, request as Id<string>);
   return read.ok && read.value.edges.some((edge) => edge.target === document && edge.status !== "severed");
 }
 
-/** Holds the dates the slice that reads documents drew from a document, for the member's request it answers: a bundle
- *  the call may see with an edge to the document. A fact already held is answered, not held twice. */
+/** Holds the dates the slice that reads documents drew from a document, for the member's request or finding it answers.
+ *  A fact already held is answered, not held twice, and keeps this among what it was drawn for. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
@@ -125,7 +133,7 @@ export async function recordDatedFactsRun(
     facts.map((fact) => fact.passage),
   );
   if (!judged.ok) return judged;
-  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] === true }));
+  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] ?? null }));
   return holdFacts(state, ctx, document, request, held);
 }
 
@@ -151,6 +159,8 @@ export function holdFacts(
         ]),
       ).slice(0, 32);
       ids.push(id);
+      drawnFor(state, tx, ctx, { id, document }, request, taking !== null);
+      runIn(tx, sql`DELETE FROM ${STALE} WHERE fact = ${id}`);
       if (runIn(tx, sql`SELECT 1 AS held FROM ${DATED_FACT} WHERE id = ${id}`).length > 0) continue;
       must(
         append(tx, DATED_FACT, {
@@ -163,8 +173,7 @@ export function holdFacts(
           zone: fact.value.zone,
           method: fact.method,
           grade: canonicalJson(fact.grade as unknown as JsonValue),
-          unchecked: fact.unchecked ? 1 : 0,
-          requested_by: request,
+          unchecked: heldBound(fact.unchecked),
           author: ctx.caller,
           made_at: state.now(),
         }),
@@ -179,7 +188,62 @@ export function holdFacts(
   });
 }
 
-/** A document's dated facts, in the order drawn, where the call may see the document. */
+/** Marks as stale the dated facts named that the document holds, the call sees, and a new reading no longer gives. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export async function markStaleRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<
+  Outcome<{ readonly document: Id<string>; readonly marked: number }, "arguments_malformed" | "passage_unknown">
+> {
+  const args = parseMarkStale(given);
+  if (!args.ok) return args;
+  const document = idText(args.value.document);
+  const facts = boundedList(args.value.facts);
+  if (document === null || facts === null || !facts.every((one) => typeof one === "string"))
+    return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("passage_unknown");
+  const held = state
+    .rows(
+      sql`SELECT id FROM ${DATED_FACT} WHERE document = ${document} AND id IN (SELECT value FROM json_each(${canonicalJson(facts as readonly string[])}))`,
+    )
+    .filter((row) => factSeen(state, ctx, { id: text(row.id), document }));
+  return inTransaction(state, ctx, (tx) => {
+    let marked = 0;
+    for (const { id } of held)
+      marked += runIn(
+        tx,
+        sql`INSERT INTO ${STALE} (fact, document, marked_at) VALUES (${text(id)}, ${document}, ${state.now()}) ON CONFLICT DO NOTHING RETURNING fact`,
+      ).length;
+    return accept({ document: document as Id<string>, marked });
+  });
+}
+
+/** Keeps what a dated fact was drawn for, once: the request or the finding, or the proposal taken up. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+function drawnFor(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  fact: { readonly id: string; readonly document: string },
+  asked: string,
+  proposal: boolean,
+): void {
+  const held = sql`SELECT 1 AS held FROM ${DRAWN_FOR} WHERE fact = ${fact.id} AND asked_by = ${asked}`;
+  if (runIn(tx, held).length > 0) return;
+  const row = {
+    fact: fact.id,
+    document: fact.document,
+    asked_by: asked,
+    proposal: proposal ? 1 : 0,
+    author: ctx.caller,
+    made_at: state.now(),
+  };
+  must(append(tx, DRAWN_FOR, row), "what a dated fact was drawn for");
+}
+
+/** A document's dated facts that the call may see, in the order drawn, where it may see the document. */
 export async function datedFactsForRun(
   state: TimeState,
   ctx: CallContext,
@@ -191,6 +255,11 @@ export async function datedFactsForRun(
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
   return accept(
-    state.rows(sql`SELECT * FROM ${DATED_FACT} WHERE document = ${document} ORDER BY write_order`).map(factOf),
+    state
+      .rows(
+        sql`SELECT f.*, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.document = ${document} ORDER BY f.write_order`,
+      )
+      .filter((row) => factSeen(state, ctx, { id: text(row.id), document }))
+      .map(factOf),
   );
 }

@@ -1,6 +1,7 @@
 // The one computation behind creating, trying and accepting a calculation: its arguments read, its inputs bound, its
 // threshold judged, its recipe given or composed and checked, the evaluator run over the bound inputs, and the results,
 // the target's reading and the grade facts made from what the evaluator answered. Nothing here writes.
+
 import {
   type Bindings,
   checkRecipe,
@@ -19,15 +20,8 @@ import {
   type Undetermined,
 } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
-import {
-  canonicalJson,
-  type Id,
-  type JsonValue,
-  type Sha256Hex,
-  sha256,
-  startSha256,
-} from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
@@ -54,6 +48,7 @@ import {
   weakest,
   weakestParties,
 } from "./inputs.ts";
+import { type HeldSettings, identifierKey, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -87,6 +82,7 @@ export type Computed = {
   readonly grade: GradeFacts;
   readonly resultKey: Sha256Hex;
   readonly refs: readonly string[];
+  readonly settings: HeldSettings;
 };
 
 export type ComputeCode =
@@ -105,8 +101,7 @@ type Refusal = {
   readonly ok: false;
   readonly code: ComputeCode;
   readonly detail?: JsonValue;
-  readonly items?: readonly Id<string>[];
-};
+} & OffendingItems;
 const no = (code: ComputeCode, detail?: JsonValue): Refusal =>
   detail === undefined ? { ok: false, code } : { ok: false, code, detail };
 
@@ -472,8 +467,10 @@ export async function passagesOf(
     cited.push({ passage: asked.threshold.cites, detail: "threshold" });
   for (const { passage, detail } of cited) {
     const judged = await judgePassage(state, ctx, passage);
-    if (!judged.ok)
-      return { ...no(judged.code, detail), ...(judged.items === undefined ? {} : { items: judged.items }) };
+    if (!judged.ok) {
+      const { ok: _, code, ...why } = judged;
+      return { ...no(code, detail), ...why };
+    }
     undetermined.push(...judged.value);
   }
   return { undetermined };
@@ -534,7 +531,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
     bindings[THRESHOLD_NAME] = threshold.figure;
   const people = [...bound].filter(([, one]) => one.people).map(([name]) => name);
-  const evaluation = evaluate(recipe, bindings, { jurisdiction: state.jurisdiction(), peopleInputs: people });
+  const jurisdiction = state.jurisdiction();
+  const evaluation = evaluate(recipe, bindings, {
+    jurisdiction,
+    peopleInputs: people,
+    resolveId: (space, value) => identifierKey(jurisdiction, space, value),
+  });
   if (!evaluation.ok) {
     if (evaluation.code === "sort_not_quantity") return no("ranking_refused", { step: evaluation.step });
     return no("recipe_refused", {
@@ -586,6 +588,10 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       method: methodVersion,
     },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
+    settings: {
+      ...settingsOf(recipe, bindings, people, jurisdiction),
+      threshold: (threshold?.figure ?? null) as AsJson<Figure> | null,
+    },
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
   };
 }

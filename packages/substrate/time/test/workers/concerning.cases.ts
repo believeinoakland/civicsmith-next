@@ -21,6 +21,7 @@ import {
   type EventKind,
   eventKinds,
   eventsConcerning,
+  eventsFor,
   holdEvent,
   mergeEvents,
   readEvent,
@@ -219,7 +220,7 @@ export const Cases = casesObject({
     const tables = TIME_PACKAGE.tables.map((one) => (one === CONCERN ? first : one));
     const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
     const attestation = (seq: number) =>
-      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${0}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${null}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
     value(
       transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
         value(run(tx, attestation(2)));
@@ -270,6 +271,12 @@ export const Cases = casesObject({
     assert.deepEqual(read(null, "2026-01-13"), [[held.january], false]);
     assert.equal(value(eventsConcerning(w.time, w.ctx.ann, council, null, 10, null)).events.length, 5);
     assert.deepEqual(read(null, null)[0], [held.january, held.lastMinute, held.february, held.march, held.undated]);
+    const undated = eventsConcerning(w.time, w.ctx.ann, council, null, 10, { undated: true });
+    assert.deepEqual(
+      value(undated).events.map((one) => one.id),
+      [held.undated],
+      "those with no date are read apart",
+    );
     for (const window of [
       { from: "2026-02-31", to: null },
       { from: "2026-03-01", to: "2026-02-01" },
@@ -294,5 +301,24 @@ export const Cases = casesObject({
     );
     refusedWith(eventsConcerning(w.time, w.ctx.ann, 4, null, 10), "entity_unknown");
     refusedWith(eventsConcerning(w.time, w.ctx.ann, "ENT-2026-zzzzzzzzzzzzzzzz", null, 10), "entity_unknown");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an event whose start is open comes before a window's cut, since no later window would reach it": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const dated = await event(w, "meeting", "2026-01-10", [council]);
+    await event(w, "meeting", "2026-01-11", [council]);
+    const until = { value: "../2026-01-05", precision: "edtf", zone: "America/Los_Angeles" };
+    const open = await event(w, "meeting", until, [council]);
+    const read = value(eventsConcerning(w.time, w.ctx.ann, council, null, 2, { from: "2026-01-01", to: "2026-01-31" }));
+    assert.deepEqual([read.events.map((one) => one.id), read.truncated], [[open.id, dated.id], true]);
+    const first = value(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 1 }),
+    );
+    const next = value(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: first.next, limit: 1 }),
+    );
+    assert.deepEqual([first.items[0]?.id, next.items[0]?.id], [open.id, dated.id], "a page is taken up after it");
   },
 });

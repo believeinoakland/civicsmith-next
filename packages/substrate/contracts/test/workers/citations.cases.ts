@@ -4,7 +4,20 @@ import assert from "node:assert/strict";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { clauseAt, holdClause, holdTerms, joinSubcontract, periodOf, readContract, setPeriod } from "../../contract.ts";
-import { act, captured, contract, day, page, refusedWith, value, type World, whole, world } from "./support.ts";
+import {
+  act,
+  captured,
+  contract,
+  day,
+  OUTSIDE,
+  page,
+  refusedWith,
+  UNCHECKED,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2026-001";
 
@@ -49,13 +62,13 @@ async function acts(w: World, doc: string, good: string) {
   } satisfies Record<string, () => Promise<unknown>>;
 }
 
-async function each(w: World, set: () => void, doc: string, code: string | null, items?: unknown): Promise<void> {
+async function each(w: World, set: () => void, doc: string, code: string | null, why?: object): Promise<void> {
   const all = await acts(w, doc, captured(w));
   set();
   for (const [what, run] of Object.entries(all)) {
     const answer = (await run()) as Answer;
     assert.equal(answer.ok ? null : answer.code, code, what);
-    if (items !== undefined) assert.deepEqual(answer.items, items, what);
+    if (why !== undefined) assert.deepEqual(answer, { ok: false, code, items: [doc], ...why }, what);
   }
 }
 
@@ -73,14 +86,14 @@ export const Cases = casesObject({
   "no act cites a document out of use, and each names it": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    await each(w, () => w.heldFor.set(doc, "threat_found"), doc, "document_not_in_use", [doc]);
+    await each(w, () => w.heldFor.set(doc, "threat_found"), doc, "document_not_in_use", { heldFor: "threat_found" });
   },
 
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   "no act cites a passage outside its document, and each names the document": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    await each(w, () => w.inside.set(doc, false), doc, "passage_outside_document", [doc]);
+    await each(w, () => w.inside.set(doc, false), doc, "passage_outside_document", { outside: OUTSIDE });
   },
 
   "with no reader of passages registered, no act cites one": async (s) => {
@@ -118,9 +131,19 @@ export const Cases = casesObject({
       const set = value(await act(w, setPeriod, period)).written;
       w.heldFor.set(amending, "awaiting_a_scan");
       const amended = terms(made, [whole(doc)], { amendedBy: amending, follows: 1 });
-      assert.deepEqual(await act(w, holdTerms, amended), { ok: false, code: "document_not_in_use", items: [amending] });
+      assert.deepEqual(await act(w, holdTerms, amended), {
+        ok: false,
+        code: "document_not_in_use",
+        items: [amending],
+        heldFor: "awaiting_a_scan",
+      });
       w.heldFor.set(doc, "threat_found");
-      assert.deepEqual(await act(w, setPeriod, period), { ok: false, code: "document_not_in_use", items: [doc] });
+      assert.deepEqual(await act(w, setPeriod, period), {
+        ok: false,
+        code: "document_not_in_use",
+        items: [doc],
+        heldFor: "threat_found",
+      });
       const read = value(await act(w, readContract, { contract: made }));
       assert.deepEqual(read.period, set);
       assert.deepEqual(value(periodOf(w.contracts, w.ctx.ann, made)), set);
@@ -138,7 +161,7 @@ export const Cases = casesObject({
     value(await act(w, holdTerms, terms(made, [whole(told), whole(untold)])));
     const requires = [{ quoted: page(told, 1) }, { quoted: page(untold, 1) }];
     const ref = value(await act(w, holdClause, clause(made, page(untold, 0), requires))).written;
-    const mark = (passage: object) => ({ ...passage, within: "undetermined" });
+    const mark = (passage: object) => ({ ...passage, ...UNCHECKED });
     const read = value(await act(w, readContract, { contract: made }));
     assert.deepEqual(read.terms?.versions[0]?.text, [whole(told), mark(whole(untold))]);
     assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)).clause, {
@@ -156,7 +179,11 @@ export const Cases = casesObject({
     heldWhileJudged(w, doc);
     for (const [what, run] of Object.entries(all)) {
       w.heldFor.delete(doc);
-      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+      assert.deepEqual(
+        await run(),
+        { ok: false, code: "document_not_in_use", items: [doc], heldFor: "threat_found" },
+        what,
+      );
     }
   },
 });

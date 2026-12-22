@@ -12,7 +12,7 @@ import {
   registerNewerDocumentsReader,
   registerPassageReader,
 } from "../../contract.ts";
-import { id, inTx, PROJECT_A, refusedWith, value, world, writeNote } from "./support.ts";
+import { INSIDE, id, inTx, OUTSIDE, PROJECT_A, refusedWith, value, world, writeNote } from "./support.ts";
 
 const whole = (landed: Promoted): PassageRef => ({ document: landed.bundle, extent: { kind: "document" } });
 
@@ -32,7 +32,7 @@ export const Cases = casesObject({
   // canon:pr6j14 — "No newer version" is said only where the version history was read
   "with no reader, or one that cannot say, a passage is read and nothing is said of a newer document": async (s) => {
     const w = await world(s);
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     let answer: () => unknown = () => null;
     value(registerNewerDocumentsReader(w.record, () => answer() as ReturnType<NewerDocumentsReader>));
     const landed = value(writeNote(w)) as Promoted;
@@ -71,7 +71,7 @@ export const Cases = casesObject({
       value(
         registerPassageReader(w.record, (passage, version) => {
           asked.push(`${passage.document} ${version.bundle}`);
-          return version.bundle !== first.bundle;
+          return version.bundle === first.bundle ? OUTSIDE : INSIDE;
         }),
       );
       let later: readonly Promoted["bundle"][] = [];
@@ -81,10 +81,20 @@ export const Cases = casesObject({
       const secret = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
       later = [id("NOTE-2026-0404"), secret.bundle, second.bundle];
       const newer = async (ctx = w.ctx.ann) => value(await readPassage(w.notes, ctx, whole(first), null)).newer;
-      assert.deepEqual(await newer(), { document: secret.bundle, version: secret.version, holds: true });
+      assert.deepEqual(await newer(), {
+        document: secret.bundle,
+        version: secret.version,
+        holds: true,
+        bounds: INSIDE,
+      });
       assert.deepEqual(asked, [`${first.bundle} ${first.bundle}`, `${secret.bundle} ${secret.bundle}`]);
       asked.length = 0;
-      assert.deepEqual(await newer(w.ctx.bo), { document: second.bundle, version: second.version, holds: true });
+      assert.deepEqual(await newer(w.ctx.bo), {
+        document: second.bundle,
+        version: second.version,
+        holds: true,
+        bounds: INSIDE,
+      });
       assert.ok(!asked.some((one) => one.includes(secret.bundle)), "nothing is read of the one out of sight");
       value(
         inTx(w.notesStore, (tx) =>

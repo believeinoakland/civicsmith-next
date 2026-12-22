@@ -1,7 +1,7 @@
 // Workbooks: held from a capture as a calculation, bound to their sources, recomputed by the worker's engine or
 // recorded not recomputed here, linted, noted and checked; none of it a gate.
 import assert from "node:assert/strict";
-import { crc32 } from "node:zlib";
+import { crc32, inflateRawSync } from "node:zlib";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -103,6 +103,18 @@ function dated(bytes: Uint8Array): Uint8Array {
   view.setUint32(before.lastIndexOf("xl/styles.xml") - 30, crc32(part), true);
   return out;
 }
+
+/** An XLS, as Excel 97 kept one: numbers in A1 and A2, and in B1 a formula of a pivot table's token, which
+ *  `found/formats` cannot write out. Its test support made it. */
+const UNREAD = () =>
+  new Uint8Array(
+    inflateRawSync(
+      Buffer.from(
+        "u3Be8MHCjVIPGdCAHQMzw7//nAxsSGKMDAwMTDCOAIQPwv/+//8PEmJmYGD4PwqGFODkEGBgYGNFiftWBl4GTTCLlcE3PyU1h4uBgQGiUABFITMTHwo/0oGNQQaaKKCpxAFCszFIyDJCdTAi6ZBx4GIYBQMIYHkalodHwcgCQQz5DPkMJQwKDK4MeQwlDEUMlSTpF2NgZYSVJYwk6DsApcMZ8hmKGLIZksDuyCbZ/UIMTIzI5Rmx+lqpGIbk2M8wSOwH5XsY/jtaHY44AAA=",
+        "base64",
+      ),
+    ),
+  );
 
 /** Holds the model as a workbook, as Ann; answers the calculation. */
 const added = async (w: World, bytes = BOOK(), restricted = false) =>
@@ -508,6 +520,33 @@ export const Cases = casesObject({
         .map((one) => one.cell);
     assert.deepEqual(await lint(footed("10")), []);
     assert.deepEqual(await lint(footed("11")), ["C3"]);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a formula that could not be read is found by lint, and what it may read is undetermined": async (s) => {
+    const w = await world(s);
+    const id = await added(w, UNREAD());
+    const book = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(
+      book.lint.map((one) => [one.kind, one.sheet, one.cell]),
+      [["formula_unread", "Model", "B1"]],
+    );
+    assert.deepEqual(
+      book.grade.inputs.map((one) => [one.name, one.grade.letter, one.why]),
+      [
+        ["unread", null, "formula_unread"],
+        ["formulas", null, "engine_unmeasured"],
+      ],
+    );
+    const noted = await wrote(w, noteLint, {
+      calculation: id,
+      kind: "formula_unread",
+      sheet: "Model",
+      cell: "B1",
+      note: "A pivot table's.",
+    });
+    assert.equal(noted.notes.length, 1);
   },
 
   // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound

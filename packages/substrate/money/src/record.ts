@@ -297,8 +297,7 @@ export async function writeFactsFromTableRun(
   if (!adopted.ok || adopted.value === null) return refuse("binding_refused");
   if (adopted.value.passage !== undefined) {
     const used = documentsInUse(state.record, ctx, [adopted.value.passage.document]);
-    if (!used.ok && used.code === "document_not_in_use") return refuse(used.code, { items: used.items ?? [] });
-    if (!used.ok) return refuse("binding_refused");
+    if (!used.ok) return used.code === "document_not_in_use" ? { ...used, code: used.code } : refuse("binding_refused");
   }
   const out: RowWritten[] = [];
   for (const bound of rows) {

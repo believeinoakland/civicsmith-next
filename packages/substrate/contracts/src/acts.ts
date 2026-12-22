@@ -261,8 +261,7 @@ function clauseBound(
   const clause = heldVersion(state, ctx, index.bundle, version).clauses.find((one) => one.path === path);
   if (clause === undefined) return refuse("clause_unknown");
   const used = documentsInUse(state.record, ctx, [clause.passage.document]);
-  if (!used.ok && used.code === "document_not_in_use") return refuse(used.code, { items: used.items ?? [] });
-  if (!used.ok) return refuse("clause_unknown");
+  if (!used.ok) return used.code === "document_not_in_use" ? { ...used, code: used.code } : refuse("clause_unknown");
   const cites: ClauseRef = { instrument: index.instrument, version: version as VersionNumber, path };
   return accept({ stated: true, value: bound.value, cites });
 }

@@ -17,6 +17,7 @@ import {
   policy,
   portion,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   whole,
@@ -334,7 +335,7 @@ export const Cases = casesObject({
       );
       for (const { refused, written } of [implement, override]) {
         assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-        assert.deepEqual(written.written.placeUndetermined, [cites]);
+        assert.deepEqual(written.written.placeUndetermined, [{ ...cites, ...UNCHECKED }]);
       }
     },
 });

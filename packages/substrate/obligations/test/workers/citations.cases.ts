@@ -19,10 +19,12 @@ import {
   fields,
   looked,
   norm,
+  OUTSIDE,
   page,
   refusedWith,
   requestId,
   STATUS,
+  UNCHECKED,
   value,
   type World,
   world,
@@ -39,8 +41,6 @@ const PLACES: Readonly<Record<string, (document: string) => Record<string, unkno
   "an exception": (d) => ({ exceptions: [{ words: "in a storm", cites: page(d) }] }),
   "a reported status": (d) => ({ reported: [{ status: STATUS, cites: page(d) }] }),
 };
-
-const items = (outcome: unknown) => (outcome as { readonly items?: readonly string[] }).items;
 
 async function start(w: World) {
   return { clerk: await entity(w), n: await norm(w) };
@@ -61,8 +61,11 @@ export const Cases = casesObject({
       "a matter": (d: string) => ({ matter: { document: d } }),
     })) {
       const refused = await declare(over(waiting));
-      refusedWith(refused, "document_not_in_use", place);
-      assert.deepEqual(items(refused), [waiting], place);
+      assert.deepEqual(
+        refused,
+        { ok: false, code: "document_not_in_use", items: [waiting], heldFor: "no_verdict" },
+        place,
+      );
     }
     w.fakes.notInUse.clear();
     for (const over of Object.values(PLACES)) value(await declare(over(waiting)));
@@ -112,12 +115,15 @@ export const Cases = casesObject({
       const report = captured(w);
       const cite = fields(clerk, n, PLACES["an exception"]?.(report));
       w.fakes.holds.set(report, false);
-      refusedWith(await act(w, declareObligation, { fields: cite, clause: CLAUSE }), "passage_unknown");
+      assert.deepEqual(await act(w, declareObligation, { fields: cite, clause: CLAUSE }), {
+        ok: false,
+        code: "passage_unknown",
+        items: [report],
+        outside: OUTSIDE,
+      });
       w.fakes.holds.set(report, null);
       const id = await declared(w, cite);
-      const unsettled = [
-        { passage: page(report), within: "undetermined", level: "content", why: "reader_cannot_tell" },
-      ];
+      const unsettled = [{ passage: page(report), ...UNCHECKED }];
       const versions = async () =>
         (await looked(w, readObligation, { obligation: id, at: "2026-03-01" })).versions.map(
           (one) => one.passagesUndetermined,

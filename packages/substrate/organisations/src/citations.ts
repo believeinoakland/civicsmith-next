@@ -10,8 +10,8 @@ import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contr
 import { accept, refuse } from "./outcome.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
- *  inside its document; or refuses it, naming the document only once the call is known to see it. The act asks
- *  `documentsInUse` again as it writes. */
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -23,11 +23,21 @@ export async function citePassage(
   const document = cited.document as Id<string>;
   const read = await readPassage(record, ctx, { document, extent: cited.extent as never }, null);
   if (!read.ok)
-    return read.code === "document_not_in_use" ? refuse(read.code, { items: [document] }) : refuse(read.code);
-  if (read.value.holds === false) return refuse("passage_outside_document", { items: [document] });
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
   const passage = { document: cited.document, extent: cited.extent };
-  return accept(read.value.holds === true ? passage : { ...passage, within: "undetermined" });
+  if (bounds.within === "inside") return accept(passage);
+  return accept({ ...passage, within: bounds.within, level: bounds.level, why: bounds.why });
 }
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
 
 /** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
  *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
@@ -42,7 +52,7 @@ export function documentsInUse(
     const id = document as Id<string>;
     const held = heldAndVisible(record, ctx, id);
     if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
-    if (!held.value.inUse) return refuse("document_not_in_use", { items: [id] });
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
   }
   return accept(true);
 }

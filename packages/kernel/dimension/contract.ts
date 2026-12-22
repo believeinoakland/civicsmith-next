@@ -7,7 +7,7 @@
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { FieldCondition, QueryField, Words } from "@civicsmith/found-query";
+import type { FieldCondition, Look, QueryField, Searched, SearchSource, Words } from "@civicsmith/found-query";
 import {
   type Branded,
   gradeRank as gradeRankInOrder,
@@ -45,6 +45,12 @@ import {
   ownerOf as ownerOfImpl,
   registerDimension as registerDimensionImpl,
 } from "./src/registry.ts";
+import {
+  findField as findFieldImpl,
+  findParts as findPartsImpl,
+  recordedWithin as recordedWithinImpl,
+  searchOver as searchOverImpl,
+} from "./src/search.ts";
 
 // ---- grades and bases ----
 
@@ -429,6 +435,47 @@ export type FindDeclaration = {
   readonly count: CountRead;
   readonly recordedAt: RecordedAtRead | null;
 };
+
+/** A record of a dimension's as a search looks at it, answered as a `FindItem` less what the ask leaves undetermined of
+ *  it, which the judge adds. */
+export type FindRecord = Searched<Omit<FindItem, "undeterminedAt" | "undetermined">>;
+/** A dimension's records after a place in its own order, or from the start: only those the call may see. */
+export type FindSource = SearchSource<Omit<FindItem, "undeterminedAt" | "undetermined">>;
+
+/** How a dimension makes one look: the zone its days are read in, or `null`; the most records it goes through; and the
+ *  form of a place in its own order. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export type FindLook = Omit<Look, "fields">;
+
+/** Takes a dimension's fields, how it makes a look (asked at each read), and its records for a call and an ask, and
+ *  returns the fields, the read and the count it declares: `found/query`'s one judge of conditions, order, pages and
+ *  counts, over those records. A position the read did not make in the order asked is refused `position_malformed`. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export const searchOver: (
+  fields: readonly FindField[],
+  look: () => FindLook,
+  records: (ctx: CallContext, ask: CountAsk) => FindSource,
+) => Pick<FindDeclaration, "fields" | "find" | "count"> = searchOverImpl;
+
+/** Takes records that cite passages of the document asked, in their owner's order and under the call's sight, what is
+ *  asked, and the most to look at, and returns those at a passage asked or a part of one, each once at a passage. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export const recordedWithin: (given: Iterable<RecordedAt>, ask: RecordedAtAsk, most: number) => RecordedAtAnswer =
+  recordedWithinImpl;
+
+/** Takes a field's name, what it holds, and its words where it is closed, and returns it; an answer may be ordered by
+ *  it unless told otherwise, as for one that may hold several values. */
+export const findField: (
+  name: string,
+  holds: FindField["holds"],
+  more?: { readonly values?: readonly string[]; readonly sortable?: boolean },
+) => FindField = findFieldImpl;
+
+/** Takes the parts a record may show, by name, and returns those it holds; `null` is one undetermined, and one
+ *  `undefined`, which it holds nothing for, is left out. */
+export const findParts: (
+  given: Readonly<Record<string, string | number | boolean | null | undefined>>,
+) => FindItem["shown"] = findPartsImpl;
 
 /** What a dimension declares: the record types it owns (which it also gives `kernel/record`), its relationship kinds,
  *  its read for traversal (`null` when it declares no relationship kind), and its re-derivation, declared exactly when

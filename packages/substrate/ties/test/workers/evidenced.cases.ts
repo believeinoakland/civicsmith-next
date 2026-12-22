@@ -13,6 +13,7 @@ import {
   editSystemRule,
   judgeFileMembership,
   judgeSharedIdentifier,
+  markFileMembershipsStale,
   recordFileMemberships,
   registerTextReader,
   stepSourcesOf,
@@ -550,4 +551,36 @@ export const Cases = casesObject({
       [],
     );
   },
+
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "a membership a new reading no longer gives is marked stale, still stands with its judgment, and is unmarked once recorded again":
+    async (state) => {
+      const w = await world(state);
+      const [item, other, file, secret] = [capture(w), capture(w), capture(w), capture(w, { hidden: true })];
+      const [kept, gone, hidden] = [
+        { item, file, basis: onPage(file, 1) },
+        { item: other, file, basis: onPage(file, 2) },
+        { item: secret, file, basis: onPage(file, 3) },
+      ];
+      const [, held] = value(await act(w, recordFileMemberships, { memberships: [kept, gone, hidden] })).written;
+      assert.ok(held !== undefined && !("stale" in held));
+      value(await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: "It is listed." }));
+      const unheld = { ...kept, item: capture(w) };
+      const mark = (memberships: readonly unknown[], ctx = w.ctx.scheduler) =>
+        act(w, markFileMembershipsStale, { memberships }, ctx);
+      assert.deepEqual(value(await mark([hidden], w.ctx.bo)).written, { marked: 0 }, "one he may not see whole");
+      assert.deepEqual(value(await mark([gone, unheld, gone])).written, { marked: 1 });
+      assert.deepEqual(value(await mark([gone])).written, { marked: 0 });
+      const read = async () => {
+        const [one] = value(await act(w, asserted, { document: other, limit: 10 })).containment;
+        return [one?.id, one?.judgment?.verdict, typeof one?.stale];
+      };
+      assert.deepEqual(await read(), [held.id, "confirmed", "string"]);
+      const [untouched] = value(await act(w, asserted, { document: item, limit: 10 })).containment;
+      assert.equal(untouched?.stale, undefined);
+      value(await act(w, recordFileMemberships, { memberships: [gone] }));
+      assert.deepEqual(await read(), [held.id, "confirmed", "undefined"]);
+      refusedWith(await mark([{ item, file }]), "arguments_malformed");
+    },
 });

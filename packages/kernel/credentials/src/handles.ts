@@ -43,7 +43,7 @@ export const issueResetLink: typeof C.issueResetLink = authoredOp({
   name: "issue_reset_link",
   classes: SESSION,
   weight: WHO_MAY_ACT,
-  parse: args.memberArg,
+  parse: args.memberAndPassword,
 });
 
 // canon:2dn2ej — An administrator's powers over membership
@@ -65,7 +65,7 @@ export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({
   name: "issue_recovery_codes",
   classes: SESSION,
   weight: OWN_SETTINGS,
-  parse: args.noArgs,
+  parse: args.unknownArgs("password"),
 });
 
 // canon:btggfk — Recovery codes

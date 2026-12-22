@@ -12,6 +12,7 @@ import {
   readNorm,
   readProposal,
   roleKinds,
+  setAsideNormsProposal,
 } from "../../contract.ts";
 import {
   act,
@@ -90,6 +91,37 @@ export const Cases = casesObject({
     assert.equal(n.norm.reason, "We hold them to it.");
     assert.equal(n.norm.declaredBy, "ann");
     refusedWith(await accept(w, held), "proposal_adopted");
+  },
+
+  // canon:3c03sk — Proposal
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  "a proposal a member sets aside is kept with who, when and why, listed apart, and never taken up": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const { proposal: first } = value(await propose(w, 1, proposedNorm(doc)));
+    const { proposal: second } = value(await propose(w, 1, proposedNorm(doc)));
+    const { proposal: secret } = value(await propose(w, 1, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
+    const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
+      act(w, setAsideNormsProposal, { proposal, reason }, ctx);
+    refusedWith(await aside(secret, null, w.ctx.bo), "proposal_unknown");
+    refusedWith(await aside(first, null, w.ctx.assistant), "assistant_fenced");
+    refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
+    refusedWith(await aside(first, " "), "arguments_malformed");
+    const kept = value(await aside(first, " Repealed. ", w.ctx.bo)).written;
+    assert.deepEqual(kept, { proposal: first, by: "bo", at: kept.at, reason: "Repealed." });
+    const read = value(await act(w, readProposal, { proposal: first }));
+    assert.deepEqual([read.setAside, read.adoptedAs], [kept, null]);
+    refusedWith(await accept(w, { proposal: first }), "proposal_set_aside");
+    refusedWith(await aside(first, null), "proposal_set_aside");
+    value(await accept(w, { proposal: second }));
+    refusedWith(await aside(second, null), "proposal_adopted");
+    const third = value(await propose(w, 1, proposedNorm(doc))).proposal;
+    const listed = async (state: string) =>
+      value(await act(w, proposals, { project: null, state, after: null, limit: 10 })).items.map((one) => one.id);
+    assert.deepEqual(
+      [await listed("open"), await listed("adopted"), await listed("set_aside"), await listed("all")],
+      [[third], [second], [first], [first, second, third]],
+    );
   },
 
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm

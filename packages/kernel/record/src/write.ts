@@ -141,7 +141,10 @@ export function readReach(hold: Hold): Reach | null {
   return place === null ? null : { ...place, tx: null };
 }
 
-/** Rebuilds the writer a version names, from the operations the kernel holds. */
+/** The writer of an act that has none of its own but its caller's: an annotation, its answer, a release, a deletion. */
+export const AUTHORED: Writer = Object.freeze({ writer: "authored" });
+
+/** Rebuilds the writer a version or a change names, from the operations the kernel holds. */
 export function writerReader(kernel: Kernel): WriterReader {
   return (stored) => {
     if (stored.writer !== "mechanical" || stored.operation === null) return { writer: "authored" };
@@ -324,10 +327,17 @@ export function add(reach: Reach, table: Parameters<typeof append>[1], row: Para
 export function feed(
   reach: Reach,
   ctx: CallContext,
-  change: { readonly bundle: string; readonly type: string; readonly change: string; readonly entry: string },
+  change: {
+    readonly bundle: string;
+    readonly type: string;
+    readonly change: string;
+    readonly entry: string;
+    readonly writer: Writer | null;
+  },
   version: string,
   at: Instant,
 ): void {
+  const writer = change.writer === null ? { writer: null, operation: null } : storedWriter(change.writer);
   add(reach, FEED, {
     position: nextPosition(reach),
     bundle: change.bundle,
@@ -336,6 +346,8 @@ export function feed(
     change: change.change,
     entry: change.entry,
     version,
+    writer: writer.writer,
+    operation: writer.operation,
     by_actor: ctx.caller,
     class: ctx.class,
     at,
@@ -609,7 +621,13 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
   feed(
     reach,
     ctx,
-    { bundle: landing.id, type: landing.type.name, change: FEED_CHANGE[landing.kind], entry: version },
+    {
+      bundle: landing.id,
+      type: landing.type.name,
+      change: FEED_CHANGE[landing.kind],
+      entry: version,
+      writer: landing.subject.writer,
+    },
     version,
     landing.at,
   );

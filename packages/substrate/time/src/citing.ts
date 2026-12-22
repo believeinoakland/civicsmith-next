@@ -5,32 +5,39 @@ import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmit
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DocumentNotInUse } from "../contract.ts";
-import { isMember } from "./events.ts";
+import { factSeen, isMember } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, passage, text } from "./shapes.ts";
+import { isObject, json, passage, text, uncheckedBound } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT } from "./tables.ts";
 
 type Answer<T> = Promise<Outcome<T, CitationRefused, OffendingItems>>;
 
-/** The refusal of the documents given that the call sees and that are not released for use, or `null`. */
+/** The refusal, saying why it is held where it is one alone, of the documents given that the call sees and that are not
+ *  released for use, or `null`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export function notInUse(state: TimeState, ctx: CallContext, documents: readonly string[]) {
-  const held = [...new Set(documents)].filter((document) => {
+  const held = [...new Set(documents)].flatMap((document) => {
     const found = heldAndVisible(state.record, ctx, document as Id<string>);
-    return found.ok && found.value.held === "bundle" && !found.value.inUse;
+    if (!found.ok || found.value.held !== "bundle" || found.value.inUse) return [];
+    return [{ document: document as Id<string>, heldFor: found.value.heldFor }];
   });
-  return held.length === 0
-    ? null
-    : refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", { items: held as Id<string>[] });
+  const [first] = held;
+  if (first === undefined) return null;
+  const why = held.length > 1 || first.heldFor === null ? {} : { heldFor: first.heldFor };
+  return refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: held.map((one) => one.document),
+    ...why,
+  });
 }
 
 /** Judges the passages an act is about to cite, `null` standing for none, and the documents it names without one, and
- *  answers whether each passage is one the record could not check; or refuses. Each distinct passage is read once.
- *  Whether the documents are in use is asked again once every passage is read, since it may be withdrawn meanwhile. */
+ *  answers for each passage the bound the record could not check, or `null`; or refuses. Each distinct passage is read
+ *  once. Whether the documents are in use is asked again once every passage is read, since it may be withdrawn
+ *  meanwhile. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export async function mayCite(
@@ -38,7 +45,7 @@ export async function mayCite(
   ctx: CallContext,
   cited: readonly (CitedPassage | null)[],
   documents: readonly string[] = [],
-): Answer<readonly boolean[]> {
+): Answer<readonly (UncheckedBound | null)[]> {
   const seen = cited.map((one) => (one !== null && state.sees(ctx, one.document) ? one : null));
   const keys = seen.map((one) => (one === null ? null : canonicalJson(one as unknown as JsonValue)));
   const distinct = new Map(seen.flatMap((one, i) => (one === null ? [] : [[keys[i], one] as const])));
@@ -57,28 +64,34 @@ export async function mayCite(
       ),
     })),
   );
-  const unchecked = new Set<string | null | undefined>();
+  const unchecked = new Map<string | null | undefined, UncheckedBound>();
   for (const { key, document, answer } of read) {
+    const items = [document];
     if (!answer.ok) {
-      if (answer.code !== "passage_unknown") return refuse(answer.code, { items: [document] });
-    } else if (answer.value.holds === false) return refuse("passage_outside", { items: [document] });
-    else if (answer.value.holds === null) unchecked.add(key);
+      if (answer.code === "passage_unknown") continue;
+      return refuse(answer.code, answer.heldFor === undefined ? { items } : { items, heldFor: answer.heldFor });
+    }
+    const { bounds } = answer.value;
+    if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
+    if (bounds.within === "undetermined") unchecked.set(key, uncheckedBound(bounds));
   }
-  return notInUse(state, ctx, named) ?? accept(keys.map((key) => key !== null && unchecked.has(key)));
+  return notInUse(state, ctx, named) ?? accept(keys.map((key) => (key === null ? null : (unchecked.get(key) ?? null))));
 }
 
 /** Judges what an attestation cites, given from outside or named by the id of one held, which the act then rests on
- *  anew: its dated fact's document, and the passage stating the happening; answers whether that passage went unchecked.
+ *  anew: its dated fact's document, where it may see the fact, and the passage stating the happening; answers the bound
+ *  that passage went unchecked at, or `null`.
  *  A caller who is no member, whose act is refused, has nothing judged. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<boolean> {
+export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<UncheckedBound | null> {
   const value = typeof given === "string" ? held(state, given) : given;
-  if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string") return accept(false);
+  if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string") return accept(null);
   const documents = state
     .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${value.datedFact}`)
-    .map((row) => text(row.document));
+    .map((row) => text(row.document))
+    .filter((document) => factSeen(state, ctx, { id: String(value.datedFact), document }));
   const judged = await mayCite(state, ctx, [passage(value.passage)], documents);
-  return judged.ok ? accept(judged.value[0] === true) : judged;
+  return judged.ok ? accept(judged.value[0] ?? null) : judged;
 }
 
 /** What the attestation of that id cites, as it would be given from outside; `null` where none is held. */

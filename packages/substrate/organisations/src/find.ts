@@ -1,7 +1,19 @@
 // What organisations answers to a search: its standing lines, then identity claims, then person facts, each in the
 // order recorded and as the call's sight allows. A member's declared tie is never answered or counted, whoever calls.
 import type { Validity } from "@civicsmith/found-civil-time";
-import type { FindDeclaration, FindField, FindItem, RecordedAt } from "@civicsmith/kernel-dimension";
+import { type Holding, instantHeld, keysHeld, validDuring } from "@civicsmith/found-query";
+import {
+  type FindDeclaration,
+  type FindField,
+  type FindItem,
+  type FindRecord,
+  type FindSource,
+  findField,
+  findParts,
+  type RecordedAt,
+  recordedWithin,
+  searchOver,
+} from "@civicsmith/kernel-dimension";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -20,18 +32,6 @@ import {
 import { claimOf, claimSeen } from "./identity.ts";
 import { lineView } from "./lines.ts";
 import { factView } from "./people.ts";
-import {
-  type Candidate,
-  count,
-  field,
-  find,
-  type Holding,
-  keys,
-  madeAt,
-  parts,
-  recordedAt,
-  type Source,
-} from "./search.ts";
 import { text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { IDENTITY_CLAIM, LINE, PERSON_FACTS } from "./tables.ts";
@@ -43,16 +43,16 @@ export const ORGANISATIONS_LOOK_MAX = 2000 as const;
 const ROWS = 200;
 
 export const ORGANISATIONS_FIND_FIELDS: readonly FindField[] = Object.freeze([
-  field("line_kind", "closed", { values: LINE_KINDS }),
-  field("role", "closed", { values: [...new Set(Object.values(LINE_ROLES).flat())] }),
-  field("capacity", "closed", { values: CAPACITIES }),
-  field("title", "text"),
-  field("claim_kind", "closed", { values: CLAIM_KINDS }),
-  field("fact_kind", "closed", { values: PERSON_FACT_KINDS }),
-  field("from", "id"),
-  field("to", "id"),
-  field("grade", "grade"),
-  field("recorded", "date"),
+  findField("line_kind", "closed", { values: LINE_KINDS }),
+  findField("role", "closed", { values: [...new Set(Object.values(LINE_ROLES).flat())] }),
+  findField("capacity", "closed", { values: CAPACITIES }),
+  findField("title", "text"),
+  findField("claim_kind", "closed", { values: CLAIM_KINDS }),
+  findField("fact_kind", "closed", { values: PERSON_FACT_KINDS }),
+  findField("from", "id"),
+  findField("to", "id"),
+  findField("grade", "grade"),
+  findField("recorded", "date"),
 ]);
 
 /** What a line, a claim or a person fact gives a search: its fields beside those all three hold, the entities at its
@@ -77,14 +77,14 @@ function lineRead(line: Line): Read {
     from,
     to: line.to.entity,
     fields: {
-      line_kind: keys(kind),
-      role: keys(role),
-      capacity: keys(capacity),
+      line_kind: keysHeld(kind),
+      role: keysHeld(role),
+      capacity: keysHeld(capacity),
       title: title === null ? null : { holds: "text", texts: [title] },
     },
     passages: "passage" in line.basis ? [line.basis.passage] : [],
     texts: [title, statement],
-    shown: parts({
+    shown: findParts({
       line_kind: kind,
       from,
       to: line.to.entity,
@@ -112,10 +112,10 @@ function claimRead(claim: IdentityClaim): Read {
   return {
     from: claim.a,
     to: claim.b,
-    fields: { claim_kind: keys(claim.kind) },
+    fields: { claim_kind: keysHeld(claim.kind) },
     passages: claimPassages(claim.basis),
     texts: [claim.note, word],
-    shown: parts({
+    shown: findParts({
       claim_kind: claim.kind,
       from: claim.a,
       to: claim.b,
@@ -131,10 +131,10 @@ function factRead(fact: PersonFact): Read {
   return {
     from: fact.person,
     to: null,
-    fields: { fact_kind: keys(fact.kind) },
+    fields: { fact_kind: keysHeld(fact.kind) },
     passages: [fact.cites],
     texts: [fact.value],
-    shown: parts({ fact_kind: fact.kind, from: fact.person, value: fact.value }),
+    shown: findParts({ fact_kind: fact.kind, from: fact.person, value: fact.value }),
     // A person fact is held with no grade of its own, which is undetermined and never the lowest.
     // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
     grade: { scale: "capture", letter: null },
@@ -179,35 +179,45 @@ const KINDS: readonly Kind[] = [
   },
 ];
 
-function candidate(kind: Kind, at: string, row: Row, read: Read): Candidate {
+function candidate(kind: Kind, at: string, row: Row, read: Read): FindRecord {
   const documents = [...new Set(read.passages.map((one) => one.document as Id<string>))];
+  const concerns = (read.to === null
+    ? [read.from]
+    : [read.from, read.to]) as readonly string[] as readonly Id<string>[];
+  const cites = read.passages.map((one) => ({ document: one.document as Id<string>, extent: one.extent as never }));
   return {
     place: { at, id: text(row.id) },
     type: kind.type,
-    concerns: () =>
-      (read.to === null ? [read.from] : [read.from, read.to]) as readonly string[] as readonly Id<string>[],
-    cites: () => read.passages.map((one) => ({ document: one.document as Id<string>, extent: one.extent as never })),
+    concerns: () => concerns,
+    cites: () => cites,
     texts: () => read.texts.filter((one): one is string => one !== null),
     field: (name) => {
       switch (name) {
         case "from":
-          return keys(read.from);
+          return keysHeld(read.from);
         case "to":
-          return keys(read.to);
+          return keysHeld(read.to);
         case "grade":
           return { holds: "grade", letter: read.grade.letter };
         case "recorded":
-          return madeAt(text(row.made_at));
+          return instantHeld(text(row.made_at));
         default:
           return read.fields[name] ?? null;
       }
     },
-    valid: () => read.valid,
-    shown: () => [...read.shown, ...parts({ recorded: text(row.made_at) })],
-    grounds: () => ({
-      basis: { cites: documents },
-      grade: read.grade,
-      ...(read.ends === undefined ? {} : { ends: read.ends }),
+    during: (on, zone) => validDuring(read.valid, on, zone),
+    item: () => ({
+      record: text(row.id) as Id<string>,
+      type: kind.type,
+      shown: [...read.shown, ...findParts({ recorded: text(row.made_at) })],
+      concerns,
+      cites,
+      grounds: {
+        basis: { cites: documents },
+        grade: read.grade,
+        ...(read.ends === undefined ? {} : { ends: read.ends }),
+      },
+      valid: read.valid,
     }),
   };
 }
@@ -222,7 +232,7 @@ function inRecordedOrder(lists: readonly (readonly Row[])[]): readonly Row[] {
 /** Every record the call may see, kind by kind, each kind's in the order recorded, read a few rows at a time so a look
  *  stops where it is told to. A place names the kind and the instant recorded, never a count of rows, which would tell
  *  how many the call may not see. */
-function records(state: OrgState, ctx: CallContext): Source {
+function records(state: OrgState, ctx: CallContext): FindSource {
   return function* (after) {
     const [first, made] = after === null ? ["0", ""] : [after.at.slice(0, 1), after.at.slice(2)];
     for (const [n, kind] of KINDS.entries()) {
@@ -277,22 +287,13 @@ function* recordedIn(state: OrgState, ctx: CallContext, document: string): Itera
 /** What organisations declares to a search. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const organisationsFind = (state: OrgState): FindDeclaration => ({
-  fields: ORGANISATIONS_FIND_FIELDS,
-  find: (ctx, ask) =>
-    find(
-      records(state.serve(), ctx),
-      ask,
-      state.zone(),
-      ORGANISATIONS_LOOK_MAX,
-      /^[0-2] \d{4}-/,
-      ORGANISATIONS_FIND_FIELDS,
-    ),
-  count: (ctx, ask) => ({
-    ok: true,
-    value: count(records(state.serve(), ctx), ask, state.zone(), ORGANISATIONS_LOOK_MAX),
-  }),
+  ...searchOver(
+    ORGANISATIONS_FIND_FIELDS,
+    () => ({ zone: state.zone(), most: ORGANISATIONS_LOOK_MAX, places: /^[0-2] \d{4}-/ }),
+    (ctx) => records(state.serve(), ctx),
+  ),
   recordedAt: (ctx, ask) => ({
     ok: true,
-    value: recordedAt(recordedIn(state.serve(), ctx, ask.document), ask, ORGANISATIONS_LOOK_MAX),
+    value: recordedWithin(recordedIn(state.serve(), ctx, ask.document), ask, ORGANISATIONS_LOOK_MAX),
   }),
 });

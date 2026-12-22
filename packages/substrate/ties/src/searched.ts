@@ -1,32 +1,28 @@
 // Ties' records as a search reads them, under the call's sight: the connections it holds, its themes, and what is
 // placed or proposed in one; and which of them cite a passage.
-import { canonicalExtent, extentCovers, readExtent } from "@civicsmith/found-passages";
-import type {
-  CountAsk,
-  FindDeclaration,
-  FindField,
-  FindPart,
-  CitedPassage as FoundPassage,
-  RecordedAt,
-  RecordedAtAnswer,
-  RecordedAtAsk,
-} from "@civicsmith/kernel-dimension";
+
+import { bearsOn, dateHeld, type Holding, keysHeld, type PagePlace } from "@civicsmith/found-query";
 import {
-  canonicalJson,
-  type Id,
-  type JsonValue,
-  type ObjectTypeName,
-  type Outcome,
-  parseObjectTypeName,
-} from "@civicsmith/kernel-grammar";
+  type CountAsk,
+  type FindDeclaration,
+  type FindField,
+  type FindItem,
+  type FindPart,
+  type FindRecord,
+  type CitedPassage as FoundPassage,
+  type RecordedAt,
+  recordedWithin,
+  searchOver,
+} from "@civicsmith/kernel-dimension";
+import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { TiesField, TiesPart, TiesRecordType } from "../contract.ts";
 import { connectionOf, KINDS, seen, testimony } from "./connections.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { countOf, type Held, pageOf, type Records, type Searched } from "./search.ts";
+import { boundIn, uncheckedParts } from "./shapes.ts";
 import { type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
 
@@ -54,13 +50,26 @@ const FIELDS: readonly (FindField & { readonly name: TiesField })[] = [
   { name: "recorded", holds: "date", sortable: true },
 ];
 
+/** What a record holds in a field, as it is shown: a date, `null` where it has none the call may see; a grade's letter,
+ *  `null` where undetermined; or the words or ids it holds there. */
+type Held = { readonly date: string } | { readonly letter: string | null } | { readonly words: readonly string[] };
+
+const holdingOf = (held: Held | undefined): Holding | null => {
+  if (held === undefined) return null;
+  if ("date" in held) return dateHeld(held.date);
+  return "letter" in held ? { holds: "grade", letter: held.letter } : keysHeld(...held.words);
+};
+
 /** How many rows a look takes from storage at a time. */
 const BATCH = 200;
+/** The most records one look reads. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+const LOOK_MAX = 2000;
 /** A position in ties' own order: a type's place in it, and a record's id. */
 const POSITION = /^[0-3]:.+$/;
 
 /** Ties dates nothing in the world, so whether a record holds in some days is never settled. */
-const UNDATED: Searched["on"] = () => "undetermined";
+const UNDATED: FindRecord["during"] = () => "undetermined";
 const part = (name: TiesPart, value: FindPart["value"]): FindPart => ({ part: name, value });
 const cited = (passage: CitedPassage): FoundPassage => ({
   document: passage.document as Id<string>,
@@ -75,6 +84,14 @@ function shownFields(fields: Readonly<Partial<Record<TiesField, Held>>>): readon
     return [part(name as TiesField, "letter" in held ? held.letter : (held.date as string))];
   });
 }
+
+/** A record's citation of a passage, with who recorded it. */
+const recorded = (type: TiesRecordType, record: string, passage: CitedPassage, by: string): RecordedAt => ({
+  record: record as Id<string>,
+  type: RECORD_TYPES[TYPES.indexOf(type)] as ObjectTypeName,
+  extent: passage.extent as unknown as JsonValue,
+  recordedBy: by as Actor,
+});
 
 /** One call's look over ties' records: the call's context, and what it has read once. */
 class Look {
@@ -114,9 +131,14 @@ class Look {
   /** The records of every type asked that may match, in ties' order after the position. A type that concerns no
    *  entity, or rests on no document, is passed over where one is asked for. */
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-  readonly records: Records = (ask, after) => this.#records(ask, after);
+  // canon:m3nb22 — A count is a disclosure
+  *records(ask: CountAsk, after: PagePlace | null): Iterable<FindRecord> {
+    // Rows are chosen by links the call may not see, so one that bears on the ask by none it sees is no part of the
+    // look.
+    for (const record of this.#records(ask, after?.at ?? null)) if (bearsOn(record, ask)) yield record;
+  }
 
-  *#records(ask: CountAsk, after: string | null): Iterable<Searched> {
+  *#records(ask: CountAsk, after: string | null): Iterable<FindRecord> {
     const start = after === null ? 0 : Number(after[0]);
     const key = after === null ? null : after.slice(2);
     const entities = ask.entities === null ? null : JSON.stringify(ask.entities);
@@ -140,32 +162,40 @@ class Look {
       readonly texts: readonly string[];
       readonly concerns: readonly string[];
       readonly cites: readonly CitedPassage[];
-      readonly grounds: Searched["item"]["grounds"];
-      readonly unchecked: boolean;
+      readonly grounds: FindItem["grounds"];
+      readonly unchecked: UncheckedBound | null;
     },
-  ): Searched {
+  ): FindRecord {
     const order = TYPES.indexOf(type);
+    const recordType = RECORD_TYPES[order] as ObjectTypeName;
+    const concerns = [...new Set(made.concerns)] as Id<string>[];
+    const cites = made.cites.map(cited);
+    // The place holds the type and the id, so records equal in another order are put as this one puts them.
+    const at = `${order}:${id}`;
     return {
-      position: `${order}:${id}`,
-      item: {
+      place: { at, id: at },
+      type: recordType,
+      concerns: () => concerns,
+      cites: () => cites,
+      texts: () => made.texts,
+      field: (name) => holdingOf((made.fields as Readonly<Record<string, Held | undefined>>)[name]),
+      during: UNDATED,
+      item: () => ({
         record: id as Id<string>,
-        type: RECORD_TYPES[order] as ObjectTypeName,
-        shown: [...shownFields(made.fields), ...made.shown, ...(made.unchecked ? [part("unchecked", true)] : [])],
-        concerns: [...new Set(made.concerns)] as Id<string>[],
-        cites: made.cites.map(cited),
+        type: recordType,
+        shown: [...shownFields(made.fields), ...made.shown, ...uncheckedParts(made.unchecked)],
+        concerns,
+        cites,
         grounds: made.grounds,
         valid: null,
-      },
-      texts: made.texts,
-      fields: made.fields,
-      on: UNDATED,
+      }),
     };
   }
 
   /** The standing connections the call may see: both ends and every passage each cites. */
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   // canon:nyrrff — A connection's one letter is the weaker end's, shown first, with each end's grade beside it; the grade's first part stays who asserts
-  *#connections(after: string | null, entities: string | null, documents: string | null): Iterable<Searched> {
+  *#connections(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR from_id IN (SELECT value FROM json_each(${entities})) OR to_id IN (SELECT value FROM json_each(${entities})) OR through IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') IN (SELECT value FROM json_each(${documents})))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -195,19 +225,20 @@ class Look {
           ...(basis === null ? [] : [part("basis", basis)]),
           part("inferred", connection.inferred),
           ...(judgment === null ? [] : [part("verdict", judgment.verdict)]),
+          ...(connection.stale === undefined ? [] : [part("stale", connection.stale)]),
         ],
         texts: basis === null ? labels : [...labels, basis],
         concerns: labelled.map((one) => one.id),
         cites: connection.cites,
         grounds: { basis: { cites: citesOf(connection) }, grade, ...(ends === null ? {} : { ends }) },
-        unchecked: connection.unchecked === true,
+        unchecked: connection.unchecked ?? null,
       });
     }
   }
 
   /** The themes, which the whole team sees. */
   // canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
-  *#themes(after: string | null): Iterable<Searched> {
+  *#themes(after: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT id AS key, name, test, declarer, made_at FROM ${THEME} WHERE id > ${from} ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -219,7 +250,7 @@ class Look {
         concerns: [],
         cites: [],
         grounds: { basis: { cites: [] }, grade: null },
-        unchecked: false,
+        unchecked: null,
       });
     }
   }
@@ -232,7 +263,7 @@ class Look {
     type: "theme_placement" | "theme_proposal",
     after: string | null,
     documents: string | null,
-  ): Iterable<Searched> {
+  ): Iterable<FindRecord> {
     const member = type === "theme_placement";
     const statement = (from: string) =>
       sql`SELECT * FROM (SELECT *, iif(standing = 'member', theme || ':' || target_key, proposal) AS key FROM ${PLACEMENT} WHERE standing = ${member ? "member" : "hunch"} AND ended IS NULL AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents})))) WHERE key > ${from} ORDER BY key LIMIT ${BATCH}`;
@@ -254,14 +285,14 @@ class Look {
         concerns: [],
         cites: [JSON.parse(text(row.target)) as CitedPassage],
         grounds: { basis: { cites: [text(row.document) as Id<string>] }, grade },
-        unchecked: Number(row.unchecked) === 1,
+        unchecked: boundIn(row),
       });
     }
   }
 
   /** Every citation of a document that a record of ties makes and the call may see, but a derived connection's, which
    *  nobody recorded: the record, its type, the passage and who recorded it. */
-  *citations(document: string): Iterable<Citation> {
+  *citations(document: string): Iterable<RecordedAt> {
     if (!this.#state.sees(this.#ctx, document, this.#seen)) return;
     for (const row of this.#state.rows(
       sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND kind <> 'mentioned_together' AND EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') = ${document}) ORDER BY seq`,
@@ -269,68 +300,32 @@ class Look {
       const connection = connectionOf(this.#state, row);
       if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
       for (const passage of connection.cites)
-        if (passage.document === document)
-          yield { type: "connection", record: connection.id, passage, by: text(row.recorded_by) };
+        if (passage.document === document) yield recorded("connection", connection.id, passage, text(row.recorded_by));
     }
     for (const row of this.#state.rows(
       sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`,
     )) {
       const passage = JSON.parse(text(row.target)) as CitedPassage;
       if (row.standing === "member")
-        yield {
-          type: "theme_placement",
-          record: `${text(row.theme)}:${text(row.target_key)}`,
-          passage,
-          by: text(row.placed_by),
-        };
-      else yield { type: "theme_proposal", record: text(row.proposal), passage, by: text(row.proposed_by) };
+        yield recorded("theme_placement", `${text(row.theme)}:${text(row.target_key)}`, passage, text(row.placed_by));
+      else yield recorded("theme_proposal", text(row.proposal), passage, text(row.proposed_by));
     }
   }
-}
-
-type Citation = {
-  readonly type: TiesRecordType;
-  readonly record: string;
-  readonly passage: CitedPassage;
-  readonly by: string;
-};
-
-/** The records that cite one of the passages asked, or a part of one, each once at a passage. */
-// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-function recordedAt(state: TiesState, ctx: CallContext, ask: RecordedAtAsk): Outcome<RecordedAtAnswer, never> {
-  const items: RecordedAt[] = [];
-  const held = new Set<string>();
-  for (const { type, record, passage, by } of new Look(state, ctx).citations(ask.document)) {
-    const read = readExtent(passage.extent);
-    if (!read.ok || !ask.extents.some((extent) => extentCovers(extent, read.extent))) continue;
-    const at = canonicalJson([record, canonicalExtent(read.extent)]);
-    if (held.has(at)) continue;
-    if (items.length === ask.limit) return accept({ items, bounded: true });
-    held.add(at);
-    items.push({
-      record: record as Id<string>,
-      type: RECORD_TYPES[TYPES.indexOf(type)] as ObjectTypeName,
-      extent: cited(passage).extent,
-      recordedBy: by as Actor,
-    });
-  }
-  return accept({ items, bounded: false });
 }
 
 /** What ties declares of itself to a search. Each read marks ties as serving, which closes its slots. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export function searchOf(state: TiesState): FindDeclaration {
-  const look = (ctx: CallContext) => {
+  const look = (ctx: CallContext): Look => {
     state.served = true;
-    return new Look(state, ctx).records;
+    return new Look(state, ctx);
   };
   return {
-    fields: FIELDS,
-    find: (ctx, ask) => pageOf(look(ctx), POSITION, state.zone(), ask),
-    count: (ctx, ask) => countOf(look(ctx), state.zone(), ask),
-    recordedAt: (ctx, ask) => {
-      state.served = true;
-      return recordedAt(state, ctx, ask);
-    },
+    ...searchOver(
+      FIELDS,
+      () => ({ zone: state.zone(), most: LOOK_MAX, places: POSITION }),
+      (ctx, ask) => (after) => look(ctx).records(ask, after),
+    ),
+    recordedAt: (ctx, ask) => accept(recordedWithin(look(ctx).citations(ask.document), ask, Number.POSITIVE_INFINITY)),
   };
 }

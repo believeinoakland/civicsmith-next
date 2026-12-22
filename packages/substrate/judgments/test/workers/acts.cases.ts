@@ -16,6 +16,7 @@ import {
   page,
   portion,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   world,
@@ -345,7 +346,7 @@ export const Cases = casesObject({
       const treatment = await citedOver(w, () => act(w, recordTreatment, treatArgs("reversed", earlier.id, later)));
       for (const { refused, written } of [link, treatment]) {
         assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-        assert.deepEqual(written.written.placeUndetermined, [second(later)]);
+        assert.deepEqual(written.written.placeUndetermined, [{ ...second(later), ...UNCHECKED }]);
       }
     },
 });

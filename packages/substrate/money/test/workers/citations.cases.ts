@@ -25,9 +25,11 @@ import {
   factArgs,
   hex,
   looked,
+  OUTSIDE,
   onPage,
   refusedWith,
   supplier,
+  UNCHECKED,
   type World,
   whole,
   world,
@@ -90,12 +92,12 @@ const acts = (w: World, fund: string, doc: string): Readonly<Record<string, () =
 type Answer = { readonly ok: boolean; readonly code?: string; readonly items?: readonly string[] };
 
 /** Every act's answer: refused with the code, naming the document where `named`, or done where the code is `null`. */
-async function each(w: World, doc: string, code: string | null, named = false): Promise<void> {
+async function each(w: World, doc: string, code: string | null, why?: object): Promise<void> {
   const fund = await entity(w, "fund", `Fund ${doc} ${code}`);
   for (const [what, run] of Object.entries(acts(w, fund, doc))) {
     const answer = (await run()) as Answer;
     assert.equal(answer.ok ? null : answer.code, code, what);
-    if (named) assert.deepEqual(answer.items, [doc], what);
+    if (why !== undefined) assert.deepEqual(answer, { ok: false, code, items: [doc], ...why }, what);
   }
 }
 
@@ -133,7 +135,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     w.heldFor.set(doc, "awaiting_a_scan");
-    await each(w, doc, "document_not_in_use", true);
+    await each(w, doc, "document_not_in_use", { heldFor: "awaiting_a_scan" });
     w.heldFor.delete(doc);
     await each(w, doc, null);
   },
@@ -143,7 +145,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     w.inside.set(doc, false);
-    await each(w, doc, "passage_outside_document", true);
+    await each(w, doc, "passage_outside_document", { outside: OUTSIDE });
   },
 
   "with no reader of passages registered, no act cites one": async (s) => {
@@ -170,7 +172,7 @@ export const Cases = casesObject({
       w.inside.set(untold, null);
       const read = async (id: string) => (await looked(w, readFact, { fact: id })).fact.source;
       assert.deepEqual(await read(await fact(w, told)), { passage: onPage(told) });
-      const marked = { ...onPage(untold), within: "undetermined" };
+      const marked = { ...onPage(untold), ...UNCHECKED };
       const id = await fact(w, untold);
       assert.deepEqual(await read(id), { passage: marked });
       const fund = await entity(w, "fund", "General Fund");
@@ -197,7 +199,7 @@ export const Cases = casesObject({
     await wrote(w, attestFigure, { fact: held }, w.ctx.bo);
     for (const source of [{ fact: held }, { fact: second }]) {
       const answer = await act(w, recordFact, factArgs(doc, { source }));
-      assert.deepEqual(answer, { ok: false, code: "document_not_in_use", items: [doc] });
+      assert.deepEqual(answer, { ok: false, code: "document_not_in_use", items: [doc], heldFor: "threat_found" });
     }
   },
 
@@ -254,14 +256,14 @@ export const Cases = casesObject({
     const open = await looked(w, openMoneyProposals, { request: null, after: null, limit: 10 });
     assert.deepEqual(
       open.items.map((one) => [one.id, "fact" in one.proposal ? one.proposal.fact.passage : null]),
-      [[proposal, { ...onPage(doc), within: "undetermined" }]],
+      [[proposal, { ...onPage(doc), ...UNCHECKED }]],
     );
     const take = { proposal, taken: { uptake: "as_proposed" } };
     refusedWith(await act(w, acceptMoneyProposal, take), "document_not_in_use");
     w.heldFor.delete(doc);
     const { made } = await wrote(w, acceptMoneyProposal, take);
     assert.deepEqual((await looked(w, readFact, { fact: made })).fact.source, {
-      passage: { ...onPage(doc), within: "undetermined" },
+      passage: { ...onPage(doc), ...UNCHECKED },
     });
   },
 
@@ -276,7 +278,11 @@ export const Cases = casesObject({
     const all = { ...acts(w, fund, doc), "an uptake": () => act(w, acceptMoneyProposal, take) };
     for (const [what, run] of Object.entries(all)) {
       w.heldFor.delete(doc);
-      assert.deepEqual(await run(), { ok: false, code: "document_not_in_use", items: [doc] }, what);
+      assert.deepEqual(
+        await run(),
+        { ok: false, code: "document_not_in_use", items: [doc], heldFor: "threat_found" },
+        what,
+      );
     }
     const at = { passage: whole(doc), limit: 10 };
     assert.deepEqual(await looked(w, factsFromPassage, at), { facts: [], more: false });
@@ -329,6 +335,6 @@ export const Cases = casesObject({
     const { proposal } = await looked(w, proposeToMoney, proposed(doc), w.ctx.assistant);
     w.inside.set(doc, false);
     const answer = await act(w, acceptMoneyProposal, { proposal, taken: { uptake: "as_proposed" } });
-    assert.deepEqual(answer, { ok: false, code: "passage_outside_document", items: [doc] });
+    assert.deepEqual(answer, { ok: false, code: "passage_outside_document", items: [doc], outside: OUTSIDE });
   },
 });

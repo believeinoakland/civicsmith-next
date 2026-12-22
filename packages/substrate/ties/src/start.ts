@@ -13,7 +13,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type Edge, registerCheck, registerEdgeKind, registerRowKind } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { parseAcceptance, parseProposed } from "@civicsmith/kernel-work";
+import { parseAcceptance, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type { ConnectionKind, RegistrationRefused, ThemeProposal, Ties, TiesStart } from "../contract.ts";
 import { assertedRun, assertRun, connectionsOfRun, withdrawRun } from "./asserting.ts";
 import { HUB_BOUND, KINDS } from "./connections.ts";
@@ -29,6 +29,7 @@ import {
   editSystemRule,
   judgeFileMembership,
   judgeSharedIdentifier,
+  markFileMembershipsStale,
   overlaps,
   parseAssert,
   parseAsserted,
@@ -52,6 +53,7 @@ import {
   proposeForTheme,
   readTheme,
   recordFileMemberships,
+  setAsideThemeProposal,
   systemRules,
   THEME_ID,
   themes,
@@ -59,8 +61,8 @@ import {
   withdrawFromTheme,
   withdrawStepSource,
 } from "./declare.ts";
-import { chooseRun, derivationOwed, deriveChanged, deriveRun } from "./derive.ts";
-import { attachRun, judgeFileRun, judgeSharedRun, recordFilesRun } from "./evidenced.ts";
+import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
+import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
@@ -73,6 +75,7 @@ import {
   placeRun,
   proposeRun,
   readThemeRun,
+  setAsideRun,
   themesRun,
   withdrawPlacementRun,
 } from "./themes.ts";
@@ -147,7 +150,7 @@ export function startTies(
       subject.edges.some(restsOnTheme) ? [{ code: "theme_leg", severity: "error", path: "bundle.md" }] : [],
   });
   if (!check.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: check.code });
-  const owed = (now: Instant) => (derivationOwed(state) ? now : null);
+  const owed = (now: Instant) => derivationDue(state, now);
   const consumer = registerConsumer(start.scheduler, {
     name: "connection-derive",
     phase: must(parsePhase(DERIVE_PHASE), "the consumer's phase"),
@@ -244,6 +247,13 @@ export function startTies(
     ),
     provideOp(
       ops,
+      markFileMembershipsStale,
+      served(parseFileMemberships, (ctx, args) => markStaleRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
       judgeFileMembership,
       served(parseJudgeFile, (ctx, args) => judgeFileRun(state, ctx, args)),
       null,
@@ -274,6 +284,13 @@ export function startTies(
       ops,
       acceptThemeProposal,
       served(parseAcceptance<ThemeProposal>, (ctx, args) => acceptRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      setAsideThemeProposal,
+      served(parseSettingAside, (ctx, args) => setAsideRun(state, ctx, args)),
       null,
       null,
     ),

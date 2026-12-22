@@ -2,24 +2,24 @@
 // which norms already cite a passage. Each is read from the core's own rows at the moment asked and judged through the
 // call's sight: a norm resting on anything the call may not see is passed over whole, before it is counted, matched or
 // reckoned against the bound of one look.
-import { compare, type DateTime, isCalendarDate, localDay, type Validity } from "@civicsmith/found-civil-time";
-import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
-import { type FieldCondition, wordsMatch } from "@civicsmith/found-query";
-import type {
-  CountAsk,
-  FindAsk,
-  FindCount,
-  FindCursor,
-  FindDeclaration,
-  FindItem,
-  FindPage,
-  Grounds,
-  RecordedAt,
-  RecordedAtAnswer,
-  RecordedAtAsk,
+import { compare, type DateTime, type Validity } from "@civicsmith/found-civil-time";
+import { canonicalExtent, readExtent } from "@civicsmith/found-passages";
+import { type Holding, instantHeld, keysHeld } from "@civicsmith/found-query";
+import {
+  type CountAsk,
+  type FindDeclaration,
+  type FindRecord,
+  type FindSource,
+  findField,
+  type Grounds,
+  type RecordedAt,
+  type RecordedAtAnswer,
+  type RecordedAtAsk,
+  recordedWithin,
+  searchOver,
 } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -31,38 +31,36 @@ import { factSeen } from "./facts.ts";
 import { type HeldOver, heldOver } from "./inforce.ts";
 import { namedEvents, namedPassages, namesOf } from "./named.ts";
 import { textReadable, withdrawalOf } from "./norms.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
 import { ADOPTION, DETAIL_NAMES, FACT, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
 
-/** The refusal of a position this read did not make. */
-const POSITION_MALFORMED = "position_malformed" as ForeignCode;
-
 /** The declaration the core registers for every layer's norms at once, over the kinds they registered; `null` where no
  *  kind is, when there is no norm to search. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export function findDeclared(state: NormsState): FindDeclaration | null {
   if (state.kinds.size === 0) return null;
-  const field = (name: string, holds: "text" | "id" | "date") => ({ name, holds, sortable: true }) as const;
-  const closed = (name: string, values: readonly string[]) =>
-    ({ name, holds: "closed", values, sortable: true }) as const;
+  const closed = (name: string, values: readonly string[]) => findField(name, "closed", { values });
+  const fields = [
+    closed("kind", [...state.kinds.keys()]),
+    closed("held", ["text", "cited", "not_found"] satisfies readonly C.HeldState[]),
+    closed("copy", COPY_KINDS),
+    findField("citation", "text"),
+    findField("issuer", "text"),
+    findField("instrument", "id"),
+    findField("starts", "date"),
+    findField("ends", "date"),
+    findField("declared", "date"),
+  ];
   return {
-    fields: [
-      closed("kind", [...state.kinds.keys()]),
-      closed("held", ["text", "cited", "not_found"] satisfies readonly C.HeldState[]),
-      closed("copy", COPY_KINDS),
-      field("citation", "text"),
-      field("issuer", "text"),
-      field("instrument", "id"),
-      field("starts", "date"),
-      field("ends", "date"),
-      field("declared", "date"),
-    ],
-    find: (ctx, ask) => findNorms(state.serve(), ctx, ask),
-    count: (ctx, ask) => accept(countNorms(state.serve(), ctx, ask)),
+    ...searchOver(
+      fields,
+      () => ({ zone: state.zone(), most: FIND_SCAN_MAX, places: /^$/ }),
+      (ctx, ask) => normsAsked(state.serve(), ctx, ask),
+    ),
     recordedAt: (ctx, ask) => accept(recordedAt(state.serve(), ctx, ask)),
   };
 }
@@ -103,27 +101,16 @@ function* norms(state: NormsState, ctx: CallContext, after: string): Generator<R
   }
 }
 
-// ---- a field's value, and a condition against it ----
+// ---- a field's value ----
 
-/** A stretch a value lies in, both ends included, each `null` where it is not known: days as text, instants as
- *  milliseconds. */
-type Span = { readonly lo: string | number | null; readonly hi: string | number | null };
-
-/** A field's value on one norm: words; one word or key, `null` where undetermined; or a time, `null` where the norm
- *  states none. */
-type Value =
-  | { readonly words: string }
-  | { readonly is: string | null }
-  | { readonly when: Span | null; readonly instant: boolean };
-
-/** The span of days a period's bound covers, unknown at both ends where it rests on an event with no date, and `null`
- *  where it is not stated. */
-function boundSpan(state: NormsState, ctx: CallContext, bound: C.PeriodBound): Span | null {
-  if (!bound.stated) return null;
+/** The days a period's bound covers, unknown at both ends where it rests on an event with no date; and where it is not
+ *  stated, undetermined, though none is present. */
+function boundHeld(state: NormsState, ctx: CallContext, bound: C.PeriodBound): Holding {
+  if (!bound.stated) return { holds: "undetermined", present: false };
   const when = whenOf(state, ctx, bound);
-  if (when === null) return { lo: null, hi: null };
+  if (when === null) return { holds: "days", first: null, last: null };
   const band = dayBand(when);
-  return { lo: band.earliest, hi: band.latest };
+  return { holds: "days", first: band.earliest, last: band.latest };
 }
 
 /** The date a stated bound gives: its own, or its event's as the call reads it. */
@@ -146,29 +133,33 @@ function issuerWords(state: NormsState, ctx: CallContext, row: Row): string {
   return entity.value.label;
 }
 
-function valueOf(state: NormsState, ctx: CallContext, row: Row, field: string): Value {
+/** What a norm holds in a field. A value it does not hold is present in none, and undetermined against any other
+ *  condition but one that asks for "undetermined" by name. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+function heldIn(state: NormsState, ctx: CallContext, row: Row, field: string): Holding {
   const period = json<C.Period>(row.period);
+  const word = (one: string | null): Holding => keysHeld(one) ?? { holds: "undetermined", present: false };
+  const words = (one: string): Holding => ({ holds: "text", texts: [one], order: one.toLowerCase() });
   switch (field) {
     case "kind":
-      return { is: text(row.kind) };
+      return word(text(row.kind));
     case "held":
-      return { is: text(row.held_state) };
+      return word(text(row.held_state));
     case "copy":
-      return { is: copyWord(row) };
+      return word(copyWord(row));
     case "citation":
-      return { words: text(row.citation) };
+      return words(text(row.citation));
     case "issuer":
-      return { words: issuerWords(state, ctx, row) };
+      return words(issuerWords(state, ctx, row));
     case "instrument":
-      return { is: textOrNull(row.instrument) };
+      return word(textOrNull(row.instrument));
     case "starts":
-      return { when: boundSpan(state, ctx, period.start), instant: false };
+      return boundHeld(state, ctx, period.start);
     case "ends":
-      return { when: boundSpan(state, ctx, period.end), instant: false };
-    case "declared": {
-      const at = Date.parse(text(row.declared_at));
-      return { when: { lo: at, hi: at }, instant: true };
-    }
+      return boundHeld(state, ctx, period.end);
+    case "declared":
+      return instantHeld(text(row.declared_at));
     default:
       throw new TypeError("norms: a search asked a field the core did not declare");
   }
@@ -180,87 +171,7 @@ function copyWord(row: Row): string | null {
   return declared === "undetermined" ? null : declared;
 }
 
-/** Whether a norm's value meets a condition, `null` where that is undetermined. A value the norm does not hold is
- *  present in none, and undetermined against any other condition but one that asks for "undetermined" by name. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-function meets(state: NormsState, value: Value, condition: FieldCondition): boolean | null {
-  if ("words" in value)
-    return condition.is === "present" || (condition.is === "matching" && wordsMatch(condition.match, [value.words]));
-  if ("is" in value) {
-    if (condition.is === "present") return value.is !== null;
-    if (condition.is !== "=") return false;
-    if (value.is === null) return condition.value === "undetermined" ? true : null;
-    return value.is === condition.value;
-  }
-  if (condition.is === "present") return value.when !== null;
-  if (value.when === null || condition.is === "matching") return null;
-  if (condition.is === "between") {
-    const from = compared(state, value, ">=", condition.from);
-    const to = compared(state, value, "<=", condition.to);
-    if (from === false || to === false) return false;
-    return from === null || to === null ? null : true;
-  }
-  return compared(state, value, condition.is, condition.value);
-}
-
-/** Whether a time compares as asked to a day or an instant: `true` or `false` where every reading of the value's span
- *  agrees, else `null`. A period's bound is compared by days, so an instant within a day it may fall on settles
- *  nothing; an instant against a day, by the day's own instants in the team's zone, and by none where no zone is
- *  stated. */
-// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
-function compared(
-  state: NormsState,
-  value: Extract<Value, { readonly when: unknown }>,
-  is: "=" | ">" | ">=" | "<" | "<=",
-  asked: string | number,
-): boolean | null {
-  const span = value.when;
-  if (span === null) return null;
-  const typed = String(asked);
-  const zone = state.zone();
-  let own = span;
-  let lo: string | number;
-  let hi: string | number;
-  if (isCalendarDate(typed)) {
-    if (value.instant) {
-      if (zone === null || span.lo === null) return null;
-      const day = localDay(new Date(Number(span.lo)).toISOString().replace(/\.\d+Z$/, "Z"), zone);
-      if (typeof day !== "string") return null;
-      own = { lo: day, hi: day };
-    }
-    lo = typed;
-    hi = typed;
-  } else if (value.instant) {
-    lo = Date.parse(typed);
-    // An instant is typed to the second, and stands for the whole of it.
-    hi = lo + 999;
-  } else {
-    const day = zone === null ? null : localDay(typed, zone);
-    if (typeof day !== "string") return null;
-    if ((own.lo === null || own.lo <= day) && (own.hi === null || own.hi >= day)) return null;
-    lo = day;
-    hi = day;
-  }
-  const { lo: first, hi: last } = own;
-  switch (is) {
-    case "=":
-      if (first !== null && last !== null && first >= lo && last <= hi) return true;
-      return (first !== null && first > hi) || (last !== null && last < lo) ? false : null;
-    case "<":
-      return last !== null && last < lo ? true : first !== null && first >= lo ? false : null;
-    case "<=":
-      return last !== null && last <= hi ? true : first !== null && first > hi ? false : null;
-    case ">":
-      return first !== null && first > hi ? true : last !== null && last <= hi ? false : null;
-    case ">=":
-      return first !== null && first >= lo ? true : last !== null && last < lo ? false : null;
-  }
-}
-
 // ---- one norm against an ask ----
-
-type Matched = { readonly undeterminedAt: boolean; readonly undetermined: readonly string[] };
 
 /** The entities a norm concerns: its issuer, and each body a standing adoption, imposition or benchmark declaration
  *  the call may see names. */
@@ -273,9 +184,9 @@ function concerns(state: NormsState, ctx: CallContext, row: Row): readonly Id<st
 }
 
 /** How each norm stands over the days asked, `in` where none are; an instrument's versions are read together once. */
-type Holding = (row: Row) => HeldOver;
+type OverDays = (row: Row) => HeldOver;
 
-function holdingOver(state: NormsState, ctx: CallContext, on: CountAsk["on"]): Holding {
+function holdingOver(state: NormsState, ctx: CallContext, on: CountAsk["on"]): OverDays {
   if (on === null) return () => "in";
   const read = new Map<string, HeldOver>();
   return (row) => {
@@ -285,25 +196,6 @@ function holdingOver(state: NormsState, ctx: CallContext, on: CountAsk["on"]): H
     if (held === undefined) throw new TypeError("norms: a norm is not among its own instrument's versions");
     return held;
   };
-}
-
-/** Whether the norm matches the ask, and what of the ask is undetermined for it; `null` where it does not. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-function matched(state: NormsState, ctx: CallContext, row: Row, ask: CountAsk, holding: Holding): Matched | null {
-  if (ask.terms !== null && !wordsMatch(ask.terms, wordsShown(state, ctx, row))) return null;
-  const { documents, entities } = ask;
-  if (documents !== null && !restsOn(state, row).some((one) => documents.includes(one.document as Id<string>)))
-    return null;
-  if (entities !== null && !concerns(state, ctx, row).some((one) => entities.includes(one))) return null;
-  const undetermined = new Set<string>();
-  for (const condition of ask.fields) {
-    const met = meets(state, valueOf(state, ctx, row, condition.field), condition);
-    if (met === false) return null;
-    if (met === null) undetermined.add(condition.field);
-  }
-  const holds = holding(row);
-  if (holds === "out") return null;
-  return { undeterminedAt: holds === "undetermined", undetermined: [...undetermined] };
 }
 
 const wordsShown = (state: NormsState, ctx: CallContext, row: Row): readonly string[] => [
@@ -336,7 +228,7 @@ function groundsOf(row: Row, cites: readonly CitedPassage[]): Grounds {
   return { basis, grade: { scale: "testimony", letter: "D", author: text(row.declared_by) as C.Norm["declaredBy"] } };
 }
 
-function itemOf(state: NormsState, ctx: CallContext, row: Row, found: Matched): FindItem {
+function itemOf(state: NormsState, ctx: CallContext, row: Row): ReturnType<FindRecord["item"]> {
   const period = json<C.Period>(row.period);
   const cites = restsOn(state, row);
   const dated = (one: C.PeriodBound) => (one.stated ? (whenOf(state, ctx, one)?.value ?? null) : null);
@@ -359,116 +251,28 @@ function itemOf(state: NormsState, ctx: CallContext, row: Row, found: Matched): 
     cites: cites.map((one) => ({ document: one.document as Id<string>, extent: one.extent as never })),
     grounds: groundsOf(row, cites),
     valid: validity(state, ctx, period),
-    ...found,
   };
 }
 
-// ---- the page and the count ----
-
-/** A norm's place in an order: the value it is ordered by, `null` for one with none, and its id. */
-type Place = readonly [key: string | number | null, id: string];
-
-function placeOf(state: NormsState, ctx: CallContext, row: Row, order: FindAsk["order"]): Place {
-  const id = text(row.id);
-  if (order === null) return [null, id];
-  const value = valueOf(state, ctx, row, order.field);
-  if ("words" in value) return [value.words.toLowerCase(), id];
-  if ("is" in value) return [value.is, id];
-  return [value.when === null ? null : (value.when.lo ?? value.when.hi), id];
-}
-
-/** Which of two places comes first: by value, one with none last whichever way the order runs, then by id. */
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
-function first(a: Place, b: Place, descending: boolean): number {
-  const [x, y] = [a[0], b[0]];
-  if (x !== y) {
-    if (x === null) return 1;
-    if (y === null) return -1;
-    return x < y === descending ? 1 : -1;
-  }
-  return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0;
-}
-
-/** The one field whose values order by number, an instant's; every other's order by text. */
-const NUMBERED = "declared";
-
-/** A place as a position to read after, with the order it was made under, in which alone it is one. */
-const positionOf = ([key, id]: Place, order: FindAsk["order"]): FindCursor =>
-  JSON.stringify([key, id, order?.field ?? null, order?.descending ?? false]) as FindCursor;
-
-/** A position read back, or `null` where it is not one made under the order asked: the place of a norm the call was
- *  shown or could be. */
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
-function placeRead(cursor: FindCursor, order: FindAsk["order"]): Place | null {
-  let read: unknown;
-  try {
-    read = JSON.parse(cursor);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(read) || read.length !== 4) return null;
-  const [key, id, field, descending] = read as unknown[];
-  if (typeof id !== "string" || field !== (order?.field ?? null) || descending !== (order?.descending ?? false))
-    return null;
-  if (key === null) return [null, id];
-  if (order === null || typeof key !== (order.field === NUMBERED ? "number" : "string")) return null;
-  return [key as string | number, id];
-}
-
-/** One page: in id order, looked at from the position until the page is full or the look is cut; in another order,
- *  the first `FIND_SCAN_MAX` norms the call may see looked at, ordered, and read on from the position. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-// canon:13fwm1 — The tally is bounded and publishes its bound
-function findNorms(state: NormsState, ctx: CallContext, ask: FindAsk): Outcome<FindPage, ForeignCode> {
-  const after = ask.after === null ? null : placeRead(ask.after, ask.order);
-  if (ask.after !== null && after === null) return refuse(POSITION_MALFORMED);
-  const { order, limit } = ask;
-  const descending = order?.descending ?? false;
+/** The norms the call may see whole, in id order, as a search looks at them. */
+function normsAsked(state: NormsState, ctx: CallContext, ask: CountAsk): FindSource {
   const holding = holdingOver(state, ctx, ask.on);
-  const kept: { readonly place: Place; readonly row: Row; readonly found: Matched }[] = [];
-  let looked = 0;
-  let last: Place | null = null;
-  let cut = false;
-  for (const row of norms(state, ctx, order === null ? (after?.[1] ?? "") : "")) {
-    if (looked === FIND_SCAN_MAX) {
-      cut = true;
-      break;
-    }
-    looked += 1;
-    const place = placeOf(state, ctx, row, order);
-    last = place;
-    if (order !== null && after !== null && first(after, place, descending) >= 0) continue;
-    const found = matched(state, ctx, row, ask, holding);
-    if (found === null) continue;
-    kept.push({ place, row, found });
-    if (order === null && kept.length > limit) break;
-  }
-  if (order !== null) kept.sort((a, b) => first(a.place, b.place, descending));
-  const page = kept.slice(0, limit);
-  // In id order a look that was cut goes on from the last norm looked at; in another it covers no more than it did.
-  const from = kept.length > limit ? (page.at(-1)?.place ?? null) : cut && order === null ? last : null;
-  return accept({
-    items: page.map((one) => itemOf(state, ctx, one.row, one.found)),
-    next: from === null ? null : positionOf(from, order),
-    scanned: cut ? "bounded" : "whole",
-  });
-}
-
-// canon:m3nb22 — A count is a disclosure
-// canon:13fwm1 — The tally is bounded and publishes its bound
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-function countNorms(state: NormsState, ctx: CallContext, ask: CountAsk): FindCount {
-  let [n, undetermined, looked] = [0, 0, 0];
-  const holding = holdingOver(state, ctx, ask.on);
-  for (const row of norms(state, ctx, "")) {
-    if (looked === FIND_SCAN_MAX) return { n, undetermined, bounded: true };
-    looked += 1;
-    const found = matched(state, ctx, row, ask, holding);
-    if (found === null) continue;
-    if (found.undeterminedAt || found.undetermined.length > 0) undetermined += 1;
-    else n += 1;
-  }
-  return { n, undetermined, bounded: false };
+  return function* (after) {
+    for (const row of norms(state, ctx, after?.id ?? ""))
+      yield {
+        place: { at: "", id: text(row.id) },
+        type: NORM_TYPE,
+        concerns: () => concerns(state, ctx, row),
+        cites: () => restsOn(state, row),
+        texts: () => wordsShown(state, ctx, row),
+        field: (name) => heldIn(state, ctx, row, name),
+        during: () => {
+          const holds = holding(row);
+          return holds === "undetermined" ? holds : holds === "in";
+        },
+        item: () => itemOf(state, ctx, row),
+      };
+  };
 }
 
 // ---- what is recorded at a passage ----
@@ -521,10 +325,10 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     }));
 }
 
-/** The norms that cite one of the passages asked or a part of one, in id order, each once at one passage with who
- *  recorded it there first: the norm itself, or a portion or a standing fact beside it. */
+/** The norms that cite one of the passages asked or a part of one, in id order and within a norm by passage, each once at
+ *  one passage with who recorded it there first: the norm itself, or a portion or a standing fact beside it. */
 function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): RecordedAtAnswer {
-  const { document, extents, limit } = ask;
+  const { document } = ask;
   if (!state.sees(ctx, document)) return { items: [], bounded: false };
   const seen = new Map<string, Row | null>();
   const normSeen = (id: string): Row | null => {
@@ -542,21 +346,25 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
     return norm === null ? [] : [{ norm: text(norm.id), by: text(norm.declared_by), passages: restsOn(state, norm) }];
   });
   const beside = factsAt(state, ctx, document).filter((one) => normSeen(one.norm) !== null);
-  const found = new Map<string, RecordedAt>();
-  // A norm is declared before any fact beside it is recorded, so in this order the first at a passage is the earliest.
-  for (const { norm, by, passages } of [...own, ...beside])
-    for (const one of passages) {
+  const cited = [...own, ...beside].flatMap(({ norm, by, passages }) =>
+    passages.flatMap((one) => {
       const read = one.document === document ? readExtent(one.extent) : null;
-      if (read === null || !read.ok || !extents.some((extent: Extent) => extentCovers(extent, read.extent))) continue;
-      const at = `${norm}\u0000${canonicalExtent(read.extent)}`;
-      if (found.has(at)) continue;
-      found.set(at, {
+      if (read === null || !read.ok) return [];
+      const recorded: RecordedAt = {
         record: norm as Id<string>,
         type: NORM_TYPE,
         extent: one.extent as never,
         recordedBy: by as RecordedAt["recordedBy"],
-      });
-    }
-  const items = [...found.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, one]) => one);
-  return { items: items.slice(0, limit), bounded: items.length > limit };
+      };
+      return [{ at: `${norm}\u0000${canonicalExtent(read.extent)}`, recorded }];
+    }),
+  );
+  // A norm is declared before any fact beside it is recorded, and the sort keeps that order at one passage, so the
+  // first there is the earliest.
+  cited.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return recordedWithin(
+    cited.map((one) => one.recorded),
+    ask,
+    Number.POSITIVE_INFINITY,
+  );
 }

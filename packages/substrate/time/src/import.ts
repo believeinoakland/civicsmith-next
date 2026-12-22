@@ -17,6 +17,7 @@ import {
   holdAttestation,
   holdEventRow,
   holdStated,
+  holdWithin,
   isEventKind,
   isEventStatus,
   isRole,
@@ -26,7 +27,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, EVENT, PARTICIPANT, STATED } from "./tables.ts";
+import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -160,7 +161,7 @@ export async function importSourceRowsRun(
         continue;
       }
       const id = newEventId(state, tx);
-      holdEventRow(state, tx, ctx, { kind: row.kind, within: null }, id);
+      holdEventRow(state, tx, ctx, row.kind, id);
       const attestation = holdAttestation(
         state,
         tx,
@@ -178,7 +179,7 @@ export async function importSourceRowsRun(
           directness: "direct",
           grade: { scale: "capture", letter: null },
         },
-        false,
+        null,
       );
       holdStated(state, tx, ctx, id, attestation, { status: row.status, place: row.where });
       addConcerns(tx, id, attestation, [body as Id<string>]);
@@ -222,7 +223,7 @@ export async function importSourceRowsRun(
           up,
           "the source's row states it within an event within it",
         );
-      else runIn(tx, sql`UPDATE ${EVENT} SET within = ${up} WHERE id = ${own.event}`);
+      else holdWithin(tx, own.event, up, own.attestation);
     }
     const facts: Moved[] = moved.map((event) => ({ fact: event, event, cause: "date_moved" }));
     const cascade = facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts);

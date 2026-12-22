@@ -313,6 +313,23 @@ export const Cases = casesObject({
         owed.stages.map((r) => r.state),
         ["owes_nothing", "present", "owes_nothing"],
       );
+      const board = await entity(w, "body", "Port Board");
+      const postponed = await event(w, "meeting", "2026-01-05", [], "postponed");
+      const putOff = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: board,
+        stage: "meeting",
+        item: postponed.id,
+      });
+      assert.deepEqual(
+        putOff.stages.map((r) => [r.state, r.why, r.due]),
+        [
+          ["undetermined", "anchor_postponed", null],
+          ["present", null, null],
+          ["undetermined", "anchor_postponed", null],
+        ],
+        "nothing is overdue for a meeting put off, on the day it still holds",
+      );
     },
 
   // canon:ywy608 — An instance inherits the weakest connection grade along its chain

@@ -262,7 +262,7 @@ export const Cases = casesObject({
         kept.set(member, presented);
         return { ok: true, value: true };
       },
-      confirm: async (member, presented) => kept.get(member) === presented,
+      confirm: async () => ({ ok: true, value: true }),
     };
     value(registerMemberSecrets(w.root, slow));
     value(installClaim(w.root, ONE_TIME));

@@ -7,13 +7,15 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
+  type ProposalSetAside,
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, CitedPassage, Page, Unchecked } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, Page, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { holdFacts } from "./dated-facts.ts";
@@ -23,6 +25,7 @@ import { attestParticipant, holdEventNow, inTransaction, relateEventsNow } from 
 import {
   entityHeld,
   eventIdOf,
+  factSeen,
   givenAttestation,
   hypothesisFence,
   isEventKind,
@@ -31,10 +34,21 @@ import {
   seenStanding,
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, passage, text, textOrNull, uncheckedIf, uncheckedOf } from "./shapes.ts";
+import {
+  heldBound,
+  isObject,
+  json,
+  keysAre,
+  LIST_MAX,
+  passage,
+  text,
+  textOrNull,
+  uncheckedAt,
+  uncheckedOf,
+} from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -149,25 +163,26 @@ export async function proposeToTimeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${cited.value[0] === true ? 1 : 0}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(cited.value[0] ?? null)}, ${state.now()})`,
     );
-    return accept({ proposal: id, ...uncheckedIf(cited.value[0] === true) });
+    return accept({ proposal: id, ...uncheckedAt(cited.value[0] ?? null) });
   });
 }
 
 /** The attestation a passage of a captured document gives, through the document's dated fact, never as testimony: the
  *  fact drawn from that very passage (the passage then not repeated), else the document's one dated fact with the
- *  passage stating the happening; `part_unknown` where the document holds none, or several and none from the passage,
- *  so the member names the one by holding the event themselves. */
+ *  passage stating the happening; `part_unknown` where the document holds none the call may see, or several and none
+ *  from the passage, so the member names the one by holding the event themselves. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 function documentAttestation(
   state: TimeState,
+  ctx: CallContext,
   at: CitedPassage,
 ): { readonly datedFact: string; readonly passage: CitedPassage | null } | "part_unknown" {
-  const facts = state.rows(
-    sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`,
-  );
+  const facts = state
+    .rows(sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`)
+    .filter((fact) => factSeen(state, ctx, { id: text(fact.id), document: at.document }));
   const cited = canonicalJson(at as unknown as JsonValue);
   const exact = facts.find((fact) => fact.passage === cited);
   if (exact !== undefined) return { datedFact: text(exact.id), passage: null };
@@ -193,7 +208,7 @@ export async function openTimeProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
   const items: (OpenProposal<TimeProposal> & Unchecked)[] = [];
   for (const row of rows) {
@@ -241,8 +256,8 @@ export async function acceptTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const read = () => {
-    const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-    if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+    const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+    if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
     if (!seen(state, ctx, held)) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
@@ -258,7 +273,7 @@ export async function acceptTimeProposalRun(
   if (!now.ok) return now;
   const { content, uptake } = now.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  const made = perform(state, ctx, content, cited.value[0] === true, taking);
+  const made = perform(state, ctx, content, cited.value[0] ?? null, taking);
   return made.ok ? accept({ made: made.value as Id<string> | null }) : made;
 }
 
@@ -269,7 +284,7 @@ function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking,
 ): Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown"> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
@@ -296,7 +311,7 @@ function perform(
     return held.ok ? accept(held.value[0]?.id ?? null) : foreign(held);
   }
   if ("event" in proposal) {
-    const attestation = documentAttestation(state, proposal.event.passage);
+    const attestation = documentAttestation(state, ctx, proposal.event.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const held = holdEventNow(
       state,
@@ -309,14 +324,14 @@ function perform(
         concerns: proposal.event.concerns,
         within: null,
       },
-      unchecked && attestation.passage !== null,
+      attestation.passage === null ? null : unchecked,
       taking,
     );
     return held.ok ? accept(held.value.id) : foreign(held);
   }
   if ("participant" in proposal) {
     const p = proposal.participant;
-    const attestation = documentAttestation(state, p.passage);
+    const attestation = documentAttestation(state, ctx, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const given = givenAttestation(state, ctx, attestation);
     if (typeof given === "string") return foreign(refuse(given));
@@ -325,14 +340,14 @@ function perform(
     const event = seenStanding(state, ctx, p.event);
     if (event === null) throw new TypeError("time: a judged event is not read back");
     const part = { event, entity: p.entity, role: p.role };
-    return accept(attestParticipant(state, ctx, part, given, unchecked && given.passage !== null, taking));
+    return accept(attestParticipant(state, ctx, part, given, given.passage === null ? null : unchecked, taking));
   }
   if ("relation" in proposal) {
     const p = proposal.relation;
-    const attestation = documentAttestation(state, p.passage);
+    const attestation = documentAttestation(state, ctx, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const asked = { from: p.from, to: p.to, kind: p.kind, attestation };
-    const held = relateEventsNow(state, ctx, asked, unchecked && attestation.passage !== null, taking);
+    const held = relateEventsNow(state, ctx, asked, attestation.passage === null ? null : unchecked, taking);
     return held.ok ? accept(held.value.id) : foreign(held);
   }
   must(
@@ -343,4 +358,21 @@ function perform(
     "a proposal's uptake",
   );
   return accept(null);
+}
+
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: refused as its acceptance is where it is
+ *  not held, already decided, or names what the call may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideTimeProposalRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("proposal_unknown");
+  return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

@@ -32,7 +32,7 @@ import {
 } from "./shapes.ts";
 import { isMember, type NormsState, runIn } from "./state.ts";
 import { NORM } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -608,7 +608,7 @@ export async function declareNormRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Norm, Codes | C.CitationRefused | C.ProposalAdopted> {
+): Answer<C.Norm, Codes | C.CitationRefused | ProposalDecided> {
   return acted<C.Norm, Codes, OffendingItems>(state, ctx, taking, () => {
     const judged = judge(state, ctx, given);
     if (!judged.ok) return refuse(judged.code);

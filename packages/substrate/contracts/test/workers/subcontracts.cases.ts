@@ -109,11 +109,36 @@ export const Cases = casesObject({
   },
 
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-  "a join's citation is left out of its basis for a caller who may not see the document": async (s) => {
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:m3nb22 — A count is a disclosure
+  "a join is as one not made to a caller who may not see the document stating it, who may state it themselves": async (
+    s,
+  ) => {
     const w = await world(s);
-    const [main, sub] = [await entity(w), await entity(w)];
-    value(await act(w, joinSubcontract, { subcontract: sub, contract: main, cites: whole(captured(w, true)) }));
-    assert.deepEqual(around(w, main, null, w.ctx.bo).items[0]?.grounds.basis, { cites: [] });
+    const [main, sub, other] = [await entity(w), await entity(w), await entity(w)];
+    const [secret, open] = [captured(w, true), captured(w)];
+    const join = (subcontract: string, document: string, ctx = w.ctx.ann) =>
+      act(w, joinSubcontract, { subcontract, contract: main, cites: whole(document) }, ctx);
+    value(await join(sub, secret));
+    value(await join(other, open));
+    const alone = { items: around(w, other).items, next: null, hub: null };
+    assert.deepEqual(around(w, main, null, w.ctx.bo), alone);
+    assert.deepEqual(around(w, sub, null, w.ctx.bo), { items: [], next: null, hub: null });
+    const withdraw = (ctx = w.ctx.ann) =>
+      act(w, withdrawSubcontract, { subcontract: sub, contract: main, reason: "Misread." }, ctx);
+    refusedWith(await withdraw(w.ctx.bo), "subcontract_absent");
+    value(await join(sub, open, w.ctx.bo));
+    assert.deepEqual(
+      around(w, sub).items.map((r) => r.grounds.basis.cites),
+      [[secret]],
+      "one who sees both walks one hop",
+    );
+    assert.deepEqual(
+      around(w, sub, null, w.ctx.bo).items.map((r) => [r.id === around(w, sub).items[0]?.id, r.grounds.basis.cites]),
+      [[true, [open]]],
+    );
+    value(await withdraw());
+    assert.deepEqual([around(w, sub).items, around(w, sub, null, w.ctx.bo).items], [[], []]);
   },
 
   // canon:n3kccs — A hub is named "too common to walk" by its measured size
@@ -149,6 +174,22 @@ export const Cases = casesObject({
         limit: 2,
       }),
       "position_malformed",
+    );
+    // A position is a join's own id, so once that join is withdrawn the walk begins again.
+    value(await act(w, withdrawSubcontract, { subcontract: subs[1], contract: main, reason: "Read wrongly." }));
+    refusedWith(
+      neighbours(w.reader, w.ctx.ann, CONTRACTS_PACKAGE.name, {
+        node: main as never,
+        kinds: null,
+        at: null,
+        after: first.next as never,
+        limit: 2,
+      }),
+      "position_malformed",
+    );
+    assert.deepEqual(
+      ask(null).items.map((r) => r.from),
+      [subs[0], subs[2]],
     );
   },
 

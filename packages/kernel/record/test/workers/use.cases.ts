@@ -18,7 +18,7 @@ import {
   registerUseReader,
   type UseReader,
 } from "../../contract.ts";
-import { id, inline, large, PROJECT_A, refusedWith, value, type World, world, writeNote } from "./support.ts";
+import { INSIDE, id, inline, large, PROJECT_A, refusedWith, value, type World, world, writeNote } from "./support.ts";
 
 const held = (code: string) => ({ use: "held" as const, code: code as ForeignCode });
 const RELEASED = { use: "released" } as const;
@@ -26,11 +26,12 @@ const whole = (document: string): PassageRef => ({ document: id(document), exten
 const seen = (w: World, bundle: string, ctx = w.ctx.ann) =>
   value(heldAndVisible(w.notes, ctx, id(bundle))) as HeldBundle;
 
-/** What a passage's read names a newer document as. */
-const newer = (landed: Promoted, holds: boolean | null) => ({
+/** What a passage's read names a newer document as: one read, which holds the passage, or one not read. */
+const newer = (landed: Promoted, holds: true | null) => ({
   document: landed.bundle,
   version: landed.version,
   holds,
+  bounds: holds === null ? null : INSIDE,
 });
 
 /** A document, and one captured after it at its address, as the reader of newer documents answers. */
@@ -66,7 +67,7 @@ export const Cases = casesObject({
     value(
       registerPassageReader(w.record, () => {
         asked++;
-        return true;
+        return INSIDE;
       }),
     );
     const captured = value(writeNote(w, { files: [large("scan.pdf", "a scan"), inline("aside.txt", "said")] }));
@@ -92,7 +93,7 @@ export const Cases = casesObject({
   // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
   "a document's use is asked at each use, for its large files' digests, and a release can be withdrawn": async (s) => {
     const w = await world(s);
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     let answer: unknown = held("awaiting_scan");
     const asked: unknown[] = [];
     value(
@@ -137,7 +138,7 @@ export const Cases = casesObject({
   // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
   "a use reader that throws leaves the document out of use, saying it could not be read": async (s) => {
     const w = await world(s);
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     value(
       registerUseReader(w.record, (_document, files) => {
         if (files.includes(sha256("second"))) throw new Error("the verdicts cannot be read");
@@ -157,7 +158,7 @@ export const Cases = casesObject({
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a document the caller may not see reads as an unknown passage, and its use is not asked": async (s) => {
     const w = await world(s);
-    value(registerPassageReader(w.record, () => true));
+    value(registerPassageReader(w.record, () => INSIDE));
     let asked = 0;
     value(
       registerUseReader(w.record, () => {
@@ -180,7 +181,7 @@ export const Cases = casesObject({
     value(
       registerPassageReader(w.record, (_passage, version) => {
         shown.push(version.version);
-        return true;
+        return INSIDE;
       }),
     );
     let clear = [sha256("first")];
@@ -194,6 +195,7 @@ export const Cases = casesObject({
       document: first.bundle,
       version: first.version,
       holds: true,
+      bounds: INSIDE,
       newer: newer(second, null),
       historyRead: true,
     });
@@ -220,7 +222,7 @@ export const Cases = casesObject({
     value(
       registerPassageReader(w.record, (_passage, version) => {
         shown.push(version.version);
-        return true;
+        return INSIDE;
       }),
     );
     let withdrawn: string[] = [];

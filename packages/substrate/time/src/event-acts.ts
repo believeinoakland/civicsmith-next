@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { CitationRefused } from "@civicsmith/substrate-entities";
+import type { CitationRefused, UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
   CascadeReach,
@@ -48,6 +48,7 @@ import {
   holdAttestation,
   holdEventRow,
   holdStated,
+  holdWithin,
   hypothesisFence,
   isEventKind,
   isEventStatus,
@@ -75,18 +76,18 @@ async function attested<T, C extends string>(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  act: (unchecked: boolean) => Outcome<T, C, OffendingItems>,
+  act: (unchecked: UncheckedBound | null) => Outcome<T, C, OffendingItems>,
 ): Answer<T, C | CitationRefused> {
   const judged = await mayAttest(state, ctx, isObject(given) ? given.attestation : null);
   return judged.ok ? act(judged.value) : judged;
 }
 
-/** Runs the work, which refuses nothing, as one transaction in time's scope, attributed to the caller. */
-export function inTransaction<T>(
+/** Runs the work as one transaction in time's scope, attributed to the caller. */
+export function inTransaction<T, C extends string = never>(
   state: TimeState,
   ctx: CallContext,
-  work: (tx: Transaction) => Outcome<T, never>,
-): Outcome<T, never> {
+  work: (tx: Transaction) => Outcome<T, C>,
+): Outcome<T, C> {
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
 }
 
@@ -149,7 +150,7 @@ export function holdEventNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking | null = null,
 ): Outcome<
   Event,
@@ -194,8 +195,9 @@ export function holdEventNow(
   if (fence !== null) return fence;
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
-    holdEventRow(state, tx, ctx, { kind, within }, id);
+    holdEventRow(state, tx, ctx, kind, id);
     const first = holdAttestation(state, tx, ctx, id, attestation, unchecked);
+    if (within !== null) holdWithin(tx, id, within, first);
     holdStated(state, tx, ctx, id, first, { status, place: where });
     addConcerns(tx, id, first, concerns);
     rebuildWhen(state, tx, id);
@@ -218,7 +220,7 @@ function attestNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -260,7 +262,7 @@ function attestOnce(
   ctx: CallContext,
   event: EventId,
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): AttestationId {
   const same = sameAttestation(tx, event, given);
   if (same !== null) return same;
@@ -287,7 +289,7 @@ function setWhereNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -333,7 +335,7 @@ function setStatusNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
 ): Outcome<
   Event,
   | "arguments_malformed"
@@ -473,7 +475,7 @@ export function attestParticipant(
   ctx: CallContext,
   part: { readonly event: EventId; readonly entity: string; readonly role: string },
   given: GivenAttestation,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking,
 ): ParticipantId {
   const held = inTransaction(state, ctx, (tx) => {
@@ -543,7 +545,8 @@ function heldWhenIn(tx: Transaction, event: EventId): string | null {
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
  *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
- *  governing. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
+ *  governing, and so does the larger event it is held within; where it has none, the absorbed one's is held for it,
+ *  with the attestation stating it, unless the kept event would then lie within itself. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
  *  off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
@@ -594,7 +597,15 @@ export async function mergeEventsRun(
       sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
     );
     runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${EVENT} SET within = NULL, within_by = NULL WHERE id = ${keep} AND within = ${absorb}`);
     runIn(tx, sql`UPDATE ${EVENT} SET within = ${keep} WHERE within = ${absorb}`);
+    // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+    const [own] = runIn(tx, sql`SELECT within FROM ${EVENT} WHERE id = ${keep}`);
+    const [moving] = runIn(tx, sql`SELECT within, within_by FROM ${EVENT} WHERE id = ${absorb}`);
+    if (own?.within === null && moving !== undefined && moving.within !== null && moving.within_by !== null) {
+      const larger = text(moving.within) as EventId;
+      if (!withinLoops(state, tx, keep, larger)) holdWithin(tx, keep, larger, text(moving.within_by));
+    }
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
@@ -651,7 +662,7 @@ export async function splitEventRun(
     const now = state.now();
     runIn(
       tx,
-      sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) SELECT ${id}, kind, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+      sql`INSERT INTO ${EVENT} (id, kind, within, within_by, absorbed_into, author, made_at) SELECT ${id}, kind, within, within_by, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
     );
     runIn(
       tx,
@@ -692,7 +703,7 @@ export function relateEventsNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   taking: Taking | null = null,
 ): Outcome<
   EventRelation,

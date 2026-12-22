@@ -358,6 +358,14 @@ export const resolve: Op<
   "authored"
 > = authoredOp("resolve_references", parseResolve, ["interface", "scheduler"]);
 
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markReferencesStale: Op<
+  ResolveArgs,
+  { readonly document: DocumentId; readonly marked: number },
+  ArgumentsMalformed | DocumentUnknown | ReferencesOver,
+  "authored"
+> = authoredOp("mark_references_stale", parseResolve, ["interface", "scheduler"]);
+
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export const testify: Op<
   TestifyArgs,

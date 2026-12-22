@@ -10,6 +10,7 @@ import type {
   Entities,
   PassageJudge,
   PassageJudgeRegistered,
+  UncheckedBound,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { EntitiesState } from "./state.ts";
@@ -25,11 +26,15 @@ export function registerPassageJudge(
   return accept(true);
 }
 
+/** The one shape a bound that went unchecked is kept and stated in. */
+const boundOf = ({ within, level, why }: UncheckedBound): UncheckedBound => ({ within, level, why });
+
 const keyOf = (passage: CitedPassage): string => canonicalJson(passage as unknown as JsonValue);
 
 /** Judges the passages an act is about to cite, `null` standing for none, and answers whether each is one the record
- *  could not check; or refuses. Each distinct passage is asked about once. Whether their documents are in use is asked
- *  again once every passage is judged, since it may be withdrawn meanwhile. */
+ *  could not check, by that bound (`null` where it checked it); or refuses. Each distinct passage is asked about once.
+ *  Whether their documents are in use is asked again once every passage is judged, since it may be withdrawn
+ *  meanwhile. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -37,22 +42,33 @@ export async function judgeCited(
   state: EntitiesState,
   ctx: CallContext,
   cited: readonly (CitedPassage | null)[],
-): Promise<Outcome<readonly boolean[], CitationRefused | DocumentUnknown, OffendingItems>> {
+): Promise<Outcome<readonly (UncheckedBound | null)[], CitationRefused | DocumentUnknown, OffendingItems>> {
   const distinct = new Map(cited.flatMap((one) => (one === null ? [] : [[keyOf(one), one] as const])));
-  if (distinct.size === 0) return accept(cited.map(() => false));
+  if (distinct.size === 0) return accept(cited.map(() => null));
   const { judge } = state;
   if (judge === null) return refuse("passages_unreadable");
   const read = await Promise.all(
     [...distinct].map(async ([key, passage]) => ({ key, passage, answer: await judge.passage(ctx, passage) })),
   );
-  const unchecked = new Set<string>();
+  const unchecked = new Map<string, UncheckedBound>();
   for (const { key, passage, answer } of read) {
     const items = [passage.document as Id<string>];
-    if (!answer.ok) return refuse(answer.code === "passage_unknown" ? "document_unknown" : answer.code, { items });
-    if (answer.value.holds === false) return refuse("passage_outside", { items });
-    if (answer.value.holds !== true) unchecked.add(key);
+    if (!answer.ok) {
+      if (answer.code === "passage_unknown") return refuse("document_unknown", { items });
+      return refuse(answer.code, { items, ...(answer.heldFor === undefined ? {} : { heldFor: answer.heldFor }) });
+    }
+    const { bounds } = answer.value;
+    if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
+    if (bounds.within === "undetermined") unchecked.set(key, boundOf(bounds));
   }
-  const held = [...distinct.values()].map((one) => one.document).filter((document) => !judge.inUse(ctx, document));
-  if (held.length > 0) return refuse("document_not_in_use", { items: [...new Set(held)] as Id<string>[] });
-  return accept(cited.map((one) => one !== null && unchecked.has(keyOf(one))));
+  const held = [...new Set([...distinct.values()].map((one) => one.document))].flatMap((document) => {
+    const { inUse, heldFor } = judge.inUse(ctx, document);
+    return inUse ? [] : [{ document: document as Id<string>, heldFor }];
+  });
+  const [first] = held;
+  if (first !== undefined) {
+    const why = held.length > 1 || first.heldFor === null ? {} : { heldFor: first.heldFor };
+    return refuse("document_not_in_use", { items: held.map((one) => one.document), ...why });
+  }
+  return accept(cited.map((one) => (one === null ? null : (unchecked.get(keyOf(one)) ?? null))));
 }

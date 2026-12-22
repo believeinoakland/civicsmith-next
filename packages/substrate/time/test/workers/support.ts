@@ -49,6 +49,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type PassageReader,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -307,6 +308,15 @@ export type Options = {
   readonly before?: (time: Time, entities: Entities, start: TimeStart) => void;
 };
 
+/** The bound the passage reader could not check, and the one a passage lies outside, as it answers them. */
+export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
+export const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, ...UNCHECKED };
+  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
+};
+
 /** Binds every package as the composition root would and starts time; the hypothesis test and the follow reader are
  *  registered unless asked otherwise, as the record's passage reader is. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
@@ -330,7 +340,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     value(
       registerPassageReader(record, ({ document }) => {
         const answer = passages.get(document);
-        return answer === "outside" ? false : answer === "untold" ? null : true;
+        return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
@@ -592,8 +602,9 @@ export function document(w: World, restricted = false, cites: readonly string[] 
   return made;
 }
 
-/** A finding held team-wide in meaning, citing the ids given; answers its id. */
-export function finding(w: World, cites: readonly string[]): string {
+/** A finding held in meaning, team-wide or restricted to project A where asked, citing the ids given; answers its
+ *  id. */
+export function finding(w: World, cites: readonly string[], restricted = false): string {
   let made: string | null = null;
   value(
     transact(
@@ -601,7 +612,12 @@ export function finding(w: World, cites: readonly string[]): string {
       { producedBy: { component: pkg("slice-findings"), version: "1.0.0" }, actor: actor("ann") },
       (tx) => {
         const landed = promote(w.findings.hold, tx, w.ctx.ann, {
-          target: { create: "finding" as ObjectTypeName, year: 2026, slug: null },
+          target: {
+            create: "finding" as ObjectTypeName,
+            year: 2026,
+            slug: null,
+            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+          },
           writer: { writer: "authored" },
           files: [
             {

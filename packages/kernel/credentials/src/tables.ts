@@ -107,9 +107,9 @@ export const RUNS = table("runs", "administrators_only", ["run"], (t) => [
     item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,
 ]);
 
-/** Refused attempts to sign in, recover or use a reset link: each counted under the keyed digest of its account or of
- *  its caller's source, never the handle or the source itself. An attempt is counted as it starts and taken back if it
- *  is accepted; a row that can no longer count is dropped by the next attempt judged. */
+/** Refused attempts to sign in, recover, use a reset link or give a password again: each counted under the keyed digest
+ *  of its account or of its caller's source, never the handle or the source itself. An attempt is counted as it starts
+ *  and taken back if it is accepted; a row that can no longer count is dropped by the next attempt judged. */
 export const ATTEMPTS = table("attempts", "never", ["attempt"], (t) => [
   sql`CREATE TABLE ${t} (attempt TEXT PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_bucket ON ${t} (bucket, at)`,

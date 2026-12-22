@@ -27,6 +27,7 @@ import { walk } from "@civicsmith/substrate-traverse";
 import type {
   DeadlinesRead,
   DueAsk,
+  DueDate,
   EventId,
   LiveDeadline,
   LocalFact,
@@ -144,17 +145,36 @@ const anchorUndetermined = (basisKind: DueAnswer["basisKind"], lawSet: boolean):
     lawSet,
   }) as DueAnswer;
 
-/** The when of the event a due date is counted from, as the call may see it, or a refusal. */
+/** Undetermined, since the event counted from was put off: it did not happen on the day it still holds. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+const anchorPostponed = (basisKind: "rule" | "dependency"): DueAnswer =>
+  ({
+    undetermined: true,
+    code: "anchor_undetermined",
+    why: { code: "anchor_postponed", fills: {} },
+    basisKind,
+    lawSet: basisKind === "rule",
+  }) as DueAnswer;
+
+/** The event a due date is counted from, as the call may see it: its when; or the answer its status settles by itself,
+ *  where it was canceled or put off, or its having no date; or a refusal. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function eventWhen(
   state: TimeState,
   ctx: CallContext,
   event: EventId,
-): { readonly when: When | null } | "event_unknown" | "when_stale" {
+  basisKind: "rule" | "dependency",
+): { readonly when: When } | { readonly settled: DueDate } | "event_unknown" | "when_stale" {
   const id = standing(state, event);
   if (id === null) return "event_unknown";
   const view = eventView(state, ctx, id);
-  return typeof view === "string" ? view : { when: view.when as When | null };
+  if (typeof view === "string") return view;
+  if (view.status === "canceled")
+    return { settled: { nothingOwed: "event_canceled", basisKind, lawSet: basisKind === "rule" } };
+  if (view.status === "postponed") return { settled: anchorPostponed(basisKind) };
+  if (view.when === null) return { settled: anchorUndetermined(basisKind, basisKind === "rule") };
+  return { when: view.when as When };
 }
 
 /** Counts a due date from what it is asked from, on the governing calendar, with the calendar facts' confirmation
@@ -169,7 +189,7 @@ export function dueDateRun(
   ctx: CallContext,
   ask: DueAsk,
   seen: ((path: LocalFactPath) => void) | null = null,
-): Outcome<DueAnswer, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
+): Outcome<DueDate, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
   const factOf = factReader(state, seen);
   const jurisdiction = state.jurisdiction();
   if (ask.basis === "rule") {
@@ -177,9 +197,9 @@ export function dueDateRun(
     if (rule === null) return refuse("rule_unknown");
     let anchor: When | Undetermined;
     if ("event" in ask.anchor) {
-      const held = eventWhen(state, ctx, ask.anchor.event);
+      const held = eventWhen(state, ctx, ask.anchor.event, "rule");
       if (typeof held === "string") return refuse(held);
-      if (held.when === null) return accept(anchorUndetermined("rule", true));
+      if ("settled" in held) return accept(held.settled);
       anchor = held.when;
     } else anchor = ask.anchor.at;
     let office: Office | null = null;
@@ -200,9 +220,9 @@ export function dueDateRun(
   if (ask.basis === "commitment")
     return accept(due({ basis: "commitment", date: ask.date, citation: ask.cites as unknown as JsonValue }));
   if (ask.basis === "window") return accept(due({ basis: "window", date: ask.date }));
-  const held = eventWhen(state, ctx, ask.precedes);
+  const held = eventWhen(state, ctx, ask.precedes, "dependency");
   if (typeof held === "string") return refuse(held);
-  if (held.when === null) return accept(anchorUndetermined("dependency", false));
+  if ("settled" in held) return accept(held.settled);
   return accept(due({ basis: "dependency", precedes: held.when, lead: ask.lead, why: ask.why, jurisdiction, factOf }));
 }
 

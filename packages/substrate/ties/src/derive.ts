@@ -9,7 +9,7 @@ import {
   type RelationshipId,
   weakerGrade,
 } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
   type CallerClass,
@@ -17,8 +17,8 @@ import {
   type ForeignCode,
   type OffendingItems,
 } from "@civicsmith/kernel-ops";
-import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
-import { type Actor, append, sql, transact } from "@civicsmith/kernel-store";
+import { type ConsumerRun, DUE_GRACE_MILLISECONDS } from "@civicsmith/kernel-scheduler";
+import { type Actor, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type ConcernedDocument,
@@ -46,9 +46,9 @@ import { connectionOf, standingConnection, writeConnection } from "./connections
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
-import { asJson, isObject } from "./shapes.ts";
+import { asJson, heldBound, isObject } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
-import { CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
+import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -56,6 +56,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 export const DERIVE_BATCH = 100;
 /** The most derivations one read of them answers. */
 export const DERIVATIONS_READ_MAX = 500;
+/** How long after asking whether a document waited for is released for use the consumer asks again: an hour. */
+const ASK_AGAIN_MS = 3_600_000;
 /** The name the consumer's position in entities' feed is kept under. */
 const FEED_NAME = "resolutions";
 /** How many documents a re-derivation reads to find a pair's two ends. */
@@ -96,11 +98,12 @@ function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
   return { first, second, ends: { from, to, weaker: weakerGrade(from, to) } };
 }
 
-/** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each
- *  graded by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the
- *  call cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one
- *  not held already is left out, and the answer says that the set is cut. A pair the call sees that no longer resolves
- *  to the entity is removed. The derivation is kept in the same transaction, whatever it found. */
+/** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each graded
+ *  by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the call
+ *  cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one not
+ *  held already is left out, the document kept as one to ask of again, and the answer says that the set is cut. A pair
+ *  the call sees that no longer resolves to the entity is removed. The derivation is kept in the same transaction,
+ *  whatever it found. */
 // canon:arfq6z — What each level's looks record
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
@@ -133,7 +136,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   const memo = new Map<string, boolean>();
   const written = transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.now();
-    let leftOut = false;
+    const waiting = new Set<string>();
     let made = 0;
     let best: { readonly connection: RelationshipId; readonly pair: Pair } | null = null;
     const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
@@ -154,7 +157,8 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
           tx,
           sql`SELECT id FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
         );
-        if (held.length === 0) leftOut = true;
+        if (held.length === 0)
+          for (const { document } of [pair.first, pair.second]) if (outOfUse.has(document)) waiting.add(document);
         continue;
       }
       made += 1;
@@ -175,12 +179,14 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         cites: [pair.first.strongest.reference.passage, pair.second.strongest.reference.passage],
         derivation,
         pairKey,
-        unchecked: pair.first.strongest.unchecked === true || pair.second.strongest.unchecked === true,
+        unchecked: pair.first.strongest.unchecked ?? pair.second.strongest.unchecked ?? null,
         recordedBy: ctx.caller,
         at,
       });
     }
-    const truncated = strongest.value.more || leftOut;
+    const considered = strongest.value.more ? new Set(documents.map((one) => one.document as string)) : null;
+    awaitUse(state, tx, ctx, entity, waiting, considered, memo);
+    const truncated = strongest.value.more || waiting.size > 0;
     const found: DerivationMade["strongest"] =
       best === null
         ? null
@@ -197,7 +203,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         pairs: made,
         bound,
         over_bound: strongest.value.more ? 1 : 0,
-        not_in_use: leftOut ? 1 : 0,
+        not_in_use: waiting.size > 0 ? 1 : 0,
         strongest: found === null ? null : JSON.stringify(found),
         made_at: at,
       }),
@@ -210,6 +216,28 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
     return accept({ entity, documents: documents.length, pairs: made, bound, truncated });
   });
   return must(written, "a derivation");
+}
+
+/** Keeps the documents the derivation left pairs out for, in place of those kept for the entity before that it
+ *  considered: of those the call sees, the ones its bound let in (`considered`), or every one where the bound cut none,
+ *  so that one no longer resolving to the entity is let go. One it did not consider is still waited for. */
+function awaitUse(
+  state: TiesState,
+  tx: Transaction,
+  ctx: CallContext,
+  entity: EntityId,
+  waiting: ReadonlySet<string>,
+  considered: ReadonlySet<string> | null,
+  memo: Map<string, boolean>,
+): void {
+  for (const row of runIn(tx, sql`SELECT document FROM ${AWAITING_USE} WHERE entity = ${entity}`))
+    if ((considered === null || considered.has(text(row.document))) && state.sees(ctx, text(row.document), memo))
+      runIn(tx, sql`DELETE FROM ${AWAITING_USE} WHERE entity = ${entity} AND document = ${text(row.document)}`);
+  for (const document of waiting)
+    runIn(
+      tx,
+      sql`INSERT INTO ${AWAITING_USE} (entity, document, asked_ms) VALUES (${entity}, ${document}, ${Date.parse(state.now())})`,
+    );
 }
 
 /** The derivations made after the position, oldest first, at most the limit, with the position to read after: the one
@@ -296,18 +324,56 @@ function feedPosition(state: TiesState): ResolutionFeedPosition | null {
   return row === undefined ? null : (Number(row.position) as ResolutionFeedPosition);
 }
 
-/** Whether entities' feed holds a change the consumer has not derived from. */
-export function derivationOwed(state: TiesState): boolean {
-  return resolutionsChangedAfter(state.entities, feedPosition(state), 1).entities.length > 0;
+/** When the consumer next has work: now, where entities' feed holds a change it has not derived from; else an interval
+ *  after it last asked of the document it asked of longest ago, while one is waited for; else `null`. */
+// canon:cfey59 — Every consumer states its own due; the scheduler supplies none
+export function derivationDue(state: TiesState, now: Instant): Instant | null {
+  if (resolutionsChangedAfter(state.entities, feedPosition(state), 1).entities.length > 0) return now;
+  const [row] = state.rows(sql`SELECT min(asked_ms) AS asked FROM ${AWAITING_USE}`);
+  if (row === undefined || row.asked === null) return null;
+  return instantAt(Number(row.asked) + ASK_AGAIN_MS, "second");
 }
 
-/** The consumer's work: derives through each entity whose resolutions changed, at most a batch a firing, and then
- *  records how far it read. A firing run again derives the same pairs again, under the same ids on the same day. */
+/** The consumer's work: derives through each entity whose resolutions changed, at most a batch a firing, and records
+ *  how far it read; then asks again of the documents waited for. A firing run again derives the same pairs again, under
+ *  the same ids on the same day. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export async function deriveChanged(state: TiesState, ctx: CallContext): Promise<ConsumerRun> {
+  const read = deriveFromFeed(state, ctx);
+  deriveReleased(state, ctx);
+  return { endedRows: read };
+}
+
+/** Asks of the documents waited for longest whether they are released for use now, at most a batch, and derives again
+ *  through each entity of one that is. Turned off, the pair rule makes no pair, and they are asked of again. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:zzsjev — Two captured documents that resolve to the same entity are connected
+function deriveReleased(state: TiesState, ctx: CallContext): void {
+  const now = Date.parse(state.now());
+  const rows = state.rows(
+    sql`SELECT entity, document FROM ${AWAITING_USE} WHERE asked_ms <= ${now - ASK_AGAIN_MS + DUE_GRACE_MILLISECONDS} ORDER BY asked_ms, entity, document LIMIT ${DERIVE_BATCH}`,
+  );
+  if (rows.length === 0) return;
+  transact(state.store, state.attribution(ctx), (tx) => {
+    for (const { entity, document } of rows)
+      runIn(
+        tx,
+        sql`UPDATE ${AWAITING_USE} SET asked_ms = ${now} WHERE entity = ${text(entity)} AND document = ${text(document)}`,
+      );
+    return accept(true);
+  });
+  const rule = currentRule(state, "pair");
+  if (!rule.enabled) return;
+  const released = rows.filter((row) => notInUse(state, ctx, [text(row.document)]) === null);
+  for (const entity of new Set(released.map((row) => text(row.entity) as EntityId)))
+    deriveEntity(state, ctx, entity, rule.pairBound ?? 1);
+}
+
+/** Derives through each entity whose resolutions changed, and says whether any had. */
+function deriveFromFeed(state: TiesState, ctx: CallContext): boolean {
   const changed = resolutionsChangedAfter(state.entities, feedPosition(state), DERIVE_BATCH);
-  if (changed.entities.length === 0 || changed.next === null) return { endedRows: false };
+  if (changed.entities.length === 0 || changed.next === null) return false;
   const rule = currentRule(state, "pair");
   if (rule.enabled) for (const entity of changed.entities) deriveEntity(state, ctx, entity, rule.pairBound ?? 1);
   const next = changed.next;
@@ -318,7 +384,7 @@ export async function deriveChanged(state: TiesState, ctx: CallContext): Promise
     );
     return accept(true);
   });
-  return { endedRows: true };
+  return true;
 }
 
 /** A checker's re-derivation: the pair named, derived again over the resolutions held now, under the derivation it
@@ -377,10 +443,10 @@ export async function chooseRun(
   );
   if (chosen === null) return refuse("mention_unknown");
   const judged = await mayCite(state, ctx, [chosen.reference.passage]);
-  if (!judged.ok)
-    return judged.code === "passage_unknown"
-      ? refuse("mention_unknown")
-      : refuse(judged.code, { items: judged.items ?? [] });
+  if (!judged.ok) {
+    const { ok: _, code, ...why } = judged;
+    return code === "passage_unknown" ? refuse("mention_unknown") : refuse(code, why);
+  }
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
   if (row === undefined) return refuse("connection_unknown");
   const pairKey = text(row.pair_key);
@@ -392,7 +458,7 @@ export async function chooseRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${judged.value[0] === true ? 1 : 0}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${at})`,
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");

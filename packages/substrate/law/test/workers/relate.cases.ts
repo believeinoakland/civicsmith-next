@@ -12,6 +12,7 @@ import {
   norm,
   portion,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   whole,
@@ -187,6 +188,6 @@ export const Cases = casesObject({
       const { a, b } = await two(w);
       const { refused, written } = await citedOver(w, () => act(w, relateLaw, amends(a, b)));
       assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
-      assert.deepEqual(written.written.placeUndetermined, [textOf(a)]);
+      assert.deepEqual(written.written.placeUndetermined, [{ ...textOf(a), ...UNCHECKED }]);
     },
 });

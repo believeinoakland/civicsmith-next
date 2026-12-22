@@ -143,6 +143,12 @@ export interface WrongNonce {
   readonly code: "wrong-nonce";
 }
 
+/** The token's imprint is not the SHA-256 digest given: another digest, or one of another algorithm. */
+export interface WrongImprint {
+  readonly ok: false;
+  readonly code: "wrong-imprint";
+}
+
 /** The authority refused: a status other than granted (0) or granted with modifications (1). */
 export interface Rejected {
   readonly ok: false;
@@ -263,6 +269,11 @@ export interface TimestampInstant {
 
 /** The token echoes the nonce given, so it was made for that request. */
 export interface NonceEchoed {
+  readonly ok: true;
+}
+
+/** The token's imprint is the digest given, so what the token states, it states of the bytes of that digest. */
+export interface ImprintMatched {
   readonly ok: true;
 }
 
@@ -435,6 +446,15 @@ export const parseTimestampResponse: (
 /** The instant a token states, from the token `parseTimestampResponse` returned or one held since. It is what the token
  * says: the authority's signature over it is not checked here. Never throws. */
 export const timestampInstant: (token: Uint8Array) => TimestampInstant | Malformed = timestamps.timestampInstant;
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+/** Whether a token, held by itself and not in an authority's whole response, is over the SHA-256 digest given (64 hex
+ * characters, in either case). The token's own imprint alone is compared, never a digest found elsewhere in it. The
+ * authority's signature is not checked here. Never throws. */
+export const checkTimestampImprint: (
+  token: Uint8Array,
+  sha256Hex: string,
+) => ImprintMatched | Malformed | MalformedDigest | WrongImprint = timestamps.checkTimestampImprint;
 
 /** Whether a token echoes the nonce its request carried, as `timestampRequest` returned it. A token echoing another, or
  * none, answers some other request, so an answer replayed on the way is refused. The two are compared as the whole

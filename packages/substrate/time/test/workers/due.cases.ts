@@ -1,11 +1,11 @@
 // Due dates counted on the governing calendar with members' confirmation of the local facts, the local facts
 // themselves, and the reads over live deadlines: the facts due for confirmation and the rules due for re-reading.
 import assert from "node:assert/strict";
-import type { DueAnswer } from "@civicsmith/found-civil-time";
 import { declareRelation, entityKinds } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actOnLocalFact,
+  type DueDate,
   dueDate,
   factsDue,
   localFact,
@@ -13,23 +13,26 @@ import {
   registerGoverningLines,
   registerLiveDeadlines,
   rulesDue,
+  setStatus,
 } from "../../contract.ts";
 import {
   act,
   DAY,
+  datedFact,
   document,
   entity,
   event,
   HARBOR,
   jurisdiction,
   refusedWith,
+  testimony,
   value,
   whole,
   world,
   wrote,
 } from "./support.ts";
 
-const dueOf = (answer: DueAnswer): unknown => ("due" in answer ? answer.due : answer);
+const dueOf = (answer: DueDate): unknown => ("due" in answer ? answer.due : answer);
 
 /** A 2028 calendar for the town, which `HARBOR` does not hold. */
 const HOLIDAYS_2028 = {
@@ -106,7 +109,7 @@ export const Cases = casesObject({
         office,
       });
       const due = async (office: unknown) =>
-        dueOf(value(await act(w, proposeDeadline, { ask: ask(office) })) as unknown as DueAnswer);
+        dueOf(value(await act(w, proposeDeadline, { ask: ask(office) })) as unknown as DueDate);
       const zone = "America/Los_Angeles";
       assert.deepEqual(await due(null), { value: "2026-12-28", precision: "day", zone });
       assert.deepEqual(await due({ venue: "court_filing" }), { value: "2026-12-29T16:00", precision: "minute", zone });
@@ -277,7 +280,7 @@ export const Cases = casesObject({
         value(
           dueDate(w.time, w.ctx.ann, { basis: "rule", rule: "minutes_due", anchor: { at }, office: desk as never }),
         );
-      const officeOf = (answer: DueAnswer) =>
+      const officeOf = (answer: DueDate) =>
         "trace" in answer ? (answer.trace as { readonly office: unknown }).office : answer;
       assert.equal(officeOf(counted("2026-03-02T17:00:00Z")), "Town Clerk", "in March the desk was the clerk's");
       assert.equal(
@@ -659,5 +662,41 @@ export const Cases = casesObject({
       assert.deepEqual(due.items, [{ rule: "records_answer", dueSince: null, deadlines: ["occ-1", "occ-2"] }]);
       refusedWith(await act(w, rulesDue, { after: null, limit: 10 }), "not_an_administrator");
       refusedWith(await act(w, rulesDue, { after: "", limit: 10 }, w.ctx.admin), "position_malformed");
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "nothing is owed from or before an event canceled, and what is timed from one put off is undetermined, by the status seen":
+    async (s) => {
+      const w = await world(s);
+      const secret = { datedFact: (await datedFact(w, document(w, true), "2026-12-01")).id, passage: null };
+      for (const [status, answer] of [
+        ["canceled", { nothingOwed: "event_canceled" }],
+        [
+          "postponed",
+          { undetermined: true, code: "anchor_undetermined", why: { code: "anchor_postponed", fills: {} } },
+        ],
+      ] as const) {
+        const [open, hidden] = [await event(w), await event(w)];
+        await wrote(w, setStatus, { event: open.id, status, attestation: testimony("The notice says so.") });
+        await wrote(w, setStatus, { event: hidden.id, status, attestation: secret });
+        const asks = ({ id }: typeof open) => [
+          { basis: "rule", rule: "minutes_due", anchor: { event: id }, office: null } as const,
+          { basis: "dependency", precedes: id, lead: 3, why: "It goes out before." } as const,
+        ];
+        for (const ask of asks(open))
+          assert.deepEqual(value(dueDate(w.time, w.ctx.bo, ask)), {
+            ...answer,
+            basisKind: ask.basis,
+            lawSet: ask.basis === "rule",
+          });
+        for (const ask of asks(hidden)) {
+          assert.ok(!("due" in value(dueDate(w.time, w.ctx.ann, ask))));
+          assert.ok(
+            "due" in value(dueDate(w.time, w.ctx.bo, ask)),
+            "Bo reads no status that only a hidden document states",
+          );
+        }
+      }
     },
 });

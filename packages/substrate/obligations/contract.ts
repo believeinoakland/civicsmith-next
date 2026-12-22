@@ -11,8 +11,9 @@
 // proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
 // Team-wide, in the meaning scope.
 
-import type { DateTime, DueAnswer, Lead } from "@civicsmith/found-civil-time";
+import type { DateTime, Lead } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -38,7 +39,9 @@ import type {
   Acceptance,
   OpenProposal,
   OpenProposalsAsked,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -53,6 +56,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type {
@@ -64,7 +68,7 @@ import type {
   ProposalId,
 } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
+import type { DueDate, EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -86,6 +90,7 @@ import {
   reviseObligation as reviseObligationImpl,
   SOURCE_KINDS as SOURCE_KINDSImpl,
   setAgainst as setAgainstImpl,
+  setAsideObligationsProposal as setAsideObligationsProposalImpl,
   TRANSITION_CAUSES as TRANSITION_CAUSESImpl,
   transitionsOf as transitionsOfImpl,
   usesOfPower as usesOfPowerImpl,
@@ -146,7 +151,8 @@ export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
  *  scheduler and work; the handles of entities, time, money, organisations, the norms core and contracts; the
- *  jurisdiction reader; and the clock. */
+ *  jurisdiction reader; the reader of a caller's position in a project, which alone says who has joined one
+ *  (`kernel/authority`'s `positionReader`); and the clock. */
 // canon:8djv71 — What obligations need first from other dimensions
 // canon:dhg5qm — What each dimension supplies to an obligation
 export type ObligationsStart = {
@@ -163,6 +169,7 @@ export type ObligationsStart = {
   readonly norms: Norms;
   readonly contracts: Contracts;
   readonly jurisdiction: JurisdictionReader;
+  readonly position: PositionReader;
   readonly clock: Clock;
 };
 
@@ -183,10 +190,11 @@ export type RegistrationRefused = "registration_refused";
  *  never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with
  *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant within its budget
  *  and appends a transition only where the state differs from the last recorded, idempotently; an event trigger's
- *  events it reads through `substrate/time`'s `eventsConcerning`, the first `EVENTS_CONCERNING_MAX` of the kind
- *  concerning the trigger's entity by their whens, undated last, so an event past that cut gets no transition, no
- *  "Noticed" and no live deadline from it, while members' reads, paged by window, still derive it, and `occurrencesOf`
- *  states the cut as `transitions` unread); registers its work kinds (a proposed obligation, a proposed power) with
+ *  events it reads through `substrate/time`'s `eventsConcerning`, `EVENTS_CONCERNING_MAX` at a time, each window from
+ *  the day the one before it was cut in, up to 10, and those with no date apart; an event it could not reach, beside
+ *  more on one day than one window answers or past the last window, gets no transition, no "Noticed" and no live
+ *  deadline from it, while members' reads still derive it, and `occurrencesOf` states the cut as `transitions`
+ *  unread); registers its work kinds (a proposed obligation, a proposed power) with
  *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
@@ -449,7 +457,8 @@ export type Matter = { readonly proceeding: EntityId } | { readonly document: Do
  *  it commits the obligor to (`null` otherwise); trigger; due date's basis; exceptions; enforcer; who observes it; the
  *  matter it arises in; the statuses others reported; for a power, the instrument of delegation held (`null`
  *  otherwise); for the body's own review of a policy, the policy reviewed (`null` otherwise); and the project it names
- *  as its focus, shown only to who may see the project, and kept as it is by a revision of one who may not. */
+ *  as its focus, one whoever names it has joined, shown only to who may see the project, and kept as it is by a
+ *  revision of one who may not. */
 // canon:0kgfp0 — An obligation holds its modality, obligor, obligee, performance, source, trigger, exceptions, enforcer, observers, matter and reported statuses
 // canon:ye4epm — Obligor
 // canon:v7cjrj — Obligee
@@ -479,16 +488,10 @@ export type ObligationFields = {
 };
 
 /** A passage admitted though the record could not tell, when it was cited, whether it lies within its document: the
- *  passage, and that this is undetermined, at the level of content, since the record's passage reader could not tell.
- *  Never read as lying within, nor as not. */
+ *  passage, and that this is undetermined, at which level, and why. Never read as lying within, nor as not. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type PassageUndetermined = {
-  readonly passage: CitedPassage;
-  readonly within: "undetermined";
-  readonly level: "content";
-  readonly why: "reader_cannot_tell";
-};
+export type PassageUndetermined = { readonly passage: CitedPassage } & UncheckedBound;
 
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
  *  record could not place when each was first cited (none where it could place every one), with, on the first version of
@@ -583,10 +586,13 @@ export type PortionUnknown = "portion_unknown";
 export type ClauseUnknown = "clause_unknown";
 /** A norm committed to is named for a source other than a contract's clause. */
 export type CommitmentRefused = "commitment_refused";
-/** A passage lies in no document the call's sight may see, or its document does not hold it. */
+/** A passage lies in no document the call's sight may see; or its document does not hold it, and then the detail names
+ *  the document, and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
-/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it. What was cited
- *  before its release was withdrawn stays held and read, and a revision may keep it. */
+/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it, and why it is
+ *  held (`heldFor`). What was cited before its release was withdrawn stays held and read, and a revision may keep
+ *  it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */
@@ -610,6 +616,11 @@ export type MatterUnknown = "matter_unknown";
 export type ProceedingsUnreadable = "proceedings_unreadable";
 /** The act names a hypothesis; the detail names it. */
 export type HypothesisCited = "hypothesis_cited";
+/** A project named as focus is one the caller has not joined, whether they see it, as custody or its directory may
+ *  show it to them, or not. A revision that leaves the focus as it stands names none. */
+// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export type FocusRefused = "focus_refused";
 /** The hypothesis test is not registered yet. */
 export type HypothesesUnreadable = "hypotheses_unreadable";
 /** The caller is not a member acting in their own session; a machine is refused here. */
@@ -663,6 +674,7 @@ export const declareObligation: Op<
   | MatterUnknown
   | ProceedingsUnreadable
   | HypothesisCited
+  | FocusRefused
   | HypothesesUnreadable,
   "authored"
 > = declareObligationImpl;
@@ -701,6 +713,7 @@ export const reviseObligation: Op<
   | MatterUnknown
   | ProceedingsUnreadable
   | HypothesisCited
+  | FocusRefused
   | HypothesesUnreadable,
   "authored"
 > = reviseObligationImpl;
@@ -782,20 +795,24 @@ export const obligationKinds: (obligations: Obligations) => {
 
 // ---- occurrences ----
 
-/** Where an occurrence stands, a closed list. */
+/** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
+ *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`). */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:tkkqcg — State, of an occurrence
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
 
 /** The states, in the order above. */
 export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
 
-/** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the rule is not
+/** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the event it is
+ *  timed from was put off, and did not happen on the day it still holds; the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
  *  match and the due date is not settled; or a trigger or evidence source could not be read. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | "trigger_undated"
+  | "trigger_postponed"
   | "deadline_not_held"
   | "due_not_computed"
   | "due_between_days"
@@ -804,9 +821,9 @@ export type UndeterminedReason =
   | "source_unread";
 
 /** An occurrence's due date as derived on the read, by `substrate/time`'s `dueDate`: the due date with its basis kind,
- *  its trace and whether law sets it (only a rule does), or undetermined with why. Never stored. */
+ *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
-export type DueRead = AsJson<DueAnswer>;
+export type DueRead = AsJson<DueDate>;
 
 /** A member's match of an occurrence, one of three: to the event that discharges or misses it; to a held exception,
  *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
@@ -906,7 +923,9 @@ export type SourceUnread = {
   readonly code: ForeignCode | null;
 };
 
-/** The occurrences of an obligation in a window, as of an instant. */
+/** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
+ *  call sees with no date, which may lie in the window or not: each is undetermined, and none is passed over. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
   readonly obligation: ObligationId;
   readonly version: number;
@@ -914,6 +933,7 @@ export type Occurrences = {
   readonly from: string;
   readonly to: string;
   readonly occurrences: readonly Occurrence[];
+  readonly undated: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
 };
 
@@ -1025,7 +1045,8 @@ export const overdueNoticed: (
   ArgumentsMalformed | PositionMalformed
 > = overdueNoticedImpl;
 
-/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant. */
+/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and
+ *  what could not be read while they were derived, as `Occurrences` states it. */
 export type Arising = {
   readonly obligation: ObligationId;
   readonly matter: Matter;
@@ -1037,6 +1058,7 @@ export type Arising = {
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
+  readonly unread: readonly SourceUnread[];
 };
 
 /** More matters than one call takes (200). */
@@ -1044,7 +1066,7 @@ export type MattersOver = "matters_over";
 
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
  *  them with their occurrences as of the instant, and whether every one has at least one occurrence and all are met or
- *  met late. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
+ *  met late, which is not said where an occurrence of one may have been left out unread. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
  *  Read by `slice/action`. */
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
@@ -1218,7 +1240,8 @@ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. A source still a proposal in the norms is held only as a proposal here, and its uptake
+ *  sent twice is held twice. A project it names as focus is one the proposer has joined, and is shown, and taken up,
+ *  only to who may see it. A source still a proposal in the norms is held only as a proposal here, and its uptake
  *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. The passages it cites are
  *  asked of the record as a declaration's are, one it cannot place stated with the open proposal, and again when it is
  *  taken up. */
@@ -1232,7 +1255,8 @@ export const proposeToObligations: Op<
   | PassagesUnreadable
   | NormUnknown
   | ClauseUnknown
-  | EntityUnknown,
+  | EntityUnknown
+  | FocusRefused,
   "propose"
 > = proposeToObligationsImpl;
 
@@ -1249,7 +1273,8 @@ export const openObligationsProposals: Op<
   "look"
 > = openObligationsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+ *  see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
@@ -1285,9 +1310,23 @@ export const acceptObligationsProposal: Op<
   | MatterUnknown
   | ProceedingsUnreadable
   | HypothesisCited
+  | FocusRefused
   | HypothesesUnreadable,
   "authored"
 > = acceptObligationsProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideObligationsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideObligationsProposalImpl;
 
 /** The two kinds of work obligations asks for, each received by `proposeToObligations`: a proposed obligation (a duty or
  *  a prohibition) and a proposed power. Taking one up never has a member vouch for words the adoption does not judge.

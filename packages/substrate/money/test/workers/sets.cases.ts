@@ -11,6 +11,7 @@ import {
   proposeToMoney,
   readFact,
   readSet,
+  setAsideMoneyProposal,
   setFundType,
   setsOf,
 } from "../../contract.ts";
@@ -516,6 +517,21 @@ export const Cases = casesObject({
         );
       value(await act(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
       assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+      const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
+        act(w, setAsideMoneyProposal, { proposal, reason }, ctx);
+      const third = await send(null, secret);
+      refusedWith(await aside(third, null, w.ctx.bo), "proposal_unknown", "one of a hidden document");
+      refusedWith(await aside(third, null, w.ctx.assistant), "assistant_fenced");
+      refusedWith(await aside(third, null, w.ctx.sessionless), "not_a_member");
+      refusedWith(await aside(third, " "), "arguments_malformed");
+      const kept = value(await aside(second, " Read wrong. ")).written;
+      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+      refusedWith(
+        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
+      for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
+      assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
       const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
       const a = await fact(w, document(w));
       const inclusion = { inclusion: { set, fact: a, reason: "the same paving job" } };

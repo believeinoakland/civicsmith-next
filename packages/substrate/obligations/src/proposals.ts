@@ -11,9 +11,11 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
+  type ProposalSetAside,
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -26,9 +28,9 @@ import { kindOf } from "./declare.ts";
 import { type FieldCode, judgeProposed, passagesCited } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
-import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
+import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -118,6 +120,15 @@ async function seen(state: ObligationsState, ctx: CallContext, held: Obligations
   return typeof read !== "string" || !UNSEEN.includes(read);
 }
 
+/** A held proposal as the call reads it and takes it up: the project it names as focus only to who may see it, so that
+ *  to any other it names none. */
+// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+// canon:m3nb22 — A count is a disclosure
+const asSeen = (ctx: CallContext, held: ObligationsProposal): ObligationsProposal =>
+  held.fields.focus === null || seesProject(ctx, held.fields.focus)
+    ? held
+    : { ...held, fields: { ...held.fields, focus: null } };
+
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
@@ -132,13 +143,14 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown"
+  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown" | "focus_refused"
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
   const fields = proposal.fields as ObligationFields;
+  if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...passagesCited(fields), proposal.from], matterDocument(fields));
   if (!cited.ok) return cited;
   const id = newProposalId(state.work);
@@ -170,7 +182,7 @@ export async function openObligationsProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
   const items: OpenObligationsProposal[] = [];
   for (const row of rows) {
@@ -180,7 +192,7 @@ export async function openObligationsProposalsRun(
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: held,
+      proposal: asSeen(ctx, held),
       passagesUndetermined: json<OpenObligationsProposal["passagesUndetermined"]>(row.undetermined),
       by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
       machine: Number(row.machine) === 1,
@@ -205,12 +217,12 @@ export async function acceptRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const id = args.value.proposal;
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
-  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = json<ObligationsProposal>(row.proposal);
   if (!(await seen(state, ctx, held))) return refuse("proposal_unknown");
   // Neither kind vouches, so every uptake is taken.
   const uptake = must(judgeUptake(kindOf(held), args.value.taken), "an uptake");
-  const taken: unknown = uptake.uptake === "as_proposed" ? held : uptake.content;
+  const taken: unknown = uptake.uptake === "as_proposed" ? asSeen(ctx, held) : uptake.content;
   if (!isObject(taken) || !keysAre(taken, ["fields", "clause", "from", "why"])) return refuse("arguments_malformed");
   const content = await adoptedSource(state, ctx, taken);
   if (typeof content === "string") return refuse(content);
@@ -237,4 +249,22 @@ export async function acceptRun(
     const taken = takeUp(state, tx, ctx, taking, obligation);
     return taken.ok ? accept({ obligation }) : taken;
   });
+}
+
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: refused as its acceptance is where it is
+ *  not held, already decided, or names what the call may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideObligationsProposalRun(
+  state: ObligationsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
+    return refuse("proposal_unknown");
+  return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

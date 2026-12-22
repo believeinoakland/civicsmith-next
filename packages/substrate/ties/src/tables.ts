@@ -19,10 +19,11 @@ const table = (
 
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
- *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and
- *  whether one of them went unchecked; whether it is machine work graded as inferred; a derived one's method and as-of
- *  date; the declared relation a step source backs; the key the act that writes it again finds it by; whose call wrote
- *  it; when it was made; and its withdrawal. */
+ *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and the
+ *  bound one of them went unchecked at, or `null`; whether it is machine work graded as inferred; a derived one's
+ *  method and as-of date; the declared relation a step source backs; the key the act that writes it again finds it by;
+ *  whose call wrote it; when it was made; its withdrawal; and, for an inferred membership a later reading no longer
+ *  gave, when that was marked. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:9rb81p — A connection keeps the reference that determined it on each side
@@ -33,7 +34,7 @@ export const CONNECTION = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked INTEGER NOT NULL, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, unchecked TEXT, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, recorded_by TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT, stale TEXT)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_id, kind)`,
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_id, kind)`,
     sql`CREATE INDEX ${t}_by_through ON ${t} (through, kind)`,
@@ -42,9 +43,9 @@ export const CONNECTION = table(
   ]),
 );
 
-/** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with
- *  whether its passage went unchecked, who chose it and when; a later choice on that end supersedes it, and both are
- *  kept. */
+/** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with the
+ *  bound its passage went unchecked at, or `null`, who chose it and when; a later choice on that end supersedes it, and
+ *  both are kept. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 export const CHOICE = table(
   "choice",
@@ -53,7 +54,7 @@ export const CHOICE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair_key, side)`,
   ]),
 );
@@ -113,11 +114,12 @@ export const THEME = table(
   ]),
 );
 
-/** Every placement in a theme: its target (as JSON, with its key and document, and whether it went unchecked), whether
- *  it stands as membership or a hunch, who placed it and who proposed it with their notes, the proposal it was held as
- *  a hunch under with the request that answered (both `null` where there was none) and how it was taken up, and how it
- *  ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and,
- *  for the first two, why. At most one stands per theme and target. */
+/** Every placement in a theme: its target (as JSON, with its key and document, and the bound it went unchecked at, or
+ *  `null`), whether it stands as membership or a hunch, who placed it and who proposed it with their notes, the
+ *  proposal it was held as a hunch under with the request that answered (both `null` where there was none) and how it
+ *  was taken up, and how it ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken
+ *  up) with who, when and, for the first two, why, or `null` where a hunch was set aside with no reason given. At most
+ *  one stands per theme and target. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(
@@ -127,7 +129,7 @@ export const PLACEMENT = table(
   [],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, unchecked INTEGER NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, unchecked TEXT, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_theme ON ${t} (theme, standing, seq)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (theme, target_key)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
@@ -167,6 +169,21 @@ export const DERIVATION_MADE = table(
   ]),
 );
 
+/** Each document that a derivation through an entity left a pair out for, since it was not released for use, and when
+ *  the consumer last asked whether it is: the record tells nobody of a release, so it is asked again until the pairs
+ *  are made. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export const AWAITING_USE = table(
+  "awaiting_use",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT NOT NULL, document TEXT NOT NULL, asked_ms INTEGER NOT NULL, PRIMARY KEY (entity, document))`,
+  ]),
+);
+
 /** How far the consumer has read entities' feed of changed resolutions. */
 export const FEED = table(
   "feed",
@@ -187,5 +204,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLACEMENT,
   DERIVATION,
   DERIVATION_MADE,
+  AWAITING_USE,
   FEED,
 ]);

@@ -202,7 +202,7 @@ export const WITHDRAWAL = table(
 
 /** Proposals, each held apart under its own id: the request it answers (`null` for none), what is proposed, the parts
  *  its detail names (`null` for none), by whom, whether machine work, the project it is made for, and, once a member
- *  takes it up, what it was adopted as and how. */
+ *  takes it up, what it was adopted as and how, or who set it aside, when and why. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const PROPOSAL = table(
@@ -212,7 +212,7 @@ export const PROPOSAL = table(
   [],
   [
     ...created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, project TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, adopted_as TEXT, uptake TEXT, taken_by TEXT, taken_at TEXT)`,
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, project TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, adopted_as TEXT, uptake TEXT, taken_by TEXT, taken_at TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
       sql`CREATE INDEX ${t}_by_project ON ${t} (project, seq)`,
     ]),
     { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN names TEXT`] },

@@ -22,12 +22,12 @@ export function documentId(value: unknown): DocumentId | null {
 }
 
 /** A passage from outside, or `null`: a document's id and an extent `found/passages`' `readExtent` reads, held as it
- *  reads it. The mark a held passage carries (`within`) may stand beside them and is set aside: the act that cites it
- *  asks the record again. */
+ *  reads it. The mark a held passage carries (`within`, with its level and why) may stand beside them and is set aside:
+ *  the act that cites it asks the record again. */
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value)) return null;
-  if (Object.keys(value).some((key) => !["document", "extent", "within"].includes(key))) return null;
+  if (Object.keys(value).some((key) => !["document", "extent", "within", "level", "why"].includes(key))) return null;
   const document = documentId(value.document);
   const read = readExtent(value.extent);
   if (document === null || !read.ok) return null;

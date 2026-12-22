@@ -22,10 +22,13 @@ import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import {
   type AttestationId,
   type DueAsk,
+  type DueDate,
   dueDate,
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventId,
+  type EventKind,
+  type EventStatus,
   eventOf,
   eventsConcerning,
   eventsFor,
@@ -110,11 +113,54 @@ function inWindow(when: AsJson<DateTime> | null, from: string, to: string): bool
  *  scheduler's consumer among them, which `eventsFor` does not admit. */
 export type EventsRead = "paged" | "concerning";
 
+/** The events of the kind concerning the entity whose whens may lie in the window's days, read through time's
+ *  synchronous read, `EVENTS_CONCERNING_MAX` at a time in the order of their whens. Where a read is cut, the next takes
+ *  up from the day the cut fell in. A day holding more than one read answers is itself cut, which is said, and the
+ *  reading goes on from the day after it, as it does past events so long that they lie in every window. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function eventsByWindow(
+  state: ObligationsState,
+  ctx: CallContext,
+  entity: string,
+  kind: EventKind,
+  from: string,
+  to: string,
+): { readonly events: Iterable<Event>; readonly cut: SourceUnread | null } {
+  const found = new Map<string, Event>();
+  const truncated: SourceUnread = { source: "events", why: "truncated", code: null };
+  let cut: SourceUnread | null = null;
+  let start = from;
+  for (let page = 0; page < EVENT_PAGES_MAX; page++) {
+    const read = eventsConcerning(state.time, ctx, entity, [kind], EVENTS_CONCERNING_MAX, { from: start, to });
+    if (!read.ok)
+      return { events: found.values(), cut: { source: "events", why: "refused", code: read.code as ForeignCode } };
+    for (const event of read.value.events) found.set(event.id, event);
+    if (!read.value.truncated) return { events: found.values(), cut };
+    const when = read.value.events.at(-1)?.when ?? null;
+    const span = when === null ? null : bounds(when);
+    const reached = span === null || "refused" in span || span.earliest === null ? start : dayOf(state, span.earliest);
+    if (reached > start) start = reached;
+    else {
+      cut = truncated;
+      start = addDays(start, 1);
+      if (start > to) return { events: found.values(), cut };
+    }
+  }
+  return { events: found.values(), cut: truncated };
+}
+
+/** What an event's occurrence rests on beside its date: the attestation that governs its when, and its status with the
+ *  attestation stating it, each as the call reads the event. */
+export type EventRests = {
+  readonly governing: AttestationId | null;
+  readonly status: EventStatus | null;
+  readonly statusBy: AttestationId | null;
+};
+
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
- *  occurrence. The synchronous read is bounded: it reads the first `EVENTS_CONCERNING_MAX` events of the kind
- *  concerning the entity, ordered by their whens, undated last, and where more were held it says the read was
- *  truncated; an event past that cut starts no occurrence on that read. */
+ *  occurrence. Those with no date lie in no window, so they are read apart, at most `EVENTS_CONCERNING_MAX`, and
+ *  answered with a `null` when. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export async function triggersOf(
   state: ObligationsState,
@@ -127,25 +173,26 @@ export async function triggersOf(
 ): Promise<{
   readonly items: readonly OccurrenceTrigger[];
   readonly unread: readonly SourceUnread[];
-  readonly governing: ReadonlyMap<string, AttestationId | null>;
+  readonly resting: ReadonlyMap<string, EventRests>;
 }> {
   const t = fields.trigger;
   const items: OccurrenceTrigger[] = [];
   const unread: SourceUnread[] = [];
-  const governing = new Map<string, AttestationId | null>();
+  const resting = new Map<string, EventRests>();
   const take = (event: Event): void => {
     items.push({ kind: "event", ref: event.id, when: event.when, label: null });
-    governing.set(event.id, event.attestations.find((one) => one.governs)?.id ?? null);
+    resting.set(event.id, {
+      governing: event.attestations.find((one) => one.governs)?.id ?? null,
+      status: event.status,
+      statusBy: event.statusBy,
+    });
   };
   if (t.kind === "event" && events === "concerning") {
-    const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX);
-    if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
-    else {
-      const ids = entityIds(state, ctx, t.entity);
-      for (const event of read.value.events)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
-      if (read.value.truncated) unread.push({ source: "events", why: "truncated", code: null });
-    }
+    const read = eventsByWindow(state, ctx, t.entity, t.eventKind, from, to);
+    const ids = entityIds(state, ctx, t.entity);
+    for (const event of read.events)
+      if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
+    if (read.cut !== null) unread.push(read.cut);
   } else if (t.kind === "event") {
     const ids = entityIds(state, ctx, t.entity);
     let after: string | null = null;
@@ -206,7 +253,16 @@ export async function triggersOf(
             items.push({ kind: "source", ref: one.ref, when: one.when, label: one.label });
     }
   }
-  return { items, unread, governing };
+  if (t.kind === "event" && !unread.some((one) => one.why === "refused")) {
+    const ids = entityIds(state, ctx, t.entity);
+    const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX, { undated: true });
+    if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
+    else {
+      for (const event of read.value.events) if (namesEntity(event, ids)) take(event);
+      if (read.value.truncated && unread.length === 0) unread.push({ source: "events", why: "truncated", code: null });
+    }
+  }
+  return { items, unread, resting };
 }
 
 /** A due date undetermined for want of what to count it from. */
@@ -218,6 +274,20 @@ const undated = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
     basisKind,
     lawSet: basisKind === "rule",
   }) as DueAnswer;
+
+/** A due date undetermined because the event it is timed from was put off. */
+const postponed = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
+  ({
+    undetermined: true,
+    code: "anchor_undetermined",
+    why: { code: "anchor_postponed", fills: {} },
+    basisKind,
+    lawSet: basisKind === "rule",
+  }) as DueAnswer;
+
+/** Whether the due date is counted from the trigger's own date, or before it, and not stated by itself. */
+const timedFromTrigger = (due: ObligationFields["due"]): boolean =>
+  due.basis === "rule" || due.basis === "dependency" || due.date === null;
 
 /** A due date undetermined because time could not count it. */
 const uncounted = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
@@ -258,7 +328,10 @@ export function askOf(fields: ObligationFields, trigger: OccurrenceTrigger): Due
   }
 }
 
-/** An occurrence's due date as derived by `substrate/time`'s `dueDate`, with why it is undetermined. */
+/** An occurrence's due date as derived by `substrate/time`'s `dueDate`, with why it is undetermined. Its trigger's
+ *  status, where it is an event, is judged first and on every basis: for one canceled nothing is owed, even by a date
+ *  stated; what is timed from one put off is undetermined. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 export function dueOf(
@@ -266,8 +339,13 @@ export function dueOf(
   ctx: CallContext,
   fields: ObligationFields,
   trigger: OccurrenceTrigger,
-): { readonly due: DueAnswer; readonly reason: UndeterminedReason | null } {
+  status: EventStatus | null,
+): { readonly due: DueDate; readonly reason: UndeterminedReason | null } {
   const basis = fields.due.basis;
+  if (status === "canceled")
+    return { due: { nothingOwed: "event_canceled", basisKind: basis, lawSet: basis === "rule" }, reason: null };
+  if (status === "postponed" && timedFromTrigger(fields.due))
+    return { due: postponed(basis), reason: "trigger_postponed" };
   const ask = askOf(fields, trigger);
   if (ask === null)
     return trigger.when === null && !(basis === "dependency" && trigger.kind === "event")
@@ -285,6 +363,7 @@ export function dueOf(
     return { due: uncounted(basis), reason: "due_not_computed" };
   }
   const answer = counted.value;
+  if ("nothingOwed" in answer) return { due: answer, reason: null };
   if ("undetermined" in answer || "refused" in answer)
     return {
       due: answer,
@@ -294,15 +373,16 @@ export function dueOf(
   return { due: answer, reason: null };
 }
 
-/** The due of a counted answer, or `null` where it is undetermined. */
-const dueValue = (answer: DueAnswer) => ("undetermined" in answer || "refused" in answer ? null : answer.due);
+/** The due of a counted answer, or `null` where it is undetermined or nothing is owed. */
+const dueValue = (answer: DueDate) =>
+  "nothingOwed" in answer || "undetermined" in answer || "refused" in answer ? null : answer.due;
 
 /** A state that a dated act settles against the due date: met, met late, or undetermined with why. */
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 function metState(
   when: AsJson<DateTime> | null,
-  answer: DueAnswer,
+  answer: DueDate,
   reason: UndeterminedReason | null,
 ): { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } {
   const due = dueValue(answer);
@@ -432,7 +512,7 @@ function evidenceFor(
   version: number,
   key: OccurrenceKey,
   trigger: OccurrenceTrigger,
-  due: DueAnswer,
+  due: DueDate,
 ): {
   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
   readonly read: readonly string[];
@@ -469,16 +549,18 @@ export function deriveOccurrence(
   trigger: OccurrenceTrigger,
   asOf: Instant,
   inForce: InForceRead,
-  governing: AttestationId | null = null,
+  resting: EventRests | null,
 ): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
   const key = occurrenceKey(obligation, trigger.kind, trigger.ref);
-  const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger);
+  const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting?.status ?? null);
   const match = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
-  let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null = null;
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null =
+    "nothingOwed" in due ? { state: "discharged", reason: null } : null;
   let met: AsJson<DateTime> | null = null;
   let counted: Rests["evidence"] = null;
-  if (match !== null) {
+  if (state_ === null && match !== null) {
     if (match.exception !== null) state_ = { state: "discharged", reason: null };
     else {
       const when =
@@ -491,7 +573,7 @@ export function deriveOccurrence(
       state_ = metState(when, due, dueReason);
       met = when;
     }
-  } else {
+  } else if (state_ === null) {
     const measured = evidence.find((one) => one.current && one.when !== null);
     if (measured !== undefined) {
       state_ = metState(measured.when, due, dueReason);
@@ -551,7 +633,8 @@ export function deriveOccurrence(
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
       concerning: fields.trigger.kind === "event" ? fields.trigger.entity : null,
-      governing: trigger.kind === "event" ? governing : null,
+      governing: resting?.governing ?? null,
+      status: resting?.statusBy ?? null,
       match: matchRests(match),
       evidence: counted,
     },
@@ -578,12 +661,14 @@ export async function deriveAll(
 ): Promise<{
   readonly occurrences: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
+  /** Whether every instance of the trigger in the window was read, whatever evidence was not. */
+  readonly whole: boolean;
   readonly rests: ReadonlyMap<string, Rests>;
 }> {
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const { items, unread, governing } = await triggersOf(state, ctx, id, fields, from, to, events);
+  const { items, unread, resting } = await triggersOf(state, ctx, id, fields, from, to, events);
   const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
@@ -600,14 +685,14 @@ export async function deriveAll(
       trigger,
       asOf,
       inForce,
-      governing.get(trigger.ref) ?? null,
+      resting.get(trigger.ref) ?? null,
     );
     if (rests.has(one.occurrence.key)) continue;
     rests.set(one.occurrence.key, one.rests);
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, unread: unreadAll, rests };
+  return { occurrences, unread: unreadAll, whole: unread.length === 0, rests };
 }
 
 /** The default window's first day: a year before the obligation's adoption. */
@@ -641,13 +726,15 @@ export async function occurrencesRun(
   if (from > to) return refuse("date_malformed");
   const period = periodOf(state, ctx, fieldsOf(held));
   const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
+  const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
   return accept({
     obligation: text(held.row.id) as ObligationId,
     version: Number(held.row.version),
     asOf,
     from,
     to,
-    occurrences: derived.occurrences,
+    occurrences: derived.occurrences.filter((one) => !undated(one)),
+    undated: derived.occurrences.filter(undated),
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
   });
 }
@@ -767,7 +854,9 @@ function matterFrom(value: unknown): Matter | null {
 }
 
 /** Takes up to 200 matters and an instant, and answers the standing obligations arising in them with their
- *  occurrences, whether all are met, and whether some were not answered for the call's sight. */
+ *  occurrences and what could not be read of them, whether all are met, and whether some were not answered for the
+ *  call's sight. Not all are said to be met where an occurrence may have been left out unread. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 export async function arisingRun(
   state: ObligationsState,
@@ -794,6 +883,7 @@ export async function arisingRun(
   }
   const out: Arising[] = [];
   let partial = false;
+  let whole = true;
   const seen = new Set<string>();
   for (const matter of matters) {
     const key = matterKey(matter) as string;
@@ -810,16 +900,19 @@ export async function arisingRun(
       const fields = fieldsOf(held);
       const period = periodOf(state, ctx, fields);
       const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, period);
+      whole &&= derived.whole;
       out.push({
         obligation: text(held.row.id) as ObligationId,
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
         occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
+        unread: derived.unread,
       });
     }
   }
   const allMet =
+    whole &&
     out.length > 0 &&
     out.every(
       (one) => one.occurrences.length > 0 && one.occurrences.every((o) => o.state === "met" || o.state === "met_late"),

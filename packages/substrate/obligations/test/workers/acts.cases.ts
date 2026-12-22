@@ -4,10 +4,13 @@ import assert from "node:assert/strict";
 import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptObligationsProposal,
   declareObligation,
   liveDeadlines,
+  openObligationsProposals,
   overdueNoticed,
   proposeFromRule,
+  proposeToObligations,
   readObligation,
   reviseObligation,
   transitionsOf,
@@ -135,7 +138,7 @@ export const Cases = casesObject({
     );
     refusedWith(await declare({}, "under HYP-2026-0001"), "hypothesis_cited", "in the clause named");
     w.fakes.hypotheses.clear();
-    refusedWith(await declare({ focus: "PRJ-2026-0009" }), "arguments_malformed", "a project the member may not see");
+    refusedWith(await declare({ focus: "PRJ-2026-0009" }), "focus_refused", "a project the member may not see");
     // Each control lands.
     value(
       await declare({
@@ -531,12 +534,66 @@ export const Cases = casesObject({
     assert.equal(await focus(), PROJECT_A);
     value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }, w.ctx.bo));
     assert.equal(await focus(), PROJECT_A, "a focus withheld from the reviser is not erased");
+    // canon:m3nb22 — A count is a disclosure
+    const plain = await declared(w, fields(clerk, n));
+    for (const [named, code] of [
+      ["PRJ-2026-0777", "focus_refused"],
+      [7, "arguments_malformed"],
+    ] as const)
+      for (const one of [id, plain])
+        refusedWith(
+          await act(w, reviseObligation, { obligation: one, changes: { focus: named }, reason: "r" }, w.ctx.bo),
+          code,
+          "a focus named is judged alike whether one is withheld or none is held",
+        );
     value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }));
     assert.equal(await focus(), null, "one who may see it may change it");
     refusedWith(
       await act(w, reviseObligation, { obligation: id, changes: { focus: PROJECT_A }, reason: "r" }, w.ctx.bo),
-      "arguments_malformed",
+      "focus_refused",
       "a project the reviser may not see is not theirs to name",
     );
   },
+
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+  "a project is named as focus only by who has joined it, whatever custody shows them, and a proposal's only to who sees it":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const doc = captured(w);
+      const within = fields(clerk, n, { focus: PROJECT_A });
+      const id = await declared(w, within);
+      const proposal = { fields: within, clause: "§ 4", from: page(doc), why: "it says so" };
+      const send = () => act(w, proposeToObligations, { request: null, proposal });
+      const { proposal: first } = value(await send());
+      const { proposal: second } = value(await send());
+      for (const position of ["invited", "uninvited"] as const) {
+        w.fakes.positions.set(`ann ${PROJECT_A}`, position);
+        refusedWith(await act(w, declareObligation, { fields: within, clause: CLAUSE }), "focus_refused", position);
+        refusedWith(await send(), "focus_refused", position);
+        const take = { proposal: first, taken: { uptake: "as_proposed" } };
+        refusedWith(await act(w, acceptObligationsProposal, take), "focus_refused", position);
+      }
+      // What leaves the focus as it stands names no project.
+      const revised = { obligation: id, changes: { obligee: clerk }, reason: "it is owed them" };
+      assert.equal((await wrote(w, reviseObligation, revised)).version, 2);
+      w.fakes.positions.set(`ann ${PROJECT_A}`, "owner");
+      value(await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      // Bo, who may not see the project, reads the proposal and takes it up as one that names none.
+      const open = await looked(w, openObligationsProposals, { request: null, after: null, limit: 10 }, w.ctx.bo);
+      assert.deepEqual(
+        open.items.map((one) => [one.id, one.proposal.fields.focus]),
+        [[second, null]],
+      );
+      const taken = await act(
+        w,
+        acceptObligationsProposal,
+        { proposal: second, taken: { uptake: "as_proposed" } },
+        w.ctx.bo,
+      );
+      const { obligation } = value(taken).written;
+      assert.equal((await looked(w, readObligation, { obligation, at: "2026-03-01" })).fields.focus, null);
+    },
 });

@@ -1,6 +1,7 @@
 // Workbooks: a member's captured spreadsheet held as a calculation whose engine is that file; its input cells bound to
 // their sources and compared with them; recomputed by the spreadsheet worker's pinned engine only at a member's act, or
 // recorded "not recomputed here"; its lint, method notes and second checks. Nothing about a workbook is a gate.
+
 import {
   addDecimals,
   type CellSource,
@@ -49,6 +50,7 @@ import {
 } from "./declare.ts";
 import { calculationRow, fieldsOf, figureOf, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { NO_SETTINGS } from "./settings.ts";
 import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { CALC_INPUT, CALCULATION, DATA_TABLE, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
@@ -63,7 +65,7 @@ const AGREE_WITHIN = 1e-9;
 
 /** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
  *  other value. */
-type Envelope = {
+export type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
     readonly sheet: string;
@@ -73,6 +75,8 @@ type Envelope = {
     readonly stored: string | null;
     readonly volatile: boolean;
   }[];
+  /** The formulas the file holds in a form that could not be read: each stands above with an empty text. */
+  readonly unread: readonly { readonly sheet: string; readonly cell: string }[];
   readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
   readonly hidden: readonly (
     | { readonly sheet: string; readonly what: "sheet" }
@@ -228,8 +232,8 @@ function notCrossFooted(envelope: Envelope): readonly { readonly sheet: string; 
 }
 
 /** The lint of a workbook as captured: an error value, cached or constant; a constant inside a formula; an input in a
- *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; and totals that do
- *  not cross-foot. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
+ *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; totals that do not
+ *  cross-foot; and a formula that could not be read. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
  *  cannot be told from a number. It changes nothing and blocks nothing. */
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
 function lintOf(
@@ -265,13 +269,14 @@ function lintOf(
     if (hidden) out.push({ kind: "hidden_input", sheet: one.sheet, cell: one.cell });
   }
   for (const one of notCrossFooted(envelope)) out.push({ kind: "totals_not_cross_footed", ...one });
+  for (const one of envelope.unread) out.push({ kind: "formula_unread", ...one });
   return out;
 }
 
 // ---- reading what is held ----
 
 /** A workbook held, when the call may see it whole. */
-function workbookRow(
+export function workbookRow(
   state: AnalysisState,
   ctx: CallContext,
   calculation: string,
@@ -293,7 +298,7 @@ const bindingOf = (row: Row): WorkbookBinding => ({
   withdrawn: row.withdrawn === null ? null : json<WorkbookBinding["withdrawn"]>(row.withdrawn),
 });
 
-const bindingsOf = (state: AnalysisState, calculation: string) =>
+export const bindingsOf = (state: AnalysisState, calculation: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`).map(bindingOf);
 
 /** What a binding's source gives its cells, row by row: a table's range, its header as row 1; or a figure. */
@@ -334,7 +339,7 @@ function decimalOf(cell: string) {
 
 /** Each standing binding's cells compared with its source; one that differs is shown as differing, never corrected. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
-function comparisonsOf(
+export function comparisonsOf(
   state: AnalysisState,
   envelope: Envelope,
   bindings: readonly WorkbookBinding[],
@@ -365,8 +370,9 @@ function comparisonsOf(
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
  *  declaration of it the call sees), capped as every reading is; any input (a
- *  constant a formula reads) no binding covers as testimony, the author's; and the formula results undetermined, a third-party engine's value,
- *  whatever a recompute found. */
+ *  constant a formula reads) no binding covers as testimony, the author's; the inputs of a formula that could not be read undetermined, since which
+ *  cells it reads is not known; and the formula results undetermined, a third-party engine's value, whatever a
+ *  recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -409,6 +415,9 @@ function gradeOf(
       why: "testimony",
       parties: null,
     });
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (envelope.unread.length > 0)
+    inputs.push({ name: "unread", grade: { scale: "capture", letter: null }, why: "formula_unread", parties: null });
   if (envelope.formulas.length > 0)
     inputs.push({
       name: "formulas",
@@ -486,6 +495,9 @@ export async function addWorkbookRun(
       stored: cachedKind === "date" ? cachedStored : null,
       volatile,
     })),
+    unread: read.undetermined
+      .filter((one) => one.code === "formula-unreadable")
+      .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
     constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
     hidden: read.hidden.map((part) =>
       part.what === "sheet"
@@ -510,7 +522,7 @@ export async function addWorkbookRun(
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${null}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${"[]"}, ${null}, ${capture}, ${null}, ${methodVersion}, ${null}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${JSON.stringify(results)}, ${null}, ${JSON.stringify(grade)}, ${"[]"}, ${now}, ${"unchecked"}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, settings, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${null}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${"[]"}, ${null}, ${capture}, ${null}, ${methodVersion}, ${null}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${JSON.stringify(results)}, ${null}, ${JSON.stringify(grade)}, ${"[]"}, ${JSON.stringify(NO_SETTINGS)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${now})`,
     );
     must(
       append(tx, WORKBOOK, {

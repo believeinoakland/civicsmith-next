@@ -61,7 +61,8 @@ export type FieldCode =
   | "matter_unknown"
   | "proceedings_unreadable"
   | "hypothesis_cited"
-  | "hypotheses_unreadable";
+  | "hypotheses_unreadable"
+  | "focus_refused";
 
 /** The keys of an obligation's fields, every one required. */
 export const FIELD_KEYS: readonly (keyof ObligationFields)[] = Object.freeze([

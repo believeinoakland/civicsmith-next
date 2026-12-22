@@ -95,7 +95,7 @@ export function flagOne(
   feed(
     reach,
     ctx,
-    { bundle: id, type: row.type, change: "flagged", entry: flagEntry(event, setOffAt) },
+    { bundle: id, type: row.type, change: "flagged", entry: flagEntry(event, setOffAt), writer: null },
     row.version,
     at,
   );

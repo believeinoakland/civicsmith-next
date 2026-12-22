@@ -2,7 +2,7 @@
 // synchronous read, so their occurrences get recorded changes, reach "Noticed" and are live deadlines, each only for a
 // call that may see the event and its naming the entity; the read is bounded, and its cut is stated.
 import assert from "node:assert/strict";
-import { attest, holdEvent } from "@civicsmith/substrate-time";
+import { attest, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
@@ -16,6 +16,7 @@ import {
 } from "../../contract.ts";
 import {
   at,
+  day,
   declared,
   entity,
   event,
@@ -110,7 +111,13 @@ export const Cases = casesObject({
     assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 1);
     assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
     // Bo's own read, through time's windowed read, derives no occurrence from an event it cannot place in time.
-    assert.deepEqual(await derived(w, id, w.ctx.bo), []);
+    const bo = await read(w, id, w.ctx.bo);
+    assert.deepEqual(bo.occurrences, []);
+    assert.deepEqual(
+      bo.undated.map((o) => [o.trigger.ref, o.trigger.when, o.transitions]),
+      [[undated.id, null, []]],
+      "it is said apart that he sees one with no date",
+    );
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -169,37 +176,132 @@ export const Cases = casesObject({
 
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-  "the consumer reads a bounded number of events by their dates, and an event past the cut is left to members' reads":
+  "the consumer reads past one read's bound by the days its events fall in; more on one day than a read answers is stated":
     async (s) => {
       const w = await world(s);
-      const { clerk, id } = await onRequests(w);
-      for (let n = 0; n < 500; n++) await event(w, "communication", "2026-01-10", [clerk]);
-      const last = await event(w, "communication", "2026-02-20", [clerk]);
+      const spread = await onRequests(w);
+      const full = await onRequests(w);
+      for (const day of ["2026-01-10", "2026-01-11"])
+        for (let n = 0; n < 260; n++) await event(w, "communication", day, [spread.clerk]);
+      for (let n = 0; n < 502; n++) await event(w, "communication", "2026-01-10", [full.clerk]);
+      const later = await event(w, "communication", "2026-02-20", [full.clerk]);
       await fireOnce(w);
-      const keys = new Map((await derived(w, id)).map((o) => [o.trigger.ref, o.key]));
-      assert.equal(keys.size, 501, "a member's read pages through every event");
-      const past = await looked(w, transitionsOf, {
-        obligation: id,
-        occurrence: keys.get(last.id),
-        knownOn: null,
-        after: null,
-        limit: 10,
-      });
-      assert.deepEqual(past.items, [], "the latest event lies past the consumer's cut");
-      assert.equal((await recorded(w, id)).length, 500);
+      /** What a member's read derives: its cut, and the events whose occurrence has no recorded change. */
+      const answered = async (id: string) => {
+        const { occurrences, unread } = await read(w, id);
+        const without = occurrences.filter((o) => o.transitions.length === 0).map((o) => o.trigger.ref);
+        return { derived: occurrences.length, unread, without };
+      };
+      assert.deepEqual(await answered(spread.id), { derived: 520, unread: [], without: [] });
+      const cut = await answered(full.id);
+      assert.equal(cut.derived, 503, "a member's read pages through every event");
+      assert.equal(cut.without.length, 2);
+      assert.ok(!cut.without.includes(later.id), "the reading goes on after the day it was cut in");
       // The cut is stated to a member whose read derives an occurrence it left without a recorded change.
-      assert.deepEqual((await read(w, id)).unread, [{ source: "transitions", why: "truncated", code: null }]);
+      assert.deepEqual(cut.unread, [{ source: "transitions", why: "truncated", code: null }]);
       assert.deepEqual(
         (
           await looked(w, occurrencesOf, {
-            obligation: id,
+            obligation: full.id,
             asOf: "2026-03-04T16:00:00Z",
-            from: "2026-01-01",
-            to: "2026-01-31",
+            from: "2026-02-01",
+            to: "2026-02-28",
           })
         ).unread,
         [],
         "a window whose every occurrence has its changes recorded states none",
+      );
+    },
+
+  // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an event whose start is open gets its recorded change however many events come after it": async (s) => {
+    const w = await world(s);
+    const { clerk, id } = await onRequests(w);
+    const until = { value: "../2026-01-05", precision: "edtf", zone: "America/Halifax" };
+    const open = await event(w, "communication", until as never, [clerk]);
+    for (let n = 0; n < 501; n++) await event(w, "communication", n < 250 ? "2026-01-10" : "2026-01-11", [clerk]);
+    await fireOnce(w);
+    const { occurrences, unread } = await read(w, id);
+    assert.deepEqual([occurrences.length, unread], [502, []]);
+    assert.equal(occurrences.find((o) => o.trigger.ref === open.id)?.transitions.length, 1);
+    assert.ok(occurrences.every((o) => o.transitions.length === 1));
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "nothing is owed for an event canceled, one put off is undetermined, and neither is noticed as overdue": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { clerk, id } = await onRequests(w);
+    const n = await norm(w);
+    const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+    // The team's own dates: one counted from the event itself, one stated whatever day the event holds.
+    const own = await declared(w, fields(clerk, n, { trigger, due: { basis: "window", date: null } }));
+    const stated = await declared(w, fields(clerk, n, { trigger, due: { basis: "window", date: day("2026-02-20") } }));
+    const canceled = await event(w, "communication", "2026-02-01", [clerk]);
+    const postponed = await event(w, "communication", "2026-02-02", [clerk]);
+    const secret = await event(w, "communication", "2026-02-03", [clerk]);
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    const hidden = { datedFact: await hiddenFact(w, "2026-02-03"), passage: null };
+    await wrote(w, setStatus, { event: canceled.id, status: "canceled", attestation: said });
+    await wrote(w, setStatus, { event: postponed.id, status: "postponed", attestation: said });
+    await wrote(w, setStatus, { event: secret.id, status: "canceled", attestation: hidden });
+    at(w, "2026-03-04T16:00:00Z");
+    await fireOnce(w);
+    const states = async (of: string, ctx = w.ctx.ann) =>
+      (await derived(w, of, ctx)).map((o) => [o.state, o.reason, o.transitions.map((t) => t.state)]);
+    const off = ["discharged", null, ["discharged"]];
+    const open = ["undetermined", "trigger_postponed", ["undetermined"]];
+    assert.deepEqual(await states(id), [off, open, off]);
+    assert.deepEqual(await states(own), [off, open, off]);
+    assert.deepEqual(await states(stated), [off, ["overdue", null, ["overdue"]], off]);
+    assert.deepEqual((await derived(w, id))[0]?.due, {
+      nothingOwed: "event_canceled",
+      basisKind: "rule",
+      lawSet: true,
+    });
+    assert.deepEqual(
+      value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.map((t) => t.obligation),
+      [stated],
+    );
+    // Bo may not see that the third was canceled: he derives it by its date, and no recorded change tells him.
+    assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, []]]);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+  "an event with no date starts an occurrence answered apart as undetermined, recorded, and matched once its date is known":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, id } = await onRequests(w);
+      const dated = await event(w, "communication", "2026-02-20", [clerk]);
+      const undated = await event(w, "communication", null, [clerk]);
+      await fireOnce(w);
+      const first = await read(w, id);
+      assert.deepEqual(
+        first.occurrences.map((o) => o.trigger.ref),
+        [dated.id],
+      );
+      assert.deepEqual(
+        first.undated.map((o) => [o.trigger.ref, o.state, o.reason, o.transitions.map((t) => t.state)]),
+        [[undated.id, "undetermined", "trigger_undated", ["undetermined"]]],
+      );
+      await wrote(w, attest, {
+        event: undated.id,
+        attestation: { testimony: { basis: "I found the envelope.", date: "2026-02-21" } },
+      });
+      await fireOnce(w);
+      const second = await read(w, id);
+      assert.deepEqual(second.undated, []);
+      assert.deepEqual(
+        second.occurrences.map((o) => [o.trigger.ref, o.key === first.undated[0]?.key]),
+        [
+          [dated.id, false],
+          [undated.id, true],
+        ],
       );
     },
 });

@@ -3,6 +3,7 @@
 import { type OwnerReadings, SAYS_NOTHING, versionsReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
+  AWAITING_USE,
   CHOICE,
   CONNECTION,
   DERIVATION,
@@ -29,6 +30,7 @@ export const TIES_READINGS: OwnerReadings = Object.freeze({
     [PLACEMENT.name]: SAYS_NOTHING,
     [DERIVATION.name]: SAYS_NOTHING,
     [DERIVATION_MADE.name]: SAYS_NOTHING,
+    [AWAITING_USE.name]: SAYS_NOTHING,
     [FEED.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

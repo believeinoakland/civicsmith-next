@@ -9,6 +9,7 @@ import {
   openTimeProposals,
   proposeToTime,
   readEvent,
+  setAsideTimeProposal,
 } from "../../contract.ts";
 import {
   act,
@@ -317,6 +318,21 @@ export const Cases = casesObject({
         );
       value(await act(w, acceptTimeProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
       assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+      const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
+        act(w, setAsideTimeProposal, { proposal, reason }, ctx);
+      const third = await send(null, secret);
+      refusedWith(await aside(third, null, w.ctx.bo), "proposal_unknown", "one of a hidden document");
+      refusedWith(await aside(third, null, w.ctx.assistant), "assistant_fenced");
+      refusedWith(await aside(third, null, w.ctx.sessionless), "not_a_member");
+      refusedWith(await aside(third, " "), "arguments_malformed");
+      const kept = value(await aside(second, " Read wrong. ")).written;
+      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+      refusedWith(
+        await act(w, acceptTimeProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
+      for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
+      assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

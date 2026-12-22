@@ -23,6 +23,7 @@ import {
   sql,
   type TableDeclaration,
   tombstones,
+  tombstonesFor,
   transact,
   type WholeStore,
 } from "../../contract.ts";
@@ -213,6 +214,57 @@ export const Cases = casesObject({
       assert.equal(tombstones(handle, -5, 10).tombstones.length, 3, "a position before the start reads from it");
     },
 
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "tombstones are read by table and key: those that agree with it, wider and narrower, a page at a time": async (
+    state,
+  ) => {
+    const { store, handle, notes, entries } = setUp(state);
+    const quoted = 'e"3\\é';
+    value(transact(handle, attribution(), (tx) => append(tx, entries, { bundle: "B1", entry: quoted, body: "s" })));
+    const e1 = { bundle: "B1", entry: "e1" };
+    const e3 = { bundle: "B1", entry: quoted };
+    const all = { bundle: "B1" };
+    for (const [table, key] of [
+      [entries, e1],
+      [notes, { id: "n1" }],
+      [entries, e3],
+      [notes, all],
+      [entries, all],
+      [entries, { bundle: "B2" }],
+    ] as const) {
+      value(await expungeIn(handle, table, key));
+    }
+    const page = (table: TableDeclaration, key: Row, after = 0, limit = 10) =>
+      value(tombstonesFor(handle, table, key, after, limit));
+    const keys = (table: TableDeclaration, key: Row) => page(table, key).tombstones.map((t) => t.key);
+    assert.deepEqual(keys(entries, all), [e1, e3, all]);
+    assert.deepEqual(keys(entries, e1), [e1, all], "the row's own, and what took the whole bundle's");
+    assert.deepEqual(keys(entries, e3), [e3, all]);
+    assert.deepEqual(keys(entries, { entry: "e1" }), [e1], "one that names no column of the key is not told");
+    assert.deepEqual(keys(notes, all), [all]);
+    assert.deepEqual(keys(notes, { id: "n1" }), [{ id: "n1" }]);
+    assert.deepEqual(keys(entries, { bundle: "B9" }), []);
+    const first = page(entries, all, 0, 2);
+    assert.deepEqual(
+      first.tombstones,
+      tombstones(handle, 0, 10).tombstones.filter((_, i) => i === 0 || i === 2),
+    );
+    const rest = page(entries, all, first.next, 2);
+    assert.deepEqual(
+      rest.tombstones.map((t) => t.key),
+      [all],
+    );
+    assert.deepEqual(page(entries, all, rest.next, 2), { tombstones: [], next: rest.next });
+    assert.deepEqual(page(entries, all, 0, 0), { tombstones: [], next: 0 });
+
+    refusedWith(tombstonesFor(handle, entries, {}, 0, 10), "row_malformed");
+    refusedWith(tombstonesFor(handle, entries, { body: "secret" }, 0, 10), "row_malformed");
+    const other = value(
+      bindPackage(store, { name: pkg("app-other"), scope: "corpus", tables: [], idKinds: [], dependsOn: [] }),
+    );
+    refusedWith(tombstonesFor(other, entries, all, 0, 10), "table_unreachable");
+  },
+
   "a key's bytes and whole numbers are kept as given": async (state) => {
     const store = storeOver(state);
     value(registerHoldCheck(store, async () => false));
@@ -234,6 +286,27 @@ export const Cases = casesObject({
     value(transact(handle, attribution(), (tx) => run(tx, sql`INSERT INTO ${blobs} VALUES (${digest}, ${9n})`)));
     value(await expungeIn(handle, blobs, { digest, size: 9n }));
     assert.deepEqual(tombstones(handle, 0, 1).tombstones[0]?.key, { digest, size: 9n });
+    const found = (key: Row) => value(tombstonesFor(handle, blobs, key, 0, 10)).tombstones.length;
+    assert.deepEqual(
+      [found({ digest }), found({ digest, size: 9n }), found({ digest: new Uint8Array([0]) })],
+      [1, 1, 0],
+      "and are found by the same values",
+    );
+    value(transact(handle, attribution(), (tx) => run(tx, sql`INSERT INTO ${blobs} VALUES (${digest}, ${7})`)));
+    value(await expungeIn(handle, blobs, { size: 7 }));
+    for (const [size, times] of [
+      [9n, 1],
+      [9, 1],
+      [7, 1],
+      [7n, 1],
+      [8, 0],
+      [8n, 0],
+      [9.5, 0],
+      ["9", 0],
+      [null, 0],
+    ] as const) {
+      assert.equal(found({ size }), times, `a whole number is one value, a number or a bigint: ${typeof size} ${size}`);
+    }
   },
 
   "a project's tombstones are listed through that project's handle": async (state) => {
@@ -260,6 +333,8 @@ export const Cases = casesObject({
       tombstones(two, 0, 10).tombstones.map((t) => t.key),
       [{ id: "d2" }],
     );
+    const found = (id: string) => value(tombstonesFor(one, drafts, { id }, 0, 10)).tombstones.length;
+    assert.deepEqual([found("d1"), found("d2")], [1, 0], "by key too");
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

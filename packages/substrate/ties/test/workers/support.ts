@@ -43,6 +43,7 @@ import {
   declareBundleType,
   heldAndVisible,
   onProject,
+  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -279,6 +280,15 @@ export type World = {
   purgeWhole(): Promise<void>;
 };
 
+/** The bound the passage reader could not check, and the one a passage lies outside, as it answers them. */
+export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
+export const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, ...UNCHECKED };
+  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
+};
+
 /** Binds every package as the composition root would, starts entities, traverse and ties, fills ties' hypothesis test
  *  and text reader and the record's passage reader (each unless asked not to), and starts the scheduler. */
 export async function world(
@@ -316,7 +326,7 @@ export async function world(
     value(
       registerPassageReader(record, ({ document }) => {
         const answer = passages.get(document);
-        return answer === "outside" ? false : answer === "untold" ? null : true;
+        return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
     );
   const captures = {
@@ -363,7 +373,9 @@ export async function world(
         readPassage(captures.hold, ctx, { document: document as Id<string>, extent: extent as never }, null),
       (ctx, document) => {
         const found = heldAndVisible(captures.hold, ctx, document);
-        return found.ok && found.value.held === "bundle" && found.value.inUse;
+        return found.ok && found.value.held === "bundle"
+          ? { inUse: found.value.inUse, heldFor: found.value.heldFor }
+          : { inUse: false, heldFor: null };
       },
     ),
   );

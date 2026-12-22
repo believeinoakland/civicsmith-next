@@ -18,6 +18,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -45,7 +46,9 @@ import type {
 import type {
   Acceptance,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -61,6 +64,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import { adoptionsOf as adoptionsOfImpl, binds as bindsImpl, isMeasure as isMeasureImpl } from "./src/binding.ts";
@@ -88,6 +92,7 @@ import {
   recordImposition as recordImpositionImpl,
   recordKnownThrough as recordKnownThroughImpl,
   relationsOf as relationsOfImpl,
+  setAsideNormsProposal as setAsideNormsProposalImpl,
   versionsOf as versionsOfImpl,
   whomItBinds as whomItBindsImpl,
   withdrawFact as withdrawFactImpl,
@@ -511,13 +516,16 @@ export type EntityUnknown = "entity_unknown";
 export type EventUnknown = "event_unknown";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
-/** The passage lies outside its document: the record's passage reader says that the document does not hold it. */
+/** The passage lies outside its document, as the record's passage reader judges it; the detail names the document
+ *  (`items`), and what the passage is outside, with the figure (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutsideDocument = "passage_outside_document";
-/** Why a passage newly cited is refused though the call sees its document: the document is not released for use; the
- *  passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
- *  here that takes a passage asks the record of each one it names, its detail's included, once the rest of it is judged
- *  but for whether a portion or a force is already held; the refusal of an unseen document comes first, in that act's
- *  own code. A fact already held is never refused or withheld for this. */
+/** Why a passage newly cited is refused though the call sees its document: the document is not released for use, the
+ *  detail naming it and why it is held (`items`, `heldFor`); the passage lies outside it; or no passage can be judged,
+ *  no passage reader being registered. Every act and proposal here that takes a passage asks the record of each one it
+ *  names, its detail's included, once the rest of it is judged but for whether a portion or a force is already held;
+ *  the refusal of an unseen document comes first, in that act's own code. A fact already held is never refused or
+ *  withheld for this. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
@@ -537,24 +545,23 @@ export type FactWithdrawn = "fact_withdrawn";
 // ---- a passage whose place could not be told ----
 
 /** The passages a fact cites whose place in their document could not be told when it was recorded (the document's text
- *  not yet read, say): cited all the same, and never read as lying outside. Empty where each was found inside, and for
- *  a fact recorded before the record was asked. It is what was known then, not judged again at a read; and, as in
- *  every read, one the call may not read is left out. The level at which the bound was not checked, and why, are not
- *  told: `kernel/record`'s passage reader answers only that it cannot tell. */
+ *  not yet read, say), each with the level at which the bound went unchecked, and why: cited all the same, and never
+ *  read as lying outside. Empty where each was found inside. It is what was known then, not judged again at a read;
+ *  and, as in every read, one the call may not read is left out. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export type PlaceUndetermined = readonly CitedPassage[];
+export type PlaceUndetermined = readonly (CitedPassage & UncheckedBound)[];
 
 /** Takes a layer's hold, the call's context and passages the layer's own act cites beside the core's, and judges each
- *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those whose place cannot
- *  be told, for the layer to hold and state, or the first refusal. It waits, so what the layer judged before it is
- *  judged again before the write. */
+ *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those whose
+ *  place cannot be told, for the layer to hold and state, or the first refusal, with why. It waits, so what the layer
+ *  judged before it is judged again before the write. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export const judgeCited: (
   hold: LayerHold,
   ctx: CallContext,
   passages: readonly CitedPassage[],
-) => Promise<Outcome<PlaceUndetermined, PassageUnknown | CitationRefused>> = judgeCitedImpl;
+) => Promise<Outcome<PlaceUndetermined, PassageUnknown | CitationRefused, OffendingItems>> = judgeCitedImpl;
 
 // ---- a target, the one shape every layer's detail carries it in ----
 
@@ -1009,7 +1016,7 @@ export const writeRelation: (
     | TextMalformed
     | DetailRefused
     | DetailNotTaken,
-    { readonly end?: "from" | "to"; readonly layerCode?: string }
+    { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems
   >
 > = writeRelationImpl;
 
@@ -1090,7 +1097,8 @@ export const writeOverride: (
     | RelationUncited
     | CitationRefused
     | EventUnknown
-    | TextMalformed
+    | TextMalformed,
+    OffendingItems
   >
 > = writeOverrideImpl;
 
@@ -1534,8 +1542,9 @@ export type NormsProposal =
     };
 
 /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
- *  it, whether it is machine work, when, its passages whose place could not be told, and what it was adopted as (`null`
- *  while open). */
+ *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null`
+ *  where it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none
+ *  did). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
@@ -1546,6 +1555,7 @@ export type HeldProposal = {
   readonly at: Instant;
   readonly placeUndetermined: PlaceUndetermined;
   readonly adoptedAs: Id<string> | null;
+  readonly setAside: ProposalSetAside | null;
 };
 
 /** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
@@ -1573,6 +1583,9 @@ export const proposeToNorms: Op<
 /** The proposal is already adopted. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 export type ProposalAdopted = "proposal_adopted";
+/** A member set the proposal aside, and one set aside is never taken up. */
+// canon:3c03sk — Proposal
+export type ProposalAside = "proposal_set_aside";
 /** A proposed norm with no captured text cannot be adopted as a measure until a member names its text. */
 // canon:z4fbdh — A proposal with no captured text is adopted as a measure only once a member names its text
 export type TextUnnamed = "text_unnamed";
@@ -1593,6 +1606,7 @@ export const acceptNormsProposal: Op<
   | NotAMember
   | ProposalUnknown
   | ProposalAdopted
+  | ProposalAside
   | TextUnnamed
   | OwnWordsRequired
   | KindUnregistered
@@ -1623,6 +1637,19 @@ export const acceptNormsProposal: Op<
   "authored"
 > = acceptNormsProposalImpl;
 
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why, which `readProposal` answers. Refused where the caller could not take the
+ *  proposal up, or it is already decided. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideNormsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
+  "authored"
+> = setAsideNormsProposalImpl;
+
 /** No proposal has that id, or the viewer may not see it. */
 export type ProposalUnknown = "proposal_unknown";
 
@@ -1638,9 +1665,9 @@ export const readProposal: Op<
   "look"
 > = readProposalImpl;
 
-/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted` or `all`), a position and a limit
- *  (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as `readProposal` does;
- *  any other is neither listed nor counted. */
+/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position
+ *  and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
+ *  `readProposal` does; any other is neither listed nor counted. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export const proposals: Op<
   { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },

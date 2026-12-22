@@ -37,6 +37,7 @@ import type {
   Entities,
   EntityId,
   JurisdictionReader,
+  UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import {
   CONTRACT_BUNDLE as CONTRACT_BUNDLEImpl,
@@ -117,12 +118,12 @@ export const startContracts: (
 
 // ---- passages as held ----
 
-/** A passage as a held fact cites it: the passage, and `within`, there only where the record could not tell, when the
- *  passage was cited, whether its extent lies inside the document. It says what was so at the citing and is not judged
- *  again at a read. Neither the level nor the reason is said: the record's passage reader answers only that it cannot
- *  tell. A passage given to an act may carry it, and it is then set aside: each act judges for itself. */
+/** A passage as a held fact cites it: the passage, and, only where the record could not tell, when the passage was
+ *  cited, whether its extent lies inside the document, that this is undetermined, at which level and why
+ *  (`UncheckedBound`). It says what was so at the citing and is not judged again at a read. A passage given to an act
+ *  may carry the mark, and it is then set aside: each act judges for itself. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export type HeldPassage = CitedPassage & { readonly within?: "undetermined" };
+export type HeldPassage = CitedPassage & Partial<UncheckedBound>;
 
 // ---- the record ----
 
@@ -258,14 +259,14 @@ export type KindUnknown = "kind_unknown";
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`), and not why it is held, which the record says of the
- *  document. It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
- *  fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
+ *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
+ *  read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
 /** The passage's extent lies outside its document, as the record's passage reader judges it; the detail names the
- *  document (`items`), and no figure, since that reader answers only whether the passage lies inside. */
+ *  document (`items`), and what the passage is outside, with the figure (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutside = "passage_outside_document";
 /** The record has no passage reader yet, so no passage can be judged and none is cited. */
@@ -378,14 +379,16 @@ export const setPeriod: Op<
 
 /** The subcontract and the contract are one entity. */
 export type SubcontractSelf = "subcontract_self";
-/** The subcontract is already joined to that contract. */
+/** The subcontract is already joined to that contract, by a join the caller sees. */
 export type SubcontractHeld = "subcontract_held";
-/** No standing `subcontract_of` joins the two. */
+/** No standing `subcontract_of` the caller sees joins the two. */
 export type SubcontractAbsent = "subcontract_absent";
 
 /** Takes a subcontract and the contract it falls under, both contract entities, and the passage that states it, and
- *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as
- *  the caller's act. It is not a line. */
+ *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as the
+ *  caller's act. It is not a line. A join follows the sight of the document stating it: to a call that may not see that
+ *  document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const joinSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly cites: unknown },
@@ -394,7 +397,8 @@ export const joinSubcontract: Op<
   "authored"
 > = joinSubcontractImpl;
 
-/** Takes a subcontract, its contract and a reason, and withdraws the join, as the caller's act. */
+/** Takes a subcontract, its contract and a reason, and withdraws the join, as the caller's act: every one of the two
+ *  that the caller sees. */
 export const withdrawSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly reason: string },
   { readonly subcontract: EntityId },
@@ -402,8 +406,10 @@ export const withdrawSubcontract: Op<
   "authored"
 > = withdrawSubcontractImpl;
 
-/** The position the walk was given is not one contracts' read of `subcontract_of` made; answered to
- *  `kernel/dimension` as the owner's code. */
+/** The position the walk was given is not one contracts' read of `subcontract_of` made, or names a join since
+ *  withdrawn, or one the call no longer sees: a position is the last join's own id, so that it tells of none passed
+ *  over, and the walk is then begun again. Answered to `kernel/dimension` as the owner's code. */
+// canon:m3nb22 — A count is a disclosure
 export type PositionMalformed = "position_malformed";
 
 /** Takes the handle, and answers the name `kernel/dimension` gave `subcontract_of`. */

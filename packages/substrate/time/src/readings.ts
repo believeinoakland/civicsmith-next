@@ -12,6 +12,7 @@ import {
   DECISION,
   DEFINITION,
   DISCHARGE,
+  DRAWN_FOR,
   EVENT,
   FACT_ACT,
   PARTICIPANT,
@@ -21,6 +22,7 @@ import {
   RECURRENCE,
   RELATION,
   SCANNED,
+  STALE,
   STATED,
 } from "./tables.ts";
 
@@ -30,6 +32,8 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [DATED_FACT.name]: SAYS_NOTHING,
+    [DRAWN_FOR.name]: SAYS_NOTHING,
+    [STALE.name]: SAYS_NOTHING,
     [EVENT.name]: SAYS_NOTHING,
     [ATTESTATION.name]: SAYS_NOTHING,
     [CHOICE.name]: SAYS_NOTHING,

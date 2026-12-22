@@ -47,8 +47,8 @@ export const ALIAS = table(
   ]),
 );
 
-/** Every declared relation, with its author, justification and citation (as JSON, or `null`, with whether it went
- *  unchecked), and its withdrawal. There is no column for a grade. */
+/** Every declared relation, with its author, justification and citation (as JSON, or `null`, with the bound it
+ *  went unchecked at, or `null`), and its withdrawal. There is no column for a grade. */
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 export const RELATION = table(
   "relation",
@@ -57,15 +57,15 @@ export const RELATION = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, from_entity TEXT NOT NULL, to_entity TEXT NOT NULL, kind TEXT NOT NULL, justification TEXT NOT NULL, cites TEXT, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, from_entity TEXT NOT NULL, to_entity TEXT NOT NULL, kind TEXT NOT NULL, justification TEXT NOT NULL, cites TEXT, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, id)`,
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, id)`,
   ]),
 );
 
 /** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
- *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with whether it went unchecked), and
- *  its withdrawal. */
+ *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with the bound it went unchecked at,
+ *  or `null`), and its withdrawal. */
 export const IDENTIFIER = table(
   "identifier",
   "exported",
@@ -73,14 +73,14 @@ export const IDENTIFIER = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, space TEXT NOT NULL, form TEXT NOT NULL, value TEXT NOT NULL, normal TEXT NOT NULL, valid TEXT, basis TEXT, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, space TEXT NOT NULL, form TEXT NOT NULL, value TEXT NOT NULL, normal TEXT NOT NULL, valid TEXT, basis TEXT, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_value ON ${t} (space, normal, form)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
   ]),
 );
 
 /** Every reference a reading of a document carried, keyed by its digest, as JSON, with its text, key and name folded
- *  and whether its passage went unchecked when first cited, in the order first pushed. */
+ *  and the bound its passage went unchecked at when first cited, or `null`, in the order first pushed. */
 // canon:9h9mg8 — From readings to entities
 export const REFERENCE = table(
   "reference",
@@ -89,9 +89,23 @@ export const REFERENCE = table(
   ["document", "ref_key"],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT, unchecked INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT, unchecked TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (text_fold, document)`,
     sql`CREATE INDEX ${t}_by_name ON ${t} (name_fold, document)`,
+  ]),
+);
+
+/** Each reference that a later reading of its document no longer gave, and when that was marked; removed once a reading
+ *  gives it again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const STALE = table(
+  "stale_reference",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, marked_at TEXT NOT NULL, PRIMARY KEY (document, ref_key))`,
   ]),
 );
 
@@ -140,6 +154,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RELATION,
   IDENTIFIER,
   REFERENCE,
+  STALE,
   RESOLUTION,
   DISPUTE,
   CHANGE,

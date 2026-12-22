@@ -1,7 +1,18 @@
 // What money answers to a search: its standing facts, oldest recorded first, each as the call's sight allows.
 import { decimalText, type Figure, parseDecimal, relate } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type { FindDeclaration, FindField, RecordedAt } from "@civicsmith/kernel-dimension";
+import { type Holding, instantHeld, keysHeld, validDuring } from "@civicsmith/found-query";
+import {
+  type FindDeclaration,
+  type FindField,
+  type FindRecord,
+  type FindSource,
+  findField,
+  findParts,
+  type RecordedAt,
+  recordedWithin,
+  searchOver,
+} from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -18,18 +29,6 @@ import {
 } from "./declare.ts";
 import { concernsSeen, factSeen, figureOf, partiesGrade, passageUnder, readingGrade, withdrawnOf } from "./facts.ts";
 import { rowNow, validityOf } from "./period.ts";
-import {
-  type Candidate,
-  count,
-  field,
-  find,
-  type Holding,
-  keys,
-  madeAt,
-  parts,
-  recordedAt,
-  type Source,
-} from "./search.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
@@ -40,21 +39,21 @@ export const MONEY_LOOK_MAX = 2000 as const;
 const ROWS = 200;
 
 export const MONEY_FIND_FIELDS: readonly FindField[] = Object.freeze([
-  field("amount", "number"),
-  field("currency", "id"),
-  field("kind", "closed", { values: MONEY_KINDS }),
-  field("phase", "closed", { values: PHASES }),
-  field("stage", "closed", { values: STAGES }),
-  field("basis", "closed", { values: BASES }),
-  field("debt_part", "closed", { values: DEBT_PARTS }),
-  field("balance_class", "closed", { values: BALANCE_CLASSES }),
-  field("method", "closed", { values: METHODS }),
-  field("payer", "id", { sortable: false }),
-  field("payee", "id", { sortable: false }),
-  field("event", "id", { sortable: false }),
-  field("line", "id", { sortable: false }),
-  field("grade", "grade"),
-  field("recorded", "date"),
+  findField("amount", "number"),
+  findField("currency", "id"),
+  findField("kind", "closed", { values: MONEY_KINDS }),
+  findField("phase", "closed", { values: PHASES }),
+  findField("stage", "closed", { values: STAGES }),
+  findField("basis", "closed", { values: BASES }),
+  findField("debt_part", "closed", { values: DEBT_PARTS }),
+  findField("balance_class", "closed", { values: BALANCE_CLASSES }),
+  findField("method", "closed", { values: METHODS }),
+  findField("payer", "id", { sortable: false }),
+  findField("payee", "id", { sortable: false }),
+  findField("event", "id", { sortable: false }),
+  findField("line", "id", { sortable: false }),
+  findField("grade", "grade"),
+  findField("recorded", "date"),
 ]);
 
 /** A number's size as its decimal digits, without its sign and never in powers of ten. */
@@ -95,7 +94,7 @@ function amountHolding(figure: Figure): Holding {
 }
 
 const partyKeys = (party: Party): Holding | null =>
-  party.stated ? keys(party.entity, party.fund, party.account) : null;
+  party.stated ? keysHeld(party.entity, party.fund, party.account) : null;
 const written = (party: Party): readonly (string | null)[] =>
   party.stated ? [party.asWritten, party.identifier?.value ?? null] : [];
 const partIn = <T>(value: T | null): T | undefined => value ?? undefined;
@@ -104,7 +103,7 @@ const partIn = <T>(value: T | null): T | undefined => value ?? undefined;
  *  now lies. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
-function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
+function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   const row = rowNow(state, ctx, held);
   const id = text(row.id);
   const [payer, payee] = [json<Party>(row.payer), json<Party>(row.payee)];
@@ -112,17 +111,21 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
   const buys = row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
-  const concerning = (prefix: string) => keys(...concerned().filter((one) => one.startsWith(prefix)));
+  const concerning = (prefix: string) => keysHeld(...concerned().filter((one) => one.startsWith(prefix)));
   const under = passageUnder(state, ctx, row);
+  const concerns = () => {
+    const parties = [payer, payee].flatMap((one) => (one.stated ? [one.entity, one.fund, one.account] : []));
+    const entities = concerned().filter((one) => !one.startsWith("EVT-") && !one.startsWith("LIN-"));
+    return [...new Set([...parties.filter((one) => one !== null), ...entities])] as readonly Id<string>[];
+  };
+  const cites = () =>
+    under === null ? [] : [{ document: under.document as Id<string>, extent: under.extent as never }];
+  const valid = () => validityOf(period as DateTime | null);
   return {
     place: { at: text(row.made_at), id },
     type: MONEY_FACT_TYPE,
-    concerns: () => {
-      const parties = [payer, payee].flatMap((one) => (one.stated ? [one.entity, one.fund, one.account] : []));
-      const entities = concerned().filter((one) => !one.startsWith("EVT-") && !one.startsWith("LIN-"));
-      return [...new Set([...parties.filter((one) => one !== null), ...entities])] as readonly Id<string>[];
-    },
-    cites: () => (under === null ? [] : [{ document: under.document as Id<string>, extent: under.extent as never }]),
+    concerns,
+    cites,
     texts: () =>
       [...written(payer), ...written(payee), buys?.what, figure.asRead, fiscal?.label].filter(
         (one): one is string => typeof one === "string",
@@ -132,7 +135,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
         case "amount":
           return amountHolding(figure);
         case "basis":
-          return row.basis === "undetermined" ? { holds: "undetermined" } : keys(text(row.basis));
+          return row.basis === "undetermined" ? { holds: "undetermined" } : keysHeld(text(row.basis));
         case "currency":
         case "kind":
         case "phase":
@@ -140,7 +143,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
         case "debt_part":
         case "balance_class":
         case "method":
-          return keys(textOrNull(row[name]));
+          return keysHeld(textOrNull(row[name]));
         case "payer":
           return partyKeys(payer);
         case "payee":
@@ -152,38 +155,44 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
         case "grade":
           return { holds: "grade", letter: readingGrade(state, row).letter };
         case "recorded":
-          return madeAt(text(row.made_at));
+          return instantHeld(text(row.made_at));
         default:
           return null;
       }
     },
-    valid: () => validityOf(period as DateTime | null),
-    shown: () =>
-      parts({
-        ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: signed(figure) }),
-        as_printed: figure.asRead,
-        currency: text(row.currency),
-        kind: text(row.kind),
-        phase: text(row.phase),
-        stage: partIn(textOrNull(row.stage)),
-        basis: row.basis === "undetermined" ? null : text(row.basis),
-        debt_part: partIn(textOrNull(row.debt_part)),
-        balance_class: partIn(textOrNull(row.balance_class)),
-        fiscal_label: fiscal?.label,
-        payer_as_written: payer.stated ? partIn(payer.asWritten) : undefined,
-        payer_identifier: payer.stated ? payer.identifier?.value : undefined,
-        payee_as_written: payee.stated ? partIn(payee.asWritten) : undefined,
-        payee_identifier: payee.stated ? payee.identifier?.value : undefined,
-        buys: buys?.what,
-        method: text(row.method),
-        recorded: text(row.made_at),
-      }),
-    grounds: () => {
+    during: (on, zone) => validDuring(valid(), on, zone),
+    item: () => {
       const ends = partiesGrade(state, ctx, row);
       return {
-        basis: { cites: under === null ? [] : [under.document as Id<string>] },
-        grade: readingGrade(state, row),
-        ...(ends === null ? {} : { ends }),
+        record: id as Id<string>,
+        type: MONEY_FACT_TYPE,
+        shown: findParts({
+          ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: signed(figure) }),
+          as_printed: figure.asRead,
+          currency: text(row.currency),
+          kind: text(row.kind),
+          phase: text(row.phase),
+          stage: partIn(textOrNull(row.stage)),
+          basis: row.basis === "undetermined" ? null : text(row.basis),
+          debt_part: partIn(textOrNull(row.debt_part)),
+          balance_class: partIn(textOrNull(row.balance_class)),
+          fiscal_label: fiscal?.label,
+          payer_as_written: payer.stated ? partIn(payer.asWritten) : undefined,
+          payer_identifier: payer.stated ? payer.identifier?.value : undefined,
+          payee_as_written: payee.stated ? partIn(payee.asWritten) : undefined,
+          payee_identifier: payee.stated ? payee.identifier?.value : undefined,
+          buys: buys?.what,
+          method: text(row.method),
+          recorded: text(row.made_at),
+        }),
+        concerns: concerns(),
+        cites: cites(),
+        grounds: {
+          basis: { cites: under === null ? [] : [under.document as Id<string>] },
+          grade: readingGrade(state, row),
+          ...(ends === null ? {} : { ends }),
+        },
+        valid: valid(),
       };
     },
   };
@@ -193,7 +202,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): Candidate {
  *  to. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
-function facts(state: MoneyState, ctx: CallContext): Source {
+function facts(state: MoneyState, ctx: CallContext): FindSource {
   return function* (after) {
     let { at, id } = after ?? { at: "", id: "" };
     for (;;) {
@@ -227,11 +236,13 @@ function* recordedIn(state: MoneyState, ctx: CallContext, document: string): Ite
 /** What money declares to a search. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const moneyFind = (state: MoneyState): FindDeclaration => ({
-  fields: MONEY_FIND_FIELDS,
-  find: (ctx, ask) => find(facts(state.serve(), ctx), ask, state.zone(), MONEY_LOOK_MAX, /^\d{4}-/, MONEY_FIND_FIELDS),
-  count: (ctx, ask) => ({ ok: true, value: count(facts(state.serve(), ctx), ask, state.zone(), MONEY_LOOK_MAX) }),
+  ...searchOver(
+    MONEY_FIND_FIELDS,
+    () => ({ zone: state.zone(), most: MONEY_LOOK_MAX, places: /^\d{4}-/ }),
+    (ctx) => facts(state.serve(), ctx),
+  ),
   recordedAt: (ctx, ask) => ({
     ok: true,
-    value: recordedAt(recordedIn(state.serve(), ctx, ask.document), ask, MONEY_LOOK_MAX),
+    value: recordedWithin(recordedIn(state.serve(), ctx, ask.document), ask, MONEY_LOOK_MAX),
   }),
 });

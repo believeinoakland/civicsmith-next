@@ -9,11 +9,19 @@ import {
   type Acceptance,
   judgeUptake,
   newProposalId,
+  type ProposalSetAside,
   type Proposed,
+  type SettingAside,
   type Uptake,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type {
+  CitationRefused,
+  CitedPassage,
+  Page,
+  PositionMalformed,
+  UncheckedBound,
+} from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   NotAMember,
@@ -21,6 +29,7 @@ import type {
   PassageUnknown,
   Placement,
   PlacementAbsent,
+  ProposalAside,
   ProposalUnknown,
   TextMalformed,
   Theme,
@@ -40,7 +49,7 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { fold, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedIf } from "./shapes.ts";
+import { fold, heldBound, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedOf } from "./shapes.ts";
 import { runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
 
@@ -77,7 +86,7 @@ export function placementOf(row: Row): Placement {
     note: textOrNull(member ? row.note : row.proposal_note),
     at: text(member ? row.placed_at : row.proposed_at) as Instant,
     proposal: textOrNull(row.proposal) as WorkProposalId | null,
-    ...uncheckedIf(Number(row.unchecked) === 1),
+    ...uncheckedOf(row),
   };
 }
 
@@ -128,7 +137,7 @@ function placeIn(
   theme: string,
   target: CitedPassage,
   note: string | null,
-  unchecked: boolean,
+  unchecked: UncheckedBound | null,
   uptake: Uptake<ThemeProposal> | null = null,
 ): Placement {
   const targetKey = keyOf(target);
@@ -138,12 +147,12 @@ function placeIn(
   if (standing !== null)
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET standing = 'member', unchecked = ${unchecked ? 1 : 0}, placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET standing = 'member', unchecked = ${heldBound(unchecked)}, placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${uptake === null ? null : JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
     );
   else
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, ${unchecked ? 1 : 0}, 'member', ${ctx.caller}, ${at}, ${note})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, placed_by, placed_at, note) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, ${heldBound(unchecked)}, 'member', ${ctx.caller}, ${at}, ${note})`,
     );
   const placed = standingAt(tx, theme, targetKey);
   if (placed === null) throw new TypeError("ties: a placement written was not read back");
@@ -170,7 +179,7 @@ export async function placeRun(
   const judged = await mayCite(state, ctx, [target]);
   if (!judged.ok) return judged;
   return transact(state.store, state.attribution(ctx), (tx) =>
-    accept(placeIn(tx, state, ctx, args.theme, target, note, judged.value[0] === true)),
+    accept(placeIn(tx, state, ctx, args.theme, target, note, judged.value[0] ?? null)),
   );
 }
 
@@ -185,25 +194,28 @@ function proposalOf(value: unknown): ThemeProposal | null {
 
 /** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
  *  is and never demoted; a hunch standing there is answered as it is, under the proposal that
- *  made it, so one target never shows two placements. */
+ *  made it, so one target never shows two placements; one a member set aside there is not held again. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export async function proposeRun(
   state: TiesState,
   ctx: CallContext,
   args: Proposed<ThemeProposal>,
-): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown> {
+): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside> {
   const proposal = proposalOf(args.proposal);
   if (proposal === null) return refuse("arguments_malformed");
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [proposal.target]);
   if (!judged.ok) return judged;
-  const unchecked = judged.value[0] === true ? 1 : 0;
-  return transact(state.store, state.attribution(ctx), (tx) => {
+  const unchecked = heldBound(judged.value[0] ?? null);
+  return transact(state.store, state.attribution(ctx), (tx): Outcome<Placement, ProposalAside> => {
     const targetKey = keyOf(proposal.target);
     const standing = standingAt(tx, proposal.theme, targetKey);
     if (standing !== null) return accept(placementOf(standing));
+    // Each run reads the same documents, so a placement a member set aside would come back with every one.
+    const aside = sql`SELECT 1 AS held FROM ${PLACEMENT} WHERE theme = ${proposal.theme} AND target_key = ${targetKey} AND standing = 'hunch' AND ended = 'rejected' LIMIT 1`;
+    if (runIn(tx, aside).length > 0) return refuse("proposal_set_aside");
     runIn(
       tx,
       sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
@@ -259,7 +271,7 @@ export async function acceptRun(
   if (!first.ok) return first;
   const cited = await mayCite(state, ctx, [first.value.placed.target]);
   if (!cited.ok) return cited;
-  const unchecked = cited.value[0] === true;
+  const unchecked = cited.value[0] ?? null;
   // Read again, since the hunch may have been taken up or rejected while its passage was read.
   const now = read();
   if (!now.ok) return now;
@@ -272,6 +284,31 @@ export async function acceptRun(
       sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.now()} WHERE seq = ${Number(hunch.seq)}`,
     );
     return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked));
+  });
+}
+
+/** Sets a proposed placement aside as the member's own act: the hunch ends as rejected, with who, when and the reason
+ *  given or none. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function setAsideRun(
+  state: TiesState,
+  ctx: CallContext,
+  { proposal, reason }: SettingAside,
+): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | ProposalUnknown> {
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const [hunch] = state.rows(
+    sql`SELECT seq, document FROM ${PLACEMENT} WHERE proposal = ${proposal} AND standing = 'hunch' AND ended IS NULL`,
+  );
+  if (hunch === undefined || !state.sees(ctx, text(hunch.document))) return refuse("proposal_unknown");
+  const at = state.now();
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    runIn(
+      tx,
+      sql`UPDATE ${PLACEMENT} SET ended = 'rejected', ended_by = ${ctx.caller}, ended_at = ${at}, ended_reason = ${reason} WHERE seq = ${Number(hunch.seq)}`,
+    );
+    return accept({ proposal, by: ctx.caller, at, reason });
   });
 }
 

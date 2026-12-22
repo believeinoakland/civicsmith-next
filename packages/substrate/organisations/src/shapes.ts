@@ -79,12 +79,12 @@ export function stringsIn(value: unknown, out: string[] = [], depth = 0): string
 }
 
 /** A passage from outside, or `null`: a document's id and an extent the passage grammar reads, held as it reads it. The
- *  mark a held passage carries (`within`) may stand beside them and is set aside: the act that cites it asks again.
- *  Whether the call may see the document is asked of the record. */
+ *  mark a held passage carries (`within`, with its level and why) may stand beside them and is set aside: the act that
+ *  cites it asks again. Whether the call may see the document is asked of the record. */
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export function passage(value: unknown): CitedPassage | null {
-  if (!isObject(value) || !keysAre(value, ["document", "extent"], ["within"])) return null;
+  if (!isObject(value) || !keysAre(value, ["document", "extent"], ["within", "level", "why"])) return null;
   const document = idText(value.document);
   const read = readExtent(value.extent);
   if (document === null || !read.ok) return null;

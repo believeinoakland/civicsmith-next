@@ -63,7 +63,7 @@ import {
   RELATION,
   WITHDRAWAL,
 } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -232,7 +232,7 @@ export async function recordForceRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.ProvisionForce, ForceJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+): Answer<C.ProvisionForce, ForceJudgedCodes | C.CitationRefused | ProposalDecided> {
   return acted(state, ctx, taking, () => forceJudged(state, ctx, given, taking));
 }
 
@@ -368,7 +368,7 @@ export async function recordAdoptionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Adoption, AdoptionJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+): Answer<C.Adoption, AdoptionJudgedCodes | C.CitationRefused | ProposalDecided> {
   return acted(state, ctx, taking, () => adoptionJudged(state, ctx, given, taking));
 }
 
@@ -502,7 +502,7 @@ export async function recordImpositionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Imposition, ImpositionJudgedCodes | C.CitationRefused | C.ProposalAdopted> {
+): Answer<C.Imposition, ImpositionJudgedCodes | C.CitationRefused | ProposalDecided> {
   return acted(state, ctx, taking, () => impositionJudged(state, ctx, given, taking));
 }
 

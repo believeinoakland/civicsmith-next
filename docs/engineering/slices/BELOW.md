@@ -81,11 +81,31 @@ Each row of wave 2 below says **done** or **to do**.
 ## Left, in no unit yet
 
 - **Done.** `kernel/store`: the litigation hold an expunging proceeded under, on the act and its tombstone (`5qbxm3`); the hold check's answer outside a purge (`askHold`).
-- **To do.** `kernel/store`: tombstones read by table and key.
-- **To do.** `kernel/record`: a passage reader answers yes, no or cannot tell. The canon asks for the figure in a refusal (`5fyehr`), and the level and reason of a bound that went unchecked (`g89895`), as `found/passages`' `ExtentBounds` has them. Every dimension's refusal and mark then carry them. `kernel/ops` passes on why a document is held (`heldFor`, `b1pq6n`). Before `slice/content` fills the reader.
-- **To do.** One home for how a search is judged (conditions, order, pages, counts). Today `src/search.ts` stands in seven packages in three forms, each kept alike by hand: ties and time; money, organisations and contracts; obligations and analysis. Norms has its own.
-- **To do.** `substrate/obligations`: the recorder of transitions reads past 500 events of one entity by time's window (item 300). A window leaves out events with no date, which the read without one answers, so how those are kept is to be settled with it.
-- **To do.** `substrate/obligations`: naming a project as an obligation's focus asks `positionReader`, as analysis does (`wt0wed`).
-- **To do.** `substrate/ties`: a document released again reaches the pairs a derivation left out only at the entity's next resolution. `substrate/time`: the larger event an event is held `within` is kept with no attestation, so `readEvent` shows it to a call that may not see what states it.
-- **To do.** `substrate/contracts`: its walk answers a subcontract join to a call that may not see the document stating it, with no citation (`p80hn5`).
-- **To do.** `substrate/analysis`: `patternResults`' position is a row's number, which tells of results withheld (`m3nb22`).
+- **Done** (`claude/below4`). `kernel/store`: tombstones read by table and key (`tombstonesFor`).
+- **Done** (`claude/below4`). `kernel/record`: a passage reader answers `ExtentBounds`: yes, no with the figure (`5fyehr`), or cannot tell with the level and reason (`g89895`). `kernel/ops` passes on `outside` and `heldFor` (`b1pq6n`).
+- **Done** (`claude/below4`). `kernel/record`: a projector for each consumer, a bundle as a given version held it, and the writer on the feed; `PurgedBundle.openToTeam` is gone. `kernel/provenance`: a signed-in fetch that a run made.
+- **Done** (`claude/below4`). `kernel/authority` and `kernel/credentials`: the readers that fetch, network, public-read and the assistant need; a wrong password at any confirmation counts towards the sign-in pause; recovery codes and reset links ask for the password. `kernel/work`: the one shape of setting a proposal aside.
+- **Done** (`claude/below4-substrate`). Every dimension that cites: `outside` and `heldFor` in its refusals, and a bound's level and reason in its marks; the comments that say neither is told then go. Entities' `PassageJudge` carries `bounds`; analysis' `reader_cannot_tell` gives way to it.
+- **Done** (`claude/below4-substrate`). `substrate/money`, `time`, `ties`, `organisations`, `obligations`, `analysis`, `norms`: an op that sets a proposal aside, in work's shape (`parseSettingAside`), beside each op that accepts one. It keeps who, when and why; the open read leaves the proposal out and the accepting op refuses it.
+- **To do.** `kernel/store`: the writer that puts a copy back, and what an export must carry so that no id is issued again. Its contract is not written.
+- **Done** (`claude/below4-substrate`). One home for how a search is judged (conditions, order, pages, counts): the pure part in `found/query`, the asking in `kernel/dimension` (`searchOver`).
+- **Done** (`claude/below4-substrate`). `substrate/obligations`: the recorder of transitions reads past 500 events of one entity by time's window (item 300); undated events are read apart (`{ undated: true }`) and stated.
+- **Done** (`claude/below4-substrate`). `substrate/obligations`: naming a project as an obligation's focus asks `positionReader`, as analysis does (`wt0wed`).
+- **Done** (`claude/below4-substrate`). `substrate/ties`: a document released again reaches the pairs a derivation left out, asked again each hour. `substrate/time`: the larger event an event is held `within` is kept with its attestation, and shown only with it.
+- **Done** (`claude/below4-substrate`). `substrate/contracts`: a subcontract's join is as one not made to a call that may not see the document stating it (`p80hn5`).
+- **Done** (`claude/below4-substrate`). `substrate/analysis`: `patternResults`' position is a result's own key (`m3nb22`).
+- **Done** (`claude/below4-substrate`), as recommended; `0sqc31` names only a canceled meeting and is still to be folded. `substrate/time`: nothing timed from a meeting marked postponed is overdue: it is undetermined, with why.
+
+From the intake contracts (`contracts/integration-contracts-intake.md`, "What other packages must do", which says who asks for each):
+
+- **To do.** `kernel/store`: a third kind of file store, for files the system derives. The hold check stands there once now (`askHold`), so `registerHoldCheck` goes from the contracts of `intake/capture` and `intake/sources`, after checking that `askHold` serves `sources-clear`.
+- **To do.** `kernel/provenance`: more than one home for the same bytes (T1: `jar177`, `ep3cxn` against `72kdx3`, to be folded first); routes for a page's part and a redacted copy.
+- **To do.** `kernel/record`: a type's owner says who may release a restriction; "newer" goes by when the source last served each document; `cascadesSetOff` for findings in a project's scope.
+- **To do.** `kernel/credentials`, or whoever counts attempts: the hourly figures for log tools, and the Security screen's level and ranking by country (`pe24m0`, `a48ekq`, `a2kr29`).
+- **To do.** `kernel/notice`: the kinds of notice the intake packages raise.
+- **Done** (`claude/below4-substrate`). `substrate/time`: `recordDatedFacts` takes a member's request to interpret a part; each dated fact keeps every request and finding it was drawn for, and is answered only to a call that sees one.
+- **Done** (`claude/below4-substrate`). `substrate/entities`, `time`, `ties`: an op that marks a name, date or membership that a new reading of a document no longer gives.
+
+From the readers (notice `nbp17nm9g`, `../foundations/port/integration-readers3.md`, Left open, item 1):
+
+- **Done** (`claude/below4`). `substrate/analysis`: a workbook's formula that could not be read is found by lint (`formula_unread`), and what it may read is an undetermined input of the workbook's grade.

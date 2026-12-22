@@ -8,6 +8,7 @@ import type {
   FocusReader,
   FocusReaderRegistered,
   FocusUnknown,
+  FocusUnregistered,
   RecordHold,
   TypeNotOwned,
 } from "../contract.ts";
@@ -38,7 +39,7 @@ export function registerFocusReader(
 export function focusOf(
   given: RecordHold,
   bundle: Id<string>,
-): Outcome<Id<string> | null, BundleUnknown | FocusUnknown> {
+): Outcome<Id<string> | null, BundleUnknown | FocusUnknown | FocusUnregistered> {
   const hold = Hold.of(given);
   if (readReach(hold) === null || typeof bundle !== "string") return refuse("bundle_unknown");
   for (const reach of readReaches(hold)) {
@@ -51,9 +52,12 @@ export function focusOf(
     const type = row?.type ?? null;
     if (type === null && Number(row?.versions) !== 1) continue;
     if (reach.project !== null) return accept(reach.project as Id<string>);
+    if (type === null) return refuse("focus_unknown");
+    const reader = hold.kernel.focusReaders.get(String(type));
+    if (reader === undefined) return refuse("focus_unregistered");
     let answer: unknown;
     try {
-      answer = hold.kernel.focusReaders.get(String(type))?.(bundle);
+      answer = reader(bundle);
     } catch {
       return refuse("focus_unknown");
     }

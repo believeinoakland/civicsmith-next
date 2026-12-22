@@ -36,7 +36,15 @@ import type {
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  ProposalSetAside,
+  Proposed,
+  SettingAside,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitationRefused,
@@ -49,6 +57,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
 import type { Hop, Traverse } from "@civicsmith/substrate-traverse";
@@ -64,6 +73,7 @@ import {
   editSystemRule as editSystemRuleImpl,
   judgeFileMembership as judgeFileMembershipImpl,
   judgeSharedIdentifier as judgeSharedIdentifierImpl,
+  markFileMembershipsStale as markFileMembershipsStaleImpl,
   overlaps as overlapsImpl,
   PAIRS_DEFAULT as PAIRS_DEFAULTImpl,
   PAIRS_MAX as PAIRS_MAXImpl,
@@ -71,6 +81,7 @@ import {
   proposeForTheme as proposeForThemeImpl,
   readTheme as readThemeImpl,
   recordFileMemberships as recordFileMembershipsImpl,
+  setAsideThemeProposal as setAsideThemeProposalImpl,
   systemRules as systemRulesImpl,
   THEME_ID as THEME_IDImpl,
   THEME_PLACEMENT_WORK as THEME_PLACEMENT_WORKImpl,
@@ -228,14 +239,15 @@ export type AssertedBy =
   | { readonly by: "member"; readonly member: Actor };
 
 /** A connection as ties holds or derives it: its id; kind and nature; its two ends; who asserted it; its grade, which
- *  the record earns from how it was established and no caller offers; for a connection through an entity, the
- *  entity, each end's resolution grade and the weaker, which is the connection's one letter, shown first; the
- *  reference that determined it on each side (or `null`); the member's stated basis, or `null`; the passages it
- *  cites; whether it is labeled machine work graded as inferred; for a derived connection, its derivation (method and
- *  as-of date), from which with its kind and ends its id is made, so a leg can cite it as `traverse`'s `ChainHop`
- *  (`null` for any other); for an inferred membership in a file, the latest member's judgment of it (`null` until one
- *  is made, and for every other kind); and when it was made. It is `unchecked` where a passage it cites, or
- *  one a member chose on an end, is. */
+ *  the record earns from how it was established and no caller offers; for a connection through an entity, the entity,
+ *  each end's resolution grade and the weaker, which is the connection's one letter, shown first; the reference that
+ *  determined it on each side (or `null`); the member's stated basis, or `null`; the passages it cites; whether it is
+ *  labeled machine work graded as inferred; for a derived connection, its derivation (method and as-of date), from
+ *  which with its kind and ends its id is made, so a leg can cite it as `traverse`'s `ChainHop` (`null` for any other);
+ *  for an inferred membership in a file, the latest member's judgment of it (`null` until one is made, and for every
+ *  other kind); and when it was made. It is `unchecked` where a passage it cites, or one a member chose on an end, is,
+ *  at the bound of the first such passage; and `stale` where an inferred membership is no longer given by a later
+ *  reading of the document it was read in. */
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -260,7 +272,8 @@ export type Connection = {
   readonly derivation: Derivation | null;
   readonly judgment: MembershipJudgment | null;
   readonly at: Instant;
-} & Unchecked;
+} & Unchecked &
+  Stale;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave each connection kind. */
 export const connectionKinds: (ties: Ties) => Readonly<Record<ConnectionKind, RelationshipKindName>> =
@@ -335,21 +348,34 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
 
 /** The parts ties' records show, beside the fields above: a connection's ends (`from`, `to`), the label of each entity
  *  at an end or that it runs through (`label`), its stated `basis` and whether it is machine work graded as `inferred`,
- *  with a member's latest `verdict` on an inferred membership (`confirmed` or `rejected`), where one is given;
- *  a theme's `name` and `test`; a placement's or a proposal's `note`; and `unchecked`, as `Unchecked` says. A search's
- *  words are matched against the labels, the basis, the name, the test and the note, and never against a code, an id
- *  or a grade.
+ *  with a member's latest `verdict` on an inferred membership (`confirmed` or `rejected`), where one is given; a
+ *  theme's `name` and `test`; a placement's or a proposal's `note`; `unchecked`, the level at which a bound went
+ *  unchecked, with `unchecked_why`; and `stale`, when a later reading no longer gave an inferred membership. A search's
+ *  words are matched against the labels, the basis, the name, the test and the note, and never against a code, an id or
+ *  a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
  *  the document placed; any other is left out whole. Ties dates nothing in the world, so a search over days answers
  *  every record that otherwise matches as undetermined in them. One look reads at most 2,000 of the records the call
- *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in
- *  an order asked for, only the records looked at are ordered. */
+ *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in an
+ *  order asked for, only the records looked at are ordered. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
 export type TiesPart =
-  TiesField | "from" | "to" | "label" | "basis" | "inferred" | "verdict" | "name" | "test" | "note" | "unchecked";
+  | TiesField
+  | "from"
+  | "to"
+  | "label"
+  | "basis"
+  | "inferred"
+  | "verdict"
+  | "name"
+  | "test"
+  | "note"
+  | "unchecked"
+  | "unchecked_why"
+  | "stale";
 
 // ---- codes ----
 
@@ -435,8 +461,9 @@ export type BoundMalformed = "bound_malformed";
  *  documents that resolve to it, one per pair, each graded by its weaker end's strongest resolution, asserted by the
  *  system on the pair rule's current version, as the scheduler's consumer does for every entity whose resolutions
  *  changed. A pair with a document not released for use is never made: held already, it stays as it was; otherwise it
- *  is left out until a derivation runs after the document's release. With the pair rule turned off, it derives nothing.
- *  A derivation never runs through a declared relation or a theme. */
+ *  is left out, and the consumer, which asks again each hour whether the document is released, makes it once it is.
+ *  With the pair rule turned off, it derives nothing. A derivation never runs through a declared relation or a
+ *  theme. */
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:0s66kg — Whether pairs stop being materialized above some number of documents is left to measurement
@@ -640,6 +667,18 @@ export const recordFileMemberships: Op<
   "authored"
 > = recordFileMembershipsImpl;
 
+/** Takes memberships as they were recorded (at most as many as `recordFileMemberships` takes), and marks as stale those
+ *  that a new reading of the document their basis lies in no longer gives, saying how many it marked: one not held, one
+ *  the call may not see whole, or marked already, is passed over. Each still stands and is walked, with its judgments,
+ *  and shows the mark until it is recorded again. Called, as that is, by the slice that reads documents. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export const markFileMembershipsStale: Op<
+  { readonly memberships: readonly unknown[] },
+  { readonly marked: number },
+  ArgumentsMalformed,
+  "authored"
+> = markFileMembershipsStaleImpl;
+
 /** A member's judgment of an inferred membership: confirmed or rejected, with who, when and why. The latest stands;
  *  the grade does not change. */
 export type MembershipJudgment = {
@@ -743,17 +782,21 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
  *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
- *  already, it is answered as it is and nothing more is held. */
+ *  already, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
+ *  proposed in the theme again, or each run would bring it back; a member may still place it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
   "propose"
 > = proposeForThemeImpl;
 
-/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was rejected; or it is of
- *  something the caller may not see. */
+/** A member set aside or rejected a proposal of this very target in the theme. */
+export type ProposalAside = "proposal_set_aside";
+
+/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected;
+ *  or it is of something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
@@ -767,6 +810,18 @@ export const acceptThemeProposal: Op<
   ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
 > = acceptThemeProposalImpl;
+
+/** Takes a proposed placement and why, or `null` for no reason given, and sets it aside as the member's own act: the
+ *  hunch no longer stands and is never taken up, and it is kept with who set it aside, when and why. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const setAsideThemeProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideThemeProposalImpl;
 
 /** Takes a theme, a target and a reason, and withdraws a membership (its placer alone; an administrator may not) or
  *  rejects a hunch (any member), the act kept. */

@@ -1,12 +1,25 @@
 // Signing keys through credentials' ops in workerd: registering, revoking and approving, the roster, and whether a
 // signature under a key would be accepted now.
 import assert from "node:assert/strict";
-import { type Cover, deactivateMember, inviteMember, reactivateMember } from "@civicsmith/kernel-authority";
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import {
+  agreeOwner,
+  type Cover,
+  createProject,
+  deactivateMember,
+  inviteMember,
+  type ProjectId,
+  type ProjectName,
+  projectReader,
+  type Remark,
+  reactivateMember,
+} from "@civicsmith/kernel-authority";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type KeyEntry,
   keyRoster,
   keyStanding,
+  ownerKeyReader,
   registerMemberKey,
   registerOwnKey,
   revokeOwnKey,
@@ -17,6 +30,46 @@ import { actor, keyFor, OPERATOR_TOKEN, refusedWith, world } from "./support.ts"
 const brief = (entry: KeyEntry) => [entry.member, entry.status, entry.accepted, entry.why];
 
 export const Cases = casesObject({
+  // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+  "the owners' keys are those accepted now of who owns a project asked about, once each and in no telling order":
+    async (state) => {
+      const w = world(state);
+      const fay = await w.founded();
+      const ann = await w.member("ann", fay);
+      const bob = await w.member("bob", fay);
+      const shared = await w.project(fay, "Shared");
+      const own = await w.project(fay, "Own");
+      await w.joined(shared, fay, "ann", ann);
+      await w.joined(shared, fay, "bob", bob);
+      await w.done(fay, agreeOwner, { project: shared, member: actor("ann"), reason: "shares the work" as Remark });
+      const registered: readonly (readonly [string, string, number])[] = [
+        [fay, "fay", 9],
+        [ann, "ann", 5],
+        [ann, "ann", 1],
+        [bob, "bob", 3],
+      ];
+      for (const [session, member, seed] of registered) {
+        await w.done(session, registerOwnKey, { key: keyFor(seed) });
+        await w.done(fay, setKeyStatus, { member: actor(member), key: keyFor(seed), status: "approved" });
+      }
+      await w.done(ann, registerOwnKey, { key: keyFor(7) });
+      const { owners, revoked } = ownerKeyReader(w.started.root, projectReader(w.authority.root));
+      const of = (...seeds: readonly number[]) => seeds.map(keyFor).sort();
+      const nowhere = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
+      assert.deepEqual(owners([shared, own]), of(1, 5, 9), "never a participant's, nor one waiting for approval");
+      assert.deepEqual(owners([own, nowhere]), of(9));
+      assert.deepEqual([owners([]), owners([nowhere])], [[], []]);
+      const hidden = await w.done(fay, createProject, { name: "Hidden" as ProjectName, sight: "hidden" });
+      assert.deepEqual(owners([hidden.project]), of(9), "its holder, not this, leaves out what never published");
+
+      const standing = (seed: number) => revoked(keyFor(seed) as string as SshPublicKey);
+      await w.done(ann, revokeOwnKey, { key: keyFor(5) });
+      assert.deepEqual(owners([shared]), of(1, 9));
+      await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+      assert.deepEqual(owners([shared]), of(9));
+      assert.deepEqual([standing(5), standing(1), standing(7), standing(8)], [true, false, false, null]);
+    },
+
   // canon:t9ncqh — A signing key is registered only to an enrolled, active member
   // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
   "a member registers their own key, pending an administrator's approval, and every administrator reads it": async (
