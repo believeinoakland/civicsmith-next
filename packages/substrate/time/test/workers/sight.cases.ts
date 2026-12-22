@@ -6,7 +6,8 @@ import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, judge } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { addParticipant,
+import {
+  addParticipant,
   aliasAct,
   attest,
   chooseGoverning,
@@ -22,7 +23,9 @@ import { addParticipant,
   sequence,
   setStatus,
   setWhere,
-  splitEvent, timeline } from "../../contract.ts";
+  splitEvent,
+  timeline,
+} from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -95,9 +98,9 @@ export const Cases = casesObject({
     const larger = async (ctx: CallContext) => value(await act(w, readEvent, { event: vote.id }, ctx)).within;
     assert.deepEqual([await larger(w.ctx.ann), await larger(w.ctx.bo)], [session.id, null]);
     const around = async (ctx: CallContext) =>
-      value(
-        await act(w, timeline, { over: [session.id], from: null, to: null, limit: 10 }, ctx),
-      ).whatTheyDid.map((one) => one.id as string);
+      value(await act(w, timeline, { over: [session.id], from: null, to: null, limit: 10 }, ctx)).whatTheyDid.map(
+        (one) => one.id as string,
+      );
     assert.deepEqual([...(await around(w.ctx.ann))].sort(), [session.id, vote.id].sort());
     assert.deepEqual(await around(w.ctx.bo), [session.id]);
     // A relation Bo may see states it to him too.

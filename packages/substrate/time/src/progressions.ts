@@ -280,6 +280,7 @@ type PlacedItem = {
   readonly id: string;
   readonly when: DateTime | null;
   readonly canceled: boolean;
+  readonly postponed: boolean;
   readonly grade: Grade;
 };
 
@@ -307,11 +308,13 @@ function placedItem(
       id: item,
       when: view.when as DateTime | null,
       canceled: view.status === "canceled",
+      postponed: view.status === "postponed",
       grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
     };
   }
   if (!state.sees(ctx, item)) return null;
-  return { id: item, when: null, canceled: false, grade: grades().get(item) ?? { scale: "connection", letter: null } };
+  const grade = grades().get(item) ?? { scale: "connection", letter: null };
+  return { id: item, when: null, canceled: false, postponed: false, grade };
 }
 
 /** The stages that presuppose the stage, directly or not. */
@@ -460,9 +463,13 @@ function readStages(
     }
     if (stage.timing === null || anchors.length === 0)
       return read({ state: "not_yet_due", due: null, why: null, level: null });
-    const anchor = anchors.find((item) => item.when !== null);
-    if (anchor === undefined || anchor.when === null)
-      return read({ state: "undetermined", due: null, why: "anchor_undated", level: null });
+    // A meeting put off did not happen on the day it still holds, so nothing is counted from that day.
+    // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+    const anchor = anchors.find((item) => item.when !== null && !item.postponed);
+    if (anchor === undefined || anchor.when === null) {
+      const why = anchors.some((item) => item.postponed) ? "anchor_postponed" : "anchor_undated";
+      return read({ state: "undetermined", due: null, why, level: null });
+    }
     const due = stageDue(state, stage.timing, anchor.when);
     if (due === null) return read({ state: "undetermined", due: null, why: "calendar_undetermined", level: null });
     const last = latestOf(due);

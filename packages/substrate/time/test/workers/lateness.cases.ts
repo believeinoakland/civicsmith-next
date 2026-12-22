@@ -136,18 +136,25 @@ export const Cases = casesObject({
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "a meeting canceled, still to come, or merged into another is no case of its own": async (s) => {
-    const w = await world(s);
-    await flow(w);
-    const council = await entity(w, "body", "Harbor Council");
-    const canceled = await event(w, "meeting", "2026-02-01", [], "canceled");
-    await place(w, council, "meeting", canceled.id);
-    await met(w, council, "2027-03-01");
-    const kept = await met(w, council, "2026-03-01", "2026-05-01");
-    const again = await met(w, council, "2026-03-01");
-    await wrote(w, mergeEvents, { keep: kept.id, absorb: again.id, reason: "One meeting." });
-    assert.deepEqual(count(w, asked(council)), [1, 1, 0]);
-  },
+  "a meeting canceled, still to come, or merged into another is no case of its own, and one put off cannot be told":
+    async (s) => {
+      const w = await world(s);
+      await flow(w);
+      const council = await entity(w, "body", "Harbor Council");
+      const canceled = await event(w, "meeting", "2026-02-01", [], "canceled");
+      await place(w, council, "meeting", canceled.id);
+      await met(w, council, "2027-03-01");
+      const kept = await met(w, council, "2026-03-01", "2026-05-01");
+      const again = await met(w, council, "2026-03-01");
+      await wrote(w, mergeEvents, { keep: kept.id, absorb: again.id, reason: "One meeting." });
+      assert.deepEqual(count(w, asked(council)), [1, 1, 0]);
+      const board = await entity(w, "body", "Port Board");
+      const postponed = await event(w, "meeting", "2026-02-01", [], "postponed");
+      await place(w, board, "meeting", postponed.id);
+      const minutes = await event(w, "publication", "2026-06-10");
+      await place(w, board, "minutes", minutes.id);
+      assert.deepEqual(count(w, asked(board)), [0, 1, 1], "put off, its day may be the old one, so it cannot be told");
+    },
 
   // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document

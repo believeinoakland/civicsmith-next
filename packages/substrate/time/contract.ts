@@ -1187,13 +1187,15 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `calendar_undetermined`, the count on the
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and the day it
+ *  holds may be the old one, so nothing is overdue for it; `calendar_undetermined`, the count on the
  *  calendar is undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined.
  *  Codes, whose words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type StageUndetermined =
-  "order_undetermined" | "anchor_undated" | "calendar_undetermined" | "basis_undetermined";
+  "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
 
 /** What a stage of an instance reads, derived on every read and never stored: its placed items, an event or a document
  *  the call may not see left out as if it were not placed; its state, which is present, not yet due, overdue (on the
@@ -1389,10 +1391,12 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
  *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
  *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by the
- *  day it states it was published, or by the whole span of those days where it states several. A case bears lateness out where everything belonging to it was met after the last day, on every reading
- *  of the dates; does not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
+ *  day it states it was published, or by the whole span of those days where it states several. A case
+ *  bears lateness out where everything belonging to it was met after the last day, on every reading of the dates; does
+ *  not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
  *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
- *  missing or a band does not settle it; or where what was placed is dated before the case. */
+ *  missing or a band does not settle it; where the case is an event put off, whose day may be the old one; or where
+ *  what was placed is dated before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
