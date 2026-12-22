@@ -10,6 +10,7 @@
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",

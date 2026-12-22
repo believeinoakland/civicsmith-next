@@ -31,7 +31,9 @@ export class Ended extends Error {
   }
 }
 
-type Filled = Readonly<Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at", string | number>>>;
+type Filled = Readonly<
+  Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at" | "password", string | number>>
+>;
 
 const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "unreachable",
@@ -46,6 +48,9 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "copy_disturbed",
   "migration_failed",
   "row_malformed",
+  "administrator_absent",
+  "founder_first",
+  "already_entered",
 ]);
 
 const isPlain = (code: unknown): code is string => typeof code === "string" && /^[a-z0-9_]{1,64}$/.test(code);
