@@ -42,6 +42,8 @@ What they ask of slices not yet written, and of the composition root, stands in 
 
 ## Technical questions, for the coordinator
 
+*Decided and folded the same day: harvest map §6 item 315, and `FOR-BOB-level0-sorted.md`, whose last section lists the contract changes that follow.*
+
 The contracts follow each recommendation meanwhile. **Four entries should be folded for the canon to agree with what is now written:** `sxfc7j` (an inference statement's direction is in the fingerprint), `7senfn` (four more authorities for a look), `dwbk5b` (what the internet frontier reads) and `p45szj` (which lens has no fingerprint). The units asked for the first three before approval.
 
 | Unit | Questions |
