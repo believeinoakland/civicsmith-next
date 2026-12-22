@@ -258,6 +258,7 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
   const madeSeen = made !== null && (state.normRow(ctx, made) !== null || factSeen(state, ctx, made) !== null);
   return {
     id: text(row.id) as C.ProposalId,
+    request: textOrNull(row.request) as C.HeldProposal["request"],
     proposal: json(row.proposal),
     by: text(row.proposer) as C.HeldProposal["by"],
     machine: Number(row.machine) === 1,

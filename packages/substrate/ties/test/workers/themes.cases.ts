@@ -188,10 +188,15 @@ export const Cases = casesObject({
     ).written;
     assert.deepEqual([edited.target, edited.note, edited.standing], [onPage(document, 4), "page 5 instead", "member"]);
     const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
-    assert.deepEqual(
-      read.hunches.map((p) => p.target),
-      [onPage(document, 2)],
-    );
+    assert.deepEqual(read.hunches, [], "a hunch taken up elsewhere no longer stands");
+    const third = value(
+      await act(
+        w,
+        proposeForTheme,
+        { request: await request(w, theme.id), proposal: { theme: theme.id, target: onPage(document, 3), note: "c" } },
+        w.ctx.assistant,
+      ),
+    ).proposal;
     refusedWith(
       await act(w, acceptThemeProposal, { proposal: `proposal-${"0".repeat(32)}`, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
@@ -210,14 +215,14 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, acceptThemeProposal, {
-        proposal: second,
+        proposal: third,
         taken: { uptake: "own_words", content: { theme: "THEME-2026-9999", target: onPage(document, 4), note: "x" } },
       }),
       "theme_unknown",
     );
     refusedWith(
       await act(w, acceptThemeProposal, {
-        proposal: second,
+        proposal: third,
         taken: { uptake: "own_words", content: { theme: theme.id, target: onPage("CAP-2026-9999"), note: "x" } },
       }),
       "passage_unknown",
@@ -370,4 +375,69 @@ export const Cases = casesObject({
     );
     assert.equal(heldAndVisible(w.captures.hold, w.ctx.ann, theme.id).ok, true);
   },
+
+  // canon:3c03sk — Proposal
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a proposal is decided once, however it is decided, by a member who may see it, and its uptake is kept each time":
+    async (state) => {
+      const w = await world(state);
+      const theme = await declared(w);
+      const document = capture(w);
+      const proposing = async (target: unknown) =>
+        value(
+          await act(
+            w,
+            proposeForTheme,
+            { request: null, proposal: { theme: theme.id, target, note: "maybe" } },
+            w.ctx.assistant,
+          ),
+        ).proposal as string;
+      const accept = (proposal: string, content: unknown = null, ctx = w.ctx.ann) =>
+        act(
+          w,
+          acceptThemeProposal,
+          { proposal, taken: content === null ? { uptake: "as_proposed" } : { uptake: "edited", content } },
+          ctx,
+        );
+      const to = (page: number) => ({ theme: theme.id, target: onPage(document, page), note: "there" });
+      const kept = (proposal: string) => {
+        const [table] = state.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%ties%placement'")
+          .toArray();
+        const row = state.storage.sql
+          .exec(`SELECT standing, ended, uptake FROM "${table?.name}" WHERE proposal = ?`, proposal)
+          .one();
+        return [row.standing, row.ended, row.uptake === null ? null : JSON.parse(String(row.uptake))];
+      };
+
+      const rejected = await proposing(onPage(document, 1));
+      value(await act(w, withdrawFromTheme, { theme: theme.id, target: onPage(document, 1), reason: "no" }, w.ctx.bo));
+      refusedWith(await accept(rejected), "proposal_unknown");
+      assert.deepEqual(kept(rejected), ["hunch", "rejected", null]);
+
+      const whole = await proposing(onPage(document, 2));
+      value(await accept(whole));
+      refusedWith(await accept(whole), "proposal_unknown");
+      assert.deepEqual(kept(whole), ["member", null, { uptake: "as_proposed" }]);
+
+      const moved = await proposing(onPage(document, 3));
+      value(await accept(moved, to(4)));
+      for (const who of [w.ctx.bo, w.ctx.ann]) refusedWith(await accept(moved, to(5), who), "proposal_unknown");
+      assert.deepEqual(kept(moved), ["hunch", "taken_up", { uptake: "edited", content: to(4) }]);
+
+      value(await act(w, placeInTheme, { theme: theme.id, target: onPage(document, 9), note: null }, w.ctx.bo));
+      const onto = await proposing(onPage(document, 6));
+      const answered = value(await accept(onto, to(9))).written;
+      assert.equal(answered.byHandle, "bo", "a membership standing there is answered as it is");
+      assert.deepEqual(kept(onto), ["hunch", "taken_up", { uptake: "edited", content: to(9) }]);
+
+      const secret = await proposing(onPage(capture(w, { hidden: true }), 1));
+      refusedWith(await accept(secret, null, w.ctx.bo), "proposal_unknown");
+      refusedWith(await accept(secret, to(7), w.ctx.bo), "proposal_unknown");
+      value(await accept(secret));
+
+      const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
+      assert.deepEqual([read.members.length, read.hunches.length], [4, 0]);
+    },
 });

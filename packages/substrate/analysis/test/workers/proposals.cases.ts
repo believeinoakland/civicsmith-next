@@ -6,6 +6,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptAnalysisProposal,
   addWorkbook,
+  calculationsOf,
+  openAnalysisProposals,
   proposeToAnalysis,
   readCalculation,
   readTable,
@@ -17,6 +19,7 @@ import {
   capture,
   captured,
   column,
+  failUptakes,
   looked,
   page,
   refusedWith,
@@ -211,5 +214,112 @@ export const Cases = casesObject({
       const read = await looked(w, readTable, { table: made as string, after: null, limit: 1 });
       assert.equal(read.table.columns[1]?.type, kinds[taken]);
     }
+  },
+
+  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "open proposals are found and decided only by a member whose own suggestions are on, who sees what they rest on, and a member's only by them":
+    async (s) => {
+      const w = await world(s);
+      const plain = value(await table(w, CSV, COLUMNS)).written.key;
+      const secret = value(
+        await table(w, "office\r\nClerk\r\n", [column("office")], {
+          capture: capture(w, "office\r\nPorts\r\n", true),
+        }),
+      ).written.key;
+      const types = { types: { table: plain, columns: [column("office"), column("closed", "boolean")] } };
+      const hidden = { types: { table: secret, columns: [column("office", "string")] } };
+      const send = async (proposal: unknown, ctx = w.ctx.assistant) =>
+        (await looked(w, proposeToAnalysis, { request: requestId(1), proposal }, ctx)).proposal;
+      const open = async (ctx = w.ctx.ann) =>
+        (await looked(w, openAnalysisProposals, { request: requestId(1), after: null, limit: 10 }, ctx)).items;
+      const accept = (proposal: string, taken: unknown, ctx = w.ctx.ann) =>
+        act(w, acceptAnalysisProposal, { proposal, taken }, ctx);
+      const first = await send(types);
+      const second = await send(hidden);
+      await wrote(w, switchSuggestions, { on: true }, w.ctx.bo);
+      assert.deepEqual(await open(), [], "Ann's own suggestions are off");
+      refusedWith(await accept(first, { uptake: "as_proposed" }), "proposal_unknown");
+      const [found, ...more] = await open(w.ctx.bo);
+      assert.deepEqual(more, [], "the one on a hidden capture is not found");
+      assert.deepEqual([found?.id, found?.by, found?.machine, found?.proposal], [first, "ai-1", true, types]);
+      refusedWith(await accept(second, { uptake: "edited", content: types }, w.ctx.bo), "proposal_unknown");
+      await wrote(w, switchSuggestions, { on: true });
+      const own = await send(types, w.ctx.ann);
+      assert.deepEqual(
+        (await open()).map((one) => [one.id, one.machine]),
+        [
+          [first, true],
+          [second, true],
+          [own, false],
+        ],
+      );
+      assert.deepEqual(
+        (await open(w.ctx.bo)).map((one) => one.id),
+        [first],
+      );
+      refusedWith(await accept(own, { uptake: "as_proposed" }, w.ctx.bo), "proposal_unknown");
+      value(await accept(first, { uptake: "as_proposed" }, w.ctx.bo));
+      assert.deepEqual(
+        (await open()).map((one) => one.id),
+        [second, own],
+      );
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances at once make one act, and an act whose uptake is not kept is not kept either": async (s) => {
+    const w = await world(s);
+    await wrote(w, switchSuggestions, { on: true });
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const book = (
+      await wrote(w, addWorkbook, {
+        capture: capture(w, spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }])),
+        question: "q",
+        period: YEAR,
+        focus: null,
+      })
+    ).calculation;
+    const typed = [column("office"), column("closed", "boolean")];
+    const proposals = [
+      {
+        recipe: {
+          question: "How many requests?",
+          kind: "count",
+          terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+          period: YEAR,
+          inputs: [{ name: "requests", ref: { table: t.key } }],
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [{ name: "requests", kind: "table" }],
+            steps: [{ as: "n", op: "count", from: "requests" }],
+            output: "n",
+          },
+        },
+      },
+      { types: { table: t.key, columns: typed } },
+      { lint: { calculation: book, kind: "error_value", sheet: "M", cell: "A1", words: "no row was found" } },
+    ];
+    const held = async () => [
+      (await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 })).items.length,
+      (await looked(w, readWorkbook, { calculation: book })).lint[0]?.notes.length,
+    ];
+    const made: unknown[] = [];
+    for (const proposal of proposals) {
+      const id = (await looked(w, proposeToAnalysis, { request: null, proposal }, w.ctx.assistant)).proposal;
+      const accept = () => act(w, acceptAnalysisProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const before = await held();
+      const mend = failUptakes(s);
+      await assert.rejects(accept(), TypeError);
+      mend();
+      assert.deepEqual(await held(), before, `nothing of the act stands: ${Object.keys(proposal)}`);
+      const both = await Promise.all([accept(), accept()]);
+      assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+      for (const one of both) if (one.ok) made.push(one.value.written.made);
+    }
+    assert.deepEqual(await held(), [1, 1]);
+    const table_ = await looked(w, readTable, { table: made[1] as string, after: null, limit: 10 });
+    assert.deepEqual([table_.table.columns[1]?.type, table_.rows.items.length], ["boolean", 2]);
   },
 });

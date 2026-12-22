@@ -115,8 +115,8 @@ export const Cases = casesObject({
       for (const [n, id] of ids.entries()) {
         const read = value(await act(w, readProposal, { proposal: id }));
         assert.deepEqual(
-          [read.by, read.proposal, read.adoptedAs],
-          [proposed[n]?.by.caller, proposed[n]?.proposal, id === last ? made : null],
+          [read.by, read.request, read.proposal, read.adoptedAs],
+          [proposed[n]?.by.caller, proposed[n]?.request, proposed[n]?.proposal, id === last ? made : null],
         );
       }
       // Bo, who answered the same request, still learns nothing of the proposal made for a project he may not see.

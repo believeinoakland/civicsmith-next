@@ -82,18 +82,25 @@ export class Kernel {
   }
 
   // The hand-over is given at registration and never with a request, since the member's route keeps its requests
-  // durably and could keep no function beside them.
+  // durably and could keep no function beside them. The hand-over works only for the route that holds the
+  // registration, so one given to a route whose registration then failed hands nothing over.
   register(route: Route): Outcome<true, RouteRegistered> {
     this.#assertOpen();
     if (route.route === "member") {
       if (this.#member !== null) return refuse("route_registered");
       if (typeof route.registered !== "function")
         throw new TypeError("work: the member's route takes the hand-over as it is registered");
-      const handOver: HandOver = (ctx, request) => this.#handOverTo(ctx, request);
-      route.registered(handOver);
+      assertTakes(route);
+      const handOver: HandOver = async (ctx, request) => {
+        if (this.#member !== route)
+          throw new TypeError("work: only the registered member's route hands a request over");
+        return await this.#handOverTo(ctx, request);
+      };
+      assertNoPromise(route.registered(handOver));
       this.#member = route;
     } else if (route.route === "assistant") {
       if (this.#assistant !== null) return refuse("route_registered");
+      assertTakes(route);
       this.#assistant = route;
     } else {
       throw new TypeError("work: a route is the member's or the assistant's");
@@ -164,6 +171,20 @@ export class Kernel {
       subject: subject as Id<string> | null,
     });
   }
+}
+
+/** Throws unless the route takes requests. */
+function assertTakes(route: Route): void {
+  if (typeof route.take !== "function") throw new TypeError("work: a route takes the requests it is given");
+}
+
+/** Throws where a route answered its hand-over with a promise: registration is synchronous, so nothing would await it.
+ *  The promise's own failure is taken here, or it would be left unhandled beside the defect thrown. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+function assertNoPromise(answered: unknown): void {
+  if (typeof answered !== "object" || answered === null || !("then" in answered)) return;
+  Promise.resolve(answered).catch(() => undefined);
+  throw new TypeError("work: the member's route keeps its hand-over at once, and answers no promise");
 }
 
 /** A package's hold at run time: the kernel and the package's kinds by name, both private. */

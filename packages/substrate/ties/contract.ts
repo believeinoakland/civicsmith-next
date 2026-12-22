@@ -618,10 +618,14 @@ export const proposeForTheme: Op<
   "propose"
 > = proposeForThemeImpl;
 
-/** No proposal of that id is held. */
+/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was rejected; or it is of
+ *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposed placement and places it as the member's act, the uptake kept. */
+/** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
+ *  becomes the membership or, where the member's content names another target, ends, taken up. A membership standing at
+ *  that target already is answered as it is. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,

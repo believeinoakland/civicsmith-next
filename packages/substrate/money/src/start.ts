@@ -28,7 +28,7 @@ import { seenRow } from "./facts.ts";
 import { authorityChainRun, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
-import { acceptMoneyProposalRun, proposeToMoneyRun } from "./proposals.ts";
+import { acceptMoneyProposalRun, openMoneyProposalsRun, proposeToMoneyRun } from "./proposals.ts";
 import { factsFromPassageRun, moneyOfRun, readFactRun, reconcileRun, summableRun } from "./reads.ts";
 import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun } from "./record.ts";
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
@@ -103,6 +103,7 @@ export function startMoney(
     provide(D.detectors, detectorsRun),
     provide(D.detectorResults, detectorResultsRun),
     provide(D.proposeToMoney, proposeToMoneyRun),
+    provide(D.openMoneyProposals, openMoneyProposalsRun),
     provide(D.acceptMoneyProposal, acceptMoneyProposalRun),
   ];
   for (const provided of provisions) {

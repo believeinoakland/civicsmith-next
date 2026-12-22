@@ -1,11 +1,20 @@
 // What the assistant proposes, held apart and labeled, and the member's act that takes it up.
 import assert from "node:assert/strict";
+import { entitiesByAlias } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptOrganisationsProposal, type Line, proposeToOrganisations, readLine } from "../../contract.ts";
+import {
+  acceptOrganisationsProposal,
+  type Line,
+  linesOf,
+  openOrganisationsProposals,
+  proposeToOrganisations,
+  readLine,
+} from "../../contract.ts";
 import {
   act,
   document,
   entity,
+  failUptakes,
   looked,
   onPage,
   refusedWith,
@@ -114,5 +123,111 @@ export const Cases = casesObject({
       });
       assert.equal((await looked<unknown, Line, string>(w, readLine, { line: made })).capacity, capacities[taken]);
     }
+  },
+
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside":
+    async (s) => {
+      const w = await world(s);
+      const send = async (request: string | null, proposal: unknown, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToOrganisations, { request, proposal }, ctx)).proposal;
+      const open = async (request: string | null, after: string | null = null, limit = 10, ctx = w.ctx.ann) =>
+        value(await act(w, openOrganisationsProposals, { request, after, limit }, ctx));
+      const secret = { person: { label: "Jo Park", passage: onPage(document(w, true)) } };
+      const plain = { person: { label: "Pat Lee", passage: onPage(document(w)) } };
+      const first = await send(requestId(1), secret);
+      const second = await send(requestId(1), plain, w.ctx.ann);
+      const again = await send(null, plain);
+      assert.notEqual(again, second, "the same sent again is held again, under its own id");
+      assert.deepEqual((await open(requestId(1))).items, [
+        {
+          id: first,
+          request: requestId(1),
+          proposal: secret,
+          by: "ai-1",
+          machine: true,
+          at: (await open(null)).items[0]?.at,
+        },
+        {
+          id: second,
+          request: requestId(1),
+          proposal: plain,
+          by: "ann",
+          machine: false,
+          at: (await open(null)).items[1]?.at,
+        },
+      ]);
+      const ids = async (...asked: Parameters<typeof open>) => {
+        const { items, next } = await open(...asked);
+        return [items.map((one) => one.id), next];
+      };
+      assert.deepEqual(await ids(null, null, 2), [[first, second], second]);
+      assert.deepEqual(await ids(null, second, 2), [[again], null]);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[second, again], null], "neither listed nor counted");
+      refusedWith(
+        await act(w, openOrganisationsProposals, { request: null, after: first, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+      );
+      refusedWith(
+        await act(w, openOrganisationsProposals, { request: null, after: null, limit: 0 }),
+        "arguments_malformed",
+      );
+      for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
+        refusedWith(
+          await act(w, acceptOrganisationsProposal, { proposal: first, taken }, w.ctx.bo),
+          "proposal_unknown",
+          taken.uptake,
+        );
+      value(await act(w, acceptOrganisationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances at once make one act, and an act whose uptake is not kept is not kept either": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const from = await entity(w, "person", "Pat Lee");
+    const to = await entity(w, "office", "Town Clerk");
+    const line = { kind: "holds", from, to, role: null, capacity: "appointed", passage: onPage(doc) };
+    const proposals = [{ person: { label: "Jo Park", passage: onPage(doc) } }, { line }];
+    const held = async () => [
+      value(await act(w, entitiesByAlias, { alias: "Jo Park" })).length,
+      (
+        await looked(w, linesOf, {
+          entity: from,
+          kinds: ["holds"],
+          direction: "both",
+          withdrawn: false,
+          after: null,
+          limit: 10,
+        })
+      ).items.length,
+    ];
+    for (const proposal of proposals) {
+      const id = value(await act(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant)).proposal;
+      const accept = () => act(w, acceptOrganisationsProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const before = await held();
+      const mend = failUptakes(s);
+      await assert.rejects(accept(), TypeError);
+      mend();
+      assert.deepEqual(await held(), before, `nothing of the act stands: ${Object.keys(proposal)}`);
+      const both = await Promise.all([accept(), accept()]);
+      assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+    }
+    assert.deepEqual(await held(), [1, 1]);
+  },
+
+  "a proposed person the registry refuses leaves the proposal open, to be taken up edited": async (s) => {
+    const w = await world(s);
+    const passage = onPage(document(w));
+    const proposal = { person: { label: "—", passage } };
+    const id = value(await act(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant)).proposal;
+    const accept = (taken: unknown) => act(w, acceptOrganisationsProposal, { proposal: id, taken });
+    refusedWith(await accept({ uptake: "as_proposed" }), "text_malformed");
+    value(await accept({ uptake: "edited", content: { person: { label: "Jo Park", passage } } }));
+    refusedWith(await accept({ uptake: "as_proposed" }), "proposal_unknown");
   },
 });

@@ -5,7 +5,9 @@ import {
   acceptMoneyProposal,
   actInSet,
   createSet,
+  factsFromPassage,
   fundTypeOf,
+  openMoneyProposals,
   proposeToMoney,
   readFact,
   readSet,
@@ -17,6 +19,7 @@ import {
   document,
   entity,
   fact,
+  failUptakes,
   looked,
   onPage,
   PROJECT_A,
@@ -447,4 +450,116 @@ export const Cases = casesObject({
       });
       refusedWith(await propose(3, { set: attribution.set, fact: a, reason: "paid on it" }), "arguments_malformed");
     },
+
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside":
+    async (s) => {
+      const w = await world(s);
+      const read = (doc: string) => ({
+        fact: {
+          figure: "$12,000",
+          kind: "expenditure",
+          phase: "adopted",
+          stage: null,
+          basis: "budgetary",
+          period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+          passage: onPage(doc, 3),
+        },
+      });
+      const send = async (request: string | null, proposal: unknown, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToMoney, { request, proposal }, ctx)).proposal;
+      const open = async (request: string | null, after: string | null = null, limit = 10, ctx = w.ctx.ann) =>
+        value(await act(w, openMoneyProposals, { request, after, limit }, ctx));
+      const secret = read(document(w, true));
+      const plain = read(document(w));
+      const first = await send(requestId(1), secret);
+      const second = await send(requestId(1), plain, w.ctx.ann);
+      const again = await send(null, plain);
+      assert.notEqual(again, second, "the same sent again is held again, under its own id");
+      assert.deepEqual((await open(requestId(1))).items, [
+        {
+          id: first,
+          request: requestId(1),
+          proposal: secret,
+          by: "ai-1",
+          machine: true,
+          at: (await open(null)).items[0]?.at,
+        },
+        {
+          id: second,
+          request: requestId(1),
+          proposal: plain,
+          by: "ann",
+          machine: false,
+          at: (await open(null)).items[1]?.at,
+        },
+      ]);
+      const ids = async (...asked: Parameters<typeof open>) => {
+        const { items, next } = await open(...asked);
+        return [items.map((one) => one.id), next];
+      };
+      assert.deepEqual(await ids(null, null, 2), [[first, second], second]);
+      assert.deepEqual(await ids(null, second, 2), [[again], null]);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[second, again], null], "neither listed nor counted");
+      refusedWith(
+        await act(w, openMoneyProposals, { request: null, after: first, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+      );
+      refusedWith(await act(w, openMoneyProposals, { request: null, after: null, limit: 0 }), "arguments_malformed");
+      for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
+        refusedWith(
+          await act(w, acceptMoneyProposal, { proposal: first, taken }, w.ctx.bo),
+          "proposal_unknown",
+          taken.uptake,
+        );
+      value(await act(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const a = await fact(w, document(w));
+      const inclusion = { inclusion: { set, fact: a, reason: "the same paving job" } };
+      const including = await send(requestId(2), inclusion);
+      assert.deepEqual(await ids(requestId(2)), [[including], null]);
+      w.clock.advance(5);
+      await wrote(w, actInSet, { set, fact: a, act: "exclude", reason: "another job" });
+      assert.deepEqual(await ids(requestId(2)), [[], null], "a member's own act in the trail decided it");
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances at once make one act, and an act whose uptake is not kept is not kept either": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const a = await fact(w, doc);
+    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const read = (doc: string) => ({
+      fact: {
+        figure: "$12,000",
+        kind: "expenditure",
+        phase: "adopted",
+        stage: null,
+        basis: "budgetary",
+        period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        passage: onPage(doc, 3),
+      },
+    });
+    const proposals = [read(doc), { inclusion: { set, fact: a, reason: "the same paving job" } }];
+    const held = async () => [
+      (await looked(w, factsFromPassage, { passage: onPage(doc, 3), limit: 10 })).facts.length,
+      (await looked(w, readSet, { set, at: null })).acts.length,
+    ];
+    for (const proposal of proposals) {
+      const id = (await looked(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant)).proposal;
+      const accept = () => act(w, acceptMoneyProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const before = await held();
+      const mend = failUptakes(s);
+      await assert.rejects(accept(), TypeError);
+      mend();
+      assert.deepEqual(await held(), before, `nothing of the act stands: ${Object.keys(proposal)}`);
+      const both = await Promise.all([accept(), accept()]);
+      assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+    }
+    assert.deepEqual(await held(), [1, 1]);
+  },
 });

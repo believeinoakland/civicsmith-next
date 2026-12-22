@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
 import { type MeasuredEvidence, type OccurrenceEvidence, obligationOf } from "@civicsmith/substrate-obligations";
 import type {
@@ -128,17 +128,26 @@ export async function createRun(state: AnalysisState, ctx: CallContext, given: u
   return createFrom(state, ctx, args.value);
 }
 
-/** Creates a calculation from what is given, already parsed: the act `createCalculation` and an adopted proposal
- *  perform. */
-export async function createFrom(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: Parameters<typeof askedOf>[0] & {
-    readonly methodNote: string | null;
-    readonly evidenceOf: readonly unknown[];
-    readonly focus: string | null;
-  },
-) {
+/** Creates a calculation from what is given, already parsed. */
+async function createFrom(state: AnalysisState, ctx: CallContext, given: CalculationGiven) {
+  const judged = await judgeCalculation(state, ctx, given);
+  if (!judged.ok) return judged;
+  const id = state.write(ctx, judged.value);
+  const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
+  if (row === undefined) throw new TypeError("analysis: a created calculation was not held");
+  return accept(calculationOf(ctx, row));
+}
+
+/** What a calculation is created from, already parsed. */
+type CalculationGiven = Parameters<typeof askedOf>[0] & {
+  readonly methodNote: string | null;
+  readonly evidenceOf: readonly unknown[];
+  readonly focus: string | null;
+};
+
+/** Judges and computes a calculation from what is given, and returns what writes it in a transaction, answering its id:
+ *  the act `createCalculation` and an adopted proposal perform. */
+export async function judgeCalculation(state: AnalysisState, ctx: CallContext, given: CalculationGiven) {
   const asked = askedOf(given);
   if ("ok" in asked) return refused(asked);
   const note = given.methodNote === null ? null : given.methodNote.trim();
@@ -153,7 +162,7 @@ export async function createFrom(
   const evidence = evidenceOf(state, ctx, given.evidenceOf, asked.period);
   if (typeof evidence === "string") return refuse(evidence);
   const now = state.now();
-  const id = state.write(ctx, (tx) => {
+  return accept((tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
@@ -165,11 +174,8 @@ export async function createFrom(
         append(tx, CALC_EVIDENCE, { calculation: made, obligation: one.obligation, occurrence: one.occurrence }),
         "a calculation's evidence",
       );
-    return made;
+    return made as CalculationId;
   });
-  const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-  if (row === undefined) throw new TypeError("analysis: a created calculation was not held");
-  return accept(calculationOf(ctx, row));
 }
 
 /** Answers what creation would store, writing nothing. */

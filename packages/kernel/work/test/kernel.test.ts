@@ -105,6 +105,48 @@ test("a member's route that takes no hand-over is a defect, and is not registere
   value(registerRoute(work, memberRoute().route));
 });
 
+test("a route that takes no request is a defect, and is not registered", () => {
+  const work = kernel();
+  const member = { route: "member", registered: () => undefined } as unknown as Route;
+  assert.throws(() => registerRoute(work, member), TypeError);
+  assert.throws(() => registerRoute(work, { route: "assistant" } as unknown as Route), TypeError);
+  value(registerRoute(work, memberRoute().route));
+  value(registerRoute(work, assistantRoute().route));
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("a member's route whose hand-over is taken by a promise, or fails, is not registered, and its hand-over is dead", async () => {
+  const unhandled: unknown[] = [];
+  const note = (reason: unknown) => void unhandled.push(reason);
+  process.on("unhandledRejection", note);
+  try {
+    const failings: ((given: HandOver[], handOver: HandOver) => unknown)[] = [
+      async (given, handOver) => {
+        given.push(handOver);
+        throw new Error("lost");
+      },
+      (given, handOver) => {
+        given.push(handOver);
+        throw new Error("at once");
+      },
+    ];
+    for (const failing of failings) {
+      const { work } = ready(assistantRoute().route);
+      const given: HandOver[] = [];
+      const broken = { ...memberRoute().route, registered: (handOver: HandOver) => failing(given, handOver) } as Route;
+      assert.throws(() => registerRoute(work, broken));
+      const sound = memberRoute();
+      value(registerRoute(work, sound.route));
+      await assert.rejects(handOverOf(given)(ctxs.interface, KEPT), TypeError);
+      value(await handOverOf(sound.handOvers)(ctxs.interface, KEPT));
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, [], "the failure is thrown at registration, never left to no one");
+  } finally {
+    process.off("unhandledRejection", note);
+  }
+});
+
 // ---- asking ----
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

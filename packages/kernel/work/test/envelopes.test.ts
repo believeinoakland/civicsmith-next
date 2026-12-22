@@ -1,7 +1,7 @@
 // Reading what a receiving op and an accepting op are sent.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseAcceptance, parseProposed } from "../contract.ts";
+import { parseAcceptance, parseOpenProposalsAsked, parseProposed } from "../contract.ts";
 import { type Candidate, refusedWith, value } from "./support.ts";
 
 const REQUEST = `work-${"0a".repeat(16)}`;
@@ -62,4 +62,26 @@ test("an acceptance that names no proposal, or a way of taking up that is not on
     { proposal: PROPOSAL, taken: { uptake: "own_words", content: "mine" } },
   ];
   for (const given of malformed) refusedWith(parseAcceptance(given), "arguments_malformed", JSON.stringify(given));
+});
+
+test("a read of open proposals states a request or none, where to read after, and a limit of 1 to 200", () => {
+  const asked = { request: REQUEST, after: PROPOSAL, limit: 200 };
+  assert.deepEqual(value(parseOpenProposalsAsked(asked)), asked);
+  const all = { request: null, after: null, limit: 1 };
+  assert.deepEqual(value(parseOpenProposalsAsked(all)), all);
+  const malformed: unknown[] = [
+    null,
+    { after: null, limit: 1 },
+    { request: null, limit: 1 },
+    { request: null, after: null },
+    { ...all, more: true },
+    { ...all, request: PROPOSAL },
+    { ...all, after: REQUEST },
+    { ...all, limit: 0 },
+    { ...all, limit: 201 },
+    { ...all, limit: 1.5 },
+    { ...all, limit: "1" },
+  ];
+  for (const given of malformed)
+    refusedWith(parseOpenProposalsAsked(given), "arguments_malformed", JSON.stringify(given));
 });

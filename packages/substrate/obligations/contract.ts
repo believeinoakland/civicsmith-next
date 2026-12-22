@@ -27,7 +27,15 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
+  Proposed,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { ClauseRef, Period as ContractPeriod, Contracts } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -63,6 +71,7 @@ import {
   OCCURRENCE_STATES as OCCURRENCE_STATESImpl,
   obligationsOf as obligationsOfImpl,
   occurrencesOf as occurrencesOfImpl,
+  openObligationsProposals as openObligationsProposalsImpl,
   powersOf as powersOfImpl,
   proposeFromRule as proposeFromRuleImpl,
   proposeToObligations as proposeToObligationsImpl,
@@ -473,10 +482,11 @@ export type InForceRead =
 
 /** An obligation as read on a date: its id; its current version and fields; every version, oldest first; how it was
  *  adopted; the proposal it was adopted from, labeled the machine's or a member's (`null` for a member's own
- *  declaration); its withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law
- *  or an order, whether that law binds them on the date as the norms core answers it (`binds`, or `undetermined` with
- *  why, the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power,
- *  how many held uses the call may see. */
+ *  declaration), with why it was proposed, or `null` where the call may not see the passage it was read from; its
+ *  withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
+ *  whether that law binds them on the date as the norms core answers it (`binds`, or `undetermined` with why, the
+ *  obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
+ *  held uses the call may see. */
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Obligation = {
@@ -1138,9 +1148,9 @@ export type ObligationsProposal = {
 };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. A source
- *  still a proposal in the norms is held only as a proposal here, and its uptake takes the norm that proposal was
- *  adopted as, or is refused while it is still a proposal. */
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+ *  sent twice is held twice. A source still a proposal in the norms is held only as a proposal here, and its uptake
+ *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
@@ -1149,12 +1159,26 @@ export const proposeToObligations: Op<
   "propose"
 > = proposeToObligationsImpl;
 
-/** No proposal of that id is held, or it is already taken up. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
+ *  that names anything the call may not see is neither listed nor counted. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openObligationsProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<ObligationsProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openObligationsProposalsImpl;
+
+/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation
- *  as the member's own, checked as `declareObligation` checks it and refused with its codes, the proposal kept beside
- *  it; the uptake is judged by `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. */
+/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
+ *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
+ *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
+ *  `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<

@@ -19,6 +19,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
+  parseOpenProposalsAsked,
   parseProposed,
   type WorkKind,
   type WorkProposalId,
@@ -314,6 +315,11 @@ export const proposeToObligations: typeof C.proposeToObligations = must(
     parse: parseProposed,
   }),
   "the op propose_to_obligations",
+);
+
+export const openObligationsProposals: typeof C.openObligationsProposals = lookOp(
+  "open_obligations_proposals",
+  parseOpenProposalsAsked,
 );
 
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends

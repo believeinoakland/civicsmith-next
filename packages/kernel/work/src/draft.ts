@@ -9,7 +9,7 @@ export const newDraftId = (randomness: { fill(bytes: Uint8Array): void }): Draft
 
 // Only `null` says that no machine drafted the text: a mark left out or misshapen is refused, or a machine's draft
 // would be kept as a member's own writing.
-// canon:711200 — Whether a published case must say that AI was used
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export function parseDraftMark(value: unknown): Outcome<DraftMark | null, DraftMarkMalformed> {
   if (value === null) return accept(null);
   if (!isObject(value) || !keysAre(value, ["draft", "edited"])) return refuse("draft_mark_malformed");

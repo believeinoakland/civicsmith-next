@@ -4,16 +4,20 @@
 // proposal in the norms is held as such, and taken up as the norm it was adopted as.
 
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
+  type OpenProposal,
   parseAcceptance,
+  parseOpenProposalsAsked,
   parseProposed,
   type WorkProposalId,
+  type WorkRequestId,
 } from "@civicsmith/kernel-work";
+import type { Page } from "@civicsmith/substrate-entities";
 import { type HeldProposal, type NormId, normOf, type ProposalId, readProposal } from "@civicsmith/substrate-norms";
 import type { ObligationId, ObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite } from "./acts.ts";
@@ -23,6 +27,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -101,6 +106,21 @@ async function adoptedSource(
   return { ...content, fields: { ...content.fields, source: { kind, norm: adopted, path: pending.path } } };
 }
 
+/** What judging a proposal answers where it names something not held, or that the call may not see. */
+const UNSEEN: readonly string[] = ["passage_unknown", "norm_unknown", "clause_unknown", "entity_unknown"];
+
+/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+ *  neither read nor decided. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+async function seen(state: ObligationsState, ctx: CallContext, held: ObligationsProposal): Promise<boolean> {
+  const read = await judged(state, ctx, held);
+  return typeof read !== "string" || !UNSEEN.includes(read);
+}
+
+/** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as its
  *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -118,14 +138,51 @@ export async function proposeRun(
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
   const id = newProposalId(state.work);
-  const machine = ctx.class === "assistant" ? 1 : 0;
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${machine}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
     );
     return accept({ proposal: id });
   });
+}
+
+/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function openObligationsProposalsRun(
+  state: ObligationsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<OpenProposal<ObligationsProposal>>, "arguments_malformed" | "position_malformed"> {
+  const args = parseOpenProposalsAsked(given);
+  if (!args.ok) return args;
+  const { request, after, limit } = args.value;
+  let position = 0;
+  if (after !== null) {
+    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
+      return refuse("position_malformed");
+    position = Number(row.seq);
+  }
+  const rows = state.rows(
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+  );
+  const items: OpenProposal<ObligationsProposal>[] = [];
+  for (const row of rows) {
+    const held = json<ObligationsProposal>(row.proposal);
+    if (!(await seen(state, ctx, held))) continue;
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push({
+      id: text(row.id) as WorkProposalId,
+      request: textOrNull(row.request) as WorkRequestId | null,
+      proposal: held,
+      by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
+      machine: Number(row.machine) === 1,
+      at: text(row.made_at) as Instant,
+    });
+  }
+  return accept({ items, next: null });
 }
 
 /** Takes a proposal up as the member's own adoption, as proposed, edited or in their own words, checked as a
@@ -145,6 +202,7 @@ export async function acceptRun(
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<ObligationsProposal>(row.proposal);
+  if (!(await seen(state, ctx, held))) return refuse("proposal_unknown");
   // Neither kind vouches, so every uptake is taken.
   const uptake = must(judgeUptake(kindOf(held), args.value.taken), "an uptake");
   const taken: unknown = uptake.uptake === "as_proposed" ? held : uptake.content;
@@ -153,17 +211,17 @@ export async function acceptRun(
   if (typeof content === "string") return refuse(content);
   const clause = memberText(content.clause);
   if (clause === null) return refuse("text_malformed");
-  if (passage(content.from) === null || memberText(content.why) === null) return refuse("arguments_malformed");
+  const at = passage(content.from);
+  if (at === null || memberText(content.why) === null) return refuse("arguments_malformed");
+  if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
   const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
   if (!fields.ok) return fields;
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
-  const made = inTransaction(state, ctx, (tx) => {
+  const taking: Taking = { id, uptake: uptake as unknown as Taking["uptake"] };
+  return inTransaction(state, ctx, (tx) => {
     const obligation = holdObligation(state, tx, ctx, fields.value, clause, from);
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${obligation} WHERE id = ${id}`,
-    );
-    return accept(obligation);
+    // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.
+    const taken = takeUp(state, tx, ctx, taking, obligation);
+    return taken.ok ? accept({ obligation }) : taken;
   });
-  return made.ok ? accept({ obligation: made.value }) : made;
 }

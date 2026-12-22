@@ -36,6 +36,8 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
   OwnWordsRequired,
   Proposed,
   WorkHold,
@@ -77,6 +79,7 @@ import {
   freezeSet as freezeSetImpl,
   freezeUses as freezeUsesImpl,
   noteLint as noteLintImpl,
+  openAnalysisProposals as openAnalysisProposalsImpl,
   patternResults as patternResultsImpl,
   patterns as patternsImpl,
   proposeToAnalysis as proposeToAnalysisImpl,
@@ -1533,13 +1536,15 @@ export type AnalysisProposal =
       };
     };
 
-/** The member the proposal is for has not switched the assistant's suggestions on for their own account, or the
- *  material is not what they brought or chose. */
+/** The calling member has not switched the assistant's suggestions on for their own account. */
 export type SuggestionsOff = "suggestions_off";
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. Only for a
- *  member who switched suggestions on, and only from material they brought or chose. */
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+ *  sent twice is held twice. A member's own call is refused while their suggestions are off, and what they send only
+ *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
+ *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
+ *  suggestions are on. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const proposeToAnalysis: Op<
@@ -1549,7 +1554,22 @@ export const proposeToAnalysis: Op<
   "propose"
 > = proposeToAnalysisImpl;
 
-/** No proposal of that id is held, or it is already taken up. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
+ *  one that names anything the call may not see is neither listed nor counted. Answers none to a caller who is not a
+ *  member with their own suggestions on, and one a member sent only to that member. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openAnalysisProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<AnalysisProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openAnalysisProposalsImpl;
+
+/** No proposal of that id is held, it is already taken up, it names something the caller may not see, the caller's own
+ *  suggestions are off, or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by

@@ -123,12 +123,14 @@ export class AnalysisState {
 
   /** Runs the work, which refuses nothing, as one transaction in analysis's scope, attributed to the caller. */
   write<T>(ctx: CallContext, work: (tx: Transaction) => T): T {
-    const done = transact(this.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => ({
-      ok: true as const,
-      value: work(tx),
-    }));
+    const done = this.transact(ctx, (tx): Outcome<T, never> => ({ ok: true, value: work(tx) }));
     if (!done.ok) throw new TypeError("analysis: a transaction was refused");
     return done.value;
+  }
+
+  /** Runs the work as one transaction in analysis's scope, attributed to the caller; a refusal it returns undoes it. */
+  transact<T, C extends string>(ctx: CallContext, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
+    return transact(this.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
   }
 }
 

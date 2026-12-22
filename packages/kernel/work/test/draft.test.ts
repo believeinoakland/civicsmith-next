@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { newDraftId, parseDraftMark } from "../contract.ts";
 import { countingRandomness, refusedWith, value } from "./support.ts";
 
-// canon:711200 — Whether a published case must say that AI was used
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 test("a mark reads back with its draft and whether the text was edited, and null states that no machine drafted it", () => {
   const randomness = countingRandomness();
   const draft = newDraftId(randomness);
@@ -14,7 +14,7 @@ test("a mark reads back with its draft and whether the text was edited, and null
   assert.equal(value(parseDraftMark(null)), null);
 });
 
-// canon:711200 — Whether a published case must say that AI was used
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 test("a mark left out or misshapen is refused, never read as the member's own writing", () => {
   const draft = newDraftId(countingRandomness());
   const malformed: unknown[] = [

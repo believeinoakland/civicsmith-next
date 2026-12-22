@@ -52,3 +52,30 @@ None open.
 - **No read of what is held** in time, analysis, organisations or obligations: a member can accept a proposal only by an id the assistant's route kept. Norms has `readProposal` and `proposals`; money shows inclusions but not proposed facts. Technical. Recommendation: one read in each, in norms' form, before `slice/assistant`'s contract; it is outside U5.
 - **Ties, as before this change:** taking a hunch up with another target leaves the hunch standing, and it can be taken up again; a hunch rejected or a membership withdrawn can also be taken up again by its proposal's id. The other six refuse a decided proposal. Technical. Recommendation: ties refuses it too, as `proposal_unknown`.
 - `711200` is an open canon entry, cited for the sentence it states as settled: the record keeps the mark.
+
+## Fixes
+
+From the blind verification (`below-work-verify.md`): twelve findings, twelve fixed, none rejected. Each defect and gap has a case that covers it.
+
+- **V1 fixed.** Ties takes up only a hunch that stands; one rejected or already taken up is `proposal_unknown`, as in the other receivers.
+- **V2 fixed.** The uptake is kept on the row the proposal was held in; a hunch whose content the member placed elsewhere ends `taken_up`, whether or not a membership already stood there.
+- **V3 fixed.** The marking (`src/uptake.ts` in five packages, after norms') is guarded by `uptake IS NULL` inside the act's transaction; a second acceptance is refused and its act undone.
+- **V4 fixed, one act apart.** The act and its marking commit together. A proposed person is registered by entities' op, whose transaction organisations cannot join, so the proposal is marked first and the mark taken back if no person was registered; see below.
+- **V5 fixed.** An obligations proposal is judged for sight before it is taken up, and so is the passage an edit names. The obligation's `proposedBy.why` is `null` to a reader who may not see the passage it was read from, which the finding did not name.
+- **V6 fixed.** Every receiver first judges whether the caller may see all the held proposal names, and answers `proposal_unknown` if not. Analysis had the same fault and is fixed too.
+- **V7 fixed.** A look in each of the five packages answers the open proposals, of one request or all, each only to a caller who may see it; norms' `HeldProposal` names its request. Ties needs none: `readTheme` shows its hunches.
+- **V8 fixed in the contract.** A call of the assistant's class names no member, so its proposal is held, and is read and taken up only by members whose own suggestions are on. Whoever starts the run checks the member's switch.
+- **V9 fixed.** The contracts say that the same proposal sent twice is held twice, and that after a lost answer the sender reads the open proposals first.
+- **V10 fixed.** A route without `take`, or whose `registered` throws or answers a promise, is a defect; it is not registered, and its hand-over is dead.
+- **V11, V12 fixed.** The citation's title, and the wrapping.
+
+Contract changes of this round:
+
+- `kernel/work`, added: `OpenProposal`, `OpenProposalsAsked`, `parseOpenProposalsAsked`, so the five reads have one shape. Users: money, time, analysis, organisations, obligations.
+- Added, one each: `openMoneyProposals`, `openTimeProposals`, `openAnalysisProposals`, `openOrganisationsProposals`, `openObligationsProposals`. No contract uses them yet.
+- Norms: `HeldProposal.request`. User: obligations, in its code only; no change needed.
+- Promises restated with no type changed: `Proposed`, `Acceptance`, `Route`, `registerRoute` (work); `ProposalUnknown` (time, money, organisations, obligations, analysis, ties); `SuggestionsOff`, `proposeToAnalysis`; `Obligation.proposedBy`; `acceptThemeProposal`.
+
+Another package's change, not needed now: `substrate/entities` could offer creating an entity within a caller's transaction (`joinTransaction`), and a proposed person would then commit with its uptake. Until then, a stop between the two steps leaves a proposal marked taken up with no person made, or a person made that the uptake does not name; never two persons.
+
+Tests, by case file while working and then the eight packages' once: 649 pass, 0 fail. Biome is clean.

@@ -674,3 +674,16 @@ export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as
 
 /** A proposal's id in the form work makes, under which nothing is held. */
 export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;
+
+/** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
+export function failUptakes(state: DurableObjectState): () => void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%organisations%\\_proposal' ESCAPE '\\'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of proposals is held");
+  db.exec(
+    `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
+  );
+  return () => void db.exec("DROP TRIGGER fail_uptakes");
+}

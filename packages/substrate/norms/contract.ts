@@ -46,6 +46,7 @@ import type {
   WorkHold,
   WorkKind,
   WorkProposalId,
+  WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { ContractInstrument } from "@civicsmith/substrate-contracts";
 import type {
@@ -1422,11 +1423,12 @@ export type NormsProposal =
       };
     };
 
-/** A proposal as held: its id, what it proposes, who proposed it, whether it is machine work, when, and what it was
- *  adopted as (`null` while open). */
+/** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
+ *  it, whether it is machine work, when, and what it was adopted as (`null` while open). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
+  readonly request: WorkRequestId | null;
   readonly proposal: NormsProposal;
   readonly by: Actor;
   readonly machine: boolean;
@@ -1435,9 +1437,9 @@ export type HeldProposal = {
 };
 
 /** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
- *  whether of the same request or of none. A relation's detail is judged by the claiming layer's validator as
- *  `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a passage it names the caller may not see refused
- *  `passage_unknown`, and the passages and events it names held as the proposal's own. */
+ *  whether of the same request or of none; the same sent twice is held twice. A relation's detail is judged by the
+ *  claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a passage it names
+ *  the caller may not see refused `passage_unknown`, and the passages and events it names held as the proposal's own. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<

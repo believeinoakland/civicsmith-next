@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptObligationsProposal, proposeToObligations, readObligation } from "../../contract.ts";
+import {
+  acceptObligationsProposal,
+  obligationsOf,
+  openObligationsProposals,
+  proposeToObligations,
+  readObligation,
+} from "../../contract.ts";
 import {
   act,
   captured,
@@ -196,4 +202,128 @@ export const Cases = casesObject({
       refusedWith(await propose({ ...pending, proposal: UNHELD_PROPOSAL }), "norm_unknown");
       refusedWith(await propose({ ...pending, colour: 1 }), "arguments_malformed");
     },
+
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const read = (doc: string, why: string) => ({
+        fields: fields(clerk, n),
+        clause: "§ 4: the clerk keeps the minutes",
+        from: page(doc),
+        why,
+      });
+      const send = async (request: string | null, proposal: unknown, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToObligations, { request, proposal }, ctx)).proposal;
+      const open = async (request: string | null, after: string | null = null, limit = 10, ctx = w.ctx.ann) =>
+        value(await act(w, openObligationsProposals, { request, after, limit }, ctx));
+      const secret = read(captured(w, true), "the hidden charter says so");
+      const plain = read(captured(w), "the charter says so");
+      const first = await send(requestId(1), secret);
+      const second = await send(requestId(1), plain, w.ctx.ann);
+      const again = await send(null, plain);
+      assert.notEqual(again, second, "the same sent again is held again, under its own id");
+      assert.deepEqual((await open(requestId(1))).items, [
+        {
+          id: first,
+          request: requestId(1),
+          proposal: secret,
+          by: "ai-1",
+          machine: true,
+          at: (await open(null)).items[0]?.at,
+        },
+        {
+          id: second,
+          request: requestId(1),
+          proposal: plain,
+          by: "ann",
+          machine: false,
+          at: (await open(null)).items[1]?.at,
+        },
+      ]);
+      const ids = async (...asked: Parameters<typeof open>) => {
+        const { items, next } = await open(...asked);
+        return [items.map((one) => one.id), next];
+      };
+      assert.deepEqual(await ids(null, null, 2), [[first, second], second]);
+      assert.deepEqual(await ids(null, second, 2), [[again], null]);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[second, again], null], "neither listed nor counted");
+      refusedWith(
+        await act(w, openObligationsProposals, { request: null, after: first, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+      );
+      refusedWith(
+        await act(w, openObligationsProposals, { request: null, after: null, limit: 0 }),
+        "arguments_malformed",
+      );
+      for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
+        refusedWith(
+          await act(w, acceptObligationsProposal, { proposal: first, taken }, w.ctx.bo),
+          "proposal_unknown",
+          taken.uptake,
+        );
+      value(await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "why an obligation was proposed is read only by a member who may see what it was read from; an edit names only what its member may see":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const read = (doc: string) => ({
+        fields: fields(clerk, n),
+        clause: "§ 4: the clerk keeps the minutes",
+        from: page(doc),
+        why: "the charter says so",
+      });
+      const send = async (doc: string) =>
+        value(await act(w, proposeToObligations, { request: null, proposal: read(doc) }, w.ctx.assistant)).proposal;
+      const hidden = captured(w, true);
+      const held = await send(hidden);
+      const taken = { uptake: "own_words", content: { ...read(captured(w)), clause: "in Ann's words" } };
+      const { obligation } = value(await act(w, acceptObligationsProposal, { proposal: held, taken })).written;
+      const why = async (ctx = w.ctx.ann) =>
+        (await looked(w, readObligation, { obligation, at: "2026-03-01" }, ctx)).proposedBy;
+      assert.deepEqual(await why(), { by: "ai-1", machine: true, why: "the charter says so" });
+      assert.deepEqual(await why(w.ctx.bo), { by: "ai-1", machine: true, why: null });
+      const open = await send(captured(w));
+      refusedWith(
+        await act(
+          w,
+          acceptObligationsProposal,
+          { proposal: open, taken: { uptake: "edited", content: read(hidden) } },
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "two acceptances of one proposal at once hold one obligation": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const proposal = { fields: fields(clerk, n), clause: "§ 4", from: page(captured(w)), why: "read so" };
+    const id = value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+    const accept = () => act(w, acceptObligationsProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+    const both = await Promise.all([accept(), accept()]);
+    assert.deepEqual(both.map((one) => (one.ok ? "taken" : one.code)).sort(), ["proposal_unknown", "taken"]);
+    const { items } = await looked(w, obligationsOf, {
+      entity: clerk,
+      as: "obligor",
+      modalities: null,
+      at: "2026-03-01",
+      withdrawn: true,
+      after: null,
+      limit: 10,
+    });
+    assert.equal(items.length, 1);
+  },
 });

@@ -20,6 +20,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
+  parseOpenProposalsAsked,
   parseProposed,
   type WorkKind,
   type WorkProposalId,
@@ -434,6 +435,8 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
   }),
   "the op propose_to_money",
 );
+
+export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpenProposalsAsked);
 
 export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp(
   "accept_money_proposal",

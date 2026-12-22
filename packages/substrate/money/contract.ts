@@ -25,6 +25,8 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
   OwnWordsRequired,
   Proposed,
   WorkHold,
@@ -63,6 +65,7 @@ import {
   MONEY_SET_ID as MONEY_SET_IDImpl,
   MONEY_WORK_KINDS as MONEY_WORK_KINDSImpl,
   moneyOf as moneyOfImpl,
+  openMoneyProposals as openMoneyProposalsImpl,
   proposeToMoney as proposeToMoneyImpl,
   readFact as readFactImpl,
   readSet as readSetImpl,
@@ -1218,7 +1221,8 @@ export type MoneyProposal =
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none. */
+ *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+ *  sent twice is held twice. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
@@ -1227,7 +1231,21 @@ export const proposeToMoney: Op<
   "propose"
 > = proposeToMoneyImpl;
 
-/** No proposal of that id is held, or it is already taken up. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
+ *  one that names anything the call may not see is neither listed nor counted. An inclusion a member has since decided
+ *  by an act of their own in the trail is not among them. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openMoneyProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<MoneyProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openMoneyProposalsImpl;
+
+/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact

@@ -1,26 +1,31 @@
 // What the assistant proposes in money, held apart and labeled as the machine's until a member takes it up: a fact read
 // from a passage, or a fact's inclusion in a trail; and the member's act that takes one up, performing what it proposes
 // as the member's own, the uptake kept.
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
+  type OpenProposal,
   parseAcceptance,
+  parseOpenProposalsAsked,
   parseProposed,
   type WorkProposalId,
+  type WorkRequestId,
 } from "@civicsmith/kernel-work";
+import type { Page } from "@civicsmith/substrate-entities";
 import type { MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { MONEY_WORK_KINDS } from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
-import { holdAct, latestActs, setRow } from "./sets.ts";
-import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
+import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
+import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -55,6 +60,21 @@ function judged(
   return "arguments_malformed";
 }
 
+/** What judging a proposal answers where it names something not held, or that the call may not see. */
+const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unknown"];
+
+/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+ *  neither read nor decided. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function seen(state: MoneyState, ctx: CallContext, held: MoneyProposal): boolean {
+  const read = judged(state, ctx, held);
+  return typeof read !== "string" || !UNSEEN.includes(read);
+}
+
+/** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
  *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -77,14 +97,53 @@ export async function proposeToMoneyRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
     );
     return accept({ proposal: id });
   });
 }
 
+/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function openMoneyProposalsRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<OpenProposal<MoneyProposal>>, "arguments_malformed" | "position_malformed"> {
+  const args = parseOpenProposalsAsked(given);
+  if (!args.ok) return args;
+  const { request, after, limit } = args.value;
+  let position = 0;
+  if (after !== null) {
+    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, json<MoneyProposal>(row.proposal))) return refuse("position_malformed");
+    position = Number(row.seq);
+  }
+  const rows = state.rows(
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+  );
+  const items: OpenProposal<MoneyProposal>[] = [];
+  for (const row of rows) {
+    const held = json<MoneyProposal>(row.proposal);
+    if (!seen(state, ctx, held)) continue;
+    if ("inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push({
+      id: text(row.id) as WorkProposalId,
+      request: textOrNull(row.request) as WorkRequestId | null,
+      proposal: held,
+      by: text(row.proposer) as OpenProposal<MoneyProposal>["by"],
+      machine: Number(row.machine) === 1,
+      at: text(row.made_at) as Instant,
+    });
+  }
+  return accept({ items, next: null });
+}
+
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words: a fact through the
- *  checks `recordFact` makes, read by a machine and marked so; an inclusion through `actInSet`'s. */
+ *  checks `recordFact` makes, read by a machine and marked so; an inclusion through `actInSet`'s; the act and
+ *  the uptake in one transaction. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 export async function acceptMoneyProposalRun(
@@ -101,12 +160,13 @@ export async function acceptMoneyProposalRun(
   const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<MoneyProposal>(row.proposal);
+  if (!seen(state, ctx, held)) return refuse("proposal_unknown");
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
-  let made: MoneyFactId | null = null;
+  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
   if ("fact" in content) {
     const p = content.fact;
     const fact = judgeFact(state, ctx, {
@@ -128,25 +188,19 @@ export async function acceptMoneyProposalRun(
       inquiry: null,
     });
     if (!fact.ok) return fact;
-    const written = inTransaction(state, ctx, (tx) =>
-      accept(holdFact(state, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false })),
-    );
-    if (!written.ok) return written;
-    made = written.value;
-  } else {
-    const { set, fact, reason } = content.inclusion;
-    const latest = latestActs(state, null, set).get(fact);
-    if (latest !== undefined && latest.act === "include") return refuse("act_standing");
-    // The reason taken up, as proposed or as the member edited it, is the member's own from this act on.
-    holdAct(state, ctx, set, fact, "include", reason);
+    return inTransaction(state, ctx, (tx) => {
+      const made = holdFact(state, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
+      const taken = takeUp(state, tx, ctx, taking, made);
+      return taken.ok ? accept({ made }) : taken;
+    });
   }
-  const id = args.value.proposal;
-  const kept = inTransaction(state, ctx, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${id}`,
-    );
-    return accept(true);
+  const { set, fact, reason } = content.inclusion;
+  const latest = latestActs(state, null, set).get(fact);
+  if (latest !== undefined && latest.act === "include") return refuse("act_standing");
+  return inTransaction(state, ctx, (tx) => {
+    // The reason taken up, as proposed or as the member edited it, is the member's own from this act on.
+    holdAct(state, tx, ctx, set, fact, "include", reason);
+    const taken = takeUp(state, tx, ctx, taking, null);
+    return taken.ok ? accept({ made: null }) : taken;
   });
-  return kept.ok ? accept({ made }) : kept;
 }
