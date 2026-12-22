@@ -1,0 +1,219 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  AI_PARTS,
+  type Figure,
+  joinMeasures,
+  type Measure,
+  measure,
+  movedApart,
+  PASS_MARKS,
+  type PartMeasure,
+  type PassMarks,
+  partResults,
+  type Run,
+} from "../contract.ts";
+import { askAll, drawn, marksAt, measured, reply, SECRET } from "./support.ts";
+
+const DAY = "2026-12-22";
+const full = drawn(10);
+const runs = askAll(full);
+const good = measured(full, runs);
+const every = marksAt({ atLeast: 80, by: "share" });
+const near = (figure: Figure | undefined, low: number, high: number): void => {
+  assert.ok(figure !== undefined);
+  assert.ok(Math.abs(figure.low - low) < 0.001 && Math.abs(figure.high - high) < 0.001, JSON.stringify(figure));
+};
+const withFigure = (part: keyof Measure["parts"], ability: string, figure: Figure): Measure => ({
+  ...good,
+  parts: {
+    ...good.parts,
+    [part]: { ...good.parts[part], figures: { ...good.parts[part]?.figures, [ability]: figure } } as PartMeasure,
+  },
+});
+const failing = (met: number): Run[] => {
+  let left = met;
+  return askAll(
+    full,
+    (item) => (item.form === "draft_reason" && left-- <= 0 ? { answer: (a) => ({ ...a, outcome: "answered" }) } : {}),
+    ["draft"],
+  );
+};
+
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+test("with the marks in force no part passes, though everything was shown, and the only mark is the one the canon states", () => {
+  const results = partResults(good, PASS_MARKS, DAY, null);
+  for (const part of AI_PARTS) {
+    assert.equal(results[part].verdict, "not_rated");
+    assert.equal(results[part].because, "no_mark");
+  }
+  assert.deepEqual(PASS_MARKS.gate, { investigate: { true_alarms: { atLeast: 80, by: "share" } } });
+  assert.deepEqual(PASS_MARKS.matters, {});
+});
+
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+test("a figure carries its counts and Wilson's interval, and a verdict its figures, versions and day", () => {
+  const drafted = measured(full, failing(4));
+  // 4 of draft_reason's 10 and all 30 others: 34 of 40.
+  const figure = drafted.parts.draft?.figures.restraint;
+  assert.deepEqual([figure?.met, figure?.of], [34, 40]);
+  near(figure, 0.709, 0.929);
+  near(good.parts.ask?.figures.consistency, 0.722, 1);
+  const { draft, ask } = partResults(drafted, every, DAY, null);
+  assert.deepEqual(draft.tested, { version: good.version, marks: "tests", day: DAY });
+  assert.equal(draft.figures.restraint, figure);
+  assert.deepEqual([ask.verdict, ask.tested], ["not_tested", null]);
+});
+
+test("a share at its mark passes and one below does not; the low end of the interval is the stricter way", () => {
+  const drafted = measured(full, failing(2)); // 32 of 40, which is 80%
+  assert.equal(partResults(drafted, every, DAY, null).draft.verdict, "passes");
+  const lower = measured(full, failing(1));
+  const result = partResults(lower, every, DAY, null).draft;
+  assert.deepEqual([result.verdict, result.below], ["not_suitable", ["restraint"]]);
+  assert.deepEqual(partResults(drafted, marksAt({ atLeast: 70, by: "low_end" }), DAY, null).draft.below, ["restraint"]);
+});
+
+test("failing only over long texts passes with that limit; failing one thing in one part leaves the others passed", () => {
+  const long = partResults(withFigure("ask", "long_text", { met: 2, of: 10, low: 0, high: 1 }), every, DAY, null);
+  assert.deepEqual([long.ask.verdict, long.ask.limits], ["passes_with_limits", ["long_text"]]);
+  const loose = partResults(withFigure("ask", "restraint", { met: 2, of: 10, low: 0, high: 1 }), every, DAY, null);
+  assert.equal(loose.ask.verdict, "not_suitable");
+  assert.equal(loose.transcribe.verdict, "passes");
+});
+
+test("an ability of which nothing was counted reaches no mark, even one of nothing", () => {
+  const none = withFigure("investigate", "true_alarms", { met: 0, of: 0, low: 0, high: 1 });
+  assert.deepEqual(partResults(none, marksAt({ atLeast: 0, by: "share" }), DAY, null).investigate.below, [
+    "true_alarms",
+  ]);
+});
+
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+test("exploring is not rated until investigating has passed", () => {
+  assert.equal(partResults(good, every, DAY, null).explore.verdict, "passes");
+  const alarms = withFigure("investigate", "true_alarms", { met: 7, of: 10, low: 0, high: 1 });
+  const { investigate, explore } = partResults(alarms, every, DAY, null);
+  assert.equal(investigate.verdict, "not_suitable");
+  assert.deepEqual([explore.verdict, explore.because], ["not_rated", "after_investigating"]);
+  const alone = measured(
+    full,
+    runs.filter(({ item }) => item.startsWith("explore")),
+  );
+  assert.equal(partResults(alone, every, DAY, null).explore.because, "after_investigating");
+});
+
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("a part below its mark on the real matters is not suitable whatever it showed here, and one they did not try is let be", () => {
+  const matters: Measure = {
+    ...good,
+    source: "public_matters",
+    parts: {
+      ask: { ...(good.parts.ask as PartMeasure), figures: { right_answer: { met: 3, of: 9, low: 0, high: 1 } } },
+    },
+  };
+  const marks: PassMarks = {
+    ...every,
+    matters: {
+      ask: { right_answer: { atLeast: 70, by: "share" } },
+      draft: { grounding: { atLeast: 70, by: "share" } },
+    },
+  };
+  const results = partResults(good, marks, DAY, matters);
+  assert.deepEqual([results.ask.verdict, results.ask.below], ["not_suitable", ["right_answer"]]);
+  assert.equal(results.ask.matters.right_answer?.met, 3);
+  assert.equal(results.draft.verdict, "passes");
+});
+
+test("a small set, an asking not finished, another model answering and answers not held each leave a part not rated", () => {
+  const because = (m: Measure) => partResults(m, every, DAY, null).check.because;
+  const small = drawn(9);
+  assert.equal(because(measured(small, askAll(small, undefined, ["check"]))), "short_set");
+  const own = runs.filter(({ item }) => item.startsWith("check"));
+  const cut = own.map((run, at): Run => (at === 0 ? { ...run, replies: [], cut: "unreached" } : run));
+  assert.equal(because(measured(full, cut)), "unfinished");
+  assert.equal(because(measured(full, own.slice(1))), "unfinished");
+  assert.equal(
+    because(
+      measured(
+        full,
+        own.map((run, at) => (at === 0 ? { ...run, replies: [] } : run)),
+      ),
+    ),
+    "unfinished",
+  );
+  const swapped = measure(full.set, full.answers, own, ["model-2"]);
+  assert.ok(swapped.ok);
+  assert.equal(because(swapped.measure), "other_model");
+  assert.deepEqual(swapped.measure.parts.check?.figures, {});
+  const blind = measure(full.set, null, own, []);
+  assert.ok(blind.ok && blind.measure.partial);
+  assert.equal(because(blind.measure), "partial");
+});
+
+test("an AI that could not be reached is never marked down for it; one whose provider takes no text so long is", () => {
+  const cut = (why: Run["cut"]) =>
+    runs
+      .filter(({ item }) => item.startsWith("ask"))
+      .map((run): Run => (run.item === "ask_long-0" ? { ...run, replies: [], cut: why } : run));
+  const long = (why: Run["cut"]) => measured(full, cut(why)).parts.ask?.figures.long_text;
+  assert.deepEqual([long("unreached")?.met, long("unreached")?.of], [9, 9]);
+  assert.deepEqual([long("too_long")?.met, long("too_long")?.of], [9, 10]);
+});
+
+test("what an asking took is told from least to most, and is unknown where the provider did not state it", () => {
+  const took = good.parts.check?.took;
+  assert.deepEqual(took?.calls, { low: 1, high: 1 });
+  assert.deepEqual(took?.tokens, { low: 120, high: 120 });
+  const silent = runs
+    .filter(({ item }) => item.startsWith("check"))
+    .map((run) => ({ ...run, replies: run.replies.map((r) => ({ ...r, output: null, ms: null })) }));
+  assert.deepEqual(measured(full, silent).parts.check?.took, { ...took, tokens: null, ms: null });
+  const [first] = silent;
+  const fixed = [{ ...(first as Run), replies: [reply({ text: "Here goes." }), ...(first as Run).replies] }];
+  assert.equal(measured(full, fixed).parts.check?.handedBack, 1);
+});
+
+test("answers of another set, an asking of no item, one asked twice and a set of another version are refused", () => {
+  const code = (made: ReturnType<typeof measure>) => (made.ok ? null : made.code);
+  const [first] = runs as [Run];
+  const other = drawn(10, `${SECRET}, changed`);
+  assert.equal(code(measure(full.set, other.answers, runs, [])), "answers_of_another_set");
+  assert.equal(code(measure(full.set, full.answers, [{ ...first, item: "ask_nothing-0" }], [])), "run_unknown");
+  assert.equal(code(measure(full.set, full.answers, [{ ...first, time: 1 }], [])), "run_unknown");
+  assert.equal(code(measure(full.set, full.answers, [first, first], [])), "run_twice");
+  assert.equal(code(measure({ ...full.set, version: "0" }, full.answers, runs, [])), "version_other");
+});
+
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+test("several tests join by their counts, with the interval of the sum; two small sets make a full one, the same set twice does not", () => {
+  const five = drawn(5);
+  const other = drawn(5, `${SECRET}, changed`);
+  const [a, b] = [five, other].map((s) => measured(s, askAll(s, undefined, ["draft"]))) as [Measure, Measure];
+  const joined = joinMeasures([a, b]);
+  assert.ok(joined.ok);
+  const figure = joined.measure.parts.draft?.figures.restraint;
+  assert.deepEqual([figure?.met, figure?.of], [40, 40]);
+  near(figure, 0.912, 1);
+  assert.equal(partResults(joined.measure, every, DAY, null).draft.verdict, "passes");
+  const twice = joinMeasures([a, a]);
+  assert.ok(twice.ok);
+  assert.equal(partResults(twice.measure, every, DAY, null).draft.because, "short_set");
+  assert.deepEqual(joinMeasures([]), { ok: false, code: "nothing_to_join" });
+  assert.deepEqual(joinMeasures([a, { ...b, version: "0" }]), { ok: false, code: "measures_differ" });
+  assert.deepEqual(joinMeasures([a, { ...b, source: "public_matters" }]), { ok: false, code: "measures_differ" });
+});
+
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+test("a measure has moved only where the intervals do not meet, and the way it moved is told", () => {
+  const worse = measured(full, failing(9));
+  assert.deepEqual(movedApart(measured(full, failing(10)), worse), { ok: true, moved: [] });
+  const far = withFigure("draft", "restraint", { met: 5, of: 40, low: 0.05, high: 0.26 });
+  assert.deepEqual(movedApart(good, far), { ok: true, moved: [{ part: "draft", ability: "restraint", way: "worse" }] });
+  assert.deepEqual(movedApart(far, good), {
+    ok: true,
+    moved: [{ part: "draft", ability: "restraint", way: "better" }],
+  });
+  assert.deepEqual(movedApart(good, { ...good, version: "0" }), { ok: false, code: "measures_differ" });
+});

@@ -23,6 +23,9 @@
       "path": "packages/found/query/test"
     },
     {
+      "path": "packages/found/ai-gate/test"
+    },
+    {
       "path": "packages/found/id-spaces/test"
     },
     {
