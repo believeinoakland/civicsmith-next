@@ -1,30 +1,54 @@
-// Work over an adversary's page grows with the page. Time is asserted as a ratio between two sizes of the same page,
-// with a floor so a run too fast to measure cannot fail it, and as a generous ceiling.
+// Work over an adversary's page grows with the page. Work is asserted as a count of the steps a reading takes, never
+// as a time: every search, scan and stack step adds to a count the test passes in, and a page twice the size costs at
+// most twice the steps, so a reading that is quadratic in any shape of page fails at once.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { renderCompanion } from "../src/companion.ts";
+import type { Work } from "../src/markup.ts";
+import { queueSteps } from "../src/plan.ts";
+import { walkPage } from "../src/scan.ts";
 import { ORIGIN, run } from "./support.ts";
 
-const timed = (html: string): number => {
-  let best = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < 3; i++) {
-    const t = performance.now();
-    run(html);
-    best = Math.min(best, performance.now() - t);
-  }
-  return best;
+const scanSteps = (html: string): number => {
+  const work: Work = { steps: 0 };
+  walkPage(html, 10000, work);
+  return work.steps;
+};
+const companionSteps = (html: string): number => {
+  const work: Work = { steps: 0 };
+  renderCompanion(
+    html,
+    {
+      resolve: () => "about:capture#unavailable",
+      classifyLink: () => ({ type: "refused", wrapper: "about:link#refused", address: null }),
+      primarySha: "p",
+      at: "t",
+    },
+    work,
+  );
+  return work.steps;
 };
 
-test("a page of unclosed tags is walked in time that grows with its size, and its references are unchanged", () => {
+// Steps per character of the page, read at two sizes: bounded, and no more at the larger size.
+function linear(name: string, page: (n: number) => string, n = 20000): void {
+  for (const [what, steps] of [
+    ["scan", scanSteps],
+    ["companion", companionSteps],
+  ] as const) {
+    const small = page(n);
+    const large = page(2 * n);
+    const a = steps(small);
+    const b = steps(large);
+    assert.ok(a <= 16 * small.length, `${what} of ${name}: ${a} steps for ${small.length} characters`);
+    assert.ok(b <= 2.1 * a + 64, `${what} of ${name}: twice the page took ${b} steps against ${a}`);
+  }
+}
+
+test("a page of unclosed tags is read in steps that grow with its size, and its references are unchanged", () => {
   const lead = `<html><body><img src="/a.png"><a href="/next">n</a><link rel="stylesheet" href="/c.css">`;
   const junk = (n: number) => "<div".repeat(n);
-  assert.ok(timed(lead + junk(60000)) < 1000, "240 KB of unclosed <div is read in under a second");
-  const small = timed(lead + junk(30000));
-  const large = timed(lead + junk(60000));
-  assert.ok(
-    large < 3 * Math.max(small, 20),
-    `twice the page took ${large.toFixed(0)} ms against ${small.toFixed(0)} ms`,
-  );
+  linear("unclosed <div", (n) => lead + junk(n));
   const plain = run(`${lead}</body></html>`);
   const junky = run(lead + junk(60000));
   assert.deepEqual(junky.calls, plain.calls);
@@ -35,36 +59,52 @@ test("a page of unclosed tags is walked in time that grows with its size, and it
   assert.equal(junky.result.counts.fetched, plain.result.counts.fetched);
 });
 
-test("every shape of opening that is never closed costs time that grows with the page", () => {
+test("every shape of opening that is never closed costs steps that grow with the page", () => {
   const shapes = {
     comment: "<!--",
+    bang: "<!-- --!",
     style: "<style>",
     scriptTag: "<script ",
     scriptEl: "<script>",
+    title: "<title>",
     meta: "<meta ",
     base: "<base ",
     quote: '<d "',
     apos: "<d '",
     attr: '<a href="x" ',
+    unquoted: "<a href=x",
+    bogus: "<!x",
+    endTag: "</x ",
   };
-  for (const [name, unit] of Object.entries(shapes))
-    assert.ok(timed(`<html><body>${unit.repeat(30000)}`) < 1500, `${name}: in under a second and a half`);
-  for (const [name, unit] of Object.entries({ url: "url(", comment: "/*", imp: "@import ", quoted: 'url("' }))
-    assert.ok(
-      timed(`<html><body><style>${unit.repeat(30000)}</style><p style="${unit.repeat(30000)}">`) < 1500,
-      `css ${name}: in under a second and a half`,
-    );
-  assert.ok(
-    timed(`<img srcset="a.png 1x, ${",".repeat(200000)}x, b.png 2x">`) < 1500,
-    "a srcset with a long run of commas",
-  );
+  for (const [name, unit] of Object.entries(shapes)) linear(name, (n) => `<html><body>${unit.repeat(n)}`);
+  for (const [name, unit] of Object.entries({
+    url: "url(",
+    comment: "/*",
+    imp: "@import ",
+    quoted: 'url("',
+    imageSet: "image-set(",
+    imageSetString: 'image-set("',
+    escape: "\\75 rl(",
+  }))
+    linear(`css ${name}`, (n) => `<html><body><style>${unit.repeat(n)}</style><p style="${unit.repeat(n)}">`);
+  linear("a srcset with a long run of commas", (n) => `<img srcset="a.png 1x, ${",".repeat(10 * n)}x, b.png 2x">`);
 });
 
-test("a page naming many references takes them in priority order without reading the whole list each time", () => {
+test("nesting as deep as the page likes costs steps that grow with the page", () => {
+  linear("nested furniture, then nested blocks", (n) => "<nav>".repeat(n) + "<div>".repeat(n));
+  linear(
+    "furniture opened by role, then closed by name",
+    (n) => '<span role="navigation">'.repeat(n) + "</div>".repeat(n),
+  );
+  linear("nested furniture holding links", (n) => "<nav>".repeat(n) + '<a href="/x">x</a>'.repeat(n));
+  linear("nested body inside furniture", (n) => "<nav><main>".repeat(n) + "<img src=/i.png>".repeat(n));
+  linear("closed and reopened", (n) => "<main></main><nav></nav>".repeat(n) + "<img src=/i.png>".repeat(n));
+});
+
+test("a page naming many references takes them in priority order, reading a bounded number of lists per reference", () => {
   const imgs = Array.from({ length: 9000 }, (_, i) => `<img src="/i${i}.png">`).join("");
-  const t = performance.now();
   const r = run(`<main>${imgs}<link rel=stylesheet href=/late.css></main>`, { limits: { count: 3 } });
-  assert.ok(performance.now() - t < 3000);
+  assert.ok(queueSteps(r.plan) <= 16 * 9001, `${queueSteps(r.plan)} list reads for 9001 references`);
   assert.equal(r.calls[0], `${ORIGIN}/late.css`, "the stylesheet is attempted first");
   assert.deepEqual(r.calls.slice(1), [`${ORIGIN}/i0.png`, `${ORIGIN}/i1.png`], "then the images in discovery order");
   assert.equal(r.result.truncated, true);

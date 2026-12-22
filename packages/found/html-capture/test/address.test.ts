@@ -72,6 +72,15 @@ test("originOf: the same host, the same site approximately by the last two label
   assert.deepEqual(originOf("https://x.org/", null), { origin: "third_party", host: "x.org" });
 });
 
+test("originOf: an IP address shares a site with no other address, and an address with no host is no one's", () => {
+  assert.deepEqual(originOf("http://10.0.0.1/x", "192.168.0.1"), { origin: "third_party", host: "10.0.0.1" });
+  assert.deepEqual(originOf("http://1.2.0.1/x", "example.0.1"), { origin: "third_party", host: "1.2.0.1" });
+  assert.deepEqual(originOf("http://[::1]/x", "[::2]"), { origin: "third_party", host: "[::1]" });
+  assert.deepEqual(originOf("http://10.0.0.1/x", "10.0.0.1"), { origin: "same_host", host: "10.0.0.1" });
+  assert.deepEqual(originOf("mailto:a@b", null), { origin: "unknown", host: null });
+  assert.deepEqual(originOf("mailto:a@b", ""), { origin: "unknown", host: null });
+});
+
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 test("classifyReference resolves against its base, drops the fragment, and names each refusal", () => {
   assert.deepEqual(classifyReference("img/a.png#x", BASE, isPublic), {
@@ -89,6 +98,26 @@ test("classifyReference resolves against its base, drops the fragment, and names
     code: "unresolvable",
     final: true,
     url: "https://[::1/x",
+  });
+  for (const ref of [
+    "java\tscript:alert(1)",
+    "java\nscript:alert(1)",
+    "\x01javascript:alert(1)",
+    "  data:x",
+    "gopher://h/x",
+    "vbscript:x",
+    "intent://x",
+    "jar:https://e.org/a!/b",
+    "ftp://e.org/x",
+  ]) {
+    const c = classifyReference(ref, BASE, () => true);
+    assert.equal(c.ok ? null : c.code, "refused_scheme", JSON.stringify(ref));
+  }
+  assert.equal((classifyReference("java\tscript:x", BASE, () => true) as { scheme?: string }).scheme, "javascript:");
+  assert.deepEqual(classifyReference("HTTP://example.org/a", BASE, isPublic), {
+    ok: false,
+    code: "refused_locator",
+    url: "http://example.org/a",
   });
   assert.deepEqual(classifyReference("https://localhost/a#b", BASE, isPublic), {
     ok: false,

@@ -1,8 +1,18 @@
-// Linear scanners over a page's markup and its stylesheets. The page is adversary-chosen, and a pattern that reads to
-// the end of the text from every `<`, `url(` or `/*` it meets is quadratic on a page that repeats its opening and never
-// closes it. So each scan reads a stretch once: when a start fails because the text holds no closer, no later start
-// can succeed and the scan stops; when it fails at a delimiter, the starts before that delimiter fail alike and are
-// not tried. No DOM: the code runs in a Worker.
+// Linear scanners over a page's markup and its stylesheets. The page is adversary-chosen, so markup is read the way
+// HTML's own tokenizer reads it, in one forward pass: a quote opens a value only where a value may start, a comment
+// ends at the first `-->` or `--!>`, the text of a raw-text element ends at the first end tag of its name, and a tag
+// left open at the end of the text ends the markup, as it does in a browser. A reading that differs from the browser's
+// would let a part the browser fetches go unplanned, or an address it follows survive unrewritten. Every search
+// remembers what it found, so no stretch of the text is searched twice. No DOM: the code runs in a Worker.
+
+/** A caller's running count of the steps a reading takes, so its work can be asserted as a count. */
+export interface Work {
+  steps: number;
+}
+
+export const spend = (work: Work | undefined, steps: number): void => {
+  if (work) work.steps += steps;
+};
 
 const isWsCode = (c: number): boolean =>
   c === 32 ||
@@ -21,11 +31,12 @@ const skipWs = (t: string, i: number): number => {
   while (j < t.length && isWsCode(t.charCodeAt(j))) j++;
   return j;
 };
+// HTML's own whitespace inside a tag: tab, line feed, form feed, carriage return and space.
+const isTagWs = (c: number): boolean => c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
 const isAlphaCode = (c: number): boolean => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
-const isNameCode = (c: number): boolean => isAlphaCode(c) || (c >= 48 && c <= 57) || c === 58 || c === 45;
 
 /** `s` without every `open … close` span that has a closer; an opener with none after it is left, with all after it. */
-export function dropSpans(s: string, open: string, close: string): string {
+export function dropSpans(s: string, open: string, close: string, work?: Work): string {
   let out = "";
   let last = 0;
   for (let i = s.indexOf(open, last); i !== -1; i = s.indexOf(open, last)) {
@@ -34,154 +45,378 @@ export function dropSpans(s: string, open: string, close: string): string {
     out += s.slice(last, i);
     last = e + close.length;
   }
+  spend(work, s.length);
   return last ? out + s.slice(last) : s;
 }
 
-/** One tag: where it starts and ends, its name as written (with `/` for a closing tag), the text of its attributes,
- *  and whether a `/` just before its `>` marks it self-closing. */
+// ---- character references ----
+
+// The named references an address or a keyword is written with in practice; a name outside the table is left as
+// written. Those marked legacy are also read without their semicolon, as HTML reads them.
+const NAMED: Readonly<Record<string, string>> = {
+  amp: "&",
+  AMP: "&",
+  lt: "<",
+  LT: "<",
+  gt: ">",
+  GT: ">",
+  quot: '"',
+  QUOT: '"',
+  apos: "'",
+  nbsp: "\u00a0",
+  copy: "\u00a9",
+  COPY: "\u00a9",
+  reg: "\u00ae",
+  REG: "\u00ae",
+  colon: ":",
+  sol: "/",
+  bsol: "\\",
+  period: ".",
+  comma: ",",
+  semi: ";",
+  excl: "!",
+  quest: "?",
+  num: "#",
+  lpar: "(",
+  rpar: ")",
+  commat: "@",
+  equals: "=",
+  percnt: "%",
+  plus: "+",
+  lowbar: "_",
+  dollar: "$",
+  ast: "*",
+  midast: "*",
+  Tab: "\t",
+  NewLine: "\n",
+  lsqb: "[",
+  rsqb: "]",
+  lbrack: "[",
+  rbrack: "]",
+  lcub: "{",
+  rcub: "}",
+  lbrace: "{",
+  rbrace: "}",
+  verbar: "|",
+  vert: "|",
+  VerticalLine: "|",
+  Hat: "^",
+  grave: "`",
+};
+const LEGACY = new Set(["amp", "AMP", "lt", "LT", "gt", "GT", "quot", "QUOT", "nbsp", "copy", "COPY", "reg", "REG"]);
+// HTML reads a numeric reference in 0x80-0x9F as the windows-1252 character at that place.
+const C1: Readonly<Record<number, number>> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178,
+};
+
+/** An attribute's value with its character references decoded as HTML decodes them inside an attribute. */
+export function decodeAttr(v: string): string {
+  if (!v.includes("&")) return v;
+  return v.replace(
+    /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|([A-Za-z][A-Za-z0-9]*)(;?))/g,
+    (
+      m: string,
+      hex: string | undefined,
+      dec: string | undefined,
+      name: string | undefined,
+      semi: string,
+      at: number,
+    ) => {
+      if (name !== undefined) {
+        const ch = NAMED[name];
+        if (ch === undefined) return m;
+        if (semi) return ch;
+        // Without its semicolon only a legacy name is read, and in an attribute not before `=`.
+        return LEGACY.has(name) && v.charCodeAt(at + m.length) !== 61 ? ch : m;
+      }
+      const code = hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(dec ?? "", 10);
+      if (!Number.isFinite(code) || code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff))
+        return "\uFFFD";
+      return String.fromCodePoint(C1[code] ?? code);
+    },
+  );
+}
+
+// ---- the tokenizer ----
+
+/** One attribute: its lower-cased name, its value with character references decoded (empty with none), whether an
+ *  `=` was written, and whether it is the first of its name on the tag, the only one HTML keeps. */
+export interface Attr {
+  readonly name: string;
+  readonly value: string;
+  readonly present: boolean;
+  readonly first: boolean;
+}
+
+/** A start or end tag: where it starts and ends, its lower-cased name, its attributes, and whether a `/` just before
+ *  its `>` marks it self-closing. A raw-text element's start tag carries its text and where its end tag ends (the end
+ *  of the page where it has none). */
 export interface Tag {
+  readonly kind: "tag";
   readonly start: number;
   readonly end: number;
   readonly name: string;
-  readonly blob: string;
+  readonly closing: boolean;
+  readonly attrs: readonly Attr[];
   readonly selfClose: boolean;
+  readonly raw?: { readonly start: number; readonly end: number; readonly closeEnd: number };
 }
 
-/** The tags of `src` in order: `next(from)` gives the first at or after `from`. A tag is `<`, an optional `/`, a name,
- *  then attributes up to the first `>` outside a quoted value; a `<` that opens no such tag is skipped. */
-export function tagScanner(src: string): { next(from: number): Tag | null } {
+/** Markup that is not a tag: a doctype, or a comment (a bogus comment, an ignored `</>`, or a tag the page leaves
+ *  open at its end, which HTML drops with everything after it). */
+export interface Other {
+  readonly kind: "doctype" | "comment";
+  readonly start: number;
+  readonly end: number;
+}
+
+export type Token = Tag | Other;
+
+/** Elements whose content is text, ending at the first end tag of their name. `noscript` is one, as HTML parses it
+ *  where scripting is on; `plaintext` has no end. */
+export const RAW_TEXT: ReadonlySet<string> = new Set([
+  "script",
+  "style",
+  "title",
+  "textarea",
+  "xmp",
+  "iframe",
+  "noembed",
+  "noframes",
+  "noscript",
+  "plaintext",
+]);
+
+/** The tokens of `src` in order. */
+export function tokens(src: string, work?: Work): { next(): Token | null } {
   const n = src.length;
-  // A `<` before this fails: a failed walk from an earlier one passed it unquoted.
-  let deadBefore = 0;
-  // A quote opened from outside a value at these positions leads to no `>`.
-  const deadAt = new Set<number>();
-  const fail = (firstQuote: number, chain: readonly number[]): void => {
-    for (const q of chain) deadAt.add(q);
-    deadBefore = firstQuote < 0 ? n : firstQuote;
+  let pos = 0;
+  // The last place each needle was found: a later search from at or before it finds it again, and none means none.
+  const memo = new Map<string, number>();
+  const find = (needle: string, from: number): number => {
+    const at = memo.get(needle);
+    if (at !== undefined && (at === -1 || at >= from)) return at;
+    const i = src.indexOf(needle, from);
+    spend(work, (i === -1 ? n : i) - from);
+    memo.set(needle, i);
+    return i;
   };
-  const walk = (from: number): number => {
-    let i = from;
-    let firstQuote = -1;
-    const chain: number[] = [];
+  const endTags = new Map<string, RegExp>();
+  const findEnd = (name: string, from: number): number => {
+    const key = `</${name}`;
+    const at = memo.get(key);
+    if (at !== undefined && (at === -1 || at >= from)) return at;
+    let re = endTags.get(name);
+    if (!re) {
+      re = new RegExp(`</${name}[\\t\\n\\f\\r />]`, "gi");
+      endTags.set(name, re);
+    }
+    re.lastIndex = from;
+    const m = re.exec(src);
+    const i = m ? m.index : -1;
+    spend(work, (i === -1 ? n : i) - from);
+    memo.set(key, i);
+    return i;
+  };
+
+  // A tag from `<` at `i`, or null where the page ends inside it.
+  const tagAt = (i: number, closing: boolean): Tag | null => {
+    let j = i + (closing ? 2 : 1);
+    const ns = j;
+    let c = 0;
+    while (j < n) {
+      c = src.charCodeAt(j);
+      if (isTagWs(c) || c === 47 || c === 62) break;
+      j++;
+    }
+    const name = src.slice(ns, j).toLowerCase();
+    const attrs: Attr[] = [];
+    const names = new Set<string>();
+    let selfClose = false;
     for (;;) {
-      let j = i;
-      let c = 0;
+      while (j < n && isTagWs(src.charCodeAt(j))) j++;
+      if (j >= n) return null;
+      c = src.charCodeAt(j);
+      if (c === 62) {
+        j++;
+        break;
+      }
+      if (c === 47) {
+        if (src.charCodeAt(j + 1) === 62) {
+          selfClose = true;
+          j += 2;
+          break;
+        }
+        j++;
+        continue;
+      }
+      // A name runs to whitespace, `/`, `>` or `=`; its first character may itself be `=`.
+      const as = j;
+      j++;
       while (j < n) {
         c = src.charCodeAt(j);
-        if (c === 62 || c === 34 || c === 39) break;
+        if (isTagWs(c) || c === 47 || c === 62 || c === 61) break;
         j++;
       }
-      if (j >= n) {
-        fail(firstQuote, chain);
-        return -1;
+      const aname = src.slice(as, j).toLowerCase();
+      let k = j;
+      while (k < n && isTagWs(src.charCodeAt(k))) k++;
+      let value = "";
+      let present = false;
+      if (src.charCodeAt(k) === 61) {
+        present = true;
+        k++;
+        while (k < n && isTagWs(src.charCodeAt(k))) k++;
+        if (k >= n) return null;
+        const q = src.charCodeAt(k);
+        if (q === 34 || q === 39) {
+          const e = src.indexOf(q === 34 ? '"' : "'", k + 1);
+          spend(work, (e === -1 ? n : e) - k);
+          if (e === -1) return null;
+          value = src.slice(k + 1, e);
+          j = e + 1;
+        } else if (q === 62) {
+          j = k;
+        } else {
+          let e = k;
+          while (e < n && !isTagWs(src.charCodeAt(e)) && src.charCodeAt(e) !== 62) e++;
+          if (e >= n) return null;
+          value = src.slice(k, e);
+          j = e;
+        }
       }
-      if (c === 62) return j;
-      if (firstQuote < 0) firstQuote = j;
-      if (deadAt.has(j)) {
-        fail(firstQuote, chain);
-        return -1;
-      }
-      chain.push(j);
-      const close = src.indexOf(c === 34 ? '"' : "'", j + 1);
-      if (close === -1) {
-        fail(firstQuote, chain);
-        return -1;
-      }
-      i = close + 1;
+      const first = !names.has(aname);
+      names.add(aname);
+      attrs.push({ name: aname, value: decodeAttr(value), present, first });
     }
+    spend(work, j - i);
+    return { kind: "tag", start: i, end: j, name, closing, attrs, selfClose };
   };
+
+  const toEnd = (start: number): Other => {
+    pos = n;
+    return { kind: "comment", start, end: n };
+  };
+  const upTo = (start: number, from: number, kind: Other["kind"]): Other => {
+    const e = find(">", from);
+    if (e === -1) return toEnd(start);
+    pos = e + 1;
+    return { kind, start, end: pos };
+  };
+
   return {
-    next(from: number): Tag | null {
-      let p = Math.max(from, deadBefore);
-      for (;;) {
-        p = src.indexOf("<", p);
-        if (p === -1) return null;
-        if (p < deadBefore) {
-          p = deadBefore;
-          continue;
+    next(): Token | null {
+      while (pos < n) {
+        const i = find("<", pos);
+        if (i === -1) {
+          pos = n;
+          return null;
         }
-        let q = p + 1;
-        if (src.charCodeAt(q) === 47) q++;
-        if (!isAlphaCode(src.charCodeAt(q))) {
-          p++;
-          continue;
+        const c = src.charCodeAt(i + 1);
+        if (c === 33) {
+          if (src.startsWith("--", i + 2)) {
+            if (src.startsWith(">", i + 4)) {
+              pos = i + 5;
+              return { kind: "comment", start: i, end: pos };
+            }
+            if (src.startsWith("->", i + 4)) {
+              pos = i + 6;
+              return { kind: "comment", start: i, end: pos };
+            }
+            const a = find("-->", i + 4);
+            const b = find("--!>", i + 4);
+            if (a === -1 && b === -1) return toEnd(i);
+            pos = a !== -1 && (b === -1 || a < b) ? a + 3 : b + 4;
+            return { kind: "comment", start: i, end: pos };
+          }
+          return upTo(i, i + 2, src.slice(i + 2, i + 9).toLowerCase() === "doctype" ? "doctype" : "comment");
         }
-        let r = q + 1;
-        while (isNameCode(src.charCodeAt(r))) r++;
-        const gt = walk(r);
-        if (gt === -1) {
-          p++;
-          continue;
+        if (c === 63) return upTo(i, i + 2, "comment");
+        if (c === 47) {
+          const d = src.charCodeAt(i + 2);
+          if (d === 62) {
+            pos = i + 3;
+            return { kind: "comment", start: i, end: pos };
+          }
+          if (!isAlphaCode(d)) return upTo(i, i + 2, "comment");
+          const t = tagAt(i, true);
+          if (!t) return toEnd(i);
+          pos = t.end;
+          return t;
         }
-        const selfClose = gt - 1 >= r && src.charCodeAt(gt - 1) === 47;
-        return {
-          start: p,
-          end: gt + 1,
-          name: src.slice(p + 1, r),
-          blob: src.slice(r, selfClose ? gt - 1 : gt),
-          selfClose,
-        };
+        if (isAlphaCode(c)) {
+          const t = tagAt(i, false);
+          if (!t) return toEnd(i);
+          pos = t.end;
+          if (!RAW_TEXT.has(t.name)) return t;
+          const e = t.name === "plaintext" ? -1 : findEnd(t.name, t.end);
+          if (e === -1) {
+            pos = n;
+            return { ...t, raw: { start: t.end, end: n, closeEnd: n } };
+          }
+          const close = tagAt(e, true);
+          pos = close ? close.end : n;
+          return { ...t, raw: { start: t.end, end: e, closeEnd: pos } };
+        }
+        pos = i + 1;
       }
+      return null;
     },
   };
 }
 
-/** `src` with each tag replaced by `fn(whole, tag)`, or kept where `fn` returns null. */
-export function mapTags(src: string, fn: (whole: string, tag: Tag) => string | null): string {
-  const tags = tagScanner(src);
-  let out = "";
-  let last = 0;
-  for (let t = tags.next(0); t; t = tags.next(last)) {
-    const whole = src.slice(t.start, t.end);
-    const r = fn(whole, t);
-    out += src.slice(last, t.start) + (r === null ? whole : r);
-    last = t.end;
-  }
-  return out + src.slice(last);
-}
+/** The value of the first attribute named `name`, or null. */
+export const attr = (as: readonly Attr[], name: string): string | null =>
+  as.find((x) => x.name === name)?.value ?? null;
 
-/** `s` with each `<name …> … </name>` element replaced by `fn(attributes, body)`. */
-export function mapElements(s: string, name: string, fn: (attrs: string, body: string) => string): string {
-  const open = new RegExp(`<${name}\\b`, "gi");
-  const close = new RegExp(`<\\/${name}\\s*>`, "gi");
-  let out = "";
-  let last = 0;
-  for (let m = open.exec(s); m; m = open.exec(s)) {
-    const gt = s.indexOf(">", m.index + m[0].length);
-    if (gt === -1) break;
-    close.lastIndex = gt + 1;
-    const c = close.exec(s);
-    if (!c) break;
-    const end = c.index + c[0].length;
-    out += s.slice(last, m.index) + fn(s.slice(m.index + m[0].length, gt), s.slice(gt + 1, c.index));
-    last = end;
-    open.lastIndex = end;
-  }
-  return out + s.slice(last);
-}
+// ---- stylesheets ----
 
-/** `s` without each opening `<name …>` (to its first `>`) for which `drop(tag)` is true. */
-export function dropOpenTags(s: string, name: string, drop: (tag: string) => boolean = () => true): string {
-  const open = new RegExp(`<${name}\\b`, "gi");
-  let out = "";
-  let last = 0;
-  for (let m = open.exec(s); m; m = open.exec(s)) {
-    const gt = s.indexOf(">", m.index + m[0].length);
-    if (gt === -1) break;
-    if (drop(s.slice(m.index, gt + 1))) {
-      out += s.slice(last, m.index);
-      last = gt + 1;
-    }
-    open.lastIndex = gt + 1;
-  }
-  return last ? out + s.slice(last) : s;
-}
-
-/** One match in a stylesheet: where it starts and ends, and the address it names. */
+/** One match in a stylesheet: where it starts and ends, the address it names, and its form: a `url( … )`, an
+ *  `@import` (its target either form), or a bare string an `image-set( … )` names. */
 export interface CssMatch {
   readonly index: number;
   readonly end: number;
   readonly url: string;
+  readonly form: "url" | "import" | "string";
+}
+
+/** `t` with each escape that stands for a letter written as the letter. CSS reads `\75 rl(` as `url(` and `@\69mport`
+ *  as `@import`; only letters are unescaped, so an escape that keeps a digit or a symbol out of an identifier's start
+ *  keeps its meaning. */
+export function unescapeCssLetters(t: string, work?: Work): string {
+  spend(work, t.length);
+  if (!t.includes("\\")) return t;
+  return t.replace(/\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\n\r\f])?|\\([g-zG-Z])/g, (m, hex: string | undefined, ch) => {
+    if (ch !== undefined) return ch;
+    const code = Number.parseInt(hex ?? "", 16);
+    return isAlphaCode(code) ? String.fromCharCode(code) : m;
+  });
 }
 
 /** The body of a `url(` whose `(` ends just before `i`: where it ends and its address, or where to look next. */
@@ -207,28 +442,38 @@ function cssUrlBody(t: string, i0: number): { end: number; url: string } | { ski
 }
 
 /** Every `url( … )` of `t`. */
-export function cssUrls(t: string): CssMatch[] {
+export function cssUrls(t: string, work?: Work): CssMatch[] {
   const re = /url\(/gi;
   const out: CssMatch[] = [];
+  let from = 0;
   for (let m = re.exec(t); m; m = re.exec(t)) {
+    spend(work, m.index - from);
     const b = cssUrlBody(t, m.index + 4);
     // A `url(` ending inside the run that failed fails alike; one ending at its delimiter may not.
     if ("skip" in b) {
       re.lastIndex = Math.max(m.index + 1, b.skip - 4);
+      spend(work, b.skip - m.index);
+      from = re.lastIndex;
       continue;
     }
-    out.push({ index: m.index, end: b.end, url: b.url });
+    out.push({ index: m.index, end: b.end, url: b.url, form: "url" });
+    spend(work, b.end - m.index);
     re.lastIndex = b.end;
+    from = b.end;
   }
+  spend(work, t.length - from);
   return out;
 }
 
 /** Every `@import` of `t` with its target, `url( … )` or a quoted string. */
-export function cssImports(t: string): CssMatch[] {
+export function cssImports(t: string, work?: Work): CssMatch[] {
   const re = /@import\s+/gi;
   const out: CssMatch[] = [];
+  let from = 0;
   for (let m = re.exec(t); m; m = re.exec(t)) {
-    const i = m.index + m[0].length;
+    spend(work, m.index + m[0].length - from);
+    from = m.index + m[0].length;
+    const i = from;
     const c = t.charCodeAt(i);
     let hit: { end: number; url: string } | null = null;
     if (t.slice(i, i + 4).toLowerCase() === "url(") {
@@ -239,68 +484,91 @@ export function cssImports(t: string): CssMatch[] {
       if (e !== -1) hit = { end: e + 1, url: t.slice(i + 1, e) };
     }
     if (!hit) continue;
-    out.push({ index: m.index, end: hit.end, url: hit.url });
+    out.push({ index: m.index, end: hit.end, url: hit.url, form: "import" });
+    spend(work, hit.end - from);
     re.lastIndex = hit.end;
+    from = hit.end;
   }
+  spend(work, t.length - from);
   return out;
 }
 
-/** `t` with each match replaced by `fn(whole, url)`. */
-export function replaceCss(t: string, found: readonly CssMatch[], fn: (whole: string, url: string) => string): string {
+/** Every bare string an `image-set( … )` of `t` names as a candidate; its `url( … )` candidates are `cssUrls`'. */
+export function cssImageSets(t: string, work?: Work): CssMatch[] {
+  const re = /image-set\(/gi;
+  const out: CssMatch[] = [];
+  let from = 0;
+  for (let m = re.exec(t); m; m = re.exec(t)) {
+    let i = m.index + m[0].length;
+    spend(work, i - from);
+    let depth = 1;
+    while (i < t.length && depth > 0) {
+      const c = t.charCodeAt(i);
+      if (c === 34 || c === 39) {
+        const e = t.indexOf(c === 34 ? '"' : "'", i + 1);
+        // A string never closed holds the rest of the stylesheet, so nothing after it is a candidate.
+        if (e === -1) {
+          spend(work, t.length - i);
+          return out;
+        }
+        if (depth === 1) out.push({ index: i, end: e + 1, url: t.slice(i + 1, e), form: "string" });
+        spend(work, e + 1 - i);
+        i = e + 1;
+        continue;
+      }
+      if (c === 40) depth++;
+      else if (c === 41) depth--;
+      spend(work, 1);
+      i++;
+    }
+    // An image-set never closed runs to the end, and so would every one after it.
+    if (depth > 0) return out;
+    re.lastIndex = i;
+    from = i;
+  }
+  spend(work, t.length - from);
+  return out;
+}
+
+// Whether a match lies inside one of `outer`, for matches taken in order against a list in order: one pass over both.
+function inside(outer: readonly CssMatch[]): (m: CssMatch) => boolean {
+  let k = 0;
+  return (m) => {
+    while (k < outer.length && (outer[k]?.end ?? 0) <= m.index) k++;
+    const x = outer[k];
+    return x !== undefined && m.index >= x.index;
+  };
+}
+
+/** Every address `t` names, in order and without overlap: `@import`s, and the `url( … )`s and `image-set` strings
+ *  outside them. */
+export function cssMatches(t: string, work?: Work): CssMatch[] {
+  const imports = cssImports(t, work);
+  const inImport = inside(imports);
+  const urls = cssUrls(t, work).filter((m) => !inImport(m));
+  const inImportToo = inside(imports);
+  const inUrl = inside(urls);
+  const strings = cssImageSets(t, work).filter((m) => !inImportToo(m) && !inUrl(m));
+  return [...imports, ...urls, ...strings].sort((a, b) => a.index - b.index);
+}
+
+/** `t` with each match replaced by `fn(match)`. */
+export function replaceCss(t: string, found: readonly CssMatch[], fn: (m: CssMatch) => string): string {
   let out = "";
   let last = 0;
   for (const m of found) {
-    out += t.slice(last, m.index) + fn(t.slice(m.index, m.end), m.url);
+    out += t.slice(last, m.index) + fn(m);
     last = m.end;
   }
   return out + t.slice(last);
 }
 
-/** A stylesheet's own references: an `@import` target is a stylesheet, a `url()` a css-asset. A commented-out rule
- *  was not served to the renderer as a rule, so its references are not read. */
-export function cssReferences(css: string): { url: string; kind: "stylesheet" | "css-asset" }[] {
+/** A stylesheet's own references: an `@import` target is a stylesheet, a `url()` or an `image-set` string a
+ *  css-asset. A commented-out rule was not served to the renderer as a rule, so its references are not read. */
+export function cssReferences(css: string, work?: Work): { url: string; kind: "stylesheet" | "css-asset" }[] {
   const out: { url: string; kind: "stylesheet" | "css-asset" }[] = [];
-  const text = dropSpans(String(css), "/*", "*/");
-  const imports = cssImports(text);
-  for (const m of imports) if (m.url.trim()) out.push({ url: m.url.trim(), kind: "stylesheet" });
-  const rest = replaceCss(text, imports, () => "");
-  for (const m of cssUrls(rest)) if (m.url.trim()) out.push({ url: m.url.trim(), kind: "css-asset" });
+  const text = unescapeCssLetters(dropSpans(String(css), "/*", "*/", work), work);
+  for (const m of cssMatches(text, work))
+    if (m.url.trim()) out.push({ url: m.url.trim(), kind: m.form === "import" ? "stylesheet" : "css-asset" });
   return out;
 }
-
-/** One attribute: its lower-cased name, its text as written, its value (null with none), its quote, and whether an
- *  `=` was written. */
-export interface Attr {
-  readonly name: string;
-  readonly raw: string;
-  readonly value: string | null;
-  readonly quote: string;
-  readonly present: boolean;
-}
-
-const ATTR = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-
-/** The attributes of a tag's attribute text. */
-export function attrsOf(blob: string): Attr[] {
-  const out: Attr[] = [];
-  const re = new RegExp(ATTR.source, "g");
-  for (let m = re.exec(blob); m; m = re.exec(blob)) {
-    if (!m[0].trim()) {
-      if (re.lastIndex <= m.index) re.lastIndex = m.index + 1;
-      continue;
-    }
-    const value = m[3] ?? m[4] ?? m[5] ?? null;
-    out.push({
-      name: (m[1] ?? "").toLowerCase(),
-      raw: m[0],
-      value,
-      quote: m[3] !== undefined ? '"' : m[4] !== undefined ? "'" : "",
-      present: m[2] !== undefined,
-    });
-  }
-  return out;
-}
-
-/** The value of the first attribute named `name`, or null. */
-export const attr = (as: readonly Attr[], name: string): string | null =>
-  as.find((x) => x.name === name)?.value ?? null;

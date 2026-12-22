@@ -5,7 +5,7 @@ import { BASE, enc, full, hex, must, ORIGIN, PRIMARY, run } from "./support.ts";
 
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 test("the companion strips executables, rewrites every reference, and opens with its label and policy", () => {
-  const html = `<html><head><base href="https://evil.example/"><meta http-equiv="refresh" content="0;url=/x">
+  const html = `<html><head><base href="https://example.org/"><meta http-equiv="refresh" content="0;url=/x">
 <link rel="stylesheet" href="/s.css" integrity="sha384-x" nonce="n1"><style>.a{background:url(/bg.png)} .b{background:url(/gone.png)}</style>
 </head><body onload="x()"><main>
 <script src="/a.js"></script><script>alert(1)</script><iframe src="/f.html"><p>in frame</p></iframe>
@@ -61,6 +61,7 @@ test("the companion strips executables, rewrites every reference, and opens with
 });
 
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
+// canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
 test("the companion is a separate derived artifact that can neither reach the network nor run a script", () => {
   const html = `<html><head><title>t</title></head><main><img src="/a.png"></main></html>`;
   const r = run(html);
@@ -88,6 +89,7 @@ test("the companion is a separate derived artifact that can neither reach the ne
   assert.equal(r.manifest.subresources, r.result.records);
 });
 
+// canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 test("a srcset keeps only the candidates held, and a sole survivor loses its descriptor", () => {
   const r = run(`<main><img srcset="/s1.png 1x, /s2.png 2x"></main>`, {
     site: { [full("/s2.png")]: { ok: false, status: 404 } as const },
@@ -100,6 +102,7 @@ test("a srcset keeps only the candidates held, and a sole survivor loses its des
 
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:08b9zg — No live link survives in a render companion, and no address is lost
+// canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 test("every link is classified anchor, intra, deferred or refused, recorded once per citation, and wrapped", () => {
   const html = `<main><img src="/held.png"><a href="#sec">a</a><a href="#sec">a2</a><a href="/held.png">h</a>
 <a href="/doc#findings">f</a><a href="/doc#method">m</a><a href="/doc#findings">f2</a><a href="javascript:x()">j</a>
@@ -216,6 +219,7 @@ test("every link carries its containment: in furniture with that region's basis,
   );
 });
 
+// canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 test("a failure that comes of an address's own text is a final record and never a throw, the same every time", () => {
   const bad = ["\uD800", "http://\uD800/", "https://exa mple.org/u.png", "https://[::1/x"];
   for (const u of bad) {

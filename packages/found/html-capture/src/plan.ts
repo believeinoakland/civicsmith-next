@@ -30,7 +30,7 @@ import { linkWrapper } from "./links.ts";
 import { cssReferences } from "./markup.ts";
 import { parseUrl, utf8Text } from "./platform.ts";
 import { fetchPolicy, fetchPriority, partFetchSpread } from "./policy.ts";
-import { scanPage } from "./scan.ts";
+import { scanWithBase } from "./scan.ts";
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Rec = Mutable<PartRecord> & { rewrite?: { ref: string; sha256: string | null }[] };
@@ -54,6 +54,7 @@ interface Item {
 
 interface Live {
   base: string;
+  docBase: string;
   baseHost: string | null;
   limits: CaptureLimits;
   platform: { ceiling: number | null; margin: number; spent: number };
@@ -63,7 +64,7 @@ interface Live {
   byUrl: Map<string, number>;
   refToUrl: Map<string, string | null>;
   chrome: Map<string, string>;
-  pending: { item: Item; stem: Rec } | null;
+  pending: Pending | null;
   outstanding: Item[];
   links: Link[];
   asOf: string | null;
@@ -74,6 +75,14 @@ interface Live {
   observedCeiling: number | null;
   overBound: number;
   references: number;
+  steps: number;
+}
+
+/** The step given and not yet settled, with the place of the record it replaces where it takes up an address again. */
+interface Pending {
+  readonly item: Item;
+  readonly stem: Rec;
+  readonly at?: number;
 }
 
 const live = (p: CapturePlan): Live => p as unknown as Live;
@@ -97,7 +106,10 @@ function push(l: Live, item: Item): void {
 function shift(l: Live): Item | undefined {
   let best: { items: (Item | undefined)[]; head: number } | null = null;
   let at = Number.POSITIVE_INFINITY;
-  for (const [p, list] of l.queue) if (list.head < list.items.length && p < at) [at, best] = [p, list];
+  for (const [p, list] of l.queue) {
+    l.steps++;
+    if (list.head < list.items.length && p < at) [at, best] = [p, list];
+  }
   if (!best) return undefined;
   l.queued--;
   const item = best.items[best.head];
@@ -142,10 +154,16 @@ export function beginCapture(
   if (!figures.ok) return figures;
   const baseUrl = parseUrl(String(page.base));
   if (!baseUrl) return { ok: false, code: "base_invalid" };
-  const scan = scanPage(page.html);
+  const { scan, base } = scanWithBase(page.html);
   if (!scan.ok) return scan;
+  // A page's own <base href> is the address its references resolve against, as a browser resolves them; one that is
+  // not a web address is ignored, as a browser ignores it.
+  const declared = base ? parseUrl(base, String(page.base)) : null;
+  const docBase =
+    declared && (declared.protocol === "http:" || declared.protocol === "https:") ? declared.toString() : page.base;
   const l: Live = {
     base: page.base,
+    docBase,
     baseHost: baseUrl.hostname.toLowerCase() || null,
     limits,
     platform: figures.value,
@@ -166,6 +184,7 @@ export function beginCapture(
     observedCeiling: null,
     overBound: 0,
     references: scan.references.length,
+    steps: 0,
   };
   for (const r of scan.references)
     push(l, {
@@ -174,7 +193,7 @@ export function beginCapture(
       where: r.where,
       depth: 1,
       from: null,
-      against: page.base,
+      against: docBase,
       region: r.region,
       regionBasis: r.regionBasis,
       ...(r.family ? { family: r.family } : {}),
@@ -192,7 +211,7 @@ const referenceOf = (item: Item): Reference => ({
   ...(item.family ? { family: item.family } : {}),
 });
 
-const stepOf = (p: { item: Item; stem: Rec }): FetchStep => ({
+const stepOf = (p: Pending): FetchStep => ({
   url: p.stem.url,
   reference: referenceOf(p.item),
   depth: p.item.depth,
@@ -200,21 +219,32 @@ const stepOf = (p: { item: Item; stem: Rec }): FetchStep => ({
 });
 
 // Every way out of a reference lands here, so each is recorded once and the stylesheet that named it learns what it
-// resolved to, a failure included: a part not held must not keep its live address in the stylesheet's rewrite.
-function record(l: Live, item: Item, rec: Rec): void {
-  l.records.push(rec);
+// resolved to, a failure included: a part not held must not keep its live address in the stylesheet's rewrite. A
+// record taken up again replaces the one it had, in its place; any other is found by its address when `key` says so.
+function record(l: Live, item: Item, rec: Rec, at?: number, key = true): void {
+  if (at !== undefined) l.records[at] = rec;
+  else {
+    if (key && !l.byUrl.has(rec.url)) l.byUrl.set(rec.url, l.records.length);
+    l.records.push(rec);
+  }
   rewrite(l, item, rec.ok && rec.sha256 ? rec.sha256 : null);
 }
+
+// A record that says only that this capture chose not to fetch an address: the document's boundary, the fetch count or
+// the budget. Another reference to the same address that the capture would fetch takes it up again.
+const RETAKEN: ReadonlySet<PartReason | undefined> = new Set([
+  "third_party",
+  "outside_the_document",
+  "collapsed_srcset_family",
+  "cap_reached",
+  "budget_exhausted",
+]);
 
 function rewrite(l: Live, item: Item, sha256: string | null): void {
   if (item.owner === null) return;
   const at = l.byUrl.get(item.owner);
   const owner = at === undefined ? undefined : l.records[at];
   if (owner?.rewrite) owner.rewrite.push({ ref: item.ref, sha256 });
-}
-
-function keyed(l: Live, rec: Rec): void {
-  if (!l.byUrl.has(rec.url)) l.byUrl.set(rec.url, l.records.length);
 }
 
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
@@ -251,42 +281,51 @@ export function nextFetch(plan: CapturePlan, context: StepContext): FetchStep | 
       status: null,
     };
     if (!cls.ok) {
-      record(l, item, {
-        ...stem,
-        reason: cls.code,
-        ...(cls.code === "unresolvable" ? { final: true as const } : {}),
-        ...(cls.code === "refused_scheme" ? { scheme: cls.scheme } : {}),
-      });
+      record(
+        l,
+        item,
+        {
+          ...stem,
+          reason: cls.code,
+          ...(cls.code === "unresolvable" ? { final: true as const } : {}),
+          ...(cls.code === "refused_scheme" ? { scheme: cls.scheme } : {}),
+        },
+        undefined,
+        false,
+      );
       continue;
     }
-    // A reference the document does not need is recorded and not fetched: the record still says the page asked.
+    // One address is one record: a second reference resolves to what the first holds, and is taken up again only
+    // where the first was not fetched by this capture's choice and this one would be.
     const pol = fetchPolicy(referenceOf(item), org.origin);
+    const prior = l.byUrl.get(cls.url);
+    const held = prior === undefined ? undefined : l.records[prior];
+    if (held && !(pol.fetch && RETAKEN.has(held.reason))) {
+      rewrite(l, item, held.ok && held.sha256 ? held.sha256 : null);
+      continue;
+    }
+    const slot = held ? prior : undefined;
+    // A reference the document does not need is recorded and not fetched: the record still says the page asked.
     if (!pol.fetch) {
       record(l, item, { ...stem, reason: pol.code });
       continue;
     }
-    // One address is one fetch and one record; a second reference resolves to what the first holds.
-    const already = l.byUrl.get(cls.url);
-    if (already !== undefined) {
-      const held = l.records[already];
-      rewrite(l, item, held?.ok && held.sha256 ? held.sha256 : null);
-      continue;
-    }
-    // Once the runtime has refused, every further request is refused too: the rest is outstanding, not failed.
+    // Once the runtime has refused, every further request is refused too: the rest is outstanding, not failed. It is
+    // tried again, so it is never what a later reference resolves to.
     if (l.platformHit || l.attempted >= ceiling) {
       l.outstanding.push({ ...item, retryUrl: cls.url });
-      record(l, item, { ...stem, reason: "deferred" });
+      record(l, item, { ...stem, reason: "deferred" }, slot, false);
       continue;
     }
     if (l.attempted >= l.limits.count) {
-      record(l, item, { ...stem, reason: "cap_reached", bound: l.limits.count });
+      record(l, item, { ...stem, reason: "cap_reached", bound: l.limits.count }, slot);
       continue;
     }
     if (l.spent >= l.limits.budgetBytes) {
-      record(l, item, { ...stem, reason: "budget_exhausted", bound: l.limits.budgetBytes });
+      record(l, item, { ...stem, reason: "budget_exhausted", bound: l.limits.budgetBytes }, slot);
       continue;
     }
-    l.pending = { item, stem };
+    l.pending = slot === undefined ? { item, stem } : { item, stem, at: slot };
     return stepOf(l.pending);
   }
   return null;
@@ -329,7 +368,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
   const l = live(plan);
   const p = l.pending;
   if (!p) throw new Error("settleFetch: no step was given to settle");
-  const { item, stem } = p;
+  const { item, stem, at } = p;
   if (outcome.outcome === "fetched" && (!(outcome.bytes instanceof Uint8Array) || typeof outcome.sha256 !== "string"))
     throw new TypeError("settleFetch: a fetched outcome carries its bytes and their digest");
   if (outcome.outcome === "reused" && typeof outcome.known?.sha256 !== "string")
@@ -346,8 +385,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
       }
       l.outstanding.push({ ...item, retryUrl: stem.url });
       const rec: Rec = { ...stem, status: 0, reason: "platform_limit" };
-      keyed(l, rec);
-      record(l, item, rec);
+      record(l, item, rec, at);
       return { keep: false };
     }
     case "failed": {
@@ -364,8 +402,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
         ...(named && named !== reason ? { fetchReason: named } : {}),
         fetchedAt: outcome.fetchedAt,
       };
-      keyed(l, rec);
-      record(l, item, rec);
+      record(l, item, rec, at);
       return { keep: false };
     }
     case "fetched": {
@@ -380,8 +417,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
           bound: l.limits.partBytes,
           fetchedAt: outcome.fetchedAt,
         };
-        keyed(l, rec);
-        record(l, item, rec);
+        record(l, item, rec, at);
         return { keep: false };
       }
       l.spent += size;
@@ -396,8 +432,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
         fetchedAt: outcome.fetchedAt,
         fetchedThisCapture: true,
       };
-      keyed(l, rec);
-      record(l, item, rec);
+      record(l, item, rec, at);
       follow(l, item, rec, outcome.bytes);
       return { keep: true };
     }
@@ -417,8 +452,7 @@ export function settleFetch(plan: CapturePlan, outcome: FetchOutcome): { readonl
         reusedStableSince: k.stableSince ?? null,
         reusedSeenInDocuments: k.documents ?? 0,
       };
-      keyed(l, rec);
-      record(l, item, rec);
+      record(l, item, rec, at);
       follow(l, item, rec, outcome.bytes);
       return { keep: false };
     }
@@ -435,7 +469,7 @@ const RETAINED: ReadonlySet<PartReason | undefined> = new Set([
 function rekey(l: Live): void {
   l.byUrl.clear();
   l.records.forEach((r, i) => {
-    if ((r.ok || RETAINED.has(r.reason)) && !l.byUrl.has(r.url)) l.byUrl.set(r.url, i);
+    if ((r.ok || RETAINED.has(r.reason) || RETAKEN.has(r.reason)) && !l.byUrl.has(r.url)) l.byUrl.set(r.url, i);
   });
 }
 
@@ -486,7 +520,7 @@ export function finishCapture(plan: CapturePlan, html: string, context: FinishCo
     let abs: string | null;
     if (l.refToUrl.has(trimmed)) abs = l.refToUrl.get(trimmed) ?? null;
     else {
-      const c = classifyReference(trimmed, l.base, fence);
+      const c = classifyReference(trimmed, l.docBase, fence);
       abs = c.ok ? c.url : null;
     }
     if (abs === null) return UNAVAILABLE;
@@ -545,12 +579,12 @@ export function finishCapture(plan: CapturePlan, html: string, context: FinishCo
       note("anchor", l.base, { fragment: fragmentOf(raw), citation: normalizeCitation(l.base + raw) });
       return { type: "anchor", wrapper: linkWrapper.anchor(raw), address: null };
     }
-    const cls = classifyReference(raw, l.base, fence);
+    const cls = classifyReference(raw, l.docBase, fence);
     if (!cls.ok) {
       note("refused", cls.url, { reason: cls.code, ...(cls.code === "refused_scheme" ? { scheme: cls.scheme } : {}) });
       return { type: "refused", wrapper: linkWrapper.refused(), address: null };
     }
-    const citation = normalizeCitation(parseUrl(raw, l.base)?.toString() ?? cls.url);
+    const citation = normalizeCitation(parseUrl(raw, l.docBase)?.toString() ?? cls.url);
     const at = l.byUrl.get(cls.url);
     const held = at === undefined ? undefined : l.records[at];
     if (held?.ok && held.sha256) {
@@ -675,6 +709,9 @@ export function manifestOf(
   };
 }
 
+/** How many priority lists taking up the work list has read: constant per reference taken, whatever the list's length. */
+export const queueSteps = (plan: CapturePlan): number => live(plan).steps;
+
 // ---- storing a plan ----
 
 const PLAN_VERSION = "found/html-capture plan 1";
@@ -684,6 +721,7 @@ export function planJson(plan: CapturePlan): unknown {
   return {
     version: PLAN_VERSION,
     base: l.base,
+    docBase: l.docBase,
     limits: { ...l.limits },
     platform: { ...l.platform },
     queue: remaining(l),
@@ -798,8 +836,9 @@ export function readPlan(
   value: unknown,
 ): { readonly ok: true; readonly plan: CapturePlan } | { readonly ok: false; readonly code: "plan_unreadable" } {
   const bad = { ok: false, code: "plan_unreadable" } as const;
-  if (!isObj(value) || value.version !== PLAN_VERSION || !isStr(value.base)) return bad;
+  if (!isObj(value) || value.version !== PLAN_VERSION || !isStr(value.base) || !isStr(value.docBase)) return bad;
   const base = parseUrl(value.base);
+  if (!parseUrl(value.docBase)) return bad;
   const lim = value.limits;
   const pf = value.platform;
   if (!base || !isObj(lim) || !isObj(pf)) return bad;
@@ -815,13 +854,17 @@ export function readPlan(
   if (!Array.isArray(outstanding) || !outstanding.every(isItem)) return bad;
   if (!Array.isArray(links) || !links.every(isLink)) return bad;
   if (!pairs(value.refToUrl, strOrNull) || !pairs(value.chrome, isStr)) return bad;
-  if (!(pending === null || (isObj(pending) && isItem(pending.item) && isRecord(pending.stem)))) return bad;
+  const pendingAt = (p: Obj): boolean =>
+    !("at" in p) || (isCount(p.at) && p.at < records.length && RETAKEN.has((records[p.at] as Rec).reason));
+  if (!(pending === null || (isObj(pending) && isItem(pending.item) && isRecord(pending.stem) && pendingAt(pending))))
+    return bad;
   const n = ["attempted", "discovered", "spent", "overBound", "references"] as const;
   if (!n.every((k) => isCount(value[k]))) return bad;
   if (!strOrNull(value.asOf) || typeof value.platformHit !== "boolean") return bad;
   if (!(value.observedCeiling === null || isCount(value.observedCeiling))) return bad;
   const l: Live = {
     base: value.base,
+    docBase: value.docBase,
     baseHost: base.hostname.toLowerCase() || null,
     limits: limits as CaptureLimits,
     platform: { ceiling: pf.ceiling, margin: pf.margin, spent: pf.spent },
@@ -831,7 +874,7 @@ export function readPlan(
     byUrl: new Map(),
     refToUrl: new Map(value.refToUrl as [string, string | null][]),
     chrome: new Map(value.chrome as [string, string][]),
-    pending: pending === null ? null : (pending as { item: Item; stem: Rec }),
+    pending: pending === null ? null : (pending as unknown as Pending),
     outstanding: [...outstanding],
     links: links.map((x) => ({ ...x })),
     asOf: value.asOf as string | null,
@@ -842,6 +885,7 @@ export function readPlan(
     observedCeiling: value.observedCeiling as number | null,
     overBound: value.overBound as number,
     references: value.references as number,
+    steps: 0,
   };
   rekey(l);
   for (const item of queue) push(l, item);

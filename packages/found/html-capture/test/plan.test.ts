@@ -5,8 +5,10 @@ import {
   captureLimits,
   type KnownAsset,
   nextFetch,
+  pageBounds,
   planJson,
   readPlan,
+  resumeCapture,
   settleFetch,
 } from "../contract.ts";
 import {
@@ -60,6 +62,7 @@ test("after the fetch count every further reference is cap_reached, unfetched, a
   assert.equal(r.result.complete, false);
 });
 
+// canon:mqs8ht — A failed supporting file is recorded as failed
 test("an oversized body is too_large and not kept; once the budget is spent the rest are budget_exhausted", () => {
   const big = new Uint8Array(50).fill(1);
   const a = run(`<main><img src="/big.png"><img src="/ok.png"></main>`, {
@@ -380,6 +383,7 @@ test("only a record whose fetch was issued in this capture carries fetchedAt", (
   check(d);
 });
 
+// canon:mqs8ht — A failed supporting file is recorded as failed
 test("every record not held names a reason from the closed set, never the source's refusal for our own choice", () => {
   const html = `<body><nav><img src="/nav.png"></nav><main><img srcset="/a.png 1x, /b.png 2x"><img src="https://ads.other.net/p.png">
 <img src="/cool.png"><img src="/404.png"><img src="/x.png"><img src="/y.png"></main></body>`;
@@ -488,4 +492,147 @@ test("a plan stored mid-step reads back and goes on as if never stored; anything
     { ...stored, refToUrl: [["a", 1]] },
   ])
     assert.deepEqual(readPlan(bad), { ok: false, code: "plan_unreadable" });
+});
+
+// canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+test("an attribute's character references are decoded before its address is resolved", () => {
+  const r = run(
+    `<main><img src="/a.png?x=1&amp;y=2"><img src="/b&#46;png"><a href="&#104;ttps://example.org/l?a=1&amp;b=2">l</a></main>`,
+  );
+  assert.deepEqual(r.calls, [full("/a.png?x=1&y=2"), full("/b.png")]);
+  assert.deepEqual(
+    r.result.links.map((l) => l.address),
+    [full("/l?a=1&b=2")],
+  );
+  assert.ok(r.result.companion.includes(`data-href="${full("/l?a=1&amp;b=2")}"`), "written back as HTML writes it");
+});
+
+// canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+test("references resolve against the page's first <base href>, as a browser resolves them", () => {
+  const r = run(`<head><base href="https://static.example.org/assets/"><base href="https://other.example/"></head>
+<main><img src="a.png"><img src="/b.png"><a href="doc">d</a><a href="#top">t</a></main>`);
+  assert.deepEqual(r.calls, ["https://static.example.org/assets/a.png", "https://static.example.org/b.png"]);
+  assert.deepEqual(
+    r.result.links.map((l) => [l.type, l.address]),
+    [
+      ["deferred", "https://static.example.org/assets/doc"],
+      ["anchor", BASE],
+    ],
+  );
+  const relative = run(`<head><base href="sub/"></head><main><img src="a.png"></main>`);
+  assert.deepEqual(relative.calls, [full("/docs/sub/a.png")]);
+  for (const ignored of ["javascript:x()", "data:text/html,x", ""]) {
+    const x = run(`<head><base href="${ignored}"></head><main><img src="a.png"></main>`);
+    assert.deepEqual(x.calls, [full("/docs/a.png")], ignored);
+  }
+  const inTemplate = run(
+    `<template><base href="https://static.example.org/"></template><main><img src="a.png"></main>`,
+  );
+  assert.deepEqual(inTemplate.calls, [full("/docs/a.png")]);
+  const stored = run(`<head><base href="https://static.example.org/"></head><main><img src="a.png"></main>`, {
+    platformCeiling: 6,
+  });
+  assert.equal(stored.result.outstanding, 1);
+  const resumed = run("", { resume: stored.resumeState });
+  assert.deepEqual(
+    resumed.calls,
+    ["https://static.example.org/a.png"],
+    "a stored plan keeps the base it resolved against",
+  );
+});
+
+test("content a page never renders names no part: a template's, a title's, a text area's and noscript's", () => {
+  const r = run(`<head><title><img src="/title.png"></title></head><main><template><img src="/tpl.png">
+<template><img src="/tpl2.png"></template><img src="/tpl3.png"></template><textarea><img src="/ta.png"></textarea>
+<noscript><img src="/ns.png"></noscript><img src="/shown.png"></main>`);
+  assert.deepEqual(r.calls, [full("/shown.png")]);
+  assert.equal(r.result.records.length, 1);
+});
+
+// canon:61jach — A rendered capture's completeness is stated apart from its grade
+test("one address is one record: a part the body fetched is not also recorded unfetched for the furniture", () => {
+  const r = run(`<main><img src="/x.png"></main><nav><img src="/x.png"></nav><footer><img src="/f.png"></footer>`);
+  assert.deepEqual(
+    r.result.records.map((x) => [path(x.url), x.ok, x.reason ?? null]),
+    [
+      ["/x.png", true, null],
+      ["/f.png", false, "outside_the_document"],
+    ],
+  );
+  assert.deepEqual([r.result.counts.fetched, r.result.counts.skipped], [1, 1]);
+  // A candidate collapsed out of one family that another reference shows is fetched, in its record's place.
+  const c = run(`<main><img srcset="/c1.png 1x, /c2.png 2x"><img src="/c1.png"><img src="/c1.png"></main>`);
+  assert.deepEqual(
+    c.result.records.map((x) => [path(x.url), x.ok]),
+    [
+      ["/c2.png", true],
+      ["/c1.png", true],
+    ],
+  );
+  assert.deepEqual(c.calls, [full("/c2.png"), full("/c1.png")]);
+  assert.equal(c.result.counts.skipped, 0);
+  assert.ok(c.result.companion.includes(`<img src="about:capture#${must(c, "/c1.png").sha256}">`));
+});
+
+test("settling answers keep only for fetched bytes within the part bound, never for reused or oversized ones", () => {
+  const b = beginCapture(
+    {
+      html: "<head><link rel=stylesheet href=/s.css></head><main><img src=/big.png><img src=/a.png></main>",
+      base: BASE,
+    },
+    { limits: { partBytes: 4 } },
+  );
+  assert.ok(b.ok);
+  const ctx = { fence: isPublic, at: NOW };
+  assert.equal(nextFetch(b.plan, ctx)?.url, full("/s.css"));
+  const known: KnownAsset = { sha256: "d".repeat(64), documents: 3, lastFetched: NOW };
+  assert.deepEqual(settleFetch(b.plan, { outcome: "reused", known }), { keep: false });
+  assert.equal(nextFetch(b.plan, ctx)?.url, full("/big.png"));
+  const big = enc("12345");
+  assert.deepEqual(settleFetch(b.plan, { outcome: "fetched", bytes: big, sha256: "b".repeat(64), fetchedAt: NOW }), {
+    keep: false,
+  });
+  assert.equal(nextFetch(b.plan, ctx)?.url, full("/a.png"));
+  assert.deepEqual(
+    settleFetch(b.plan, { outcome: "fetched", bytes: enc("1"), sha256: "a".repeat(64), fetchedAt: NOW }),
+    {
+      keep: true,
+    },
+  );
+});
+
+test("resuming with a platform figure that is not a whole number is refused, and the plan is left as it was", () => {
+  const b = beginCapture({ html: "<main><img src=/a.png></main>", base: BASE });
+  assert.ok(b.ok);
+  const before = JSON.stringify(planJson(b.plan));
+  for (const [options, limit] of [
+    [{ platformCeiling: -1 }, "platformCeiling"],
+    [{ platformMargin: 1.5 }, "platformMargin"],
+    [{ alreadySpent: Number.NaN }, "alreadySpent"],
+  ] as const)
+    assert.deepEqual(resumeCapture(b.plan, options), { ok: false, code: "limit_invalid", limit });
+  assert.equal(JSON.stringify(planJson(b.plan)), before);
+});
+
+// canon:61jach — A rendered capture's completeness is stated apart from its grade
+test("a stylesheet naming more parts than the references bound leaves room for is counted over it, and incomplete", () => {
+  const css = ".a{background:url(/same.png)}".repeat(pageBounds.references.bound + 1);
+  const r = run(`<head><link rel=stylesheet href=/s.css></head>`, { site: { [full("/s.css")]: css } });
+  assert.equal(r.result.referencesOverBound, 2);
+  assert.equal(r.manifest.referencesOverBound, 2);
+  assert.deepEqual(r.calls, [full("/s.css"), full("/same.png")]);
+  assert.deepEqual([r.result.truncated, r.result.outstanding, r.result.platform.limited], [false, 0, false]);
+  assert.equal(r.result.complete, false);
+});
+
+test("stylesheets are read to the depth limit: at 0 and 1 a linked stylesheet is captured and not read", () => {
+  const site = { [full("/s.css")]: "@import '/t.css'; .a{background:url(/bg.png)}", [full("/t.css")]: ".b{}" };
+  const html = "<head><link rel=stylesheet href=/s.css><style>.c{background:url(/inline.png)}</style></head>";
+  for (const cssDepth of [0, 1]) {
+    const r = run(html, { site, limits: { cssDepth } });
+    assert.deepEqual(r.calls, [full("/s.css"), full("/inline.png")], `cssDepth ${cssDepth}`);
+    assert.equal(must(r, "/s.css").rewrite, undefined);
+  }
+  const two = run(html, { site, limits: { cssDepth: 2 } });
+  assert.deepEqual(two.calls, [full("/s.css"), full("/t.css"), full("/inline.png"), full("/bg.png")]);
 });

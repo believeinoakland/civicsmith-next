@@ -74,7 +74,8 @@ export interface SrcsetFamily {
   readonly collapsed: boolean;
 }
 
-/** A reference a page makes to a part it needs: the address as written (trimmed), its kind, the element and
+/** A reference a page makes to a part it needs: the address as the page gives it (its character references decoded,
+ *  trimmed), its kind, the element and
  *  attribute it was found in (`img[src]`, `link[rel=stylesheet]`, `style`), its region and the basis of that region
  *  (`<nav>`, `role=navigation`, `<article>`, or `default` where no region was open), and its `srcset` family. */
 export interface Reference {
@@ -86,7 +87,7 @@ export interface Reference {
   readonly family?: SrcsetFamily;
 }
 
-/** A link the page's furniture carries: the `href` as written (trimmed) and the basis of the first furniture region it
+/** A link the page's furniture carries: the `href` as the page gives it (decoded, trimmed) and the basis of the first furniture region it
  *  was met in. */
 export interface ChromeLink {
   readonly href: string;
@@ -123,7 +124,8 @@ export interface PageRefusal {
 // canon:07z5wt — Site furniture is a classification on a link, never a deletion
 /**
  * Reads a page's markup, decoded to text, for every reference it makes to a part it needs, and for the links its
- * furniture carries. Comments and the text of scripts and style elements are not markup; a reference to a bare
+ * furniture carries, as HTML's tokenizer reads it. Comments and the text of raw-text elements (scripts, styles,
+ * titles, text areas, `noscript`) are not markup, and a template's content names no part; a reference to a bare
  * `#fragment` names a part of the page itself and is not a part. A `srcset` family keeps its largest candidate and
  * marks the rest collapsed. Furniture is `<nav>`, `<header>`, `<footer>`, `<aside>` or a landmark role saying the same;
  * a role outranks an element's name, and inside `<article>` or `<main>` everything is the body's. Work is linear in the
@@ -140,7 +142,7 @@ export const srcsetCandidates: (value: string) => readonly SrcsetCandidate[] = s
 /** Whether the caller will let an absolute address be fetched: the same fence that guards the page's own address. */
 export type Fence = (url: string) => boolean;
 
-/** A scheme this package never fetches, such as `javascript:` or `data:`. */
+/** A scheme other than `http:` or `https:`, such as `javascript:` or `data:`, read from the parsed address. */
 export type RefusedScheme = "refused_scheme";
 /** The reference does not resolve to an address against its base: the same text fails so every time, so it is final. */
 export type Unresolvable = "unresolvable";
@@ -175,7 +177,8 @@ export const normalizeCitation: (url: string) => string = normalizeCitationImpl;
 export const fragmentOf: (url: string) => string | null = fragmentOfImpl;
 
 /** Whose an address is beside the page: the same host, the same site (approximately: the last two labels of the
- *  host, so a public suffix of two labels reads as one site), another party's, or unknown when it does not parse. */
+ *  host, so a public suffix of two labels reads as one site; an IP address is a site of its own), another party's, or
+ *  unknown when it does not parse or names no host. */
 export type Origin =
   | { readonly origin: "same_host"; readonly host: string }
   | { readonly origin: "same_site"; readonly host: string; readonly approximate: true }
@@ -326,7 +329,8 @@ export type PlanRefusal =
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 /**
  * Plans the capture of a page's parts: reads the page (refused as `scanPage` refuses), and puts every reference in the
- * work list in fetch-priority order, each relative to the page's address `base`.
+ * work list in fetch-priority order, each relative to the page's first `<base href>` where it names a web address, and
+ * to the page's address `base` otherwise.
  */
 export const beginCapture: (
   page: { readonly html: string; readonly base: string },
@@ -351,9 +355,11 @@ export interface StepContext {
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 /**
  * The next part to fetch, or null when nothing is left to fetch in this invocation. Takes up the work list in order,
- * recording on the way, each stamped `at`, every reference that is refused, not the document's, a second reference to
- * an address already taken up, past the fetch count, past the byte budget, or held back by the platform ceiling (the
- * last outstanding, for `resumeCapture`). Asked again before the step is settled, it gives the same step.
+ * recording on the way, each stamped `at`, every reference that is refused, not the document's, past the fetch count,
+ * past the byte budget, or held back by the platform ceiling (the last outstanding, for `resumeCapture`). An address
+ * has one record: a second reference to an address already taken up resolves to its record, and is taken up again,
+ * in that record's place, only where the record says this capture chose not to fetch it and this reference would be
+ * fetched. Asked again before the step is settled, it gives the same step.
  */
 export const nextFetch: (plan: CapturePlan, context: StepContext) => FetchStep | null = nextFetchImpl;
 
@@ -619,12 +625,15 @@ export interface FinishContext {
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 /**
- * The capture as it stands and its render companion: the page with scripts, frames, objects, `<base>`, a refreshing
- * `<meta>`, event handlers, integrity and nonce removed; every part reference replaced by `about:capture#<sha256>` of
- * its held bytes, or `about:capture#unavailable` where none are held (a script always); every `srcset` narrowed to
- * the candidates held; every link wrapped; and, after `<head>` or at the start, a label naming it derived from
- * `primarySha` at its instant and a content security policy that lets it reach nothing. Every link is recorded, once
- * per citation. `html` is the page the plan began with. Callable again after `resumeCapture`.
+ * The capture as it stands and its render companion: the page written out again so it parses one way, with scripts,
+ * frames, objects, `noscript`, comments, `<base>`, a refreshing `<meta>`, an SVG animation of an address, event
+ * handlers, integrity, nonce and the page's own `data-link` and `data-href` removed; every part reference replaced by
+ * `about:capture#<sha256>` of its held bytes, or `about:capture#unavailable` where none are held (a script always);
+ * every `srcset` narrowed to the candidates held; every link wrapped (an `href` of a link, an `<a>` or an `<area>`, a
+ * form's action, a citation or a long description), with its partition and address beside it; and, after the
+ * document's own `<head>` or at the start, a label naming it derived from `primarySha` at its instant and a content
+ * security policy that lets it reach nothing. Every link is recorded, once per citation. `html` is the page the plan
+ * began with. Callable again after `resumeCapture`.
  */
 export const finishCapture: (plan: CapturePlan, html: string, context: FinishContext) => CaptureResult =
   finishCaptureImpl;

@@ -3,30 +3,14 @@
 import type { Classified, Fence, Origin } from "../contract.ts";
 import { parseUrl } from "./platform.ts";
 
-// Schemes never fetched, named so the refusal says which.
-const REFUSED_SCHEMES = [
-  "javascript:",
-  "data:",
-  "blob:",
-  "about:",
-  "mailto:",
-  "tel:",
-  "file:",
-  "ftp:",
-  "ws:",
-  "wss:",
-  "chrome:",
-  "chrome-extension:",
-  "view-source:",
-];
-
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
+// The scheme is read from the parsed address, after the parser has dropped the tabs, line breaks and leading controls
+// a browser drops: read from the text as written, `java\tscript:` would pass. Only the web's own schemes are carried.
 export function classifyReference(ref: string, base: string, fence: Fence): Classified {
-  const lower = ref.toLowerCase();
-  for (const s of REFUSED_SCHEMES)
-    if (lower.startsWith(s)) return { ok: false, code: "refused_scheme", scheme: s, url: ref };
   const u = parseUrl(ref, base);
   if (!u) return { ok: false, code: "unresolvable", final: true, url: ref };
+  const scheme = u.protocol.toLowerCase();
+  if (scheme !== "http:" && scheme !== "https:") return { ok: false, code: "refused_scheme", scheme, url: ref };
   const clean = u.toString().split("#")[0] ?? "";
   if (!fence(clean)) return { ok: false, code: "refused_locator", url: clean };
   return { ok: true, url: clean };
@@ -79,14 +63,18 @@ export function fragmentOf(url: string): string | null {
 }
 
 // With no public suffix list the site is the host's last two labels: right for most civic hosts, wrong under a
-// two-label suffix, and said to be approximate so a better rule can be applied later to the host kept beside it.
+// two-label suffix, and said to be approximate so a better rule can be applied later to the host kept beside it. An IP
+// address has no labels to share, so it is its own site; an address with no host is no one's.
+const isIpLiteral = (h: string): boolean => h.startsWith("[") || /^[0-9.]+$/.test(h);
+
 export function originOf(url: string, baseHost: string | null): Origin {
   const u = typeof url === "string" ? parseUrl(url) : null;
-  if (!u) return { origin: "unknown", host: null };
+  if (!u || !u.hostname) return { origin: "unknown", host: null };
   const h = u.hostname.toLowerCase();
   const b = String(baseHost ?? "").toLowerCase();
   if (h === b) return { origin: "same_host", host: h };
   const tail = (x: string): string => x.split(".").slice(-2).join(".");
-  if (b && tail(h) === tail(b)) return { origin: "same_site", host: h, approximate: true };
+  if (b && !isIpLiteral(h) && !isIpLiteral(b) && tail(h) === tail(b))
+    return { origin: "same_site", host: h, approximate: true };
   return { origin: "third_party", host: h };
 }

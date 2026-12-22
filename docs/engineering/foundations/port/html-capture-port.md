@@ -45,3 +45,30 @@ None open (`canon notices`: none for any package).
 2. Technical, `9ya2x2`/`dm07e0`: reuse of furniture bytes (24-hour window, two distinct pages, never evidence kinds) is the old code's product choice with no canon entry. Recommend an entry keeping it, with the old rule that a capture ratified as evidence re-fetches reused parts.
 3. Technical, `61jach`: the canon names completeness but not its conditions. Recommend the old reading kept here: no cap, budget, deferral, outstanding part or uncounted reference.
 4. Technical, `6zw72x`: furniture by landmark element or role, body winning, is a mechanical proxy for the presentational region. Recommend the canon state it as the default where no stack handler names a boundary.
+
+## Fixes
+
+From the blind verification (`html-capture-verify.md`). Markup is now read by one tokenizer that follows HTML's (`markup.ts` `tokens`), and the companion is written out again from its tokens, so it parses one way in any viewer.
+
+- **V1** fixed: the region stack is constant work per step (per-name stacks, the body's entries in order, closed entries dropped lazily); `<nav>`×80k + `<div>`×80k went from 36 s to 0.14 s.
+- **V2** fixed: the label follows only a `<head>` start tag that comes before anything but the doctype, comments, space and `<html>`; comments are dropped and every `<` in a value or text is escaped, so no `<head` can hide in one.
+- **V3** fixed: attribute values are decoded before `http-equiv` is compared, and `<meta>` is matched by the tokenizer, not by the first `>`.
+- **V4** fixed: an SVG `set`/`animate*` whose `attributeName` is one the companion rewrites is removed.
+- **V5** fixed: `action`, `formaction`, `cite`, `longdesc` and a `<link>` that names a place are wrapped and recorded as links; `background`, `ping`, `lowsrc`, `manifest` and the other part attributes become placeholders; `url()` in any other attribute (SVG paint) is rewritten; a bare `#fragment` is kept. `background` is also read as an image part.
+- **V6** fixed: one pass over a stylesheet's `@import`s, `url()`s and `image-set` strings, without overlap.
+- **V7** fixed: the scheme is read from the parsed address and only `http:` and `https:` are carried (contract doc of `RefusedScheme`).
+- **V8** fixed: attribute values are decoded from character references (numeric, the legacy names, and a table of the names addresses use); written back escaped.
+- **V9** fixed: the first `<base href>` outside a template that resolves to a web address is the base for parts and links (anchors stay the page's); stored in the plan (`docBase`).
+- **V10** fixed: a quote opens a value only where a value starts.
+- **V11** fixed: escapes that stand for letters are unescaped before a stylesheet is read or rewritten; `image-set` strings are parts.
+- **V12** fixed: title, text area and `noscript` are raw text and a template's content names no part. `noscript` is read as HTML reads it with scripting on, and removed from the companion with its content, since markup in it parses two ways.
+- **V13** fixed (contract wording): the old module and this one keep one record per address; `nextFetch`'s doc now says a second reference resolves to the first's record.
+- **V14** fixed: the address is looked up before the policy; a record that says only that the capture chose not to fetch (boundary, count, budget) is taken up again, in its place, by a reference that would be fetched.
+- **V15** fixed: an IP address is a site of its own, and an address with no host is `unknown` (contract doc of `Origin`).
+- **V16** fixed: the page's own `data-link`/`data-href` are dropped and ours are written first; only the first of a repeated attribute is kept, as HTML keeps it.
+- **V17** fixed: see V5.
+- **V18** fixed: linearity is asserted as a count of steps (`Work`, passed in by the test) at two sizes, never as a time; nesting shapes added.
+- **V19** fixed: tests for `resumeCapture`'s `limit_invalid`, `referencesOverBound` and `complete`, `keep` for reused and oversized parts, `@import` in `<style>`, hostile companion markup (`test/hostile.test.ts`) and `cssDepth` 0 and 1.
+- **V20** fixed: the tests cite `mqs8ht`, `pnfpzw`, `gh4hs4`, `ydwpgt` and `kgrsqt` where they prove them.
+
+Contract changes (doc comments only; no type changed; no other package's contract uses `found/html-capture`): `Reference.ref` and `ChromeLink.href` are the decoded value; `scanPage` names the raw-text elements and templates; `RefusedScheme` is any scheme but `http:`/`https:`; `Origin` for IP addresses and hostless addresses; `beginCapture` resolves against `<base href>`; `nextFetch`'s second-reference promise (V13, V14); `finishCapture`'s list of what the companion removes and wraps.
